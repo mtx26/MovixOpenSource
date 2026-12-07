@@ -321,7 +321,8 @@ export default function BrowserScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#0a0a0a',
+    // Même noir que le site : la marge du haut ne doit pas former une bande.
+    backgroundColor: '#000',
   },
   centered: {
     justifyContent: 'center',
