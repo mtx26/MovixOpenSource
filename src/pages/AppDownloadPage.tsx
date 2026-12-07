@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import {
@@ -14,7 +14,11 @@ import {
   Puzzle,
   Plus,
   Minus,
+  Copy,
+  Check,
+  ExternalLink,
 } from 'lucide-react';
+import { copyText } from '@/utils/clipboard';
 import { SquareBackground } from '../components/ui/square-background';
 import BlurText from '../components/ui/blur-text';
 import ShinyText from '../components/ui/shiny-text';
@@ -22,6 +26,27 @@ import AnimatedBorderCard from '../components/ui/animated-border-card';
 
 const APK_URL = 'https://github.com/movixstream/MovixOpenSource/raw/refs/heads/main/app/movix-android.apk';
 const IPA_URL = 'https://github.com/movixstream/MovixOpenSource/raw/refs/heads/main/app/movix-ios-unsigner.ipa';
+// Source publiée par le workflow ios-altstore-pal, à côté de l'IPA et de l'APK.
+const PAL_SOURCE_URL = 'https://raw.githubusercontent.com/movixstream/MovixOpenSource/main/app/movix-ios-pal-source.json';
+const ALTSTORE_PAL_URL = 'https://altstore.io';
+
+const palSteps = [
+  {
+    step: 1,
+    title: 'Installez AltStore PAL',
+    desc: 'Depuis Safari, sur altstore.io. Il faut iOS 17.4 ou plus et un appareil situé dans l\'Union européenne.',
+  },
+  {
+    step: 2,
+    title: 'Ajoutez la source Movix',
+    desc: 'Dans AltStore PAL, onglet Sources, appuyez sur « + » et collez l\'adresse ci-dessous.',
+  },
+  {
+    step: 3,
+    title: 'Installez Movix',
+    desc: 'La version notarisée par Apple s\'installe sans ordinateur et se met à jour depuis AltStore PAL.',
+  },
+];
 
 const features = [
   {
@@ -74,6 +99,15 @@ const androidSteps = [
 ];
 
 const AppDownloadPage: React.FC = () => {
+  const [palSourceCopied, setPalSourceCopied] = useState(false);
+
+  const copyPalSource = async () => {
+    if (await copyText(PAL_SOURCE_URL)) {
+      setPalSourceCopied(true);
+      window.setTimeout(() => setPalSourceCopied(false), 2000);
+    }
+  };
+
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: { opacity: 1, transition: { staggerChildren: 0.1 } },
@@ -230,6 +264,68 @@ const AppDownloadPage: React.FC = () => {
               </a>
             </AnimatedBorderCard>
           </motion.div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, margin: '-50px' }}
+          className="max-w-5xl mx-auto mb-20"
+        >
+          <AnimatedBorderCard
+            highlightColor="59 130 246"
+            backgroundColor="10 10 10"
+            className="p-6 sm:p-8"
+          >
+            <div className="flex items-center gap-3 mb-5">
+              <div className="p-2.5 rounded-xl bg-blue-500/10 ring-1 ring-blue-500/30">
+                <Apple className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/35">
+                  iOS · Union européenne
+                </p>
+                <h2 className="text-xl font-bold text-white">Installer avec AltStore PAL</h2>
+              </div>
+            </div>
+            <p className="text-white/55 text-sm leading-relaxed mb-6">
+              Dans l'Union européenne, installez la version de Movix notarisée par Apple
+              depuis AltStore PAL : pas d'IPA à signer, pas de renouvellement tous les 7 jours.
+            </p>
+            <ol className="grid gap-4 sm:grid-cols-3 mb-6">
+              {palSteps.map((item) => (
+                <li key={item.step} className="rounded-xl bg-white/[0.03] border border-white/10 p-4">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-blue-500/15 text-blue-300 text-sm font-bold mb-3">
+                    {item.step}
+                  </span>
+                  <p className="text-white font-semibold text-sm mb-1">{item.title}</p>
+                  <p className="text-white/50 text-xs leading-relaxed">{item.desc}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg bg-white/5 border border-white/10 pl-4 pr-1.5 py-1.5">
+                <code className="min-w-0 flex-1 truncate text-xs text-white/70">{PAL_SOURCE_URL}</code>
+                <button
+                  type="button"
+                  onClick={copyPalSource}
+                  className="inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-xs font-semibold text-white hover:bg-blue-700 transition-colors"
+                >
+                  {palSourceCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  {palSourceCopied ? 'Copiée' : 'Copier la source'}
+                </button>
+              </div>
+              <a
+                href={ALTSTORE_PAL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/15 transition-colors"
+              >
+                <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                Obtenir AltStore PAL
+              </a>
+            </div>
+          </AnimatedBorderCard>
         </motion.div>
 
         <motion.div
