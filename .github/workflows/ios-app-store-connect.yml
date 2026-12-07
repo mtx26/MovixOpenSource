@@ -110,6 +110,26 @@ jobs:
         working-directory: app/ios
         run: pod install
 
+      # com.movix.app est pris chez Apple par une autre équipe : le build
+      # signé peut porter un autre bundle ID (variable IOS_BUNDLE_ID). Seule
+      # la copie du runner change : le projet commité et l'IPA non signée
+      # gardent com.movix.app, que la source AltStore/SideStore annonce pour
+      # toujours.
+      - name: Apply the App Store Connect bundle ID
+        if: vars.IOS_BUNDLE_ID != ''
+        working-directory: app/ios
+        env:
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+        run: |
+          if [[ ! "$IOS_BUNDLE_ID" =~ ^[A-Za-z0-9.-]+$ ]]; then
+            echo "IOS_BUNDLE_ID hors format : $IOS_BUNDLE_ID" >&2
+            exit 1
+          fi
+          PBXPROJ=Movix.xcodeproj/project.pbxproj
+          test "$(grep -c 'PRODUCT_BUNDLE_IDENTIFIER = com\.movix\.app;' "$PBXPROJ")" -eq 2
+          sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com\.movix\.app;/PRODUCT_BUNDLE_IDENTIFIER = ${IOS_BUNDLE_ID};/" "$PBXPROJ"
+          test "$(grep -cF "PRODUCT_BUNDLE_IDENTIFIER = ${IOS_BUNDLE_ID};" "$PBXPROJ")" -eq 2
+
       # La clé n'existe sur disque que le temps de l'archive et de l'export ;
       # la dernière étape l'efface même en cas d'échec.
       - name: Write the App Store Connect API key
@@ -124,8 +144,8 @@ jobs:
 
       # Signature automatique gérée par Apple (certificat et profil de
       # distribution créés à la volée) : aucun certificat à stocker dans les
-      # secrets, mais la clé API doit avoir le rôle Admin. Le bundle ID reste
-      # celui du projet : il doit être celui de la fiche App Store Connect.
+      # secrets, mais la clé API doit avoir le rôle Admin. Le bundle ID doit
+      # être celui de la fiche App Store Connect.
       - name: Archive the signed build
         working-directory: app/ios
         env:
@@ -150,9 +170,11 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO
 
       - name: Verify the archived version
+        env:
+          IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'com.movix.app' }}
         run: |
           PLIST="$RUNNER_TEMP/Movix.xcarchive/Products/Applications/Movix.app/Info.plist"
-          echo "Bundle ID : $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")" = "$IOS_BUNDLE_ID"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "${{ steps.artifact.outputs.version }}"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "${{ steps.artifact.outputs.build_number }}"
 
