@@ -40,6 +40,13 @@ const NETWORK_RETRY_WINDOW_MS = 30_000;
 const NETWORK_RETRY_DELAY_MS = 1000;
 // Délai laissé à la page pour quitter son plein écran après un retour Android.
 const EXIT_FULLSCREEN_GRACE_MS = 400;
+// Routes du lecteur dans `src/routing/registry.tsx`, quel que soit le miroir.
+const PLAYER_PAGE = /^https?:\/\/[^/]+\/watch\//;
+// Sur iPhone, l'heure et la batterie reviennent avec les contrôles du lecteur
+// et couvriraient son bouton « Back » : la marge du haut reste en plein écran.
+// En portrait, la vidéo a de toute façon des bandes noires ; en paysage, la
+// marge vaut 0.
+const KEEPS_TOP_MARGIN_IN_FULLSCREEN = Platform.OS === 'ios' && !Platform.isPad;
 
 export default function BrowserScreen() {
   const insets = useSafeAreaInsets();
@@ -71,6 +78,9 @@ export default function BrowserScreen() {
   const immersive = appChrome.immersive;
   const immersiveRef = useRef(immersive);
   immersiveRef.current = immersive;
+  // Pages du lecteur (`/watch/...`) : la vidéo et ses contrôles remplissent
+  // l'écran, le pill tomberait sur la barre de progression.
+  const onPlayerPage = PLAYER_PAGE.test(currentUrl);
 
   // iOS : l'heure et la batterie suivent les contrôles du lecteur en plein
   // écran.
@@ -218,7 +228,9 @@ export default function BrowserScreen() {
 
   return (
     <View style={[styles.container, {
-      paddingTop: isPictureInPictureActive || immersive ? 0 : insets.top,
+      paddingTop: isPictureInPictureActive || (immersive && !KEEPS_TOP_MARGIN_IN_FULLSCREEN)
+        ? 0
+        : insets.top,
     }]}>
       <View style={styles.webViewContainer}>
         <WebViewBrowser
@@ -299,7 +311,7 @@ export default function BrowserScreen() {
         </View>
       </Modal>
 
-      {!isPictureInPictureActive && !immersive && navBarHidden && (
+      {!isPictureInPictureActive && !immersive && !onPlayerPage && navBarHidden && (
         <MiniPill onPress={() => setSettingsVisible(true)} />
       )}
     </View>
