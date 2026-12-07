@@ -1,0 +1,205 @@
+name: iOS App Store Connect upload
+
+# Compile un build signé pour la distribution et l'envoie dans App Store
+# Connect. C'est le point de départ de la notarisation, elle-même préalable à
+# la distribution par AltStore PAL : une fois le build traité par Apple, on le
+# soumet en « Notarization » depuis App Store Connect, puis le workflow
+# ios-altstore-pal publie le paquet obtenu.
+#
+# Le workflow ne fait rien tant que les secrets de la clé API App Store
+# Connect ne sont pas configurés : le tag ios-v* continue alors de ne
+# produire que l'IPA non signée.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'ios-v*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Les secrets ne sont pas lisibles dans un `if:` de job : ce job léger
+  # constate leur présence pour que le job macOS ne démarre qu'à bon escient.
+  configured:
+    name: Check the App Store Connect credentials
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$ASC_API_KEY_ID" ] && [ -n "$ASC_API_ISSUER_ID" ] && [ -n "$ASC_API_KEY_P8" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Secrets ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_P8 ou variable APPLE_TEAM_ID absents : rien à envoyer."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  upload:
+    name: Archive, sign and upload to App Store Connect
+    needs: configured
+    if: needs.configured.outputs.enabled == 'true'
+    # Même runner que ios-unsigned : macos-15 embarque Xcode 26.
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Select Xcode 26
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$XCODE" ]; then
+            echo "Xcode 26 introuvable sur ce runner" >&2
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      # Même clé que ios-unsigned : les deux workflows partagent node_modules.
+      - name: Cache the installed JavaScript dependencies
+        id: node-modules
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: app/node_modules
+          key: ios-node-modules-${{ hashFiles('app/package-lock.json', 'app/patches/**') }}
+
+      - name: Install JavaScript dependencies
+        if: steps.node-modules.outputs.cache-hit != 'true'
+        working-directory: app
+        run: npm ci
+
+      # Le userscript est embarqué dans le bundle, jamais téléchargé : c'est
+      # ce qui garde l'app conforme à la règle 2.5.2, vérifiée à la
+      # notarisation.
+      - name: Build the injected userscript
+        working-directory: app
+        run: npm run build:userscript
+
+      - name: Resolve the version from app.json
+        id: artifact
+        working-directory: app
+        run: |
+          VERSION="$(node -p "require('./app.json').version")"
+          BUILD_NUMBER="$(node -p "require('./app.json').buildNumber")"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "app.json version ($VERSION) ou buildNumber ($BUILD_NUMBER) hors format" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Install CocoaPods dependencies
+        working-directory: app/ios
+        run: pod install
+
+      # La clé n'existe sur disque que le temps de l'archive et de l'export ;
+      # la dernière étape l'efface même en cas d'échec.
+      - name: Write the App Store Connect API key
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+        run: |
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_API_KEY_ID}.p8"
+          printf '%s\n' "$ASC_API_KEY_P8" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+          echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
+
+      # Signature automatique gérée par Apple (certificat et profil de
+      # distribution créés à la volée) : aucun certificat à stocker dans les
+      # secrets, mais la clé API doit avoir le rôle Admin. Le bundle ID reste
+      # celui du projet : il doit être celui de la fiche App Store Connect.
+      - name: Archive the signed build
+        working-directory: app/ios
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          xcodebuild archive \
+            -workspace Movix.xcworkspace \
+            -scheme Movix \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Movix.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID" \
+            MARKETING_VERSION=${{ steps.artifact.outputs.version }} \
+            CURRENT_PROJECT_VERSION=${{ steps.artifact.outputs.build_number }} \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic \
+            COMPILER_INDEX_STORE_ENABLE=NO
+
+      - name: Verify the archived version
+        run: |
+          PLIST="$RUNNER_TEMP/Movix.xcarchive/Products/Applications/Movix.app/Info.plist"
+          echo "Bundle ID : $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")" = "${{ steps.artifact.outputs.version }}"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")" = "${{ steps.artifact.outputs.build_number }}"
+
+      # destination=upload : l'export signe pour la distribution et envoie le
+      # build directement dans App Store Connect. Le build n'est ni publié sur
+      # l'App Store ni soumis à une revue : il attend dans App Store Connect.
+      - name: Export and upload to App Store Connect
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>destination</key>
+            <string>upload</string>
+            <key>signingStyle</key>
+            <string>automatic</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>manageAppVersionAndBuildNumber</key>
+            <false/>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Movix.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_API_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_API_ISSUER_ID"
+          {
+            echo "### Build ${{ steps.artifact.outputs.version }} (${{ steps.artifact.outputs.build_number }}) envoyé dans App Store Connect"
+            echo
+            echo "Étape suivante : dans App Store Connect, App Review → Review Type → **Notarization**, puis soumettre."
+            echo "Une fois notarisé, lancer le workflow **iOS AltStore PAL publish** avec l'ADP ID."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the App Store Connect API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/AuthKey_*.p8

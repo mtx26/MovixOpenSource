@@ -1,0 +1,219 @@
+name: iOS AltStore PAL publish
+
+# Publie un build notarisé dans la source AltStore PAL de Movix.
+#
+# Préalables (une fois) : AltStore PAL enregistré comme marketplace de l'app
+# dans App Store Connect, et variable de dépôt ALTSTORE_PAL_MARKETPLACE_ID
+# = « Apple ID » numérique de la fiche App Store Connect.
+#
+# À chaque version : build envoyé par ios-app-store-connect, soumis en
+# « Notarization » et accepté, puis traité par AltStore. On lance alors ce
+# workflow avec l'ADP ID du build notarisé.
+
+on:
+  workflow_dispatch:
+    inputs:
+      adp_id:
+        description: "ADP ID du build notarisé (App Store Connect)"
+        required: true
+        type: string
+      request_processing:
+        description: "Demander d'abord à AltStore de traiter l'ADP (si les notifications de marketplace ne sont pas activées)"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  # macOS pour codesign et plutil : entitlements et Info.plist sont lus dans
+  # l'app réellement notarisée, jamais recopiés à la main. Ce job n'a qu'un
+  # jeton en lecture.
+  prepare:
+    name: Download the notarized ADP
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      build_number: ${{ steps.metadata.outputs.build_number }}
+    env:
+      ADP_ID: ${{ inputs.adp_id }}
+    steps:
+      - name: Validate the ADP ID
+        run: |
+          if [[ ! "$ADP_ID" =~ ^[A-Za-z0-9-]+$ ]]; then
+            echo "ADP ID hors format : $ADP_ID" >&2
+            exit 1
+          fi
+
+      - name: Ask AltStore to process the ADP
+        if: inputs.request_processing
+        run: |
+          curl -fsS -X POST https://api.altstore.io/adps \
+            --header 'Content-Type: application/json' \
+            --data "{\"adpID\": \"$ADP_ID\"}"
+          echo
+          echo "Traitement demandé à AltStore."
+
+      # Le format de l'archive derrière downloadURL n'est pas documenté par
+      # AltStore : on accepte un zip et on échoue clairement sinon, plutôt que
+      # publier un paquet mal reconstitué.
+      # Un ADP inconnu d'AltStore (mauvais ID, ou jamais traité faute de
+      # notifications de marketplace) répond 404 avec un corps JSON : on
+      # l'affiche au lieu de laisser curl échouer sans explication.
+      - name: Download the ADP
+        run: |
+          HTTP_CODE="$(curl -sS -o "$RUNNER_TEMP/adp.json" -w '%{http_code}' "https://api.altstore.io/adps/${ADP_ID}")"
+          cat "$RUNNER_TEMP/adp.json"; echo
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "AltStore répond HTTP $HTTP_CODE pour cet ADP : ID erroné, ou ADP pas encore traité (relancer avec « request_processing »)." >&2
+            exit 1
+          fi
+          URL="$(jq -r '.downloadURL // empty' "$RUNNER_TEMP/adp.json")"
+          if [ -z "$URL" ]; then
+            echo "ADP pas encore disponible (status : $(jq -r '.status // "inconnu"' "$RUNNER_TEMP/adp.json")). Relancer une fois le traitement AltStore terminé." >&2
+            exit 1
+          fi
+          curl -fsSL -o "$RUNNER_TEMP/adp.download" "$URL"
+          if ! unzip -tq "$RUNNER_TEMP/adp.download" >/dev/null; then
+            echo "L'ADP téléchargé n'est pas une archive zip : format non pris en charge, voir le fichier dans les logs." >&2
+            file "$RUNNER_TEMP/adp.download"
+            exit 1
+          fi
+          unzip -q "$RUNNER_TEMP/adp.download" -d "$RUNNER_TEMP/adp-raw"
+
+      # La racine de l'ADP est le dossier qui contient manifest.json.
+      - name: Locate the ADP root
+        run: |
+          MANIFESTS="$(find "$RUNNER_TEMP/adp-raw" -name manifest.json -type f)"
+          if [ "$(printf '%s\n' "$MANIFESTS" | grep -c .)" -ne 1 ]; then
+            echo "Il faut exactement un manifest.json dans l'ADP, trouvé :" >&2
+            printf '%s\n' "$MANIFESTS" >&2
+            exit 1
+          fi
+          ROOT="$(dirname "$MANIFESTS")"
+          test -f "$ROOT/signature"
+          mv "$ROOT" "$RUNNER_TEMP/adp"
+          find "$RUNNER_TEMP/adp" -type f -exec ls -l {} +
+
+      - name: Read the entitlements and Info.plist of the notarized app
+        id: metadata
+        run: |
+          IPA="$(find "$RUNNER_TEMP/adp" -name '*.ipa' -type f | head -n 1)"
+          test -n "$IPA"
+          mkdir -p "$RUNNER_TEMP/app" "$RUNNER_TEMP/metadata"
+          unzip -q "$IPA" -d "$RUNNER_TEMP/app"
+          APP="$(find "$RUNNER_TEMP/app/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
+          test -n "$APP"
+          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/entitlements.plist"
+          plutil -convert json -o "$RUNNER_TEMP/metadata/entitlements.json" "$RUNNER_TEMP/entitlements.plist"
+          plutil -convert json -o "$RUNNER_TEMP/metadata/info.json" "$APP/Info.plist"
+          jq . "$RUNNER_TEMP/metadata/entitlements.json"
+          echo "version=$(jq -r .CFBundleShortVersionString "$RUNNER_TEMP/metadata/info.json")" >> "$GITHUB_OUTPUT"
+          echo "build_number=$(jq -r .CFBundleVersion "$RUNNER_TEMP/metadata/info.json")" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the ADP and its metadata
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: movix-pal-adp
+          path: |
+            ${{ runner.temp }}/adp
+            ${{ runner.temp }}/metadata
+          if-no-files-found: error
+
+  # Seul ce job écrit dans le dépôt : assets de release d'abord, source
+  # ensuite, pour que la source publiée ne pointe jamais vers un fichier
+  # absent.
+  publish:
+    name: Publish the ADP and the PAL source
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: movix-pal-adp
+          path: dist
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Resolve the release tag
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$BUILD_NUMBER" =~ ^[0-9]+(\.[0-9]+)*$ ]]; then
+            echo "Version ($VERSION) ou build ($BUILD_NUMBER) hors format" >&2
+            exit 1
+          fi
+          echo "PAL_TAG=ios-pal-v${VERSION}-${BUILD_NUMBER}" >> "$GITHUB_ENV"
+
+      # Le générateur valide l'ADP (manifest, signature, variantes, noms
+      # servables) avant que quoi que ce soit ne soit publié.
+      - name: Generate the AltStore PAL source
+        env:
+          IOS_PAL_ADP_DIR: dist/adp
+          IOS_PAL_INFO_PATH: dist/metadata/info.json
+          IOS_PAL_ENTITLEMENTS_PATH: dist/metadata/entitlements.json
+          IOS_PAL_MARKETPLACE_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
+          IOS_PAL_ASSET_BASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.PAL_TAG }}/
+          IOS_SOURCE_ICON_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/app/ios/Movix/Images.xcassets/AppIcon.appiconset/icon-1024.png
+          IOS_SOURCE_NOTES_URL: https://github.com/${{ github.repository }}/releases/tag/${{ env.PAL_TAG }}
+          IOS_PAL_OUTPUT: app/movix-ios-pal-source.json
+        run: node app/scripts/generate-ios-pal-source.mjs
+
+      # Les fichiers de l'ADP sont publiés tels quels, octet pour octet :
+      # AltStore PAL vérifie leurs empreintes.
+      - name: Publish the ADP files as release assets
+        run: |
+          if ! gh release view "$PAL_TAG" >/dev/null 2>&1; then
+            gh release create "$PAL_TAG" \
+              --target "${{ github.event.repository.default_branch }}" \
+              --latest=false \
+              --title "Movix ${VERSION} (${BUILD_NUMBER}) — AltStore PAL" \
+              --notes "Paquet de distribution alternative notarisé par Apple, servi par la source AltStore PAL : https://raw.githubusercontent.com/${GH_REPO}/${{ github.event.repository.default_branch }}/app/movix-ios-pal-source.json"
+          fi
+          find dist/adp -type f -print0 | xargs -0 gh release upload "$PAL_TAG" --clobber
+
+      - name: Commit the PAL source
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- app/movix-ios-pal-source.json
+          if git diff --cached --quiet; then
+            echo "Source PAL identique à celle déjà publiée, rien à committer."
+            exit 0
+          fi
+          git commit -F - <<EOF
+          build(ios): publier la version ${VERSION} (${BUILD_NUMBER}) sur AltStore PAL
+
+          Générée par le workflow ios-altstore-pal depuis l'ADP notarisé.
+          Les fichiers du paquet sont attachés tels quels à la release
+          ${PAL_TAG}, publiée avant ce commit.
+
+          Co-Authored-By: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          EOF
+          for attempt in 1 2 3; do
+            if git push origin "HEAD:${DEFAULT_BRANCH}"; then
+              exit 0
+            fi
+            git pull --rebase origin "${DEFAULT_BRANCH}"
+          done
+          echo "Impossible de pousser la source PAL sur ${DEFAULT_BRANCH}" >&2
+          exit 1
