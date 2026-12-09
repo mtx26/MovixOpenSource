@@ -28,7 +28,7 @@ Les secrets et variables se règlent dans **Settings → Secrets and variables �
 | `ASC_API_ISSUER_ID` | secret | Issuer ID affiché sur la même page |
 | `ASC_API_KEY_P8` | secret | Contenu du fichier `.p8` de cette clé |
 | `IOS_OTA_PROFILE` | secret | Sans clé App Store Connect seulement : profil Ad Hoc `.mobileprovision` listant les iPhone autorisés, en base64 |
-| `IOS_OTA_PASSWORD` | secret | Facultatif, avec la clé App Store Connect et le jeton ci-dessous : mot de passe (12 caractères au moins) qui permet d'autoriser un iPhone depuis la page `/udid/` |
+| `IOS_OTA_PASSWORD` | secret | Facultatif, avec la clé App Store Connect et le jeton ci-dessous : mot de passe (11 caractères au moins) qui permet d'autoriser un iPhone depuis la page `/udid/` |
 | `IOS_OTA_GITHUB_TOKEN` | secret | Jeton GitHub *fine-grained* limité à ce dépôt, permission **Actions : Read and write**, avec lequel la page `/udid/` lance ce workflow |
 | `IOS_OTA_CODE` | secret | 32 caractères parmi `A-Z a-z 0-9 _ -`, qui rendent l'adresse des fichiers impossible à deviner |
 | `CLOUDFLARE_API_TOKEN` | secret | Jeton Cloudflare autorisé à déployer sur Pages |

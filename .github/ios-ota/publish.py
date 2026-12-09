@@ -307,7 +307,7 @@ def worker_secrets():
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     active = bool(password and token) and (SECRETS / "asc-key.p8").is_file()
     if active:
-        check(len(password) >= 12, "IOS_OTA_PASSWORD needs at least 12 characters")
+        check(len(password) >= 11, "IOS_OTA_PASSWORD needs at least 11 characters")
         try:
             read_url(f"https://api.github.com/repos/{repo}/actions/workflows/ios-ota-publish.yml", 65536,
                      {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"})
