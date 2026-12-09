@@ -64,13 +64,8 @@ if (/^(?:[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})$/.test(udid)) {
     $('manuel').hidden = true;
     $('installer').hidden = false;
   };
-  // release.json liste l'empreinte SHA-256 de chaque UDID du profil publié.
-  const empreinte = crypto.subtle.digest('SHA-256', new TextEncoder().encode(udid.toLowerCase())).then(
-    (octets) => [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join(''));
-  const autorise = async () => {
-    const publie = await (await fetch('/release.json?t=' + Date.now(), { cache: 'no-store' })).json();
-    return Array.isArray(publie.appareils) && publie.appareils.includes(await empreinte);
-  };
+  const autorise = async () =>
+    (await (await fetch('/udid/etat?udid=' + encodeURIComponent(udid), { cache: 'no-store' })).json()).autorise === true;
   const surveiller = () => {
     let essais = 0;
     const minuteur = setInterval(async () => {

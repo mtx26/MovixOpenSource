@@ -5,10 +5,13 @@
 //      par iOS un message signé dont le contenu est un plist (UDID,
 //      PRODUCT). Le Worker renvoie l'iPhone vers /udid/, qui affiche
 //      l'UDID : iOS ouvre la cible d'une redirection 301 dans Safari.
+// GET  /udid/etat?udid=… : indique si cet iPhone est dans le profil publié.
+//      release.json n'en garde qu'un HMAC, dont la clé (APPAREILS_CLE),
+//      nouvelle à chaque publication, n'est connue que du Worker.
 // GET  /udid/ajout : indique si l'ajout par mot de passe est configuré.
 // POST /udid/ajout : avec le bon mot de passe, lance le workflow « iOS OTA
 //      publish » avec cet UDID : il l'ajoute au compte Apple puis re-signe
-//      ce que la page sert. /udid/ suit l'avancement dans release.json.
+//      ce que la page sert. /udid/ suit l'avancement par /udid/etat.
 //
 // La signature d'iOS n'est pas vérifiée : le mot de passe est la seule
 // protection des 100 places annuelles du compte. Le Worker ne détient ni la
@@ -21,6 +24,8 @@ const PRODUCT = /^[A-Za-z]+[0-9]+,[0-9]+$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const LIMIT = 65536;
 
+const encoder = new TextEncoder();
+const hex = (bytes) => [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 const reply = (status, body) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const enabled = (env) => SHA256.test(env.MOT_DE_PASSE_SHA256 || '') && Boolean(env.GITHUB_TOKEN) && env.GITHUB_TOKEN !== 'off';
@@ -31,8 +36,7 @@ function value(plist, key) {
 }
 
 async function passwordMatches(env, password) {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password)));
-  const actual = [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  const actual = hex(await crypto.subtle.digest('SHA-256', encoder.encode(password)));
   // Comparaison à durée constante : deux empreintes de même longueur.
   let diff = 0;
   for (let i = 0; i < 64; i += 1) diff |= actual.charCodeAt(i) ^ env.MOT_DE_PASSE_SHA256.charCodeAt(i);
@@ -65,6 +69,20 @@ async function dispatch(env, request, udid, product) {
     },
   );
   if (!response.ok) throw new Error(`GitHub workflow dispatch : HTTP ${response.status}`);
+}
+
+async function etat(request, env) {
+  const udid = new URL(request.url).searchParams.get('udid') || '';
+  if (!UDID.test(udid) || !SHA256.test(env.APPAREILS_CLE || '')) return reply(400, { autorise: false });
+  const key = await crypto.subtle.importKey('raw', encoder.encode(env.APPAREILS_CLE), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = hex(await crypto.subtle.sign('HMAC', key, encoder.encode(udid.toLowerCase())));
+  let devices = [];
+  try {
+    devices = (await (await env.ASSETS.fetch(new URL('/release.json', request.url))).json()).appareils;
+  } catch {
+    // Pas encore de publication.
+  }
+  return reply(200, { autorise: Array.isArray(devices) && devices.includes(mac) });
 }
 
 async function retour(request) {
@@ -110,6 +128,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/udid/retour' && request.method === 'POST') return retour(request);
+    if (pathname === '/udid/etat' && request.method === 'GET') return etat(request, env);
     if (pathname === '/udid/ajout' && request.method === 'GET') return reply(200, { actif: enabled(env) });
     if (pathname === '/udid/ajout' && request.method === 'POST') return ajout(request, env);
     return new Response(null, { status: 405 });

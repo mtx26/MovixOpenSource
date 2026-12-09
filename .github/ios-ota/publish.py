@@ -17,6 +17,7 @@ est re-signée avec lui. Avec un mot de passe et un jeton GitHub, la page
 import argparse
 import contextlib
 import copy
+import hmac
 import http.client
 import json
 import os
@@ -263,7 +264,7 @@ def write_udid_page(site):
     }))
     # Seuls /udid/retour et /udid/ajout passent par le Worker : le reste du site reste statique, avec _headers.
     shutil.copyfile(HERE / "site" / "udid-worker.js", site / "_worker.js")
-    (site / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/udid/retour", "/udid/ajout"], "exclude": []}))
+    (site / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/udid/retour", "/udid/ajout", "/udid/etat"], "exclude": []}))
 
 
 def make_site(site, ipa, version, build):
@@ -298,9 +299,9 @@ def make_site(site, ipa, version, build):
 
 
 def worker_secrets():
-    """Secrets du Worker de /udid/ : l'empreinte du mot de passe et le jeton GitHub qui lance le workflow.
-    L'ajout se fait dans le workflow, avec la clé App Store Connect, qui ne quitte pas GitHub.
-    Désactivé, chaque secret vaut « off »."""
+    """Secrets du Worker de /udid/ : l'empreinte du mot de passe et le jeton GitHub qui lance le workflow,
+    « off » quand l'ajout est désactivé, et la clé des HMAC d'UDID de release.json, nouvelle à chaque
+    publication. L'ajout se fait dans le workflow, avec la clé App Store Connect, qui ne quitte pas GitHub."""
     password = os.environ.get("OTA_PASSWORD", "").strip()
     token = os.environ.get("OTA_GITHUB_TOKEN", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
@@ -317,6 +318,7 @@ def worker_secrets():
         "GITHUB_TOKEN": token if active else "off",
         "GITHUB_REPOSITORY": repo or "off",
         "GITHUB_BRANCH": os.environ.get("OTA_BRANCH") or "off",
+        "APPAREILS_CLE": secrets.token_hex(32),
     }
 
 
@@ -374,6 +376,8 @@ def verify_live(meta, adding):
             response = connection.getresponse()
             response.read(4096)
             check(response.status == (403 if adding else 503), "UDID registration endpoint mismatch")
+            check(json.loads(get(connection, "/udid/etat?udid=" + SAMPLE_UDID, 4096)) == {"autorise": False},
+                  "UDID status endpoint mismatch")
 
 
 def deploy(site, meta, worker):
@@ -418,8 +422,10 @@ def publish(raw, version, build, entitlements_url, origin, identity, worker):
         normalized(renamed, signed, output, components)
         verify_archive(output, components, profile, cert, version, build)
         site = work / "site"
-        # Empreintes des UDID du profil : /udid/ sait quand son iPhone est installable, sans publier les UDID.
-        devices = sorted(sha(udid.lower().encode()) for udid in info["ProvisionedDevices"])
+        # HMAC des UDID du profil, dont seul le Worker a la clé : /udid/etat dit à un iPhone s'il est
+        # installable, sans que release.json, public, permette de tester un UDID.
+        mac_key = worker["APPAREILS_CLE"].encode()
+        devices = sorted(hmac.new(mac_key, udid.lower().encode(), "sha256").hexdigest() for udid in info["ProvisionedDevices"])
         meta = {**make_site(site, output, version, build), **origin, "profile": info["UUID"], "appareils": devices}
         (site / "release.json").write_text(json.dumps(meta, sort_keys=True))
         print(f"signé et vérifié : {version} ({build}), {len(components)} exécutables")
