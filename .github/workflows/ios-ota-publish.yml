@@ -11,16 +11,13 @@ name: iOS OTA publish
 #   suivante passe devant. L'IPA vient du workflow « iOS unsigned IPA » : un
 #   build réussi du même commit est réutilisé, sinon il est lancé et attendu.
 # - Run workflow avec un UDID : ajoute cet appareil au compte Apple avant de
-#   publier (clé App Store Connect requise).
+#   publier (clé App Store Connect requise). La page /udid/ lance elle-même
+#   ce cas, avec IOS_OTA_PASSWORD et IOS_OTA_GITHUB_TOKEN.
 #
 # Le profil Ad Hoc vient de l'API App Store Connect si les secrets
 # ASC_API_* sont configurés : il est recréé dès qu'un appareil est ajouté
 # au compte, et la release officielle publiée est re-signée avec lui. Sinon,
 # c'est le profil fixe du secret IOS_OTA_PROFILE.
-#
-# Avec cette clé et IOS_OTA_PASSWORD, la page /udid/ ajoute elle-même un
-# iPhone au compte, puis lance ce workflow si IOS_OTA_GITHUB_TOKEN est
-# configuré (sinon, l'exécution horaire suivante le prend en compte).
 #
 # Le workflow ne fait rien tant que les secrets IOS_OTA_* et CLOUDFLARE_* ne
 # sont pas configurés.
@@ -48,15 +45,65 @@ on:
         type: string
         default: ''
 
-concurrency:
-  group: ios-ota-publish
-  cancel-in-progress: false
-
 permissions: {}
 
 jobs:
+  # Hors de la file des publications : une publication en attente peut être
+  # remplacée par une plus récente, mais l'appareil est déjà sur le compte et
+  # la suivante l'inclura.
+  register:
+    name: Add the device to the Apple account
+    if: inputs.udid != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # Les journaux d'un dépôt public sont publics : ni UDID ni nom d'appareil.
+      # Lus dans l'événement, pas dans `env:`, que le journal de l'étape affiche.
+      - name: Hide the device from the logs
+        run: |
+          jq -r '.inputs.udid, .inputs.nom | select(. != null and . != "") | "::add-mask::" + .' "$GITHUB_EVENT_PATH"
+
+      - name: Check out the publisher
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: .github/ios-ota
+          persist-credentials: false
+
+      - name: Register the device
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_API_KEY_P8 }}
+          UDID: ${{ inputs.udid }}
+          NOM: ${{ inputs.nom }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY" ]; then
+            echo "Ajouter un appareil demande les secrets ASC_API_*." >&2
+            exit 1
+          fi
+          export OTA_SECRETS="$RUNNER_TEMP/movix-secrets"
+          mkdir "$OTA_SECRETS"
+          # Clé partagée avec le build App Store Connect : texte PEM, ou base64.
+          if [[ "$ASC_KEY" == -----BEGIN* ]]; then
+            printf '%s\n' "$ASC_KEY" > "$OTA_SECRETS/asc-key.p8"
+          else
+            base64 -d <<< "$ASC_KEY" > "$OTA_SECRETS/asc-key.p8"
+          fi
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --disable-pip-version-check cryptography==44.0.0
+          "$RUNNER_TEMP/venv/bin/python" .github/ios-ota/provisioning.py --udid "$UDID" --nom "$NOM"
+
   publish:
     name: Sign and publish the OTA page
+    needs: register
+    if: ${{ !cancelled() && needs.register.result != 'failure' }}
+    concurrency:
+      group: ios-ota-publish
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
@@ -81,12 +128,7 @@ jobs:
           OTA_CODE: ${{ secrets.IOS_OTA_CODE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          UDID: ${{ inputs.udid }}
-          NOM: ${{ inputs.nom }}
         run: |
-          # Les journaux d'un dépôt public sont publics : ni UDID ni nom d'appareil.
-          [ -z "$UDID" ] || echo "::add-mask::$UDID"
-          [ -z "$NOM" ] || echo "::add-mask::$NOM"
           for name in OTA_DOMAIN OTA_PAGES_PROJECT P12 P12_PASSWORD CERT OTA_CODE CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then
               echo "Configuration OTA incomplète ($name) : rien à publier."
@@ -96,9 +138,6 @@ jobs:
           done
           if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY" ]; then
             echo "Profil Ad Hoc : API App Store Connect."
-          elif [ -n "$UDID" ]; then
-            echo "Ajouter un appareil demande les secrets ASC_API_*." >&2
-            exit 1
           elif [ -n "$PROFILE" ]; then
             echo "Profil Ad Hoc : secret IOS_OTA_PROFILE."
           else
@@ -174,8 +213,6 @@ jobs:
           OTA_PASSWORD: ${{ secrets.IOS_OTA_PASSWORD }}
           OTA_GITHUB_TOKEN: ${{ secrets.IOS_OTA_GITHUB_TOKEN }}
           OTA_BRANCH: ${{ github.ref_name }}
-          UDID: ${{ inputs.udid }}
-          NOM: ${{ inputs.nom }}
           SOURCE: ${{ inputs.source || 'officiel' }}
           EVENT: ${{ github.event_name }}
           REF: ${{ inputs.ref }}
@@ -208,8 +245,5 @@ jobs:
             publish+=(officiel --force)
           else
             publish+=(officiel)
-          fi
-          if [ -n "$UDID" ]; then
-            publish+=(--udid "$UDID" --nom "$NOM")
           fi
           "$RUNNER_TEMP/venv/bin/python" "${publish[@]}"

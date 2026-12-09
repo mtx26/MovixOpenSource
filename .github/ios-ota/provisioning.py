@@ -1,21 +1,27 @@
-"""Tient à jour le profil Ad Hoc par l'API App Store Connect.
+"""Appareils et profil Ad Hoc par l'API App Store Connect.
 
-Enregistre au besoin un nouvel iPhone, puis réutilise le dernier profil
-« Movix OTA » s'il couvre exactement les iPhone et iPad actifs du compte ;
-sinon en crée un nouveau et supprime les anciens. Le profil retenu est écrit
-dans profile.mobileprovision, que verification.py contrôle ensuite comme
-celui du secret IOS_OTA_PROFILE.
+refresh() réutilise le dernier profil « Movix OTA » s'il couvre exactement
+les iPhone et iPad actifs du compte ; sinon en crée un nouveau et supprime
+les anciens. Le profil retenu est écrit dans profile.mobileprovision, que
+verification.py contrôle ensuite comme celui du secret IOS_OTA_PROFILE.
+
+En ligne de commande, ajoute un appareil au compte :
+
+    provisioning.py --udid UDID [--nom NOM]
 
 Les journaux du workflow peuvent être publics : ni UDID ni nom d'appareil
 n'y sont écrits.
 """
+import argparse
 import base64
 import json
+import os
 import re
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -26,6 +32,7 @@ from verification import APP_ID, BUNDLE, check, signed_profile
 
 API = "https://api.appstoreconnect.apple.com/v1/"
 PREFIX = "Movix OTA "
+DEVICES = "devices?filter[platform]=IOS&limit=200"
 CLASSES = {"IPHONE", "IPAD", "IPOD"}
 UDID = re.compile(r"[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}")
 NAME = re.compile(r"[\w .'’-]{1,50}")
@@ -131,12 +138,15 @@ def create(api, cert, device_ids):
     return base64.b64decode(created["data"]["attributes"]["profileContent"])
 
 
-def refresh(secrets, key_id, issuer, udid="", name=""):
-    api = AppStoreConnect(key_id, issuer, (secrets / "asc-key.p8").read_bytes())
+def connect(secrets):
+    return AppStoreConnect(os.environ["ASC_KEY_ID"].strip(), os.environ["ASC_ISSUER_ID"].strip(),
+                           (secrets / "asc-key.p8").read_bytes())
+
+
+def refresh(secrets):
+    api = connect(secrets)
     cert = (secrets / "distribution.cer").read_bytes()
-    devices = api.all("devices?filter[platform]=IOS&limit=200")
-    if udid:
-        register(api, devices, udid, name)
+    devices = api.all(DEVICES)
     active = {d["attributes"]["udid"].lower(): d["id"] for d in devices
               if d["attributes"]["status"] == "ENABLED" and d["attributes"]["deviceClass"] in CLASSES}
     check(active, "no enabled iPhone or iPad on the Apple account")
@@ -158,3 +168,16 @@ def refresh(secrets, key_id, issuer, udid="", name=""):
         for old in ours:
             api.call("DELETE", "profiles/" + old["id"])
     (secrets / "profile.mobileprovision").write_bytes(profile)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Ajoute un appareil au compte Apple.")
+    parser.add_argument("--udid", required=True)
+    parser.add_argument("--nom", default="")
+    args = parser.parse_args()
+    api = connect(Path(os.environ["OTA_SECRETS"]))
+    register(api, api.all(DEVICES), args.udid, args.nom)
+
+
+if __name__ == "__main__":
+    main()

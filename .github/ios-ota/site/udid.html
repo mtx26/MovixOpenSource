@@ -64,14 +64,19 @@ if (/^(?:[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})$/.test(udid)) {
     $('manuel').hidden = true;
     $('installer').hidden = false;
   };
-  // La page d'installation est prête quand elle sert un profil qui n'est plus celui d'avant l'ajout.
-  const surveiller = (avant) => {
+  // release.json liste l'empreinte SHA-256 de chaque UDID du profil publié.
+  const empreinte = crypto.subtle.digest('SHA-256', new TextEncoder().encode(udid.toLowerCase())).then(
+    (octets) => [...new Uint8Array(octets)].map((o) => o.toString(16).padStart(2, '0')).join(''));
+  const autorise = async () => {
+    const publie = await (await fetch('/release.json?t=' + Date.now(), { cache: 'no-store' })).json();
+    return Array.isArray(publie.appareils) && publie.appareils.includes(await empreinte);
+  };
+  const surveiller = () => {
     let essais = 0;
     const minuteur = setInterval(async () => {
       essais += 1;
       try {
-        const publie = await (await fetch('/release.json?t=' + Date.now(), { cache: 'no-store' })).json();
-        if (publie.profile && publie.profile !== avant) {
+        if (await autorise()) {
           clearInterval(minuteur);
           pret('C’est prêt : Movix peut être installé sur cet iPhone.');
           return;
@@ -79,12 +84,18 @@ if (/^(?:[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})$/.test(udid)) {
       } catch {}
       if (essais >= 90) {
         clearInterval(minuteur);
-        pret('C’est plus long que prévu. Réessaie l’installation un peu plus tard.');
+        etat('C’est plus long que prévu. Réessaie plus tard, ou envoie l’identifiant à la personne qui gère Movix.');
+        $('manuel').hidden = false;
       }
     }, 20000);
   };
 
-  fetch('/udid/ajout', { cache: 'no-store' }).then((r) => r.json()).then((config) => {
+  autorise().catch(() => false).then(async (deja) => {
+    if (deja) {
+      pret('Cet iPhone est autorisé.');
+      return;
+    }
+    const config = await (await fetch('/udid/ajout', { cache: 'no-store' })).json();
     if (!config.actif) return;
     $('ajout').hidden = false;
     $('motDePasse').focus();
@@ -93,7 +104,7 @@ if (/^(?:[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})$/.test(udid)) {
   $('ajout').onsubmit = async (event) => {
     event.preventDefault();
     $('autoriser').disabled = true;
-    etat('Ajout en cours…');
+    etat('Envoi…');
     let resultat = { etat: 'erreur' };
     try {
       const reponse = await fetch('/udid/ajout', {
@@ -104,17 +115,11 @@ if (/^(?:[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})$/.test(udid)) {
       resultat = await reponse.json();
     } catch {}
     $('autoriser').disabled = false;
-    if (resultat.etat === 'deja') {
-      pret('Cet iPhone est déjà autorisé.');
-    } else if (resultat.etat === 'ok') {
+    if (resultat.etat === 'ok') {
       $('ajout').hidden = true;
       $('manuel').hidden = true;
-      if (/^[0-9A-Fa-f-]{36}$/.test(resultat.profil || '')) {
-        etat('Ton iPhone est autorisé. Movix est en préparation pour lui, cela prend quelques minutes : garde cette page ouverte.');
-        surveiller(resultat.profil);
-      } else {
-        pret('Ton iPhone est autorisé. Movix sera installable d’ici quelques minutes.');
-      }
+      etat('Ton iPhone est en cours d’ajout. Movix sera installable dans quelques minutes : garde cette page ouverte.');
+      surveiller();
     } else if (resultat.etat === 'refuse') {
       etat('Mot de passe incorrect.');
       $('motDePasse').select();

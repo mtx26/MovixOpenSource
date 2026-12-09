@@ -59,7 +59,7 @@ def verified_profile(secrets):
     domains = allow.get(DOMAINS, [])
     check(domains == "*" or isinstance(domains, list) and ("*" in domains or "applinks:movix.tax" in domains), "Associated Domains not allowed")
     check(any(group in allow.get("keychain-access-groups", []) for group in (TEAM + ".*", APP_ID)), "keychain group not allowed")
-    return profile, cert, info["UUID"]
+    return profile, cert, info
 
 def tlv(tag, data):
     n = len(data)

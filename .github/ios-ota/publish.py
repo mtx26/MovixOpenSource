@@ -8,11 +8,11 @@ publié est relu sur le site lui-même (release.json).
 Le profil Ad Hoc vient du secret IOS_OTA_PROFILE, ou de l'API App Store
 Connect (provisioning.py) quand sa clé est configurée : un iPhone ajouté au
 compte entre alors dans un nouveau profil, et la release officielle publiée
-est re-signée avec lui. Avec cette clé et un mot de passe, la page /udid/
-ajoute elle-même un iPhone au compte (site/udid-worker.js).
+est re-signée avec lui. Avec un mot de passe et un jeton GitHub, la page
+/udid/ lance elle-même l'ajout d'un iPhone (site/udid-worker.js).
 
-    publish.py officiel [--force] [--udid UDID [--nom NOM]]
-    publish.py fork --ipa IPA --repo OWNER/REPO --commit SHA [--ref BRANCHE] [--udid UDID [--nom NOM]]
+    publish.py officiel [--force]
+    publish.py fork --ipa IPA --repo OWNER/REPO --commit SHA [--ref BRANCHE]
 """
 import argparse
 import contextlib
@@ -298,16 +298,15 @@ def make_site(site, ipa, version, build):
 
 
 def worker_secrets():
-    """Secrets du Worker de /udid/. L'ajout par mot de passe demande la clé App Store Connect ;
-    désactivé, chaque secret vaut « off ». Le Worker ne reçoit que l'empreinte du mot de passe."""
+    """Secrets du Worker de /udid/ : l'empreinte du mot de passe et le jeton GitHub qui lance le workflow.
+    L'ajout se fait dans le workflow, avec la clé App Store Connect, qui ne quitte pas GitHub.
+    Désactivé, chaque secret vaut « off »."""
     password = os.environ.get("OTA_PASSWORD", "").strip()
-    key = SECRETS / "asc-key.p8"
-    active = bool(password) and key.is_file()
     token = os.environ.get("OTA_GITHUB_TOKEN", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
+    active = bool(password and token) and (SECRETS / "asc-key.p8").is_file()
     if active:
         check(len(password) >= 12, "IOS_OTA_PASSWORD needs at least 12 characters")
-    if active and token:
         try:
             read_url(f"https://api.github.com/repos/{repo}/actions/workflows/ios-ota-publish.yml", 65536,
                      {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"})
@@ -315,10 +314,7 @@ def worker_secrets():
             raise ValueError(f"IOS_OTA_GITHUB_TOKEN rejected by GitHub (HTTP {exc.code})") from None
     return {
         "MOT_DE_PASSE_SHA256": sha(password.encode()) if active else "off",
-        "ASC_KEY_ID": os.environ["ASC_KEY_ID"].strip() if active else "off",
-        "ASC_ISSUER_ID": os.environ["ASC_ISSUER_ID"].strip() if active else "off",
-        "ASC_KEY": key.read_text() if active else "off",
-        "GITHUB_TOKEN": token if active and token else "off",
+        "GITHUB_TOKEN": token if active else "off",
         "GITHUB_REPOSITORY": repo or "off",
         "GITHUB_BRANCH": os.environ.get("OTA_BRANCH") or "off",
     }
@@ -413,7 +409,7 @@ def deploy(site, meta, worker):
 def publish(raw, version, build, entitlements_url, origin, identity, worker):
     actual = plistlib.loads(read_url(entitlements_url, 65536))
     check(actual == REQUIRED, "entitlements changed; review before signing")
-    profile, cert, profile_uuid = identity
+    profile, cert, info = identity
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         renamed, components = prepare_input(work, raw, version, build)
@@ -422,7 +418,9 @@ def publish(raw, version, build, entitlements_url, origin, identity, worker):
         normalized(renamed, signed, output, components)
         verify_archive(output, components, profile, cert, version, build)
         site = work / "site"
-        meta = {**make_site(site, output, version, build), **origin, "profile": profile_uuid}
+        # Empreintes des UDID du profil : /udid/ sait quand son iPhone est installable, sans publier les UDID.
+        devices = sorted(sha(udid.lower().encode()) for udid in info["ProvisionedDevices"])
+        meta = {**make_site(site, output, version, build), **origin, "profile": info["UUID"], "appareils": devices}
         (site / "release.json").write_text(json.dumps(meta, sort_keys=True))
         print(f"signé et vérifié : {version} ({build}), {len(components)} exécutables")
         deploy(site, meta, worker)
@@ -436,15 +434,11 @@ def main():
     parser.add_argument("--repo")
     parser.add_argument("--commit")
     parser.add_argument("--ref")
-    parser.add_argument("--udid", default="", help="appareil à ajouter au compte Apple (clé App Store Connect requise)")
-    parser.add_argument("--nom", default="", help="nom de cet appareil sur le compte Apple")
     args = parser.parse_args()
     check(re.fullmatch(r"[A-Za-z0-9_-]{32}", CODE), "unexpected installer code")
 
     if os.environ.get("ASC_KEY_ID"):
-        provisioning.refresh(SECRETS, os.environ["ASC_KEY_ID"].strip(), os.environ["ASC_ISSUER_ID"].strip(), args.udid, args.nom)
-    else:
-        check(not args.udid, "adding a device needs the App Store Connect key")
+        provisioning.refresh(SECRETS)
     identity = verified_profile(SECRETS)
     worker = worker_secrets()
 
@@ -455,7 +449,7 @@ def main():
         if args.source == "officiel":
             version, digest, url = latest_release()
             print(f"dernière release officielle : {version}")
-            if not args.force and not official_needed(current, version, digest, identity[2]):
+            if not args.force and not official_needed(current, version, digest, identity[2]["UUID"]):
                 print("rien à publier")
                 return
             data = read_url(url, 128 * MIB)

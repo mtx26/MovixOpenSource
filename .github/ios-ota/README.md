@@ -28,8 +28,8 @@ Les secrets et variables se règlent dans **Settings → Secrets and variables �
 | `ASC_API_ISSUER_ID` | secret | Issuer ID affiché sur la même page |
 | `ASC_API_KEY_P8` | secret | Contenu du fichier `.p8` de cette clé |
 | `IOS_OTA_PROFILE` | secret | Sans clé App Store Connect seulement : profil Ad Hoc `.mobileprovision` listant les iPhone autorisés, en base64 |
-| `IOS_OTA_PASSWORD` | secret | Facultatif, avec la clé App Store Connect : mot de passe (12 caractères au moins) qui permet d'autoriser un iPhone depuis la page `/udid/` |
-| `IOS_OTA_GITHUB_TOKEN` | secret | Facultatif : jeton GitHub *fine-grained* limité à ce dépôt, permission **Actions : Read and write**, pour publier sans attendre l'exécution horaire |
+| `IOS_OTA_PASSWORD` | secret | Facultatif, avec la clé App Store Connect et le jeton ci-dessous : mot de passe (12 caractères au moins) qui permet d'autoriser un iPhone depuis la page `/udid/` |
+| `IOS_OTA_GITHUB_TOKEN` | secret | Jeton GitHub *fine-grained* limité à ce dépôt, permission **Actions : Read and write**, avec lequel la page `/udid/` lance ce workflow |
 | `IOS_OTA_CODE` | secret | 32 caractères parmi `A-Z a-z 0-9 _ -`, qui rendent l'adresse des fichiers impossible à deviner |
 | `CLOUDFLARE_API_TOKEN` | secret | Jeton Cloudflare autorisé à déployer sur Pages |
 | `CLOUDFLARE_ACCOUNT_ID` | secret | Identifiant du compte Cloudflare |
@@ -41,11 +41,11 @@ Les secrets et variables se règlent dans **Settings → Secrets and variables �
 Un compte Apple Developer accepte 100 iPhone par an ; un appareil retiré ne libère sa place qu'au renouvellement de l'abonnement.
 
 1. Sur l'iPhone, ouvrir `https://<IOS_OTA_DOMAIN>/udid/` dans Safari, toucher le bouton, puis **Réglages → Profil téléchargé → Installer**. La page affiche l'UDID.
-2. Avec `IOS_OTA_PASSWORD` configuré, saisir le mot de passe et toucher **Autoriser cet iPhone** : l'appareil est ajouté au compte et la page indique quand l'installation est prête, en quelques minutes avec `IOS_OTA_GITHUB_TOKEN`, sinon dans l'heure.
+2. Avec `IOS_OTA_PASSWORD` et `IOS_OTA_GITHUB_TOKEN` configurés, saisir le mot de passe et toucher **Autoriser cet iPhone** : la page lance le workflow avec cet UDID et indique quand l'installation est prête, en quelques minutes.
 3. Sinon, copier l'UDID puis **Actions → iOS OTA publish → Run workflow** : coller l'UDID et, si besoin, un nom. Un appareil ajouté directement sur developer.apple.com est pris en compte à l'exécution horaire suivante.
 4. Sur l'iPhone, ouvrir `https://<IOS_OTA_DOMAIN>` et installer.
 
-Le mot de passe est la seule protection des places du compte : le choisir long et le changer s'il circule. Avec lui, la clé App Store Connect est aussi copiée dans les secrets du projet Cloudflare Pages.
+Le mot de passe est la seule protection des places du compte : le choisir long et le changer s'il circule. Cloudflare ne reçoit que son empreinte et le jeton GitHub ; la clé App Store Connect reste dans GitHub.
 
 Un build de branche déjà publié n'est pas re-signé automatiquement : relancer la source `fork` pour y inclure le nouvel iPhone.
 
