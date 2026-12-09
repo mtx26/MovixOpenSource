@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Identifiant de l’iPhone · Movix</title><style>
+:root{color-scheme:dark;font-family:Inter,-apple-system,system-ui,sans-serif;background:#101217;color:#f6f7fa}
+body{margin:0;min-height:90svh;display:grid;place-items:center}
+main{width:min(24rem,calc(100% - 3rem));text-align:center;padding:2rem 0}
+img{display:block;width:88px;height:88px;margin:0 auto 1.4rem;border-radius:22px}
+h1{font-size:2.5rem;margin:.5rem 0}p,ol{color:#c7cbd4;line-height:1.55}ol{text-align:left;padding-left:1.3rem}
+.bouton{display:block;width:100%;box-sizing:border-box;border:0;font:inherit;background:#f6f7fb;color:#171923;font-weight:650;text-decoration:none;padding:1rem;border-radius:.85rem;margin:1.2rem 0;cursor:pointer}
+.bouton:disabled{opacity:.6;cursor:wait}
+.bouton:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #82caff;outline-offset:4px}
+input{display:block;width:100%;box-sizing:border-box;font:inherit;color:inherit;background:#1b1e26;border:1px solid #343a46;padding:1rem;border-radius:.85rem;margin-top:1.2rem}
+code{display:block;font:600 1.05rem ui-monospace,SFMono-Regular,Menlo,monospace;background:#1b1e26;padding:1rem;border-radius:.85rem;word-break:break-all;user-select:all}
+a{color:#82caff}[hidden]{display:none}
+</style><main><img src="/movix/movix.png" alt="" width="88" height="88"><h1>Movix</h1>
+<section id="demande">
+<p>Pour installer Movix, ton iPhone doit d’abord être ajouté aux appareils autorisés. Cette page récupère son identifiant (UDID).</p>
+<a class="bouton" href="movix-udid.mobileconfig">Récupérer l’identifiant de cet iPhone</a>
+<ol>
+<li>Dans Safari, touche le bouton, puis <b>Autoriser</b>.</li>
+<li>Ouvre <b>Réglages → Profil téléchargé</b> et touche <b>Installer</b>.</li>
+<li>Safari rouvre cette page.</li>
+</ol>
+</section>
+<section id="resultat" hidden>
+<p id="titre">Identifiant de cet iPhone :</p>
+<code id="udid"></code>
+<form id="ajout" hidden>
+<input id="motDePasse" type="password" autocomplete="current-password" placeholder="Mot de passe" aria-label="Mot de passe" required>
+<button class="bouton" id="autoriser" type="submit">Autoriser cet iPhone</button>
+</form>
+<p id="etat" role="status"></p>
+<a class="bouton" id="installer" href="/" hidden>Installer Movix</a>
+<div id="manuel">
+<button class="bouton" id="copier" type="button">Copier</button>
+<button class="bouton" id="partager" type="button" hidden>Envoyer</button>
+<p id="aide">Sans mot de passe, envoie cet identifiant à la personne qui gère Movix. Une fois ton iPhone ajouté, ouvre <a href="/">la page d’installation</a>.</p>
+</div>
+</section></main>
+<script>
+const params = new URLSearchParams(location.search);
+const $ = (id) => document.getElementById(id);
+const udid = params.get('udid') || '';
+if (/^(?:[0-9A-Fa-f]{40}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16})$/.test(udid)) {
+  const modele = /^[A-Za-z]+[0-9]+,[0-9]+$/.test(params.get('modele') || '') ? params.get('modele') : '';
+  const appareil = modele ? ' (' + modele + ')' : '';
+  $('titre').textContent = 'Identifiant de cet iPhone' + appareil + ' :';
+  $('udid').textContent = udid;
+  $('demande').hidden = true;
+  $('resultat').hidden = false;
+  $('copier').onclick = () => navigator.clipboard.writeText(udid).then(
+    () => { $('copier').textContent = 'Copié'; },
+    () => { $('copier').textContent = 'Sélectionne l’identifiant ci-dessus'; });
+  if (navigator.share) {
+    $('partager').hidden = false;
+    $('partager').onclick = () => navigator.share({ text: 'UDID de mon iPhone pour Movix' + appareil + ' : ' + udid }).catch(() => {});
+  }
+
+  const etat = (texte) => { $('etat').textContent = texte; };
+  const pret = (texte) => {
+    etat(texte);
+    $('ajout').hidden = true;
+    $('manuel').hidden = true;
+    $('installer').hidden = false;
+  };
+  // La page d'installation est prête quand elle sert un profil qui n'est plus celui d'avant l'ajout.
+  const surveiller = (avant) => {
+    let essais = 0;
+    const minuteur = setInterval(async () => {
+      essais += 1;
+      try {
+        const publie = await (await fetch('/release.json?t=' + Date.now(), { cache: 'no-store' })).json();
+        if (publie.profile && publie.profile !== avant) {
+          clearInterval(minuteur);
+          pret('C’est prêt : Movix peut être installé sur cet iPhone.');
+          return;
+        }
+      } catch {}
+      if (essais >= 90) {
+        clearInterval(minuteur);
+        pret('C’est plus long que prévu. Réessaie l’installation un peu plus tard.');
+      }
+    }, 20000);
+  };
+
+  fetch('/udid/ajout', { cache: 'no-store' }).then((r) => r.json()).then((config) => {
+    if (!config.actif) return;
+    $('ajout').hidden = false;
+    $('motDePasse').focus();
+  }).catch(() => {});
+
+  $('ajout').onsubmit = async (event) => {
+    event.preventDefault();
+    $('autoriser').disabled = true;
+    etat('Ajout en cours…');
+    let resultat = { etat: 'erreur' };
+    try {
+      const reponse = await fetch('/udid/ajout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ udid, modele, motDePasse: $('motDePasse').value }),
+      });
+      resultat = await reponse.json();
+    } catch {}
+    $('autoriser').disabled = false;
+    if (resultat.etat === 'deja') {
+      pret('Cet iPhone est déjà autorisé.');
+    } else if (resultat.etat === 'ok') {
+      $('ajout').hidden = true;
+      $('manuel').hidden = true;
+      if (/^[0-9A-Fa-f-]{36}$/.test(resultat.profil || '')) {
+        etat('Ton iPhone est autorisé. Movix est en préparation pour lui, cela prend quelques minutes : garde cette page ouverte.');
+        surveiller(resultat.profil);
+      } else {
+        pret('Ton iPhone est autorisé. Movix sera installable d’ici quelques minutes.');
+      }
+    } else if (resultat.etat === 'refuse') {
+      etat('Mot de passe incorrect.');
+      $('motDePasse').select();
+    } else {
+      etat('L’ajout automatique n’a pas fonctionné. Envoie l’identifiant à la personne qui gère Movix.');
+    }
+  };
+}
+</script></html>

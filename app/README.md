@@ -138,7 +138,7 @@ Diff√©rence importante : Scarlet signe avec un **certificat d'entreprise partag√
 
 ### Builds de test sur iPhone
 
-Pour installer sur un iPhone l'app d'une branche avant sa publication, voir [.github/ios-ota](../.github/ios-ota/README.md).
+Pour installer sur un iPhone, sans ordinateur, l'app d'une branche avant sa publication ou autoriser un nouvel iPhone (page `/udid/`), voir [.github/ios-ota](../.github/ios-ota/README.md).
 
 ## DNS 1.1.1.1
 

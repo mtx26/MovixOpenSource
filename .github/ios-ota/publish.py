@@ -5,8 +5,14 @@ mêmes contrôles du profil et des signatures (verification.py), mêmes
 manifestes, même page. Rien n'est gardé entre deux exécutions : ce qui est
 publié est relu sur le site lui-même (release.json).
 
-    publish.py officiel [--force]
-    publish.py fork --ipa IPA --repo OWNER/REPO --commit SHA [--ref BRANCHE]
+Le profil Ad Hoc vient du secret IOS_OTA_PROFILE, ou de l'API App Store
+Connect (provisioning.py) quand sa clé est configurée : un iPhone ajouté au
+compte entre alors dans un nouveau profil, et la release officielle publiée
+est re-signée avec lui. Avec cette clé et un mot de passe, la page /udid/
+ajoute elle-même un iPhone au compte (site/udid-worker.js).
+
+    publish.py officiel [--force] [--udid UDID [--nom NOM]]
+    publish.py fork --ipa IPA --repo OWNER/REPO --commit SHA [--ref BRANCHE] [--udid UDID [--nom NOM]]
 """
 import argparse
 import contextlib
@@ -16,19 +22,23 @@ import json
 import os
 import plistlib
 import re
+import secrets
 import shutil
 import stat
 import subprocess
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
 import zipfile
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
 
+import provisioning
 from verification import APP, BUNDLE, CLAIMS, REQUIRED, check, sha, verified_profile, verify_archive
 
 HERE = Path(__file__).resolve().parent
@@ -58,7 +68,14 @@ HEADERS = """/*
   Content-Type: application/xml
 /movix/fichiers/:code/:release/Movix.ipa
   Content-Type: application/octet-stream
+/udid/
+  Cache-Control: no-cache
+/udid/movix-udid.mobileconfig
+  Content-Type: application/x-apple-aspen-config
+  Cache-Control: no-cache
 """
+# UDID fictif envoyé au Worker pour vérifier la page en ligne.
+SAMPLE_UDID = "00000000-0000000000000000"
 
 
 def read_url(url, limit, headers=None):
@@ -116,12 +133,16 @@ def published():
         raise
 
 
-def official_needed(current, version, digest):
+def official_needed(current, version, digest, profile):
     if current is None or version_tuple(version) > version_tuple(current["version"]):
         return True
     if version == current["version"] and current["source"] == "officiel":
         check(current["source_sha"] == digest, "published release was replaced upstream")
+        # Nouveau profil (appareil ajouté, certificat renouvelé) : re-signer pour l'inclure.
+        return current.get("profile") != profile
     # Un build du fork reste en place jusqu'à la release officielle suivante.
+    if current["source"] == "fork" and current.get("profile") != profile:
+        print("le build de branche publié n'a pas le nouveau profil : relancer la source fork pour l'inclure")
     return False
 
 
@@ -225,6 +246,26 @@ def write_root_installer(site, html):
     (site / "index.html").write_text(root_html, encoding="utf-8")
 
 
+def write_udid_page(site):
+    """/udid/ : un profil « Profile Service » fait envoyer par iOS l'UDID de l'iPhone au Worker, qui renvoie vers la page."""
+    folder = site / "udid"
+    folder.mkdir()
+    shutil.copyfile(HERE / "site" / "udid.html", folder / "index.html")
+    (folder / "movix-udid.mobileconfig").write_bytes(plistlib.dumps({
+        "PayloadType": "Profile Service",
+        "PayloadVersion": 1,
+        "PayloadIdentifier": "com.movix.ota.udid",
+        "PayloadUUID": str(uuid.uuid5(uuid.NAMESPACE_DNS, "udid." + DOMAIN)).upper(),
+        "PayloadOrganization": "Movix",
+        "PayloadDisplayName": "Movix : identifiant de l’iPhone",
+        "PayloadDescription": "Transmet l’identifiant (UDID) et le modèle de cet iPhone à la page Movix, qui les affiche.",
+        "PayloadContent": {"URL": f"https://{DOMAIN}/udid/retour", "DeviceAttributes": ["UDID", "PRODUCT"]},
+    }))
+    # Seuls /udid/retour et /udid/ajout passent par le Worker : le reste du site reste statique, avec _headers.
+    shutil.copyfile(HERE / "site" / "udid-worker.js", site / "_worker.js")
+    (site / "_routes.json").write_text(json.dumps({"version": 1, "include": ["/udid/retour", "/udid/ajout"], "exclude": []}))
+
+
 def make_site(site, ipa, version, build):
     signed_sha = sha(ipa.read_bytes())
     release = f"{version}-{build}-{signed_sha[:12]}"
@@ -250,15 +291,52 @@ def make_site(site, ipa, version, build):
         html = html.replace(key, value)
     (site / "movix" / "index.html").write_text(html, encoding="utf-8")
     write_root_installer(site, html)
+    write_udid_page(site)
     shutil.copyfile(HERE / "site" / "404.html", site / "404.html")
     (site / "_headers").write_text(HEADERS)
     return {"version": version, "build": build, "release": release, "signed_sha": signed_sha}
 
 
-def verify_live(meta):
+def worker_secrets():
+    """Secrets du Worker de /udid/. L'ajout par mot de passe demande la clé App Store Connect ;
+    désactivé, chaque secret vaut « off ». Le Worker ne reçoit que l'empreinte du mot de passe."""
+    password = os.environ.get("OTA_PASSWORD", "").strip()
+    key = SECRETS / "asc-key.p8"
+    active = bool(password) and key.is_file()
+    token = os.environ.get("OTA_GITHUB_TOKEN", "").strip()
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if active:
+        check(len(password) >= 12, "IOS_OTA_PASSWORD needs at least 12 characters")
+    if active and token:
+        try:
+            read_url(f"https://api.github.com/repos/{repo}/actions/workflows/ios-ota-publish.yml", 65536,
+                     {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"})
+        except urllib.error.HTTPError as exc:
+            raise ValueError(f"IOS_OTA_GITHUB_TOKEN rejected by GitHub (HTTP {exc.code})") from None
+    return {
+        "MOT_DE_PASSE_SHA256": sha(password.encode()) if active else "off",
+        "ASC_KEY_ID": os.environ["ASC_KEY_ID"].strip() if active else "off",
+        "ASC_ISSUER_ID": os.environ["ASC_ISSUER_ID"].strip() if active else "off",
+        "ASC_KEY": key.read_text() if active else "off",
+        "GITHUB_TOKEN": token if active and token else "off",
+        "GITHUB_REPOSITORY": repo or "off",
+        "GITHUB_BRANCH": os.environ.get("OTA_BRANCH") or "off",
+    }
+
+
+def wrangler(args, env, timeout, action):
+    result = subprocess.run(["wrangler", "pages", *args, "--project-name", PROJECT],
+                            env=env, cwd=tempfile.gettempdir(), capture_output=True, timeout=timeout)
+    if result.returncode:
+        # La sortie de Wrangler peut contenir le chemin privé : seuls les codes d'erreur sont affichés.
+        codes = re.findall(r"\[code: ([0-9]+)\]", (result.stderr + result.stdout).decode(errors="replace"))
+        raise RuntimeError(f"Wrangler {action} failed" + (" (Cloudflare " + ", ".join(codes) + ")" if codes else ""))
+
+
+def verify_live(meta, adding):
     path = f"/movix/fichiers/{CODE}/{meta['release']}/"
 
-    def get(connection, resource, limit):
+    def get(connection, resource, limit, content_type=None):
         # Sans User-Agent, Cloudflare peut refuser les requêtes venues d'un datacenter.
         connection.request("GET", resource, headers={"User-Agent": "Movix-OTA/1", "Cache-Control": "no-cache",
                                                      "Accept-Encoding": "identity"})
@@ -266,6 +344,8 @@ def verify_live(meta):
         data = response.read(limit + 1)
         check(response.status == 200 and len(data) <= limit,
               f"production asset unavailable (HTTP {response.status} on {connection.host})")
+        check(content_type is None or (response.getheader("Content-Type") or "").startswith(content_type),
+              f"unexpected Content-Type for {resource}")
         return data
 
     for host, page, manifest_name in ((HOST, "/movix/", "manifest-pages.plist"), (DOMAIN, "/", "manifest.plist")):
@@ -279,9 +359,28 @@ def verify_live(meta):
             check(item["metadata"]["bundle-identifier"] == BUNDLE and item["metadata"]["bundle-version"] == meta["build"]
                   and package["url"] == f"https://{host}{path}Movix.ipa", "production manifest mismatch")
             check(sha(get(connection, path + "Movix.ipa", 25 * MIB)) == meta["signed_sha"], "production IPA SHA-256 mismatch")
+            check(b"movix-udid.mobileconfig" in get(connection, "/udid/", 65536), "UDID page unavailable")
+            get(connection, "/udid/movix-udid.mobileconfig", 65536, "application/x-apple-aspen-config")
+            # Simule le retour d'iOS : le Worker doit renvoyer vers la page, avec l'UDID.
+            sample = plistlib.dumps({"UDID": SAMPLE_UDID, "PRODUCT": "iPhone1,1"})
+            connection.request("POST", "/udid/retour", body=b"\x30\x80" + sample,
+                               headers={"User-Agent": "Movix-OTA/1", "Content-Type": "application/pkcs7-signature"})
+            response = connection.getresponse()
+            response.read(65536)
+            target = urllib.parse.urlsplit(response.getheader("Location") or "")
+            check(response.status == 301 and (target.scheme, target.netloc, target.path) == ("https", host, "/udid/")
+                  and urllib.parse.parse_qs(target.query).get("udid") == [SAMPLE_UDID], "UDID return unavailable")
+            # Ajout par mot de passe : le Worker doit voir ses secrets. Le mot de passe, aléatoire, est forcément refusé.
+            check(json.loads(get(connection, "/udid/ajout", 4096)).get("actif") is adding, "UDID registration settings mismatch")
+            attempt = json.dumps({"udid": SAMPLE_UDID, "motDePasse": secrets.token_urlsafe(24)}).encode()
+            connection.request("POST", "/udid/ajout", body=attempt,
+                               headers={"User-Agent": "Movix-OTA/1", "Content-Type": "application/json"})
+            response = connection.getresponse()
+            response.read(4096)
+            check(response.status == (403 if adding else 503), "UDID registration endpoint mismatch")
 
 
-def deploy(site, meta):
+def deploy(site, meta, worker):
     # Lit la branche de production du projet nommé ; ne crée jamais de projet.
     api = f"https://api.cloudflare.com/client/v4/accounts/{ACCOUNT}/pages/projects/{PROJECT}"
     cfg = json.loads(read_url(api, 2 * MIB, {"Authorization": "Bearer " + TOKEN}))["result"]
@@ -289,17 +388,20 @@ def deploy(site, meta):
     branch = cfg["production_branch"]
     check(isinstance(branch, str) and branch, "missing production branch")
     env = dict(os.environ, CLOUDFLARE_API_TOKEN=TOKEN, CLOUDFLARE_ACCOUNT_ID=ACCOUNT, WRANGLER_SEND_METRICS="false", CI="true")
-    result = subprocess.run(["wrangler", "pages", "deploy", str(site), "--project-name", PROJECT, "--branch", branch,
-                             "--commit-dirty=true", "--commit-message", f"Movix iOS {meta['version']} ({meta['build']})"],
-                            env=env, cwd=tempfile.gettempdir(), capture_output=True, timeout=420)
-    if result.returncode:
-        # La sortie de Wrangler peut contenir le chemin privé : seuls les codes d'erreur sont affichés.
-        codes = re.findall(r"\[code: ([0-9]+)\]", (result.stderr + result.stdout).decode(errors="replace"))
-        raise RuntimeError("Wrangler deployment failed" + (" (Cloudflare " + ", ".join(codes) + ")" if codes else ""))
+    # Les secrets sont lus par le Worker du déploiement qui suit.
+    values = SECRETS / "worker-secrets.json"
+    values.write_text(json.dumps(worker))
+    try:
+        wrangler(["secret", "bulk", str(values)], env, 120, "secret upload")
+    finally:
+        values.unlink()
+    wrangler(["deploy", str(site), "--branch", branch, "--commit-dirty=true",
+              "--commit-message", f"Movix iOS {meta['version']} ({meta['build']})"], env, 420, "deployment")
+    adding = worker["MOT_DE_PASSE_SHA256"] != "off"
     for delay in (1, 3, 7, 15, 30, 60):
         time.sleep(delay)
         try:
-            verify_live(meta)
+            verify_live(meta, adding)
             break
         except (ValueError, OSError) as exc:
             last = exc
@@ -308,10 +410,10 @@ def deploy(site, meta):
     print(f"production vérifiée : {meta['version']} ({meta['build']}), SHA-256 {meta['signed_sha']}")
 
 
-def publish(raw, version, build, entitlements_url, origin):
+def publish(raw, version, build, entitlements_url, origin, identity, worker):
     actual = plistlib.loads(read_url(entitlements_url, 65536))
     check(actual == REQUIRED, "entitlements changed; review before signing")
-    profile, cert = verified_profile(SECRETS)
+    profile, cert, profile_uuid = identity
     with tempfile.TemporaryDirectory() as temp:
         work = Path(temp)
         renamed, components = prepare_input(work, raw, version, build)
@@ -320,10 +422,10 @@ def publish(raw, version, build, entitlements_url, origin):
         normalized(renamed, signed, output, components)
         verify_archive(output, components, profile, cert, version, build)
         site = work / "site"
-        meta = {**make_site(site, output, version, build), **origin}
+        meta = {**make_site(site, output, version, build), **origin, "profile": profile_uuid}
         (site / "release.json").write_text(json.dumps(meta, sort_keys=True))
         print(f"signé et vérifié : {version} ({build}), {len(components)} exécutables")
-        deploy(site, meta)
+        deploy(site, meta, worker)
 
 
 def main():
@@ -334,8 +436,17 @@ def main():
     parser.add_argument("--repo")
     parser.add_argument("--commit")
     parser.add_argument("--ref")
+    parser.add_argument("--udid", default="", help="appareil à ajouter au compte Apple (clé App Store Connect requise)")
+    parser.add_argument("--nom", default="", help="nom de cet appareil sur le compte Apple")
     args = parser.parse_args()
     check(re.fullmatch(r"[A-Za-z0-9_-]{32}", CODE), "unexpected installer code")
+
+    if os.environ.get("ASC_KEY_ID"):
+        provisioning.refresh(SECRETS, os.environ["ASC_KEY_ID"].strip(), os.environ["ASC_ISSUER_ID"].strip(), args.udid, args.nom)
+    else:
+        check(not args.udid, "adding a device needs the App Store Connect key")
+    identity = verified_profile(SECRETS)
+    worker = worker_secrets()
 
     current = published()
     print("publié : " + (f"{current['version']} ({current['build']}, {current['source']})" if current else "aucun release.json"))
@@ -344,7 +455,7 @@ def main():
         if args.source == "officiel":
             version, digest, url = latest_release()
             print(f"dernière release officielle : {version}")
-            if not args.force and not official_needed(current, version, digest):
+            if not args.force and not official_needed(current, version, digest, identity[2]):
                 print("rien à publier")
                 return
             data = read_url(url, 128 * MIB)
@@ -353,7 +464,7 @@ def main():
             ipa_version, build = bundle_info(raw)
             check(ipa_version == version, "release metadata mismatch")
             publish(raw, version, str(build), f"https://raw.githubusercontent.com/{OFFICIAL}/ios-v{version}/{ENTITLEMENTS}",
-                    {"source": "officiel", "source_sha": digest, "commit": "ios-v" + version})
+                    {"source": "officiel", "source_sha": digest, "commit": "ios-v" + version}, identity, worker)
         else:
             check(args.ipa and args.repo and re.fullmatch(r"[0-9a-f]{40}", args.commit or ""), "fork needs --ipa, --repo and --commit")
             shutil.copyfile(args.ipa, raw)
@@ -363,7 +474,7 @@ def main():
             same = current and current["version"] == version and re.fullmatch(rf"{base}\.([0-9]+)", current["build"])
             build = f"{base}.{int(same.group(1)) + 1 if same else 1}"
             publish(raw, version, build, f"https://raw.githubusercontent.com/{args.repo}/{args.commit}/{ENTITLEMENTS}",
-                    {"source": "fork", "source_sha": sha(raw.read_bytes()), "commit": args.commit, "ref": args.ref})
+                    {"source": "fork", "source_sha": sha(raw.read_bytes()), "commit": args.commit, "ref": args.ref}, identity, worker)
 
 
 if __name__ == "__main__":

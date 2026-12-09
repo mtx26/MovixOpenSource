@@ -1,16 +1,17 @@
 # Builds de test sur iPhone (OTA)
 
-Installe sur un iPhone l'app d'une branche du dépôt, ou la dernière release officielle, depuis une page web, sans App Store ni ordinateur. L'iPhone doit figurer dans le profil Ad Hoc qui sert à signer.
+Installe sur un iPhone l'app d'une branche du dépôt, ou la dernière release officielle, depuis une page web, sans App Store ni ordinateur. L'iPhone doit figurer dans le profil Ad Hoc qui sert à signer : la page `/udid/` donne son identifiant, et le workflow peut l'ajouter au compte Apple.
 
 ## Fonctionnement
 
 Le workflow **iOS OTA publish** :
 
 1. récupère l'IPA non signée : celle de la dernière release officielle `ios-v*`, ou le build **iOS unsigned IPA** de la branche demandée, lancé puis attendu s'il n'existe pas encore pour ce commit ;
-2. vérifie le profil, le certificat et les entitlements, puis signe l'IPA avec le profil Ad Hoc ;
-3. publie la page d'installation sur Cloudflare Pages et la relit en ligne.
+2. récupère le profil Ad Hoc : par l'API App Store Connect si sa clé est configurée (le profil est recréé quand un appareil est ajouté au compte), sinon depuis le secret `IOS_OTA_PROFILE` ;
+3. vérifie le profil, le certificat et les entitlements, puis signe l'IPA ;
+4. publie la page d'installation et la page `/udid/` sur Cloudflare Pages, et les relit en ligne.
 
-Il tourne toutes les heures pour suivre les releases officielles. Un build de branche est numéroté `<build>.<n>` (55.1, 55.2…) : la release officielle suivante le remplace.
+Il tourne toutes les heures pour suivre les releases officielles et les changements de profil. Un build de branche est numéroté `<build>.<n>` (55.1, 55.2…) : la release officielle suivante le remplace.
 
 ## Configuration
 
@@ -23,12 +24,30 @@ Les secrets et variables se règlent dans **Settings → Secrets and variables �
 | `IOS_OTA_P12` | secret | Certificat de distribution `.p12`, en base64 |
 | `IOS_OTA_P12_PASSWORD` | secret | Mot de passe du `.p12`, en base64 |
 | `IOS_OTA_CERT` | secret | Le même certificat au format `.cer`, en base64 |
-| `IOS_OTA_PROFILE` | secret | Profil Ad Hoc `.mobileprovision` listant les iPhone autorisés, en base64 |
+| `ASC_API_KEY_ID` | secret | Identifiant d'une clé API App Store Connect d'équipe, rôle Admin (**Users and Access → Integrations**) ; la même que pour le build App Store Connect |
+| `ASC_API_ISSUER_ID` | secret | Issuer ID affiché sur la même page |
+| `ASC_API_KEY_P8` | secret | Contenu du fichier `.p8` de cette clé |
+| `IOS_OTA_PROFILE` | secret | Sans clé App Store Connect seulement : profil Ad Hoc `.mobileprovision` listant les iPhone autorisés, en base64 |
+| `IOS_OTA_PASSWORD` | secret | Facultatif, avec la clé App Store Connect : mot de passe (12 caractères au moins) qui permet d'autoriser un iPhone depuis la page `/udid/` |
+| `IOS_OTA_GITHUB_TOKEN` | secret | Facultatif : jeton GitHub *fine-grained* limité à ce dépôt, permission **Actions : Read and write**, pour publier sans attendre l'exécution horaire |
 | `IOS_OTA_CODE` | secret | 32 caractères parmi `A-Z a-z 0-9 _ -`, qui rendent l'adresse des fichiers impossible à deviner |
 | `CLOUDFLARE_API_TOKEN` | secret | Jeton Cloudflare autorisé à déployer sur Pages |
 | `CLOUDFLARE_ACCOUNT_ID` | secret | Identifiant du compte Cloudflare |
 | `IOS_OTA_DOMAIN` | variable | Domaine de la page, relié au projet Pages |
 | `IOS_OTA_PAGES_PROJECT` | variable | Nom du projet Cloudflare Pages |
+
+## Autoriser un iPhone
+
+Un compte Apple Developer accepte 100 iPhone par an ; un appareil retiré ne libère sa place qu'au renouvellement de l'abonnement.
+
+1. Sur l'iPhone, ouvrir `https://<IOS_OTA_DOMAIN>/udid/` dans Safari, toucher le bouton, puis **Réglages → Profil téléchargé → Installer**. La page affiche l'UDID.
+2. Avec `IOS_OTA_PASSWORD` configuré, saisir le mot de passe et toucher **Autoriser cet iPhone** : l'appareil est ajouté au compte et la page indique quand l'installation est prête, en quelques minutes avec `IOS_OTA_GITHUB_TOKEN`, sinon dans l'heure.
+3. Sinon, copier l'UDID puis **Actions → iOS OTA publish → Run workflow** : coller l'UDID et, si besoin, un nom. Un appareil ajouté directement sur developer.apple.com est pris en compte à l'exécution horaire suivante.
+4. Sur l'iPhone, ouvrir `https://<IOS_OTA_DOMAIN>` et installer.
+
+Le mot de passe est la seule protection des places du compte : le choisir long et le changer s'il circule. Avec lui, la clé App Store Connect est aussi copiée dans les secrets du projet Cloudflare Pages.
+
+Un build de branche déjà publié n'est pas re-signé automatiquement : relancer la source `fork` pour y inclure le nouvel iPhone.
 
 ## Tester une branche
 
@@ -44,6 +63,7 @@ La source `officiel` republie la dernière release officielle, pour revenir à l
 |---|---|
 | `../workflows/ios-ota-publish.yml` | Déclenchement, récupération de l'IPA, secrets |
 | `publish.py` | Signature, page, manifestes, déploiement et vérification en ligne |
+| `provisioning.py` | Ajout d'appareils et profil Ad Hoc par l'API App Store Connect |
 | `verification.py` | Contrôle du profil, du certificat jusqu'à la racine Apple, des entitlements et des signatures |
-| `site/` | Page d'installation et icônes |
+| `site/` | Page d'installation, page `/udid/` et son Worker, icônes |
 | `apple-root.pem` | Certificat racine public d'Apple, pour cette vérification |

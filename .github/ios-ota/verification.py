@@ -29,19 +29,23 @@ def check(ok, message):
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
-def verified_profile(secrets):
+def signed_profile(secrets, profile):
+    """Contenu d'un profil, après vérification de sa signature jusqu'à la racine Apple."""
     with tempfile.TemporaryDirectory() as temp:
         signer = Path(temp) / "signer.pem"
         root = secrets / "apple-root.pem"
         anchor = x509.load_pem_x509_certificate(root.read_bytes())
         check(sha(anchor.public_bytes(serialization.Encoding.DER)) == "b0b1730ecbc7ff4505142c49f1295e6eda6bcaed7e2c68c5be91b5a11001f024", "Apple root mismatch")
-        profile = (secrets / "profile.mobileprovision").read_bytes()
         reply = subprocess.run(["openssl", "cms", "-verify", "-binary", "-inform", "DER", "-purpose", "any",
                                 "-CAfile", str(root), "-no-CApath", "-no-CAstore", "-signer", str(signer)],
                                input=profile, capture_output=True, check=True)
         cn = x509.load_pem_x509_certificate(signer.read_bytes()).subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
         check(cn == "Apple iPhone OS Provisioning Profile Signing", "unexpected profile signer")
-    info = plistlib.loads(reply.stdout)
+    return plistlib.loads(reply.stdout)
+
+def verified_profile(secrets):
+    profile = (secrets / "profile.mobileprovision").read_bytes()
+    info = signed_profile(secrets, profile)
     cert = (secrets / "distribution.cer").read_bytes()
     leaf = x509.load_der_x509_certificate(cert)
     check(leaf.subject.get_attributes_for_oid(NameOID.ORGANIZATIONAL_UNIT_NAME)[0].value == TEAM, "wrong Apple team")
@@ -55,7 +59,7 @@ def verified_profile(secrets):
     domains = allow.get(DOMAINS, [])
     check(domains == "*" or isinstance(domains, list) and ("*" in domains or "applinks:movix.tax" in domains), "Associated Domains not allowed")
     check(any(group in allow.get("keychain-access-groups", []) for group in (TEAM + ".*", APP_ID)), "keychain group not allowed")
-    return profile, cert
+    return profile, cert, info["UUID"]
 
 def tlv(tag, data):
     n = len(data)

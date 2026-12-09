@@ -10,6 +10,17 @@ name: iOS OTA publish
 #   numérotée <build>.<n> (54.1, 54.2…) pour que la release officielle
 #   suivante passe devant. L'IPA vient du workflow « iOS unsigned IPA » : un
 #   build réussi du même commit est réutilisé, sinon il est lancé et attendu.
+# - Run workflow avec un UDID : ajoute cet appareil au compte Apple avant de
+#   publier (clé App Store Connect requise).
+#
+# Le profil Ad Hoc vient de l'API App Store Connect si les secrets
+# ASC_API_* sont configurés : il est recréé dès qu'un appareil est ajouté
+# au compte, et la release officielle publiée est re-signée avec lui. Sinon,
+# c'est le profil fixe du secret IOS_OTA_PROFILE.
+#
+# Avec cette clé et IOS_OTA_PASSWORD, la page /udid/ ajoute elle-même un
+# iPhone au compte, puis lance ce workflow si IOS_OTA_GITHUB_TOKEN est
+# configuré (sinon, l'exécution horaire suivante le prend en compte).
 #
 # Le workflow ne fait rien tant que les secrets IOS_OTA_* et CLOUDFLARE_* ne
 # sont pas configurés.
@@ -28,6 +39,14 @@ on:
         description: 'Branche de ce fork (source fork)'
         type: string
         default: main
+      udid:
+        description: 'UDID d’un iPhone à autoriser (facultatif, page /udid/)'
+        type: string
+        default: ''
+      nom:
+        description: 'Nom de cet iPhone sur le compte Apple (facultatif)'
+        type: string
+        default: ''
 
 concurrency:
   group: ios-ota-publish
@@ -56,17 +75,37 @@ jobs:
           P12_PASSWORD: ${{ secrets.IOS_OTA_P12_PASSWORD }}
           CERT: ${{ secrets.IOS_OTA_CERT }}
           PROFILE: ${{ secrets.IOS_OTA_PROFILE }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_API_KEY_P8 }}
           OTA_CODE: ${{ secrets.IOS_OTA_CODE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          UDID: ${{ inputs.udid }}
+          NOM: ${{ inputs.nom }}
         run: |
-          for name in OTA_DOMAIN OTA_PAGES_PROJECT P12 P12_PASSWORD CERT PROFILE OTA_CODE CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+          # Les journaux d'un dépôt public sont publics : ni UDID ni nom d'appareil.
+          [ -z "$UDID" ] || echo "::add-mask::$UDID"
+          [ -z "$NOM" ] || echo "::add-mask::$NOM"
+          for name in OTA_DOMAIN OTA_PAGES_PROJECT P12 P12_PASSWORD CERT OTA_CODE CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
             if [ -z "${!name}" ]; then
               echo "Configuration OTA incomplète ($name) : rien à publier."
               echo "enabled=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           done
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY" ]; then
+            echo "Profil Ad Hoc : API App Store Connect."
+          elif [ -n "$UDID" ]; then
+            echo "Ajouter un appareil demande les secrets ASC_API_*." >&2
+            exit 1
+          elif [ -n "$PROFILE" ]; then
+            echo "Profil Ad Hoc : secret IOS_OTA_PROFILE."
+          else
+            echo "Configuration OTA incomplète (IOS_OTA_PROFILE ou ASC_API_*) : rien à publier."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
       - name: Check out the publisher
@@ -126,9 +165,17 @@ jobs:
           P12_PASSWORD: ${{ secrets.IOS_OTA_P12_PASSWORD }}
           CERT: ${{ secrets.IOS_OTA_CERT }}
           PROFILE: ${{ secrets.IOS_OTA_PROFILE }}
+          ASC_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.ASC_API_KEY_P8 }}
           OTA_CODE: ${{ secrets.IOS_OTA_CODE }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OTA_PASSWORD: ${{ secrets.IOS_OTA_PASSWORD }}
+          OTA_GITHUB_TOKEN: ${{ secrets.IOS_OTA_GITHUB_TOKEN }}
+          OTA_BRANCH: ${{ github.ref_name }}
+          UDID: ${{ inputs.udid }}
+          NOM: ${{ inputs.nom }}
           SOURCE: ${{ inputs.source || 'officiel' }}
           EVENT: ${{ github.event_name }}
           REF: ${{ inputs.ref }}
@@ -142,7 +189,17 @@ jobs:
           base64 -d <<< "$P12" > "$OTA_SECRETS/distribution.p12"
           base64 -d <<< "$P12_PASSWORD" > "$OTA_SECRETS/p12-password"
           base64 -d <<< "$CERT" > "$OTA_SECRETS/distribution.cer"
-          base64 -d <<< "$PROFILE" > "$OTA_SECRETS/profile.mobileprovision"
+          if [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY" ]; then
+            # Clé partagée avec le build App Store Connect : texte PEM, ou base64.
+            if [[ "$ASC_KEY" == -----BEGIN* ]]; then
+              printf '%s\n' "$ASC_KEY" > "$OTA_SECRETS/asc-key.p8"
+            else
+              base64 -d <<< "$ASC_KEY" > "$OTA_SECRETS/asc-key.p8"
+            fi
+          else
+            unset ASC_KEY_ID
+            base64 -d <<< "$PROFILE" > "$OTA_SECRETS/profile.mobileprovision"
+          fi
           cp .github/ios-ota/apple-root.pem "$OTA_SECRETS/"
           publish=(".github/ios-ota/publish.py")
           if [ "$SOURCE" = fork ]; then
@@ -151,5 +208,8 @@ jobs:
             publish+=(officiel --force)
           else
             publish+=(officiel)
+          fi
+          if [ -n "$UDID" ]; then
+            publish+=(--udid "$UDID" --nom "$NOM")
           fi
           "$RUNNER_TEMP/venv/bin/python" "${publish[@]}"
