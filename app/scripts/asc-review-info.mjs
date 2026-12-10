@@ -76,7 +76,7 @@ function describeReviewDetail(detail) {
     `  connexion requise : ${a.demoAccountRequired ? 'oui' : 'non'}`,
     `  identifiant de démo : ${a.demoAccountName === DEMO_ACCOUNT_NAME ? DEMO_ACCOUNT_NAME : filled(a.demoAccountName)}`,
     `  mot de passe de démo : ${filled(a.demoAccountPassword)}`,
-    `  notes : ${a.notes === NOTES ? 'à jour' : filled(a.notes)}`,
+    `  notes : ${a.notes?.startsWith(NOTES) ? 'à jour' : filled(a.notes)}`,
     `  contact : ${contact ? 'complet' : 'incomplet'}`,
   ].join('\n');
 }
@@ -108,11 +108,16 @@ let detail = await readReviewDetail(target.id);
 console.log(`Informations d'examen actuelles :\n${describeReviewDetail(detail)}`);
 
 if (mode !== 'inspect') {
+  // Les notes déjà saisies à la main sont gardées sous les instructions de connexion.
+  const previousNotes = detail?.attributes?.notes?.trim() || '';
+  let notes = NOTES;
+  if (previousNotes.includes(NOTES)) notes = previousNotes;
+  else if (previousNotes) notes = `${NOTES}\n\n${previousNotes}`;
   const attributes = {
     demoAccountRequired: true,
     demoAccountName: DEMO_ACCOUNT_NAME,
     demoAccountPassword: demoPassword,
-    notes: NOTES,
+    notes,
   };
   const written = detail
     ? await api('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, {
@@ -131,7 +136,7 @@ if (mode !== 'inspect') {
   const ok = a.demoAccountRequired === true
     && a.demoAccountName === DEMO_ACCOUNT_NAME
     && (a.demoAccountPassword === undefined || a.demoAccountPassword === demoPassword)
-    && a.notes === NOTES;
+    && a.notes === notes;
   console.log(`\nInformations d'examen après écriture :\n${describeReviewDetail(detail)}`);
   if (!ok) throw new Error('App Store Connect ne renvoie pas les valeurs écrites');
 }
