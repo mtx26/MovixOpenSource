@@ -60,7 +60,14 @@ async function api(method, path, body) {
   const text = await response.text();
   const json = text ? JSON.parse(text) : null;
   if (!response.ok) {
-    const details = (json?.errors || []).map((e) => `${e.code}: ${e.detail || e.title}`).join(' ; ');
+    // Apple range la vraie cause d'un refus (409) dans meta.associatedErrors.
+    const describe = (e) => `${e.code}: ${e.detail || e.title}`;
+    const details = (json?.errors || []).map((e) => {
+      const associated = Object.entries(e.meta?.associatedErrors || {})
+        .map(([where, list]) => `\n    ${where} → ${list.map(describe).join(' ; ')}`)
+        .join('');
+      return describe(e) + associated;
+    }).join(' ; ');
     throw Object.assign(new Error(`${method} ${path} → HTTP ${response.status} ${details}`), { status: response.status });
   }
   return json;
