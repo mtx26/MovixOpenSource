@@ -308,11 +308,21 @@ def worker_secrets():
     active = bool(password and token) and (SECRETS / "asc-key.p8").is_file()
     if active:
         check(len(password) >= 11, "IOS_OTA_PASSWORD needs at least 11 characters")
+        # Lancement volontairement invalide (branche inexistante, entrée inconnue) : GitHub vérifie le
+        # droit d'écriture sur les Actions (403 sinon) avant de le refuser (422), et rien ne peut démarrer.
+        # Sans ce droit, /udid/ échoue ; la publication continue, et le jeton corrigé servira sans republier.
+        probe = urllib.request.Request(
+            f"https://api.github.com/repos/{repo}/actions/workflows/ios-ota-publish.yml/dispatches", method="POST",
+            data=json.dumps({"ref": "verification-du-jeton-inexistante", "inputs": {"verification_du_jeton": "1"}}).encode(),
+            headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json", "User-Agent": "Movix-OTA/1"})
         try:
-            read_url(f"https://api.github.com/repos/{repo}/actions/workflows/ios-ota-publish.yml", 65536,
-                     {"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"})
+            urllib.request.urlopen(probe, timeout=40).close()
+            status = 204
         except urllib.error.HTTPError as exc:
-            raise ValueError(f"IOS_OTA_GITHUB_TOKEN rejected by GitHub (HTTP {exc.code})") from None
+            status = exc.code
+        if status != 422:
+            print(f"::warning::IOS_OTA_GITHUB_TOKEN ne peut pas lancer le workflow (HTTP {status}) : "
+                  "lui donner la permission Actions : Read and write. Les ajouts depuis /udid/ échouent d'ici là.")
     return {
         "MOT_DE_PASSE_SHA256": sha(password.encode()) if active else "off",
         "GITHUB_TOKEN": token if active else "off",
