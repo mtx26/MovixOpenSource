@@ -23,3 +23,8 @@ test('le serveur sert toujours le site', () => {
     assert.equal(isFileLoadingAllowed(config, repo(file)), true, file);
   }
 });
+
+test('la watch party passe par le serveur du site', () => {
+  assert.deepEqual(Object.keys(config.server.proxy ?? {}).sort(), ['/api/watchparty', '/socket.io']);
+  assert.equal(config.server.proxy['/socket.io'].ws, true);
+});

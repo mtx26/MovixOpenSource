@@ -5,6 +5,7 @@
 import { handleTmdb } from './tmdb.mjs';
 import { renderImage } from './images.mjs';
 import { handleMainApi } from './mainApi.mjs';
+import { startWatchparty } from './watchparty.mjs';
 
 export const MOCK_ENV = {
   VITE_SITE_URL: 'http://localhost:3000',
@@ -31,6 +32,12 @@ const API_PREFIXES = ['/__mock/main', '/__mock/proxies'];
 
 export function rewriteTmdbUrls(code) {
   return HOSTS.reduce((out, [host, local]) => out.replaceAll(host, local), code);
+}
+
+// La watch party se joint à l'adresse du site, que Vite relaie au vrai serveur
+// (watchparty.mjs) : la même adresse marche depuis le PC et le téléphone.
+export function rewriteWatchpartyApi(code) {
+  return code.replaceAll('import.meta.env.VITE_WATCHPARTY_API', 'window.location.origin');
 }
 
 const comparablePath = (file) => file.replace(/\\/g, '/').toLowerCase();
@@ -97,10 +104,12 @@ export function movixMock({ srcDir }) {
     enforce: 'pre',
     configureServer(server) {
       server.middlewares.use(mockMiddleware);
+      const stopWatchparty = startWatchparty();
+      server.httpServer?.once('close', stopWatchparty);
     },
     transform(code, id) {
       if (!shouldRewrite(id, srcDir)) return null;
-      const rewritten = rewriteTmdbUrls(code);
+      const rewritten = rewriteWatchpartyApi(rewriteTmdbUrls(code));
       return rewritten === code ? null : { code: rewritten, map: null };
     },
     transformIndexHtml() {

@@ -21,8 +21,19 @@ Un bandeau « Données fictives » reste affiché en bas à gauche.
 | Accueil, catalogues, fiches film, série, personne et collection, saisons, recherche | Compte, profils, historique, synchronisation |
 | Affiches et images (SVG générés) | Autres sources du lecteur et extraction |
 | Lecteur des films et des épisodes : la vidéo de test, en MP4 direct | Lecteur des animes |
+| Watch party : le vrai serveur, salons en mémoire | |
 
 Les routes non simulées répondent 404 et sont notées une fois dans le terminal (`[mock] non simulé : …`). Les quelques identifiants TMDB réels écrits en dur dans l'accueil (sélection de l'équipe, sagas) reçoivent un élément inventé.
+
+## Watch party
+
+Le vrai serveur (`API/watchpartyAPI`) démarre avec Vite, qui lui relaie le salon : même adresse depuis le PC et le téléphone. Ses dépendances manquent au `package.json` racine ; les ajouter sans le modifier :
+
+```bash
+npm install --no-save express socket.io cors dotenv
+```
+
+Ou indiquer un autre `node_modules` qui les contient dans `WATCHPARTY_NODE_MODULES`. Sans elles, le site démarre sans watch party. Port interne : `MOCK_WATCHPARTY_PORT` (25599).
 
 ## Vidéo de test
 
@@ -59,6 +70,7 @@ Il échoue sur une exception, une page sans image, une route TMDB non simulée, 
 | `tmdb.mjs` | Réponses au format TMDB v3 |
 | `images.mjs` | Images SVG |
 | `mainApi.mjs` | API principale et proxy : liens vers la vidéo de test |
+| `watchparty.mjs` | Serveur watch party et routes relayées par Vite |
 | `media/` | Vidéo de test |
 | `smoke.browser.mjs` | Vérification sans fenêtre |
 
