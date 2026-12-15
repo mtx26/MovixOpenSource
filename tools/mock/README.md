@@ -30,10 +30,22 @@ Les routes non simulées répondent 404 et sont notées une fois dans le termina
 Le vrai serveur (`API/watchpartyAPI`) démarre avec Vite, qui lui relaie le salon : même adresse depuis le PC et le téléphone. Ses dépendances manquent au `package.json` racine ; les ajouter sans le modifier :
 
 ```bash
-npm install --no-save express socket.io cors dotenv
+npm install --no-save express socket.io cors dotenv playwright-core
 ```
 
-Ou indiquer un autre `node_modules` qui les contient dans `WATCHPARTY_NODE_MODULES`. Sans elles, le site démarre sans watch party. Port interne : `MOCK_WATCHPARTY_PORT` (25599).
+`playwright-core` ne sert qu'au test de bout en bout ci-dessous. Tout installer en une commande : un second `npm install --no-save` retire les paquets du premier. Ou indiquer un autre `node_modules` qui contient les dépendances du serveur dans `WATCHPARTY_NODE_MODULES`. Sans elles, le site démarre sans watch party. Port interne : `MOCK_WATCHPARTY_PORT` (25599).
+
+Test de bout en bout : un hôte et un invité dans deux navigateurs, épisode suivant puis changement de film. `--mobile` met l'hôte au format iPhone. Il utilise un Chrome ou Edge installé (`BROWSER` sinon).
+
+```bash
+node tools/mock/watchparty.e2e.mjs http://localhost:3000
+```
+
+Invité automatique, pour tester seul : il rejoint un salon et affiche ce qu'il reçoit (contenu, hôte, lecture et pause, messages). Sur un autre site Movix, donner l'adresse de son API watch party avec `--api`.
+
+```bash
+node tools/mock/watchparty-bot.mjs <lien d'invitation ou code> http://localhost:3000
+```
 
 ## Vidéo de test
 
@@ -71,6 +83,8 @@ Il échoue sur une exception, une page sans image, une route TMDB non simulée, 
 | `images.mjs` | Images SVG |
 | `mainApi.mjs` | API principale et proxy : liens vers la vidéo de test |
 | `watchparty.mjs` | Serveur watch party et routes relayées par Vite |
+| `watchparty.e2e.mjs` | Test de bout en bout de la watch party |
+| `watchparty-bot.mjs` | Invité automatique |
 | `media/` | Vidéo de test |
 | `smoke.browser.mjs` | Vérification sans fenêtre |
 
