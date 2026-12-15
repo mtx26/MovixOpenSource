@@ -5,7 +5,7 @@
 // sait déjà afficher.
 
 // Vidéo de test servie par Vite depuis ce dossier (licence dans le README).
-export const TEST_VIDEO = '/tools/mock/media/big-buck-bunny-360p-10s.mp4';
+export const TEST_VIDEO = '/tools/mock/media/big-buck-bunny-360p-2min.mp4';
 
 // Les liens se terminant par .mp4 deviennent la source « mp4 » du lecteur.
 const LINK = { url: TEST_VIDEO, label: 'Vidéo de test', language: 'Français', isVip: false };

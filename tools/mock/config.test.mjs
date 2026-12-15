@@ -19,7 +19,7 @@ test('le serveur refuse les secrets et le code hors du site', () => {
 });
 
 test('le serveur sert toujours le site', () => {
-  for (const file of ['index.html', 'src/main.tsx', 'public/sw.js', 'tools/mock/plugin.mjs', 'tools/mock/media/big-buck-bunny-360p-10s.mp4']) {
+  for (const file of ['index.html', 'src/main.tsx', 'public/sw.js', 'tools/mock/plugin.mjs', 'tools/mock/media/big-buck-bunny-360p-2min.mp4']) {
     assert.equal(isFileLoadingAllowed(config, repo(file)), true, file);
   }
 });

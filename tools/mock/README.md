@@ -37,7 +37,7 @@ Ou indiquer un autre `node_modules` qui les contient dans `WATCHPARTY_NODE_MODUL
 
 ## Vidéo de test
 
-Tous les films et épisodes lisent `media/big-buck-bunny-360p-10s.mp4` : 10 s de *Big Buck Bunny*, H.264 en 360p, sans son, lisible sur iPhone.
+Tous les films et épisodes lisent `media/big-buck-bunny-360p-2min.mp4` : 2 min de *Big Buck Bunny* (le même extrait en boucle), H.264 en 360p, sans son, lisible sur iPhone.
 
 Big Buck Bunny, (c) copyright 2008, Blender Foundation | www.bigbuckbunny.org. Licence [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Extrait de [test-videos.co.uk](https://test-videos.co.uk/bigbuckbunny/mp4-h264).
 

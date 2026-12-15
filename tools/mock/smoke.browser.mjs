@@ -244,8 +244,8 @@ async function checkPlayer(page, timeoutMs) {
     if (!(await evaluate(PLAYER_STATE))?.controls) await tap('video');
     await step('contrôles affichés', async () => true, (s) => s.controls);
     await step('pause', () => tap('[data-player-primary-control]'), (s) => s.paused);
-    // Vidéo de 10 s : un toucher à 80 % de la barre l'amène vers 8 s.
-    await step('progression', () => tap('.control-bar .progress-bar', 0.8), (s) => s.time > 6);
+    // Vidéo de 2 min : un toucher à 80 % de la barre l'amène vers 96 s.
+    await step('progression', () => tap('.control-bar .progress-bar', 0.8), (s) => s.time > 60);
     // Indicatif : Chrome sans fenêtre refuse toute demande (« not granted »).
     const fullscreen = await tap(FULLSCREEN_BUTTON) && await waitForPlayer((s) => s.fullscreen, 3000);
     steps.push(fullscreen ? 'plein écran' : 'plein écran refusé par le navigateur (indicatif)');
