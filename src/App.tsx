@@ -5,6 +5,7 @@ import { TooltipProvider } from './components/ui/tooltip';
 import Header from './components/Header';
 import Home from './pages/Home';
 import DnsBlockBanner from './components/DnsBlockBanner';
+import DomainMovedNotice from './components/DomainMovedNotice';
 import { AdFreePopupProvider } from './context/AdFreePopupContext';
 import { SearchProvider } from './context/SearchContext';
 import { AuthProvider } from './context/AuthContext';
@@ -40,6 +41,7 @@ import { DelayedSuspense } from './components/DelayedSuspense';
 import { RouteProgressBar } from './components/RouteProgressBar';
 import ScreenSaver from './components/ScreenSaver';
 import { HalloweenAtmosphere } from './components/HalloweenAtmosphere';
+import { ChristmasAtmosphere } from './components/ChristmasAtmosphere';
 import { useIdleTimer } from './hooks/useIdleTimer';
 import { startVipVerification } from './utils/vipUtils';
 import { readLocalStorage, readSessionStorage } from './utils/browserStorage';
@@ -239,10 +241,11 @@ const shouldPreserveScrollOnBack = () => readLocalStorage('settings_disable_auto
 
 const shouldDisableRouteScrollToTop = () => readLocalStorage('settings_disable_route_scroll_to_top') === 'true';
 
-const isSmoothScrollEnabled = () => readLocalStorage('settings_smooth_scroll') !== 'false';
-
+// La remontée n'est animée que si Lenis tourne, c'est-à-dire si le réglage
+// « Défilement fluide » est actif (désactivé par défaut sur écran tactile, voir
+// SmoothScroll). Sinon elle est immédiate, puis rejouée une fois après le rendu.
 const shouldAnimateScrollToTop = () => {
-  if (!isSmoothScrollEnabled()) {
+  if (!(window as Window & { lenis?: unknown }).lenis) {
     return false;
   }
 
@@ -281,8 +284,11 @@ const resetNestedScrollableContainers = (): number => {
   return resetCount;
 };
 
+// 'instant' et non 'auto' : 'auto' suit `html { scroll-behavior: smooth }`
+// (index.css), que seul Lenis neutralise. Sans lui, iOS animerait la remontée
+// depuis l'ancienne position et la page s'afficherait d'abord en bas.
 const forceViewportTop = () => {
-  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   document.documentElement.scrollTop = 0;
   document.body.scrollTop = 0;
 };
@@ -297,7 +303,7 @@ const scrollViewportToTop = (mode: 'smooth' | 'instant') => {
       force: true
     });
   } else {
-    window.scrollTo({ top: 0, left: 0, behavior: mode === 'smooth' ? 'smooth' : 'auto' });
+    window.scrollTo({ top: 0, left: 0, behavior: mode });
   }
 
   if (mode === 'instant') {
@@ -1811,7 +1817,7 @@ const AppWithIntro: React.FC = () => {
     return () => window.removeEventListener('screensaver_settings_changed', handleSettingsChange);
   }, []);
   // Pages avec hero header (pas d'espace top): Home, ProviderContent, Movies, TVShows,
-  // et les fiches film, série et saga, dont la grande image passe sous l'en-tête.
+  // les fiches film, série et saga, et la page 4K, dont la grande image passe sous l'en-tête.
   // Leurs écrans sans image (chargement, erreur, blocage par âge) ajoutent eux-mêmes
   // la marge du haut.
   const currentPath = location.pathname;
@@ -1824,7 +1830,8 @@ const AppWithIntro: React.FC = () => {
     currentPath.startsWith('/movie/') ||
     currentPath.startsWith('/tv/') ||
     currentPath.startsWith('/collection/') ||
-    currentPath.startsWith('/person/');
+    currentPath.startsWith('/person/') ||
+    currentPath === '/4k';
   const isWrappedRoute = currentPath === '/wrapped' || currentPath.startsWith('/wrapped/');
   const shouldShowHeader = !isWatchRoute && !isWrappedRoute;
   const isAprilFoolsAdminRouteEnabled = isAprilFoolsAdminEnabled(location.search);
@@ -1927,6 +1934,8 @@ const AppWithIntro: React.FC = () => {
       {shouldShowHeader && <Header />}
       {/* Thème Halloween : coupé sur les mêmes routes que le Header */}
       <HalloweenAtmosphere suspended={!shouldShowHeader} />
+      {/* Thème Noël : même règle */}
+      <ChristmasAtmosphere suspended={!shouldShowHeader} />
       <PersistenceManager />
       <div className={shouldShowHeader && !isHeroHeaderPage ? 'pt-20' : ''}>
         <AlertNotificationManager />
@@ -2060,6 +2069,7 @@ function App() {
                       <TopProgressBar />
                       <Toaster position="bottom-right" richColors />
                       <DnsBlockBanner />
+                      <DomainMovedNotice />
                       <RequireUsernameChange />
                       <ReferralManager />
                     </IntroProvider>
