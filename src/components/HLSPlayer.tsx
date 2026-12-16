@@ -7987,8 +7987,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         if (initialTime && initialTime > 0 && initialTime < video.duration - 30) {
           console.log(`[loadProgress] Seeking to initialTime prop: ${initialTime}`);
           seekVideoSafely(video, initialTime);
-        } else {
-          // Otherwise, use localStorage progress
+        } else if (isWatchPartyGuest === undefined) {
+          // Otherwise, use localStorage progress. Pas dans une watch party : la
+          // position y appartient au salon, et l'hôte la diffuserait à tous.
           const savedProgress = readLocalStorage(key);
           if (savedProgress) {
             try {
