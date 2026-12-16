@@ -29,6 +29,18 @@ export const isTimelineJump = (previous: PlaybackState | null, next: PlaybackSta
   return Math.abs(next.position - (previous.position + elapsed)) > 1;
 };
 
+/**
+ * Vrai si la vidéo a déjà chargé `time` (avec une marge) : y sauter est alors
+ * immédiat, sans temps de reprise à compenser ni à mesurer.
+ */
+export const isTimeBuffered = (video: HTMLMediaElement, time: number) => {
+  const { buffered } = video;
+  for (let i = 0; i < buffered.length; i++) {
+    if (time >= buffered.start(i) && time < buffered.end(i) - 0.5) return true;
+  }
+  return false;
+};
+
 /** Au-delà, une reprise si lente n'est plus une mesure utile pour viser. */
 export const MAX_SEEK_LOAD_SECONDS = 10;
 
@@ -83,7 +95,10 @@ export interface SyncCommandMessage {
   type: 'command';
   action: 'play' | 'pause' | 'seek' | 'setPlaybackRate' | 'resetPlaybackRate';
   value?: number;
-  /** Saut décidé par l'hôte (ordre planifié), à suivre même pendant un chargement. */
+  /**
+   * Ordre planifié (action d'un participant, pause du serveur) : un saut se suit
+   * même pendant un chargement, et l'hôte, référence de la lecture, l'applique.
+   */
   force?: boolean;
 }
 
@@ -100,7 +115,7 @@ export type WatchPartySyncWorkerOutput =
 export type WatchPartySyncWorkerInput =
   | { type: 'init'; mode: SyncMode; state?: PlaybackState | null }
   | { type: 'set-mode'; mode: SyncMode }
-  | { type: 'master-state'; state: PlaybackState }
+  | { type: 'master-state'; state: PlaybackState; local?: boolean }
   | { type: 'local-state'; state: LocalPlayerSnapshot }
   | { type: 'probe-result'; result: SyncProbeResult }
   | { type: 'schedule'; event: ScheduledPlaybackEvent }
