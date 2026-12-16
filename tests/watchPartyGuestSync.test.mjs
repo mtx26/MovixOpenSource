@@ -79,7 +79,8 @@ test('hors watch party, le premier chargement reprend toujours à la position de
 });
 
 // Recalage du salon et réaction de l'invité à la fin d'un déplacement de la vidéo.
-function guestRoom({ video, master, controlMode = 'host', placed = true }) {
+function guestRoom({ video, master, controlMode = 'host', placed = true, mode = 'classic' }) {
+  const syncModeRef = { current: mode };
   const seeks = [];
   const emitted = [];
   const playerRef = {
@@ -99,12 +100,15 @@ function guestRoom({ video, master, controlMode = 'host', placed = true }) {
     stopSyncSeekMeasureRef: { current: null },
     measureSeekLoad,
     bufferedRangeStart,
-    syncModeRef: { current: 'classic' },
+    syncModeRef,
     losslessExcludedRef: { current: false },
     HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
   });
   const handlePlayerSeeked = sourceFunction('src/pages/WatchPartyRoom.tsx', 'handlePlayerSeeked', {
     useCallback: identity,
+    syncModeRef,
+    losslessExcludedRef: { current: false },
+    masterPlaybackStateRef: { current: master },
     isSyncingRef: { current: false },
     syncSeekTargetRef,
     lastPlaybackEventTimeRef: { current: 0 },
@@ -164,6 +168,31 @@ test('invité : un vrai déplacement de l\'invité est toujours annulé', () => 
   handlePlayerSeeked();
 
   assert.deepEqual(seeks, [12]);
+});
+
+test('Sans perte : le lecteur d\'un invité qui se déplace n\'est pas renvoyé en avant par la page', () => {
+  // Le salon s'est arrêté à 40 s pour attendre cet invité, encore à 37 s ; son
+  // lecteur se recale de lui-même (reprise après blocage). Le renvoyer à 40 s
+  // lui ferait rater 3 s : c'est le worker qui décide, sans jamais sauter en avant.
+  const video = fakeVideo({ currentTime: 37, paused: true, readyState: 4 });
+  const master = { isPlaying: false, position: 40, updatedAt: 0, updatedBy: 'hote' };
+  const { seeks, emitted, handlePlayerSeeked } = guestRoom({ video, master, mode: 'lossless' });
+
+  handlePlayerSeeked();
+
+  assert.deepEqual(seeks, []);
+  assert.deepEqual(emitted, []);
+});
+
+test('Sans perte : un saut pendant qu\'on attend sur place garde le salon en lecture', () => {
+  // Ce lecteur, en avance, est arrêté le temps que les autres le rejoignent.
+  const video = fakeVideo({ currentTime: 80, paused: true, readyState: 4 });
+  const master = { isPlaying: true, position: 20, updatedAt: Date.now(), updatedBy: 'hote' };
+  const { emitted, handlePlayerSeeked } = guestRoom({ video, master, controlMode: 'democratic', mode: 'lossless' });
+
+  handlePlayerSeeked();
+
+  assert.deepEqual(emitted, [['playback:update', { isPlaying: true, position: 80, reason: 'seek' }]]);
 });
 
 test('mode classique : à la pause, l\'invité est aligné sur l\'image de l\'hôte', () => {
@@ -689,6 +718,9 @@ function arrivingParticipant(video) {
   });
   const onSeeked = sourceFunction(ROOM, 'handlePlayerSeeked', {
     useCallback: identity,
+    syncModeRef: { current: 'classic' },
+    losslessExcludedRef: { current: false },
+    masterPlaybackStateRef: { current: null },
     isSyncingRef: { current: false },
     syncSeekTargetRef,
     playerPlacedRef,
@@ -889,4 +921,39 @@ test('Sans perte : un saut voulu se suit à l\'image près, sans viser plus loin
   const lossless = syncProRoom({ isCurrentUserHost: false, mode: 'lossless', loadSeconds: 3 });
   lossless.apply({ type: 'command', action: 'seek', value: 60, force: true });
   assert.deepEqual(lossless.actions, [['seek', 60]]);
+});
+
+test('Sans perte : sans battement de l\'hôte, l\'arrivant est reconnu placé une fois au bon endroit', () => {
+  const video = fakeVideo({ currentTime: 3, paused: false, readyState: 4 });
+  const master = { isPlaying: true, position: 40, updatedAt: Date.now(), updatedBy: 'hote' };
+  const playerPlacedRef = { current: false };
+  const posted = [];
+  const postSnapshot = sourceFunction(ROOM, 'postLocalPlayerSnapshot', {
+    useCallback: identity,
+    syncWorkerRef: { current: {} },
+    playerRef: {
+      current: {
+        getVideoElement: () => video,
+        getCurrentTime: () => video.currentTime,
+        isPaused: () => video.paused,
+        getPlaybackRate: () => 1,
+      },
+    },
+    syncModeRef: { current: 'lossless' },
+    isCurrentUserHost: false,
+    masterPlaybackStateRef: { current: master },
+    playerPlacedRef,
+    HTMLMediaElement: { HAVE_METADATA: 1 },
+    classicSyncThreshold,
+    usesSyncEngine,
+    isReadyToResume: () => true,
+    postSyncWorkerMessage: (message) => posted.push(message),
+  });
+
+  postSnapshot();
+  assert.equal(playerPlacedRef.current, false, 'encore à sa position d\'arrivée');
+  video.currentTime = 40;
+  postSnapshot();
+  assert.equal(playerPlacedRef.current, true, 'ses déplacements comptent désormais');
+  assert.equal(posted.length, 2);
 });

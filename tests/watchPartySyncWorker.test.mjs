@@ -213,16 +213,16 @@ test(`Sans perte (${engine}) : un lecteur en retard ne saute pas, le salon l'att
   send(snapshot(now, 100, true));
   send(snapshot(now + 1500, 100.3, true, { ready: false }));
   assert.deepEqual(outputs.filter((m) => m.action === 'seek'), []);
-  assert.deepEqual(outputs.filter((m) => m.type === 'lossless-report'), [{ type: 'lossless-report', waiting: true, position: 100.3 }]);
+  assert.deepEqual(outputs.filter((m) => m.type === 'lossless-report'), [{ type: 'lossless-report', waiting: true, position: 100.3, ready: false }]);
 
   // Le salon s'arrête pour lui : il donne sa position d'arrêt, puis se dit prêt une fois la suite chargée.
   outputs.length = 0;
   send({ type: 'master-state', state: { isPlaying: false, position: 101.4, updatedAt: now + 1600, updatedBy: null } });
   send(snapshot(now + 1700, 100.4, false, { ready: false }));
   send(snapshot(now + 2500, 100.4, false, { ready: true }));
-  assert.deepEqual(outputs.filter((m) => m.type === 'lossless-report').map(({ waiting, position }) => [waiting, position]), [
-    [true, 100.4],
-    [false, 100.4],
+  assert.deepEqual(outputs.filter((m) => m.type === 'lossless-report').map(({ waiting, position, ready }) => [waiting, position, ready]), [
+    [true, 100.4, false],
+    [false, 100.4, true],
   ]);
   assert.deepEqual(outputs.filter((m) => m.action === 'seek'), []);
 });
@@ -278,6 +278,44 @@ test(`Sans perte (${engine}) : un lecteur en avance s'arrête et attend exacteme
   assert.equal(plays.length, 1);
   assert.ok(Math.abs(plays[0] - (now + 800)) < 60, `départ à ${plays[0] - now} ms`);
   assert.deepEqual(outputs.at(-2), { type: 'hold', until: null }, 'le compte à rebours disparaît au départ');
+});
+
+test(`Sans perte (${engine}) : un saut voulu est suivi par tous, sans que son auteur le refasse`, async () => {
+  const author = await losslessWorker(engine);
+  const other = await losslessWorker(engine);
+  const now = Date.now();
+  for (const { send } of [author, other]) {
+    send({ type: 'master-state', state: { isPlaying: true, position: 20, updatedAt: now, updatedBy: 'hote' } });
+    send(snapshot(now, 20, true));
+  }
+  // L'auteur a sauté chez lui, aussitôt.
+  author.send({ type: 'master-state', state: { isPlaying: true, position: 50, updatedAt: now, updatedBy: 'moi' }, local: true });
+  author.send(snapshot(now, 50.2, true));
+  assert.deepEqual(author.outputs.filter((m) => m.action === 'seek'), []);
+  author.outputs.length = 0;
+  other.outputs.length = 0;
+  for (const { send } of [author, other]) {
+    send({ type: 'schedule', event: { action: 'seek', position: 50, scheduledAt: now, serverNow: now, updatedBy: 'hote' } });
+  }
+  await sleep(20);
+  assert.deepEqual(author.outputs.filter((m) => m.action === 'seek'), []);
+  assert.deepEqual(other.outputs.filter((m) => m.action === 'seek'), [{ type: 'command', action: 'seek', value: 50, force: true }]);
+});
+
+test(`Sans perte (${engine}) : pendant un saut annoncé, le lecteur n'attend ni ne retient personne`, async () => {
+  const { send, outputs } = await losslessWorker(engine);
+  const now = Date.now();
+  send({ type: 'master-state', state: { isPlaying: true, position: 20, updatedAt: now, updatedBy: 'hote' } });
+  send(snapshot(now, 20, true));
+  outputs.length = 0;
+  // Le salon saute à 50 : son état arrive juste avant l'ordre, le lecteur est encore à 20.
+  send({ type: 'master-state', state: { isPlaying: true, position: 50, updatedAt: now + 250, updatedBy: 'hote' } });
+  send(snapshot(now + 50, 20.05, true));
+  send({ type: 'schedule', event: { action: 'seek', position: 50, scheduledAt: now + 250, serverNow: now, updatedBy: 'hote' } });
+  send(snapshot(now + 100, 20.1, true));
+  assert.deepEqual(outputs.filter((m) => m.type !== 'status'), [], 'ni attente, ni pause, ni saut de placement');
+  await sleep(300);
+  assert.deepEqual(outputs.filter((m) => m.type !== 'status'), [{ type: 'command', action: 'seek', value: 50, force: true }]);
 });
 
 test(`Sans perte (${engine}) : un arrivant est placé d'un saut, ensuite plus jamais`, async () => {

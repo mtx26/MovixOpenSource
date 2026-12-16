@@ -151,12 +151,13 @@ export interface SyncEngineMessage {
 /**
  * Mode Sans perte : à transmettre au salon. `waiting` dit que ce participant a
  * pris du retard et n'est pas encore prêt ; `position`, où il en est (à l'arrêt,
- * elle sert à caler la reprise).
+ * elle sert à caler la reprise) ; `ready`, s'il peut partir sans bloquer.
  */
 export interface LosslessReportMessage {
   type: 'lossless-report';
   waiting: boolean;
   position: number;
+  ready: boolean;
 }
 
 /**

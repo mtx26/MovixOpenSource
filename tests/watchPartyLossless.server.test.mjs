@@ -72,7 +72,9 @@ test('Sans perte : à trois, chacun repart après exactement son avance sur le p
   const { host, guests: [paul, marie] } = await openRoom(t, ['Paul', 'Marie']);
   const seek = scheduled(marie, 'seek');
   host.emit('playback:update', { isPlaying: false, position: 100, reason: 'seek' }, ack);
-  await seek;
+  const { scheduledAt, serverNow } = await seek;
+  // Chacun donne sa position une fois le saut exécuté, à l'heure prévue.
+  await sleep(scheduledAt - serverNow + 50);
   paul.emit('lossless:report', { waiting: false, position: 100 });
   marie.emit('lossless:report', { waiting: false, position: 100.6 });
   await sleep(100);
@@ -203,4 +205,63 @@ test('Sans perte : un même participant ne peut pas enchaîner les attentes', { 
   const paused = scheduled(host, 'pause', 600).then(() => true, () => false);
   paul.emit('lossless:report', { waiting: true, position: 0.3 });
   assert.equal(await paused, false, 'un retard redit aussitôt après la reprise attend son tour');
+});
+
+test('Sans perte : un saut repart à l’heure prévue pour tous, son auteur compris', { skip }, async (t) => {
+  const { host, guests: [paul] } = await openRoom(t);
+  await startPlaying(host, paul);
+  const toHost = scheduled(host, 'seek');
+  const toPaul = scheduled(paul, 'seek');
+  host.emit('playback:update', { isPlaying: true, position: 50, reason: 'seek' }, ack);
+  const event = await toHost;
+  assert.equal(event.position, 50);
+  assert.equal(event.scheduledAt - event.serverNow, 250);
+  assert.deepEqual(await toPaul, event);
+});
+
+test('Sans perte : un saut ne lance ni n’arrête la lecture du salon', { skip }, async (t) => {
+  const { host, guests: [paul] } = await openRoom(t);
+  await startPlaying(host, paul);
+  // L'hôte attendait sur place, lecteur arrêté : son saut garde le salon en lecture.
+  const state = waitFor(paul, 'playback:state', (value) => value.position === 30);
+  host.emit('playback:update', { isPlaying: false, position: 30, reason: 'seek' }, ack);
+  assert.equal((await state).isPlaying, true);
+});
+
+test('Sans perte : la fin de la vidéo chez l’un n’arrête pas les autres', { skip }, async (t) => {
+  const { host, guests: [paul] } = await openRoom(t);
+  await startPlaying(host, paul);
+  const received = [];
+  paul.on('playback:state', (value) => received.push(value));
+  paul.on('playback:schedule', (value) => received.push(value));
+  host.emit('playback:update', { isPlaying: false, position: 0.5, reason: 'ended' }, ack);
+  await sleep(400);
+  assert.deepEqual(received, []);
+});
+
+test('Sans perte : activé en pleine lecture, chacun reçoit l’état du salon', { skip }, async (t) => {
+  const { host, guests: [paul] } = await openRoom(t, ['Paul'], { syncMode: 'classic' });
+  const playing = waitFor(paul, 'playback:state', (value) => value.isPlaying);
+  host.emit('playback:update', { isPlaying: true, position: 12, reason: 'play' }, ack);
+  await playing;
+
+  const state = waitFor(paul, 'playback:state', (value) => value.isPlaying && value.position >= 12);
+  host.emit('sync:setMode', { mode: 'lossless' });
+  await state;
+});
+
+test('Sans perte : la lecture attend un lecteur qui n’a pas encore chargé', { skip }, async (t) => {
+  const { host, guests: [paul] } = await openRoom(t);
+  paul.emit('lossless:report', { waiting: false, position: 0, ready: false });
+  await sleep(100);
+
+  const early = scheduled(paul, 'play', 600).then(() => true, () => false);
+  const deferred = announced(host, 'le salon attend encore Paul.');
+  host.emit('playback:update', { isPlaying: true, position: 0, reason: 'play' }, ack);
+  await deferred;
+  assert.equal(await early, false, 'personne ne part sans Paul');
+
+  const play = scheduled(paul, 'play', 4000);
+  paul.emit('lossless:report', { waiting: false, position: 0, ready: true });
+  assert.equal((await play).position, 0);
 });

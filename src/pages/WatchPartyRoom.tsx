@@ -636,7 +636,7 @@ const WatchPartyRoom: React.FC = () => {
     }
 
     if (payload.type === 'lossless-report') {
-      socketRef.current?.emit('lossless:report', { waiting: payload.waiting, position: payload.position });
+      socketRef.current?.emit('lossless:report', { waiting: payload.waiting, position: payload.position, ready: payload.ready });
       return;
     }
 
@@ -720,13 +720,11 @@ const WatchPartyRoom: React.FC = () => {
     setMasterPlaybackState(nextState);
     masterPlaybackStateRef.current = nextState;
 
-    if (usesSyncEngine(syncModeRef.current)) {
-      postSyncWorkerMessage({
-        type: 'master-state',
-        state: nextState,
-        local: true
-      });
-    }
+    postSyncWorkerMessage({
+      type: 'master-state',
+      state: nextState,
+      local: true
+    });
   }, [postSyncWorkerMessage]);
 
   const startSyncCalibration = useCallback(() => {
@@ -761,6 +759,13 @@ const WatchPartyRoom: React.FC = () => {
     }
 
     const video = playerRef.current.getVideoElement();
+    // Sans battement (Sans perte), aucun état du salon ne vient confirmer que ce
+    // lecteur l'a rejoint : on le constate ici, avec le même critère.
+    const master = masterPlaybackStateRef.current;
+    if (!playerPlacedRef.current && master && video && !video.seeking && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      const expected = master.isPlaying ? master.position + Math.max(0, Date.now() - master.updatedAt) / 1000 : master.position;
+      if (Math.abs(video.currentTime - expected) <= classicSyncThreshold(master.isPlaying)) playerPlacedRef.current = true;
+    }
     const snapshot: LocalPlayerSnapshot = {
       now: Date.now(),
       currentTime: playerRef.current.getCurrentTime(),
@@ -830,10 +835,13 @@ const WatchPartyRoom: React.FC = () => {
     };
   }, [clearSyncProbeTimers, clearSyncWorkerStartupTimer, fallBackToClassicSync, postSyncWorkerMessage]);
 
+  // L'hôte est toujours attendu, même s'il était exclu avant d'être promu.
+  const losslessSkipped = losslessExcluded && !isCurrentUserHost;
+
   useEffect(() => {
     syncModeRef.current = syncMode;
-    losslessExcludedRef.current = losslessExcluded;
-    const workerMode = workerModeFor(syncMode, losslessExcluded);
+    losslessExcludedRef.current = losslessSkipped;
+    const workerMode = workerModeFor(syncMode, losslessSkipped);
     if (usesSyncEngine(workerMode) && !postSyncWorkerMessage({ type: 'set-mode', mode: workerMode })) return;
     if (workerMode === 'classic' && syncWorkerRef.current) {
       clearSyncWorkerStartupTimer();
@@ -852,7 +860,7 @@ const WatchPartyRoom: React.FC = () => {
       return;
     }
 
-  }, [clearSyncWorkerStartupTimer, losslessExcluded, postSyncWorkerMessage, syncMode]);
+  }, [clearSyncWorkerStartupTimer, losslessSkipped, postSyncWorkerMessage, syncMode]);
 
   // Compte à rebours de ce lecteur, en avance sur le salon : il dure exactement son avance.
   useEffect(() => {
@@ -1138,10 +1146,13 @@ const WatchPartyRoom: React.FC = () => {
           playerPlacedRef.current = true;
         }
 
-        if (usesSyncEngine(syncModeRef.current) && postSyncWorkerMessage({
+        // Le worker garde l'état du salon dans tous les modes : passé en Sync Pro
+        // ou Sans perte, il part de la lecture réelle et non d'un état périmé.
+        const forwardedToWorker = postSyncWorkerMessage({
           type: 'master-state',
           state: newState
-        })) {
+        });
+        if (forwardedToWorker && usesSyncEngine(syncModeRef.current)) {
           return;
         }
 
@@ -1478,7 +1489,11 @@ const WatchPartyRoom: React.FC = () => {
     console.log('Event: onPlayerSeeked');
 
     const newPosition = playerRef.current.getCurrentTime();
-    const isPlaying = !playerRef.current.isPaused();
+    // Sans perte : un saut ne lance ni n'arrête la lecture du salon ; ce lecteur
+    // peut être arrêté le temps d'attendre les autres.
+    const isPlaying = syncModeRef.current === 'lossless' && !losslessExcludedRef.current && masterPlaybackStateRef.current
+      ? masterPlaybackStateRef.current.isPlaying
+      : !playerRef.current.isPaused();
 
     // Le même déplacement signalé deux fois n'est traité qu'une fois ; deux sauts
     // rapides (« +10 s » deux fois) sont diffusés tous les deux.
@@ -1512,8 +1527,9 @@ const WatchPartyRoom: React.FC = () => {
         reason: 'seek'
       });
       console.log(`[WatchPartyRoom] User broadcasting SEEK to ${newPosition.toFixed(2)}`);
-    } else if (!userCanControl && masterPlaybackState) {
-      // Only revert for users who DON'T have control
+    } else if (!userCanControl && masterPlaybackState && !(syncModeRef.current === 'lossless' && !losslessExcludedRef.current)) {
+      // Only revert for users who DON'T have control. En Sans perte, le worker s'en
+      // charge sans jamais faire sauter en avant.
       if (Math.abs(newPosition - masterPlaybackState.position) > 1.0) {
         console.log(`[WatchPartyRoom] Participant tried to seek. Reverting to ${masterPlaybackState.position.toFixed(2)}`);
         syncSeek(masterPlaybackState.position);
@@ -2183,7 +2199,7 @@ const WatchPartyRoom: React.FC = () => {
                 </div>
               )}
 
-              {syncMode === 'lossless' && (losslessWaitingFor.length > 0 || losslessCountdown > 0 || losslessExcluded) && (
+              {syncMode === 'lossless' && (losslessWaitingFor.length > 0 || losslessCountdown > 0 || losslessSkipped) && (
                 <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[9980] flex max-w-[90%] flex-col items-center gap-2 pointer-events-none">
                   {losslessWaitingFor.length > 0 && (
                     <div className="pointer-events-auto rounded-xl bg-black/80 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
@@ -2212,7 +2228,7 @@ const WatchPartyRoom: React.FC = () => {
                       <p className="text-lg font-semibold">{t('watchParty.losslessResumeIn', { seconds: losslessCountdown })}</p>
                     </div>
                   )}
-                  {losslessExcluded && (
+                  {losslessSkipped && (
                     <div className="rounded-xl bg-black/80 px-4 py-2 text-center text-xs text-white/80 shadow-lg backdrop-blur">
                       {t('watchParty.losslessExcluded')}
                     </div>

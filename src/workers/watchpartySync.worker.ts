@@ -57,8 +57,13 @@ let wasmEngine: WasmEngine | null = null;
 let placed = false;
 let waiting = false;
 let lastReportedPosition: number | null = null;
+let lastReportedReady: boolean | null = null;
 let holdTimer: number | null = null;
 let lastWaitingReportAt = 0;
+// Saut du salon annoncé mais pas encore exécuté : d'ici là, la position du
+// lecteur n'est pas un écart (ni retard à signaler, ni avance à attendre).
+let pendingSeeks = 0;
+let seekExpectedUntil = 0;
 let lastSnapshot: LocalPlayerSnapshot | null = null;
 
 const wasmModeFor = (value: SyncMode) => (value === 'lossless' ? 'classic' : value);
@@ -94,6 +99,7 @@ const forwardWorkerOutputs = (rawOutputs: unknown, { forceStatus = false } = {})
 const clearScheduledAction = () => {
   scheduledActionTimers.forEach((timer) => clearTimeout(timer));
   scheduledActionTimers.clear();
+  pendingSeeks = 0;
 };
 
 const tryLoadWasmBundle = async () => {
@@ -130,9 +136,10 @@ const clearHold = () => {
   postHold(null);
 };
 
-const report = (position: number) => {
+const report = (position: number, ready: boolean) => {
   lastReportedPosition = position;
-  self.postMessage({ type: 'lossless-report', waiting, position } satisfies LosslessReportMessage);
+  lastReportedReady = ready;
+  self.postMessage({ type: 'lossless-report', waiting, position, ready } satisfies LosslessReportMessage);
 };
 
 const resetLossless = () => {
@@ -140,6 +147,7 @@ const resetLossless = () => {
   placed = false;
   waiting = false;
   lastReportedPosition = null;
+  lastReportedReady = null;
 };
 
 const resetEngine = () => {
@@ -266,6 +274,7 @@ const startOrHold = (state: LocalPlayerSnapshot) => {
 const handleLosslessSchedule = (event: ScheduledPlaybackEvent) => {
   clearHold();
   lastReportedPosition = null;
+  seekExpectedUntil = 0;
 
   if (event.action === 'play') {
     const snapshot = currentSnapshot();
@@ -273,11 +282,17 @@ const handleLosslessSchedule = (event: ScheduledPlaybackEvent) => {
     return;
   }
 
+  if (event.action === 'seek') pendingSeeks += 1;
   const targetDelayMs = Math.max(0, event.scheduledAt - (Date.now() + clockOffsetMs));
   const timer = self.setTimeout(() => {
     scheduledActionTimers.delete(timer);
     if (event.action === 'seek') {
-      // Saut voulu par un participant : tout le salon le suit.
+      pendingSeeks = Math.max(0, pendingSeeks - 1);
+      clearHold();
+      // Saut voulu par un participant : tout le salon le suit. Son auteur y est
+      // déjà (un peu en avance) : il attendra le salon sur place.
+      const snapshot = currentSnapshot();
+      if (snapshot && Math.abs(snapshot.currentTime - event.position) < SYNC_PRO_HARD_THRESHOLD_SECONDS) return;
       postCommand({ type: 'command', action: 'seek', value: event.position, force: true });
       return;
     }
@@ -290,6 +305,7 @@ const handleLosslessSchedule = (event: ScheduledPlaybackEvent) => {
 
 const handleLosslessState = (state: LocalPlayerSnapshot) => {
   lastSnapshot = state;
+  if (pendingSeeks > 0 || Date.now() < seekExpectedUntil) return;
 
   if (!masterState) {
     postStatus(offsetSamples.length >= 3 ? 'adjusting' : 'calibrating');
@@ -322,15 +338,20 @@ const handleLosslessState = (state: LocalPlayerSnapshot) => {
     }
   }
 
-  // À l'arrêt, sa position sert au salon pour caler la reprise.
-  if (!state.isPlaying && (lastReportedPosition === null || Math.abs(state.currentTime - lastReportedPosition) >= 0.05)) {
-    report(state.currentTime);
-  }
+  const ready = state.ready !== false;
   // Le salon l'attend jusqu'à ce que la suite soit chargée. Tant qu'il joue sans
   // l'avoir rejoint, le retard tient toujours : le salon va s'arrêter pour lui.
-  if (waiting && state.ready && (!masterState.isPlaying || driftSeconds < LOSSLESS_WAIT_SECONDS)) {
+  if (waiting && ready && (!masterState.isPlaying || driftSeconds < LOSSLESS_WAIT_SECONDS)) {
     waiting = false;
-    report(state.currentTime);
+    report(state.currentTime, ready);
+  }
+  // À l'arrêt, sa position sert au salon pour caler la reprise, et le salon ne
+  // repart pas tant que sa vidéo n'est pas prête.
+  if (!state.isPlaying && (
+    lastReportedPosition === null || lastReportedReady !== ready
+    || Math.abs(state.currentTime - lastReportedPosition) >= 0.05
+  )) {
+    report(state.currentTime, ready);
   }
 
   if (!masterState.isPlaying) {
@@ -375,7 +396,7 @@ const handleLosslessState = (state: LocalPlayerSnapshot) => {
     if (!waiting || state.now - lastWaitingReportAt > 2000) {
       waiting = true;
       lastWaitingReportAt = state.now;
-      report(state.currentTime);
+      report(state.currentTime, ready);
     }
     postStatus('unstable');
     return;
@@ -522,13 +543,21 @@ self.addEventListener('message', (event: MessageEvent<WatchPartySyncWorkerInput>
     case 'set-mode':
       setMode(message.mode);
       break;
-    case 'master-state':
+    case 'master-state': {
       // Action de ce participant, datée par son horloge : ramenée à celle du serveur.
       // Elle remplace aussi un ordre planifié reçu avant elle et pas encore exécuté.
       if (message.local) clearScheduledAction();
+      const previous = masterState;
       masterState = message.local
         ? { ...message.state, updatedAt: message.state.updatedAt + clockOffsetMs }
         : message.state;
+      // Le salon a sauté ailleurs : l'ordre de saut suit de près cet état.
+      if (mode === 'lossless' && !message.local && previous) {
+        const previousAt = previous.isPlaying
+          ? previous.position + Math.max(0, masterState.updatedAt - previous.updatedAt) / 1000
+          : previous.position;
+        if (Math.abs(masterState.position - previousAt) > SYNC_PRO_HARD_THRESHOLD_SECONDS) seekExpectedUntil = Date.now() + 1000;
+      }
       if (wasmEngine) forwardWorkerOutputs(wasmEngine.ingest_master_state(masterState));
       if (mode === 'lossless') {
         // Nouvel état du salon : l'attente calculée sur l'ancien ne vaut plus, et
@@ -537,6 +566,7 @@ self.addEventListener('message', (event: MessageEvent<WatchPartySyncWorkerInput>
         lastReportedPosition = null;
       }
       break;
+    }
     case 'local-state':
       handleLocalState(message.state);
       break;
