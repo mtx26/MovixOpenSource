@@ -543,8 +543,12 @@ const WatchPartyRoom: React.FC = () => {
       console.log(`[WatchPartyRoom] Sync seek to ${position.toFixed(2)} deferred: video still loading.`);
       return;
     }
+    // Sans perte : un saut voulu se suit à l'image près. Viser plus loin pour
+    // compenser le chargement ferait sauter ces secondes à qui charge lentement ;
+    // le salon l'attend plutôt.
+    const exact = force && syncModeRef.current === 'lossless' && !losslessExcludedRef.current;
     let target = position;
-    if (playing && bufferedRangeStart(video, position) === null) {
+    if (playing && !exact && bufferedRangeStart(video, position) === null) {
       const compensated = position + syncSeekLoadSecondsRef.current;
       const loadedFrom = bufferedRangeStart(video, compensated);
       if (loadedFrom !== null) target = loadedFrom;
