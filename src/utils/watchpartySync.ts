@@ -29,6 +29,55 @@ export const isTimelineJump = (previous: PlaybackState | null, next: PlaybackSta
   return Math.abs(next.position - (previous.position + elapsed)) > 1;
 };
 
+/**
+ * Début de la plage déjà chargée qui contient `time` (avec une marge), sinon
+ * `null`. Y sauter est alors immédiat, sans temps de reprise à compenser ni à mesurer.
+ */
+export const bufferedRangeStart = (video: HTMLMediaElement, time: number) => {
+  const { buffered } = video;
+  for (let i = 0; i < buffered.length; i++) {
+    if (time >= buffered.start(i) && time < buffered.end(i) - 0.5) return buffered.start(i);
+  }
+  return null;
+};
+
+/** Au-delà, une reprise si lente n'est plus une mesure utile pour viser. */
+export const MAX_SEEK_LOAD_SECONDS = 10;
+
+/**
+ * Temps qu'une vidéo en lecture met à repartir après un saut vers `target` :
+ * temps écoulé, moins ce qu'elle a déjà rejoué au premier `timeupdate` après la
+ * cible. Rend la fonction qui abandonne la mesure (pause, saut suivant). Un saut
+ * ailleurs (placement du lecteur, geste) l'abandonne aussi : ce n'est plus ce
+ * chargement-là qu'on chronomètre.
+ */
+export const measureSeekLoad = (
+  video: HTMLMediaElement,
+  target: number,
+  onMeasured: (seconds: number) => void,
+) => {
+  const startedAt = performance.now();
+  const stop = () => {
+    video.removeEventListener('timeupdate', onTimeUpdate);
+    video.removeEventListener('pause', stop);
+    video.removeEventListener('seeking', onSeeking);
+  };
+  const onSeeking = () => {
+    if (Math.abs(video.currentTime - target) > 0.5) stop();
+  };
+  const onTimeUpdate = () => {
+    const replayed = video.currentTime - target;
+    if (video.seeking || replayed <= 0) return;
+    stop();
+    const seconds = (performance.now() - startedAt) / 1000 - replayed;
+    onMeasured(Math.min(MAX_SEEK_LOAD_SECONDS, Math.max(0, seconds)));
+  };
+  video.addEventListener('timeupdate', onTimeUpdate);
+  video.addEventListener('pause', stop);
+  video.addEventListener('seeking', onSeeking);
+  return stop;
+};
+
 export interface LocalPlayerSnapshot {
   now: number;
   currentTime: number;
@@ -45,6 +94,8 @@ export interface SyncCommandMessage {
   type: 'command';
   action: 'play' | 'pause' | 'seek' | 'setPlaybackRate' | 'resetPlaybackRate';
   value?: number;
+  /** Saut décidé par l'hôte (ordre planifié), à suivre même pendant un chargement. */
+  force?: boolean;
 }
 
 export interface SyncEngineMessage {

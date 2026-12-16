@@ -80,4 +80,15 @@ test(`Sync Pro (${engine}) : à la pause, l'invité s'aligne sur l'image de l'h�
 
   assert.deepEqual(outputs.filter((m) => m.action === 'seek').map((m) => m.value), [12]);
 });
+
+test(`Sync Pro (${engine}) : un saut planifié de l'hôte est imposé`, async () => {
+  const { send, outputs } = await loadWorker(engine);
+  const now = Date.now();
+
+  // Saut planifié de l'hôte : le salon doit l'appliquer même si la vidéo charge encore.
+  send({ type: 'master-state', state: { isPlaying: true, position: 10, updatedAt: now, updatedBy: 'hote' } });
+  send({ type: 'schedule', event: { action: 'seek', position: 30, scheduledAt: now, serverNow: now, updatedBy: 'hote' } });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.deepEqual(outputs.filter((m) => m.action === 'seek'), [{ type: 'command', action: 'seek', value: 30, force: true }]);
+});
 }
