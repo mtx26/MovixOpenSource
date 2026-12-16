@@ -810,6 +810,7 @@ test('fin de vidéo : un invité en avance sur l\'hôte n\'est pas relancé depu
   const played = [];
   const handlePlayerPause = sourceFunction(ROOM, 'handlePlayerPause', {
     useCallback: identity,
+    syncModeRef: { current: 'classic' },
     isSyncingRef: { current: false },
     isCurrentUserHost: false,
     playerPlacedRef: { current: true },
@@ -923,37 +924,31 @@ test('Sans perte : un saut voulu se suit à l\'image près, sans viser plus loin
   assert.deepEqual(lossless.actions, [['seek', 60]]);
 });
 
-test('Sans perte : sans battement de l\'hôte, l\'arrivant est reconnu placé une fois au bon endroit', () => {
-  const video = fakeVideo({ currentTime: 3, paused: false, readyState: 4 });
-  const master = { isPlaying: true, position: 40, updatedAt: Date.now(), updatedBy: 'hote' };
-  const playerPlacedRef = { current: false };
-  const posted = [];
-  const postSnapshot = sourceFunction(ROOM, 'postLocalPlayerSnapshot', {
+test('Sans perte : la pause de fin de vidéo d\'un participant qui a le contrôle n\'arrête pas le salon', () => {
+  const video = fakeVideo({ currentTime: 120, paused: true, readyState: 4 });
+  video.ended = true;
+  const emitted = [];
+  const handlePlayerPause = sourceFunction(ROOM, 'handlePlayerPause', {
     useCallback: identity,
-    syncWorkerRef: { current: {} },
-    playerRef: {
-      current: {
-        getVideoElement: () => video,
-        getCurrentTime: () => video.currentTime,
-        isPaused: () => video.paused,
-        getPlaybackRate: () => 1,
-      },
-    },
     syncModeRef: { current: 'lossless' },
-    isCurrentUserHost: false,
-    masterPlaybackStateRef: { current: master },
-    playerPlacedRef,
-    HTMLMediaElement: { HAVE_METADATA: 1 },
-    classicSyncThreshold,
-    usesSyncEngine,
-    isReadyToResume: () => true,
-    postSyncWorkerMessage: (message) => posted.push(message),
+    isSyncingRef: { current: false },
+    isCurrentUserHost: true,
+    playerPlacedRef: { current: true },
+    coHosts: [],
+    userId: 'hote',
+    controlMode: 'host',
+    lastPlaybackEventTimeRef: { current: 0 },
+    lastPlaybackEventTypeRef: { current: null },
+    masterPlaybackState: { isPlaying: true, position: 118, updatedAt: 0, updatedBy: 'hote' },
+    playerRef: { current: { getVideoElement: () => video, getCurrentTime: () => video.currentTime } },
+    socketRef: { current: {} },
+    emitPlaybackAction: (data) => emitted.push(data),
+    commitLocalMasterPlaybackState: (data) => emitted.push(data),
+    setLocalPlayerVisualState: () => {},
+    setTimeout: () => 0,
   });
 
-  postSnapshot();
-  assert.equal(playerPlacedRef.current, false, 'encore à sa position d\'arrivée');
-  video.currentTime = 40;
-  postSnapshot();
-  assert.equal(playerPlacedRef.current, true, 'ses déplacements comptent désormais');
-  assert.equal(posted.length, 2);
+  handlePlayerPause();
+
+  assert.deepEqual(emitted, [], 'seule la fin de vidéo est signalée, sans arrêter les autres');
 });

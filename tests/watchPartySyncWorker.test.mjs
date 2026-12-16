@@ -265,19 +265,48 @@ test(`Sans perte (${engine}) : à trois, le plus en retard repart à l'heure pr�
   });
 });
 
-test(`Sans perte (${engine}) : un lecteur en avance s'arrête et attend exactement son avance`, async () => {
+test(`Sans perte (${engine}) : un lecteur nettement en avance s'arrête et attend exactement son avance`, async () => {
   const { send, outputs, plays } = await losslessWorker(engine);
   const now = Date.now();
   send({ type: 'master-state', state: { isPlaying: true, position: 200, updatedAt: now - 1000, updatedBy: 'hote' } });
   send(snapshot(now, 201, true));
-  send(snapshot(now, 201.8, true));
-  assert.deepEqual(outputs.filter((m) => m.type === 'command').map((m) => m.action), ['pause']);
+  send(snapshot(now, 202.5, true));
+  assert.deepEqual(outputs.filter((m) => m.type === 'command' && m.action !== 'resetPlaybackRate').map((m) => m.action), ['pause']);
   const countdown = outputs.find((m) => m.type === 'hold' && m.until !== null);
-  assert.ok(Math.abs(countdown.until - (now + 800)) < 60, JSON.stringify(countdown));
-  await sleep(900);
+  assert.ok(Math.abs(countdown.until - (now + 1500)) < 60, JSON.stringify(countdown));
+  await sleep(1600);
   assert.equal(plays.length, 1);
-  assert.ok(Math.abs(plays[0] - (now + 800)) < 60, `départ à ${plays[0] - now} ms`);
+  assert.ok(Math.abs(plays[0] - (now + 1500)) < 60, `départ à ${plays[0] - now} ms`);
   assert.deepEqual(outputs.at(-2), { type: 'hold', until: null }, 'le compte à rebours disparaît au départ');
+});
+
+test(`Sans perte (${engine}) : un petit écart se rattrape en accélérant ou ralentissant, sans pause`, async () => {
+  const { send, outputs } = await losslessWorker(engine);
+  const now = Date.now();
+  send({ type: 'master-state', state: { isPlaying: true, position: 200, updatedAt: now - 1000, updatedBy: 'hote' } });
+  send(snapshot(now, 201, true));
+  send(snapshot(now + 100, 201.7, true)); // 0,6 s d'avance
+  send(snapshot(now + 200, 200.6, true)); // 0,6 s de retard
+  const commands = outputs.filter((m) => m.type === 'command');
+  assert.deepEqual(commands.map((m) => m.action), ['setPlaybackRate', 'setPlaybackRate']);
+  assert.ok(commands[0].value < 1, `ralentit (${commands[0].value})`);
+  assert.ok(commands[1].value > 1, `accélère (${commands[1].value})`);
+  assert.deepEqual(outputs.filter((m) => m.type === 'hold' || m.type === 'lossless-report'), []);
+});
+
+test(`Sans perte (${engine}) : une reprise reçue pendant un saut part de la position d'arrivée`, async () => {
+  const { send, outputs } = await losslessWorker(engine);
+  const now = Date.now();
+  send({ type: 'master-state', state: { isPlaying: false, position: 20, updatedAt: now, updatedBy: 'hote' } });
+  send(snapshot(now, 20, false));
+  outputs.length = 0;
+  send({ type: 'master-state', state: { isPlaying: false, position: 80, updatedAt: now + 250, updatedBy: 'hote' } });
+  send({ type: 'schedule', event: { action: 'seek', position: 80, scheduledAt: now + 250, serverNow: now, updatedBy: 'hote' } });
+  send({ type: 'master-state', state: { isPlaying: true, position: 80, updatedAt: now + 300, updatedBy: 'hote' } });
+  send({ type: 'schedule', event: { action: 'play', position: 80, scheduledAt: now + 300, serverNow: now + 50, updatedBy: 'hote' } });
+  assert.deepEqual(outputs.filter((m) => m.type !== 'status'), [], 'rien avant d\'être arrivé : ni compte à rebours, ni départ');
+  await sleep(280);
+  assert.deepEqual(outputs.filter((m) => m.type === 'command').map((m) => [m.action, m.value]), [['seek', 80]]);
 });
 
 test(`Sans perte (${engine}) : un saut voulu est suivi par tous, sans que son auteur le refasse`, async () => {
@@ -326,8 +355,11 @@ test(`Sans perte (${engine}) : un arrivant est placé d'un saut, ensuite plus ja
   assert.deepEqual(outputs.filter((m) => m.action === 'seek').map((m) => m.value), [300]);
   assert.deepEqual(outputs.filter((m) => m.type === 'lossless-report'), [], 'pas encore placé : il ne retient pas le salon');
 
+  assert.deepEqual(outputs.filter((m) => m.type === 'placed'), []);
+
   outputs.length = 0;
   send(snapshot(now + 500, 300.4, true));
+  assert.deepEqual(outputs.filter((m) => m.type === 'placed'), [{ type: 'placed' }], 'la page sait qu\'il peut agir sur le salon');
   send(snapshot(now + 3000, 301, true, { ready: false }));
   assert.deepEqual(outputs.filter((m) => m.action === 'seek'), []);
   assert.equal(outputs.filter((m) => m.type === 'lossless-report' && m.waiting).length, 1);

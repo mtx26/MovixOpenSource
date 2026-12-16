@@ -10,13 +10,15 @@ export const SYNC_PRO_MAX_RATE_DELTA = 0.05;
 export const usesSyncEngine = (mode: SyncMode) => mode !== 'classic';
 
 /**
- * Mode Sans perte. Un retard plus grand que `LOSSLESS_WAIT_SECONDS` met le salon
- * en pause pour ce participant ; une avance plus grande que `LOSSLESS_HOLD_SECONDS`
- * le fait attendre sur place. Au-delà de `LOSSLESS_JUMP_SECONDS`, ce n'est plus
- * un retard mais un lecteur à placer (arrivée, autre vidéo) : il saute, une fois.
+ * Mode Sans perte. Un écart plus petit se rattrape en accélérant ou ralentissant
+ * la vidéo, comme en Sync Pro. Un retard plus grand que `LOSSLESS_WAIT_SECONDS`
+ * met le salon en pause pour ce participant ; une avance plus grande que
+ * `LOSSLESS_HOLD_SECONDS` le fait attendre sur place. Au-delà de
+ * `LOSSLESS_JUMP_SECONDS`, ce n'est plus un retard mais un lecteur à placer
+ * (arrivée, autre vidéo) : il saute, une fois.
  */
 export const LOSSLESS_WAIT_SECONDS = 1;
-export const LOSSLESS_HOLD_SECONDS = 0.25;
+export const LOSSLESS_HOLD_SECONDS = 1;
 export const LOSSLESS_JUMP_SECONDS = 10;
 /** Une attente plus courte ne mérite pas de compte à rebours. */
 export const LOSSLESS_COUNTDOWN_MIN_SECONDS = 0.5;
@@ -169,12 +171,21 @@ export interface LosslessHoldMessage {
   until: number | null;
 }
 
+/**
+ * Mode Sans perte : ce lecteur a rejoint le salon. Calculé par le worker, qui
+ * connaît le décalage d'horloge avec le serveur.
+ */
+export interface LosslessPlacedMessage {
+  type: 'placed';
+}
+
 export type WatchPartySyncWorkerOutput =
   | SyncStatusMessage
   | SyncCommandMessage
   | SyncEngineMessage
   | LosslessReportMessage
-  | LosslessHoldMessage;
+  | LosslessHoldMessage
+  | LosslessPlacedMessage;
 
 export type WatchPartySyncWorkerInput =
   | { type: 'init'; mode: SyncMode; state?: PlaybackState | null }

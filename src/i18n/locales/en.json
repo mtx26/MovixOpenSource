@@ -3968,7 +3968,7 @@
     "syncHelpWhatChangesTitle": "What changes",
     "syncHelpWhatChangesClassic": "Classic: the player catches up with more visible jumps.",
     "syncHelpWhatChangesPro": "Sync Pro: the player first adjusts speed gently, then seeks only if the gap becomes too large.",
-    "syncHelpWhatChangesLossless": "Lossless: never any jump. If someone falls behind, everyone stops and waits; on resume, each player starts when the one furthest behind reaches it, with a countdown.",
+    "syncHelpWhatChangesLossless": "Lossless: never any jump. Small gaps are caught up by slightly speeding up or slowing down the video; if someone falls more than a second behind, everyone stops and waits. On resume, each player starts when the one furthest behind reaches it, with a countdown.",
     "syncHelpWhenUseTitle": "When to use it",
     "syncHelpWhenUseClassic": "Classic: if you want the simplest mode, or for a small casual session.",
     "syncHelpWhenUsePro": "Sync Pro: for group watching with fewer 'wait, I'm not at the same moment' issues.",

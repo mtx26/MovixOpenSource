@@ -640,6 +640,13 @@ const WatchPartyRoom: React.FC = () => {
       return;
     }
 
+    // Sans battement (Sans perte), aucun état du salon ne vient confirmer que ce
+    // lecteur l'a rejoint : le worker le constate, à l'heure du serveur.
+    if (payload.type === 'placed') {
+      playerPlacedRef.current = true;
+      return;
+    }
+
     if (payload.type === 'hold') {
       setLosslessHoldUntil(payload.until);
       return;
@@ -759,13 +766,6 @@ const WatchPartyRoom: React.FC = () => {
     }
 
     const video = playerRef.current.getVideoElement();
-    // Sans battement (Sans perte), aucun état du salon ne vient confirmer que ce
-    // lecteur l'a rejoint : on le constate ici, avec le même critère.
-    const master = masterPlaybackStateRef.current;
-    if (!playerPlacedRef.current && master && video && !video.seeking && video.readyState >= HTMLMediaElement.HAVE_METADATA) {
-      const expected = master.isPlaying ? master.position + Math.max(0, Date.now() - master.updatedAt) / 1000 : master.position;
-      if (Math.abs(video.currentTime - expected) <= classicSyncThreshold(master.isPlaying)) playerPlacedRef.current = true;
-    }
     const snapshot: LocalPlayerSnapshot = {
       now: Date.now(),
       currentTime: playerRef.current.getCurrentTime(),
@@ -1410,6 +1410,12 @@ const WatchPartyRoom: React.FC = () => {
     // Ignorer les événements déclenchés par la sync serveur (anti-boucle)
     if (isSyncingRef.current) {
       console.log('[WatchPartyRoom] PAUSE event ignored (syncing from server)');
+      return;
+    }
+    // Sans perte : la pause que le navigateur signale juste avant la fin de la
+    // vidéo n'est pas un geste. Les autres vont jusqu'au bout de la leur.
+    if (syncModeRef.current === 'lossless' && playerRef.current?.getVideoElement()?.ended) {
+      setLocalPlayerVisualState(prev => ({ ...prev, isPlaying: false }));
       return;
     }
     const userCanControl = isCurrentUserHost || coHosts.includes(userId) || controlMode === 'democratic';

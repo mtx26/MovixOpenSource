@@ -3977,7 +3977,7 @@
     "syncHelpWhatChangesTitle": "Ce que ça change",
     "syncHelpWhatChangesClassic": "Classique: le lecteur se recale avec des sauts plus visibles.",
     "syncHelpWhatChangesPro": "Sync Pro: le lecteur corrige d'abord doucement la vitesse, puis seek seulement si l'écart devient trop grand.",
-    "syncHelpWhatChangesLossless": "Sans perte: jamais de saut. Si quelqu'un prend du retard, tout le monde s'arrête et l'attend ; à la reprise, chacun repart quand le plus en retard le rejoint, avec un compte à rebours.",
+    "syncHelpWhatChangesLossless": "Sans perte: jamais de saut. Les petits écarts se rattrapent en accélérant ou ralentissant légèrement la vidéo ; si quelqu'un prend plus d'une seconde de retard, tout le monde s'arrête et l'attend. À la reprise, chacun repart quand le plus en retard le rejoint, avec un compte à rebours.",
     "syncHelpWhenUseTitle": "Quand l'utiliser",
     "syncHelpWhenUseClassic": "Classique: si vous voulez le mode le plus simple, ou pour une petite session sans exigence particulière.",
     "syncHelpWhenUsePro": "Sync Pro: pour regarder à plusieurs avec moins de 'attends, je ne suis pas au même moment'.",

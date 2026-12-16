@@ -542,6 +542,7 @@ function promoteOldestParticipant(roomId, room) {
   const newHost = room.participants.sort((a, b) => a.joinedAt - b.joinedAt)[0];
   room.hostId = newHost.id; newHost.isHost = true;
   watchpartyIO.to(roomId).emit('room:chat', systemMessage(room, `${newHost.nickname} est maintenant l'hôte de la Watch Party.`));
+  noteLosslessHostChange(roomId, room);
 }
 
 function emitRoomInfo(roomId, room) {
@@ -613,6 +614,17 @@ function isLosslessExcluded(room, participantId) {
   if (participantId === room.hostId) return false;
   const token = watchpartyIO.sockets.get(participantId)?.data.token;
   return !!token && losslessState(room).excludedTokens.includes(token);
+}
+
+// Devenir hôte lève pour de bon le « ne plus attendre » : sinon, l'hôte d'origine
+// revenu, il serait de nouveau ignoré alors que le salon l'attend peut-être.
+// Chacun reçoit la liste à jour (qui est attendu, qui ne l'est plus).
+function noteLosslessHostChange(roomId, room) {
+  if (!room.lossless) return;
+  const token = watchpartyIO.sockets.get(room.hostId)?.data.token;
+  const state = losslessState(room);
+  state.excludedTokens = state.excludedTokens.filter((excluded) => excluded !== token);
+  if (room.syncMode === 'lossless') emitLosslessState(roomId, room);
 }
 
 function clearLosslessResume(roomId) {
@@ -844,7 +856,8 @@ watchpartyIO.on('connection', (socket) => {
     pendingRequests: room.pendingControlRequests
   });
   socket.emit('ready:state', room.readyState);
-  if (room.syncMode === 'lossless') socket.emit('lossless:state', losslessPayload(room));
+  if (isHost) noteLosslessHostChange(roomId, room);
+  else if (room.syncMode === 'lossless') socket.emit('lossless:state', losslessPayload(room));
 
   // System join message. Hôte de retour avec le contenu choisi : sa place était
   // gardée, le salon n'a rien vu partir.
@@ -945,6 +958,11 @@ watchpartyIO.on('connection', (socket) => {
         const scheduledAt = playbackUpdate.updatedAt + SYNC_PRO_SCHEDULE_DELAY_MS;
         lossless.positions = {};
         lossless.pausedAt = scheduledAt;
+        // Une reprise en attente repart de ce saut : chacun a le temps d'y être prêt.
+        if (losslessResumeTimers.has(roomId)) {
+          clearLosslessResume(roomId);
+          maybeResumeLossless(roomId, r);
+        }
         r.lastPlaybackAction = { by: socket.id, at: playbackUpdate.updatedAt };
         r.playbackState = { ...playbackUpdate, isPlaying: r.playbackState?.isPlaying === true, updatedAt: scheduledAt };
         watchpartyIO.to(roomId).emit('playback:state', r.playbackState);

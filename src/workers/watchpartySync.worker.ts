@@ -9,6 +9,7 @@ import {
   LOSSLESS_JUMP_SECONDS,
   LOSSLESS_WAIT_SECONDS,
   LosslessHoldMessage,
+  LosslessPlacedMessage,
   LosslessReportMessage,
   PAUSED_SYNC_THRESHOLD_SECONDS,
   SYNC_PRO_HARD_THRESHOLD_SECONDS,
@@ -277,8 +278,9 @@ const handleLosslessSchedule = (event: ScheduledPlaybackEvent) => {
   seekExpectedUntil = 0;
 
   if (event.action === 'play') {
+    // Un saut encore à exécuter : le départ se calcule une fois le lecteur arrivé.
     const snapshot = currentSnapshot();
-    if (placed && snapshot && !snapshot.isPlaying && !snapshot.ended) startOrHold(snapshot);
+    if (placed && pendingSeeks === 0 && snapshot && !snapshot.isPlaying && !snapshot.ended) startOrHold(snapshot);
     return;
   }
 
@@ -322,6 +324,7 @@ const handleLosslessState = (state: LocalPlayerSnapshot) => {
   if (!placed) {
     if (Math.abs(driftSeconds) < SYNC_PRO_HARD_THRESHOLD_SECONDS) {
       placed = true;
+      self.postMessage({ type: 'placed' } satisfies LosslessPlacedMessage);
     } else {
       clearHold();
       resetRate();
@@ -377,7 +380,8 @@ const handleLosslessState = (state: LocalPlayerSnapshot) => {
     return;
   }
 
-  // En avance : il s'arrête et laisse le salon le rejoindre.
+  // Nettement en avance : il s'arrête et laisse le salon le rejoindre. Un écart
+  // plus petit se rattrape en ralentissant, plus bas.
   if (driftSeconds <= -LOSSLESS_HOLD_SECONDS) {
     resetRate();
     postCommand({ type: 'command', action: 'pause' });

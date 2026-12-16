@@ -17,7 +17,7 @@ async function openRoom(t, guestNames = ['Paul'], { syncMode = 'lossless' } = {}
     tokens.push(joined.token);
     guests.push(await connect(t, base, created.roomId, joined.token, nickname));
   }
-  return { base, roomId: created.roomId, host, guests, tokens };
+  return { base, roomId: created.roomId, host, guests, tokens, hostToken: created.hostToken };
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -264,4 +264,43 @@ test('Sans perte : la lecture attend un lecteur qui n’a pas encore chargé', {
   const play = scheduled(paul, 'play', 4000);
   paul.emit('lossless:report', { waiting: false, position: 0, ready: true });
   assert.equal((await play).position, 0);
+});
+
+test('Sans perte : devenu hôte, un participant n’est plus jamais ignoré, même l’hôte d’origine revenu', { skip }, async (t) => {
+  const { base, roomId, host, guests: [paul, marie], hostToken } = await openRoom(t, ['Paul', 'Marie']);
+  await startPlaying(host, paul);
+  await waitForPaul(host, paul);
+  const play = scheduled(host, 'play', 4000);
+  host.emit('lossless:skip', { participantId: paul.id });
+  await play;
+
+  // L'hôte recharge la page : Paul, arrivé le premier, devient hôte.
+  const promoted = waitFor(marie, 'lossless:state', (state) => !state.excluded.includes(paul.id));
+  host.disconnect();
+  await promoted;
+  // L'hôte d'origine revient et reprend sa place : Paul reste attendu.
+  const back = await connect(t, base, roomId, hostToken, 'Hôte');
+  const stillWaited = waitFor(marie, 'lossless:state', (state) => state.excluded.length === 0);
+  await stillWaited;
+  await sleep(3200); // délai entre deux attentes pour un même participant
+  const paused = scheduled(back, 'pause', 2000);
+  paul.emit('lossless:report', { waiting: true, position: 5 });
+  await paused;
+});
+
+test('Sans perte : un saut pendant une reprise en attente la décale d’autant', { skip }, async (t) => {
+  const { host, guests: [paul] } = await openRoom(t);
+  await startPlaying(host, paul);
+  const { pause } = await waitForPaul(host, paul);
+  const resumed = scheduled(host, 'play', 4000);
+  paul.emit('lossless:report', { waiting: false, position: 0.2 });
+  await sleep(300);
+  const seek = scheduled(host, 'seek');
+  host.emit('playback:update', { isPlaying: false, position: 40, reason: 'seek' }, ack);
+  const { scheduledAt } = await seek;
+
+  const event = await resumed;
+  assert.equal(event.position, 40);
+  assert.ok(event.serverNow - scheduledAt >= 990, `chacun a une seconde pour être prêt après le saut (${event.serverNow - scheduledAt} ms)`);
+  assert.ok(event.serverNow - pause.serverNow >= 1250);
 });
