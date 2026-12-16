@@ -17,6 +17,7 @@ est re-signée avec lui. Avec un mot de passe et un jeton GitHub, la page
 import argparse
 import contextlib
 import copy
+import hashlib
 import hmac
 import http.client
 import json
@@ -44,7 +45,10 @@ from verification import APP, BUNDLE, CLAIMS, REQUIRED, check, sha, verified_pro
 
 HERE = Path(__file__).resolve().parent
 SECRETS = Path(os.environ["OTA_SECRETS"])
-CODE = os.environ["OTA_CODE"].strip()
+PASSWORD = os.environ["OTA_PASSWORD"].strip()
+# Dossier des fichiers : dérivé lentement du mot de passe (la page refait le calcul), pour qu'une adresse
+# qui fuit ne permette pas de retrouver le mot de passe en essayant des milliards de candidats.
+FOLDER = hashlib.pbkdf2_hmac("sha256", PASSWORD.encode(), b"movix-ota-dossier", 600_000).hex()
 DOMAIN = os.environ["OTA_DOMAIN"]
 PROJECT = os.environ["OTA_PAGES_PROJECT"]
 ACCOUNT = os.environ["CLOUDFLARE_ACCOUNT_ID"].strip()
@@ -60,8 +64,6 @@ HEADERS = """/*
 /
   Cache-Control: no-cache
 /release.json
-  Cache-Control: no-cache
-/movix/
   Cache-Control: no-cache
 /movix/fichiers/:code/:release/manifest.plist
   Content-Type: application/xml
@@ -236,17 +238,6 @@ def normalized(original, signed, output, components):
     check(output.stat().st_size <= 25 * MIB, "IPA exceeds the Cloudflare Pages per-file limit")
 
 
-def write_root_installer(site, html):
-    """La racine du domaine personnel installe directement, sans le code dans l'URL."""
-    gate = "const code = location.hash.slice(1);\nif (/^[A-Za-z0-9_-]{32}$/.test(code)) {"
-    check(html.count(gate) == 1, "unrecognized private installer gate")
-    root_html = html.replace(gate, f"const code = '{CODE}';\n{{")
-    check(root_html.count('src="movix.png"') == 1, "unrecognized installer icon")
-    root_html = root_html.replace('src="movix.png"', 'src="/movix/movix.png"', 1)
-    root_html = root_html.replace("Ouvre le lien privé d’installation", "Ouvre cette page")
-    (site / "index.html").write_text(root_html, encoding="utf-8")
-
-
 def write_udid_page(site):
     """/udid/ : un profil « Profile Service » fait envoyer par iOS l'UDID de l'iPhone au Worker, qui renvoie vers la page."""
     folder = site / "udid"
@@ -270,14 +261,14 @@ def write_udid_page(site):
 def make_site(site, ipa, version, build):
     signed_sha = sha(ipa.read_bytes())
     release = f"{version}-{build}-{signed_sha[:12]}"
-    assets = site / "movix" / "fichiers" / CODE / release
+    assets = site / "movix" / "fichiers" / FOLDER / release
     assets.mkdir(parents=True)
     shutil.copyfile(ipa, assets / "Movix.ipa")
     for icon in ("icon-57.png", "icon-512.png"):
         shutil.copyfile(HERE / "site" / icon, assets / icon)
     shutil.copyfile(HERE / "site" / "movix.png", site / "movix" / "movix.png")
     for filename, host in (("manifest.plist", DOMAIN), ("manifest-pages.plist", HOST)):
-        base = f"https://{host}/movix/fichiers/{CODE}/{release}/"
+        base = f"https://{host}/movix/fichiers/{FOLDER}/{release}/"
         item = {
             "assets": [{"kind": "software-package", "url": base + "Movix.ipa"},
                        {"kind": "display-image", "url": base + "icon-57.png"},
@@ -290,8 +281,7 @@ def make_site(site, ipa, version, build):
                        ("__DOMAIN__", DOMAIN), ("__PAGES_HOST__", HOST)):
         check(key in html, "unrecognized landing page template")
         html = html.replace(key, value)
-    (site / "movix" / "index.html").write_text(html, encoding="utf-8")
-    write_root_installer(site, html)
+    (site / "index.html").write_text(html, encoding="utf-8")
     write_udid_page(site)
     shutil.copyfile(HERE / "site" / "404.html", site / "404.html")
     (site / "_headers").write_text(HEADERS)
@@ -302,12 +292,10 @@ def worker_secrets():
     """Secrets du Worker de /udid/ : l'empreinte du mot de passe et le jeton GitHub qui lance le workflow,
     « off » quand l'ajout est désactivé, et la clé des HMAC d'UDID de release.json, nouvelle à chaque
     publication. L'ajout se fait dans le workflow, avec la clé App Store Connect, qui ne quitte pas GitHub."""
-    password = os.environ.get("OTA_PASSWORD", "").strip()
     token = os.environ.get("OTA_GITHUB_TOKEN", "").strip()
     repo = os.environ.get("GITHUB_REPOSITORY", "")
-    active = bool(password and token) and (SECRETS / "asc-key.p8").is_file()
+    active = bool(token) and (SECRETS / "asc-key.p8").is_file()
     if active:
-        check(len(password) >= 11, "IOS_OTA_PASSWORD needs at least 11 characters")
         # Lancement volontairement invalide (branche inexistante, entrée inconnue) : GitHub vérifie le
         # droit d'écriture sur les Actions (403 sinon) avant de le refuser (422), et rien ne peut démarrer.
         # Sans ce droit, /udid/ échoue ; la publication continue, et le jeton corrigé servira sans republier.
@@ -324,7 +312,7 @@ def worker_secrets():
             print(f"::warning::IOS_OTA_GITHUB_TOKEN ne peut pas lancer le workflow (HTTP {status}) : "
                   "lui donner la permission Actions : Read and write. Les ajouts depuis /udid/ échouent d'ici là.")
     return {
-        "MOT_DE_PASSE_SHA256": sha(password.encode()) if active else "off",
+        "MOT_DE_PASSE_SHA256": sha(PASSWORD.encode()) if active else "off",
         "GITHUB_TOKEN": token if active else "off",
         "GITHUB_REPOSITORY": repo or "off",
         "GITHUB_BRANCH": os.environ.get("OTA_BRANCH") or "off",
@@ -342,7 +330,7 @@ def wrangler(args, env, timeout, action):
 
 
 def verify_live(meta, adding):
-    path = f"/movix/fichiers/{CODE}/{meta['release']}/"
+    path = f"/movix/fichiers/{FOLDER}/{meta['release']}/"
 
     def get(connection, resource, limit, content_type=None):
         # Sans User-Agent, Cloudflare peut refuser les requêtes venues d'un datacenter.
@@ -356,11 +344,11 @@ def verify_live(meta, adding):
               f"unexpected Content-Type for {resource}")
         return data
 
-    for host, page, manifest_name in ((HOST, "/movix/", "manifest-pages.plist"), (DOMAIN, "/", "manifest.plist")):
+    for host, manifest_name in ((HOST, "manifest-pages.plist"), (DOMAIN, "manifest.plist")):
         with contextlib.closing(http.client.HTTPSConnection(host, timeout=25)) as connection:
-            html = get(connection, page + "?check=" + meta["release"], 524288)
+            html = get(connection, "/?check=" + meta["release"], 524288)
             check(meta["release"].encode() in html, "production page still on previous release")
-            check(page != "/" or b"location.hash" not in html, "public root installer page mismatch")
+            check(PASSWORD.encode() not in html and FOLDER.encode() not in html, "installer page reveals the password")
             manifest = plistlib.loads(get(connection, path + manifest_name, 65536))
             item, = manifest["items"]
             package, = [a for a in item["assets"] if a["kind"] == "software-package"]
@@ -451,7 +439,8 @@ def main():
     parser.add_argument("--commit")
     parser.add_argument("--ref")
     args = parser.parse_args()
-    check(re.fullmatch(r"[A-Za-z0-9_-]{32}", CODE), "unexpected installer code")
+    # Le dossier ne résiste aux essais en ligne que si le mot de passe est long et aléatoire.
+    check(len(PASSWORD) >= 11, "IOS_OTA_PASSWORD must be at least 11 characters")
 
     if os.environ.get("ASC_KEY_ID"):
         provisioning.refresh(SECRETS)
