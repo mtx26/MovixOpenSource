@@ -28,10 +28,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # macOS pour plutil. Ce job n'a qu'un jeton en lecture.
+  # Ce job n'a qu'un jeton en lecture.
   prepare:
     name: Download the notarized ADP
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
@@ -141,8 +141,14 @@ jobs:
             exit 1
           fi
           mkdir -p "$RUNNER_TEMP/metadata"
-          plutil -convert json -o "$RUNNER_TEMP/metadata/entitlements.json" "$SRC/ios/Movix/Movix.entitlements"
-          plutil -convert json -o "$RUNNER_TEMP/plist.json" "$SRC/ios/Movix/Info.plist"
+          python3 - "$SRC/ios/Movix/Movix.entitlements" "$RUNNER_TEMP/metadata/entitlements.json" \
+            "$SRC/ios/Movix/Info.plist" "$RUNNER_TEMP/plist.json" <<'PY'
+          import json, plistlib, sys
+          paths = sys.argv[1:]
+          for source, target in zip(paths[::2], paths[1::2]):
+              with open(source, 'rb') as plist, open(target, 'w') as out:
+                  json.dump(plistlib.load(plist), out)
+          PY
           jq --slurpfile manifest "$RUNNER_TEMP/adp/manifest.json" '
             with_entries(select(.key | endswith("UsageDescription")))
             + {
