@@ -102,13 +102,27 @@ const versions = (await api('GET', `/v1/apps/${appId}/appStoreVersions?filter[pl
 console.log('Versions iOS :');
 for (const v of versions) {
   const a = v.attributes;
-  console.log(`  ${a.versionString} : ${a.appVersionState || a.appStoreState} (créée ${a.createdDate})`);
+  // reviewType distingue l'examen App Store de la notarisation (distribution alternative UE).
+  console.log(`  ${a.versionString} : ${a.appVersionState || a.appStoreState}, App Store ${a.appStoreState}, examen ${a.reviewType || '—'}, sortie ${a.releaseType || '—'} (créée ${a.createdDate})`);
 }
 const target = wantedVersion
   ? versions.find((v) => v.attributes.versionString === wantedVersion)
   : [...versions].sort((x, y) => String(y.attributes.createdDate).localeCompare(String(x.attributes.createdDate)))[0];
 if (!target) throw new Error(wantedVersion ? `Version ${wantedVersion} introuvable` : 'Aucune version iOS');
 console.log(`\nVersion visée : ${target.attributes.versionString}`);
+
+// --- Paquet de distribution alternative (ADP), créé après la notarisation ---
+// L'URL de téléchargement signée n'est jamais affichée : les journaux sont publics.
+try {
+  const adp = (await api('GET', `/v1/appStoreVersions/${target.id}/alternativeDistributionPackage`)).data;
+  console.log(`Paquet ADP : ${adp.id}`);
+  const adpVersions = (await api('GET', `/v1/alternativeDistributionPackages/${adp.id}/versions`)).data;
+  for (const v of adpVersions) {
+    console.log(`  version ADP ${v.id} : ${v.attributes.version || '—'}, ${v.attributes.state || '—'}`);
+  }
+} catch (error) {
+  console.log(error.status === 404 ? 'Paquet ADP : aucun pour cette version' : `Paquet ADP : lecture impossible (${error.message})`);
+}
 
 // --- Informations d'examen ---
 let detail = await readReviewDetail(target.id);
