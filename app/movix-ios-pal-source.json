@@ -2,7 +2,7 @@
   "name": "Movix",
   "identifier": "com.movix.source.pal",
   "subtitle": "Films et séries en streaming.",
-  "description": "Source officielle de Movix pour AltStore PAL (Union européenne). Ajoutez-la pour installer l'application iOS et recevoir ses mises à jour.",
+  "description": "Source non officielle de Movix pour AltStore PAL (Union européenne), publiée par mtx26. Movix est créé et développé par l'équipe Movix : https://github.com/movixstream/MovixOpenSource. mtx26 n'en est pas le créateur et publie seulement cette version notarisée par Apple. Ajoutez la source pour installer l'application iOS et recevoir ses mises à jour.",
   "iconURL": "https://raw.githubusercontent.com/mtx26/MovixOpenSource/main/app/ios/Movix/Images.xcassets/AppIcon.appiconset/icon-1024.png",
   "website": "https://movix.online",
   "tintColor": "#8b5cf6",
@@ -13,7 +13,7 @@
       "marketplaceID": "6844027579",
       "developerName": "Movix",
       "subtitle": "Films et séries en streaming.",
-      "localizedDescription": "Application iOS officielle de Movix : navigation intégrée, lecture vidéo native, image dans l'image, Chromecast et DNS sécurisé. Version notarisée par Apple, installée et mise à jour par AltStore PAL.",
+      "localizedDescription": "Movix est créé et développé par l'équipe Movix, à qui revient tout le mérite du projet : https://github.com/movixstream/MovixOpenSource\n\nApplication iOS de Movix : navigation intégrée, lecture vidéo native, image dans l'image, Chromecast et DNS sécurisé.\n\nCette version, notarisée par Apple, installée et mise à jour par AltStore PAL, est publiée par mtx26, qui n'est pas le créateur de Movix.",
       "iconURL": "https://raw.githubusercontent.com/mtx26/MovixOpenSource/main/app/ios/Movix/Images.xcassets/AppIcon.appiconset/icon-1024.png",
       "tintColor": "#8b5cf6",
       "appPermissions": {
