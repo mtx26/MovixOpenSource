@@ -28,9 +28,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # macOS pour codesign et plutil : entitlements et Info.plist sont lus dans
-  # l'app réellement notarisée, jamais recopiés à la main. Ce job n'a qu'un
-  # jeton en lecture.
+  # macOS pour plutil. Ce job n'a qu'un jeton en lecture.
   prepare:
     name: Download the notarized ADP
     runs-on: macos-15
@@ -100,24 +98,62 @@ jobs:
           mv "$ROOT" "$RUNNER_TEMP/adp"
           find "$RUNNER_TEMP/adp" -type f -exec ls -l {} +
 
-      - name: Read the entitlements and Info.plist of the notarized app
-        id: metadata
+      # Les variantes .ipa de l'ADP sont chiffrées par Apple (entrées zip AES,
+      # méthode 99) : seul iOS les ouvre à l'installation. Version, build,
+      # bundle ID et iOS minimum viennent donc du manifest.json d'Apple.
+      - name: Read the notarized build from the ADP manifest
+        id: manifest
         run: |
-          IPA="$(find "$RUNNER_TEMP/adp" -name '*.ipa' -type f | head -n 1)"
-          test -n "$IPA"
-          mkdir -p "$RUNNER_TEMP/app" "$RUNNER_TEMP/metadata"
-          # Les variantes d'un ADP sont des « streaming zips » d'Apple : leur
-          # répertoire central ne correspond pas aux en-têtes locaux, unzip les
-          # refuse. Le tar de macOS (bsdtar) les lit en flux.
-          tar -xf "$IPA" -C "$RUNNER_TEMP/app"
-          APP="$(find "$RUNNER_TEMP/app/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
-          test -n "$APP"
-          codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/entitlements.plist"
-          plutil -convert json -o "$RUNNER_TEMP/metadata/entitlements.json" "$RUNNER_TEMP/entitlements.plist"
-          plutil -convert json -o "$RUNNER_TEMP/metadata/info.json" "$APP/Info.plist"
-          jq . "$RUNNER_TEMP/metadata/entitlements.json"
-          echo "version=$(jq -r .CFBundleShortVersionString "$RUNNER_TEMP/metadata/info.json")" >> "$GITHUB_OUTPUT"
-          echo "build_number=$(jq -r .CFBundleVersion "$RUNNER_TEMP/metadata/info.json")" >> "$GITHUB_OUTPUT"
+          MANIFEST="$RUNNER_TEMP/adp/manifest.json"
+          VERSION="$(jq -r .shortVersionString "$MANIFEST")"
+          BUILD_NUMBER="$(jq -r .bundleVersion "$MANIFEST")"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || [[ ! "$BUILD_NUMBER" =~ ^[0-9]+$ ]]; then
+            echo "Version ($VERSION) ou build ($BUILD_NUMBER) du manifest hors format" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+
+      # Entitlements et textes de confidentialité, illisibles dans l'app
+      # chiffrée, viennent des fichiers du tag de la version.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ios-v${{ steps.manifest.outputs.version }}
+          path: source
+          sparse-checkout: |
+            app/app.json
+            app/ios/Movix/Info.plist
+            app/ios/Movix/Movix.entitlements
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # Le tag doit annoncer exactement la version et le build notarisés, sinon
+      # ses fichiers ne décrivent pas l'app de l'ADP.
+      - name: Build the metadata of the notarized app
+        id: metadata
+        env:
+          VERSION: ${{ steps.manifest.outputs.version }}
+          BUILD_NUMBER: ${{ steps.manifest.outputs.build_number }}
+        run: |
+          SRC="$GITHUB_WORKSPACE/source/app"
+          if [ "$(jq -r .version "$SRC/app.json")" != "$VERSION" ] || [ "$(jq -r .buildNumber "$SRC/app.json")" != "$BUILD_NUMBER" ]; then
+            echo "Le tag ios-v$VERSION ne correspond pas au build notarisé $VERSION ($BUILD_NUMBER)" >&2
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/metadata"
+          plutil -convert json -o "$RUNNER_TEMP/metadata/entitlements.json" "$SRC/ios/Movix/Movix.entitlements"
+          plutil -convert json -o "$RUNNER_TEMP/plist.json" "$SRC/ios/Movix/Info.plist"
+          jq --slurpfile manifest "$RUNNER_TEMP/adp/manifest.json" '
+            with_entries(select(.key | endswith("UsageDescription")))
+            + {
+              CFBundleIdentifier: $manifest[0].bundleId,
+              CFBundleShortVersionString: $manifest[0].shortVersionString,
+              CFBundleVersion: $manifest[0].bundleVersion,
+              MinimumOSVersion: $manifest[0].minimumSystemVersions.ios
+            }' "$RUNNER_TEMP/plist.json" > "$RUNNER_TEMP/metadata/info.json"
+          jq . "$RUNNER_TEMP/metadata/entitlements.json" "$RUNNER_TEMP/metadata/info.json"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
 
       - name: Upload the ADP and its metadata
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

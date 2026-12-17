@@ -8,9 +8,10 @@
 // l'arborescence d'origine, d'où le champ `assetURLs` qui donne l'URL de
 // chaque fichier (clé = nom du fichier sans extension).
 //
-// Version, bundle ID, entitlements et permissions viennent de l'app contenue
-// dans l'ADP, jamais d'une constante : AltStore PAL refuse d'installer une
-// app dont les permissions ne correspondent pas à celles annoncées.
+// Version, bundle ID, entitlements et permissions ne sont jamais des
+// constantes : AltStore PAL refuse d'installer une app dont les permissions
+// ne correspondent pas à celles annoncées. L'app de l'ADP étant chiffrée, le
+// workflow les tire du manifest d'Apple et des fichiers du tag de la version.
 
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
