@@ -106,7 +106,10 @@ jobs:
           IPA="$(find "$RUNNER_TEMP/adp" -name '*.ipa' -type f | head -n 1)"
           test -n "$IPA"
           mkdir -p "$RUNNER_TEMP/app" "$RUNNER_TEMP/metadata"
-          unzip -q "$IPA" -d "$RUNNER_TEMP/app"
+          # Les variantes d'un ADP sont des « streaming zips » d'Apple : leur
+          # répertoire central ne correspond pas aux en-têtes locaux, unzip les
+          # refuse. Le tar de macOS (bsdtar) les lit en flux.
+          tar -xf "$IPA" -C "$RUNNER_TEMP/app"
           APP="$(find "$RUNNER_TEMP/app/Payload" -maxdepth 1 -name '*.app' -type d | head -n 1)"
           test -n "$APP"
           codesign -d --entitlements - --xml "$APP" > "$RUNNER_TEMP/entitlements.plist"
