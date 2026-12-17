@@ -7,95 +7,22 @@
 //
 // Les journaux d'Actions du dépôt sont publics : rien ici n'affiche le mot de
 // passe de démo ni les coordonnées de contact, seulement leur présence.
-import crypto from 'node:crypto';
+import {
+  ascClientFromEnv,
+  describeReviewDetail,
+  readReviewDetail,
+  requireEnv,
+  writeReviewDetail,
+} from './asc-api.mjs';
 
-const DEMO_ACCOUNT_NAME = 'secret-phrase';
-const NOTES = `The app works without an account; signing in only adds sync, watch history, lists and profiles.
-
-To sign in: tap "Login" at the top right, choose "Secret phrase", paste the 12 words given in the Password field (separated by spaces), complete the "Verify you are human" check and log in. There is no username: accounts are identified only by this phrase.
-
-The demo account is a standard account with sample watch history and a list. A few extra features (Live TV, downloads, Watch Party, some player settings) are reserved for supporter (VIP) accounts. They are optional and not needed to use the app's main features: browsing, search, details pages and playback.`;
-
-const API = 'https://api.appstoreconnect.apple.com';
 const MODES = ['inspect', 'apply', 'resubmit'];
-
-function requireEnv(name) {
-  const value = process.env[name]?.trim();
-  if (!value) throw new Error(`${name} manquant`);
-  return value;
-}
 
 const mode = process.env.MODE || 'inspect';
 if (!MODES.includes(mode)) throw new Error(`MODE inconnu : ${mode}`);
 const appId = requireEnv('ASC_APP_ID');
 const wantedVersion = process.env.VERSION?.trim() || '';
-const keyId = requireEnv('ASC_API_KEY_ID');
-const issuerId = requireEnv('ASC_API_ISSUER_ID');
-// Une clé collée sur une seule ligne garde ses retours à la ligne échappés.
-const privateKey = requireEnv('ASC_API_KEY_P8').replace(/\\n/g, '\n');
+const api = ascClientFromEnv();
 const demoPassword = mode === 'inspect' ? '' : requireEnv('ASC_DEMO_ACCOUNT_PASSWORD');
-
-// Jeton ES256 d'App Store Connect, valable 10 minutes (20 au plus).
-function makeToken() {
-  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
-  const now = Math.floor(Date.now() / 1000);
-  const unsigned = `${encode({ alg: 'ES256', kid: keyId, typ: 'JWT' })}.${encode({
-    iss: issuerId,
-    iat: now,
-    exp: now + 600,
-    aud: 'appstoreconnect-v1',
-  })}`;
-  const signature = crypto.sign('sha256', Buffer.from(unsigned), { key: privateKey, dsaEncoding: 'ieee-p1363' });
-  return `${unsigned}.${signature.toString('base64url')}`;
-}
-
-const token = makeToken();
-
-async function api(method, path, body) {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  const text = await response.text();
-  const json = text ? JSON.parse(text) : null;
-  if (!response.ok) {
-    // Apple range la vraie cause d'un refus (409) dans meta.associatedErrors.
-    const describe = (e) => `${e.code}: ${e.detail || e.title}`;
-    const details = (json?.errors || []).map((e) => {
-      const associated = Object.entries(e.meta?.associatedErrors || {})
-        .map(([where, list]) => `\n    ${where} → ${list.map(describe).join(' ; ')}`)
-        .join('');
-      return describe(e) + associated;
-    }).join(' ; ');
-    throw Object.assign(new Error(`${method} ${path} → HTTP ${response.status} ${details}`), { status: response.status });
-  }
-  return json;
-}
-
-const filled = (value) => (value ? 'renseigné' : 'vide');
-
-function describeReviewDetail(detail) {
-  const a = detail?.attributes;
-  if (!a) return '  aucune information d’examen';
-  const contact = a.contactFirstName && a.contactLastName && a.contactEmail && a.contactPhone;
-  return [
-    `  connexion requise : ${a.demoAccountRequired ? 'oui' : 'non'}`,
-    `  identifiant de démo : ${a.demoAccountName === DEMO_ACCOUNT_NAME ? DEMO_ACCOUNT_NAME : filled(a.demoAccountName)}`,
-    `  mot de passe de démo : ${filled(a.demoAccountPassword)}`,
-    `  notes : ${a.notes?.startsWith(NOTES) ? 'à jour' : filled(a.notes)}`,
-    `  contact : ${contact ? 'complet' : 'incomplet'}`,
-  ].join('\n');
-}
-
-async function readReviewDetail(versionId) {
-  try {
-    return (await api('GET', `/v1/appStoreVersions/${versionId}/appStoreReviewDetail`)).data;
-  } catch (error) {
-    if (error.status === 404) return null;
-    throw error;
-  }
-}
 
 // --- Version visée ---
 const versions = (await api('GET', `/v1/apps/${appId}/appStoreVersions?filter[platform]=IOS&limit=20`)).data;
@@ -125,41 +52,12 @@ try {
 }
 
 // --- Informations d'examen ---
-let detail = await readReviewDetail(target.id);
-console.log(`Informations d'examen actuelles :\n${describeReviewDetail(detail)}`);
-
-if (mode !== 'inspect') {
-  // Les notes déjà saisies à la main sont gardées sous les instructions de connexion.
-  const previousNotes = detail?.attributes?.notes?.trim() || '';
-  let notes = NOTES;
-  if (previousNotes.includes(NOTES)) notes = previousNotes;
-  else if (previousNotes) notes = `${NOTES}\n\n${previousNotes}`;
-  const attributes = {
-    demoAccountRequired: true,
-    demoAccountName: DEMO_ACCOUNT_NAME,
-    demoAccountPassword: demoPassword,
-    notes,
-  };
-  const written = detail
-    ? await api('PATCH', `/v1/appStoreReviewDetails/${detail.id}`, {
-      data: { type: 'appStoreReviewDetails', id: detail.id, attributes },
-    })
-    : await api('POST', '/v1/appStoreReviewDetails', {
-      data: {
-        type: 'appStoreReviewDetails',
-        attributes,
-        relationships: { appStoreVersion: { data: { type: 'appStoreVersions', id: target.id } } },
-      },
-    });
-  detail = written.data;
-  const a = detail?.attributes || {};
-  // Apple peut ne pas renvoyer le mot de passe : on ne le compare que s'il est lu.
-  const ok = a.demoAccountRequired === true
-    && a.demoAccountName === DEMO_ACCOUNT_NAME
-    && (a.demoAccountPassword === undefined || a.demoAccountPassword === demoPassword)
-    && a.notes === notes;
-  console.log(`\nInformations d'examen après écriture :\n${describeReviewDetail(detail)}`);
-  if (!ok) throw new Error('App Store Connect ne renvoie pas les valeurs écrites');
+if (mode === 'inspect') {
+  console.log(`Informations d'examen actuelles :\n${describeReviewDetail(await readReviewDetail(api, target.id))}`);
+} else {
+  const { before, after } = await writeReviewDetail(api, target.id, demoPassword);
+  console.log(`Informations d'examen avant :\n${describeReviewDetail(before)}`);
+  console.log(`\nInformations d'examen après écriture :\n${describeReviewDetail(after)}`);
 }
 
 // --- Soumissions ---

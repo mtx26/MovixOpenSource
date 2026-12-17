@@ -6,9 +6,8 @@ name: iOS AltStore PAL publish
 # dans App Store Connect, et variable de dépôt ALTSTORE_PAL_MARKETPLACE_ID
 # = « Apple ID » numérique de la fiche App Store Connect.
 #
-# À chaque version : build envoyé par ios-app-store-connect, soumis en
-# « Notarization » et accepté, puis traité par AltStore. On lance alors ce
-# workflow avec l'ADP ID du build notarisé.
+# ios-altstore-pal-auto l'appelle avec l'ADP ID de chaque build notarisé et
+# traité par AltStore ; il se lance aussi à la main.
 
 on:
   workflow_dispatch:
@@ -22,9 +21,23 @@ on:
         required: false
         type: boolean
         default: false
+      source_repository:
+        description: "Dépôt dont le tag ios-v<version> décrit l'app"
+        required: false
+        type: string
+        default: movixstream/MovixOpenSource
+  workflow_call:
+    inputs:
+      adp_id:
+        required: true
+        type: string
+      source_repository:
+        required: true
+        type: string
 
+# Nom fixe : appelé, github.workflow vaudrait le nom de l'appelant.
 concurrency:
-  group: ${{ github.workflow }}
+  group: ios-altstore-pal-publish
   cancel-in-progress: false
 
 jobs:
@@ -118,6 +131,7 @@ jobs:
       # chiffrée, viennent des fichiers du tag de la version.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          repository: ${{ inputs.source_repository }}
           ref: ios-v${{ steps.manifest.outputs.version }}
           path: source
           sparse-checkout: |
@@ -183,12 +197,15 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+      # Un déclenchement planifié (appel depuis ios-altstore-pal-auto) n'a pas
+      # github.event.repository, mais s'exécute sur la branche par défaut.
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
       VERSION: ${{ needs.prepare.outputs.version }}
       BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ env.DEFAULT_BRANCH }}
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
@@ -216,7 +233,7 @@ jobs:
           IOS_PAL_ENTITLEMENTS_PATH: dist/metadata/entitlements.json
           IOS_PAL_MARKETPLACE_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
           IOS_PAL_ASSET_BASE_URL: https://github.com/${{ github.repository }}/releases/download/${{ env.PAL_TAG }}/
-          IOS_SOURCE_ICON_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch }}/app/ios/Movix/Images.xcassets/AppIcon.appiconset/icon-1024.png
+          IOS_SOURCE_ICON_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ env.DEFAULT_BRANCH }}/app/ios/Movix/Images.xcassets/AppIcon.appiconset/icon-1024.png
           IOS_SOURCE_NOTES_URL: https://github.com/${{ github.repository }}/releases/tag/${{ env.PAL_TAG }}
           IOS_PAL_OUTPUT: app/movix-ios-pal-source.json
         run: node app/scripts/generate-ios-pal-source.mjs
@@ -227,16 +244,14 @@ jobs:
         run: |
           if ! gh release view "$PAL_TAG" >/dev/null 2>&1; then
             gh release create "$PAL_TAG" \
-              --target "${{ github.event.repository.default_branch }}" \
+              --target "${{ env.DEFAULT_BRANCH }}" \
               --latest=false \
               --title "Movix ${VERSION} (${BUILD_NUMBER}) — AltStore PAL" \
-              --notes "Paquet de distribution alternative notarisé par Apple, servi par la source AltStore PAL : https://raw.githubusercontent.com/${GH_REPO}/${{ github.event.repository.default_branch }}/app/movix-ios-pal-source.json"
+              --notes "Paquet de distribution alternative notarisé par Apple, servi par la source AltStore PAL : https://raw.githubusercontent.com/${GH_REPO}/${{ env.DEFAULT_BRANCH }}/app/movix-ios-pal-source.json"
           fi
           find dist/adp -type f -print0 | xargs -0 gh release upload "$PAL_TAG" --clobber
 
       - name: Commit the PAL source
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'

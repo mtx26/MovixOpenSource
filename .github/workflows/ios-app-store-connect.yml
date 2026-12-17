@@ -2,22 +2,26 @@ name: iOS App Store Connect upload
 
 # Compile un build signé pour la distribution et l'envoie dans App Store
 # Connect. C'est le point de départ de la notarisation, elle-même préalable à
-# la distribution par AltStore PAL : une fois le build traité par Apple, on le
-# soumet en « Notarization » depuis App Store Connect, puis le workflow
-# ios-altstore-pal publie le paquet obtenu.
+# la distribution par AltStore PAL : ios-altstore-pal-auto l'appelle pour
+# chaque version du créateur, la soumet en « Notarization » puis la publie.
 #
 # Le workflow ne fait rien tant que les secrets de la clé API App Store
-# Connect ne sont pas configurés : le tag ios-v* continue alors de ne
-# produire que l'IPA non signée.
+# Connect ne sont pas configurés.
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'ios-v*'
+  workflow_call:
+    inputs:
+      repository:
+        required: true
+        type: string
+      ref:
+        required: true
+        type: string
 
+# Nom fixe : appelé, github.workflow vaudrait le nom de l'appelant.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ios-app-store-connect-${{ inputs.ref || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -56,6 +60,10 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
 
       - name: Select Xcode 26
         run: |
@@ -129,6 +137,15 @@ jobs:
           test "$(grep -c 'PRODUCT_BUNDLE_IDENTIFIER = com\.movix\.app;' "$PBXPROJ")" -eq 2
           sed -i '' "s/PRODUCT_BUNDLE_IDENTIFIER = com\.movix\.app;/PRODUCT_BUNDLE_IDENTIFIER = ${IOS_BUNDLE_ID};/" "$PBXPROJ"
           test "$(grep -cF "PRODUCT_BUNDLE_IDENTIFIER = ${IOS_BUNDLE_ID};" "$PBXPROJ")" -eq 2
+
+      # Movix n'utilise que le chiffrement fourni par iOS (HTTPS, DNS over
+      # HTTPS), exempté : le déclarer évite qu'Apple retienne le build faute
+      # de réponse sur la conformité export. Une valeur déjà présente est gardée.
+      - name: Declare the exempt encryption
+        working-directory: app/ios
+        run: |
+          /usr/libexec/PlistBuddy -c 'Print :ITSAppUsesNonExemptEncryption' Movix/Info.plist 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c 'Add :ITSAppUsesNonExemptEncryption bool false' Movix/Info.plist
 
       # La clé n'existe sur disque que le temps de l'archive et de l'export ;
       # la dernière étape l'efface même en cas d'échec.
@@ -218,8 +235,7 @@ jobs:
           {
             echo "### Build ${{ steps.artifact.outputs.version }} (${{ steps.artifact.outputs.build_number }}) envoyé dans App Store Connect"
             echo
-            echo "Étape suivante : dans App Store Connect, App Review → Review Type → **Notarization**, puis soumettre."
-            echo "Une fois notarisé, lancer le workflow **iOS AltStore PAL publish** avec l'ADP ID."
+            echo "Soumission en notarisation puis publication sur AltStore PAL : workflow **iOS AltStore PAL auto-update**."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove the App Store Connect API key

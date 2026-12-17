@@ -130,7 +130,7 @@ L'identifiant de la source (`com.movix.source`) et celui de l'app (`com.movix.ap
 
 Version signée et notarisée par Apple, installable depuis AltStore PAL (iOS 17.4+, appareil dans l'UE), décrite par la source `app/movix-ios-pal-source.json`.
 
-Le workflow **iOS App Store Connect upload** envoie le build à Apple ; une fois notarisé, **iOS AltStore PAL publish** le publie à partir de son ADP ID. Secrets : `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`, `ASC_API_KEY_P8`. Variables : `APPLE_TEAM_ID`, `ALTSTORE_PAL_MARKETPLACE_ID`, et `IOS_BUNDLE_ID` si le build signé ne peut pas utiliser `com.movix.app`. Voir la [documentation AltStore](https://faq.altstore.io/developers/distribute-with-altstore-pal).
+Chaque heure, le workflow **iOS AltStore PAL auto-update** reprend la dernière version iOS du dépôt du créateur : build envoyé à Apple (**iOS App Store Connect upload**), soumission en notarisation, puis publication (**iOS AltStore PAL publish**). Une question d'Apple ou un échec ouvre une issue. Secrets : `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID`, `ASC_API_KEY_P8`, `ASC_DEMO_ACCOUNT_PASSWORD` (compte de démo pour l'examen). Variables : `APPLE_TEAM_ID`, `ALTSTORE_PAL_MARKETPLACE_ID`, et `IOS_BUNDLE_ID` si le build signé ne peut pas utiliser `com.movix.app`. Voir la [documentation AltStore](https://faq.altstore.io/developers/distribute-with-altstore-pal).
 
 ### Scarlet
 
