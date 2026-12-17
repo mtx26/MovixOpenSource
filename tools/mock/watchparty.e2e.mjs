@@ -1,6 +1,6 @@
 // Watch party de bout en bout, serveur en données fictives lancé : un hôte et
-// un invité dans deux navigateurs. L'hôte passe à l'épisode suivant, puis à un
-// film ; l'invité doit suivre sans jamais devenir hôte.
+// un invité dans deux navigateurs. L'hôte passe à l'épisode suivant (MP4), puis
+// à un film en HLS ; l'invité doit suivre, vidéo chargée, sans jamais devenir hôte.
 //   node tools/mock/watchparty.e2e.mjs [adresse] [--mobile]
 // --mobile : hôte au format iPhone (contrôles au toucher, menu « … »).
 // Playwright n'est pas une dépendance du dépôt : `playwright-core` suffit avec
@@ -72,6 +72,23 @@ const waitParty = (page, key, value, timeout = 30000) => page.waitForFunction(
   ([k, v]) => document.querySelector('[data-premid-party-context]')?.dataset[k] === v, [key, value], { timeout },
 );
 
+// La vidéo de l'invité est chargée dans le bon format (HLS : flux `blob:` de
+// hls.js) et, si le salon joue, elle avance.
+async function guestVideo(format) {
+  await guest.waitForFunction(() => (document.querySelector('video')?.readyState ?? 0) >= 2, null, { timeout: 60000 });
+  const state = () => guest.evaluate(() => {
+    const video = document.querySelector('video');
+    return { hls: video.currentSrc.startsWith('blob:'), paused: video.paused, time: video.currentTime };
+  });
+  const before = await state();
+  if (before.hls !== (format === 'HLS')) throw new Error(`vidéo de l'invité en ${before.hls ? 'HLS' : 'MP4'}, ${format} attendu`);
+  if (!before.paused) {
+    await guest.waitForTimeout(2000);
+    if ((await state()).time <= before.time) throw new Error('la vidéo de l\'invité n\'avance pas');
+  }
+  return { format, paused: before.paused };
+}
+
 const host = await open('hôte', MOBILE ? IPHONE : DESKTOP);
 const guest = await open('invité', DESKTOP);
 // Au doigt, un toucher sur la vidéo affiche les contrôles ; à la souris, un survol.
@@ -117,17 +134,17 @@ try {
   await host.waitForURL(roomUrl, { timeout: 60000 });
   step('hôte allé chercher S1E2 puis revenu seul au salon');
   await waitParty(guest, 'premidPartyEpisode', '2');
-  step('invité passé à S1E2', await partyState(guest));
+  step('invité passé à S1E2', { ...await partyState(guest), video: await guestVideo('MP4') });
 
-  // 4. Autre contenu (#29) : un film, depuis les paramètres du salon.
+  // 4. Autre contenu (#29) : un film en HLS, depuis les paramètres du salon.
   await host.click('button[title="Paramètres"]');
   await host.getByText('Changer le contenu', { exact: true }).click({ timeout: 10000 });
-  await host.fill('input[placeholder="Rechercher un film ou une série..."]', 'Racines');
-  await host.getByText('Les Racines du silence').first().click({ timeout: 15000 });
-  await host.waitForURL('**/watch/movie/1001');
+  await host.fill('input[placeholder="Rechercher un film ou une série..."]', 'Royaume du bout');
+  await host.getByText('Le Royaume du bout du monde').first().click({ timeout: 15000 });
+  await host.waitForURL('**/watch/movie/1002');
   await host.waitForURL(roomUrl, { timeout: 60000 });
-  await waitParty(guest, 'premidPartyTitle', 'Les Racines du silence');
-  step('invité passé au film', await partyState(guest));
+  await waitParty(guest, 'premidPartyTitle', 'Le Royaume du bout du monde');
+  step('invité passé au film', { ...await partyState(guest), video: await guestVideo('HLS') });
 
   // 5. Pendant les allers-retours, l'invité ne voit que le choix en cours.
   const chat = await guest.locator('text=/a quitté|a rejoint|maintenant l\'hôte|choisit le prochain/').allTextContents();

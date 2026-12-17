@@ -20,7 +20,7 @@ Un bandeau « Données fictives » reste affiché en bas à gauche.
 |---|---|
 | Accueil, catalogues, fiches film, série, personne et collection, saisons, recherche | Compte, profils, historique, synchronisation |
 | Affiches et images (SVG générés) | Autres sources du lecteur et extraction |
-| Lecteur des films et des épisodes : la vidéo de test, en MP4 direct | Lecteur des animes |
+| Lecteur des films et des épisodes : la vidéo de test, en MP4 direct ou en HLS | Lecteur des animes |
 | Watch party : le vrai serveur, salons en mémoire | |
 
 Les routes non simulées répondent 404 et sont notées une fois dans le terminal (`[mock] non simulé : …`). Les quelques identifiants TMDB réels écrits en dur dans l'accueil (sélection de l'équipe, sagas) reçoivent un élément inventé.
@@ -35,7 +35,7 @@ npm install --no-save express socket.io cors dotenv playwright-core
 
 `playwright-core` ne sert qu'au test de bout en bout ci-dessous. Tout installer en une commande : un second `npm install --no-save` retire les paquets du premier. Ou indiquer un autre `node_modules` qui contient les dépendances du serveur dans `WATCHPARTY_NODE_MODULES`. Sans elles, le site démarre sans watch party. Port interne : `MOCK_WATCHPARTY_PORT` (25599).
 
-Test de bout en bout : un hôte et un invité dans deux navigateurs, épisode suivant puis changement de film. `--mobile` met l'hôte au format iPhone. Il utilise un Chrome ou Edge installé (`BROWSER` sinon).
+Test de bout en bout : un hôte et un invité dans deux navigateurs, épisode suivant (MP4) puis changement de film (HLS). `--mobile` met l'hôte au format iPhone. Il utilise un Chrome ou Edge installé (`BROWSER` sinon).
 
 ```bash
 node tools/mock/watchparty.e2e.mjs http://localhost:3000
@@ -51,6 +51,8 @@ node tools/mock/watchparty-bot.mjs <lien d'invitation ou code> http://localhost:
 
 Tous les films et épisodes lisent `media/big-buck-bunny-360p-2min.mp4` : 2 min de *Big Buck Bunny* (le même extrait en boucle), H.264 en 360p, sans son, lisible sur iPhone.
 
+Les films d'identifiant pair (1002, 1004…) lisent le même extrait en HLS (`media/hls/`, source « Ibdov ») : 360p et 240p, segments MPEG-TS de 4 s. La commande qui les produit est en tête de `master.m3u8`.
+
 Big Buck Bunny, (c) copyright 2008, Blender Foundation | www.bigbuckbunny.org. Licence [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/). Extrait de [test-videos.co.uk](https://test-videos.co.uk/bigbuckbunny/mp4-h264).
 
 ## Tester une branche
@@ -64,7 +66,7 @@ git merge ma-branche
 
 ## Vérifier sans téléphone
 
-Serveur lancé, un Chrome ou Edge sans fenêtre, réglé comme un iPhone, parcourt l'accueil, les catalogues, une fiche film, une fiche série, la recherche, puis le lecteur d'un film et d'un épisode :
+Serveur lancé, un Chrome ou Edge sans fenêtre, réglé comme un iPhone, parcourt l'accueil, les catalogues, une fiche film, une fiche série, la recherche, puis le lecteur d'un film en MP4, d'un film en HLS et d'un épisode :
 
 ```bash
 node tools/mock/smoke.browser.mjs http://localhost:3000
@@ -77,15 +79,15 @@ Il échoue sur une exception, une page sans image, une route TMDB non simulée, 
 | Fichier | Rôle |
 |---|---|
 | `vite.config.ts` | Config du dépôt plus le plugin |
-| `plugin.mjs` | Variables fictives, réécriture des hôtes TMDB, réponses sous `/__mock/`, bandeau |
+| `plugin.mjs` | Variables fictives, réécriture des hôtes TMDB, réponses et flux HLS sous `/__mock/`, bandeau |
 | `catalog.mjs` | Catalogue inventé (graine fixe) |
 | `tmdb.mjs` | Réponses au format TMDB v3 |
 | `images.mjs` | Images SVG |
-| `mainApi.mjs` | API principale et proxy : liens vers la vidéo de test |
+| `mainApi.mjs` | API principale et proxy : liens vers la vidéo de test (MP4 ou HLS) |
 | `watchparty.mjs` | Serveur watch party et routes relayées par Vite |
 | `watchparty.e2e.mjs` | Test de bout en bout de la watch party |
 | `watchparty-bot.mjs` | Invité automatique |
-| `media/` | Vidéo de test |
+| `media/` | Vidéo de test, en MP4 et en HLS |
 | `smoke.browser.mjs` | Vérification sans fenêtre |
 
 Tests : `node --test "tools/mock/*.test.mjs"`.

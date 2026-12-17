@@ -2,6 +2,7 @@
 // de src/ écrit les hôtes TMDB en dur, et les images passent aussi par <img> et
 // des fonds CSS : on réécrit donc ces hôtes dans le code servi, sans toucher aux
 // fichiers, puis on répond sous /__mock/.
+import { readFileSync } from 'node:fs';
 import { handleTmdb } from './tmdb.mjs';
 import { renderImage } from './images.mjs';
 import { handleMainApi } from './mainApi.mjs';
@@ -54,6 +55,25 @@ function send(res, status, contentType, body, cacheControl = 'no-store') {
   res.end(body);
 }
 
+// Flux HLS de test (media/hls/) : la playlist principale, puis un dossier par
+// qualité. Le motif n'admet qu'un nom simple par niveau, donc aucun autre fichier.
+const HLS_PREFIX = '/__mock/hls/';
+const HLS_FILE = /^(?:[\w-]+\/)?[\w-]+\.(m3u8|ts)$/;
+const HLS_TYPES = { m3u8: 'application/vnd.apple.mpegurl', ts: 'video/mp2t' };
+
+function sendHls(res, file) {
+  const match = HLS_FILE.exec(file);
+  let body = null;
+  try {
+    body = match && readFileSync(new URL(`./media/hls/${file}`, import.meta.url));
+  } catch {
+    // Fichier absent : 404 plus bas.
+  }
+  if (!body) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
+  // Comme un hébergeur : segments en cache, playlists relues.
+  return send(res, 200, HLS_TYPES[match[1]], body, match[1] === 'ts' ? 'max-age=3600' : 'no-cache');
+}
+
 const reported = new Set();
 
 function sendJson(req, res, pathname, { status, body, unknownRoute }) {
@@ -77,6 +97,7 @@ export function mockMiddleware(req, res, next) {
     const image = renderImage(pathname.slice(pathname.lastIndexOf('/')));
     return send(res, 200, image.contentType, image.body, 'max-age=3600');
   }
+  if (pathname.startsWith(HLS_PREFIX)) return sendHls(res, pathname.slice(HLS_PREFIX.length));
   const prefix = API_PREFIXES.find((p) => pathname === p || pathname.startsWith(`${p}/`));
   if (prefix) {
     return sendJson(req, res, pathname, handleMainApi(req.method ?? 'GET', pathname.slice(prefix.length) || '/'));

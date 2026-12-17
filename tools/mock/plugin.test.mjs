@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MOCK_ENV, mockMiddleware, rewriteTmdbUrls, shouldRewrite } from './plugin.mjs';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { handleMainApi, TEST_VIDEO } from './mainApi.mjs';
+import { handleMainApi, isHlsMovie, TEST_HLS, TEST_VIDEO } from './mainApi.mjs';
 
 test('les variables fictives pointent vers le serveur local', () => {
   assert.deepEqual(MOCK_ENV, {
@@ -45,12 +45,31 @@ test('une route de l’API principale non simulée répond 404', () => {
   assert.equal(typeof body.error, 'string');
 });
 
+test('un film sur deux lit le flux HLS, les autres le MP4', () => {
+  assert.equal(isHlsMovie(1001), false);
+  assert.equal(isHlsMovie('1002'), true);
+});
+
 test('les liens d’un film rendent la vidéo de test en MP4 direct', () => {
   const { status, body, unknownRoute } = handleMainApi('GET', '/api/links/movie/1001');
   assert.equal(status, 200);
   assert.equal(unknownRoute, undefined);
   assert.equal(body.success, true);
   assert.equal(body.data.links[0].url, TEST_VIDEO);
+});
+
+test('un film HLS n’a pas de lien MP4 mais une m3u8 directe (source Ibdov)', () => {
+  assert.deepEqual(handleMainApi('GET', '/api/links/movie/1002').body.data.links, []);
+  const { status, body } = handleMainApi('GET', '/api/ibdov/movie/1002');
+  assert.equal(status, 200);
+  assert.equal(body.success, true);
+  assert.equal(body.players.vf[0].url, TEST_HLS);
+});
+
+test('un film MP4 n’a pas de flux Ibdov', () => {
+  const { status, body } = handleMainApi('GET', '/api/ibdov/movie/1001');
+  assert.equal(status, 200);
+  assert.deepEqual(body.players, { vf: [], vostfr: [] });
 });
 
 test('les liens d’une série rendent un tableau d’épisodes avec la vidéo de test', () => {
@@ -112,4 +131,33 @@ test('le middleware marque les routes TMDB non simulées, pas les identifiants a
   assert.equal(call('/__mock/tmdb/3/inconnu').res.headers['x-mock-unknown-route'], '1');
   assert.equal(call('/__mock/tmdb/3/movie/550').res.headers['x-mock-unknown-route'], undefined);
   assert.equal(call('/__mock/main/api/inconnu').res.headers['x-mock-unknown-route'], '1');
+});
+
+test('le flux HLS est complet : chaque qualité et chaque segment répondent', () => {
+  const master = call(TEST_HLS).res;
+  assert.equal(master.statusCode, 200);
+  assert.equal(master.headers['content-type'], 'application/vnd.apple.mpegurl');
+  const variants = String(master.body).split('\n').filter((line) => line.endsWith('.m3u8'));
+  assert.equal(variants.length, 2);
+  for (const variant of variants) {
+    const base = new URL(variant, `http://mock${TEST_HLS}`);
+    const playlist = String(call(base.pathname).res.body);
+    assert.match(playlist, /#EXT-X-ENDLIST/);
+    const duration = [...playlist.matchAll(/#EXTINF:([\d.]+)/g)].reduce((sum, [, d]) => sum + Number(d), 0);
+    assert.ok(Math.abs(duration - 120) < 1, `${variant} : ${duration} s`);
+    for (const segment of playlist.split('\n').filter((line) => line.endsWith('.ts'))) {
+      const { res } = call(new URL(segment, base).pathname);
+      assert.equal(res.statusCode, 200, segment);
+      assert.equal(res.headers['content-type'], 'video/mp2t');
+      assert.equal(res.body[0], 0x47, `${segment} : octet de synchro MPEG-TS`);
+    }
+  }
+});
+
+test('le flux HLS ne sert que ses propres fichiers', () => {
+  for (const url of ['/__mock/hls/absent.m3u8', '/__mock/hls/master.json', '/__mock/hls/360p/..%2f..%2fplugin.mjs', '/__mock/hls/a/b/c.ts']) {
+    const { res, nextCalled } = call(url);
+    assert.equal(nextCalled, false, url);
+    assert.equal(res.statusCode, 404, url);
+  }
 });

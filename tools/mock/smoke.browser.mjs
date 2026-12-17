@@ -20,7 +20,8 @@ const shotsDir = process.env.SMOKE_SHOTS || null;
 if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 
 const PAGES = ['/', '/movies', '/tv-shows', '/movie/1001', '/tv/2001', '/search?q=riviere'];
-const PLAYER_PAGES = ['/watch/movie/1001', '/watch/tv/2001/s/1/e/1'];
+// Film 1001 en MP4, film 1002 en HLS (mainApi.mjs).
+const PLAYER_PAGES = ['/watch/movie/1001', '/watch/movie/1002', '/watch/tv/2001/s/1/e/1'];
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 
 const browserPath = [
@@ -182,10 +183,12 @@ async function scrollThenOpenMovie() {
   console.log(`--  #20 : accueil défilé à ${before}px, toucher ${point.href} → ${after.path}, scrollY ${after.y}px`);
 }
 
-// État du lecteur : la balise <video> qui lit la vidéo de test, la barre de
-// contrôles (aria-hidden suit son affichage) et le plein écran.
+// État du lecteur : la balise <video> qui lit la vidéo de test (le MP4, ou le
+// flux `blob:` de hls.js pour le HLS), la barre de contrôles (aria-hidden suit
+// son affichage) et le plein écran.
 const PLAYER_STATE = `(() => {
-  const video = [...document.querySelectorAll('video')].find((v) => v.currentSrc.endsWith(${JSON.stringify(TEST_VIDEO)}));
+  const video = [...document.querySelectorAll('video')]
+    .find((v) => v.currentSrc.endsWith(${JSON.stringify(TEST_VIDEO)}) || v.currentSrc.startsWith('blob:'));
   const bar = document.querySelector('.control-bar');
   return video && {
     time: video.currentTime,
