@@ -16,7 +16,6 @@
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, extname, join } from 'node:path';
 import {
-  appDescription,
   fail,
   required,
   requiredHttps,
@@ -133,6 +132,11 @@ if (size <= 0) {
 const versionDescription =
   `Version ${version} (build ${buildVersion}). Notes de version : ${notesURL}`;
 
+// Cette source n'est pas publiée par les créateurs de Movix : elle doit le
+// dire et les créditer en premier (licence CC BY-NC 4.0, crédits conservés).
+const creatorRepoURL = 'https://github.com/movixstream/MovixOpenSource';
+const publisher = 'mtx26';
+
 // L'identifiant de source diffère de celui de la source Classic
 // (com.movix.source) : les deux décrivent des binaires différents et ne
 // doivent jamais se confondre chez un utilisateur qui ajouterait les deux.
@@ -142,8 +146,10 @@ const source = {
   identifier: 'com.movix.source.pal',
   subtitle,
   description:
-    "Source officielle de Movix pour AltStore PAL (Union européenne). " +
-    "Ajoutez-la pour installer l'application iOS et recevoir ses mises à jour.",
+    `Source non officielle de Movix pour AltStore PAL (Union européenne), publiée par ${publisher}. ` +
+    `Movix est créé et développé par l'équipe Movix : ${creatorRepoURL}. ` +
+    `${publisher} n'en est pas le créateur et publie seulement cette version notarisée par Apple. ` +
+    "Ajoutez la source pour installer l'application iOS et recevoir ses mises à jour.",
   iconURL,
   website,
   tintColor,
@@ -155,8 +161,12 @@ const source = {
       developerName: 'Movix',
       subtitle,
       localizedDescription:
-        `${appDescription} Version notarisée par Apple, installée et mise à ` +
-        "jour par AltStore PAL.",
+        "Movix est créé et développé par l'équipe Movix, à qui revient tout le " +
+        `mérite du projet : ${creatorRepoURL}\n\n` +
+        "Application iOS de Movix : navigation intégrée, lecture vidéo native, " +
+        "image dans l'image, Chromecast et DNS sécurisé.\n\n" +
+        "Cette version, notarisée par Apple, installée et mise à jour par AltStore PAL, " +
+        `est publiée par ${publisher}, qui n'est pas le créateur de Movix.`,
       iconURL,
       tintColor,
       appPermissions: { entitlements: declaredEntitlements, privacy },
