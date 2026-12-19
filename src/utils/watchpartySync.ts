@@ -99,6 +99,14 @@ export const isTimelineJump = (previous: PlaybackState | null, next: PlaybackSta
 };
 
 /**
+ * Saut que le salon n'a pas ordonné, en cours : la vidéo cherche ailleurs que la
+ * cible du dernier recalage du salon (`syncTarget`, `null` une fois arrivé).
+ * Geste de la personne le plus souvent, parfois saut du lecteur lui-même.
+ */
+export const isOwnSeekInProgress = (video: HTMLMediaElement | null | undefined, syncTarget: number | null) =>
+  !!video?.seeking && (syncTarget === null || Math.abs(video.currentTime - syncTarget) >= 1);
+
+/**
  * Début de la plage déjà chargée qui contient `time` (avec une marge), sinon
  * `null`. Y sauter est alors immédiat, sans temps de reprise à compenser ni à mesurer.
  */
@@ -155,6 +163,8 @@ export interface LocalPlayerSnapshot {
   /** Modes Fluide et Synchro : assez chargé pour repartir (voir `isReadyToResume`). */
   ready?: boolean;
   ended?: boolean;
+  /** Saut que le salon n'a pas ordonné, en cours (`isOwnSeekInProgress`) : sa position n'est pas un écart. */
+  ownSeek?: boolean;
 }
 
 export interface SyncStatusMessage {

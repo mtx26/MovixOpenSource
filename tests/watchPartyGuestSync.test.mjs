@@ -19,6 +19,7 @@ const measureSeekLoad = sourceFunction(SYNC, 'measureSeekLoad', {
   performance: { now: () => clock.now },
 });
 const bufferedRangeStart = sourceFunction(SYNC, 'bufferedRangeStart');
+const isOwnSeekInProgress = sourceFunction(SYNC, 'isOwnSeekInProgress');
 const usesSyncEngine = sourceFunction(SYNC, 'usesSyncEngine');
 
 const identity = (value) => value;
@@ -90,6 +91,7 @@ function realSyncSeek(playerRef, syncSeekTargetRef, { mode = 'classic', loadSeco
     stopSyncSeekMeasureRef: { current: null },
     measureSeekLoad,
     bufferedRangeStart,
+    isOwnSeekInProgress,
     syncModeRef: { current: mode },
     losslessExcludedRef: { current: false },
     HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
@@ -645,6 +647,46 @@ test('le média rattaché par hls.js ne renvoie pas le lecteur à sa position de
   assert.deepEqual(seeks, [12, 30]);
 });
 
+test('la position remise par hls.js (média rattaché, blocage) n’est pas un saut pour le salon', () => {
+  const video = Object.assign(new EventTarget(), { currentTime: 40 });
+  const internalSeekAtRef = { current: null };
+  const seekPendingRef = { current: false };
+  let reported = 0;
+  sourceEffect('src/components/HLSPlayer.tsx', 'Seeked event - calling onPlayerSeeked', {
+    videoRef: { current: video },
+    internalSeekAtRef,
+    seekPendingRef,
+    onPlayerSeeked: () => { reported += 1; },
+    console: { log: () => {} },
+  })();
+  const seeked = (currentTime) => { video.currentTime = currentTime; video.dispatchEvent(new Event('seeked')); };
+
+  video.dispatchEvent(new Event('seeking'));
+  assert.equal(seekPendingRef.current, true, 'saut en cours : un rattachement ne le prendra pas pour le sien');
+  internalSeekAtRef.current = 40;
+  seeked(40.2);
+  assert.equal(seekPendingRef.current, false);
+  assert.equal(reported, 0, 'la position remise par hls.js reste locale');
+  seeked(40.2);
+  assert.equal(reported, 1, 'revenir ensuite au même endroit est un geste');
+
+  // Un saut pendant la réparation remplace celui de hls.js : rien ne reste en attente.
+  internalSeekAtRef.current = 40;
+  seeked(90);
+  seeked(40.2);
+  assert.equal(reported, 3, 'le saut, puis un retour au même endroit, partent au salon');
+});
+
+test('pendant que hls.js rattache le média, le lecteur donne la position où il reprend', () => {
+  const playheadPosition = sourceFunction('src/components/HLSPlayer.tsx', 'playheadPosition', {
+    HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
+  });
+  assert.equal(playheadPosition({ currentTime: 0, readyState: 0 }, 40), 40, 'média vide : pas de retour à 0 pour le salon');
+  assert.equal(playheadPosition({ currentTime: 40.1, readyState: 1 }, 40), 40.1);
+  assert.equal(playheadPosition({ currentTime: 0, readyState: 4 }, 40), 0, 'vrai retour au début');
+  assert.equal(playheadPosition({ currentTime: 0, readyState: 0 }, null), 0);
+});
+
 // ——— Mode démocratique et co-hôtes ———
 
 test('le lecteur du salon se redessine quand les droits du participant ou l\'épisode suivant changent', () => {
@@ -676,15 +718,33 @@ function engineRoom({ currentTime = 30, mode = 'pro', loadSeconds = 0 } = {}) {
       setPlaybackRate: (rate) => { actions.push(['rate', rate]); },
     },
   };
+  const isSyncingRef = { current: false };
+  const syncSeekTargetRef = { current: null };
   const apply = sourceFunction(ROOM, 'applySyncCommand', {
     useCallback: identity,
     playerRef,
-    isSyncingRef: { current: false },
-    syncSeek: realSyncSeek(playerRef, { current: null }, { mode, loadSeconds }),
+    isSyncingRef,
+    syncSeekTargetRef,
+    isOwnSeekInProgress,
+    syncSeek: realSyncSeek(playerRef, syncSeekTargetRef, { mode, loadSeconds }),
     setTimeout: () => 0,
   });
-  return { actions, apply, video };
+  return { actions, apply, video, isSyncingRef };
 }
+
+test('un ordre de lecture reçu pendant le saut de la personne attend la fin du saut', () => {
+  // `play()` attendrait le saut, et son `seeked` passerait pour un recalage du salon.
+  const { actions, apply, video, isSyncingRef } = engineRoom();
+  video.paused = true;
+  video.seeking = true;
+  apply({ type: 'command', action: 'play' });
+  assert.deepEqual(actions, []);
+  assert.equal(isSyncingRef.current, false);
+
+  video.seeking = false;
+  apply({ type: 'command', action: 'play' });
+  assert.deepEqual(actions, [['play']]);
+});
 
 test('Fluide et Synchro : tout participant, hôte compris, applique les ordres du worker', () => {
   // La référence est le salon tenu par le serveur : ni le rôle ni le mode n'y changent rien.
@@ -1012,6 +1072,7 @@ function fluidRoom({ isHost = false, controlMode = 'host-only', roomPlaying = tr
   const emitted = [];
   const played = [];
   const fluidDetachedRef = { current: false };
+  const syncModeRef = { current: 'pro' };
   const master = { isPlaying: roomPlaying, position: 50, updatedAt: 0, updatedBy: 'hote' };
   const postSyncWorkerMessage = (message) => { worker.push(message.type); return true; };
   const detachFromRoom = sourceFunction(ROOM, 'detachFromRoom', {
@@ -1038,10 +1099,10 @@ function fluidRoom({ isHost = false, controlMode = 'host-only', roomPlaying = tr
       play: async () => { video.paused = false; played.push('play'); },
     },
   };
-  const handlePauseForMe = sourceFunction(ROOM, 'handlePauseForMe', { playerRef, detachFromRoom });
+  const handlePauseForMe = sourceFunction(ROOM, 'handlePauseForMe', { syncModeRef, playerRef, detachFromRoom });
   handlePlayerPause = sourceFunction(ROOM, 'handlePlayerPause', {
     useCallback: identity,
-    syncModeRef: { current: 'pro' },
+    syncModeRef,
     isSyncingRef: { current: false },
     gestureScope: realGestureScope({ mode: 'pro', canControlPlayback: isHost || controlMode === 'democratic', isCurrentUserHost: isHost, fluidDetachedRef }),
     isCurrentUserHost: isHost,
@@ -1066,7 +1127,7 @@ function fluidRoom({ isHost = false, controlMode = 'host-only', roomPlaying = tr
     try { return fn(...args); } finally { console.log = log; }
   };
   return {
-    video, worker, emitted, played, fluidDetachedRef,
+    video, worker, emitted, played, fluidDetachedRef, syncModeRef,
     handlePlayerPause: quiet(handlePlayerPause), handlePauseForMe: quiet(handlePauseForMe), rejoinRoom,
   };
 }
@@ -1091,6 +1152,15 @@ test('« Pause pour moi » : l\'hôte s\'arrête seul, et les boutons du lecteur
   room.video.paused = false;
   room.handlePlayerPause(); // nouvelle pause, toujours pour lui seul
   assert.deepEqual(room.emitted, []);
+});
+
+test('« Pause pour moi » ne fait plus rien une fois le salon revenu au mode classique', () => {
+  const room = fluidRoom({ isHost: true });
+  // Worker perdu : le mode a changé, le bouton est encore affiché un instant.
+  room.syncModeRef.current = 'classic';
+  room.handlePauseForMe();
+
+  assert.equal(room.video.paused, false, 'aucune pause, qui vaudrait pour tout le salon');
 });
 
 test('« Rejoindre » : le worker replace le lecteur d\'après un instantané frais, puis les gestes repartent au salon', () => {
@@ -1149,14 +1219,17 @@ test('écart mesuré par le worker : envoyé pour le tableau de l\'hôte (Synchr
 });
 
 // Instantané du lecteur envoyé au worker, avec le vrai `isReadyToResume`.
-function snapshotOf({ mode = 'pro', isCurrentUserHost = false, readyBuffer = 3, buffered = [[50, 55]] }) {
+function snapshotOf({ mode = 'pro', isCurrentUserHost = false, readyBuffer = 3, buffered = [[50, 55]], seeking = false, syncTarget = null }) {
   const posted = [];
   const video = fakeVideo({ currentTime: 50, paused: false, readyState: 4, buffered });
+  video.seeking = seeking;
   const postLocalPlayerSnapshot = sourceFunction(ROOM, 'postLocalPlayerSnapshot', {
     useCallback: identity,
     syncWorkerRef: { current: {} },
     playerRef: { current: { getVideoElement: () => video, getCurrentTime: () => 50, isPaused: () => false, getPlaybackRate: () => 1 } },
     syncModeRef: { current: mode },
+    syncSeekTargetRef: { current: syncTarget },
+    isOwnSeekInProgress,
     isCurrentUserHost,
     usesSyncEngine,
     isReadyToResume: sourceFunction(SYNC, 'isReadyToResume', {
@@ -1175,6 +1248,16 @@ function snapshotOf({ mode = 'pro', isCurrentUserHost = false, readyBuffer = 3, 
 test('Fluide : l\'hôte donne l\'état de son lecteur au worker comme tout le monde', () => {
   const posted = snapshotOf({ isCurrentUserHost: true });
   assert.deepEqual(posted.map((message) => message.type), ['local-state']);
+});
+
+test('pendant un saut de la personne, le worker sait que sa position n’est pas un écart', () => {
+  const ownSeek = (options) => snapshotOf(options)[0].state.ownSeek;
+  assert.equal(ownSeek({ seeking: true }), true);
+  assert.equal(ownSeek({ seeking: false }), false);
+  // Recalage demandé par le salon : le worker suit son chargement comme un écart.
+  assert.equal(ownSeek({ seeking: true, syncTarget: 50.2 }), false);
+  // Recalage resté sans fin, puis saut de la personne ailleurs : c'est le sien.
+  assert.equal(ownSeek({ seeking: true, syncTarget: 10 }), true);
 });
 
 test('Synchro : un participant qui bloque souvent le salon doit avoir chargé plus d\'avance pour repartir', () => {

@@ -43,6 +43,8 @@ function playerFixture() {
     for (let i = 0; i < seconds; i++) [...intervals].forEach(interval => interval.callback());
   };
   const hlsRef = { current: null };
+  const internalSeekAtRef = { current: null };
+  const seekPendingRef = { current: false };
   const changes = [];
   const owner = {};
   const guard = createHlsAutoFallbackGuard(2);
@@ -90,6 +92,7 @@ function playerFixture() {
     nativeAirPlay: false, playbackRestoreRef: { current: null }, autoPlay: false,
     postCastPlaybackSuppressedRef: { current: false }, getLocalPlaybackInitPolicy,
     bufferingTimeoutRef: { current: null }, sourceTimeoutRef: { current: null },
+    internalSeekAtRef, seekPendingRef,
     setTimeout: noop, clearTimeout: noop, setIsLoading: noop, setIsBuffering: noop,
     setInterval: callback => { const interval = { callback }; intervals.add(interval); return interval; },
     clearInterval: interval => intervals.delete(interval),
@@ -106,7 +109,7 @@ function playerFixture() {
   })();
   const hls = hlsRef.current;
   return {
-    hls, cleanup, changes, guard, video, tick, intervals,
+    hls, cleanup, changes, guard, video, tick, intervals, internalSeekAtRef, seekPendingRef,
     fail: data => hls.emit(Hls.Events.ERROR, null, data),
     loaded: type => hls.emit(Hls.Events.FRAG_LOADED, null, { frag: { type, sn: 'initSegment' } }),
   };
@@ -311,6 +314,49 @@ test('un blocage fatal passe par la récupération média de HLS', () => {
     assert.equal(fixture.hls.stops, 0);
     assert.equal(fixture.intervals.size, 0);
   } finally { fixture.cleanup(); }
+});
+
+test('hls.js qui rattache le média, pousse la lecture ou franchit un trou note où il la remet', () => {
+  const fixture = playerFixture();
+  const mark = fixture.internalSeekAtRef;
+  fixture.video.paused = false;
+  // Premier attachement, blocage ordinaire : rien à remettre.
+  fixture.hls.startPosition = -1;
+  fixture.hls.emit('MEDIA_ATTACHED');
+  fixture.fail(stalled());
+  assert.equal(mark.current, null);
+
+  fixture.hls.startPosition = 42;
+  fixture.hls.emit('MEDIA_ATTACHED');
+  assert.equal(mark.current, 42);
+  for (const [details, position] of [[ErrorDetails.BUFFER_NUDGE_ON_STALL, 60.3], [ErrorDetails.BUFFER_SEEK_OVER_HOLE, 75]]) {
+    fixture.video.currentTime = position;
+    fixture.fail(stalled({ details }));
+    assert.equal(mark.current, position, details);
+  }
+
+  // Saut de la personne annulé par le rattachement : hls.js le termine, c'est son geste.
+  mark.current = null;
+  fixture.seekPendingRef.current = true;
+  fixture.hls.emit('MEDIA_ATTACHED');
+  assert.equal(mark.current, null);
+
+  mark.current = 42;
+  fixture.cleanup();
+  assert.equal(mark.current, null, 'la marque ne passe pas à la source suivante');
+});
+
+test('le recul du lecteur après une erreur 429 est noté comme son propre déplacement', () => {
+  const seeks = [];
+  const internalSeekAtRef = { current: null };
+  const video = { currentTime: 100, readyState: 4 };
+  const handle429Error = sourceFunction('src/components/HLSPlayer.tsx', 'handle429Error', {
+    window: {}, console: silentConsole, failed429Segments: new Set(), retryTimeout: null,
+    setTimeout: (callback) => { callback(); return 0; }, clearTimeout: noop,
+    seekVideoSafely: (_video, time) => seeks.push([time, internalSeekAtRef.current]),
+  });
+  handle429Error({ stopLoad: noop, startLoad: noop }, { current: video }, { frag: { sn: 7 } }, src, noop, internalSeekAtRef);
+  assert.deepEqual(seeks, [[95, 95]], 'marqué avant le saut : son `seeked` ne part pas au salon');
 });
 
 test('quitter la source arrête la surveillance d’un blocage en cours', () => {

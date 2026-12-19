@@ -17,7 +17,7 @@ import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import { WATCHPARTY_API } from '../config/runtime';
 import WatchPartySyncInfoModal from '../components/WatchPartySyncInfoModal';
 import WatchPartySyncPanel, { type SyncPanelParticipant } from '../components/WatchPartySyncPanel';
-import { CLASSIC_HOST_INTERVAL_MS, CLOCK_SAMPLE_WINDOW, bufferedRangeStart, classicSyncThreshold, isReadyToResume, isTimelineJump, LocalPlayerSnapshot, LOSSLESS_READY_BUFFER_SECONDS, measureSeekLoad, SYNC_RECALIBRATE_INTERVAL_MS, usesSyncEngine, WatchPartySyncWorkerInput, WatchPartySyncWorkerOutput } from '../utils/watchpartySync';
+import { CLASSIC_HOST_INTERVAL_MS, CLOCK_SAMPLE_WINDOW, bufferedRangeStart, classicSyncThreshold, isOwnSeekInProgress, isReadyToResume, isTimelineJump, LocalPlayerSnapshot, LOSSLESS_READY_BUFFER_SECONDS, measureSeekLoad, SYNC_RECALIBRATE_INTERVAL_MS, usesSyncEngine, WatchPartySyncWorkerInput, WatchPartySyncWorkerOutput } from '../utils/watchpartySync';
 import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } from '../utils/playerFullscreenPersistence';
 import { copyText } from '../utils/clipboard';
 import { loadVodixSources, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
@@ -586,10 +586,8 @@ const WatchPartyRoom: React.FC = () => {
     const player = playerRef.current;
     if (!player) return;
     const video = player.getVideoElement();
-    // L'utilisateur est en train de se déplacer : son `seeked` décidera (diffusé
-    // s'il contrôle, annulé sinon). Le ramener maintenant perdrait son geste.
-    const syncTarget = syncSeekTargetRef.current;
-    if (video?.seeking && (syncTarget === null || Math.abs(video.currentTime - syncTarget) >= 1)) {
+    // Son `seeked` décidera : le ramener maintenant perdrait son geste.
+    if (isOwnSeekInProgress(video, syncSeekTargetRef.current)) {
       console.log(`[WatchPartyRoom] Sync seek to ${position.toFixed(2)} skipped: local seek in progress.`);
       return;
     }
@@ -656,6 +654,9 @@ const WatchPartyRoom: React.FC = () => {
 
     // Une vidéo finie repartirait de 0 : elle attend que le salon finisse ou recule.
     if (command.action === 'play' && playerRef.current.getVideoElement()?.ended) return;
+    // Pendant un saut de la personne, `play()` attendrait la fin du saut et son
+    // `seeked` passerait pour un recalage. Le worker relance la lecture ensuite.
+    if (command.action === 'play' && isOwnSeekInProgress(playerRef.current.getVideoElement(), syncSeekTargetRef.current)) return;
 
     isSyncingRef.current = true;
 
@@ -828,7 +829,10 @@ const WatchPartyRoom: React.FC = () => {
       isPlaying: !playerRef.current.isPaused(),
       playbackRate: playerRef.current.getPlaybackRate(),
       ready: video ? isReadyToResume(video, losslessReadyBufferRef.current) : false,
-      ended: video?.ended ?? false
+      ended: video?.ended ?? false,
+      // Pendant ce saut, sa position passerait pour un écart, et l'ordre de
+      // replacement, arrivé juste après la fin du saut, l'annulerait.
+      ownSeek: isOwnSeekInProgress(video, syncSeekTargetRef.current)
     };
 
     postSyncWorkerMessage({
@@ -1846,8 +1850,10 @@ const WatchPartyRoom: React.FC = () => {
 
   // Fluide : pause pour soi seul, sans geste pour le salon. Détaché d'abord : la
   // pause qui suit est alors perso, et le worker ne relance pas ce lecteur entre-temps.
+  // Hors Fluide (bouton encore affiché juste après un changement de mode), la
+  // pause vaudrait pour tout le salon : rien.
   const handlePauseForMe = () => {
-    if (!playerRef.current) return;
+    if (syncModeRef.current !== 'pro' || !playerRef.current) return;
     detachFromRoom();
     if (!playerRef.current.isPaused()) playerRef.current.pause();
   };

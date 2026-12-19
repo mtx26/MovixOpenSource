@@ -377,6 +377,20 @@ test(`Synchro : un lecteur nettement en avance s'arrête et attend exactement so
   assert.deepEqual(outputs.at(-2), { type: 'hold', until: null }, 'le compte à rebours disparaît au départ');
 });
 
+test(`Synchro : pendant son propre saut, un lecteur à l'arrêt retient le salon sans être replacé`, async () => {
+  const { send, outputs } = await losslessWorker();
+  const now = Date.now();
+  send({ type: 'master-state', state: { isPlaying: false, position: 100, updatedAt: now, updatedBy: 'hote' } });
+  send(snapshot(now, 100, false));
+  outputs.length = 0;
+  // Saut vers 106 en cours : la vidéo charge, sa position n'est pas un écart.
+  send(snapshot(now + 300, 106, false, { ownSeek: true }));
+  send(snapshot(now + 600, 106, false, { ownSeek: true }));
+  assert.deepEqual(commands(outputs), [], 'pas ramené sur le salon');
+  assert.deepEqual(outputs.filter((m) => m.type === 'lossless-report').map(({ position, ready }) => [position, ready]), [[106, false]],
+    'le salon ne repart pas tant que ce saut charge');
+});
+
 test(`Synchro : un petit écart se rattrape en accélérant ou ralentissant, sans pause`, async () => {
   const { send, outputs } = await losslessWorker();
   const now = Date.now();

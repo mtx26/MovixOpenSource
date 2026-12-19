@@ -155,6 +155,13 @@ const report = (position: number, ready: boolean) => {
   self.postMessage({ type: 'lossless-report', waiting, position, ready } satisfies LosslessReportMessage);
 };
 
+/** À l'arrêt : position et vidéo prête ou non, redites seulement quand elles changent. */
+const reportStop = (position: number, ready: boolean) => {
+  if (lastReportedPosition === null || lastReportedReady !== ready || Math.abs(position - lastReportedPosition) >= 0.05) {
+    report(position, ready);
+  }
+};
+
 const markPlaced = () => {
   placed = true;
   self.postMessage({ type: 'placed' } satisfies SyncPlacedMessage);
@@ -400,12 +407,7 @@ const handleSynchroState = (state: LocalPlayerSnapshot, verdict: SyncDriftVerdic
   }
   // À l'arrêt, sa position sert au salon pour caler la reprise, et le salon ne
   // repart pas tant que sa vidéo n'est pas prête.
-  if (!state.isPlaying && (
-    lastReportedPosition === null || lastReportedReady !== ready
-    || Math.abs(state.currentTime - lastReportedPosition) >= 0.05
-  )) {
-    report(state.currentTime, ready);
-  }
+  if (!state.isPlaying) reportStop(state.currentTime, ready);
 
   if (!masterState.isPlaying) {
     clearHold();
@@ -499,6 +501,12 @@ const handleFluidState = (state: LocalPlayerSnapshot, verdict: SyncDriftVerdict,
 };
 
 const handleLocalState = (state: LocalPlayerSnapshot) => {
+  if (state.ownSeek) {
+    // Synchro, à l'arrêt : le salon ne repart pas tant que ce saut charge. Sa
+    // position n'est un écart qu'une fois le saut fini (son `seeked` part au salon).
+    if (mode === 'lossless' && !state.isPlaying) reportStop(state.currentTime, false);
+    return;
+  }
   lastSnapshot = state;
   if (mode === 'classic') {
     const { status } = readEngineOutputs(engine.tick(state));
