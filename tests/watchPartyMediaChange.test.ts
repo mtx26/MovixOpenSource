@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
-import { sourceEffect, sourceFunction } from './helpers/sourceFunction.mjs';
+import { sourceEffect, sourceFunction, sourceSocketHandler } from './helpers/sourceFunction.mjs';
 
 type Module = typeof import('../src/utils/watchPartyMediaChange.ts');
 type Seasons = Record<number, { episode_number: number; name?: string }[]>;
+
+const ROOM = 'src/pages/WatchPartyRoom.tsx';
+const PLAYER = 'src/components/HLSPlayer.tsx';
 
 // Charge le module transpilé avec un faux sessionStorage, un faux TMDB (épisodes
 // existants listés dans `tmdb`) et une éventuelle liste TVmaze.
@@ -163,7 +166,7 @@ function roomHandlers(mod: Module, { isCurrentUserHost = true } = {}) {
   const visited: string[] = [];
   const states: unknown[] = [];
   const modal = { open: true };
-  const handleChangeMedia = sourceFunction('src/pages/WatchPartyRoom.tsx', 'handleChangeMedia', {
+  const handleChangeMedia = sourceFunction(ROOM, 'handleChangeMedia', {
     useCallback: identity,
     socketRef: { current: socket },
     roomId: 'room-1',
@@ -177,7 +180,7 @@ function roomHandlers(mod: Module, { isCurrentUserHost = true } = {}) {
     FROM_ROOM_STATE_KEY: mod.FROM_ROOM_STATE_KEY,
     navigate: (to: string, options?: { state?: unknown }) => { visited.push(to); states.push(options?.state); },
   });
-  const handleNextEpisode = sourceFunction('src/pages/WatchPartyRoom.tsx', 'handleNextEpisode', {
+  const handleNextEpisode = sourceFunction(ROOM, 'handleNextEpisode', {
     useCallback: identity,
     roomInfo: { media: { mediaId: '200' } },
     handleChangeMedia,
@@ -208,7 +211,7 @@ function watchPage(
     tvShowId: '200',
     ...playing,
   };
-  const toggleWatchParty = sourceFunction('src/components/HLSPlayer.tsx', 'toggleWatchParty', {
+  const toggleWatchParty = sourceFunction(PLAYER, 'toggleWatchParty', {
     ...props,
     title: 'Série - S01E02',
     tvShow: null,
@@ -233,7 +236,7 @@ function watchPage(
     },
     sessionStorage: { setItem: () => { throw new Error('ne doit pas créer de nouvelle watch party'); } },
   });
-  const effect = sourceEffect('src/components/HLSPlayer.tsx', "'canplay', returnToRoom", {
+  const effect = sourceEffect(PLAYER, "'canplay', bringMediaToRoom", {
     ...props,
     mediaChangeRoomFor: mod.mediaChangeRoomFor,
     toggleWatchPartyRef: { current: toggleWatchParty },
@@ -250,7 +253,7 @@ function sendPending(
   messages: { type: string; text: string }[] = [],
   { awaiting = [] as boolean[], mediaChangeInFlightRef = { current: false } } = {},
 ) {
-  sourceEffect('src/pages/WatchPartyRoom.tsx', 'takeMediaChange(roomId)', {
+  sourceEffect(ROOM, 'takeMediaChange(roomId)', {
     roomId: 'room-1',
     socketState: 'connected',
     SocketState: CONNECTED,
@@ -334,7 +337,7 @@ test('un autre épisode que celui demandé ne ramène pas au salon', () => {
 
 test('pas d’épisode suivant TMDB pour un salon créé depuis la page anime', () => {
   const asked: unknown[][] = [];
-  const run = (currentMedia: Record<string, unknown>) => sourceEffect('src/pages/WatchPartyRoom.tsx', 'findNextEpisode(currentMedia.mediaId', {
+  const run = (currentMedia: Record<string, unknown>) => sourceEffect(ROOM, 'findNextEpisode(currentMedia.mediaId', {
     isCurrentUserHost: true,
     currentMedia,
     setNextEpisode: () => {},
@@ -388,22 +391,6 @@ test('sur la page de lecture, l’hôte voit comment envoyer le contenu ou reven
   assert.ok(dismissed.length >= 3);
 });
 
-// Gestionnaire `socket.on('<event>', …)` déclaré dans `connectSocket`.
-function socketHandler(file: string, event: string, bindings: Record<string, unknown>) {
-  const source = ts.createSourceFile(file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  let handler: string | undefined;
-  const visit = (node: ts.Node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'socket.on' && node.arguments[0]?.getText(source) === `'${event}'`) {
-      handler = node.arguments[1].getText(source);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  if (!handler) throw new Error(`socket.on('${event}') introuvable dans ${file}`);
-  const js = ts.transpile(`const handler = ${handler};`, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None });
-  return new Function(...Object.keys(bindings), `${js}\nreturn handler;`)(...Object.values(bindings));
-}
-
 test('l’hôte revenu attend le nouveau contenu, qui part du début', () => {
   const { mod } = load();
   mod.startMediaChange('room-1', EPISODE_2);
@@ -415,7 +402,7 @@ test('l’hôte revenu attend le nouveau contenu, qui part du début', () => {
   // `media:updated` : le lecteur repart de 0, même si l'état reçu avant (l'ancien
   // contenu) avait une position, et il peut s'afficher.
   const calls: [string, unknown][] = [];
-  const onUpdated = socketHandler('src/pages/WatchPartyRoom.tsx', 'media:updated', {
+  const onUpdated = sourceSocketHandler(ROOM, 'media:updated', {
     mounted: true,
     playerRef: { current: null },
     setRoomInfo: () => {},
@@ -506,23 +493,11 @@ test('page de lecture ouverte hors du salon : le retour la remplace', () => {
   ]);
 });
 
-test('le lecteur du salon se redessine quand l’épisode suivant arrive', () => {
-  const same = sourceFunction('src/pages/WatchPartyRoom.tsx', 'MemoizedHLSPlayer', {
-    memo: (_component: unknown, compare: unknown) => compare,
-    HLSPlayer: null,
-  }) as (prev: Record<string, unknown>, next: Record<string, unknown>) => boolean;
-  const props = { src: 'a.m3u8', isPlaying: true, controls: true, initialTime: 0 };
-  const onNextEpisode = () => {};
-  assert.equal(same(props, { ...props }), true);
-  assert.equal(same(props, { ...props, nextEpisode: { seasonNumber: 1, episodeNumber: 3 } }), false);
-  assert.equal(same(props, { ...props, onNextEpisode }), false);
-});
-
 // Premier chargement du lecteur de l'hôte sur le nouveau contenu (position 0).
 function hostLoadProgress(isWatchPartyGuest: boolean | undefined) {
   const video = Object.assign(new EventTarget(), { currentTime: 0, readyState: 1, duration: 3600 });
   const seeks: number[] = [];
-  const loadProgress = sourceFunction('src/components/HLSPlayer.tsx', 'loadProgress', {
+  const loadProgress = sourceFunction(PLAYER, 'loadProgress', {
     useCallback: (fn: unknown) => fn,
     videoRef: { current: video },
     getProgressKey: () => 'progress_100',

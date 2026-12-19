@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 export interface SyncPanelParticipant {
   id: string;
   nickname: string;
-  /** Écart avec le salon en secondes, positif : en retard. `null` : pas encore mesuré. */
+  /** Écart avec le salon en secondes, positif : en retard. `null` : inconnu (pas encore mesuré ou périmé). */
   drift: number | null;
   /** Le salon attend ce participant. */
   waiting: boolean;
@@ -20,7 +20,6 @@ export interface SyncPanelParticipant {
 interface WatchPartySyncPanelProps {
   participants: SyncPanelParticipant[];
   selfId: string;
-  hostId: string;
   /** Seul l'hôte peut ne plus attendre quelqu'un. */
   canSkip: boolean;
   onSkip: (participantId: string) => void;
@@ -28,7 +27,7 @@ interface WatchPartySyncPanelProps {
 
 // Synchro : qui est en retard ou en avance, qui fait attendre le salon et combien
 // de fois. L'hôte y voit qui ralentit tout le monde avant d'arrêter de l'attendre.
-const WatchPartySyncPanel: React.FC<WatchPartySyncPanelProps> = ({ participants, selfId, hostId, canSkip, onSkip }) => {
+const WatchPartySyncPanel: React.FC<WatchPartySyncPanelProps> = ({ participants, selfId, canSkip, onSkip }) => {
   const { t, i18n } = useTranslation();
 
   const formatDrift = (drift: number | null) => {
@@ -67,7 +66,7 @@ const WatchPartySyncPanel: React.FC<WatchPartySyncPanelProps> = ({ participants,
                     {participant.waits > 0 && <span> · {t('watchParty.syncPanelWaits', { count: participant.waits })}</span>}
                   </p>
                 </div>
-                {canSkip && !participant.excluded && participant.id !== selfId && participant.id !== hostId && (
+                {canSkip && !participant.excluded && participant.id !== selfId && (
                   <button
                     onClick={() => onSkip(participant.id)}
                     className="flex-shrink-0 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-white/80 hover:bg-white/20"

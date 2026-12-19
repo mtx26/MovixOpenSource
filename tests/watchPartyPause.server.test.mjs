@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FILM, connect, post, skip, startServer, waitFor } from './helpers/watchpartyServer.mjs';
 
-// Hôte et invité dans une room où l'hôte joue le film depuis 100 s, puis
+// Hôte et invité dans une room où l'hôte joue le film à partir de 100 s, puis
 // une seconde s'écoule sans nouvelle position (le battement n'est pas encore parti).
 async function roomPlayingFor1s(t, { syncMode } = {}) {
   const base = await startServer(t);

@@ -14,8 +14,6 @@ const WatchPartySyncInfoModal: React.FC<WatchPartySyncInfoModalProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  // Ce qui distingue les modes : ce qui se passe quand quelqu'un rame. Chaque
-  // carte répond à une question, Fluide puis Synchro.
   const sections = [
     {
       icon: Zap,

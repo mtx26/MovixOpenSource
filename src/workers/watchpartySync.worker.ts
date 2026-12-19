@@ -9,15 +9,15 @@ import {
   LocalPlayerSnapshot,
   LOSSLESS_COUNTDOWN_MIN_SECONDS,
   LOSSLESS_JUMP_SECONDS,
-  LOSSLESS_WAIT_SECONDS,
   LosslessHoldMessage,
   MAX_SEEK_LOAD_SECONDS,
-  LosslessPlacedMessage,
   LosslessReportMessage,
   PLACEMENT_SECONDS,
   SyncCommandMessage,
   SyncDriftVerdict,
   SyncEngineMessage,
+  SYNCHRO_WAIT_SECONDS,
+  SyncPlacedMessage,
   SyncStatusMessage,
   WatchPartySyncWorkerInput
 } from '../utils/watchpartySync';
@@ -139,14 +139,13 @@ const clearHold = () => {
   postHold(null);
 };
 
-const postGap = (seconds: number | null, isDetached: boolean) => {
-  const key = seconds === null ? 'none' : `${Math.round(seconds)}|${isDetached}`;
+const postGap = (seconds: number | null) => {
+  const key = seconds === null ? 'none' : `${Math.round(seconds)}`;
   if (key === lastGapKey) return;
   lastGapKey = key;
   self.postMessage({
     type: 'gap',
-    seconds: seconds === null ? null : Math.round(seconds * 10) / 10,
-    detached: isDetached
+    seconds: seconds === null ? null : Math.round(seconds * 10) / 10
   } satisfies FluidGapMessage);
 };
 
@@ -158,7 +157,14 @@ const report = (position: number, ready: boolean) => {
 
 const markPlaced = () => {
   placed = true;
-  self.postMessage({ type: 'placed' } satisfies LosslessPlacedMessage);
+  self.postMessage({ type: 'placed' } satisfies SyncPlacedMessage);
+};
+
+/** Le prochain instantané replace le lecteur sur le salon. */
+const placeAgain = () => {
+  placed = false;
+  placementSeeks = 0;
+  lastHardSyncAt = 0;
 };
 
 /** Oublie tout ce qui suit le salon : nouveau mode, ou plus de mode. */
@@ -172,7 +178,7 @@ const resetFollow = () => {
   lastDriftReportAt = 0;
   detached = false;
   jumpUnconfirmed = false;
-  postGap(null, false);
+  postGap(null);
 };
 
 const resetEngine = () => {
@@ -388,7 +394,7 @@ const handleSynchroState = (state: LocalPlayerSnapshot, verdict: SyncDriftVerdic
   const ready = state.ready !== false;
   // Le salon l'attend jusqu'à ce que la suite soit chargée. Tant qu'il joue sans
   // l'avoir rejoint, le retard tient toujours : le salon va s'arrêter pour lui.
-  if (waiting && ready && (!masterState.isPlaying || driftSeconds < LOSSLESS_WAIT_SECONDS)) {
+  if (waiting && ready && (!masterState.isPlaying || driftSeconds < SYNCHRO_WAIT_SECONDS)) {
     waiting = false;
     report(state.currentTime, ready);
   }
@@ -458,7 +464,7 @@ const handleFluidState = (state: LocalPlayerSnapshot, verdict: SyncDriftVerdict,
 
   if (detached) {
     resetRate();
-    postGap(verdict.seconds, true);
+    postGap(verdict.seconds);
     postStatus(status);
     return;
   }
@@ -482,12 +488,12 @@ const handleFluidState = (state: LocalPlayerSnapshot, verdict: SyncDriftVerdict,
   // Trop loin pour corriger sans que ça se voie : la personne choisit de rejoindre.
   if (verdict.zone === 'away') {
     resetRate();
-    postGap(verdict.seconds, false);
+    postGap(verdict.seconds);
     postStatus(status);
     return;
   }
 
-  postGap(null, false);
+  postGap(null);
   applyRate(verdict.rate);
   postStatus(status);
 };
@@ -504,9 +510,7 @@ const handleLocalState = (state: LocalPlayerSnapshot) => {
     // L'ordre de saut n'est pas venu : la page l'a jeté pendant un geste de ce
     // participant (lecture refusée, croisée avec le saut). Le lecteur se replace.
     jumpUnconfirmed = false;
-    placed = false;
-    placementSeeks = 0;
-    lastHardSyncAt = 0;
+    placeAgain();
   }
 
   const { status, verdict } = readEngineOutputs(engine.tick(state));
@@ -521,6 +525,7 @@ const handleLocalState = (state: LocalPlayerSnapshot) => {
 const handleSchedule = (event: ScheduledPlaybackEvent) => {
   if (mode === 'classic') return;
 
+  // Un saut ne lance ni n'arrête la lecture du salon.
   masterState = {
     isPlaying: event.action === 'seek'
       ? masterState?.isPlaying ?? false
@@ -529,7 +534,7 @@ const handleSchedule = (event: ScheduledPlaybackEvent) => {
     updatedAt: event.scheduledAt,
     updatedBy: event.updatedBy
   };
-  engine.ingest_schedule(event);
+  engine.ingest_master_state(masterState);
   if (event.action === 'seek') jumpUnconfirmed = false;
 
   if (mode === 'lossless') handleSynchroSchedule(event);
@@ -568,9 +573,7 @@ self.addEventListener('message', (event: MessageEvent<WatchPartySyncWorkerInput>
             // Juste après un geste de ce participant, un état ailleurs est un refus
             // (geste croisé avec celui d'un autre) : le lecteur revient au salon, au
             // lieu de passer pour un retard que le salon attendrait.
-            placed = false;
-            placementSeeks = 0;
-            lastHardSyncAt = 0;
+            placeAgain();
           } else {
             // Le salon a sauté ailleurs : l'ordre de saut suit de près cet état.
             seekExpectedUntil = Date.now() + 1000;
@@ -608,13 +611,10 @@ self.addEventListener('message', (event: MessageEvent<WatchPartySyncWorkerInput>
       resetRate();
       break;
     case 'rejoin':
-      // Le prochain instantané replace le lecteur sur le salon.
       detached = false;
-      placed = false;
-      placementSeeks = 0;
-      lastHardSyncAt = 0;
+      placeAgain();
       seekExpectedUntil = 0;
-      postGap(null, false);
+      postGap(null);
       break;
     case 'reset':
       resetEngine();

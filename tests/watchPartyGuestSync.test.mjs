@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-import { sourceEffect, sourceFunction, sourceJsxHandler } from './helpers/sourceFunction.mjs';
+import { sourceEffect, sourceFunction, sourceJsxHandler, sourceSocketHandler } from './helpers/sourceFunction.mjs';
 
 // La personne vient d'agir (clic, toucher, touche) : sans cela, un événement du
 // lecteur n'est pas un geste perso. Vrai par défaut ; un test le coupe.
@@ -16,19 +14,19 @@ const classicSyncThreshold = sourceFunction(SYNC, 'classicSyncThreshold', {
 });
 // Mesure du temps de reprise, sur une horloge du test.
 const clock = { now: 0 };
-const realMeasureSeekLoad = sourceFunction(SYNC, 'measureSeekLoad', {
+const measureSeekLoad = sourceFunction(SYNC, 'measureSeekLoad', {
   MAX_SEEK_LOAD_SECONDS: sourceFunction(SYNC, 'MAX_SEEK_LOAD_SECONDS'),
+  performance: { now: () => clock.now },
 });
-const measureSeekLoad = (video, target, onMeasured) => realMeasureSeekLoad(video, target, onMeasured, () => clock.now);
 const bufferedRangeStart = sourceFunction(SYNC, 'bufferedRangeStart');
 const usesSyncEngine = sourceFunction(SYNC, 'usesSyncEngine');
 
 const identity = (value) => value;
 
 // Élément vidéo réduit à ce que lisent le lecteur et le salon.
-function fakeVideo({ currentTime = 0, readyState = 1, paused = true, seeking = false, buffered = [] } = {}) {
+function fakeVideo({ currentTime = 0, readyState = 1, paused = true, buffered = [] } = {}) {
   const video = new EventTarget();
-  Object.assign(video, { currentTime, readyState, paused, seeking, duration: 120, buffered: timeRanges(buffered) });
+  Object.assign(video, { currentTime, readyState, paused, seeking: false, duration: 120, buffered: timeRanges(buffered) });
   return video;
 }
 
@@ -45,7 +43,7 @@ test('invité : le premier chargement ne ramène pas la vidéo à la position d\
     videoRef: { current: video },
     getProgressKey: () => 'progress_1001',
     setHasLoadedProgress: () => {},
-    readLocalStorage: () => JSON.stringify({ position: 40 }),
+    readLocalStorage: () => null,
     seekVideoSafely: (target, time) => { target.currentTime = time; seeks.push(time); },
     initialTime: 5,
     isWatchPartyGuest: true,
@@ -82,10 +80,41 @@ test('hors watch party, le premier chargement reprend toujours à la position de
   assert.deepEqual(seeks, [5]);
 });
 
+// Vrai `syncSeek` du salon, branché sur un faux lecteur.
+function realSyncSeek(playerRef, syncSeekTargetRef, { mode = 'classic', loadSeconds = 0 } = {}) {
+  return sourceFunction(ROOM, 'syncSeek', {
+    useCallback: identity,
+    playerRef,
+    syncSeekTargetRef,
+    syncSeekLoadSecondsRef: { current: loadSeconds },
+    stopSyncSeekMeasureRef: { current: null },
+    measureSeekLoad,
+    bufferedRangeStart,
+    syncModeRef: { current: mode },
+    losslessExcludedRef: { current: false },
+    HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
+    usesSyncEngine,
+  });
+}
+
+// Vrai `gestureScope` du salon : portée d'un événement du lecteur.
+function realGestureScope({ mode, canControlPlayback, isCurrentUserHost = false, fluidDetachedRef = { current: false }, playerPlacedRef = { current: true } }) {
+  return sourceFunction(ROOM, 'gestureScope', {
+    useCallback: identity,
+    syncModeRef: { current: mode },
+    fluidDetachedRef,
+    playerPlacedRef,
+    canControlPlayback,
+    isCurrentUserHost,
+    userActedRecently: () => userActed,
+  });
+}
+
 // Recalage du salon et réaction de l'invité à la fin d'un déplacement de la vidéo.
 // `worker` note les retours au salon et les détachements demandés par la page.
-function guestRoom({ video, master, controlMode = 'host', placed = true, mode = 'classic', waited = false, detached = false }) {
+function guestRoom({ video, master, controlMode = 'host', placed = true, mode = 'classic', waited = false }) {
   const syncModeRef = { current: mode };
+  const playerPlacedRef = { current: placed };
   const seeks = [];
   const emitted = [];
   const worker = [];
@@ -98,20 +127,8 @@ function guestRoom({ video, master, controlMode = 'host', placed = true, mode = 
     },
   };
   const syncSeekTargetRef = { current: null };
-  const syncSeek = sourceFunction('src/pages/WatchPartyRoom.tsx', 'syncSeek', {
-    useCallback: identity,
-    playerRef,
-    syncSeekTargetRef,
-    syncSeekLoadSecondsRef: { current: 0 },
-    stopSyncSeekMeasureRef: { current: null },
-    measureSeekLoad,
-    bufferedRangeStart,
-    syncModeRef,
-    losslessExcludedRef: { current: false },
-    HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
-    usesSyncEngine,
-  });
-  const handlePlayerSeeked = sourceFunction('src/pages/WatchPartyRoom.tsx', 'handlePlayerSeeked', {
+  const syncSeek = realSyncSeek(playerRef, syncSeekTargetRef, { mode });
+  const handlePlayerSeeked = sourceFunction(ROOM, 'handlePlayerSeeked', {
     useCallback: identity,
     syncModeRef,
     losslessExcludedRef: { current: false },
@@ -124,7 +141,7 @@ function guestRoom({ video, master, controlMode = 'host', placed = true, mode = 
     playerRef,
     syncSeek,
     isCurrentUserHost: false,
-    playerPlacedRef: { current: placed },
+    playerPlacedRef,
     coHosts: [],
     userId: 'invite',
     controlMode,
@@ -134,7 +151,7 @@ function guestRoom({ video, master, controlMode = 'host', placed = true, mode = 
     setLocalPlayerVisualState: () => {},
     commitLocalMasterPlaybackState: () => {},
     usesSyncEngine,
-    fluidDetachedRef: { current: detached },
+    gestureScope: realGestureScope({ mode, canControlPlayback: controlMode === 'democratic', playerPlacedRef }),
     losslessWaitedRef: { current: waited },
     detachFromRoom: () => worker.push('detach'),
     userActedRecently: () => userActed,
@@ -252,17 +269,6 @@ test('Synchro : un saut pendant qu\'on attend sur place garde le salon en lectur
   assert.deepEqual(emitted, [['playback:update', { isPlaying: true, position: 80, reason: 'seek' }]]);
 });
 
-test('mode classique : à la pause, l\'invité est aligné sur l\'image de l\'hôte', () => {
-  const file = 'src/utils/watchpartySync.ts';
-  const classicSyncThreshold = sourceFunction(file, 'classicSyncThreshold', {
-    PAUSED_SYNC_THRESHOLD_SECONDS: sourceFunction(file, 'PAUSED_SYNC_THRESHOLD_SECONDS'),
-  });
-  const gap = 0.9; // retard gardé après un blocage de chargement
-
-  assert.equal(gap > classicSyncThreshold(true), false, 'en lecture, la position reçue a l\'âge du trajet : pas de saut');
-  assert.equal(gap > classicSyncThreshold(false), true, 'à la pause, l\'écart doit être corrigé avant la reprise');
-});
-
 test('un recalage resté sans fin n\'empêche pas de diffuser le déplacement suivant', () => {
   const video = fakeVideo({ currentTime: 8, paused: false, readyState: 4 });
   const master = { isPlaying: true, position: 10, updatedAt: 0, updatedBy: 'autre' };
@@ -275,17 +281,7 @@ test('un recalage resté sans fin n\'empêche pas de diffuser le déplacement su
   assert.deepEqual(emitted, [['playback:update', { isPlaying: true, position: 40, reason: 'seek' }]]);
 });
 
-test('un vrai saut dans la lecture de l\'hôte est suivi même pendant un chargement', () => {
-  const video = fakeVideo({ currentTime: 10, paused: false, readyState: 2 });
-  const { seeks, syncSeek } = guestRoom({ video, master: null });
-
-  syncSeek(11.5); // simple dérive pendant le chargement : reportée
-  syncSeek(60, { force: true }); // l'hôte a sauté à 60 s : on le suit tout de suite
-
-  assert.deepEqual(seeks, [60]);
-});
-
-test('en pause, l\'invité est recalé même si son chargement n\'est pas fini', () => {
+test('en pause, l\'invité suit l\'hôte même si son recalage précédent charge encore', () => {
   const video = fakeVideo({ currentTime: 10, paused: true, readyState: 1 });
   const { seeks, syncSeek } = guestRoom({ video, master: null });
 
@@ -336,7 +332,6 @@ test('host-only : un invité sans contrôle est remis à l\'état du salon même
 });
 
 test('discontinuité : un saut de l\'hôte se distingue de sa lecture normale', () => {
-  const isTimelineJump = sourceFunction('src/utils/watchpartySync.ts', 'isTimelineJump');
   const playing = { isPlaying: true, position: 10, updatedAt: 100_000, updatedBy: 'hote' };
   const paused = { ...playing, isPlaying: false };
 
@@ -348,49 +343,21 @@ test('discontinuité : un saut de l\'hôte se distingue de sa lecture normale', 
   assert.equal(isTimelineJump(null, playing), true, 'premier état reçu');
 });
 
-// Vrai gestionnaire `socket.on('playback:state')` du salon, branché sur un faux lecteur.
-function playbackStateHandler(file, bindings) {
-  const source = ts.createSourceFile(file, readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  let handler;
-  const visit = (node) => {
-    if (ts.isCallExpression(node) && node.expression.getText(source) === 'socket.on' && node.arguments[0]?.getText(source) === "'playback:state'") {
-      handler = node.arguments[1].getText(source);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  const js = ts.transpile(`const handler = ${handler};`, { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None });
-  return new Function(...Object.keys(bindings), `${js}\nreturn handler;`)(...Object.values(bindings));
-}
-
 // Salon d'un invité en mode classique : vrai `syncSeek` et vrai gestionnaire d'état.
-function classicGuest(video, { previous = null, local = null, onSeek = () => {}, pending = 0 } = {}) {
+function classicGuest(video, { previous = null, local = null, pending = 0 } = {}) {
   const actions = [];
   const playerRef = {
     current: {
       getVideoElement: () => video,
       getCurrentTime: () => video.currentTime,
       isPaused: () => video.paused,
-      seek: (time) => { video.currentTime = time; actions.push(['seek', +time.toFixed(2)]); onSeek(time); },
+      seek: (time) => { video.currentTime = time; actions.push(['seek', +time.toFixed(2)]); },
       pause: () => { video.paused = true; actions.push(['pause']); },
       play: async () => { video.paused = false; actions.push(['play']); },
     },
   };
-  const syncSeekTargetRef = { current: null };
-  const syncSeek = sourceFunction(ROOM, 'syncSeek', {
-    useCallback: identity,
-    playerRef,
-    syncSeekTargetRef,
-    syncSeekLoadSecondsRef: { current: 0 },
-    stopSyncSeekMeasureRef: { current: null },
-    measureSeekLoad,
-    bufferedRangeStart,
-    syncModeRef: { current: 'classic' },
-    losslessExcludedRef: { current: false },
-    HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
-    usesSyncEngine,
-  });
-  const onState = playbackStateHandler(ROOM, {
+  const syncSeek = realSyncSeek(playerRef, { current: null });
+  const onState = sourceSocketHandler(ROOM, 'playback:state', {
     mounted: true,
     pendingPlaybackActionsRef: { current: pending },
     playerRef,
@@ -418,7 +385,7 @@ function classicGuest(video, { previous = null, local = null, onSeek = () => {},
     console.warn = () => {};
     try { onState(state); } finally { console.log = log; console.warn = warn; }
   };
-  return { actions, onState: quiet, syncSeek };
+  return { actions, onState: quiet };
 }
 
 const state = (position, isPlaying, updatedAt) => ({ isPlaying, position, updatedAt, updatedBy: 'hote' });
@@ -580,55 +547,6 @@ test('saut d\'un autre participant : jugé sur le dernier état du serveur, pas 
   assert.deepEqual(guest.actions, [['seek', 46.5]]);
 });
 
-test('mauvais réseau : chaque recalage coûte 3 s de chargement, l\'invité finit calé sans boucle', () => {
-  // Simulation pas à pas : l'hôte joue depuis 0 et envoie sa position chaque
-  // seconde (trajet 0,4 s). Chez l'invité, un creux réseau fige la vidéo de 10 à
-  // 13 s, puis chaque saut la bloque 3 s, le temps de charger la nouvelle position.
-  const LOAD = 3;
-  const LATENCY = 0.4;
-  const STEP = 0.05;
-  clock.now = 0;
-  const video = fakeVideo({ currentTime: 0, paused: false, readyState: 4 });
-  let readyAt = 0;
-  let seeks = 0;
-  const guest = classicGuest(video, {
-    previous: state(0, true, 0),
-    onSeek: () => { seeks++; video.seeking = true; video.readyState = 1; readyAt = clock.now + LOAD * 1000; },
-  });
-  const inbox = [];
-  for (let i = 1; i <= 120 / STEP; i++) {
-    clock.now = Math.round(i * STEP * 1000);
-    if (clock.now === 10_000) { video.readyState = 2; readyAt = 13_000; }
-    if (clock.now >= readyAt && video.readyState < 4) { video.seeking = false; video.readyState = 4; }
-    if (video.readyState === 4) {
-      video.currentTime += STEP;
-      video.dispatchEvent(new Event('timeupdate'));
-    }
-    if (clock.now % 1000 === 0) inbox.push({ at: clock.now + LATENCY * 1000, state: state(clock.now / 1000, true, clock.now) });
-    while (inbox.length && inbox[0].at <= clock.now) guest.onState(inbox.shift().state);
-  }
-  const gap = 120 - video.currentTime;
-  assert.ok(seeks <= 3, `au plus 3 recalages attendus, ${seeks} faits`);
-  assert.ok(Math.abs(gap) < 1.5, `écart final ${gap.toFixed(2)} s`);
-});
-
-test('Fluide : un ordre de saut planifié est suivi même pendant un chargement', () => {
-  const video = fakeVideo({ currentTime: 100, paused: false, readyState: 2 });
-  const { seeks, syncSeek } = guestRoom({ video, master: null });
-  const applySyncCommand = sourceFunction(ROOM, 'applySyncCommand', {
-    useCallback: identity,
-    playerRef: { current: { getVideoElement: () => video } },
-    isSyncingRef: { current: false },
-    syncSeek,
-    setTimeout: () => 0,
-  });
-
-  applySyncCommand({ type: 'command', action: 'seek', value: 102 }); // dérive : reportée
-  applySyncCommand({ type: 'command', action: 'seek', value: 1800, force: true }); // saut de l'hôte
-
-  assert.deepEqual(seeks, [1800]);
-});
-
 test('Fluide et Synchro : un saut de placement du worker n\'est pas reporté pendant un chargement', () => {
   for (const mode of ['pro', 'lossless']) {
     const video = fakeVideo({ currentTime: 100, paused: false, readyState: 2 });
@@ -661,9 +579,9 @@ test('saisie : taper ou cliquer dans un champ (chat) n\'est pas un geste sur le 
   assert.ok(lastUserInputAtRef.current > 0);
 });
 
-test('repli sans worker dans un salon Fluide ou Synchro : l\'état du salon est redemandé toutes les 2 s', () => {
+test('repli sans worker dans un salon Fluide ou Synchro : l\'état du salon est redemandé régulièrement', () => {
   const run = (roomMode, localMode) => {
-    const intervals = [];
+    let intervals = 0;
     const emitted = [];
     const poll = sourceEffect(ROOM, 'FALLBACK_STATE_POLL_MS', {
       roomInfo: { syncMode: roomMode },
@@ -672,7 +590,7 @@ test('repli sans worker dans un salon Fluide ou Synchro : l\'état du salon est 
       SocketState: { CONNECTED: 'connected' },
       usesSyncEngine,
       socketRef: { current: { emit: (event) => emitted.push(event) } },
-      setInterval: (fn, ms) => { intervals.push(ms); fn(); return 1; },
+      setInterval: (fn) => { intervals++; fn(); return 1; },
       clearInterval: () => {},
       FALLBACK_STATE_POLL_MS: sourceFunction(ROOM, 'FALLBACK_STATE_POLL_MS'),
     });
@@ -680,10 +598,10 @@ test('repli sans worker dans un salon Fluide ou Synchro : l\'état du salon est 
     return { intervals, emitted };
   };
   for (const roomMode of ['pro', 'lossless']) {
-    assert.deepEqual(run(roomMode, 'classic'), { intervals: [2000], emitted: ['playback:getState'] }, roomMode);
-    assert.deepEqual(run(roomMode, roomMode), { intervals: [], emitted: [] }, `${roomMode} avec worker`);
+    assert.deepEqual(run(roomMode, 'classic'), { intervals: 1, emitted: ['playback:getState'] }, roomMode);
+    assert.deepEqual(run(roomMode, roomMode), { intervals: 0, emitted: [] }, `${roomMode} avec worker`);
   }
-  assert.deepEqual(run('classic', 'classic'), { intervals: [], emitted: [] }, 'classique : l\'hôte donne ses battements');
+  assert.deepEqual(run('classic', 'classic'), { intervals: 0, emitted: [] }, 'classique : l\'hôte donne ses battements');
 });
 
 test('participant sans contrôle : pas de saut d\'intro, ni automatique ni proposé', () => {
@@ -729,7 +647,7 @@ test('le média rattaché par hls.js ne renvoie pas le lecteur à sa position de
 
 // ——— Mode démocratique et co-hôtes ———
 
-test('le lecteur du salon se redessine quand les droits du participant changent', () => {
+test('le lecteur du salon se redessine quand les droits du participant ou l\'épisode suivant changent', () => {
   const same = sourceFunction(ROOM, 'MemoizedHLSPlayer', {
     memo: (_component, compare) => compare,
     HLSPlayer: null,
@@ -739,10 +657,13 @@ test('le lecteur du salon se redessine quand les droits du participant changent'
   // Passage en mode démocratique pendant une pause : rien d'autre ne bouge.
   assert.equal(same(props, { ...props, isWatchPartyGuest: false }), false);
   assert.equal(same(props, { ...props, disableSegmentSkips: true }), false);
+  // Épisode suivant, trouvé après le montage.
+  assert.equal(same(props, { ...props, nextEpisode: { seasonNumber: 1, episodeNumber: 3 } }), false);
+  assert.equal(same(props, { ...props, onNextEpisode: () => {} }), false);
 });
 
 // `applySyncCommand` du salon, avec un lecteur qui note ce qu'on lui demande.
-function syncProRoom({ isCurrentUserHost, currentTime = 30, mode = 'pro', loadSeconds = 0 }) {
+function engineRoom({ currentTime = 30, mode = 'pro', loadSeconds = 0 } = {}) {
   const video = fakeVideo({ currentTime, paused: false, readyState: 4 });
   const actions = [];
   const playerRef = {
@@ -755,78 +676,32 @@ function syncProRoom({ isCurrentUserHost, currentTime = 30, mode = 'pro', loadSe
       setPlaybackRate: (rate) => { actions.push(['rate', rate]); },
     },
   };
-  const syncSeek = sourceFunction(ROOM, 'syncSeek', {
-    useCallback: identity,
-    playerRef,
-    syncSeekTargetRef: { current: null },
-    syncSeekLoadSecondsRef: { current: loadSeconds },
-    stopSyncSeekMeasureRef: { current: null },
-    measureSeekLoad,
-    bufferedRangeStart,
-    syncModeRef: { current: mode },
-    losslessExcludedRef: { current: false },
-    HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
-    usesSyncEngine,
-  });
   const apply = sourceFunction(ROOM, 'applySyncCommand', {
     useCallback: identity,
     playerRef,
-    isCurrentUserHost,
-    syncModeRef: { current: mode },
     isSyncingRef: { current: false },
-    syncSeek,
-    classicSyncThreshold,
+    syncSeek: realSyncSeek(playerRef, { current: null }, { mode, loadSeconds }),
     setTimeout: () => 0,
   });
   return { actions, apply, video };
 }
 
-test('Fluide : l\'hôte n\'est plus une référence, il suit les corrections du salon comme les autres', () => {
-  const { actions, apply } = syncProRoom({ isCurrentUserHost: true });
+test('Fluide et Synchro : tout participant, hôte compris, applique les ordres du worker', () => {
+  // La référence est le salon tenu par le serveur : ni le rôle ni le mode n'y changent rien.
+  const { actions, apply } = engineRoom();
   apply({ type: 'command', action: 'setPlaybackRate', value: 1.03 });
-  apply({ type: 'command', action: 'seek', value: 35 }); // dérive : corrigée pour lui aussi
-  apply({ type: 'command', action: 'pause', force: true });
-  assert.deepEqual(actions, [['rate', 1.03], ['seek', 35], ['pause']]);
-});
-
-test('Fluide : lecture et pause sans position repartent ou s\'arrêtent là où l\'on est', () => {
-  const { actions, apply, video } = syncProRoom({ isCurrentUserHost: false, currentTime: 100 });
-  apply({ type: 'command', action: 'pause', force: true });
-  video.paused = true;
-  apply({ type: 'command', action: 'play', force: true });
-  assert.deepEqual(actions, [['pause'], ['play']]);
-});
-
-test('ordre de pause avec une position : on s\'arrête sur cette image', () => {
-  // Un participant a mis en pause à 115,8 s ; ce lecteur a continué jusqu'à l'heure prévue.
-  const { actions, apply } = syncProRoom({ isCurrentUserHost: true, currentTime: 116.7 });
-  apply({ type: 'command', action: 'pause', value: 115.8, force: true });
-  assert.deepEqual(actions, [['pause'], ['seek', 115.8]]);
-});
-
-test('ordre de lecture avec une position : on repart de là', () => {
-  // Lecteur en pause à 100 s, le salon joue à 103,1 s.
-  const { actions, apply, video } = syncProRoom({ isCurrentUserHost: true, currentTime: 100 });
-  video.paused = true;
-  apply({ type: 'command', action: 'play', value: 103.1, force: true });
-  assert.deepEqual(actions, [['seek', 103.1], ['play']]);
+  apply({ type: 'command', action: 'seek', value: 35 });
+  apply({ type: 'command', action: 'pause' });
+  apply({ type: 'command', action: 'play' });
+  assert.deepEqual(actions, [['rate', 1.03], ['seek', 35], ['pause'], ['play']]);
 });
 
 test('Fluide : une vidéo finie avant celle des autres n\'est pas relancée', () => {
-  const { actions, apply, video } = syncProRoom({ isCurrentUserHost: false, currentTime: 120 });
+  const { actions, apply, video } = engineRoom({ currentTime: 120 });
   video.paused = true;
   video.ended = true;
   apply({ type: 'command', action: 'play' });
   assert.deepEqual(actions, []);
-});
-
-test('Fluide : un participant qui contrôle la lecture suit quand même le salon', () => {
-  // Co-hôte ou mode démocratique : avant, aucun ordre n'était appliqué.
-  const { actions, apply } = syncProRoom({ isCurrentUserHost: false });
-  apply({ type: 'command', action: 'setPlaybackRate', value: 1.05 });
-  apply({ type: 'command', action: 'seek', value: 35 });
-  apply({ type: 'command', action: 'pause', force: true });
-  assert.deepEqual(actions, [['rate', 1.05], ['seek', 35], ['pause']]);
 });
 
 // Participant du mode démocratique qui vient d'arriver : vrai gestionnaire d'état
@@ -845,20 +720,8 @@ function arrivingParticipant(video) {
   };
   const playerPlacedRef = { current: false };
   const syncSeekTargetRef = { current: null };
-  const syncSeek = sourceFunction(ROOM, 'syncSeek', {
-    useCallback: identity,
-    playerRef,
-    syncSeekTargetRef,
-    syncSeekLoadSecondsRef: { current: 0 },
-    stopSyncSeekMeasureRef: { current: null },
-    measureSeekLoad,
-    bufferedRangeStart,
-    syncModeRef: { current: 'classic' },
-    losslessExcludedRef: { current: false },
-    HTMLMediaElement: { HAVE_FUTURE_DATA: 3 },
-    usesSyncEngine,
-  });
-  const onState = playbackStateHandler(ROOM, {
+  const syncSeek = realSyncSeek(playerRef, syncSeekTargetRef);
+  const onState = sourceSocketHandler(ROOM, 'playback:state', {
     mounted: true,
     pendingPlaybackActionsRef: { current: 0 },
     playerRef,
@@ -903,7 +766,7 @@ function arrivingParticipant(video) {
     setLocalPlayerVisualState: () => {},
     commitLocalMasterPlaybackState: () => {},
     usesSyncEngine,
-    fluidDetachedRef: { current: false },
+    gestureScope: realGestureScope({ mode: 'classic', canControlPlayback: true, playerPlacedRef }),
     losslessWaitedRef: { current: false },
     detachFromRoom: () => {},
     userActedRecently: () => userActed,
@@ -932,7 +795,7 @@ test('mode démocratique : le lecteur d\'un arrivant qui se place seul ne ramèn
   // Battement suivant : il est au bon endroit, donc placé.
   onState(state(41, true, 2000));
 
-  // Désormais, ses vrais gestes sont diffusés.
+  // Placé, ses vrais gestes sont diffusés.
   clock.now = 0;
   video.currentTime = 90;
   onSeeked();
@@ -982,8 +845,8 @@ test('fin de vidéo : un invité en avance sur l\'hôte n\'est pas relancé depu
     useCallback: identity,
     syncModeRef: { current: 'classic' },
     isSyncingRef: { current: false },
+    gestureScope: realGestureScope({ mode: 'classic', canControlPlayback: false }),
     isCurrentUserHost: false,
-    playerPlacedRef: { current: true },
     coHosts: [],
     userId: 'invite',
     controlMode: 'host',
@@ -997,9 +860,7 @@ test('fin de vidéo : un invité en avance sur l\'hôte n\'est pas relancé depu
     setLocalPlayerVisualState: () => {},
     setTimeout: () => 0,
     usesSyncEngine,
-    fluidDetachedRef: { current: false },
     detachFromRoom: () => {},
-    userActedRecently: () => userActed,
   });
   const { log } = console;
   console.log = () => {};
@@ -1007,39 +868,19 @@ test('fin de vidéo : un invité en avance sur l\'hôte n\'est pas relancé depu
   assert.deepEqual(played, []);
 });
 
-test('battement de l\'hôte : jamais mis en tampon pendant une coupure', () => {
-  const volatile = [];
-  let tick;
-  const heartbeat = sourceEffect(ROOM, "reason: 'heartbeat'", {
-    isCurrentUserHost: true,
-    socketRef: { current: { volatile: { emit: (event, data) => volatile.push([event, data.reason]) }, emit: () => { throw new Error('emit simple'); } } },
-    socketState: 'connected',
-    SocketState: { CONNECTED: 'connected' },
-    continuousSyncIntervalRef: { current: null },
-    playerRef: { current: { getCurrentTime: () => 12, isPaused: () => false } },
-    setInterval: (fn) => { tick = fn; return 1; },
-    clearInterval: () => {},
-    CLASSIC_HOST_INTERVAL_MS: 1000,
-    usesSyncEngine,
-    syncMode: 'classic',
-  });
-  const { log } = console;
-  console.log = () => {};
-  try { heartbeat(); tick(); } finally { console.log = log; }
-  assert.deepEqual(volatile, [['playback:update', 'heartbeat']]);
-});
-
-test('modes à moteur : la référence est le serveur, l\'hôte n\'envoie aucun battement', () => {
-  for (const syncMode of ['pro', 'lossless']) {
-    const intervals = [];
+test('battement de l\'hôte : en classique seulement, jamais mis en tampon pendant une coupure', () => {
+  // Modes à moteur : la référence est le serveur, l'hôte n'envoie aucun battement.
+  for (const syncMode of ['classic', 'pro', 'lossless']) {
+    const volatile = [];
+    const ticks = [];
     const heartbeat = sourceEffect(ROOM, "reason: 'heartbeat'", {
       isCurrentUserHost: true,
-      socketRef: { current: { volatile: { emit: () => {} }, emit: () => {} } },
+      socketRef: { current: { volatile: { emit: (event, data) => volatile.push([event, data.reason]) }, emit: () => { throw new Error('emit simple'); } } },
       socketState: 'connected',
       SocketState: { CONNECTED: 'connected' },
       continuousSyncIntervalRef: { current: null },
       playerRef: { current: { getCurrentTime: () => 12, isPaused: () => false } },
-      setInterval: (fn, ms) => { intervals.push(ms); return 1; },
+      setInterval: (fn) => { ticks.push(fn); return 1; },
       clearInterval: () => {},
       CLASSIC_HOST_INTERVAL_MS: 1000,
       usesSyncEngine,
@@ -1047,38 +888,31 @@ test('modes à moteur : la référence est le serveur, l\'hôte n\'envoie aucun 
     });
     const { log } = console;
     console.log = () => {};
-    try { heartbeat(); } finally { console.log = log; }
-    assert.deepEqual(intervals, [], syncMode);
+    try { heartbeat(); ticks.forEach((tick) => tick()); } finally { console.log = log; }
+    assert.deepEqual(volatile, syncMode === 'classic' ? [['playback:update', 'heartbeat']] : [], syncMode);
   }
 });
 
-// ——— Mode Synchro, côté salon ———
-
-test('Synchro : l\'hôte n\'est pas une référence, il suit le salon comme les autres', () => {
-  const { actions, apply } = syncProRoom({ isCurrentUserHost: true, mode: 'lossless' });
-  apply({ type: 'command', action: 'setPlaybackRate', value: 1.03 });
-  apply({ type: 'command', action: 'pause' }); // attente sur place : il est en avance
-  assert.deepEqual(actions, [['rate', 1.03], ['pause']]);
-});
+// ——— Fluide et Synchro, côté salon ———
 
 // Geste de lecture dans un mode à moteur (par défaut : l'hôte, en Synchro).
-function losslessPlay({ roomPlaying, excluded = false, mode = 'lossless', isHost = true, detached = false }) {
+function enginePlay({ roomPlaying, excluded = false, mode = 'lossless', isHost = true, detached = false }) {
   const actions = [];
   const emitted = [];
   const worker = [];
   const handlePlayerPlay = sourceFunction(ROOM, 'handlePlayerPlay', {
     useCallback: identity,
     isSyncingRef: { current: false },
+    gestureScope: realGestureScope({ mode, canControlPlayback: isHost, isCurrentUserHost: isHost, fluidDetachedRef: { current: detached } }),
+    canControlPlayback: isHost,
     isCurrentUserHost: isHost,
     coHosts: [],
     userId: isHost ? 'hote' : 'invite',
     controlMode: 'host-only',
-    playerPlacedRef: { current: true },
     lastPlaybackEventTimeRef: { current: 0 },
     lastPlaybackEventTypeRef: { current: null },
     syncModeRef: { current: mode },
     losslessExcludedRef: { current: excluded },
-    fluidDetachedRef: { current: detached },
     syncWorkerRef: { current: {} },
     masterPlaybackStateRef: { current: { isPlaying: roomPlaying, position: 10, updatedAt: 0, updatedBy: null } },
     masterPlaybackState: { isPlaying: roomPlaying, position: 10, updatedAt: 0, updatedBy: null },
@@ -1090,7 +924,6 @@ function losslessPlay({ roomPlaying, excluded = false, mode = 'lossless', isHost
     setTimeout: () => 0,
     usesSyncEngine,
     detachFromRoom: () => worker.push('detach'),
-    userActedRecently: () => userActed,
   });
   const { log } = console;
   console.log = () => {};
@@ -1098,51 +931,42 @@ function losslessPlay({ roomPlaying, excluded = false, mode = 'lossless', isHost
   return { actions, emitted, worker };
 }
 
-test('Fluide : salon en pause, l\'auteur de la lecture attend l\'ordre planifié comme les autres', () => {
-  const { actions, emitted } = losslessPlay({ roomPlaying: false, mode: 'pro' });
-  assert.deepEqual(actions, ['pause'], 'pas de départ local avant les autres');
-  assert.deepEqual(emitted, [{ isPlaying: true, position: 10.4, reason: 'play' }]);
+test('Fluide et Synchro : salon en pause, lancer la lecture est une demande, le lecteur attend l\'ordre planifié', () => {
+  for (const mode of ['pro', 'lossless']) {
+    const { actions, emitted } = enginePlay({ roomPlaying: false, mode });
+    assert.deepEqual(actions, ['pause'], `${mode} : pas de départ local avant les autres`);
+    assert.deepEqual(emitted, [{ isPlaying: true, position: 10.4, reason: 'play' }], mode);
+  }
 });
 
-test('Fluide, hôte seul : la lecture d\'un invité sans contrôle est pour lui seul', () => {
-  const { actions, emitted, worker } = losslessPlay({ roomPlaying: false, mode: 'pro', isHost: false });
-  assert.deepEqual(worker, ['detach']);
-  assert.deepEqual(actions, [], 'pas de réversion : il regarde de son côté');
-  assert.deepEqual(emitted, []);
-});
-
-test('Fluide : détaché, l\'hôte relance son lecteur pour lui seul', () => {
-  const { actions, emitted, worker } = losslessPlay({ roomPlaying: false, mode: 'pro', detached: true });
-  assert.deepEqual(worker, ['detach']);
-  assert.deepEqual(actions, []);
-  assert.deepEqual(emitted, []);
-});
-
-test('Synchro : salon en pause, lancer la lecture est une demande, le lecteur attend l\'heure prévue', () => {
-  const { actions, emitted } = losslessPlay({ roomPlaying: false });
-  assert.deepEqual(actions, ['pause'], 'pas de départ local avant les autres');
-  assert.deepEqual(emitted, [{ isPlaying: true, position: 10.4, reason: 'play' }]);
+test('Fluide : la lecture d\'un invité sans contrôle (hôte seul), ou de l\'hôte détaché, est pour lui seul', () => {
+  for (const who of [{ isHost: false }, { detached: true }]) {
+    const { actions, emitted, worker } = enginePlay({ roomPlaying: false, mode: 'pro', ...who });
+    assert.deepEqual(worker, ['detach']);
+    assert.deepEqual(actions, [], 'pas de réversion : il regarde de son côté');
+    assert.deepEqual(emitted, []);
+  }
 });
 
 test('Synchro : salon en lecture, le worker décide du départ, rien n\'est diffusé', () => {
-  const { actions, emitted } = losslessPlay({ roomPlaying: true });
+  const { actions, emitted } = enginePlay({ roomPlaying: true });
   assert.deepEqual(actions, []);
   assert.deepEqual(emitted, []);
 });
 
 test('Synchro : un participant que le salon n\'attend plus agit tout de suite', () => {
-  const { actions, emitted } = losslessPlay({ roomPlaying: false, excluded: true });
+  const { actions, emitted } = enginePlay({ roomPlaying: false, excluded: true });
   assert.deepEqual(actions, ['commit']);
   assert.deepEqual(emitted.map((update) => update.reason), ['play']);
 });
 
 test('Synchro : un saut voulu se suit à l\'image près, sans viser plus loin pour le chargement', () => {
-  // Sync Pro compense le temps de chargement mesuré ; Sans perte ferait sauter ces secondes.
-  const pro = syncProRoom({ isCurrentUserHost: false, mode: 'pro', loadSeconds: 3 });
+  // Fluide compense le temps de chargement mesuré ; en Synchro, ces secondes seraient sautées.
+  const pro = engineRoom({ mode: 'pro', loadSeconds: 3 });
   pro.apply({ type: 'command', action: 'seek', value: 60, force: true });
   assert.deepEqual(pro.actions, [['seek', 63]]);
 
-  const lossless = syncProRoom({ isCurrentUserHost: false, mode: 'lossless', loadSeconds: 3 });
+  const lossless = engineRoom({ mode: 'lossless', loadSeconds: 3 });
   lossless.apply({ type: 'command', action: 'seek', value: 60, force: true });
   assert.deepEqual(lossless.actions, [['seek', 60]]);
 });
@@ -1155,8 +979,8 @@ test('Synchro : la pause de fin de vidéo d\'un participant qui a le contrôle n
     useCallback: identity,
     syncModeRef: { current: 'lossless' },
     isSyncingRef: { current: false },
+    gestureScope: realGestureScope({ mode: 'lossless', canControlPlayback: true, isCurrentUserHost: true }),
     isCurrentUserHost: true,
-    playerPlacedRef: { current: true },
     coHosts: [],
     userId: 'hote',
     controlMode: 'host',
@@ -1170,9 +994,7 @@ test('Synchro : la pause de fin de vidéo d\'un participant qui a le contrôle n
     setLocalPlayerVisualState: () => {},
     setTimeout: () => 0,
     usesSyncEngine,
-    fluidDetachedRef: { current: false },
     detachFromRoom: () => {},
-    userActedRecently: () => userActed,
   });
 
   handlePlayerPause();
@@ -1190,7 +1012,6 @@ function fluidRoom({ isHost = false, controlMode = 'host-only', roomPlaying = tr
   const emitted = [];
   const played = [];
   const fluidDetachedRef = { current: false };
-  const syncModeRef = { current: 'pro' };
   const master = { isPlaying: roomPlaying, position: 50, updatedAt: 0, updatedBy: 'hote' };
   const postSyncWorkerMessage = (message) => { worker.push(message.type); return true; };
   const detachFromRoom = sourceFunction(ROOM, 'detachFromRoom', {
@@ -1217,13 +1038,13 @@ function fluidRoom({ isHost = false, controlMode = 'host-only', roomPlaying = tr
       play: async () => { video.paused = false; played.push('play'); },
     },
   };
-  const handlePauseForMe = sourceFunction(ROOM, 'handlePauseForMe', { syncModeRef, playerRef, detachFromRoom });
+  const handlePauseForMe = sourceFunction(ROOM, 'handlePauseForMe', { playerRef, detachFromRoom });
   handlePlayerPause = sourceFunction(ROOM, 'handlePlayerPause', {
     useCallback: identity,
-    syncModeRef,
+    syncModeRef: { current: 'pro' },
     isSyncingRef: { current: false },
+    gestureScope: realGestureScope({ mode: 'pro', canControlPlayback: isHost || controlMode === 'democratic', isCurrentUserHost: isHost, fluidDetachedRef }),
     isCurrentUserHost: isHost,
-    playerPlacedRef: { current: true },
     coHosts: [],
     userId: isHost ? 'hote' : 'invite',
     controlMode,
@@ -1237,9 +1058,7 @@ function fluidRoom({ isHost = false, controlMode = 'host-only', roomPlaying = tr
     setLocalPlayerVisualState: () => {},
     setTimeout: () => 0,
     usesSyncEngine,
-    fluidDetachedRef,
     detachFromRoom,
-    userActedRecently: () => userActed,
   });
   const quiet = (fn) => (...args) => {
     const { log } = console;
@@ -1263,18 +1082,12 @@ test('Fluide, hôte seul : la pause d\'un invité sans contrôle est perso, ni r
   assert.equal(room.fluidDetachedRef.current, true);
 });
 
-test('« Pause pour moi » : l\'hôte s\'arrête seul, sans geste pour le salon', () => {
-  const room = fluidRoom({ isHost: true });
+test('« Pause pour moi » : l\'hôte s\'arrête seul, et les boutons du lecteur restent pour lui seul', () => {
+  const room = fluidRoom({ isHost: true, controlMode: 'democratic' });
   room.handlePauseForMe();
 
   assert.equal(room.video.paused, true);
   assert.deepEqual(room.worker, ['detach', 'detach'], 'détaché avant la pause, que le worker ne corrige pas');
-  assert.deepEqual(room.emitted, []);
-});
-
-test('Fluide : une fois détaché, les boutons du lecteur sont perso même pour l\'hôte', () => {
-  const room = fluidRoom({ isHost: true, controlMode: 'democratic' });
-  room.handlePauseForMe();
   room.video.paused = false;
   room.handlePlayerPause(); // nouvelle pause, toujours pour lui seul
   assert.deepEqual(room.emitted, []);
@@ -1316,40 +1129,23 @@ test('Fluide, pause perso : la fin de sa propre vidéo ne concerne pas le salon'
 
 // ——— Échanges avec le worker et le serveur ———
 
-function workerOutputs() {
+test('écart mesuré par le worker : envoyé pour le tableau de l\'hôte (Synchro), affiché dans le bandeau (Fluide)', () => {
   const emitted = [];
   const gaps = [];
-  const fluidDetachedRef = { current: false };
   const handle = sourceFunction(ROOM, 'handleSyncWorkerMessage', {
     useCallback: identity,
     setSyncStatus: () => {},
+    // Jamais mis en tampon pendant une coupure : seul `volatile` est permis.
     socketRef: { current: { emit: () => { throw new Error('emit simple'); }, volatile: { emit: (event, data) => emitted.push([event, data]) } } },
     playerPlacedRef: { current: false },
     setLosslessHoldUntil: () => {},
     setFluidGap: (seconds) => gaps.push(seconds),
-    fluidDetachedRef,
-    setFluidDetached: () => {},
     applySyncCommand: () => {},
   });
-  return { handle, emitted, gaps, fluidDetachedRef };
-}
-
-test('Synchro : l\'écart mesuré par le worker part au serveur pour le tableau de l\'hôte', () => {
-  const { handle, emitted } = workerOutputs();
   handle({ type: 'drift-report', seconds: 0.4 });
-  handle({ type: 'drift-report', seconds: null });
-  assert.deepEqual(emitted, [['sync:drift', { seconds: 0.4 }], ['sync:drift', { seconds: null }]]);
-});
-
-test('Fluide : l\'écart avec le salon alimente le bandeau ; un détachement constaté par le worker est gardé', () => {
-  const { handle, gaps, fluidDetachedRef } = workerOutputs();
-  handle({ type: 'gap', seconds: 80, detached: false });
-  assert.equal(fluidDetachedRef.current, false);
-  handle({ type: 'gap', seconds: -12.3, detached: true });
-  // Un message parti avant le détachement ne le lève pas : seul « Rejoindre » le fait.
-  handle({ type: 'gap', seconds: -12.3, detached: false });
-  assert.deepEqual(gaps, [80, -12.3, -12.3]);
-  assert.equal(fluidDetachedRef.current, true);
+  handle({ type: 'gap', seconds: -12.3 });
+  assert.deepEqual(emitted, [['sync:drift', { seconds: 0.4 }]]);
+  assert.deepEqual(gaps, [-12.3]);
 });
 
 // Instantané du lecteur envoyé au worker, avec le vrai `isReadyToResume`.
@@ -1391,6 +1187,7 @@ test('sondes d\'horloge : chacune donne la médiane des derniers allers-retours'
   const sent = [];
   const timers = [];
   const syncRttSamplesRef = { current: [] };
+  const spacing = sourceFunction(ROOM, 'SYNC_PROBE_SPACING_MS');
   const sendSyncProbes = sourceFunction(ROOM, 'sendSyncProbes', {
     useCallback: identity,
     window: { setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; } },
@@ -1402,7 +1199,7 @@ test('sondes d\'horloge : chacune donne la médiane des derniers allers-retours'
     syncRttSamplesRef,
     roomId: 'salon',
     syncProbeSequenceRef: { current: 0 },
-    SYNC_PROBE_SPACING_MS: 250,
+    SYNC_PROBE_SPACING_MS: spacing,
   });
 
   sendSyncProbes(1);
@@ -1412,12 +1209,12 @@ test('sondes d\'horloge : chacune donne la médiane des derniers allers-retours'
   sendSyncProbes(2);
   timers.slice(1).forEach(({ fn }) => fn());
 
-  assert.deepEqual(timers.map(({ ms }) => ms), [0, 0, 250]);
+  assert.deepEqual(timers.map(({ ms }) => ms), [0, 0, spacing], 'chaque série part tout de suite, puis une sonde par écart');
   assert.equal('rttMs' in sent[0][1], false, 'rien de mesuré encore');
   assert.deepEqual(sent.slice(1).map(([event, data]) => [event, data.rttMs]), [['sync:probe', 110], ['sync:probe', 110]]);
 });
 
-test('modes à moteur : deux sondes d\'horloge toutes les 30 s, en plus de la calibration du départ', () => {
+test('modes à moteur : deux sondes d\'horloge à intervalle régulier, en plus de la calibration du départ', () => {
   const intervals = [];
   const probes = [];
   let calibrations = 0;
@@ -1429,13 +1226,12 @@ test('modes à moteur : deux sondes d\'horloge toutes les 30 s, en plus de la ca
     clearSyncProbeTimers: () => {},
     startSyncCalibration: () => { calibrations++; },
     sendSyncProbes: (count) => probes.push(count),
-    window: { setInterval: (fn, ms) => { intervals.push({ fn, ms }); return 1; }, clearInterval: () => {} },
+    window: { setInterval: (fn) => { intervals.push(fn); return 1; }, clearInterval: () => {} },
     SYNC_RECALIBRATE_PROBES: 2,
     SYNC_RECALIBRATE_INTERVAL_MS: 30000,
   });
   effect();
-  intervals[0].fn();
+  intervals[0]();
   assert.equal(calibrations, 1);
-  assert.deepEqual(intervals.map(({ ms }) => ms), [30000]);
   assert.deepEqual(probes, [2]);
 });

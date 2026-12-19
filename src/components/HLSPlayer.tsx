@@ -3102,11 +3102,11 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !src || !mediaChangeRoomFor({ movieId, tvShowId, seasonNumber, episodeNumber })) return;
-    const returnToRoom = () => {
+    const bringMediaToRoom = () => {
       if (mediaChangeRoomFor({ movieId, tvShowId, seasonNumber, episodeNumber })) toggleWatchPartyRef.current();
     };
-    video.addEventListener('canplay', returnToRoom, { once: true });
-    return () => video.removeEventListener('canplay', returnToRoom);
+    video.addEventListener('canplay', bringMediaToRoom, { once: true });
+    return () => video.removeEventListener('canplay', bringMediaToRoom);
   }, [src, movieId, tvShowId, seasonNumber, episodeNumber]);
 
   // UseEffect pour calculer la largeur du menu des paramètres
@@ -7992,9 +7992,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         if (initialTime && initialTime > 0 && initialTime < video.duration - 30) {
           console.log(`[loadProgress] Seeking to initialTime prop: ${initialTime}`);
           seekVideoSafely(video, initialTime);
-        } else if (isWatchPartyGuest === undefined) {
-          // Otherwise, use localStorage progress. Pas dans une watch party : la
-          // position y appartient au salon, et l'hôte la diffuserait à tous.
+        } else {
+          // Otherwise, use localStorage progress
           const savedProgress = readLocalStorage(key);
           if (savedProgress) {
             try {
@@ -9794,8 +9793,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     const handleSourceLoaded = () => {
       // Une fois par source : hls.js relance `loadedmetadata` sur la même
       // source quand il rattache le média (recoverMediaError, nouveau
-      // décodeur) et y remet lui-même la position. La reprendre ici renvoyait
-      // au départ, et dans un salon tout le monde suivait l'hôte.
+      // décodeur) et y remet lui-même la position. La reprendre ici renverrait
+      // au départ, et dans un salon l'hôte entraînerait tout le monde.
       if (initialTimeAppliedSrcRef.current === src) return;
       initialTimeAppliedSrcRef.current = src;
       // When a new source loads, check if we need to restore position

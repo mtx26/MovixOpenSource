@@ -114,9 +114,8 @@ const WatchPartyCreate: React.FC = () => {
   const [nickname, setNickname] = useState('');
   const [maxParticipants, setMaxParticipants] = useState(10);
   const [isPublic, setIsPublic] = useState(false);
-  // Deux choix : « Rester ensemble » (Sync Pro) ou « Ne rien rater » (Sans perte).
-  // Le mode classique ne sert plus que de repli automatique quand Sync Pro ne
-  // peut pas démarrer sur un appareil.
+  // Fluide (`pro`) par défaut, ou Synchro (`lossless`). Le classique n'est qu'un
+  // repli automatique quand le worker ne démarre pas.
   const [syncMode, setSyncMode] = useState<SyncMode>('pro');
   const [mediaInfo, setMediaInfo] = useState<MediaInfo | null>(null);
   const [isCreating, setIsCreating] = useState(false);

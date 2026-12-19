@@ -1,5 +1,6 @@
-import { PlaybackState, ScheduledPlaybackEvent, SyncMode, SyncProbeResult } from './watchparty';
+import { PlaybackState, SyncMode, SyncProbeResult } from './watchparty';
 import {
+  CALIBRATED_SAMPLES,
   CLOCK_SAMPLE_WINDOW,
   FLUID_AWAY_SECONDS,
   FLUID_DEAD_ZONE_SECONDS,
@@ -7,11 +8,11 @@ import {
   FLUID_MAX_RATE_DELTA,
   FLUID_SETTLE_SECONDS,
   LocalPlayerSnapshot,
-  LOSSLESS_HOLD_SECONDS,
-  LOSSLESS_WAIT_SECONDS,
   SYNCHRO_DEAD_ZONE_SECONDS,
   SYNCHRO_GAIN,
+  SYNCHRO_HOLD_SECONDS,
   SYNCHRO_MAX_RATE_DELTA,
+  SYNCHRO_WAIT_SECONDS,
   SyncDriftVerdict,
   SyncStatusMessage,
   SyncZone
@@ -23,7 +24,7 @@ import {
  * tests/fixtures/watchpartySyncPolicy.json passent sur les deux.
  */
 
-export interface SyncVerdict {
+interface SyncVerdict {
   zone: SyncZone;
   rate: number;
   /** Fluide : une correction en cours continue jusqu'au seuil de fin. */
@@ -33,7 +34,7 @@ export interface SyncVerdict {
 const clampRate = (rate: number, maxDelta: number) => Math.max(1 - maxDelta, Math.min(1 + maxDelta, rate));
 
 /** Règle d'un mode pour un écart donné (positif : en retard). */
-export const decideDrift = (
+const decideDrift = (
   mode: SyncMode,
   drift: number,
   roomPlaying: boolean,
@@ -44,9 +45,9 @@ export const decideDrift = (
   const moving = roomPlaying && localPlaying;
 
   if (mode === 'lossless') {
-    const zone: SyncZone = drift >= LOSSLESS_WAIT_SECONDS
+    const zone: SyncZone = drift >= SYNCHRO_WAIT_SECONDS
       ? 'behind'
-      : drift <= -LOSSLESS_HOLD_SECONDS
+      : drift <= -SYNCHRO_HOLD_SECONDS
         ? 'ahead'
         : absDrift < SYNCHRO_DEAD_ZONE_SECONDS ? 'sync' : 'rate';
     const rate = zone === 'rate' && moving ? clampRate(1 + drift * SYNCHRO_GAIN, SYNCHRO_MAX_RATE_DELTA) : 1;
@@ -60,13 +61,13 @@ export const decideDrift = (
   return { zone: 'rate', rate: clampRate(1 + drift * FLUID_GAIN, FLUID_MAX_RATE_DELTA), correcting: true };
 };
 
-export interface ClockSample {
+interface ClockSample {
   offsetMs: number;
   rttMs: number;
 }
 
 /** Décalage de la mesure à l'aller-retour le plus court (la première en cas d'égalité). */
-export const estimateClockOffset = (samples: ClockSample[]) => {
+const estimateClockOffset = (samples: ClockSample[]) => {
   let best: ClockSample | null = null;
   for (const sample of samples) {
     if (!best || sample.rttMs < best.rttMs) best = sample;
@@ -87,11 +88,9 @@ export interface SyncEngine {
   reset(): void;
   set_mode(mode: string): unknown;
   ingest_master_state(state: unknown): unknown;
-  ingest_schedule(event: unknown): unknown;
   update_clock_offset(result: unknown): unknown;
   clock_offset_ms(): number;
   tick(snapshot: unknown): unknown;
-  get_status(): string;
 }
 
 export class JsSyncEngine implements SyncEngine {
@@ -100,13 +99,12 @@ export class JsSyncEngine implements SyncEngine {
   private clockOffsetMs = 0;
   private clockSamples: ClockSample[] = [];
   private correcting = false;
-  private lastStatus: SyncStatusMessage['status'] = 'classic';
 
   private waitingStatus(): SyncStatusMessage['status'] {
-    return this.clockSamples.length >= 3 ? 'adjusting' : 'calibrating';
+    return this.clockSamples.length >= CALIBRATED_SAMPLES ? 'adjusting' : 'calibrating';
   }
 
-  pushClockSample(offsetMs: number, rttMs: number) {
+  private pushClockSample(offsetMs: number, rttMs: number) {
     this.clockSamples.push({ offsetMs, rttMs });
     if (this.clockSamples.length > CLOCK_SAMPLE_WINDOW) this.clockSamples.shift();
     this.clockOffsetMs = estimateClockOffset(this.clockSamples);
@@ -117,30 +115,17 @@ export class JsSyncEngine implements SyncEngine {
     this.clockOffsetMs = 0;
     this.clockSamples = [];
     this.correcting = false;
-    this.lastStatus = 'classic';
   }
 
   set_mode(mode: string): SyncEngineOutput[] {
     if (mode !== 'classic' && mode !== 'pro' && mode !== 'lossless') throw new Error('Invalid sync mode');
     this.mode = mode;
     this.correcting = false;
-    this.lastStatus = mode === 'classic' ? 'classic' : this.waitingStatus();
-    return [{ type: 'status', status: this.lastStatus }];
+    return [{ type: 'status', status: mode === 'classic' ? 'classic' : this.waitingStatus() }];
   }
 
   ingest_master_state(state: PlaybackState): SyncEngineOutput[] {
     this.masterState = state;
-    return [];
-  }
-
-  ingest_schedule(event: ScheduledPlaybackEvent): SyncEngineOutput[] {
-    // Un saut ne lance ni n'arrête la lecture du salon.
-    this.masterState = {
-      isPlaying: event.action === 'seek' ? this.masterState?.isPlaying ?? false : event.action !== 'pause',
-      position: event.position,
-      updatedAt: event.scheduledAt,
-      updatedBy: event.updatedBy
-    };
     return [];
   }
 
@@ -156,15 +141,9 @@ export class JsSyncEngine implements SyncEngine {
   }
 
   tick(snapshot: LocalPlayerSnapshot): SyncEngineOutput[] {
-    if (this.mode === 'classic') {
-      this.lastStatus = 'classic';
-      return [{ type: 'status', status: 'classic' }];
-    }
+    if (this.mode === 'classic') return [{ type: 'status', status: 'classic' }];
     const master = this.masterState;
-    if (!master) {
-      this.lastStatus = this.waitingStatus();
-      return [{ type: 'status', status: this.lastStatus }];
-    }
+    if (!master) return [{ type: 'status', status: this.waitingStatus() }];
 
     const expected = master.isPlaying
       ? master.position + Math.max(0, snapshot.now + this.clockOffsetMs - master.updatedAt) / 1000
@@ -172,14 +151,9 @@ export class JsSyncEngine implements SyncEngine {
     const drift = expected - snapshot.currentTime;
     const verdict = decideDrift(this.mode, drift, master.isPlaying, snapshot.isPlaying, this.correcting);
     this.correcting = verdict.correcting;
-    this.lastStatus = statusFor(verdict.zone);
     return [
-      { type: 'status', status: this.lastStatus },
+      { type: 'status', status: statusFor(verdict.zone) },
       { type: 'drift', seconds: drift, expected, zone: verdict.zone, rate: verdict.rate }
     ];
-  }
-
-  get_status() {
-    return this.lastStatus;
   }
 }

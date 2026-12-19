@@ -23,37 +23,11 @@ export class WatchPartySyncEngine {
         return ret;
     }
     /**
-     * @returns {string}
-     */
-    get_status() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const ret = wasm.watchpartysyncengine_get_status(this.__wbg_ptr);
-            deferred1_0 = ret[0];
-            deferred1_1 = ret[1];
-            return getStringFromWasm0(ret[0], ret[1]);
-        } finally {
-            wasm.__wbindgen_free(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
      * @param {any} state
      * @returns {any}
      */
     ingest_master_state(state) {
         const ret = wasm.watchpartysyncengine_ingest_master_state(this.__wbg_ptr, state);
-        if (ret[2]) {
-            throw takeFromExternrefTable0(ret[1]);
-        }
-        return takeFromExternrefTable0(ret[0]);
-    }
-    /**
-     * @param {any} event
-     * @returns {any}
-     */
-    ingest_schedule(event) {
-        const ret = wasm.watchpartysyncengine_ingest_schedule(this.__wbg_ptr, event);
         if (ret[2]) {
             throw takeFromExternrefTable0(ret[1]);
         }

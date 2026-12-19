@@ -16,8 +16,8 @@ export const usesSyncEngine = (mode: SyncMode) => mode !== 'classic';
  *
  * Synchro (`lossless`) : même image pour tous, rien de raté. Sous
  * `SYNCHRO_DEAD_ZONE_SECONDS`, rien ; jusqu'à une seconde, la vitesse corrige ;
- * plus en retard (`LOSSLESS_WAIT_SECONDS`), le salon l'attend ; plus en avance
- * (`LOSSLESS_HOLD_SECONDS`), il attend le salon sur place. Au-delà de
+ * plus en retard (`SYNCHRO_WAIT_SECONDS`), le salon l'attend ; plus en avance
+ * (`SYNCHRO_HOLD_SECONDS`), il attend le salon sur place. Au-delà de
  * `LOSSLESS_JUMP_SECONDS`, ce n'est plus un retard mais un lecteur à placer
  * (arrivée, autre vidéo) : il saute, une fois.
  */
@@ -29,8 +29,8 @@ export const FLUID_AWAY_SECONDS = 5;
 export const SYNCHRO_DEAD_ZONE_SECONDS = 0.05;
 export const SYNCHRO_GAIN = 0.2;
 export const SYNCHRO_MAX_RATE_DELTA = 0.05;
-export const LOSSLESS_WAIT_SECONDS = 1;
-export const LOSSLESS_HOLD_SECONDS = 1;
+export const SYNCHRO_WAIT_SECONDS = 1;
+export const SYNCHRO_HOLD_SECONDS = 1;
 export const LOSSLESS_JUMP_SECONDS = 10;
 /** Écart sous lequel un lecteur qui arrive est considéré comme placé. */
 export const PLACEMENT_SECONDS = 1;
@@ -38,13 +38,14 @@ export const PLACEMENT_SECONDS = 1;
 export const LOSSLESS_COUNTDOWN_MIN_SECONDS = 0.5;
 /**
  * Avance chargée qu'il faut à un participant attendu pour repartir sans rebloquer.
- * Le serveur la relève pour qui bloque souvent le salon, jusqu'au maximum.
+ * Le serveur la relève pour qui bloque souvent le salon, jusqu'à 24 s.
  */
 export const LOSSLESS_READY_BUFFER_SECONDS = 3;
-export const LOSSLESS_READY_BUFFER_MAX_SECONDS = 24;
 
 /** Mesures d'horloge gardées ; la plus rapide (aller-retour le plus court) sert. */
 export const CLOCK_SAMPLE_WINDOW = 8;
+/** Mesures d'horloge à partir desquelles le moteur est calibré. */
+export const CALIBRATED_SAMPLES = 3;
 /** Horloge remesurée en continu : un réseau chargé à l'arrivée fausse les premières mesures. */
 export const SYNC_RECALIBRATE_INTERVAL_MS = 30000;
 /** Synchro : fréquence à laquelle chacun donne son écart au salon (tableau de l'hôte). */
@@ -54,7 +55,7 @@ const HAVE_FUTURE_DATA = 3;
 const HAVE_ENOUGH_DATA = 4;
 
 /** Secondes déjà chargées à partir de `time`, sans trou. */
-export const bufferedAhead = (video: HTMLMediaElement, time: number) => {
+const bufferedAhead = (video: HTMLMediaElement, time: number) => {
   const { buffered } = video;
   for (let i = 0; i < buffered.length; i++) {
     if (time >= buffered.start(i) - 0.1 && time < buffered.end(i)) return buffered.end(i) - time;
@@ -76,7 +77,7 @@ export const isReadyToResume = (video: HTMLMediaElement, requiredSeconds = LOSSL
 
 /**
  * À la pause, l'hôte est arrêté sur une image précise : un écart gardé jusque-là
- * se retrouverait tel quel à la reprise. Au-delà, l'invité s'y aligne (les deux modes).
+ * se retrouverait tel quel à la reprise. Au-delà, l'invité du mode classique s'y aligne.
  */
 export const PAUSED_SYNC_THRESHOLD_SECONDS = 0.5;
 
@@ -123,9 +124,8 @@ export const measureSeekLoad = (
   video: HTMLMediaElement,
   target: number,
   onMeasured: (seconds: number) => void,
-  now: () => number = () => performance.now(),
 ) => {
-  const startedAt = now();
+  const startedAt = performance.now();
   const stop = () => {
     video.removeEventListener('timeupdate', onTimeUpdate);
     video.removeEventListener('pause', stop);
@@ -138,7 +138,7 @@ export const measureSeekLoad = (
     const replayed = video.currentTime - target;
     if (video.seeking || replayed <= 0) return;
     stop();
-    const seconds = (now() - startedAt) / 1000 - replayed;
+    const seconds = (performance.now() - startedAt) / 1000 - replayed;
     onMeasured(Math.min(MAX_SEEK_LOAD_SECONDS, Math.max(0, seconds)));
   };
   video.addEventListener('timeupdate', onTimeUpdate);
@@ -152,7 +152,7 @@ export interface LocalPlayerSnapshot {
   currentTime: number;
   isPlaying: boolean;
   playbackRate: number;
-  /** Mode Sans perte : assez chargé pour repartir (voir `isReadyToResume`). */
+  /** Modes Fluide et Synchro : assez chargé pour repartir (voir `isReadyToResume`). */
   ready?: boolean;
   ended?: boolean;
 }
@@ -165,20 +165,20 @@ export interface SyncStatusMessage {
 export interface SyncCommandMessage {
   type: 'command';
   action: 'play' | 'pause' | 'seek' | 'setPlaybackRate' | 'resetPlaybackRate';
-  /** Position visée (saut, pause planifiée) ou vitesse de lecture. */
+  /** Position d'un saut, ou vitesse de lecture. */
   value?: number;
   /**
-   * Ordre planifié (geste d'un participant, pause du serveur) ou recul à l'image
-   * de la pause : il s'applique même pendant un chargement.
+   * Saut planifié (geste d'un participant) ou recul à l'image de la pause. En
+   * Synchro, il vise l'image exacte, sans compenser le chargement.
    */
   force?: boolean;
 }
 
+export type SyncZone = 'sync' | 'rate' | 'behind' | 'ahead' | 'away';
 /**
  * Verdict du moteur pour un instant : écart avec le salon (positif : en retard),
  * position du salon, zone de la règle qui s'applique et vitesse à viser.
  */
-export type SyncZone = 'sync' | 'rate' | 'behind' | 'ahead' | 'away';
 export interface SyncDriftVerdict {
   type: 'drift';
   seconds: number;
@@ -189,19 +189,17 @@ export interface SyncDriftVerdict {
 
 /**
  * Fluide : écart avec le salon à afficher (positif : en retard), avec le bouton
- * « Rejoindre ». `null` : rien à afficher. `detached` : la personne a quitté le
- * fil du salon d'elle-même (pause perso, déplacement).
+ * « Rejoindre ». `null` : rien à afficher.
  */
 export interface FluidGapMessage {
   type: 'gap';
   seconds: number | null;
-  detached: boolean;
 }
 
 /** Synchro : écart de ce lecteur à transmettre au serveur (tableau de l'hôte). */
 export interface DriftReportMessage {
   type: 'drift-report';
-  seconds: number | null;
+  seconds: number;
 }
 
 export interface SyncEngineMessage {
@@ -210,7 +208,7 @@ export interface SyncEngineMessage {
 }
 
 /**
- * Mode Sans perte : à transmettre au salon. `waiting` dit que ce participant a
+ * Synchro : à transmettre au salon. `waiting` dit que ce participant a
  * pris du retard et n'est pas encore prêt ; `position`, où il en est (à l'arrêt,
  * elle sert à caler la reprise) ; `ready`, s'il peut partir sans bloquer.
  */
@@ -222,7 +220,7 @@ export interface LosslessReportMessage {
 }
 
 /**
- * Mode Sans perte : ce lecteur attend que le salon le rejoigne et repartira à
+ * Synchro : ce lecteur attend que le salon le rejoigne et repartira à
  * `until` (horloge de cet appareil). `null` : pas d'attente à afficher.
  */
 export interface LosslessHoldMessage {
@@ -231,10 +229,10 @@ export interface LosslessHoldMessage {
 }
 
 /**
- * Mode Sans perte : ce lecteur a rejoint le salon. Calculé par le worker, qui
- * connaît le décalage d'horloge avec le serveur.
+ * Modes Fluide et Synchro : ce lecteur a rejoint le salon. Calculé par le
+ * worker, qui connaît le décalage d'horloge avec le serveur.
  */
-export interface LosslessPlacedMessage {
+export interface SyncPlacedMessage {
   type: 'placed';
 }
 
@@ -244,7 +242,7 @@ export type WatchPartySyncWorkerOutput =
   | SyncEngineMessage
   | LosslessReportMessage
   | LosslessHoldMessage
-  | LosslessPlacedMessage
+  | SyncPlacedMessage
   | FluidGapMessage
   | DriftReportMessage;
 

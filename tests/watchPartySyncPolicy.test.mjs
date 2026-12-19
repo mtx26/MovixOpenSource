@@ -32,21 +32,6 @@ const engines = {
 
 const close = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message} : ${actual} au lieu de ${expected}`);
 
-test('Copie JavaScript : règles de décision', () => {
-  for (const c of fixture.decide) {
-    const verdict = js.decideDrift(c.mode, c.drift, c.roomPlaying, c.localPlaying, c.correcting);
-    assert.equal(verdict.zone, c.zone, c.name);
-    close(verdict.rate, c.rate, c.name);
-    assert.equal(verdict.correcting, c.correctingAfter, c.name);
-  }
-});
-
-test('Copie JavaScript : horloge', () => {
-  for (const c of fixture.clock) {
-    assert.equal(js.estimateClockOffset(c.samples.slice(-8)), c.offsetMs, c.name);
-  }
-});
-
 // Position du salon 0 et lecteur à -écart : l'écart calculé par le moteur est exact.
 const verdictThroughEngine = (engine, c) => {
   const now = 1_000_000;
@@ -64,10 +49,18 @@ const verdictThroughEngine = (engine, c) => {
 for (const [name, create] of Object.entries(engines)) {
   test(`Moteur ${name} : mêmes règles, par son interface`, () => {
     for (const c of fixture.decide) {
-      const verdict = verdictThroughEngine(create(), c);
+      const engine = create();
+      const verdict = verdictThroughEngine(engine, c);
       assert.equal(verdict.zone, c.zone, c.name);
       close(verdict.rate, c.rate, c.name);
       close(verdict.seconds, c.drift, c.name);
+      if (c.mode === 'pro') {
+        // Tour suivant à 0,3 s, en lecture : seule une correction encore en cours continue.
+        engine.ingest_master_state({ isPlaying: true, position: 0, updatedAt: 1_000_000, updatedBy: null });
+        const next = engine.tick({ now: 1_000_000, currentTime: -0.3, isPlaying: true, playbackRate: 1 })
+          .find((output) => output.type === 'drift');
+        assert.equal(next.zone, c.correctingAfter ? 'rate' : 'sync', `${c.name} : tour suivant`);
+      }
     }
   });
 

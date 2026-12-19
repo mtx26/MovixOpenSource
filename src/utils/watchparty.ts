@@ -100,8 +100,8 @@ export interface PlaybackState {
 }
 
 /**
- * `lossless` (« Sans perte ») : personne ne saute de passage. Le salon s'arrête
- * pour qui prend du retard, et qui est en avance attend sur place.
+ * `pro` : « Fluide », la lecture n'attend personne. `lossless` : « Synchro »,
+ * le salon attend qui prend du retard.
  */
 export type SyncMode = 'classic' | 'pro' | 'lossless';
 

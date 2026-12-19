@@ -3981,7 +3981,7 @@
     "syncHelpHostPanel": "In sync: in the settings, the host and co-hosts see each person's gap, who is waited for or still loading, and how many times they made the room wait in the last 2 minutes.",
     "syncHelpHostSkip": "The host can \"Stop waiting\" for someone: they then follow the room as in Smooth, without holding it up.",
     "syncHelpControlTitle": "Host only or democracy",
-    "syncHelpControlHostOnly": "Host only: the host and co-hosts control the room. In Smooth, a guest's pause or seek only applies to them; in In sync, it is cancelled and they stay with the room.",
+    "syncHelpControlHostOnly": "Host only: the host and co-hosts control the room. In Smooth, a guest's pause or seek only applies to them; in \"In sync\" mode, it is cancelled and they stay with the room.",
     "syncHelpControlDemocratic": "Democracy: everyone controls the room and each action is signed in the chat. In Smooth, \"Pause for me\" stays available to everyone.",
     "pauseForMe": "Pause for me",
     "pauseForMeTitle": "Pause your player without stopping the room",

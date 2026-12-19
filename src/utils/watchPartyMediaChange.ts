@@ -13,8 +13,9 @@ import { encodeId } from './idEncoder';
  * dans le salon avec les sources trouvées, que le salon envoie à tous.
  */
 const STORAGE_KEY = 'watchPartyMediaChange';
-// Même délai que la place gardée par le serveur : au-delà, un changement
-// abandonné ne détourne plus le lecteur vers le salon.
+// Même délai que la place gardée par défaut par le serveur
+// (WATCHPARTY_HOST_AWAY_GRACE_MS) : au-delà, un changement abandonné ne
+// détourne plus le lecteur vers le salon.
 const MAX_AGE_MS = 5 * 60 * 1000;
 
 export interface MediaChangeTarget {
@@ -121,7 +122,6 @@ export interface NextEpisode {
   name?: string;
   overview?: string;
   still_path?: string | null;
-  air_date?: string;
   vote_average?: number;
 }
 
@@ -144,8 +144,8 @@ export const findNextEpisode = async (showId: string, season: number, episode: n
   for (const [seasonNumber, episodeNumber] of [[season, episode + 1], [season + 1, 1]]) {
     const found = await fetchEpisode(showId, seasonNumber, episodeNumber);
     if (found) {
-      const { name, overview, still_path, air_date, vote_average } = found;
-      return { seasonNumber, episodeNumber, name, overview, still_path, air_date, vote_average };
+      const { name, overview, still_path, vote_average } = found;
+      return { seasonNumber, episodeNumber, name, overview, still_path, vote_average };
     }
   }
   return null;

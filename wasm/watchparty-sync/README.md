@@ -58,8 +58,6 @@ Le Worker consomme ensuite:
 - `set_mode(mode)`
 - `reset()`
 - `ingest_master_state(state)`
-- `ingest_schedule(event)`
 - `update_clock_offset(result)`
 - `clock_offset_ms()`
 - `tick(localState)` : statut et verdict sur l'écart (`zone`, vitesse visée)
-- `get_status()`

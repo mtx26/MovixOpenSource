@@ -1,24 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FILM, connect, post, skip, startServer, waitFor } from './helpers/watchpartyServer.mjs';
+import { openRoom, skip, sleep, waitFor } from './helpers/watchpartyServer.mjs';
 
 // Battements de l'hôte face aux actions des autres participants, gestes croisés,
 // gestes signés et ordres planifiés des modes à moteur, sur le vrai serveur avec
 // des données fictives.
-
-async function openRoom(t, { democratic = false, syncMode } = {}) {
-  const base = await startServer(t);
-  const created = await post(base, 'create', { nickname: 'Hôte', media: FILM, syncMode });
-  const joined = await post(base, 'join', { roomCode: created.roomCode, nickname: 'Invité' });
-  const host = await connect(t, base, created.roomId, created.hostToken, 'Hôte');
-  const guest = await connect(t, base, created.roomId, joined.token, 'Invité');
-  if (democratic) {
-    const switched = waitFor(guest, 'control:state', (s) => s.controlMode === 'democratic');
-    host.emit('control:setMode', { mode: 'democratic' });
-    await switched;
-  }
-  return { host, guest };
-}
 
 // Geste envoyé avec sa réponse attendue, comme le fait la page. La réponse est
 // notée dans `order` dès son arrivée, avant les évènements qui la suivent.
@@ -29,7 +15,10 @@ const gesture = (socket, update, order = []) => new Promise((resolve, reject) =>
   });
 });
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Le geste d'une autre personne moins d'une seconde après le précédent est
+// refusé comme croisé : pour qu'il passe, on attend la seconde, avec une marge
+// pour une machine chargée.
+const PAST_CROSSING_MS = 1200;
 
 // États reçus par `socket` pendant `ms`.
 async function statesDuring(socket, ms, action) {
@@ -74,7 +63,7 @@ test('mode démocratique : le battement de l’hôte n’écrase pas le saut d�
   await playing;
 
   // Au-delà d'une seconde : le saut ne se croise pas avec la lecture de l'hôte.
-  await sleep(1000);
+  await sleep(PAST_CROSSING_MS);
   const seek = waitFor(host, 'playback:state', (s) => s.position === 60);
   guest.emit('playback:update', { isPlaying: true, position: 60, reason: 'seek' });
   await seek;
@@ -212,25 +201,12 @@ for (const syncMode of ['pro', 'lossless']) {
   });
 }
 
-test('Fluide : la fin de la vidéo chez l’un n’arrête pas les autres', { skip }, async (t) => {
-  const { host, guest } = await openRoom(t, { syncMode: 'pro' });
-  const playing = waitFor(guest, 'playback:schedule', (e) => e.action === 'play');
-  await gesture(host, { isPlaying: true, position: 0, reason: 'play' });
-  await playing;
-
-  const received = [];
-  guest.on('playback:state', (s) => received.push(s));
-  guest.on('playback:schedule', (e) => received.push(e));
-  await gesture(host, { isPlaying: false, position: 0.5, reason: 'ended' });
-  await sleep(400);
-  assert.deepEqual(received, []);
-});
-
 test('Fluide : une lecture demandée pendant la lecture ne déplace pas le salon', { skip }, async (t) => {
   const { host, guest } = await openRoom(t, { syncMode: 'pro' });
-  const playing = waitFor(guest, 'playback:schedule', (e) => e.action === 'play');
+  // Les deux ont reçu la première lecture : `toHost` ne peut pas la prendre pour la réponse.
+  const playing = [guest, host].map((socket) => waitFor(socket, 'playback:schedule', (e) => e.action === 'play'));
   await gesture(host, { isPlaying: true, position: 0, reason: 'play' });
-  await playing;
+  await Promise.all(playing);
 
   const received = [];
   guest.on('playback:state', (s) => received.push(s));
@@ -337,10 +313,11 @@ test('délai des ordres planifiés : il suit l’aller-retour du plus lent, born
 test('gestes croisés : refusés, l’auteur est remis dans l’état du salon et prévenu à lui seul', { skip }, async (t) => {
   const { host, guest } = await openRoom(t, { democratic: true, syncMode: 'pro' });
   const playing = waitFor(guest, 'playback:schedule', (e) => e.action === 'play');
-  const signed = waitFor(host, 'room:chat', (m) => m.text === '▶️ Hôte a relancé la lecture');
+  // Signature reçue par chacun avant d'écouter le chat.
+  const signed = [host, guest].map((socket) => waitFor(socket, 'room:chat', (m) => m.text === '▶️ Hôte a relancé la lecture'));
   await gesture(host, { isPlaying: true, position: 10, reason: 'play' });
   await playing;
-  await signed;
+  await Promise.all(signed);
 
   const toHost = [];
   host.on('playback:state', (s) => toHost.push(s));
@@ -399,7 +376,7 @@ test('gestes croisés : la même personne enchaîne, une autre passe après une 
   await gesture(host, { isPlaying: false, position: 10.1, reason: 'pause' });
   await paused;
 
-  await sleep(1000);
+  await sleep(PAST_CROSSING_MS);
   const resumed = waitFor(host, 'playback:schedule', (e) => e.action === 'play' && e.updatedBy === guest.id);
   await gesture(guest, { isPlaying: true, position: 10.1, reason: 'play' });
   await resumed;

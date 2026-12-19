@@ -1,25 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { spawn } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { io } from 'socket.io-client';
+import { FILM, connect, openRoom, post, skip, sleep, startServer, waitFor } from './helpers/watchpartyServer.mjs';
 
 // Vrai serveur watch party, données fictives, un hôte et un invité simulés.
-// Le serveur tourne depuis un dossier temporaire : la sauvegarde des rooms
-// n'écrit rien dans le dépôt. Ses dépendances (express, socket.io…) viennent
-// de WATCHPARTY_NODE_MODULES, sinon du node_modules racine ou de Main API.
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const depsDir = [process.env.WATCHPARTY_NODE_MODULES, path.join(root, 'node_modules'), path.join(root, 'API/Mainapi/node_modules')]
-  .find((dir) => dir && existsSync(path.join(dir, 'express')) && existsSync(path.join(dir, 'socket.io')));
-const skip = depsDir ? false : 'express et socket.io introuvables (WATCHPARTY_NODE_MODULES)';
 
 const GRACE_MS = 400;
-const FILM = { src: 'https://cdn.test/film.m3u8', title: 'Film', mediaType: 'movie', mediaId: '100' };
+const GRACE_ENV = { WATCHPARTY_HOST_AWAY_GRACE_MS: String(GRACE_MS) };
 const EPISODE_2 = {
   src: 'https://cdn.test/serie-s1e2.m3u8',
   title: 'Série - S01E02',
@@ -30,97 +17,14 @@ const EPISODE_2 = {
   nightflixSources: [{ src: 'https://cdn.test/serie-s1e2.m3u8', label: 'VF' }],
 };
 
-// Port libre attribué par le système : un port tiré au hasard peut être déjà
-// pris, et le serveur attend alors sans jamais écouter.
-const freePort = () => new Promise((resolve, reject) => {
-  const probe = createServer().once('error', reject).listen(0, '127.0.0.1', () => {
-    const { port } = probe.address();
-    probe.close(() => resolve(port));
-  });
-});
-
-async function startServer(t) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'watchparty-test-'));
-  copyFileSync(path.join(root, 'API/watchpartyAPI/watchparty.js'), path.join(dir, 'watchparty.js'));
-  symlinkSync(depsDir, path.join(dir, 'node_modules'), 'dir');
-  const port = await freePort();
-  const child = spawn(process.execPath, ['watchparty.js'], {
-    cwd: dir,
-    env: { ...process.env, WATCHPARTY_PORT: String(port), WATCHPARTY_HOST_AWAY_GRACE_MS: String(GRACE_MS) },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  t.after(() => {
-    child.kill('SIGKILL');
-    rmSync(dir, { recursive: true, force: true });
-  });
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('le serveur n’écoute pas')), 10_000);
-    child.stdout.on('data', (chunk) => {
-      if (String(chunk).includes('listening')) { clearTimeout(timer); resolve(); }
-    });
-    child.on('exit', (code) => { clearTimeout(timer); reject(new Error(`serveur arrêté (code ${code})`)); });
-  });
-  return `http://127.0.0.1:${port}`;
-}
-
-const post = (base, route, body) => fetch(`${base}/api/watchparty/${route}`, {
-  method: 'POST',
-  headers: { 'content-type': 'application/json' },
-  body: JSON.stringify(body),
-}).then((res) => res.json());
-
-// Attend un événement qui vérifie `accept`, en échouant au-delà de `timeout`.
-function waitFor(socket, event, accept = () => true, timeout = 3000) {
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      socket.off(event, handler);
-      reject(new Error(`${event} non reçu`));
-    }, timeout);
-    const handler = (value) => {
-      if (!accept(value)) return;
-      clearTimeout(timer);
-      socket.off(event, handler);
-      resolve(value);
-    };
-    socket.on(event, handler);
-  });
-}
-
-async function connect(t, base, roomId, token, nickname) {
-  const socket = io(`${base}/watchparty`, {
-    query: { roomId, token, nickname },
-    transports: ['websocket'],
-    reconnection: false,
-    forceNew: true,
-  });
-  t.after(() => socket.disconnect());
-  // `room:info` part dès la connexion : on l'écoute avant qu'elle aboutisse.
-  const info = waitFor(socket, 'room:info');
-  await waitFor(socket, 'connect');
-  await info;
-  return socket;
-}
-
-// Hôte et invité connectés à une room créée sur le film.
-async function openRoom(t) {
-  const base = await startServer(t);
-  const created = await post(base, 'create', { nickname: 'Hôte', media: FILM });
-  const joined = await post(base, 'join', { roomCode: created.roomCode, nickname: 'Invité' });
-  const host = await connect(t, base, created.roomId, created.hostToken, 'Hôte');
-  const guest = await connect(t, base, created.roomId, joined.token, 'Invité');
-  return { base, roomId: created.roomId, roomCode: created.roomCode, hostToken: created.hostToken, guestToken: joined.token, host, guest };
-}
-
 // Participant de plus dans une room ouverte.
 async function joinAnother(t, { base, roomId, roomCode }, nickname) {
   const { token } = await post(base, 'join', { roomCode, nickname });
   return { token, socket: await connect(t, base, roomId, token, nickname) };
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 test('un nouveau contenu envoyé avec ses sources arrive chez l’invité', { skip }, async (t) => {
-  const { host, guest } = await openRoom(t);
+  const { host, guest } = await openRoom(t, { env: GRACE_ENV });
 
   const updated = waitFor(guest, 'media:updated');
   const playback = waitFor(guest, 'playback:state');
@@ -144,7 +48,7 @@ test('un nouveau contenu envoyé avec ses sources arrive chez l’invité', { sk
 });
 
 test('l’hôte parti choisir le contenu garde sa place, puis l’envoie à son retour', { skip }, async (t) => {
-  const { base, roomId, hostToken, host, guest } = await openRoom(t);
+  const { base, roomId, hostToken, host, guest } = await openRoom(t, { env: GRACE_ENV });
   const promotions = [];
   guest.on('room:info', (info) => { if (info.hostId === guest.id) promotions.push(info); });
   const chat = [];
@@ -170,7 +74,7 @@ test('l’hôte parti choisir le contenu garde sa place, puis l’envoie à son 
 });
 
 test('sans retour de l’hôte, la place revient à l’invité après le délai', { skip }, async (t) => {
-  const { base, roomId, hostToken, host, guest } = await openRoom(t);
+  const { base, roomId, hostToken, host, guest } = await openRoom(t, { env: GRACE_ENV });
 
   // Mesuré avant l'envoi : le serveur fixe l'échéance après l'avoir reçu.
   const askedAt = Date.now();
@@ -187,7 +91,7 @@ test('sans retour de l’hôte, la place revient à l’invité après le délai
 });
 
 test('une fois le contenu envoyé, un départ de l’hôte promeut l’invité sans attendre', { skip }, async (t) => {
-  const { host, guest } = await openRoom(t);
+  const { host, guest } = await openRoom(t, { env: GRACE_ENV });
 
   await host.timeout(2000).emitWithAck('media:preparing');
   const updated = waitFor(guest, 'media:updated');
@@ -197,26 +101,16 @@ test('une fois le contenu envoyé, un départ de l’hôte promeut l’invité s
   await waitFor(guest, 'room:info', (info) => info.hostId === guest.id, GRACE_MS / 2);
 });
 
-test('un invité ne peut ni réserver la place de l’hôte ni changer le contenu', { skip }, async (t) => {
-  const { host, guest } = await openRoom(t);
-
+test('seul l’hôte réserve sa place ou change le contenu, et le serveur lui répond', { skip }, async (t) => {
+  const { host, guest } = await openRoom(t, { env: GRACE_ENV });
   await assert.rejects(guest.timeout(300).emitWithAck('media:preparing'));
-  let changed = false;
-  host.on('media:updated', () => { changed = true; });
-  guest.emit('media:change', EPISODE_2);
-  await sleep(200);
-  assert.equal(changed, false);
-});
-
-test('l’hôte reçoit la réponse du serveur à son changement de contenu', { skip }, async (t) => {
-  const { host, guest } = await openRoom(t);
   assert.equal(await host.timeout(2000).emitWithAck('media:change', EPISODE_2), true);
   assert.equal(await guest.timeout(2000).emitWithAck('media:change', FILM), false);
   assert.equal(await host.timeout(2000).emitWithAck('media:change', { title: 'sans source' }), false);
 });
 
 test('un invité promu parti choisir garde sa place et envoie le contenu', { skip }, async (t) => {
-  const room = await openRoom(t);
+  const room = await openRoom(t, { env: GRACE_ENV });
   const { base, roomId, guestToken, host, guest } = room;
   const witness = (await joinAnother(t, room, 'Témoin')).socket;
   const promoted = waitFor(witness, 'room:info', (info) => info.hostId === guest.id);
@@ -241,21 +135,21 @@ test('un invité promu parti choisir garde sa place et envoie le contenu', { ski
 });
 
 test('la place gardée ne revient qu’au token qui l’a demandée', { skip }, async (t) => {
-  const room = await openRoom(t);
+  const room = await openRoom(t, { env: GRACE_ENV });
   const other = await joinAnother(t, room, 'Autre');
   await room.host.timeout(2000).emitWithAck('media:preparing');
   room.host.disconnect();
   await sleep(GRACE_MS / 4);
   // Un autre invité qui se reconnecte pendant ce temps ne prend pas la place.
   other.socket.disconnect();
+  const joined = waitFor(room.guest, 'room:info', (info) => info.participants.some((p) => p.nickname === 'Autre'));
   const again = await connect(t, room.base, room.roomId, other.token, 'Autre');
-  const info = await waitFor(room.guest, 'room:info');
-  assert.notEqual(info.hostId, again.id);
+  assert.notEqual((await joined).hostId, again.id);
   assert.equal(await again.timeout(2000).emitWithAck('media:change', FILM), false);
 });
 
 test('la place gardée ne fait pas dépasser la limite de places à son porteur resté connecté', { skip }, async (t) => {
-  const base = await startServer(t);
+  const base = await startServer(t, GRACE_ENV);
   const created = await post(base, 'create', { nickname: 'Hôte', media: FILM, maxParticipants: 2 });
   const room = { base, roomId: created.roomId, roomCode: created.roomCode };
   const host = await connect(t, base, created.roomId, created.hostToken, 'Hôte');
@@ -279,7 +173,7 @@ test('la place gardée ne fait pas dépasser la limite de places à son porteur 
 });
 
 test('un salon resté sans hôte revient au premier arrivé', { skip }, async (t) => {
-  const { base, roomId, guestToken, host, guest } = await openRoom(t);
+  const { base, roomId, guestToken, host, guest } = await openRoom(t, { env: GRACE_ENV });
   // L'hôte part choisir et ne revient pas ; l'invité est déconnecté avant l'échéance.
   await host.timeout(2000).emitWithAck('media:preparing');
   host.disconnect();
@@ -292,7 +186,7 @@ test('un salon resté sans hôte revient au premier arrivé', { skip }, async (t
 });
 
 test('l’annonce du choix en cours n’est faite qu’une fois', { skip }, async (t) => {
-  const { host, guest } = await openRoom(t);
+  const { host, guest } = await openRoom(t, { env: GRACE_ENV });
   const chat = [];
   guest.on('room:chat', (message) => chat.push(message.text));
   const choosing = 'L\'hôte choisit le prochain contenu…';

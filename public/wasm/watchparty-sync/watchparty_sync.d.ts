@@ -9,9 +9,7 @@ export class WatchPartySyncEngine {
     free(): void;
     [Symbol.dispose](): void;
     clock_offset_ms(): number;
-    get_status(): string;
     ingest_master_state(state: any): any;
-    ingest_schedule(event: any): any;
     constructor();
     reset(): void;
     set_mode(mode: string): any;
@@ -25,9 +23,7 @@ export interface InitOutput {
     readonly memory: WebAssembly.Memory;
     readonly __wbg_watchpartysyncengine_free: (a: number, b: number) => void;
     readonly watchpartysyncengine_clock_offset_ms: (a: number) => number;
-    readonly watchpartysyncengine_get_status: (a: number) => [number, number];
     readonly watchpartysyncengine_ingest_master_state: (a: number, b: any) => [number, number, number];
-    readonly watchpartysyncengine_ingest_schedule: (a: number, b: any) => [number, number, number];
     readonly watchpartysyncengine_new: () => number;
     readonly watchpartysyncengine_reset: (a: number) => void;
     readonly watchpartysyncengine_set_mode: (a: number, b: number, c: number) => [number, number, number];
@@ -36,7 +32,6 @@ export interface InitOutput {
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_externrefs: WebAssembly.Table;
-    readonly __wbindgen_free: (a: number, b: number, c: number) => void;
     readonly __externref_table_dealloc: (a: number) => void;
     readonly __wbindgen_start: () => void;
 }
