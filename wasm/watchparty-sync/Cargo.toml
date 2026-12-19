@@ -2,7 +2,7 @@
 name = "watchparty_sync"
 version = "0.1.0"
 edition = "2021"
-description = "Sync Pro engine for Movix WatchParty"
+description = "Fluide and Synchro sync engine for Movix WatchParty"
 license = "MIT"
 
 [lib]
@@ -17,3 +17,6 @@ wasm-bindgen = "0.2"
 lto = true
 opt-level = "s"
 codegen-units = 1
+
+[dev-dependencies]
+serde_json = "1"
