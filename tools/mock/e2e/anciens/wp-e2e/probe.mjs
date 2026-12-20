@@ -1,0 +1,20 @@
+import { chromium } from '/tmp/pw/node_modules/playwright-core/index.mjs';
+const BASE = 'http://127.0.0.1:3100';
+const browser = await chromium.launch({ executablePath: `${process.env.HOME}/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome`, args: ['--autoplay-policy=no-user-gesture-required'] });
+const ctx = await browser.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const host = await ctx.newPage();
+host.on('console', (m) => { if (/WatchParty|media|preparing/i.test(m.text())) console.log('console:', m.text().slice(0, 150)); });
+await host.goto(`${BASE}/watch/tv/2001/s/1/e/1`);
+await host.locator('button[aria-label="Watch Party"]').first().click({ timeout: 20000 });
+await host.fill('input[placeholder="Comment voulez-vous être appelé ?"]', 'Hôte');
+await host.click('button[type="submit"]');
+await host.waitForURL(/watchparty\/room/);
+await host.waitForTimeout(4000);
+const info = await host.evaluate(() => [...document.querySelectorAll('button, span')].filter((el) => /^S1:0\d$/.test(el.textContent.trim())).map((el) => {
+  const r = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+  const btn = el.closest('button');
+  return { tag: el.tagName, text: el.textContent.trim(), rect: [r.x, r.y, r.width, r.height].map(Math.round), vis: cs.visibility, op: cs.opacity, btn: btn?.outerHTML.slice(0, 200), atPoint: document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.outerHTML.slice(0, 120) };
+}));
+console.log(JSON.stringify(info, null, 1));
+await host.screenshot({ path: '/tmp/wp-e2e/probe-room.png' });
+await browser.close();
