@@ -428,6 +428,14 @@ function playheadPosition(video: HTMLVideoElement, internalSeekAt: number | null
   return reattaching ? internalSeekAt : video.currentTime;
 }
 
+// Lecture lancée par le lecteur lui-même (lecture automatique, reprise après
+// un nouveau décodeur) : le `play` qui suit n'est pas un geste. Le drapeau
+// tombe quand la promesse se règle.
+const autoPlayVideo = (video: HTMLVideoElement | null, autoPlayingRef: React.MutableRefObject<boolean>) => {
+  autoPlayingRef.current = true;
+  return safePlay(video).finally(() => { autoPlayingRef.current = false; });
+};
+
 // Add TMDB API key
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
 
@@ -1075,7 +1083,7 @@ interface HLSPlayerProps {
   // New props for WatchPartyRoom integration
   videoRef?: React.RefObject<HTMLVideoElement>; // To pass video element ref to parent
   isPlaying?: boolean; // Controlled play/pause state from parent
-  onPlayerPlay?: () => void;      // Callback when video plays
+  onPlayerPlay?: (automatic?: boolean) => void;      // Callback when video plays ; `automatic` : lancée par le lecteur
   onPlayerPause?: () => void;     // Callback when video pauses
   onPlayerTimeUpdate?: (currentTime: number) => void; // Callback for time updates
   onPlayerSeeked?: () => void;      // Callback when seeking is complete
@@ -1703,6 +1711,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // Un saut attend encore son `seeked`. Si hls.js rattache le média entre-temps,
   // il annule ce saut puis le termine lui-même : ce `seeked` vaut pour le geste.
   const seekPendingRef = useRef(false);
+  // Lecture en cours de lancement par le lecteur lui-même (`autoPlayVideo`).
+  const autoPlayingRef = useRef(false);
   const fallbackLevelRef = useRef<number | null>(null);
   const [sourceStreamQualities, setSourceStreamQualities] = useState<Record<string, string>>(() => getInitialSourceQualityState());
   const [copiedSourceUrl, setCopiedSourceUrl] = useState<string | null>(null);
@@ -4046,7 +4056,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         video.playbackRate = playbackSpeed;
         if (playbackRestoreRef.current === playbackRestore) playbackRestoreRef.current = null;
         setIsAirPlayLoading(false);
-        if (shouldAutoplay) safePlay(video).catch(error => console.warn('Native playback:', error));
+        if (shouldAutoplay) autoPlayVideo(video, autoPlayingRef).catch(error => console.warn('Native playback:', error));
       };
       video.addEventListener('loadedmetadata', handleNativeReady, { once: true });
       video.addEventListener('error', handleNativeError);
@@ -4104,7 +4114,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       video.addEventListener('loadedmetadata', restoreMp4Position, { once: true });
 
       if (shouldAutoplay) {
-        safePlay(videoRef.current).catch(e => console.error('Error autoplay:', e));
+        autoPlayVideo(videoRef.current, autoPlayingRef).catch(e => console.error('Error autoplay:', e));
       }
 
       // Set default quality since no HLS qualities available
@@ -4304,7 +4314,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         else video.addEventListener('loadedmetadata', restoreHlsPosition, { once: true });
 
         if (shouldAutoplay) {
-          safePlay(video).catch(e => console.error('Erreur de lecture automatique:', e));
+          autoPlayVideo(video, autoPlayingRef).catch(e => console.error('Erreur de lecture automatique:', e));
         }
 
         const tracks = data.audioTracks || [];
@@ -4489,7 +4499,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         const resume = !video.paused;
         if (resume) {
           hls.once(Hls.Events.MEDIA_ATTACHED, () => {
-            safePlay(video).catch(error => console.warn('Reprise après nouveau décodeur :', error));
+            autoPlayVideo(video, autoPlayingRef).catch(error => console.warn('Reprise après nouveau décodeur :', error));
           });
         }
         hls.recoverMediaError();
@@ -5019,7 +5029,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       void ensureAudioEnhancerReady();
       setIsPlaying(true);
       // Call WatchPartyRoom callback if provided
-      if (onPlayerPlay) onPlayerPlay();
+      if (onPlayerPlay) onPlayerPlay(autoPlayingRef.current);
     };
     const handlePause = () => {
       setIsPlaying(false);
@@ -8221,7 +8231,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
     // Tenter la lecture automatique seulement si autoPlay est true
     if (autoPlay) {
-      safePlay(video)
+      autoPlayVideo(video, autoPlayingRef)
         .then(() => setIsPlaying(true))
         .catch(() => {
           // Si l'autoplay échoue, on ne fait rien et on attend l'interaction utilisateur

@@ -956,19 +956,19 @@ test('battement de l\'hôte : en classique seulement, jamais mis en tampon penda
 // ——— Fluide et Synchro, côté salon ———
 
 // Geste de lecture dans un mode à moteur (par défaut : l'hôte, en Synchro).
-function enginePlay({ roomPlaying, excluded = false, mode = 'lossless', isHost = true, detached = false }) {
+function enginePlay({ roomPlaying, excluded = false, mode = 'lossless', isHost = true, detached = false, controlMode = 'host-only', automatic = false }) {
   const actions = [];
   const emitted = [];
   const worker = [];
   const handlePlayerPlay = sourceFunction(ROOM, 'handlePlayerPlay', {
     useCallback: identity,
     isSyncingRef: { current: false },
-    gestureScope: realGestureScope({ mode, canControlPlayback: isHost, isCurrentUserHost: isHost, fluidDetachedRef: { current: detached } }),
-    canControlPlayback: isHost,
+    gestureScope: realGestureScope({ mode, canControlPlayback: isHost || controlMode === 'democratic', isCurrentUserHost: isHost, fluidDetachedRef: { current: detached } }),
+    canControlPlayback: isHost || controlMode === 'democratic',
     isCurrentUserHost: isHost,
     coHosts: [],
     userId: isHost ? 'hote' : 'invite',
-    controlMode: 'host-only',
+    controlMode,
     lastPlaybackEventTimeRef: { current: 0 },
     lastPlaybackEventTypeRef: { current: null },
     syncModeRef: { current: mode },
@@ -987,9 +987,21 @@ function enginePlay({ roomPlaying, excluded = false, mode = 'lossless', isHost =
   });
   const { log } = console;
   console.log = () => {};
-  try { handlePlayerPlay(); } finally { console.log = log; }
+  try { handlePlayerPlay(automatic); } finally { console.log = log; }
   return { actions, emitted, worker };
 }
+
+test('mode démocratique : le lecteur d\'un invité qui se lance seul, sa vidéo chargée, ne relance pas le salon', () => {
+  for (const mode of ['pro', 'lossless']) {
+    const guest = enginePlay({ roomPlaying: false, mode, isHost: false, controlMode: 'democratic', automatic: true });
+    assert.deepEqual(guest.emitted, [], `${mode} : pas un geste`);
+    // Le même départ, voulu par l'invité, est une demande de reprise.
+    const wanted = enginePlay({ roomPlaying: false, mode, isHost: false, controlMode: 'democratic' });
+    assert.equal(wanted.emitted.length, 1, mode);
+  }
+  // Chez l'hôte, la lecture automatique lance le salon à son arrivée.
+  assert.equal(enginePlay({ roomPlaying: false, automatic: true }).emitted.length, 1);
+});
 
 test('Fluide et Synchro : salon en pause, lancer la lecture est une demande, le lecteur attend l\'ordre planifié', () => {
   for (const mode of ['pro', 'lossless']) {

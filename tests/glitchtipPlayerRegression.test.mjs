@@ -31,7 +31,7 @@ test('sans source, le lecteur ne crée pas hls.js et ne touche pas la vidéo', (
     nativeAirPlay: false, playbackRestoreRef: { current: null }, autoPlay: true,
     postCastPlaybackSuppressedRef: { current: false }, getLocalPlaybackInitPolicy,
     bufferingTimeoutRef: { current: null }, sourceTimeoutRef: { current: null },
-    internalSeekAtRef: { current: null }, seekPendingRef: { current: false },
+    internalSeekAtRef: { current: null }, seekPendingRef: { current: false }, autoPlayingRef: { current: false },
     setTimeout: noop, clearTimeout: noop, setIsLoading: noop, setIsBuffering: noop,
     setInterval: noop, clearInterval: noop, setHasFatalPlaybackError: noop,
     requestHlsFallback: noop, src: '', normalizeUqloadEmbedUrl: url => url,

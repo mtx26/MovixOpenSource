@@ -92,7 +92,7 @@ function playerFixture() {
     nativeAirPlay: false, playbackRestoreRef: { current: null }, autoPlay: false,
     postCastPlaybackSuppressedRef: { current: false }, getLocalPlaybackInitPolicy,
     bufferingTimeoutRef: { current: null }, sourceTimeoutRef: { current: null },
-    internalSeekAtRef, seekPendingRef,
+    internalSeekAtRef, seekPendingRef, autoPlayingRef: { current: false },
     setTimeout: noop, clearTimeout: noop, setIsLoading: noop, setIsBuffering: noop,
     setInterval: callback => { const interval = { callback }; intervals.add(interval); return interval; },
     clearInterval: interval => intervals.delete(interval),

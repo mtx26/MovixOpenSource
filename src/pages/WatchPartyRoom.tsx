@@ -1466,10 +1466,16 @@ const WatchPartyRoom: React.FC = () => {
   }, [canControlPlayback, isCurrentUserHost, userActedRecently]);
 
   // Player event handlers (passed to HLSPlayer)
-  const handlePlayerPlay = useCallback(() => {
+  const handlePlayerPlay = useCallback((automatic = false) => {
     // Ignorer les événements déclenchés par la sync serveur (anti-boucle)
     if (isSyncingRef.current) {
       console.log('[WatchPartyRoom] PLAY event ignored (syncing from server)');
+      return;
+    }
+    // Lecture lancée par le lecteur lui-même (vidéo chargée après le placement) :
+    // pas un geste. Chez l'hôte, elle lance le salon à son arrivée.
+    if (automatic && !isCurrentUserHost) {
+      console.log('[WatchPartyRoom] PLAY event ignored (player autoplay)');
       return;
     }
     const scope = gestureScope();
@@ -1718,7 +1724,7 @@ const WatchPartyRoom: React.FC = () => {
   useLayoutEffect(() => {
     playerHandlersRef.current = { handlePlayerPlay, handlePlayerPause, handlePlayerTimeUpdate, handlePlayerSeeked, handlePlayerEnded };
   });
-  const onPlayerPlay = useCallback(() => playerHandlersRef.current.handlePlayerPlay(), []);
+  const onPlayerPlay = useCallback((automatic?: boolean) => playerHandlersRef.current.handlePlayerPlay(automatic), []);
   const onPlayerPause = useCallback(() => playerHandlersRef.current.handlePlayerPause(), []);
   const onPlayerTimeUpdate = useCallback((currentTime: number) => playerHandlersRef.current.handlePlayerTimeUpdate(currentTime), []);
   const onPlayerSeeked = useCallback(() => playerHandlersRef.current.handlePlayerSeeked(), []);
