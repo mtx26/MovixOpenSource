@@ -33,12 +33,12 @@ Le vrai serveur (`API/watchpartyAPI`) démarre avec Vite, qui lui relaie le salo
 npm install --no-save express socket.io cors dotenv playwright-core
 ```
 
-`playwright-core` ne sert qu'au test de bout en bout ci-dessous. Tout installer en une commande : un second `npm install --no-save` retire les paquets du premier. Ou indiquer un autre `node_modules` qui contient les dépendances du serveur dans `WATCHPARTY_NODE_MODULES`. Sans elles, le site démarre sans watch party. Port interne : `MOCK_WATCHPARTY_PORT` (25599).
+`playwright-core` ne sert qu'aux tests de bout en bout ci-dessous. Tout installer en une commande : un second `npm install --no-save` retire les paquets du premier. Ou indiquer un autre `node_modules` qui contient les dépendances du serveur dans `WATCHPARTY_NODE_MODULES`. Sans elles, le site démarre sans watch party. Port interne : `MOCK_WATCHPARTY_PORT` (25599).
 
-Test de bout en bout : un hôte et un invité dans deux navigateurs, épisode suivant (MP4) puis changement de film (HLS). `--mobile` met l'hôte au format iPhone. Il utilise un Chrome ou Edge installé (`BROWSER` sinon).
+Tests de bout en bout : une commande démarre le site, deux réseaux lents et les navigateurs, puis vérifie la watch party (changement de contenu, Synchro et Fluide, gestes, lecteur) et le tour des pages. Scénarios, options et ajout d'un scénario : [`e2e/README.md`](e2e/README.md).
 
 ```bash
-node tools/mock/watchparty.e2e.mjs http://localhost:3000
+node tools/mock/e2e/run.mjs changement
 ```
 
 Invité automatique, pour tester seul : il rejoint un salon et affiche ce qu'il reçoit (contenu, hôte, lecture et pause, messages). Sur un autre site Movix, donner l'adresse de son API watch party avec `--api`.
@@ -72,7 +72,7 @@ Serveur lancé, un Chrome ou Edge sans fenêtre, réglé comme un iPhone, parcou
 node tools/mock/smoke.browser.mjs http://localhost:3000
 ```
 
-Il échoue sur une exception, une page sans image, une route TMDB non simulée, une vidéo qui n'avance pas ou un contrôle du lecteur sans effet (lecture, pause, progression). Le plein écran n'y est qu'indicatif : Chrome sans fenêtre le refuse toujours. `SMOKE_SHOTS=<dossier>` garde une capture par page.
+Il échoue sur une exception, une page sans image, une route TMDB non simulée, une vidéo qui n'avance pas ou un contrôle du lecteur sans effet (lecture, pause, progression). Le plein écran n'y est qu'indicatif : Chrome sans fenêtre le refuse toujours. `SMOKE_SHOTS=<dossier>` garde une capture par page. C'est aussi le scénario `pages` des tests de bout en bout.
 
 ## Code
 
@@ -85,9 +85,12 @@ Il échoue sur une exception, une page sans image, une route TMDB non simulée, 
 | `images.mjs` | Images SVG |
 | `mainApi.mjs` | API principale et proxy : liens vers la vidéo de test (MP4 ou HLS) |
 | `watchparty.mjs` | Serveur watch party et routes relayées par Vite |
-| `watchparty.e2e.mjs` | Test de bout en bout de la watch party |
 | `watchparty-bot.mjs` | Invité automatique |
 | `media/` | Vidéo de test, en MP4 et en HLS |
 | `smoke.browser.mjs` | Vérification sans fenêtre |
+| `e2e/run.mjs` | Lanceur des tests de bout en bout |
+| `e2e/lib.mjs` | Outils des scénarios : participants, salon, mesures |
+| `e2e/slownet.mjs` | Réseau lent devant le site |
+| `e2e/scenarios/` | Scénarios, un fichier par sujet |
 
-Tests : `node --test "tools/mock/*.test.mjs"`.
+Tests : `node --test "tools/mock/**/*.test.mjs"` (Node 21 ou plus).
