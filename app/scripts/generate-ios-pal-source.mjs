@@ -132,6 +132,21 @@ if (size <= 0) {
 const versionDescription =
   `Version ${version} (build ${buildVersion}). Notes de version : ${notesURL}`;
 
+// AltStore PAL retrouve la version installée dans `versions` ; absente, il la
+// croit égale à la plus récente et ne propose jamais la mise à jour. Les
+// versions déjà publiées restent donc, après la nouvelle.
+let previousVersions = [];
+try {
+  previousVersions = JSON.parse(readFileSync(outputPath, 'utf8')).apps?.[0]?.versions ?? [];
+} catch (error) {
+  if (error.code !== 'ENOENT') {
+    fail(`IOS_PAL_OUTPUT is not a readable PAL source: ${outputPath} (${error.message})`);
+  }
+}
+previousVersions = previousVersions.filter(
+  (entry) => entry.version !== version || entry.buildVersion !== buildVersion,
+);
+
 // Cette source n'est pas publiée par les créateurs de Movix : elle doit le
 // dire et les créditer en premier (licence CC BY-NC 4.0, crédits conservés).
 const creatorRepoURL = 'https://github.com/movixstream/MovixOpenSource';
@@ -181,6 +196,7 @@ const source = {
           size,
           minOSVersion,
         },
+        ...previousVersions,
       ],
     },
   ],

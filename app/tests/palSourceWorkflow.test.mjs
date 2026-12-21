@@ -114,6 +114,34 @@ test('pal source describes the notarized ADP from the app it contains', async ()
   }
 });
 
+// AltStore PAL cherche la version installée dans `versions` ; sans elle, il
+// la croit à jour et ne propose pas la mise à jour.
+test('pal source keeps the versions already published after the new one', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'movix-pal-source-'));
+  try {
+    const fixture = await makeFixture(dir);
+    await writeFile(fixture.output, JSON.stringify({
+      apps: [{
+        versions: [
+          { version: '9.9.9', buildVersion: '42', downloadURL: 'https://example.test/stale' },
+          { version: '9.9.8', buildVersion: '41', downloadURL: 'https://example.test/old' },
+        ],
+      }],
+    }));
+    run(fixture);
+    const { versions } = JSON.parse(await readFile(fixture.output, 'utf8')).apps[0];
+    assert.deepEqual(
+      versions.map((v) => [v.version, v.buildVersion, v.downloadURL]),
+      [
+        ['9.9.9', '42', 'https://example.test/download/ios-pal-v9.9.9-42/manifest.json'],
+        ['9.9.8', '41', 'https://example.test/old'],
+      ],
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
 test('pal source generator refuses inputs that would publish a broken source', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'movix-pal-source-'));
   try {

@@ -58,6 +58,27 @@
           },
           "size": 6290031,
           "minOSVersion": "15.6"
+        },
+        {
+          "version": "2.6.17",
+          "buildVersion": "54",
+          "date": "2026-12-17",
+          "localizedDescription": "Version 2.6.17 (build 54). Notes de version : https://github.com/mtx26/MovixOpenSource/releases/tag/ios-pal-v2.6.17-54",
+          "downloadURL": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/manifest.json",
+          "assetURLs": {
+            "manifest": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/manifest.json",
+            "signature": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/signature",
+            "669f7b00-c41d-3c92-bf12-e5b8a6ec2b79": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/669f7b00-c41d-3c92-bf12-e5b8a6ec2b79.ipa",
+            "8ce62b3c-2109-3340-ae0e-32112b8d7a3f": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/8ce62b3c-2109-3340-ae0e-32112b8d7a3f.ipa",
+            "9c6e5f9e-a6df-353f-8f32-7c59010e867f": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/9c6e5f9e-a6df-353f-8f32-7c59010e867f.ipa",
+            "bf14ad3b-8546-3aa5-acd0-b496b8916608": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/bf14ad3b-8546-3aa5-acd0-b496b8916608.ipa",
+            "c7273778-d796-31e8-8028-336fa3fbc2be": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/c7273778-d796-31e8-8028-336fa3fbc2be.ipa",
+            "ef7db95e-8112-321d-9c9d-1a620e628a7b": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/ef7db95e-8112-321d-9c9d-1a620e628a7b.ipa",
+            "f78d3317-4fe0-3d64-a566-a2774bc0ab7a": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/f78d3317-4fe0-3d64-a566-a2774bc0ab7a.ipa",
+            "fcb0c1ff-d07d-3861-88a1-05e4b48a9ed5": "https://github.com/mtx26/MovixOpenSource/releases/download/ios-pal-v2.6.17-54/fcb0c1ff-d07d-3861-88a1-05e4b48a9ed5.ipa"
+          },
+          "size": 6289231,
+          "minOSVersion": "15.6"
         }
       ]
     }
