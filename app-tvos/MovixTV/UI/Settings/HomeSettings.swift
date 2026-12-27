@@ -47,7 +47,8 @@ struct HomeRowsSettingsView: View {
         let order = order
         let visible = visible
         let titles = Dictionary(registry.homeChoices.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
-        VStack(alignment: .leading, spacing: 12) {
+        // Paresseuse : dessinées d'un coup, les rangées figent l'écran et ↓ saute une section.
+        LazyVStack(alignment: .leading, spacing: 12) {
             Text("OK affiche ou cache une rangée ; les flèches changent sa place.")
                 .font(Theme.body(24))
                 .foregroundStyle(Theme.textMuted)
