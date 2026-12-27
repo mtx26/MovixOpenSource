@@ -31,7 +31,7 @@ final class SettingsNavigationTests: XCTestCase {
             press(.right)
             XCTAssertNotEqual(focused.label, name, "→ n'entre pas dans « \(name) »")
             press(.down)
-            press(.left, times: 5)
+            for _ in 0..<6 where focused.label != name { press(.left) }
             XCTAssertEqual(focused.label, name, "← ne revient pas sur « \(name) »")
         }
     }

@@ -151,6 +151,7 @@ jobs:
           shot accueil
           SIMCTL_CHILD_MOVIX_DETAILS=tv:94997 shot fiche
           SIMCTL_CHILD_MOVIX_SECTION=settings shot reglages
+          SIMCTL_CHILD_MOVIX_FAKE_ACCOUNT=1 SIMCTL_CHILD_MOVIX_SECTION=settings shot reglages-compte
           SIMCTL_CHILD_MOVIX_SECTION=watchlist shot liste
           SIMCTL_CHILD_MOVIX_OVERLAY=link shot liaison
 
@@ -159,5 +160,52 @@ jobs:
         with:
           name: captures
           path: app-tvos/shots
+
+  focus:
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # L'image garde Xcode 16 par défaut ; le projet a besoin de Xcode 26 ou plus
+      # (isolation MainActor par défaut, format de projet 77).
+      - name: Select the newest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$XCODE" ]; then
+            echo "Xcode 26 ou plus introuvable sur ce runner" >&2
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Make sure a tvOS simulator exists
+        run: |
+          if ! xcrun simctl list runtimes available | grep -q tvOS; then
+            xcodebuild -downloadPlatform tvOS
+          fi
+          DEVICE="$(xcrun simctl list devices available | grep -m1 -E '^\s+Apple TV' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+          if [ -z "$DEVICE" ]; then
+            RUNTIME="$(xcrun simctl list runtimes available | grep tvOS | tail -n 1 | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.tvOS-[0-9-]+).*/\1/')"
+            DEVICE="$(xcrun simctl create 'Apple TV CI' com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$RUNTIME")"
+          fi
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+
+      - name: Remote navigation
+        working-directory: app-tvos
+        run: |
+          set -o pipefail
+          xcodebuild test -project MovixTV.xcodeproj -scheme MovixTVUITests -destination "platform=tvOS Simulator,id=$DEVICE" -derivedDataPath build/DerivedData -resultBundlePath focus.xcresult -only-testing:MovixTVUITests/SettingsNavigationTests CODE_SIGNING_ALLOWED=NO
+
+      - if: always()
+        run: cd app-tvos && xcrun xcresulttool export attachments --path focus.xcresult --output-path focus
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: focus
+          path: app-tvos/focus
 
 
