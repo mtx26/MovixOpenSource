@@ -309,7 +309,7 @@ final class PlayerController {
         Task { [weak self, weak item] in
             try? await Task.sleep(for: .seconds(45))
             guard let self, let item, self.player.currentItem === item, item.status == .unknown else { return }
-            await self.fail(source, reason: "pas démarrée en 45 s")
+            await self.fail(source, item: item, reason: "pas démarrée en 45 s")
         }
     }
 
@@ -358,7 +358,7 @@ final class PlayerController {
                     let underlying = (item.error as NSError?)?.userInfo[NSUnderlyingErrorKey].map { "\($0)" } ?? ""
                     let reason = [item.error?.localizedDescription ?? "?", detail, underlying]
                         .filter { !$0.isEmpty }.joined(separator: " | ")
-                    Task { await self.fail(source, reason: reason) }
+                    Task { await self.fail(source, item: item, reason: reason) }
                 default:
                     break
                 }
@@ -383,20 +383,21 @@ final class PlayerController {
                 guard let self, let item, self.player.currentItem === item else { return }
                 let error = note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? NSError
                 let reason = error?.localizedDescription ?? "lecture interrompue"
-                Task { await self.fail(source, reason: reason) }
+                Task { await self.fail(source, item: item, reason: reason) }
             }
             .store(in: &itemObservers)
     }
 
     /// Source cassée : la suivante, une seule fois chacune, depuis la même position.
-    private func fail(_ source: PlaybackSource, reason: String, renew: Bool = true) async {
+    private func fail(_ source: PlaybackSource, item: AVPlayerItem? = nil, reason: String, renew: Bool = true) async {
         log.warning("\(source.provider.label, privacy: .public) en échec : \(reason, privacy: .public)")
         // Déjà remplacée (deux signaux pour la même panne).
-        guard source.id == current?.id, !failedIds.contains(source.id) else { return }
+        guard source.id == current?.id, !failedIds.contains(source.id), item == nil || player.currentItem === item else { return }
         let position = reachedPosition
         // URL à usage unique refusée ou expirée : une neuve. Deux erreurs au même endroit : source suivante.
         if renew, source.onDemand, renewedAt.map({ abs(position - $0) >= 10 }) ?? true {
             renewedAt = position
+            player.replaceCurrentItem(with: nil)
             await play(source, at: position)
             return
         }

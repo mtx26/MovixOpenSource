@@ -276,7 +276,6 @@ final class AppModel {
             continueTask = nil
             guard let entries, accounts.account?.profileId == account.profileId else { return }
             serverContinue = ServerContinue(profileId: account.profileId, readAt: readAt, entries: entries)
-            await publishTopShelf()
         }
     }
 
