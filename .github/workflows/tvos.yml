@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     permissions:
       contents: read
@@ -103,7 +103,7 @@ jobs:
             -destination 'generic/platform=tvOS' \
             CODE_SIGNING_ALLOWED=NO
   captures:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 45
     permissions:
       contents: read
