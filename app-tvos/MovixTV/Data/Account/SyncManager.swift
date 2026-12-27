@@ -25,6 +25,8 @@ final class SyncManager {
     private var flushTask: Task<Void, Never>?
     private var periodicTask: Task<Void, Never>?
     private var lastPullAt: Date?
+    /// Envois réussis : un tirage commencé avant l'un d'eux est à refaire.
+    private var flushCount = 0
     /// Clé VIP du profil (`access_code` brut) après chaque tirage ou changement de profil.
     var onProfileVip: ((String?) -> Void)?
     /// Télé et serveur viennent de se parler : la rangée « Reprendre » du serveur a pu changer.
@@ -43,6 +45,8 @@ final class SyncManager {
         outbox = Self.decodeOutbox(store[TvKeys.syncOutbox])
         base = store[TvKeys.syncBase].flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
         store.onWrite = { [weak self] before in self?.markDirty(before) }
+        // Télé reliée avant que le propriétaire ne soit gardé, ou cache vidé par tvOS.
+        if accounts.account != nil { claimLibrary() }
     }
 
     /// Clés en attente d'envoi (tests).
@@ -50,11 +54,18 @@ final class SyncManager {
 
     // MARK: Cycle de vie
 
-    /// Première synchro après la liaison : la bibliothèque de la télé est réunie à celle du profil.
+    /// Première synchro après la liaison : la bibliothèque de la télé est réunie
+    /// à celle du profil, sauf si elle vient d'un autre compte ou profil.
     @discardableResult
     func onLinked() -> Task<Void, Never> {
         let local = store.values.keys.filter(SyncMerge.isSynced).sorted()
-        enqueue(local)
+        if let owner = store[TvKeys.libraryOwner], owner != accounts.account.map(Self.owner) {
+            setOutbox([])
+            store.setAll(Dictionary(uniqueKeysWithValues: local.map { ($0, nil) }), notify: false)
+        } else {
+            enqueue(local)
+        }
+        claimLibrary()
         return Task { await pull(force: true) }
     }
 
@@ -127,6 +138,7 @@ final class SyncManager {
                     try await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
                                                 profileId: account.profileId, ops: chunk)
                 }
+                flushCount += 1
                 // Une clé réécrite pendant l'envoi reste dans la file.
                 let now = store.values
                 let done = Set(sent.filter { now[$0] == values[$0] })
@@ -149,6 +161,7 @@ final class SyncManager {
         guard let account = accounts.account else { return }
         if !force, let at = lastPullAt, Date.now.timeIntervalSince(at) < Self.pullThrottle { return }
         lastPullAt = .now
+        let sentBefore = flushCount
         let remote: [String: String]
         do {
             remote = try await accounts.api.profileData(token: account.token, profileId: account.profileId)
@@ -160,15 +173,19 @@ final class SyncManager {
             log.warning("tirage reporté : \(error.localizedDescription, privacy: .public)")
             return
         }
-        await exclusive { [self] in
+        let stale = await exclusive { [self] in
+            // Envoi passé pendant le tirage : ces données ne le contiennent peut-être pas.
+            guard flushCount == sentBefore else { return true }
             // Profil changé pendant le tirage : ces données sont celles de l'ancien.
-            guard accounts.account?.profileId == account.profileId else { return }
+            guard accounts.account?.profileId == account.profileId else { return false }
             let result = SyncMerge.merge(local: store.values, remote: remote, pending: Set(outbox), base: base)
             store.setAll(result.applyLocal, notify: false)
             for key in result.push.union(outbox) { base[key] = remote[key] }
             enqueue(result.push.sorted())
             log.info("profil fusionné : \(result.applyLocal.count) reçue(s), \(result.push.count) à envoyer")
+            return false
         }
+        if stale { return await pull(force: true) }
         onProfileVip?(remote["access_code"])
         await flush()
         onSynced?()
@@ -183,6 +200,8 @@ final class SyncManager {
         guard let account = accounts.account else { return false }
         if account.profileId == profile.id { return true }
         await flush()
+        // Profil courant supprimé sur le site : le serveur refuse ses derniers changements, qui n'ont plus d'objet.
+        if !outbox.isEmpty, (try? await accounts.loadProfiles()) != nil, accounts.currentProfileGone { setOutbox([]) }
         guard accounts.account != nil, outbox.isEmpty else { return false }
         let remote: [String: String]
         do {
@@ -202,6 +221,7 @@ final class SyncManager {
             for (key, value) in remote where SyncMerge.isSynced(key) { changes[key] = value }
             store.setAll(changes, notify: false)
             accounts.use(profile)
+            claimLibrary()
             lastPullAt = .now
             log.info("profil changé : \(remote.keys.filter(SyncMerge.isSynced).count) clé(s) reçue(s)")
             return true
@@ -211,6 +231,16 @@ final class SyncManager {
             onSynced?()
         }
         return switched
+    }
+
+    // MARK: Propriétaire
+
+    private static func owner(_ account: Account) -> String {
+        [account.userType, account.userId, account.profileId].joined(separator: "/")
+    }
+
+    private func claimLibrary() {
+        store.setAll([TvKeys.libraryOwner: accounts.account.map(Self.owner)], notify: false)
     }
 
     // MARK: File

@@ -68,7 +68,8 @@ Ce que tvOS change par rapport à Android TV :
 7. **Connexion** : code à 5 caractères + QR, bouton « Utiliser une clé VIP ».
 8. **Qui regarde ?** : choix du profil ; « Gérer les profils » pour créer,
    modifier (avatar, nom, limite d'âge) ou supprimer.
-9. **Réglages** : compte, mode enfant, lecture, sous-titres, couleur
+9. **Réglages** : les sections à gauche, le contenu de celle qui a le focus à
+   droite ; compte, mode enfant, lecture, sous-titres, couleur
    d'accent, rangées de l'accueil, menu de gauche, VIP, clé TMDB, langue,
    mise à jour, à propos.
 10. **Bande-annonce** : vidéo YouTube plein écran dans le lecteur du système.
@@ -161,6 +162,9 @@ l'export est à jour.
 - La file garde la dernière valeur connue du serveur pour chaque clé : seuls
   les ajouts et les retraits partent, et les listes fusionnent sans perdre ce
   que le site a changé entre-temps.
+- La bibliothèque reste sur la télé après une déconnexion. Reliée ensuite à un
+  autre compte ou profil, la télé la remplace par la sienne ; jamais reliée,
+  elle la réunit à celle du compte.
 - « Reprendre » vient de `GET /api/history/continue`, complétée par ce que la
   télé a lu depuis ; sans réponse complète, elle est calculée sur la télé.
 - Restriction d'âge : mêmes règles qu'Android (`AgeRules`, `KidCatalog`,

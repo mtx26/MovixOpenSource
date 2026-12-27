@@ -122,6 +122,13 @@ struct SyncManagerTests {
         #expect(sync.pendingKeys.isEmpty)
     }
 
+    @Test func answerWithoutDataErasesNothing() async {
+        store.setAll(["progress_1": "{}", "watchlist_movie": "[]"], notify: false)
+        await sync.pull(force: true)
+        #expect(store["progress_1"] == "{}")
+        #expect(store["watchlist_movie"] == "[]")
+    }
+
     @Test func revokedSessionSignsOut() async {
         store.set("watchlist_movie", #"[{"id":1,"type":"movie"}]"#)
         SyncStubServer.reset(["/api/sync": .init(status: 401, body: "{}")])
@@ -163,6 +170,24 @@ struct SyncManagerTests {
         #expect(sync.pendingKeys.isEmpty)
     }
 
+    @Test func deletedProfileDoesNotBlockTheSwitch() async {
+        store.set("watchlist_movie", #"[{"id":1,"type":"movie"}]"#)
+        let refused = SyncStubServer.Reply(status: 404, body: #"{"code":"PROFILE_NOT_FOUND"}"#)
+        let data = SyncStubServer.Reply(body: #"{"data":{"watchlist_tv":"[]"}}"#)
+        // Le profil existe toujours : ses changements attendent, la télé ne bouge pas.
+        SyncStubServer.reset(["/api/sync": refused, "/api/profiles/p2/data": data,
+                              "/api/profiles": .init(body: #"{"profiles":[{"id":"p1","name":"Camille"},{"id":"p2","name":"Léa"}]}"#)])
+        #expect(await !sync.switchProfile(LinkedProfile(id: "p2", name: "Léa")))
+        #expect(sync.pendingKeys == ["watchlist_movie"])
+        SyncStubServer.reset(["/api/sync": refused, "/api/profiles/p2/data": data,
+                              "/api/profiles": .init(body: #"{"profiles":[{"id":"p2","name":"Léa"}]}"#)])
+        #expect(await sync.switchProfile(LinkedProfile(id: "p2", name: "Léa")))
+        #expect(accounts.account?.profileId == "p2")
+        #expect(store["watchlist_movie"] == nil)
+        #expect(store["watchlist_tv"] == "[]")
+        #expect(sync.pendingKeys.isEmpty)
+    }
+
     @Test func switchProfileFailsWithoutChangingAnything() async {
         store.setAll(["watchlist_movie": "[]"], notify: false)
         SyncStubServer.reset(["/api/profiles/p2/data": .init(status: 500, body: "{}")])
@@ -201,9 +226,35 @@ struct SyncManagerTests {
         #expect(sync.pendingKeys.isEmpty)
     }
 
+    /// Déconnexion, puis liaison à `userId`/`profileId` ; le profil du serveur contient un seul titre.
+    private func relink(userId: String, profileId: String) async {
+        await sync.signOut()
+        SyncStubServer.reset(["/api/profiles/\(profileId)/data": .init(body: #"{"data":{"progress_7":"{}"}}"#)])
+        _ = accounts.onLinked(LinkPoll(status: "approved", token: "a.b.c", userType: "oauth", userId: userId, profileId: profileId))
+        await sync.onLinked().value
+    }
+
+    @Test func anotherAccountDoesNotReceiveTheLibrary() async {
+        store.set("watchlist_movie", #"[{"id":1,"type":"movie"}]"#)
+        await relink(userId: "99", profileId: "p9")
+        #expect(SyncStubServer.syncOps.isEmpty)
+        #expect(store["watchlist_movie"] == nil)
+        #expect(store["progress_7"] == "{}")
+    }
+
+    @Test func theSameAccountKeepsItsLibrary() async {
+        store.set("watchlist_movie", #"[{"id":1,"type":"movie"}]"#)
+        await relink(userId: "42", profileId: "p1")
+        #expect(SyncStubServer.syncOps.map { $0["key"] as? String } == ["watchlist_movie"])
+        #expect(store["watchlist_movie"] != nil)
+        #expect(store["progress_7"] == "{}")
+    }
+
     @Test func linkingQueuesWholeLocalLibrary() async {
+        // Télé jamais reliée : la bibliothèque n'est à personne.
+        store.setAll([TvKeys.libraryOwner: nil], notify: false)
         store.setAll(["watchlist_movie": #"[{"id":1,"type":"movie"}]"#, "progress_3": "{}", TvKeys.watchMeta: "{}"], notify: false)
-        SyncStubServer.reset(["/api/sync": .init(status: 503, body: "{}")])
+        SyncStubServer.reset(["/api/sync": .init(status: 503, body: "{}"), "/api/profiles/p1/data": .init(body: #"{"data":{}}"#)])
         let first = sync.onLinked()
         #expect(sync.pendingKeys == ["progress_3", "watchlist_movie"])
         await first.value
