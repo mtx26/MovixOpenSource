@@ -76,6 +76,8 @@ final class PlayerController {
     @ObservationIgnored private var finished = false
     @ObservationIgnored private var segmentsRequested = false
     @ObservationIgnored private var pendingStart: Double = 0
+    /// Position où une URL à usage unique (`onDemand`) a été redemandée.
+    @ObservationIgnored private var renewedAt: Double?
     @ObservationIgnored private var playTask: Task<Void, Never>?
     @ObservationIgnored private let extractions = DeviceExtractions()
     /// Préférences de lecture du profil, lues à chaque titre.
@@ -127,6 +129,7 @@ final class PlayerController {
     func start() async {
         phase = .loading
         failedIds = []
+        renewedAt = nil
         segments = []
         segmentsRequested = false
         metaWritten = false
@@ -291,7 +294,7 @@ final class PlayerController {
         subtitles.sourceChanged(source)
         refreshControls()
         guard let url = await streamURL(for: source), !Task.isCancelled else {
-            if !Task.isCancelled { await fail(source, reason: "pas d'adresse") }
+            if !Task.isCancelled { await fail(source, reason: "pas d'adresse", renew: false) }
             return
         }
         let item = AVPlayerItem(asset: AVURLAsset(url: url))
@@ -383,12 +386,18 @@ final class PlayerController {
     }
 
     /// Source cassée : la suivante, une seule fois chacune, depuis la même position.
-    private func fail(_ source: PlaybackSource, reason: String) async {
+    private func fail(_ source: PlaybackSource, reason: String, renew: Bool = true) async {
         log.warning("\(source.provider.label, privacy: .public) en échec : \(reason, privacy: .public)")
         // Déjà remplacée (deux signaux pour la même panne).
         guard source.id == current?.id, !failedIds.contains(source.id) else { return }
-        failedIds.insert(source.id)
         let position = reachedPosition
+        // URL à usage unique refusée ou expirée : une neuve. Deux erreurs au même endroit : source suivante.
+        if renew, source.onDemand, renewedAt.map({ abs(position - $0) >= 10 }) ?? true {
+            renewedAt = position
+            await play(source, at: position)
+            return
+        }
+        failedIds.insert(source.id)
         if let next = sources.first(where: { !failedIds.contains($0.id) }) {
             await play(next, at: position)
             return
