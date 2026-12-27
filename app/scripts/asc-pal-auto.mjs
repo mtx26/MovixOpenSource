@@ -246,8 +246,7 @@ const altstoreClient = {
   },
 };
 
-// Même règle que la page OTA (.github/ios-ota/publish.py) : la plus haute
-// release ios-vX.Y.Z du créateur, hors brouillons et préversions.
+// La plus haute release ios-vX.Y.Z du créateur, hors brouillons et préversions.
 async function upstreamTarget() {
   const tags = await gh('api', '--paginate', `repos/${UPSTREAM}/releases?per_page=100`,
     '--jq', '.[] | select((.draft or .prerelease) | not) | .tag_name');
