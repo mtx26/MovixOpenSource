@@ -544,6 +544,32 @@ struct MovixSourcesTests {
             #expect(file.streamUrl == "https://cdn.example/a.mp4")
             #expect(file.headers == ["Referer": SourceRepository.siteReferer])
         }
+
+        @Test func animeSourcesFollowTheTmdbEpisode() async {
+            SourcesStubServer.reset { r in
+                switch r.path {
+                case "/anime/tmdb/tv/9":
+                    (200, #"[{"name":"A","slug":"a-b","seasons":[{"path":"saison1","episodes":[{"index":1}]},{"path":"saison2","episodes":[{"index":1},{"index":2}]}]}]"#)
+                case "/anime/episode/a-b":
+                    (200, #"{"streaming_links":[{"language":"vf","players":["https://vidmoly.to/embed-x.html"]}]}"#)
+                default: (404, "{}")
+                }
+            }
+            func details(animation: Bool) -> Details {
+                Details(item: MediaItem(id: 9, type: .tv, title: "A", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil),
+                        genres: [], runtime: nil, seasonNumbers: [1], studio: nil, certification: nil, trailerKey: nil, similar: [], cast: [],
+                        animation: animation, episodeCounts: [1: 3])
+            }
+            let request = PlayRequest(type: .tv, tmdbId: 9, season: 1, episode: 3)
+            let live = AnimeSources(api: SourcesStubServer.api()) { _, _ in details(animation: false) }
+            #expect(await live.load(request).isEmpty)
+            #expect(SourcesStubServer.requests.isEmpty)
+            let anime = AnimeSources(api: SourcesStubServer.api()) { _, _ in details(animation: true) }
+            #expect(await anime.load(request).map(\.embedUrl) == ["https://vidmoly.to/embed-x.html"])
+            let asked = SourcesStubServer.requests.last
+            #expect(asked?.query("season") == "saison2")
+            #expect(asked?.query("episode") == "2")
+        }
     }
 }
 
