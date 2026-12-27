@@ -151,9 +151,10 @@ jobs:
           shot accueil
           SIMCTL_CHILD_MOVIX_DETAILS=tv:94997 shot fiche
           SIMCTL_CHILD_MOVIX_SECTION=settings shot reglages
-          SIMCTL_CHILD_MOVIX_FAKE_ACCOUNT=1 SIMCTL_CHILD_MOVIX_SECTION=settings shot reglages-compte
           SIMCTL_CHILD_MOVIX_SECTION=watchlist shot liste
           SIMCTL_CHILD_MOVIX_OVERLAY=link shot liaison
+          SIMCTL_CHILD_MOVIX_FAKE_ACCOUNT=1 SIMCTL_CHILD_MOVIX_OVERLAY=link shot liaison-faite
+          SIMCTL_CHILD_MOVIX_FAKE_ACCOUNT=1 SIMCTL_CHILD_MOVIX_SECTION=settings shot reglages-compte
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -197,6 +198,7 @@ jobs:
         working-directory: app-tvos
         run: |
           set -o pipefail
+          xcrun simctl boot "$DEVICE" || true; xcrun simctl bootstatus "$DEVICE"; sleep 20
           xcodebuild test -project MovixTV.xcodeproj -scheme MovixTVUITests -destination "platform=tvOS Simulator,id=$DEVICE" -derivedDataPath build/DerivedData -resultBundlePath focus.xcresult -only-testing:MovixTVUITests/SettingsNavigationTests CODE_SIGNING_ALLOWED=NO
 
       - if: always()
