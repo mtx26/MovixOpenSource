@@ -555,16 +555,16 @@ struct MovixSourcesTests {
                 default: (404, "{}")
                 }
             }
-            func details(animation: Bool) -> Details {
+            let details = [false, true].map { animation in
                 Details(item: MediaItem(id: 9, type: .tv, title: "A", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil),
                         genres: [], runtime: nil, seasonNumbers: [1], studio: nil, certification: nil, trailerKey: nil, similar: [], cast: [],
                         animation: animation, episodeCounts: [1: 3])
             }
             let request = PlayRequest(type: .tv, tmdbId: 9, season: 1, episode: 3)
-            let live = AnimeSources(api: SourcesStubServer.api()) { _, _ in details(animation: false) }
+            let live = AnimeSources(api: SourcesStubServer.api()) { [live = details[0]] _, _ in live }
             #expect(await live.load(request).isEmpty)
             #expect(SourcesStubServer.requests.isEmpty)
-            let anime = AnimeSources(api: SourcesStubServer.api()) { _, _ in details(animation: true) }
+            let anime = AnimeSources(api: SourcesStubServer.api()) { [anime = details[1]] _, _ in anime }
             #expect(await anime.load(request).map(\.embedUrl) == ["https://vidmoly.to/embed-x.html"])
             let asked = SourcesStubServer.requests.last
             #expect(asked?.query("season") == "saison2")
