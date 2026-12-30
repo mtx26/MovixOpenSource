@@ -67,3 +67,44 @@ struct SharedRulesTests {
         }
     }
 }
+
+/// Synchronisation commune aux télés : `tests/fixtures/synchro.json`. `pending` : clé en attente et valeur d'avant.
+struct SharedSyncTests {
+    private let rules: [String: [[String: Any]]]
+
+    init() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "tests/fixtures/synchro.json"))
+        rules = try #require(JSONSerialization.jsonObject(with: data) as? [String: [[String: Any]]])
+    }
+
+    private func text(_ value: Any?) -> String? {
+        guard let value, !(value is NSNull) else { return nil }
+        return (try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .fragmentsAllowed])).map { String(decoding: $0, as: UTF8.self) }
+    }
+
+    /// Même écriture pour deux JSON égaux.
+    private func tidy(_ raw: String?) -> String? {
+        raw.flatMap { text(try? JSONSerialization.jsonObject(with: Data($0.utf8), options: .fragmentsAllowed)) }
+    }
+
+    private func values(_ object: Any?) -> [String: String] {
+        (object as? [String: Any] ?? [:]).compactMapValues(text)
+    }
+
+    @Test func merge() throws {
+        for c in try #require(rules["merge"]) {
+            let pending = c["pending"] as? [String: Any] ?? [:], expected = c["apply"] as? [String: Any] ?? [:]
+            let r = SyncMerge.merge(local: values(c["local"]), remote: values(c["remote"]), pending: Set(pending.keys), base: values(pending))
+            #expect(r.applyLocal.mapValues { tidy($0) } == expected.mapValues { text($0) }, "\(c["name"] ?? "")")
+            #expect(r.push.sorted() == c["send"] as? [String], "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func ops() throws {
+        for c in try #require(rules["ops"]) {
+            let sent = SyncMerge.ops(key: try #require(c["key"] as? String), value: text(c["value"]), base: text(c["base"]))
+            #expect(text(sent.map(\.body)) == text(c["ops"]), "\(c["name"] ?? "")")
+        }
+    }
+}
