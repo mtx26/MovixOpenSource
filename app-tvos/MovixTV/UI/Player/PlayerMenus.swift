@@ -1,5 +1,7 @@
 import AVKit
 import UIKit
+// `state` ne se change que depuis cet en-tête.
+import UIKit.UIGestureRecognizerSubclass
 
 /// Ce que l'appli ajoute au lecteur du système : menus Épisodes, Sous-titres et
 /// Source, et boutons « Passer » et « Épisode suivant ».
@@ -12,6 +14,7 @@ final class PlayerMenus {
 
     func attach(_ viewController: AVPlayerViewController) {
         self.viewController = viewController
+        viewController.view.addGestureRecognizer(RemoteActivity { [weak self] in self?.controller?.userActivity() })
         // Vitesse : réglage du système, gardé d'une source et d'un épisode à l'autre (`defaultRate`).
         viewController.speeds = PlayerMenuRules.speeds.map {
             AVPlaybackSpeed(rate: $0, localizedName: PlayerMenuRules.speedLabel($0, locale: L10n.locale))
@@ -105,6 +108,7 @@ final class PlayerMenus {
                 UIAction(title: PlayerMenuRules.episodeTitle(spoiler.masked(e, watched: watched.contains("S\(s)E\(e.number)"))),
                          subtitle: watched.contains("S\(s)E\(e.number)") ? seen : nil,
                          state: s == season && e.number == r.episode ? .on : .off) { [weak controller] _ in
+                    controller?.userActivity()
                     controller?.playEpisode(season: s, episode: e.number)
                 }
             }
@@ -134,20 +138,27 @@ final class PlayerMenus {
     func refreshContextualActions() {
         guard let vc = viewController, let controller else { return }
         var id: String?
-        var action: UIAction?
+        var actions: [UIAction] = []
         if controller.guided {
             // Rien à passer : la lecture est celle du salon.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
-            action = UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }
+            actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
         } else if controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
-            id = "next"
-            action = UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle),
-                              image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.playNext() }
+            let seconds = controller.nextUp.countdown
+            id = "next-\(seconds ?? -1)"
+            let title = seconds.map { String(localized: "Épisode suivant dans \($0) s", bundle: L10n.bundle) }
+                ?? String(localized: "Épisode suivant", bundle: L10n.bundle)
+            actions = [UIAction(title: title, image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.continueToNext() }]
+            if seconds != nil {
+                actions.append(UIAction(title: String(localized: "Regarder le générique", bundle: L10n.bundle)) { [weak controller] _ in
+                    controller?.keepCredits()
+                })
+            }
         }
         guard id != shownAction else { return }
         shownAction = id
-        vc.contextualActions = action.map { [$0] } ?? []
+        vc.contextualActions = actions
     }
 
     private static func skipLabel(_ kind: SegmentKind) -> String {
@@ -157,5 +168,24 @@ final class PlayerMenus {
         case .preview: String(localized: "Passer l'aperçu", bundle: L10n.bundle)
         case .outro, .credits: String(localized: "Passer le générique", bundle: L10n.bundle)
         }
+    }
+}
+
+/// Voit passer chaque appui et chaque toucher de la télécommande, sans rien prendre au lecteur du système.
+private final class RemoteActivity: UIGestureRecognizer {
+    private let onActivity: () -> Void
+
+    init(_ onActivity: @escaping () -> Void) {
+        self.onActivity = onActivity
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { seen() }
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) { seen() }
+
+    private func seen() {
+        onActivity()
+        state = .failed
     }
 }

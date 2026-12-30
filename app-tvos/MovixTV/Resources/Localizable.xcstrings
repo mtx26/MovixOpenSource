@@ -281,6 +281,16 @@
         }
       }
     },
+    "Arrêter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        }
+      }
+    },
     "Art de vivre" : {
       "localizations" : {
         "en" : {
@@ -1151,6 +1161,16 @@
         }
       }
     },
+    "Continuer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
     "Contour" : {
       "localizations" : {
         "en" : {
@@ -1947,6 +1967,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The language of the app and of titles and summaries."
+          }
+        }
+      }
+    },
+    "La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback is paused after several episodes in a row without touching the remote."
           }
         }
       }
@@ -3251,6 +3281,16 @@
         }
       }
     },
+    "Regarder le générique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch the credits"
+          }
+        }
+      }
+    },
     "Regarder sur le site" : {
       "localizations" : {
         "en" : {
@@ -4481,6 +4521,16 @@
         }
       }
     },
+    "Vous regardez toujours ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you still watching?"
+          }
+        }
+      }
+    },
     "Vu" : {
       "localizations" : {
         "en" : {
@@ -4727,6 +4777,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next episode"
+          }
+        }
+      }
+    },
+    "Épisode suivant dans %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode in %lld s"
+          }
+        }
+      }
+    },
+    "Épisode suivant · S%lld É%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode · S%lld E%lld"
           }
         }
       }

@@ -35,6 +35,7 @@ final class PlayerController {
     private(set) var position: Double = 0
     private(set) var duration: Double = 0
     private(set) var next: (season: Int, episode: Int)?
+    private(set) var nextUp = NextUp()
     /// Lecteurs embed à extraire sur la télé, hébergeur reconnu par le userscript.
     private(set) var deviceSources: [PlaybackSource] = []
     /// Extraction sur la télé en cours pour démarrer (écran d'attente).
@@ -82,6 +83,8 @@ final class PlayerController {
     /// Début de la pause en cours ; `nil` en lecture.
     @ObservationIgnored private var pausedSince: Date?
     @ObservationIgnored private var rateObserver: AnyCancellable?
+    /// Une seconde d'horloge : le décompte ne suit pas la vitesse de lecture.
+    @ObservationIgnored private var secondTimer: AnyCancellable?
     /// Film déjà en pause quand l'appli a perdu la main.
     @ObservationIgnored private var pausedByUser = false
     /// Au retour, la source se recharge sans se lancer : le film était en pause.
@@ -121,6 +124,8 @@ final class PlayerController {
                 guard let self else { return }
                 self.pausedSince = change.rate == 0 ? self.pausedSince ?? change.at : nil
             }
+        secondTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+            .sink { [weak self] _ in self?.updateNextUp() }
         subtitles.onChange = { [weak self] in self?.refreshControls() }
         subtitles.onNotice = { [weak self] in self?.show($0) }
         subtitles.onRemember = { [weak self] version, lang in
@@ -271,13 +276,10 @@ final class PlayerController {
 
     private func findNext() async {
         let request = target.request
-        guard request.isTv, let season = request.season, let episode = request.episode else { return }
-        let catalog = model.catalog
-        let found = await PlaybackRules.nextEpisode(season: season, episode: episode, seasons: target.seasons) { s in
-            ((try? await catalog.episodes(tvId: request.tmdbId, season: s)) ?? []).map(\.number)
-        }
-        guard request == target.request else { return }
-        next = found
+        // Mode anime : les numéros d'anime-sama ne sont pas ceux de TMDB.
+        guard request.isTv, !request.isAnimeMode, let season = request.season, let episode = request.episode,
+              let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
+        next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
         refreshControls()
     }
 
@@ -545,7 +547,40 @@ final class PlayerController {
     private func didReachEnd() {
         saveProgress(ended: true)
         guard !guided else { return }
-        if next != nil, PlaybackSettings.autoplayNext() { playNext() } else if !inParty { onFinish() }
+        if next != nil, PlaybackSettings.autoplayNext() { autoAdvance() } else if !inParty { onFinish() }
+    }
+
+    private func updateNextUp() {
+        let ending = phase == .playing && !guided && next != nil
+            && PlaybackRules.nearEnd(segments, at: position, duration: duration)
+        var state = nextUp
+        let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: PlaybackSettings.autoplayNext())
+        // Écrit seulement s'il change : l'écran l'observe.
+        guard state != nextUp else { return }
+        nextUp = state
+        if over { autoAdvance() } else { menus.refreshContextualActions() }
+    }
+
+    /// Épisode suivant lancé sans toucher la télécommande.
+    private func autoAdvance() {
+        guard !nextUp.stillWatching, !suspended else { return }
+        if nextUp.advance() { playNext() } else { player.pause() }
+        menus.refreshContextualActions()
+    }
+
+    /// Télécommande touchée : le compte des épisodes enchaînés repart à zéro.
+    func userActivity() { nextUp.touched() }
+
+    /// « Regarder le générique ».
+    func keepCredits() {
+        nextUp.keepCredits()
+        menus.refreshContextualActions()
+    }
+
+    /// Réponse « Continuer » à « Vous regardez toujours ? », ou bouton « Épisode suivant ».
+    func continueToNext() {
+        userActivity()
+        playNext()
     }
 
     // MARK: Préférences de lecture
@@ -600,6 +635,7 @@ final class PlayerController {
             seasonEpisodes = [:]
         }
         target = next
+        nextUp.episodeStarted()
         player.replaceCurrentItem(with: nil)
         // Plus rien à enregistrer tant que le nouvel épisode n'est pas lancé.
         phase = .loading
@@ -639,6 +675,7 @@ final class PlayerController {
         player.pause()
         player.replaceCurrentItem(with: nil)
         itemObservers = []
+        secondTimer = nil
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         if let subtitleObserver { player.removeTimeObserver(subtitleObserver) }
         timeObserver = nil

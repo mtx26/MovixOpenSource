@@ -58,19 +58,6 @@ nonisolated enum PlaybackRules {
         return duration - t <= 25
     }
 
-    /// Épisode qui suit `episode` de `season` : le suivant de la saison, sinon
-    /// le premier de la saison suivante qui en a. `episodes` donne les numéros
-    /// d'une saison (déjà chargés ou demandés à TMDB).
-    static func nextEpisode(season: Int, episode: Int, seasons: [Int],
-                            episodes: (Int) async -> [Int]) async -> (season: Int, episode: Int)? {
-        let current = await episodes(season)
-        if let next = current.sorted().first(where: { $0 > episode }) { return (season, next) }
-        for s in seasons.sorted() where s > season {
-            if let first = await episodes(s).sorted().first { return (s, first) }
-        }
-        return nil
-    }
-
     private static func number(_ value: Any?) -> Double? {
         switch value {
         case let n as NSNumber: n.doubleValue
@@ -78,4 +65,58 @@ nonisolated enum PlaybackRules {
         default: nil
         }
     }
+}
+
+/// Suite automatique : décompte au générique, puis « Vous regardez toujours ? »
+/// après plusieurs épisodes sans toucher la télécommande.
+nonisolated struct NextUp: Equatable, Sendable {
+    static let countdownSeconds = 10
+    static let stillWatchingAfter = 3
+
+    /// Secondes avant l'épisode suivant ; nil : pas de décompte.
+    private(set) var countdown: Int?
+    private(set) var stillWatching = false
+    /// « Regarder le générique » : plus de décompte pour cette fin d'épisode.
+    private var creditsKept = false
+    /// Épisodes lancés sans toucher la télécommande.
+    private var chained = 0
+
+    /// Appelé chaque seconde. Vrai quand le décompte est fini.
+    mutating func second(ending: Bool, playing: Bool, autoplay: Bool) -> Bool {
+        if !ending { creditsKept = false }
+        guard ending, autoplay, !creditsKept, !stillWatching else {
+            countdown = nil
+            return false
+        }
+        guard let left = countdown else {
+            countdown = Self.countdownSeconds
+            return false
+        }
+        if playing { countdown = max(0, left - 1) }
+        return countdown == 0
+    }
+
+    /// Fin du décompte ou de la vidéo. Vrai : lancer la suite ; faux : la question est posée.
+    mutating func advance() -> Bool {
+        countdown = nil
+        guard chained < Self.stillWatchingAfter else {
+            stillWatching = true
+            return false
+        }
+        chained += 1
+        return true
+    }
+
+    mutating func keepCredits() {
+        creditsKept = true
+        countdown = nil
+    }
+
+    /// Télécommande touchée.
+    mutating func touched() { chained = 0 }
+
+    mutating func episodeStarted() { self = NextUp(chained: chained) }
+
+    init() {}
+    private init(chained: Int) { self.chained = chained }
 }
