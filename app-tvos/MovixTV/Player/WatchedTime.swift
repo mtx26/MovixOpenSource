@@ -7,8 +7,6 @@ final class WatchedTime {
     private let tracker: WrappedTracker<WrappedView>
     private var observer: AnyCancellable?
     private var sending: Task<Void, Never>?
-    /// Faux dans un salon : comme sur le site, son temps n'est pas compté.
-    var counts = true { didSet { update() } }
 
     init(player: AVPlayer, store: LocalStore, accounts: AccountManager) {
         self.player = player
@@ -26,7 +24,7 @@ final class WatchedTime {
     }
 
     private func update() {
-        tracker.setActive(counts && player.timeControlStatus == .playing)
+        tracker.setActive(player.timeControlStatus == .playing)
     }
 
     func watch(_ view: WrappedView) { tracker.setTarget(view) }

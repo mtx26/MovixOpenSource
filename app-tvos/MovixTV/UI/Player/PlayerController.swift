@@ -67,7 +67,7 @@ final class PlayerController {
     /// Salon conduit par quelqu'un d'autre : la suite vient de lui, pas de la fin de la vidéo.
     var guided = false
     /// Salon en cours : la fin de la vidéo ne ferme pas le lecteur.
-    var inParty = false { didSet { watched.counts = !inParty } }
+    var inParty = false
     /// Appli en veille ou en arrière-plan : la pause n'est pas un geste.
     var suspended: Bool { suspendedAt != nil }
     /// Position où une URL à usage unique (`onDemand`) a été redemandée.
