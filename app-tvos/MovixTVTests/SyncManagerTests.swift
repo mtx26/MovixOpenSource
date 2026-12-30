@@ -10,6 +10,8 @@ nonisolated final class SyncStubServer: URLProtocol, @unchecked Sendable {
     }
 
     nonisolated(unsafe) static var replies: [String: Reply] = [:]
+    /// Appelé à chaque requête, avant la réponse.
+    nonisolated(unsafe) static var onRequest: (@Sendable (String) -> Void)?
     nonisolated(unsafe) static var received: [(path: String, body: [String: Any])] = []
     static let lock = NSLock()
 
@@ -17,6 +19,7 @@ nonisolated final class SyncStubServer: URLProtocol, @unchecked Sendable {
         lock.withLock {
             self.replies = replies
             received = []
+            onRequest = nil
         }
     }
 
@@ -43,6 +46,7 @@ nonisolated final class SyncStubServer: URLProtocol, @unchecked Sendable {
             stream.close()
         }
         let body = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        Self.lock.withLock { Self.onRequest }?(path)
         let reply = Self.lock.withLock {
             Self.received.append((path, body))
             return Self.replies[path] ?? Reply()
@@ -219,6 +223,15 @@ struct SyncManagerTests {
         let sent = try #require(SyncStubServer.syncOps.last { $0["op"] as? String == "arrayAdd" }?["value"] as? [String: Any])
         #expect((sent["items"] as? [[String: Any]])?.compactMap { $0["id"] as? Int } == [10, 20])
         #expect(sync.pendingKeys.isEmpty)
+    }
+
+    @Test func accountChangedDuringTheReadReceivesNothing() async {
+        store.set("custom_lists", #"[{"id":"1","name":"L","items":[]}]"#)
+        SyncStubServer.reset(["/api/profiles/p1/data": .init(body: #"{"data":{}}"#)])
+        SyncStubServer.onRequest = { [accounts] _ in DispatchQueue.main.sync { MainActor.assumeIsolated { accounts.signOutLocally() } } }
+        await sync.flush()
+        #expect(SyncStubServer.syncOps.isEmpty)
+        #expect(sync.pendingKeys == ["custom_lists"])
     }
 
     @Test func removalSurvivesAFailedSendAndAPull() async {

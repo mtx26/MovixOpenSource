@@ -375,6 +375,8 @@ nonisolated struct TitleHistory: Decodable, Sendable, Equatable {
     var episode: Int?
     var lastWatchedAt: String?
     var episodes: [Episode]?
+    /// Profil à qui est cet historique (ajouté par la télé).
+    var profileId: String?
 
     var exactProgress: Progress? {
         guard !estimated, let position, let duration, position > 0, duration > 0 else { return nil }

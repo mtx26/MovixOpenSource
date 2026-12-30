@@ -138,8 +138,13 @@ struct DetailsScreen: View {
 
     // MARK: Boutons
 
+    /// Un historique lu pour un autre profil ne sert pas à celui-ci.
+    private var ownHistory: TitleHistory? {
+        history.flatMap { $0.profileId == model.accounts.account?.profileId ? $0 : nil }
+    }
+
     private var resume: (season: Int, episode: Int)? {
-        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id, server: history, aired: aired) : nil
+        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id, server: ownHistory, aired: aired) : nil
     }
 
     private var movieProgress: Progress? {
@@ -183,7 +188,7 @@ struct DetailsScreen: View {
         let season = resume?.season ?? details.seasonNumbers.first ?? 1
         let episode = resume?.episode ?? 1
         // Déjà sur le serveur : rien à lui renvoyer.
-        model.store.setAll(Library.seedProgress(model.store.values, tvId: item.id, server: history, season: season, episode: episode),
+        model.store.setAll(Library.seedProgress(model.store.values, tvId: item.id, server: ownHistory, season: season, episode: episode),
                            notify: false)
         router.play(target(details, season: season, episode: episode,
                            title: season == self.season ? episodes.first { $0.number == episode }?.title : nil))

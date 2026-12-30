@@ -131,6 +131,8 @@ final class SyncManager {
             guard let account = accounts.account, !outbox.isEmpty else { return }
             do {
                 if outbox.contains(Library.customListsKey) { try await refreshCustomLists(account) }
+                // Autre compte ou profil relié pendant la lecture : sa bibliothèque ne part pas à l'ancien.
+                guard isCurrent(account) else { return }
                 let values = store.values
                 let sent = outbox
                 let ops = sent.flatMap { SyncMerge.ops(key: $0, value: values[$0], base: base[$0]) }
@@ -147,6 +149,7 @@ final class SyncManager {
                 setOutbox(outbox.filter { !done.contains($0) })
                 onSynced?()
             } catch AccountError.sessionRevoked {
+                guard isCurrent(account) else { return }
                 setOutbox([])
                 accounts.signOutLocally()
             } catch {
@@ -155,11 +158,16 @@ final class SyncManager {
         }
     }
 
+    private func isCurrent(_ account: Account) -> Bool {
+        accounts.account?.token == account.token && accounts.account?.profileId == account.profileId
+    }
+
     /// Le serveur remplace une liste perso entière : elle est réunie à sa version
     /// du moment juste avant l'envoi, sinon un titre ajouté ailleurs serait perdu.
     private func refreshCustomLists(_ account: Account) async throws {
         let key = Library.customListsKey
         let remote = try await accounts.api.profileData(token: account.token, profileId: account.profileId)[key]
+        guard isCurrent(account) else { return }
         let result = SyncMerge.merge(local: store.values.filter { $0.key == key }, remote: remote.map { [key: $0] } ?? [:],
                                      pending: [key], base: base)
         store.setAll(result.applyLocal, notify: false)
