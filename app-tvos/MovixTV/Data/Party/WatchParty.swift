@@ -28,6 +28,8 @@ final class WatchParty {
     private(set) var waitingFor: [String] = []
     private(set) var reaction: Reaction?
     private(set) var asked = false
+    /// Fluide : retard en secondes, trop grand pour être rattrapé sans demander ; négatif : avance.
+    private(set) var gap: Int?
     /// Le panneau est ouvert : les messages sont lus.
     var reading = false { didSet { if reading { unread = 0 } } }
 
@@ -59,6 +61,10 @@ final class WatchParty {
     @ObservationIgnored private weak var item: AVPlayerItem?
     @ObservationIgnored private var seen: PartySync.Seen?
     @ObservationIgnored private var jumping = false
+    /// Sauts encore permis en Fluide : le salon vient de placer ce lecteur.
+    @ObservationIgnored private var placing = 0
+    /// Sauts tentés pour placer le lecteur ; ensuite, la personne choisit.
+    private static let placementAttempts = 3
     @ObservationIgnored private var jumpedAt = 0.0
     /// Temps que met la vidéo à repartir après un saut, ajouté aux suivants.
     @ObservationIgnored private var lead = 0.0
@@ -299,7 +305,7 @@ final class WatchParty {
         let wait = state.updatedAt - serverNow
         guard wait > 20, wait < 5000 else {
             planned = nil
-            playback = state
+            adopt(state)
             if room.mode == .classic, isHost { align(to: state, exactly: true) }
             return
         }
@@ -314,17 +320,42 @@ final class WatchParty {
     private func applyPlanned() {
         guard let next = planned, next.updatedAt <= serverNow + 20 else { return }
         planned = nil
-        playback = next
+        adopt(next)
+    }
+
+    /// Quelqu'un a sauté ailleurs : ce lecteur le suit, même en Fluide.
+    private func adopt(_ state: PartyPlayback) {
+        // Une pause arrive avec l'image du clic : elle semble reculer du délai des ordres.
+        let same = playback.map { $0.isPlaying == state.isPlaying } ?? true
+        if same, PartySync.roomJump(from: playback, to: state) { placing = Self.placementAttempts }
+        playback = state
+    }
+
+    /// « Rejoindre » : retour sur le salon.
+    func rejoin() {
+        placing = Self.placementAttempts
+        setGap(nil)
+        if let playback { align(to: playback, exactly: true) }
+    }
+
+    /// Écrire la même valeur redessinerait l'écran à chaque passage.
+    private func setGap(_ seconds: Double?) {
+        let next = seconds.map { Int($0.rounded()) }
+        if gap != next { gap = next }
     }
 
     private func tick() {
-        guard status == .connected, let controller, !controller.suspended else { return seen = nil }
+        guard status == .connected, let controller, !controller.suspended else {
+            setGap(nil)
+            return seen = nil
+        }
         // Écrire la même valeur redessinerait les menus à chaque passage.
         let guided = !isHost && !leads
         if controller.guided != guided { controller.guided = guided }
         applyPlanned()
         let player = controller.player
         guard controller.phase == .playing, controller.started, let current = player.currentItem else {
+            setGap(nil)
             seen = nil
             return
         }
@@ -346,6 +377,7 @@ final class WatchParty {
                 note(player, now)
                 tell(player.rate != 0 ? "play" : "pause", player)
             } else if let playback {
+                placing = Self.placementAttempts
                 align(to: playback, exactly: true)
                 note(player, now)
             }
@@ -356,7 +388,7 @@ final class WatchParty {
             done(gesture, player, controller)
         } else {
             note(player, now)
-            if let playback, !apart { keepUp(with: playback, player) }
+            if let playback, !apart { keepUp(with: playback, player) } else { setGap(nil) }
         }
         if mode == .classic, isHost, now - lastBeat >= 1000 {
             lastBeat = now
@@ -376,7 +408,8 @@ final class WatchParty {
             case .pause: apart = !atEnd
             case .play:
                 apart = false
-                if let playback { align(to: playback, exactly: true) }
+                // Fluide : après une pause personnelle, la lecture reprend où elle était.
+                if mode != .fluid, let playback { align(to: playback, exactly: true) }
             case .seek, .speed:
                 if !apart, let playback { align(to: playback, exactly: true) }
             }
@@ -419,22 +452,32 @@ final class WatchParty {
     }
 
     /// Garde le lecteur sur le salon, d'un passage à l'autre.
-    private func keepUp(with state: PartyPlayback, _ player: AVPlayer) {
+    private func keepUp(with room: PartyPlayback, _ player: AVPlayer) {
         // En classique, le lecteur de l'hôte est la référence : rien à corriger.
         if mode == .classic, isHost { return }
         let position = player.currentTime().seconds
+        var state = room
+        // L'hôte arrivé à la fin n'arrête pas les autres : le salon n'avance plus au-delà.
+        if state.isPlaying, let end = player.currentItem?.duration.seconds, end.isFinite, state.position(at: serverNow) > end {
+            state = .init(isPlaying: true, position: end, updatedAt: serverNow, playbackRate: state.playbackRate)
+        }
         let drift = state.position(at: serverNow) - position
+        let move = PartySync.move(mode, drift: drift, roomRate: state.rate, correcting: correcting, roomPlaying: state.isPlaying)
+        if case .rate = move { placing = 0 }
+        let asks = move == .ask && placing == 0
+        setGap(asks ? drift : nil)
         guard state.isPlaying else {
             setPlaying(false, player)
             report(player, position)
             // En Synchro, chacun s'arrête où il est : le serveur échelonne la reprise.
-            if abs(drift) > (mode == .synchro ? PartySync.placing : 0.5) { align(to: state, exactly: true) }
+            if !asks, abs(drift) > (mode == .synchro ? PartySync.placing : 0.5) { align(to: state, exactly: true) }
             return
         }
         guard player.rate != 0 else {
             // Synchro : en avance, le lecteur attend que le salon le rejoigne.
             if mode == .synchro, drift < -0.1, drift > -PartySync.placing { return report(player, position) }
             if atEnd(player) { return }
+            if asks { return setPlaying(true, player) }
             align(to: state, exactly: false)
             return
         }
@@ -446,11 +489,12 @@ final class WatchParty {
             measuring = false
             lead = min(10, max(0, lead + drift))
         }
-        switch PartySync.move(mode, drift: drift, roomRate: state.rate, correcting: correcting) {
+        switch move {
         case .rate(let rate, let correcting):
             self.correcting = correcting
             setRate(rate, player)
-        case .jump:
+        case .ask where asks: setRate(state.rate, player)
+        case .jump, .ask:
             // Un réseau lent ne rattrape rien en sautant sans cesse.
             if Self.now - jumpedAt > 6000 { align(to: state, exactly: false) }
         case .hold: setPlaying(false, player)
@@ -475,6 +519,7 @@ final class WatchParty {
         if item.duration.seconds.isFinite { goal = min(goal, max(0, item.duration.seconds - 1)) }
         jumping = true
         jumpedAt = Self.now
+        if placing > 0 { placing -= 1 }
         measuring = state.isPlaying
         let slack = CMTime(seconds: state.isPlaying ? 0.2 : 0, preferredTimescale: 600)
         player.seek(to: CMTime(seconds: max(0, goal), preferredTimescale: 600), toleranceBefore: slack, toleranceAfter: slack) { [weak self] _ in

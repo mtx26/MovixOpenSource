@@ -135,7 +135,10 @@ final class PlayerMenus {
         guard let vc = viewController, let controller else { return }
         var id: String?
         var action: UIAction?
-        if controller.guided {
+        if let party = controller.model.party, party.gap != nil {
+            id = "rejoin"
+            action = UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }
+        } else if controller.guided {
             // Rien à passer : la lecture est celle du salon.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"

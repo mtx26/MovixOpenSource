@@ -2841,6 +2841,22 @@
         }
       }
     },
+    "party.rejoin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoindre"
+          }
+        }
+      }
+    },
     "Pas pour ce profil" : {
       "localizations" : {
         "en" : {
@@ -4477,6 +4493,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See all"
+          }
+        }
+      }
+    },
+    "Vous êtes à %@ du salon (en avance)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are %@ ahead of the room"
+          }
+        }
+      }
+    },
+    "Vous êtes à %@ du salon (en retard)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are %@ behind the room"
           }
         }
       }

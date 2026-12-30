@@ -278,6 +278,8 @@ final class AppModel {
         let limit = accounts.ageLimit
         guard limit != lastAgeLimit else { return }
         lastAgeLimit = limit
+        // Un profil limité ne reste pas dans un salon avec des inconnus.
+        if limit != 0 { leaveParty() }
         catalogRevision += 1
     }
 
