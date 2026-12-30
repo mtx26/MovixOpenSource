@@ -1,7 +1,9 @@
 import { limit } from './age';
 import { tmdbLang } from './i18n';
-import { Continue, continueWatching, progress, progressKey } from './library';
+import { MediaType } from '../../shared/types';
+import { Continue, continueWatching, hideLocally, isHidden, progress, progressKey } from './library';
 import { HttpError, api, site } from './service';
+import { LISTS } from './shelves';
 import * as store from './store';
 import { isSent, isSynced, merge, ops } from './syncMerge';
 
@@ -221,6 +223,8 @@ export const push = (): Promise<void> => inTurn(send);
 async function send(): Promise<void> {
   const a = account();
   if (!a) return;
+  if (LISTS in pending()) await refreshLists(a);
+  if (!isCurrent(a)) return;
   const waiting = pending();
   const keys = Object.keys(waiting);
   const sent: Pending = {};
@@ -241,6 +245,21 @@ async function send(): Promise<void> {
     else left[k] = sent[k];
   });
   store.setJson(PENDING, left);
+}
+
+/**
+ * Le serveur remplace une liste perso entière : elle est réunie à sa version du moment juste avant l'envoi,
+ * sinon un titre ajouté ailleurs serait perdu.
+ */
+async function refreshLists(a: Account): Promise<void> {
+  const remote = await library(a.profileId);
+  const waiting = pending();
+  // Profil entièrement vide : le serveur n'a pas pu lire son fichier.
+  if (!isCurrent(a) || !(LISTS in waiting) || !Object.keys(remote).length) return;
+  const pick = (values: { [k: string]: string }): { [k: string]: string } => (values[LISTS] === undefined ? {} : { [LISTS]: values[LISTS] });
+  const { apply } = merge(pick(store.all()), pick(remote), waiting);
+  if (LISTS in apply) store.set(LISTS, apply[LISTS], true);
+  store.setJson(PENDING, { ...waiting, [LISTS]: LISTS in remote ? remote[LISTS] : null });
 }
 
 /** Données d'un profil sur le serveur. */
@@ -309,8 +328,14 @@ export async function continueRow(): Promise<Continue[]> {
     const fresh = local.filter((l) => (Date.parse(l.progress.timestamp) || 0) > newest);
     const ids = new Set(fresh.map((f) => `${f.type}:${f.id}`));
     const done = (s: Continue) => s.type === 'movie' && s.progress.duration > 0 && s.progress.position / s.progress.duration >= 0.95;
-    return fresh.concat(server.filter((s) => !ids.has(`${s.type}:${s.id}`) && !done(s)));
+    return fresh.concat(server.filter((s) => !isHidden(s.type, s.id, s.progress.timestamp) && !ids.has(`${s.type}:${s.id}`) && !done(s)));
   } catch (e) {
     return continueWatching();
   }
+}
+/** Retire un titre de « Reprendre », ici tout de suite et sur le compte ; il revient s'il est relu. */
+export function hideContinue(type: MediaType, id: number): void {
+  hideLocally(type, id);
+  const a = account();
+  if (a) guarded(api(`api/history/continue/${type}/${id}?profileId=${encodeURIComponent(a.profileId)}`, { method: 'DELETE', headers: bearer() })).catch(() => {});
 }
