@@ -42,10 +42,7 @@ nonisolated struct SagaProgress: Equatable, Sendable {
     var next: MediaItem?
 
     init(_ films: [MediaItem], values: [String: String], year: Int = Calendar.current.component(.year, from: Date())) {
-        let marked = Library.ids(values[Shelf.watched.key(.movie)])
-        watched = Set(films.map(\.id).filter { id in
-            marked.contains(id) || Library.progress(values, Library.movieProgressKey(id)).map(Library.isFinished) == true
-        })
+        watched = Library.ids(values[Shelf.watched.key(.movie)]).intersection(films.map(\.id))
         next = films.first { film in !watched.contains(film.id) && film.year.flatMap { Int($0) }.map { $0 <= year } == true }
     }
 }

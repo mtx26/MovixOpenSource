@@ -107,6 +107,39 @@ struct LibraryTests {
         #expect(Library.resumeEpisode(values, tvId: 8) == nil)
     }
 
+    private func history(_ season: Int, _ episode: Int, _ at: String, position: String = "null", estimated: Bool = false,
+                         watched: Bool = false, anime: Bool = false) throws -> TitleHistory {
+        try JSONDecoder().decode(TitleHistory.self, from: Data("""
+            {"mediaType":"tv","animeMode":\(anime),"estimated":\(estimated),"position":\(position),"duration":2400,"season":\(season),
+             "episode":\(episode),"lastWatchedAt":"\(at)","episodes":[{"season":\(season),"episode":\(episode),"watched":\(watched)}]}
+            """.utf8))
+    }
+
+    @Test func resumeEpisodeFollowsTheMostRecentDevice() throws {
+        let values = ["progress_tv_7_s1_e2": progress(500, 2400, "2026-12-21T10:00:00.000Z")]
+        let aired = [(1, 1), (1, 2), (1, 3), (2, 1)].map { AiredEpisode(season: $0.0, episode: $0.1, airedOn: "2026-01-01") }
+        func resume(_ server: TitleHistory) -> [Int]? {
+            Library.resumeEpisode(values, tvId: 7, server: server, aired: aired).map { [$0.season, $0.episode] }
+        }
+        // Lecteur web : terminé, donc le suivant, saison d'après comprise.
+        #expect(try resume(history(1, 3, "2026-12-22T10:00:00.000Z", position: "2300", estimated: true, watched: true)) == [2, 1])
+        #expect(try resume(history(1, 3, "2026-12-22T10:00:00.000Z", position: "600")) == [1, 3])
+        #expect(try resume(history(2, 1, "2026-12-22T10:00:00.000Z", watched: true)) == [2, 1])
+        // Plus ancien, numéros d'anime-sama ou épisode pas encore diffusé : la télé garde le sien.
+        #expect(try resume(history(1, 3, "2026-12-20T10:00:00.000Z")) == [1, 2])
+        #expect(try resume(history(1, 3, "2026-12-22T10:00:00.000Z", anime: true)) == [1, 2])
+        #expect(try resume(history(2, 2, "2026-12-22T10:00:00.000Z")) == [1, 2])
+    }
+
+    @Test func exactServerPositionIsCopiedBeforePlaying() throws {
+        let values = ["progress_tv_7_s1_e2": progress(500, 2400, "2026-12-21T10:00:00.000Z")]
+        func seed(_ server: TitleHistory) -> [String: String?] { Library.seedProgress(values, tvId: 7, server: server, season: 1, episode: 2) }
+        let copied = try #require(try seed(history(1, 2, "2026-12-22T10:00:00.000Z", position: "900"))["progress_tv_7_s1_e2"] ?? nil)
+        #expect(Library.progress(["k": copied], "k")?.position == 900)
+        #expect(try seed(history(1, 2, "2026-12-22T10:00:00.000Z", position: "900", estimated: true)).isEmpty)
+        #expect(try seed(history(1, 2, "2026-12-20T10:00:00.000Z", position: "900")).isEmpty)
+    }
+
     @Test func watchedEpisodesKeepSiteShape() {
         var values: [String: String] = [:]
         values["watched_episodes_tv_9"] = Library.markWatched(values, tvId: 9, season: 1, episode: 2)

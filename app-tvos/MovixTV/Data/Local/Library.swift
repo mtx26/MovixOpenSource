@@ -148,6 +148,13 @@ nonisolated enum Library {
         return Set(map.filter { $0.value as? Bool != false }.keys.map { $0.uppercased() })
     }
 
+    /// Vrai seulement quand la lecture passe 95 % : déjà finie, chaque sauvegarde
+    /// du générique remettrait un « Vu » retiré entre-temps. Une vidéo de moins
+    /// d'une minute est celle d'une source en erreur.
+    static func crossesFinish(_ values: [String: String], key: String, position: Double, duration: Double) -> Bool {
+        duration >= 60 && position / duration >= finishedRatio && progress(values, key).map(isFinished) != true
+    }
+
     static func markWatched(_ values: [String: String], tvId: Int, season: Int, episode: Int) -> String {
         var map = json(values[watchedEpisodesKey(tvId)]) as? [String: Any] ?? [:]
         map["S\(season)E\(episode)"] = true
@@ -285,17 +292,96 @@ nonisolated enum Library {
         }
     }
 
-    /// Épisode à proposer sur la fiche : le plus récent commencé s'il n'est pas fini,
-    /// le suivant s'il l'est, sinon nil (on propose le début).
-    static func resumeEpisode(_ values: [String: String], tvId: Int) -> (season: Int, episode: Int)? {
-        let prefix = "progress_tv_\(tvId)_"
-        var last: (s: Int, e: Int, p: Progress)?
-        for (key, _) in values where key.hasPrefix(prefix) {
-            guard let m = key.wholeMatch(of: tvKeyPattern), let s = Int(m.2), let e = Int(m.3),
-                  let p = progress(values, key) else { continue }
-            if last == nil || p.timestamp > last!.p.timestamp { last = (s, e, p) }
+    /// Le lecteur n'enregistre rien dans les 30 dernières secondes : la fin d'un épisode court n'atteint jamais 95 %.
+    private static let endSeconds = 35.0
+
+    /// Épisode à proposer sur la fiche, avec les règles du site : le plus récent
+    /// de la télé et de `server` (à égalité, la télé), ou le suivant de `aired`
+    /// s'il est fini ; nil : on propose le début. `aired` vide : pas encore connu.
+    static func resumeEpisode(_ values: [String: String], tvId: Int, server: TitleHistory? = nil,
+                              aired: [AiredEpisode] = []) -> (season: Int, episode: Int)? {
+        let local = latestEpisode(values, tvId: tvId)
+        var last: (season: Int, episode: Int, finished: Bool)?
+        if let server, let s = server.season, let e = server.episode, serverWins(server, over: local, aired: aired) {
+            last = (s, e, server.exactProgress.map(isOver) ?? server.isWatched(season: s, episode: e))
+        } else if let local, aired.isEmpty || aired.contains(where: { $0.season == local.season }) {
+            last = (local.season, local.episode, local.progress.map(isOver) == true)
         }
         guard let last else { return nil }
-        return isFinished(last.p) ? (last.s, last.e + 1) : (last.s, last.e)
+        guard last.finished else { return (last.season, last.episode) }
+        if aired.isEmpty { return (last.season, last.episode + 1) }
+        let next = aired.filter { ($0.season, $0.episode) > (last.season, last.episode) }
+            .min { ($0.season, $0.episode) < ($1.season, $1.episode) }
+        return next.map { ($0.season, $0.episode) } ?? (last.season, last.episode)
+    }
+
+    /// Position exacte du serveur à écrire avant de lire l'épisode proposé : le lecteur ne lit que la télé.
+    static func seedProgress(_ values: [String: String], tvId: Int, server: TitleHistory?, season: Int, episode: Int) -> [String: String?] {
+        let key = episodeProgressKey(tvId, season: season, episode: episode)
+        guard let server, !server.animeMode, server.season == season, server.episode == episode, let exact = server.exactProgress,
+              exact.timestamp > progress(values, key)?.timestamp ?? "" else { return [:] }
+        return [key: encode(exact)]
+    }
+
+    private static func isOver(_ p: Progress) -> Bool {
+        p.position > 0 && p.duration > 0 && (isFinished(p) || p.duration - p.position <= endSeconds)
+    }
+
+    private static func latestEpisode(_ values: [String: String], tvId: Int) -> (season: Int, episode: Int, progress: Progress?, at: String)? {
+        var last: (season: Int, episode: Int, progress: Progress?, at: String)?
+        func offer(_ s: Int, _ e: Int, _ p: Progress?, _ at: String) {
+            if !at.isEmpty, at > last?.at ?? "" { last = (s, e, p, at) }
+        }
+        let prefix = "progress_tv_\(tvId)_"
+        for key in values.keys where key.hasPrefix(prefix) {
+            guard let m = key.wholeMatch(of: tvKeyPattern), let s = Int(m.2), let e = Int(m.3),
+                  let p = progress(values, key) else { continue }
+            offer(s, e, p, p.timestamp)
+        }
+        // Dernier épisode ouvert, même sans position enregistrée.
+        if let opened = siteList(values).first(where: { $0.type == .tv && $0.id == tvId }), let s = opened.season, let e = opened.episode {
+            let p = progress(values, episodeProgressKey(tvId, season: s, episode: e))
+            offer(s, e, p, max(opened.lastAccessed, p?.timestamp ?? ""))
+        }
+        return last
+    }
+
+    private static func serverWins(_ server: TitleHistory, over local: (season: Int, episode: Int, progress: Progress?, at: String)?,
+                                   aired: [AiredEpisode]) -> Bool {
+        // Mode animé : numéros d'anime-sama, pas ceux de la fiche.
+        guard !server.animeMode, let s = server.season, let e = server.episode, s >= 0, e >= 1,
+              aired.isEmpty || aired.contains(where: { $0.season == s && $0.episode == e }) else { return false }
+        guard let local else { return true }
+        // Même épisode : seule une position exacte remplace celle de la télé.
+        return server.lastWatchedAt ?? "" > local.at && (server.exactProgress != nil || (s, e) != (local.season, local.episode))
+    }
+}
+
+/// Historique d'une série sur le serveur (`GET /api/history/title`) : autres
+/// appareils et lecteurs web du site compris.
+nonisolated struct TitleHistory: Decodable, Sendable, Equatable {
+    struct Episode: Decodable, Sendable, Equatable {
+        var season: Int
+        var episode: Int
+        var watched: Bool
+    }
+
+    var animeMode: Bool
+    /// Position déduite du temps passé sur un lecteur web.
+    var estimated: Bool
+    var position: Double?
+    var duration: Double?
+    var season: Int?
+    var episode: Int?
+    var lastWatchedAt: String?
+    var episodes: [Episode]?
+
+    var exactProgress: Progress? {
+        guard !estimated, let position, let duration, position > 0, duration > 0 else { return nil }
+        return Progress(position: position, duration: duration, timestamp: lastWatchedAt ?? "")
+    }
+
+    func isWatched(season: Int, episode: Int) -> Bool {
+        episodes?.contains { $0.season == season && $0.episode == episode && $0.watched } == true
     }
 }

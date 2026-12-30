@@ -11,6 +11,9 @@ struct DetailsScreen: View {
     @State private var failed = false
     /// Titre hors de la restriction d'âge du profil : la fiche n'est pas montrée.
     @State private var blocked: Access?
+    /// Ce que le compte sait de la série, et ses épisodes diffusés : pour l'épisode à reprendre.
+    @State private var history: TitleHistory?
+    @State private var aired: [AiredEpisode] = []
     @State private var season: Int?
     @State private var episodes: [Episode] = []
     /// Saison d'où viennent `episodes`.
@@ -136,7 +139,7 @@ struct DetailsScreen: View {
     // MARK: Boutons
 
     private var resume: (season: Int, episode: Int)? {
-        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id) : nil
+        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id, server: history, aired: aired) : nil
     }
 
     private var movieProgress: Progress? {
@@ -179,6 +182,9 @@ struct DetailsScreen: View {
         }
         let season = resume?.season ?? details.seasonNumbers.first ?? 1
         let episode = resume?.episode ?? 1
+        // Déjà sur le serveur : rien à lui renvoyer.
+        model.store.setAll(Library.seedProgress(model.store.values, tvId: item.id, server: history, season: season, episode: episode),
+                           notify: false)
         router.play(target(details, season: season, episode: episode,
                            title: season == self.season ? episodes.first { $0.number == episode }?.title : nil))
     }
@@ -226,7 +232,7 @@ struct DetailsScreen: View {
                 ForEach(episodes) { episode in
                     let s = season ?? 1
                     let progress = Library.progress(model.store.values, Library.episodeProgressKey(item.id, season: s, episode: episode.number))
-                    let seen = watched.contains("S\(s)E\(episode.number)") || progress.map(Library.isFinished) == true
+                    let seen = watched.contains("S\(s)E\(episode.number)")
                     Button { play(details, season: s, episode: episode) } label: {
                         EpisodeCard(
                             episode: AntiSpoiler.read(model.store.values).masked(episode, watched: seen),
@@ -261,10 +267,12 @@ struct DetailsScreen: View {
             let access = try await model.catalog.access(type: item.type, id: item.id)
             blocked = access == .allowed ? nil : access
             guard blocked == nil else { return }
+            async let resumeLoaded: Void = loadResume()
             let loaded = try await model.catalog.details(type: item.type, id: item.id)
             details = loaded
             // Série cochée avant la sortie d'un épisode : la marque est revue.
             if model.isIn(.watched, item) { model.settle(loaded.item) }
+            await resumeLoaded
             if item.type == .tv, season == nil {
                 // Saison de l'épisode à reprendre, sinon la première saison réelle (la 0 est masquée).
                 let wanted = resume?.season
@@ -273,6 +281,16 @@ struct DetailsScreen: View {
         } catch {
             failed = details == nil
         }
+    }
+
+    /// Sans compte ou sans réseau : la télé seule décide, comme avant.
+    private func loadResume() async {
+        guard item.type == .tv else { return }
+        async let episodes = SourceRepository.withTimeout(.seconds(4)) { [catalog = model.catalog, id = item.id] in
+            try? await catalog.airedEpisodes(tvId: id)
+        }
+        history = await model.titleHistory(item.id)
+        aired = (await episodes ?? nil) ?? []
     }
 
     private func loadEpisodes() async {

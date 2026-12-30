@@ -61,6 +61,12 @@ nonisolated struct AccountApi: Sendable {
         return (row.items ?? []).compactMap { $0.value?.entry }
     }
 
+    /// Historique d'une série du profil (`GET /api/history/title`) ; `nil` si elle n'y est pas.
+    func titleHistory(token: String, profileId: String, tvId: Int) async throws -> TitleHistory? {
+        let data = try await send("GET", "api/history/title?profileId=\(Self.segment(profileId))&type=tv&id=\(tvId)", body: nil, token: token)
+        return try decode(ServerTitle.self, data).title
+    }
+
     /// Supprime le profil, son historique et ses données (`DELETE /api/profiles/{id}`).
     func deleteProfile(token: String, profileId: String) async throws {
         _ = try await send("DELETE", "api/profiles/\(Self.segment(profileId))", body: nil, token: token)
@@ -191,6 +197,10 @@ nonisolated private struct ProfilesResponse: Decodable {
 
 private nonisolated struct ProfileResponse: Decodable {
     let profile: LinkedProfile?
+}
+
+private nonisolated struct ServerTitle: Decodable {
+    let title: TitleHistory?
 }
 
 /// Réponse de `GET /api/history/continue`, fiche TMDB comprise (`HistoryApi.kt`).

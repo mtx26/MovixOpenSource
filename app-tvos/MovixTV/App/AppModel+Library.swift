@@ -36,6 +36,14 @@ extension AppModel {
         }
     }
 
+    /// Historique de la série sur le compte relié ; `nil` s'il manque ou tarde.
+    func titleHistory(_ tvId: Int) async -> TitleHistory? {
+        guard let account = accounts.account else { return nil }
+        return await SourceRepository.withTimeout(.seconds(4)) { [api = accounts.api] in
+            try? await api.titleHistory(token: account.token, profileId: account.profileId, tvId: tvId)
+        } ?? nil
+    }
+
     // MARK: Listes perso
 
     var customLists: [CustomList] { Library.customLists(store.values) }

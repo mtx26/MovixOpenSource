@@ -31,10 +31,11 @@ final class PlaybackSaver {
         let pos = ended ? duration : position
         guard pos.isFinite else { return }
         let r = target.request
+        let crossed = Library.crossesFinish(store.values, key: target.progressKey, position: pos, duration: duration)
         if let value = Library.progressOnStop(position: pos, duration: duration) {
             store.set(target.progressKey, value)
         }
-        guard pos / duration >= Library.finishedRatio else { return }
+        guard crossed else { return }
         if r.isTv {
             store.set(Library.watchedEpisodesKey(r.tmdbId),
                       Library.markWatched(store.values, tvId: r.tmdbId, season: r.season ?? 1, episode: r.episode ?? 1))
