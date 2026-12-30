@@ -101,10 +101,36 @@ struct SharedSyncTests {
         }
     }
 
+    /// Ce que le serveur garde après l'envoi (`applySyncOperation`, `API/Mainapi/routes/sync.js`).
+    private func applied(_ op: [String: Any], to stored: Any?) -> Any? {
+        func same(_ a: Any, _ b: Any) -> Bool { text((a as? [String: Any])?["id"] ?? a) == text((b as? [String: Any])?["id"] ?? b) }
+        let list = stored as? [Any] ?? []
+        switch op["op"] as? String {
+        case "arrayAdd": return op["value"].map { new in list.contains { same($0, new) } ? list : list + [new] }
+        case "arrayRemove": return op["value"].map { old in list.filter { !same($0, old) } }
+        case "objPatch":
+            var object = stored as? [String: Any] ?? [:]
+            let delta = op["delta"] as? [String: Any] ?? [:]
+            for (name, value) in delta["set"] as? [String: Any] ?? [:] {
+                guard let patch = (value as? [String: Any])?["__arrayPatch"] as? [String: Any] else { object[name] = value; continue }
+                // Le serveur perd ici les éléments sans identifiant.
+                var kept = (object[name] as? [Any] ?? []).filter { $0 is [String: Any] }
+                for new in patch["add"] as? [Any] ?? [] {
+                    if let i = kept.firstIndex(where: { same($0, new) }) { kept[i] = new } else { kept.append(new) }
+                }
+                object[name] = kept.filter { item in !(patch["remove"] as? [Any] ?? []).contains { same($0, item) } }
+            }
+            for name in delta["remove"] as? [String] ?? [] { object[name] = nil }
+            return object
+        default: return op["value"]
+        }
+    }
+
     @Test func ops() throws {
         for c in try #require(rules["ops"]) {
             let sent = SyncMerge.ops(key: try #require(c["key"] as? String), value: text(c["value"]), base: text(c["base"]))
-            #expect(text(sent.map(\.body)) == text(c["ops"]), "\(c["name"] ?? "")")
+            let after = sent.reduce(c["server"]) { applied($1.body, to: $0) }
+            #expect(text(after) == text(c["after"]), "\(c["name"] ?? "")")
         }
     }
 }
