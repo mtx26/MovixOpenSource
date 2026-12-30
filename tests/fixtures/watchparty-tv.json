@@ -38,7 +38,7 @@
   "move": [
     {"name": "Fluide : petit écart, rien", "mode": "pro", "drift": 0.3, "roomRate": 1, "action": "rate", "rate": 1},
     {"name": "Fluide : 4 s d'avance, ralentit de 3 %", "mode": "pro", "drift": -4, "roomRate": 1, "action": "rate", "rate": 0.97},
-    {"name": "Fluide : 6 s de retard, la personne choisit", "mode": "pro", "drift": 6, "roomRate": 1, "action": "ask", "rate": 1},
+    {"name": "Fluide : 6 s de retard, accélère et la personne peut rejoindre", "mode": "pro", "drift": 6, "roomRate": 1, "action": "ask", "rate": 1.03},
     {"name": "Fluide à 2× : 8 s de vidéo, soit 4 s réelles", "mode": "pro", "drift": 8, "roomRate": 2, "action": "rate", "rate": 2.06},
     {"name": "Classique : 3,5 s de retard, se replace", "mode": "classic", "drift": 3.5, "roomRate": 1, "action": "jump", "rate": 1},
     {"name": "Classique : 2 s d'avance, se replace", "mode": "classic", "drift": -2, "roomRate": 1, "action": "jump", "rate": 1},
@@ -46,7 +46,7 @@
     {"name": "Synchro : 0,5 s de retard, la vitesse corrige", "mode": "lossless", "drift": 0.5, "roomRate": 1, "action": "rate", "rate": 1.05},
     {"name": "Synchro : 2 s de retard, le salon attend", "mode": "lossless", "drift": 2, "roomRate": 1, "action": "wait", "rate": 1},
     {"name": "Synchro : 2 s d'avance, attend sur place", "mode": "lossless", "drift": -2, "roomRate": 1, "action": "hold", "rate": 1},
-    {"name": "Synchro : 40 s de retard, se replace", "mode": "lossless", "drift": 40, "roomRate": 1, "action": "jump", "rate": 1}
+    {"name": "Synchro : 40 s de retard, le salon attend sans limite", "mode": "lossless", "drift": 40, "roomRate": 1, "action": "wait", "rate": 1}
   ],
   "roomJump": [
     {"name": "Le salon avance normalement", "before": {"isPlaying": true, "position": 100, "updatedAt": 0, "playbackRate": 1}, "after": {"isPlaying": true, "position": 110.4, "updatedAt": 10000, "playbackRate": 1}, "jump": false},

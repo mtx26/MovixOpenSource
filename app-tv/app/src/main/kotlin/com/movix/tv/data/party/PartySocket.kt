@@ -30,6 +30,8 @@ sealed interface PartyPacket {
 
     companion object {
         const val NAMESPACE = "/watchparty"
+        /** Départ voulu : sans lui, le serveur croit à une coupure et garde la place. */
+        const val LEAVE = "41$NAMESPACE,"
         private val MESSAGE = Regex("^4([0-4])$NAMESPACE,?(\\d*)([\\s\\S]*)$")
 
         fun read(text: String): PartyPacket? = runCatching {
@@ -82,8 +84,9 @@ class PartySocket(
         ws.send(PartyPacket.write(event, payload, answer))
     }
 
-    fun close() {
+    fun leave() {
         over = true
+        ws.send(PartyPacket.LEAVE)
         ws.close(1000, null)
     }
 

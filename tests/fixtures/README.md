@@ -6,12 +6,13 @@ Le site et LG partagent le même code. Kotlin et Swift réécrivent la règle et
 
 ## Synchronisation
 
-Cas partagés : `synchro.json`. Code du site et de LG : `src/utils/syncOps.ts`.
+Cas partagés : `synchro.json` et `refus.json`. Code du site et de LG : `src/utils/syncOps.ts`.
 
 - Une appli envoie seulement ce qui a changé, jamais une liste entière qui effacerait l'ajout d'un autre appareil.
-- Un envoi raté est gardé, puis renvoyé avant les suivants. Un refus définitif du serveur n'est pas renvoyé.
+- Un envoi raté est gardé, puis renvoyé avant les suivants. Un refus définitif du serveur (400, 403, 404, 413…) est abandonné. Une panne passagère, jamais.
 - Titre ouvert sur deux appareils : la dernière ouverture gagne.
 - Titre retiré ailleurs : il ne revient pas.
+- Se déconnecter d'une télé envoie d'abord ce qui attend, puis efface l'historique et les listes de la télé, jamais du compte (`deconnexion.json`).
 - Profil entièrement vide reçu du serveur : les reprises de l'appareil sont gardées.
 - « Historique désactivé » vient du compte. Les télés le suivent, sans le modifier.
 
@@ -23,6 +24,7 @@ Cas partagés : `vu.json`. Code du site et de LG : `src/utils/watchProgress.ts`.
 - Le marquage se fait une seule fois, au passage du seuil : un « Vu » retiré ne revient pas tout seul.
 - La coche suit les marques seules, pas la position de lecture.
 - La position n'est pas enregistrée dans les 30 premières ni les 30 dernières secondes. Un titre fini est enregistré à sa durée.
+- « Reprendre » montre la rangée du serveur, avec seulement ce que l'appareil a changé depuis : un titre retiré ailleurs ne revient pas. Historique désactivé : rien, même sans réseau (`reprendre.json`).
 - La fiche d'une série propose le dernier épisode regardé. S'il est fini, elle propose le suivant, saison suivante comprise, seulement s'il est déjà diffusé.
 
 ## « Vu » à la main, « Reprendre » et anti-spoil
@@ -58,8 +60,11 @@ Cas partagés : `tv-direct.json`. Code du site et de LG : `src/utils/vavooChanne
 Cas partagés : `watchparty-tv.json` (télés) et `watchpartySyncPolicy.json` (site, serveur et télés).
 
 - Chacun lit sa propre source : le salon ne partage que la position, la pause et la vitesse.
-- Pause ou saut refusé quand on n'a pas les commandes : le lecteur revient sur le salon. Une pause reste personnelle.
-- Fluide : sous 5 s d'écart, la vitesse corrige. Au-delà, la télé ne saute pas : elle dit l'écart et propose « Rejoindre ». Elle saute seule pour se placer (arrivée, autre vidéo, reconnexion) ou suivre le saut de quelqu'un.
+- Sans les commandes, une pause est personnelle. En Fluide, un saut aussi, et la lecture reprend où elle était ; en Synchro, un saut est annulé et la lecture revient sur le salon. Salon en pause : la lecture attend le salon, un second appui annule.
+- Fluide : l'écart se rattrape à 3 % de vitesse, jamais par un saut ; dès 5 s, « Rejoindre » est proposé.
+- Synchro : 5 % de vitesse. À 1 s de retard, le salon attend ; à 1 s d'avance, le lecteur attend sur place.
+- Une vidéo saute seulement pour se placer (arrivée, autre vidéo) ou suivre le saut de quelqu'un.
+- Coupure de plus de 5 s : en Fluide, la personne reprend où elle était ; en Synchro, le salon l'attend, et qui commande peut choisir « Ne plus attendre ». « Quitter » ne fait attendre personne.
 - Classique : règle du site, `classicSyncThreshold`. L'invité se replace au-delà de 1,5 s en lecture et de 0,5 s à l'arrêt, sans correction de vitesse.
 - L'hôte change d'épisode : les autres ouvrent le même. Un invité ne passe pas à l'épisode suivant tout seul.
 - Un flux qui demande des en-têtes, ou lié à l'appareil, n'est pas proposé aux autres.

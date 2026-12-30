@@ -93,8 +93,9 @@ fun PartyNotices(party: WatchParty, low: Boolean, invited: Boolean, site: String
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.offset { IntOffset(0, down.roundToPx()) }.padding(start = 48.dp, top = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (party.status == PartyStatus.RECONNECTING) Notice(AnnotatedString(stringResource(R.string.party_lost)))
+            if (party.awaiting) Notice(AnnotatedString(stringResource(R.string.party_awaiting)))
             party.gap?.let { Notice(AnnotatedString(stringResource(if (it > 0) R.string.party_behind else R.string.party_ahead, PartySync.gapText(it.toDouble())))) }
-            if (party.waitingFor.isNotEmpty()) Notice(AnnotatedString(stringResource(R.string.party_waiting, context.names(party.waitingFor))))
+            if (party.waitingFor.isNotEmpty()) Notice(AnnotatedString(stringResource(R.string.party_waiting, context.names(party.waitingFor.map { it.nickname }))))
             party.reaction?.let { r ->
                 Notice(buildAnnotatedString { withStyle(SpanStyle(fontSize = 18.sp)) { append(r.emoji) }; append("  ${r.nickname}") })
             }

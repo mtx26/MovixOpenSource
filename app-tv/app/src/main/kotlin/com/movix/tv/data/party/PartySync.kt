@@ -60,7 +60,7 @@ sealed interface Gesture {
     data class Speed(val rate: Double) : Gesture
 }
 
-/** `HOLD` : en avance, attendre sur place ; `WAIT` : en retard, demander au salon d'attendre ; `ASK` : trop loin, la personne choisit. */
+/** `HOLD` : en avance, attendre sur place ; `WAIT` : en retard, demander au salon d'attendre ; `ASK` : loin, la vitesse corrige et la personne peut rejoindre. */
 enum class PartyAction { RATE, JUMP, HOLD, WAIT, ASK }
 
 /** [drift] : retard sur le salon, en secondes de vidéo ; négatif : avance. */
@@ -97,7 +97,6 @@ class PartySync {
         if (mode == SyncMode.SYNCHRO) {
             val rate = if (moving && late >= SYNCHRO_DEAD_ZONE && real < SYNCHRO_WAIT && real > -SYNCHRO_HOLD) around(real * SYNCHRO_GAIN, SYNCHRO_MAX_DELTA) else 1.0
             val action = when {
-                late >= SYNCHRO_JUMP -> PartyAction.JUMP
                 real >= SYNCHRO_WAIT -> PartyAction.WAIT
                 real <= -SYNCHRO_HOLD -> PartyAction.HOLD
                 else -> PartyAction.RATE
@@ -110,7 +109,7 @@ class PartySync {
             return Move(if (far) PartyAction.JUMP else PartyAction.RATE, room.rate, drift)
         }
         val away = late >= FLUID_AWAY
-        correcting = !away && moving && (late >= FLUID_DEAD_ZONE || (correcting && late >= FLUID_SETTLE))
+        correcting = moving && (late >= FLUID_DEAD_ZONE || (correcting && late >= FLUID_SETTLE))
         val rate = if (correcting) around(real * FLUID_GAIN, FLUID_MAX_DELTA) else 1.0
         return Move(if (away) PartyAction.ASK else PartyAction.RATE, room.rate * rate, drift)
     }
@@ -132,7 +131,6 @@ class PartySync {
         private const val SYNCHRO_MAX_DELTA = 0.05
         private const val SYNCHRO_WAIT = 1.0
         private const val SYNCHRO_HOLD = 1.0
-        private const val SYNCHRO_JUMP = 10.0
         private const val CODE_LENGTH = 6
 
         /** Vrai saut dans la lecture du salon, et non sa simple progression (`isTimelineJump` du site). */

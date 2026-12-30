@@ -1,5 +1,5 @@
 import { PlaybackState, SyncMode } from '../../../../src/utils/watchparty';
-import { classicSyncThreshold, LOSSLESS_JUMP_SECONDS } from '../../../../src/utils/watchpartySync';
+import { classicSyncThreshold } from '../../../../src/utils/watchpartySync';
 import { JsSyncEngine } from '../../../../src/utils/watchpartySyncEngine';
 import type { Target } from '../player/controller';
 
@@ -55,7 +55,7 @@ export function gapText(seconds: number): string {
 }
 
 export interface Move {
-  /** `hold` : en avance, attendre sur place ; `wait` : en retard, demander au salon d'attendre ; `ask` : trop loin, la personne choisit. */
+  /** `hold` : en avance, attendre sur place ; `wait` : en retard, demander au salon d'attendre ; `ask` : loin, la vitesse corrige et la personne peut rejoindre. */
   action: 'rate' | 'jump' | 'hold' | 'wait' | 'ask';
   rate: number;
   /** Retard sur le salon, en secondes de vidéo ; négatif : avance. */
@@ -85,8 +85,6 @@ export class Follower {
     const normal = room.playbackRate || 1;
     // Classique : la règle du site, un saut au-delà du seuil et jamais de vitesse corrigée.
     if (this.mode === 'classic') return { action: Math.abs(drift) > classicSyncThreshold(room.isPlaying) ? 'jump' : 'rate', rate: normal, drift };
-    if (this.mode === 'lossless' && Math.abs(drift / normal) >= LOSSLESS_JUMP_SECONDS) return { action: 'jump', rate: normal, drift };
-    if (zone === 'away') return { action: 'ask', rate: normal, drift };
-    return { action: zone === 'behind' ? 'wait' : zone === 'ahead' ? 'hold' : 'rate', rate, drift };
+    return { action: zone === 'away' ? 'ask' : zone === 'behind' ? 'wait' : zone === 'ahead' ? 'hold' : 'rate', rate, drift };
   }
 }

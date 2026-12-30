@@ -2,6 +2,8 @@
 const NAMESPACE = '/watchparty';
 const JOIN = `40${NAMESPACE},`;
 const PONG = '3';
+/** Départ voulu : sans lui, le serveur croit à une coupure et garde la place. */
+const LEAVE = `41${NAMESPACE},`;
 
 export type Packet =
   /** Silence au-delà duquel la connexion est perdue, en millisecondes. */
@@ -54,14 +56,18 @@ export class PartySocket {
     this.ws = new WebSocket(url);
     this.ws.onmessage = (e) => !this.closed && typeof e.data === 'string' && this.receive(e.data);
     this.ws.onclose = this.ws.onerror = () => this.lose();
-    this.timer = setInterval(() => Date.now() - this.heard > this.silence && this.lose(), 5000);
+    this.timer = setInterval(() => Date.now() - this.heard > this.silence && this.lose(), 1000);
   }
   /** [answered] : appelé quand le serveur confirme avoir traité l'envoi. */
   emit(event: string, payload?: any, answered?: () => void): void {
     if (answered) this.answers.set(++this.last, answered);
     this.send(writeEvent(event, payload, answered ? this.last : null));
   }
-  close(): void {
+  leave(): void {
+    this.send(LEAVE);
+    this.close();
+  }
+  private close(): void {
     this.closed = true;
     clearInterval(this.timer);
     this.ws.close();

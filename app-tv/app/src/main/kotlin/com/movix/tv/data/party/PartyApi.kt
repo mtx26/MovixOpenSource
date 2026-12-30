@@ -5,6 +5,7 @@ import com.movix.tv.data.movix.PlayRequest
 import com.movix.tv.data.movix.PlaybackSource
 import com.movix.tv.data.movix.Provider
 import com.movix.tv.data.movix.StreamKind
+import android.content.SharedPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -38,6 +39,10 @@ data class PartySeat(val ticket: PartyTicket, val room: PartyRoom)
 
 data class PartyTicket(val roomId: String, val roomCode: String, val token: String, val nickname: String)
 
+/** Place dans le dernier salon, gardée si l'appli s'arrête : la lecture reprendra où elle en était. [media] : titre auquel vaut la position. */
+@Serializable
+data class LastSeat(val roomId: String, val token: String, val media: String, val position: Double)
+
 @Serializable
 data class PartyMember(val id: String, val nickname: String = "")
 
@@ -59,16 +64,21 @@ data class PartyRoom(
 class PartyApi(
     private val http: OkHttpClient,
     json: Json,
+    private val prefs: SharedPreferences,
     private val base: HttpUrl = "https://watchparty.movix.men/".toHttpUrl(),
 ) {
     // Le serveur met `null` là où il n'a rien.
     internal val json = Json(json) { ignoreUnknownKeys = true; coerceInputValues = true }
 
+    var lastSeat: LastSeat?
+        get() = prefs.getString("seat", null)?.let { runCatching { json.decodeFromString(LastSeat.serializer(), it) }.getOrNull() }
+        set(value) = prefs.edit().putString("seat", value?.let { json.encodeToString(LastSeat.serializer(), it) }).apply()
+
     suspend fun publicRooms(): List<PublicParty> =
         json.decodeFromJsonElement(kotlinx.serialization.builtins.ListSerializer(PublicParty.serializer()), call("public")["rooms"] ?: JsonArray(emptyList()))
 
     suspend fun join(code: String, nickname: String): PartyTicket =
-        ticket(call("join", buildJsonObject { put("roomCode", code); put("nickname", nickname) }), "token", code, nickname)
+        ticket(call("join", buildJsonObject { put("roomCode", code); put("nickname", nickname); lastSeat?.let { put("token", it.token) } }), "token", code, nickname)
 
     suspend fun create(nickname: String, media: JsonObject, mode: SyncMode): PartyTicket =
         ticket(call("create", buildJsonObject {

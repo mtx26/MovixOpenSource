@@ -63,6 +63,10 @@ const JUMP_EVERY_MS = 6000;
 /** Sauts tentés pour placer le lecteur ; ensuite, la personne choisit. */
 const PLACEMENT_ATTEMPTS = 3;
 const ANSWER_MS = 3000;
+/** Coupure trop courte pour être une absence (même délai que le serveur). */
+const SHORT_CUT_MS = 5000;
+/** Fluide : à une pause du salon, qui est en avance de moins de 2 s recule jusqu'à l'image. */
+const MAX_REWIND = 2;
 /** Le serveur garde un salon vide cinq minutes. */
 const MAX_RETRIES = 20;
 const MAX_MESSAGE = 500;
@@ -74,9 +78,26 @@ export const EMOJIS = ['😂', '😍', '😮', '😢', '👏', '🔥'];
 const pageOf = ({ type, id, season, episode }: Target) =>
   `https://${siteNow() || 'movix.online'}/watch/${type}/${id}${type === 'tv' ? `/s/${season || 1}/e/${episode || 1}` : ''}`;
 
+/** Place dans le dernier salon, gardée si l'appli s'arrête : la lecture reprendra où elle en était. */
+interface LastSeat {
+  roomId: string;
+  token: string;
+  /** Film ou épisode auquel vaut la position. */
+  media: string;
+  position: number;
+}
+const SEAT_KEY = 'movix_party_seat';
+const lastSeat = (): LastSeat | null => {
+  try {
+    return JSON.parse(localStorage.getItem(SEAT_KEY) || 'null');
+  } catch {
+    return null;
+  }
+};
+
 const post = (path: string, body: any) => getJson(SERVICE + path, { method: 'POST', body });
 export const publicRooms = async (): Promise<PublicRoom[]> => (await getJson(`${SERVICE}public`)).rooms || [];
-export const join = (roomCode: string, nickname: string): Promise<Ticket> => post('join', { roomCode, nickname });
+export const join = (roomCode: string, nickname: string): Promise<Ticket> => post('join', { roomCode, nickname, token: (lastSeat() || ({} as any)).token });
 export const create = (nickname: string, media: any, syncMode: SyncMode, isPublic: boolean): Promise<Ticket> =>
   post('create', { nickname, media, syncMode, isPublic, maxParticipants: 10 });
 export const roomOf = async (t: Ticket): Promise<Room> => (await getJson(`${SERVICE}room/${encodeURIComponent(t.roomId)}?token=${encodeURIComponent(t.token)}`)).room;
@@ -110,8 +131,10 @@ export class Party {
   /** Demandes de prendre les commandes, pour l'hôte. */
   requests: Array<{ participantId: string; nickname: string }> = [];
   /** Synchro : qui le salon attend. */
-  waitingFor: string[] = [];
-  /** Fluide : retard en secondes, trop grand pour être rattrapé sans demander ; négatif : avance. */
+  waitingFor: Member[] = [];
+  /** Invité : lecture demandée alors que le salon est en pause ; elle partira avec lui. */
+  awaiting = false;
+  /** Retard en secondes, quand la personne peut choisir de rejoindre le salon ; négatif : avance. */
   gap: number | null = null;
   reaction: { id: string; emoji: string; nickname: string } | null = null;
   me: string | null = null;
@@ -133,11 +156,23 @@ export class Party {
   private planned: PlaybackState | null = null;
   /** Geste envoyé, réponse attendue : les états reçus entre-temps sont plus vieux que lui. */
   private unanswered = 0;
-  /** Pause personnelle de qui n'a pas les commandes. */
+  /** Pause ou saut pour soi, de qui n'a pas les commandes. */
   private apart = false;
+  /** Lecteur déjà mis à sa place : ensuite, un écart ne le fait plus sauter. */
+  private placed = false;
+  /** Position à retrouver au lieu de celle du salon : appli relancée. */
+  private resumeAt: number | null = null;
+  /** Synchro : le salon a gardé la place et attend ce lecteur. */
+  private kept = false;
+  private lostAt = 0;
+  /** Retour après une coupure : le premier état du salon n'est pas un saut à suivre. */
+  private returning = false;
+  /** Synchro : quelqu'un a choisi de ne plus attendre ce lecteur, qui suit alors comme en Fluide. */
+  private skipped = false;
+  private savedAt = 0;
   private seen: Seen | null = null;
   private jumping = 0;
-  /** Sauts encore permis en Fluide : le salon vient de placer ce lecteur. */
+  /** Sauts encore permis : ce lecteur est à placer sur le salon. */
   private placing = 0;
   private jumpedAt = 0;
   /** Temps que met la vidéo à repartir après un saut, ajouté aux suivants. */
@@ -160,6 +195,8 @@ export class Party {
   ) {
     this.shared = requestOf(room.media);
     this.follower.setMode(room.syncMode);
+    const seat = lastSeat();
+    if (seat && seat.roomId === ticket.roomId && seat.media === JSON.stringify(this.shared)) this.resumeAt = seat.position;
   }
 
   get isHost(): boolean {
@@ -167,6 +204,14 @@ export class Party {
   }
   get canControl(): boolean {
     return this.isHost || this.room.controlMode === 'democratic' || (!!this.me && (this.room.coHosts || []).indexOf(this.me) >= 0);
+  }
+  /** Mode que suit ce lecteur. */
+  private get mode(): SyncMode {
+    return this.room.syncMode === 'lossless' && this.skipped ? 'pro' : this.room.syncMode;
+  }
+  /** Ceux que le salon attend, et que cette personne peut choisir de ne plus attendre. */
+  get skippable(): Member[] {
+    return this.canControl ? this.waitingFor.filter((w) => w.id !== this.me) : [];
   }
   get canChat(): boolean {
     return this.room.chatEnabled || this.isHost;
@@ -192,7 +237,7 @@ export class Party {
     clearInterval(this.timer);
     clearTimeout(this.retry);
     this.timer = null;
-    if (this.socket) this.socket.close();
+    if (this.socket) this.socket.leave();
     this.socket = null;
     if (this.player) this.setRate(1);
     this.player = this.video = null;
@@ -220,12 +265,19 @@ export class Party {
     this.me = id;
     this.retries = 0;
     this.status = 'connected';
+    if (this.lostAt && Date.now() - this.lostAt > SHORT_CUT_MS) {
+      // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`).
+      if (this.mode === 'pro') this.returning = true;
+      else this.placed = false;
+    }
+    if (this.apart) this.stepAside();
     this.emit('playback:getState');
     this.probe();
     this.changed();
   };
   private onLost = () => {
     this.socket = null;
+    if (this.status === 'connected') this.lostAt = Date.now();
     this.status = 'reconnecting';
     this.seen = null;
     this.unanswered = 0;
@@ -251,7 +303,7 @@ export class Party {
       case 'room:info':
         this.room = p;
         this.members = p.participants || this.members;
-        this.follower.setMode(p.syncMode);
+        this.follower.setMode(this.mode);
         this.titleMayHaveChanged();
         break;
       case 'media:updated':
@@ -269,6 +321,8 @@ export class Party {
         break;
       case 'sync:modeChanged':
         this.room = { ...this.room, syncMode: p.mode };
+        this.skipped = this.apart = this.awaiting = this.placed = false;
+        this.resumeAt = null;
         this.follower.setMode(p.mode);
         this.emit('playback:getState');
         break;
@@ -299,12 +353,17 @@ export class Party {
         this.requests = p.pendingRequests || [];
         break;
       case 'lossless:state': {
-        const waiting: Member[] = p.waitingFor || [];
-        this.waitingFor = waiting.map((w) => w.nickname);
-        this.delaying = waiting.some((w) => w.id === this.me);
+        this.waitingFor = p.waitingFor || [];
+        this.delaying = this.waitingFor.some((w) => w.id === this.me);
+        this.skipped = (p.excluded || []).indexOf(this.me) >= 0;
+        this.follower.setMode(this.mode);
         this.needed = (this.me && (p.readyBuffers || {})[this.me]) || LOSSLESS_READY_BUFFER_SECONDS;
         break;
       }
+      case 'seat:returned':
+        this.kept = true;
+        if (this.lostAt) this.placed = true;
+        return;
       case 'reaction:received': {
         const next = (this.reaction = { id: p.id, emoji: p.emoji, nickname: p.senderNickname });
         setTimeout(() => {
@@ -353,6 +412,7 @@ export class Party {
   };
   setChat = (enabled: boolean) => this.emit('room:toggleChat', { enabled });
   shareControl = (everyone: boolean) => this.emit('control:setMode', { mode: everyone ? 'democratic' : 'host-only' });
+  stopWaiting = () => this.skippable.forEach((w) => this.emit('lossless:skip', { participantId: w.id }));
   askControl = () => this.emit('control:request');
   answer = (participantId: string, yes: boolean) => this.emit(yes ? 'control:approve' : 'control:deny', { participantId });
 
@@ -364,7 +424,8 @@ export class Party {
     if (!wanted || !this.player || (this.shared && sameTitle(wanted, this.shared))) return;
     this.shared = wanted;
     if (sameTitle(this.player.target, wanted)) return;
-    this.playback = this.planned = null;
+    this.playback = this.planned = this.resumeAt = null;
+    this.placed = this.apart = this.awaiting = false;
     this.player.open({ ...wanted, title: this.room.media.title, backdrop: null });
   }
 
@@ -384,21 +445,36 @@ export class Party {
     this.adopt(state);
     if (this.room.syncMode === 'classic' && this.isHost) this.align(state, true);
   }
-  /** Quelqu'un a sauté ailleurs : ce lecteur le suit, même en Fluide. */
+  /** Quelqu'un a sauté ailleurs : ce lecteur le suit. */
   private adopt(state: PlaybackState): void {
     // Une pause arrive avec l'image du clic : elle semble reculer du délai des ordres.
     const same = !this.playback || this.playback.isPlaying === state.isPlaying;
-    if (same && isTimelineJump(this.playback, state)) this.placing = PLACEMENT_ATTEMPTS;
+    if (same && !this.apart && !this.returning && isTimelineJump(this.playback, state)) {
+      this.placing = PLACEMENT_ATTEMPTS;
+      this.jumpedAt = 0;
+    }
+    this.returning = false;
+    if (state.isPlaying) this.awaiting = false;
     this.playback = state;
   }
   /** « Rejoindre » : retour sur le salon. */
   rejoin = () => {
+    if (this.apart) this.comeBack();
     this.placing = PLACEMENT_ATTEMPTS;
     this.setGap(null);
     if (this.playback) this.align(this.playback, true);
   };
+  private stepAside(): void {
+    this.apart = true;
+    this.emitReport({ waiting: false, position: null, ready: true, apart: true });
+  }
+  /** Fin de la pause pour soi : le salon compte de nouveau sur ce lecteur. */
+  private comeBack(): void {
+    this.apart = false;
+    this.emitReport({ waiting: false, position: null, ready: false });
+  }
   private setGap(seconds: number | null): void {
-    const gap = seconds === null ? null : Math.round(seconds);
+    const gap = seconds === null ? null : Math.round(seconds) || null;
     if (gap === this.gap) return;
     this.gap = gap;
     this.changed();
@@ -421,6 +497,8 @@ export class Party {
     // Appli en veille : la pause n'est pas un geste.
     if (!p || !v || this.status !== 'connected' || p.phase !== 'playing' || !p.live || document.hidden) {
       this.seen = null;
+      // En veille, le salon l'attend (Synchro) comme tout lecteur en retard.
+      if (v && document.hidden && this.placed && !this.apart && this.playback && this.playback.isPlaying && this.positionAt(this.playback) - v.currentTime >= 1) this.report(true);
       this.setGap(null);
       return;
     }
@@ -441,35 +519,96 @@ export class Party {
     this.seen = now;
     if (!before) {
       this.endTold = false;
-      // Vidéo lancée ou retrouvée : elle se place sur le salon, ou lui donne sa lecture.
+      // Vidéo lancée : elle donne sa lecture au salon.
       if (this.leads && this.isHost) {
         this.leads = false;
+        this.placed = true;
         this.tell(now.playing ? 'play' : 'pause');
         this.changed();
-      } else if (this.playback) {
-        this.placing = PLACEMENT_ATTEMPTS;
-        this.align(this.playback, true);
       }
+      if (this.placed) return;
+    }
+    if (!this.placed) {
+      if (this.playback) this.place(this.playback);
       return;
     }
-    const g = gesture(before, now);
+    this.save(now.position);
+    const g = gesture(before!, now);
     if (g) this.done(g);
     else if (this.playback && !this.apart) this.keepUp(this.playback);
-    else this.setGap(null);
+    // Saut pour soi : la personne voit où est le salon, et peut le rejoindre.
+    else this.setGap(this.playback && this.apart && now.playing ? this.positionAt(this.playback) - now.position : null);
     if (this.room.syncMode === 'classic' && this.isHost && Date.now() - this.lastBeat >= HEARTBEAT_MS) {
       this.lastBeat = Date.now();
       this.tell('heartbeat');
     }
   }
 
+  /** Lecteur à placer : sur le salon, ou là où il en était s'il revient. */
+  private place(state: PlaybackState): void {
+    this.placed = true;
+    const back = this.mode === 'pro' || this.kept ? this.resumeAt : null;
+    this.resumeAt = null;
+    if (back === null || this.mode === 'classic') {
+      this.placing = PLACEMENT_ATTEMPTS;
+      return this.align(state, true);
+    }
+    this.placing = 0;
+    this.setPlaying(state.isPlaying);
+    this.setRate(state.playbackRate || 1);
+    this.jumpTo(back);
+  }
+  private save(position: number): void {
+    if (Date.now() - this.savedAt < 1000) return;
+    this.savedAt = Date.now();
+    const { roomId, token } = this.ticket;
+    try {
+      localStorage.setItem(SEAT_KEY, JSON.stringify({ roomId, token, media: JSON.stringify(this.shared), position }));
+    } catch {
+      // Mémoire pleine : le retour se fera sur le salon.
+    }
+  }
+
+  /** Fluide et Synchro : geste d'un invité sans contrôle, pour lui seul. */
+  private alone(g: Gesture, end: boolean): void {
+    const state = this.playback;
+    if (!state) return;
+    const synchro = this.mode === 'lossless';
+    if (g.kind === 'pause') {
+      if (!end) this.stepAside();
+    } else if (g.kind === 'play' && state.isPlaying) {
+      // Fluide : la lecture reprend où elle était. Synchro : sur l'image du salon.
+      if (this.apart && synchro) this.rejoin();
+      else if (this.apart) this.comeBack();
+    } else if (g.kind === 'play') {
+      // Salon en pause : il repartira avec lui. Un second appui annule.
+      this.setPlaying(false);
+      if (this.awaiting) this.stepAside();
+      else if (this.apart) this.comeBack();
+      this.awaiting = !this.awaiting;
+      this.changed();
+    } else if (g.kind === 'seek' && !synchro) this.stepAside();
+    else {
+      this.refused();
+      if (g.kind === 'speed') this.setRate(state.playbackRate || 1);
+      // Le salon l'attend déjà : son lecteur rattrape seul son chargement.
+      else if (!this.apart && !this.delaying) this.align(state, true);
+    }
+  }
+
   private done(g: Gesture): void {
     const end = this.atEnd();
+    if (!this.canControl && this.room.syncMode !== 'classic') return this.alone(g, end);
+    if (this.apart && this.canControl) {
+      // Il a reçu les commandes pendant sa pause pour lui seul.
+      if (g.kind === 'play' && this.playback && this.playback.isPlaying) return this.alone(g, end);
+      this.comeBack();
+    }
+    this.awaiting = false;
     if (!this.canControl) {
       if (g.kind === 'pause') this.apart = !end;
       else if (g.kind === 'play') this.apart = false;
-      // Fluide : après une pause personnelle, la lecture reprend où elle était.
-      const resumes = g.kind === 'play' && this.room.syncMode === 'pro';
-      if (g.kind !== 'pause' && !resumes && !this.apart && this.playback) this.align(this.playback, true);
+      if (g.kind !== 'pause' && !this.apart && this.playback) this.align(this.playback, true);
       if (g.kind !== 'play' && !end) this.refused();
       return;
     }
@@ -510,7 +649,7 @@ export class Party {
 
   /** Garde le lecteur sur le salon, d'un passage à l'autre. */
   private keepUp(state: PlaybackState): void {
-    const mode = this.room.syncMode;
+    const mode = this.mode;
     // En classique, le lecteur de l'hôte est la référence : rien à corriger.
     if (mode === 'classic' && this.isHost) return;
     const v = this.video!;
@@ -518,33 +657,39 @@ export class Party {
     if (state.isPlaying && this.positionAt(state) > v.duration) state = { ...state, position: v.duration, updatedAt: this.serverNow };
     const m = this.follower.move(state, Date.now(), v.currentTime, !v.paused);
     if (!m) return;
-    if (m.action === 'rate') this.placing = 0;
+    // Encore à placer : un saut, puis la vitesse.
+    if (Math.abs(m.drift) <= 1) this.placing = 0;
     const asks = m.action === 'ask' && !this.placing;
     this.setGap(asks ? m.drift : null);
     if (!state.isPlaying) {
       this.setPlaying(false);
       this.report(false);
-      // En Synchro, chacun s'arrête où il est : le serveur échelonne la reprise.
-      if (mode === 'lossless' ? m.action === 'jump' : !asks && Math.abs(m.drift) > 0.5) this.align(state, true);
+      // Chacun s'arrête où il est ; en Synchro, le serveur échelonne la reprise.
+      const rewinds = mode === 'pro' && m.drift < -0.3 && m.drift > -MAX_REWIND;
+      if (this.placing || (mode === 'classic' ? Math.abs(m.drift) > 0.5 : rewinds)) this.align(state, true);
       return;
     }
     if (v.paused) {
       // Synchro : en avance, le lecteur attend que le salon le rejoigne.
-      if (mode === 'lossless' && m.drift < -0.1 && m.action !== 'jump') return this.report(false);
+      if (mode === 'lossless' && m.drift < -0.1 && !this.placing) return this.report(false);
       if (this.atEnd()) return;
-      if (asks) this.setPlaying(true);
-      else this.align(state, false);
+      if (this.placing || mode === 'classic') this.align(state, false);
+      else this.setPlaying(true);
       return;
     }
     if (v.seeking || v.readyState < 3) {
-      if (mode === 'lossless' && m.drift >= 1) this.report(true);
+      if (mode === 'lossless' && m.drift >= 1 && !this.placing) this.report(true);
       return;
     }
     if (this.measuring) {
       this.measuring = false;
       this.lead = Math.min(10, Math.max(0, this.lead + m.drift));
     }
-    if (m.action === 'rate' || asks) this.setRate(m.rate);
+    if (this.placing && mode !== 'classic') {
+      if (Date.now() - this.jumpedAt > JUMP_EVERY_MS) this.align(state, false);
+      return;
+    }
+    if (m.action === 'rate' || m.action === 'ask') this.setRate(m.rate);
     else if (m.action === 'hold') this.setPlaying(false);
     else if (m.action === 'wait') this.report(true);
     else if (Date.now() - this.jumpedAt > JUMP_EVERY_MS) this.align(state, false);
@@ -559,10 +704,14 @@ export class Party {
     this.setPlaying(state.isPlaying);
     this.setRate(state.playbackRate || 1);
     if (Math.abs(target - v.currentTime) <= (exactly && !state.isPlaying ? 0.3 : 1)) return;
-    const most = v.duration > 0 && isFinite(v.duration) ? Math.max(0, v.duration - 1) : Infinity;
-    this.jumpedAt = Date.now();
     if (this.placing) this.placing--;
     this.measuring = state.isPlaying;
+    this.jumpTo(target + (state.isPlaying ? this.lead : 0));
+  }
+  private jumpTo(position: number): void {
+    const v = this.video!;
+    const most = v.duration > 0 && isFinite(v.duration) ? Math.max(0, v.duration - 1) : Infinity;
+    this.jumpedAt = Date.now();
     const mine = (this.jumping = this.jumpedAt);
     const landed = () => {
       v.removeEventListener('seeked', landed);
@@ -573,13 +722,17 @@ export class Party {
     v.addEventListener('seeked', landed);
     // Saut avalé par un changement de source : le suivi ne reste pas bloqué.
     setTimeout(landed, 10000);
-    v.currentTime = Math.min(most, Math.max(0, target + (state.isPlaying ? this.lead : 0)));
+    v.currentTime = Math.min(most, Math.max(0, position));
   }
 
   /** Synchro : où en est ce lecteur, et s'il peut repartir sans bloquer le salon. */
   private report(waiting: boolean): void {
-    if (this.room.syncMode !== 'lossless' || Date.now() - this.lastBeat < HEARTBEAT_MS) return;
+    if (Date.now() - this.lastBeat < HEARTBEAT_MS) return;
     this.lastBeat = Date.now();
-    this.emit('lossless:report', { waiting, position: this.video!.currentTime, ready: isReadyToResume(this.video!, this.needed) });
+    // Pas encore placé : sa position n'est pas celle d'où il repartira.
+    this.emitReport(this.placing ? { waiting: false, position: null, ready: false } : { waiting, position: this.video!.currentTime, ready: isReadyToResume(this.video!, this.needed) });
+  }
+  private emitReport(report: { waiting: boolean; position: number | null; ready: boolean; apart?: boolean }): void {
+    if (this.mode === 'lossless') this.emit('lossless:report', report);
   }
 }

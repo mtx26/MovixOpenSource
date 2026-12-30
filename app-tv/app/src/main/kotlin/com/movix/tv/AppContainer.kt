@@ -115,7 +115,7 @@ class AppContainer(context: Context) {
     val live = com.movix.tv.data.live.LiveTv(movix) { vip.activeKey }
 
     /** Salons WatchParty, sur le service du site. */
-    val party = com.movix.tv.data.party.PartyApi(http, json)
+    val party = com.movix.tv.data.party.PartyApi(http, json, context.getSharedPreferences("movix_party", Context.MODE_PRIVATE))
 
     val accountApi = AccountApi(http, json, movix.baseUrl)
     val accounts = AccountManager(context.applicationContext, store, accountApi, vip, json)
