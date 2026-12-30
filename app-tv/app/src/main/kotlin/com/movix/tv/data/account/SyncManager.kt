@@ -3,6 +3,7 @@ package com.movix.tv.data.account
 import android.util.Log
 import com.movix.tv.data.local.LocalStore
 import com.movix.tv.data.local.TvKeys
+import com.movix.tv.data.movix.MovixHttpException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -52,6 +53,7 @@ class SyncManager(
             synchronized(outbox) { outbox += saved.orEmpty() }
         }
         mutex.withLock { claimLibrary() }
+        accounts.onSignedOut = { synchronized(outbox) { outbox.clear() } }
         store.onWrite = { key, before -> if (accounts.current != null && SyncMerge.isSynced(key)) markDirty(key, before) }
     }
 
@@ -80,7 +82,7 @@ class SyncManager(
         if (previous == owner) return
         if (previous != null) {
             synchronized(outbox) { outbox.clear() }
-            store.writeAll(values.keys.filter(SyncMerge::isSynced).associateWith { null } + (TvKeys.SYNC_OUTBOX to null))
+            store.writeAll(values.keys.filter(SyncMerge::isSynced).associateWith { null } + mapOf(TvKeys.SYNC_OUTBOX to null, TvKeys.DATA_COLLECTION to null))
         }
         store.writeAll(mapOf(TvKeys.LIBRARY_OWNER to owner))
     }
@@ -137,7 +139,13 @@ class SyncManager(
         if (sent[TvKeys.LIBRARY_OWNER] != account.libraryOwner) return@withLock
         try {
             pending.flatMap { (key, base) -> SyncMerge.ops(key, sent[key], base) }.chunked(100).forEach { ops ->
-                api.sync(account.token, account.userType, account.userId, account.profileId, ops)
+                try {
+                    api.sync(account.token, account.userType, account.userId, account.profileId, ops)
+                } catch (e: MovixHttpException) {
+                    // Refus définitif (profil supprimé…) : gardé, ce lot bloquerait la file et le changement de profil.
+                    if (!isRefused(e.code)) throw e
+                    Log.w("MovixSync", "envoi refusé, abandonné : ${e.message}")
+                }
             }
             flushCount++
             // Une clé réécrite pendant l'envoi reste dans la file.
@@ -190,7 +198,9 @@ class SyncManager(
         return true
     }
 
-    private fun dataCollection(remote: Map<String, String>) = TvKeys.DATA_COLLECTION to remote["privacy_data_collection"]
+    /** Choix de collecte du profil ; `null` tant qu'il n'est pas connu (profil entièrement vide : peut-être une panne). */
+    private fun dataCollection(remote: Map<String, String>) =
+        TvKeys.DATA_COLLECTION to if (remote.isEmpty()) null else (remote["privacy_data_collection"] != "false").toString()
 
     /** Tire le profil du serveur et fusionne. */
     suspend fun pull(force: Boolean) {
@@ -230,7 +240,13 @@ class SyncManager(
         flush()
     }
 
-    private companion object {
-        const val PROFILES_REFRESH_MS = 15 * 60_000L
+    companion object {
+        private const val PROFILES_REFRESH_MS = 15 * 60_000L
+
+        /**
+         * Refus définitif de `POST /api/sync` : le même envoi serait toujours refusé, il est abandonné.
+         * Gardés pour plus tard : 401 (session à renouveler), 408, 429, 5xx et pas de réponse.
+         */
+        fun isRefused(status: Int?) = status in 400..499 && status != 401 && status != 408 && status != 429
     }
 }
