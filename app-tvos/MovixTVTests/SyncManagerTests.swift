@@ -209,6 +209,18 @@ struct SyncManagerTests {
         #expect(store[TvKeys.syncBase] == nil)
     }
 
+    @Test func customListKeepsWhatAnotherDeviceJustAdded() async throws {
+        let list = { (items: String) in #"[{"id":"1","name":"L","items":[\#(items)]}]"# }
+        store.setAll(["custom_lists": list("")], notify: false)
+        store.set("custom_lists", list(#"{"id":10,"type":"movie"}"#))
+        let remote = try String(decoding: JSONSerialization.data(withJSONObject: ["data": ["custom_lists": list(#"{"id":20,"type":"movie"}"#)]]), as: UTF8.self)
+        SyncStubServer.reset(["/api/profiles/p1/data": .init(body: remote)])
+        await sync.flush()
+        let sent = try #require(SyncStubServer.syncOps.last { $0["op"] as? String == "arrayAdd" }?["value"] as? [String: Any])
+        #expect((sent["items"] as? [[String: Any]])?.compactMap { $0["id"] as? Int } == [10, 20])
+        #expect(sync.pendingKeys.isEmpty)
+    }
+
     @Test func removalSurvivesAFailedSendAndAPull() async {
         store.setAll(["watchlist_movie": #"[{"id":1,"type":"movie"},{"id":2,"type":"movie"}]"#], notify: false)
         SyncStubServer.reset(["/api/sync": .init(status: 503, body: "{}")])

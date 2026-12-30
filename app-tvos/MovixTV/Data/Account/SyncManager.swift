@@ -129,10 +129,11 @@ final class SyncManager {
     func flush() async {
         await exclusive { [self] in
             guard let account = accounts.account, !outbox.isEmpty else { return }
-            let values = store.values
-            let sent = outbox
-            let ops = sent.flatMap { SyncMerge.ops(key: $0, value: values[$0], base: base[$0]) }
             do {
+                if outbox.contains(Library.customListsKey) { try await refreshCustomLists(account) }
+                let values = store.values
+                let sent = outbox
+                let ops = sent.flatMap { SyncMerge.ops(key: $0, value: values[$0], base: base[$0]) }
                 for start in stride(from: 0, to: ops.count, by: 100) {
                     let chunk = Array(ops[start..<min(start + 100, ops.count)])
                     try await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
@@ -152,6 +153,17 @@ final class SyncManager {
                 log.warning("envoi reporté : \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    /// Le serveur remplace une liste perso entière : elle est réunie à sa version
+    /// du moment juste avant l'envoi, sinon un titre ajouté ailleurs serait perdu.
+    private func refreshCustomLists(_ account: Account) async throws {
+        let key = Library.customListsKey
+        let remote = try await accounts.api.profileData(token: account.token, profileId: account.profileId)[key]
+        let result = SyncMerge.merge(local: store.values.filter { $0.key == key }, remote: remote.map { [key: $0] } ?? [:],
+                                     pending: [key], base: base)
+        store.setAll(result.applyLocal, notify: false)
+        base[key] = remote
     }
 
     // MARK: Tirage
