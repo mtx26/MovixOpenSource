@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { handleTmdb } from './tmdb.mjs';
 import { renderImage } from './images.mjs';
 import { handleMainApi } from './mainApi.mjs';
+import { realTmdb, usesRealTmdb } from './realTmdb.mjs';
 import { startWatchparty } from './watchparty.mjs';
 
 export const MOCK_ENV = {
@@ -90,6 +91,13 @@ function sendJson(req, res, pathname, { status, body, unknownRoute }) {
 
 export function mockMiddleware(req, res, next) {
   const { pathname, searchParams } = new URL(req.url ?? '/', 'http://mock');
+  const real = usesRealTmdb && /^\/__mock\/(?:tmdb|img)(\/.*)$/.exec(pathname);
+  if (real) {
+    return realTmdb(real[1], searchParams).then(
+      ({ status, contentType, body }) => send(res, status, contentType, body),
+      next,
+    );
+  }
   if (pathname.startsWith('/__mock/tmdb/')) {
     return sendJson(req, res, pathname, handleTmdb(pathname.slice('/__mock/tmdb'.length), searchParams));
   }

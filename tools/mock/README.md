@@ -14,6 +14,26 @@ Le serveur est visible de tout le réseau : ne le lancer que sur un Wi-Fi de con
 
 Un bandeau « Données fictives » reste affiché en bas à gauche.
 
+## Vrais films et séries
+
+Avec une clé TMDB (v3) dans un fichier hors du dépôt, les fiches et les images viennent de TMDB ; le reste ne change pas :
+
+```bash
+MOCK_TMDB_KEY_FILE=~/.config/cles/tmdb npx vite --config tools/mock/vite.config.ts
+```
+
+La clé reste sur le serveur, jamais dans la page. Chaque réponse est gardée dans `node_modules/.cache/movix-mock-tmdb` (`MOCK_TMDB_CACHE` pour un autre dossier) : des appareils qui partagent ce dossier montrent les mêmes données. Le vider pour les actualiser ; TMDB demande de ne pas les garder plus de six mois.
+
+This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Applis des télés
+
+```bash
+node tools/mock/server.mjs 8098
+```
+
+Mêmes données sans Vite, aux chemins d'origine : `/3/…` et `/t/p/…` comme TMDB, `/api/…` comme l'API principale. Il n'écoute que sur cette machine ; l'émulateur Android le joint à `http://10.0.2.2:8098`. `HOST=0.0.0.0` l'ouvre au réseau.
+
 ## Ce qui est simulé
 
 | Simulé | Non simulé (404) |
@@ -83,6 +103,8 @@ Il échoue sur une exception, une page sans image, une route TMDB non simulée, 
 | `catalog.mjs` | Catalogue inventé (graine fixe) |
 | `tmdb.mjs` | Réponses au format TMDB v3 |
 | `images.mjs` | Images SVG |
+| `realTmdb.mjs` | Vraies fiches et images TMDB, avec une clé |
+| `server.mjs` | Mêmes données sans Vite, pour les télés |
 | `mainApi.mjs` | API principale et proxy : liens vers la vidéo de test (MP4 ou HLS) |
 | `watchparty.mjs` | Serveur watch party et routes relayées par Vite |
 | `watchparty-bot.mjs` | Invité automatique |
