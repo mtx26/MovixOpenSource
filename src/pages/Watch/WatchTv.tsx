@@ -12,6 +12,7 @@ import AdWaitingScreen from '@/components/AdWaitingScreen';
 import { getAdPopupMode } from '../../utils/adPopupMode';
 import { openInNewTab } from '../../utils/openInNewTab';
 import { safeEmbedUrl } from '../../utils/safeEmbedUrl';
+import { resolveEpisodeAiring } from '../../utils/tvAiring';
 import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvidM3u8, registerServerResolvedSources, type M3u8Result } from '../../utils/extractM3u8';
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
@@ -3882,7 +3883,8 @@ const WatchTv: React.FC = () => {
   }), [showTitle, backdropPath]);
 
   const hlsNextEpisodeProp = useMemo(() => (
-    nextEpisodeData ? {
+    // Pas encore sorti : le lecteur ne le propose pas et n'enchaîne pas.
+    nextEpisodeData && !resolveEpisodeAiring(nextEpisodeData, null).needsWarning ? {
       seasonNumber: nextEpisodeData.season_number,
       episodeNumber: nextEpisodeData.episode_number,
       name: nextEpisodeData.name,

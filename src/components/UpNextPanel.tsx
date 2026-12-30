@@ -70,10 +70,14 @@ interface UpNextPanelProps {
   spoiler?: UpNextSpoiler | null;
   /** 0 = pas de compte à rebours, on attend un clic. */
   autoplaySeconds: number;
+  /** Vidéo en pause : le décompte attend. */
+  paused?: boolean;
   showKeyboardHint?: boolean;
   primaryLabel: string;
   secondaryLabel: string;
   onPrimary: () => void;
+  /** Fin du décompte ; par défaut, la même action que le bouton principal. */
+  onCountdownEnd?: () => void;
   onSecondary: () => void;
   /** Croix de fermeture. Souvent la même action que le bouton secondaire. */
   onDismiss: () => void;
@@ -156,10 +160,12 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   meta,
   spoiler,
   autoplaySeconds,
+  paused = false,
   showKeyboardHint = true,
   primaryLabel,
   secondaryLabel,
   onPrimary,
+  onCountdownEnd = onPrimary,
   onSecondary,
   onDismiss,
 }) => {
@@ -202,18 +208,18 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   }, [autoplaySeconds, visible, title]);
 
   useEffect(() => {
-    if (!countdownEnabled || cancelled) return;
+    if (!countdownEnabled || cancelled || paused) return;
     const id = window.setInterval(() => {
       setRemaining((value) => (value > 0 ? value - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [countdownEnabled, cancelled]);
+  }, [countdownEnabled, cancelled, paused]);
 
   useEffect(() => {
     if (!countdownEnabled || cancelled || remaining > 0 || firedRef.current) return;
     firedRef.current = true;
-    onPrimary();
-  }, [countdownEnabled, cancelled, remaining, onPrimary]);
+    onCountdownEnd();
+  }, [countdownEnabled, cancelled, remaining, onCountdownEnd]);
 
   const cancelCountdown = useCallback(() => { setCancelled(true); }, []);
 
