@@ -456,7 +456,7 @@ test('pause pendant que hls.js replace le média rattaché : la position 0 de Ch
 });
 
 test('pendant que hls.js rattache le média, le lecteur donne la position où il reprend', () => {
-  const playheadPosition = sourceFunction('src/components/HLSPlayer.tsx', 'playheadPosition', {
+  const playheadPosition = sourceFunction('src/utils/playheadPosition.ts', 'playheadPosition', {
     HTMLMediaElement: { HAVE_CURRENT_DATA: 2 },
   });
   assert.equal(playheadPosition({ currentTime: 0, readyState: 0 }, 40), 40, 'média vide : pas de retour à 0 pour le salon');

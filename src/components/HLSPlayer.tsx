@@ -76,6 +76,7 @@ import { isLowLatencyEnabled } from '../utils/lowLatencyPref';
 import { SeekThumbnailer } from '../services/seekThumbnails/seekThumbnailer';
 import { getSeekSpritesUrl, SpriteThumbnails, type SpriteFrame } from '../services/seekThumbnails/spriteSheet';
 import { watchFrameDrops } from '../utils/frameDropWatch';
+import { playheadPosition } from '../utils/playheadPosition';
 import { attachBufferBudget, initialHlsBufferConfig } from '../utils/hlsBufferBudget';
 import {
   findFragmentAt,
@@ -451,15 +452,6 @@ function positionToSave(currentTime: number, duration: number, ended: boolean, c
   if (ended || (creditsStart !== null && currentTime >= creditsStart)) return duration;
   if (currentTime < 30 || currentTime > duration - 30) return null;
   return currentTime;
-}
-
-// Média que hls.js rattache (nouveau décodeur) : vide et à 0 jusqu'au retour à
-// sa position. La position lue est alors celle où la lecture reprend, pour
-// qu'une watch party ne reçoive pas ce 0.
-function playheadPosition(video: HTMLVideoElement, internalSeekAt: number | null): number {
-  const reattaching = internalSeekAt !== null && video.currentTime === 0
-    && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA;
-  return reattaching ? internalSeekAt : video.currentTime;
 }
 
 // Add TMDB API key
