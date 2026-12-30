@@ -146,7 +146,7 @@ final class AppModel {
         sync.onSynced = { [weak self] in self?.refreshContinue() }
         sync.onProfileVip = { [weak self] raw in self?.syncProfileVip(raw) }
         // La clé VIP appartient au compte : gardée, elle serait recopiée dans le suivant.
-        accounts.onSignedOut = { [weak self] in self?.vip.clear() }
+        sync.onSignedOut = { [weak self] in self?.vip.clear() }
         vip.start()
         let proposals = accounts.api.hosts.proposals
         Task { [weak self] in
