@@ -828,9 +828,9 @@ const PersistenceManager = () => {
 
     // Garde des envois pour plus tard, à la suite de ceux du même profil déjà
     // gardés. Rend le contenu écrit s'il n'y en avait pas, sinon null.
-    const addToOutbox = (pending: Array<Record<string, unknown>>, userInfo: ReturnType<typeof getUserInfo>): string | null => {
-      // Déconnecté pendant l'envoi : le navigateur ne garde rien du compte.
-      if (!storage.getItem('auth_token')) return null;
+    const addToOutbox = (pending: Array<Record<string, unknown>>, userInfo: ReturnType<typeof getUserInfo>, authToken: string): string | null => {
+      // Session quittée pendant l'envoi : le navigateur ne garde rien du compte.
+      if (storage.getItem('auth_token') !== authToken) return null;
       // We MERGE with any existing outbox for the same user/profile rather
       // than overwriting. Without merge, a chain of partial failures (replay
       // 5xx → next-session writes → next unload) would silently drop the
@@ -974,7 +974,7 @@ const PersistenceManager = () => {
           // Des changements plus anciens attendent : ils partent d'abord.
           if (hasOutboxFor(profileId)) await replayOutboxIfAny();
           if (hasOutboxFor(profileId)) {
-            addToOutbox(ops, userInfo);
+            addToOutbox(ops, userInfo, authToken);
             scheduleRetry();
             return;
           }
@@ -996,8 +996,8 @@ const PersistenceManager = () => {
             });
             sent = index + batch.length;
             // « Vu » posé ou retiré par le serveur (fin de lecture, série et ses
-            // épisodes). Ignoré si le profil a changé ou s'est déconnecté pendant l'envoi.
-            if (storage.getItem('auth_token') && storage.getItem('selected_profile_id') === userInfo.profileId) {
+            // épisodes). Ignoré si le profil ou la session a changé pendant l'envoi.
+            if (storage.getItem('auth_token') === authToken && storage.getItem('selected_profile_id') === userInfo.profileId) {
               writeFromServer(serverMarkWrites((key) => storage.getItem(key), response.data));
             }
           }
@@ -1010,7 +1010,7 @@ const PersistenceManager = () => {
           syncDiag.lastError = (e instanceof Error ? e.message : String(e)).slice(0, 200);
           console.error('Delta sync failed', e);
           if (!isPermanentSyncError(e)) {
-            addToOutbox(ops.slice(sent), userInfo);
+            addToOutbox(ops.slice(sent), userInfo, authToken);
             scheduleRetry();
           }
         } finally {
@@ -1391,7 +1391,7 @@ const PersistenceManager = () => {
       // restore stale backend state — losing the user's write. ProfileContext
       // .replayOutboxIfAny reads this on boot and POSTs before the wipe runs.
       // Contenu écrit ici, s'il ne reste rien d'une visite précédente.
-      const ownOutbox = addToOutbox(pending, userInfo);
+      const ownOutbox = addToOutbox(pending, userInfo, authToken);
 
       try {
         const requests: Array<Promise<boolean>> = [];

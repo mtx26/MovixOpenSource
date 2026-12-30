@@ -214,7 +214,8 @@ test('session refusée pendant un envoi : l’envoi raté n’est pas gardé apr
   const s = setup(t);
   try {
     s.server.status = 401;
-    s.server.onRefusal = endSession;
+    // L'autre compte est déjà connecté quand l'échec revient.
+    s.server.onRefusal = () => { endSession(); s.storage.setItem('auth_token', 'autre'); };
     s.list(1);
     await s.wait(1_000);
     assert.equal(s.storage.getItem('watchlist_movie'), null);

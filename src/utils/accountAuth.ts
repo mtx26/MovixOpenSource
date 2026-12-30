@@ -393,13 +393,10 @@ type SyncWindow = Window & {
   __forceClearInProgress?: boolean;
 };
 
-/** Attente maximale du serveur : muet, il ne doit pas empêcher de se déconnecter. */
-const LOGOUT_TIMEOUT_MS = 15_000;
-
-/** Attend `work` sans jamais échouer ni dépasser le délai. */
-export async function waitBeforeLogout(work: Promise<unknown>): Promise<void> {
+/** Attend `work` sans jamais échouer ni dépasser le délai : un serveur muet ne doit pas empêcher de se déconnecter. */
+export async function waitBeforeLogout(work: Promise<unknown>, timeoutMs: number): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<void>((resolve) => { timer = setTimeout(resolve, LOGOUT_TIMEOUT_MS); });
+  const deadline = new Promise<void>((resolve) => { timer = setTimeout(resolve, timeoutMs); });
   try {
     await Promise.race([work, deadline]);
   } catch (error) {
@@ -411,7 +408,7 @@ export async function waitBeforeLogout(work: Promise<unknown>): Promise<void> {
 
 /** À attendre avant de fermer la session sur le serveur : après, plus rien ne passe. */
 export async function sendPendingSync(): Promise<void> {
-  await waitBeforeLogout((async () => (window as SyncWindow).sendPendingSync?.())());
+  await waitBeforeLogout((async () => (window as SyncWindow).sendPendingSync?.())(), 15_000);
 }
 
 /**

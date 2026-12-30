@@ -257,7 +257,7 @@ const ProfileMenu: React.FC = () => {
             'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({ sessionId })
-        }));
+        }), 5_000);
       }
     } catch (err) {
       console.error('Erreur suppression de la session lors de la déconnexion:', err);
