@@ -6,6 +6,12 @@ import com.movix.tv.data.tmdb.MediaType
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.time.Instant
 
 // Formats du site, à l'identique (voir docs/backend-compte.md).
@@ -13,13 +19,12 @@ import java.time.Instant
 @Serializable
 data class Progress(val position: Double, val duration: Double, val timestamp: String)
 
-@Serializable
 data class WatchlistEntry(
     val id: Int,
     val type: String,
-    val title: String = "",
-    val poster_path: String? = null,
-    val addedAt: String = "",
+    val title: String,
+    val poster_path: String?,
+    val addedAt: String,
 )
 
 @Serializable
@@ -54,6 +59,8 @@ data class ContinueEntry(
 object Library {
     const val MIN_SECONDS = 30.0
     const val FINISHED_RATIO = 0.95
+    /** Plus court : pas un film ni un épisode (vidéo d'erreur d'une source). Même seuil que le serveur. */
+    private const val MIN_MARKED_SECONDS = 60.0
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val tvKey = Regex("""^progress_tv_(\d+)_s(\d+)_e(\d+)$""")
@@ -63,6 +70,7 @@ object Library {
     fun episodeProgressKey(id: Int, season: Int, episode: Int) = "progress_tv_${id}_s${season}_e$episode"
     fun watchlistKey(type: MediaType) = "watchlist_${type.path}"
     fun watchedEpisodesKey(tvId: Int) = "watched_episodes_tv_$tvId"
+    private fun watchedKey(type: MediaType) = "watched_${type.path}"
 
     fun progress(values: Map<String, String>, key: String): Progress? =
         values[key]?.let { runCatching { json.decodeFromString<Progress>(it) }.getOrNull() }
@@ -92,10 +100,27 @@ object Library {
 
     /** Nouvelle valeur de `watched_episodes_tv_<id>` avec l'épisode marqué vu. */
     fun markWatched(values: Map<String, String>, tvId: Int, season: Int, episode: Int): String {
-        val current = values[watchedEpisodesKey(tvId)]?.let {
-            runCatching { json.decodeFromString<Map<String, Boolean>>(it) }.getOrNull()
-        }.orEmpty()
-        return json.encodeToString<Map<String, Boolean>>(current + ("S${season}E$episode" to true))
+        return JsonObject(rawWatched(values, tvId) + ("S${season}E$episode" to JsonPrimitive(true))).toString()
+    }
+
+    /**
+     * Comme [markWatched], mais seulement quand la lecture passe 95 % : `null`
+     * si [values] la disait déjà finie, sinon chaque sauvegarde du générique
+     * remettrait un « Vu » retiré entre-temps sur un autre appareil.
+     */
+    fun markOnFinish(values: Map<String, String>, tvId: Int, season: Int, episode: Int, position: Double, duration: Double): String? {
+        if (duration < MIN_MARKED_SECONDS || position / duration < FINISHED_RATIO) return null
+        if (progress(values, episodeProgressKey(tvId, season, episode))?.let(::isFinished) == true) return null
+        return markWatched(values, tvId, season, episode)
+    }
+
+    /** Film ou série marqué « Vu » (`watched_movie`, `watched_tv`, tenus à jour par le site et le serveur). */
+    fun isWatched(values: Map<String, String>, type: MediaType, id: Int): Boolean {
+        val list = values[watchedKey(type)]?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() } as? kotlinx.serialization.json.JsonArray
+        return list.orEmpty().any { e ->
+            val raw = if (e is kotlinx.serialization.json.JsonObject) e["id"] else e
+            (raw as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNullSafe()?.toIntOrNull() == id
+        }
     }
 
     /** Assez pour une rangée « Reprendre » locale sans limite. */
@@ -233,11 +258,6 @@ object Library {
     fun touchContinue(values: Map<String, String>, type: MediaType, id: Int, season: Int?, episode: Int?, now: Instant = Instant.now()): String {
         val root = (values[CONTINUE_KEY]?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() } as? kotlinx.serialization.json.JsonObject)
             ?: kotlinx.serialization.json.JsonObject(emptyMap())
-        fun idOf(e: kotlinx.serialization.json.JsonElement): Int? = when (e) {
-            is kotlinx.serialization.json.JsonObject -> (e["id"] as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNullSafe()?.toIntOrNull()
-            is kotlinx.serialization.json.JsonPrimitive -> e.contentOrNullSafe()?.toIntOrNull()
-            else -> null
-        }
         val field = if (type == MediaType.TV) "tv" else "movies"
         val rest = (root[field] as? kotlinx.serialization.json.JsonArray).orEmpty().filter { idOf(it) != id }
         val entry = kotlinx.serialization.json.buildJsonObject {
@@ -262,26 +282,46 @@ object Library {
             runCatching { json.decodeFromString<Map<String, WatchMeta>>(it) }.getOrNull()
         } ?: emptyMap()
 
+    /** Entrées affichables ; un champ manquant n'écarte ni l'entrée ni les autres. */
     fun watchlist(values: Map<String, String>, type: MediaType): List<WatchlistEntry> =
-        values[watchlistKey(type)]?.let {
-            runCatching { json.decodeFromString<List<WatchlistEntry>>(it) }.getOrNull()
-        } ?: emptyList()
+        rawWatchlist(values, type).mapNotNull { e ->
+            fun str(name: String) = ((e as? JsonObject)?.get(name) as? JsonPrimitive)?.contentOrNullSafe()
+            WatchlistEntry(idOf(e) ?: return@mapNotNull null, type.path, str("title") ?: str("name").orEmpty(), str("poster_path"), str("addedAt").orEmpty())
+        }
+
+    private fun rawWatchlist(values: Map<String, String>, type: MediaType): List<JsonElement> =
+        (parse(values[watchlistKey(type)]) as? JsonArray).orEmpty()
+
+    private fun rawWatched(values: Map<String, String>, tvId: Int): Map<String, JsonElement> =
+        (parse(values[watchedEpisodesKey(tvId)]) as? JsonObject).orEmpty()
+
+    private fun parse(raw: String?): JsonElement? = raw?.let { runCatching { json.parseToJsonElement(it) }.getOrNull() }
+
+    /** Identifiant TMDB d'un élément du site : objet avec `id`, ou `id` seul. */
+    private fun idOf(e: JsonElement): Int? =
+        ((if (e is JsonObject) e["id"] else e) as? JsonPrimitive)?.contentOrNullSafe()?.toIntOrNull()
 
     fun isInWatchlist(values: Map<String, String>, item: MediaItem) =
         watchlist(values, item.type).any { it.id == item.id }
 
     /** Nouvelle valeur de `watchlist_<type>` après ajout ou retrait de [item]. */
     fun toggleWatchlist(values: Map<String, String>, item: MediaItem, now: Instant = Instant.now()): String {
-        val current = watchlist(values, item.type)
-        val next = if (current.any { it.id == item.id }) current.filterNot { it.id == item.id }
-        else listOf(WatchlistEntry(item.id, item.type.path, item.title, item.posterPath, now.toString())) + current
-        return json.encodeToString(kotlinx.serialization.builtins.ListSerializer(WatchlistEntry.serializer()), next)
+        // Les autres entrées sont réécrites telles quelles : champs du site compris.
+        val current = rawWatchlist(values, item.type)
+        val next = current.filter { idOf(it) != item.id }
+        if (next.size < current.size) return JsonArray(next).toString()
+        val entry = buildJsonObject {
+            put("id", item.id)
+            put("type", item.type.path)
+            put("title", item.title)
+            put("poster_path", item.posterPath)
+            put("addedAt", now.toString())
+        }
+        return JsonArray(listOf(entry) + current).toString()
     }
 
     fun watchedEpisodes(values: Map<String, String>, tvId: Int): Set<String> =
-        values[watchedEpisodesKey(tvId)]?.let {
-            runCatching { json.decodeFromString<Map<String, Boolean>>(it) }.getOrNull()
-        }?.filterValues { it }?.keys ?: emptySet()
+        rawWatched(values, tvId).filterValues { it != JsonPrimitive(false) }.keys
 
     /**
      * Épisode à proposer sur la fiche d'une série : le plus récent commencé s'il

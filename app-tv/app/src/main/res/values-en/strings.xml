@@ -12,6 +12,7 @@
     <string name="badge_tv">TV show</string>
     <string name="row_continue">Continue watching</string>
     <string name="seasons_count">%d seasons</string>
+    <string name="rating_all_ages">All ages</string>
     <string name="season_one">1 season</string>
     <string name="season_n">Season %d</string>
     <string name="episode_short">E%d</string>
@@ -21,6 +22,7 @@
     <string name="resume_kicker">Resume season %1$d, episode %2$d</string>
     <string name="action_play">Play</string>
     <string name="action_resume">Resume</string>
+    <string name="watched">Watched</string>
     <string name="action_watchlist_add">My list</string>
     <string name="action_watchlist_remove">Remove from my list</string>
     <string name="action_trailer">Trailer</string>

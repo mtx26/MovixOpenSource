@@ -9,7 +9,7 @@
 
 <p align="center">
   <strong>Le 1er site de streaming open source made in France et 100% vibecodé.</strong><br />
-  Site web, appli mobile Android/iOS et appli Android TV native.
+  Site web, appli mobile Android/iOS et applis TV natives : Android TV, Apple TV et LG webOS (root).
 </p>
 
 <p align="center">
@@ -71,6 +71,7 @@ Movix fait partie d'**ix**, une petite famille de projets dont les noms finissen
   <img src="./brand/groupe-ix.svg" alt="ix" width="72" />
   <img src="./brand/movix.svg" alt="Movix" width="72" />
   <img src="./brand/loadix.svg" alt="Loadix" width="72" />
+  <img src="./brand/vodix.svg" alt="Vodix" width="72" />
 </p>
 
 | Projet | Logo | Rôle |
@@ -78,6 +79,7 @@ Movix fait partie d'**ix**, une petite famille de projets dont les noms finissen
 | ix | `[ix]` en noir | le groupe ; il reste neutre pour laisser sa couleur à chaque projet |
 | Movix | `[M]` en rouge, crochets perforés comme une pellicule | streaming de films, séries et anime |
 | [Loadix](https://loadix.fun) | `[L]` en bleu | index communautaire francophone de releases DDL et NZB |
+| Vodix | `[V]` en violet, crochets coupés en quatre morceaux | hébergeur vidéo de Movix ; son code n'est pas public |
 
 Les annonces des projets passent par l’espace Matrix [#groupe-ix:matrix.org](<https://matrix.to/#/%23groupe-ix:matrix.org>). Les logos, leurs versions rondes pour les avatars et le script qui les génère sont dans [`brand/`](brand/). Les logos sont sous licence [CC BY-SA 4.0](brand/LICENSE.md).
 
@@ -94,7 +96,9 @@ Les annonces des projets passent par l’espace Matrix [#groupe-ix:matrix.org](<
 | `extension/` + `userscript/` | Outils navigateur Movix | [Movix OS](README_MOVIX_OS.md) |
 | `app/` | App mobile React Native (Android OK, iOS non testé) | [App mobile](app/README.md) |
 | `app-tv/` | Appli Android TV native (Kotlin, Compose for TV, Media3), APK publiée dans `app-tv/movix-tv.apk` | [Appli TV](app-tv/README.md) |
-| `wasm/watchparty-sync/` | Moteur Rust/WASM de la Sync Pro | [WatchParty Sync WASM](wasm/watchparty-sync/README.md) |
+| `app-tvos/` | Appli Apple TV native (Swift, SwiftUI, AVPlayer), IPA non signée dans `app-tvos/movix-tvos.ipa` | [Appli Apple TV](app-tvos/README.md) |
+| `app-webos/` | Appli LG webOS native (Preact, service Node), pour télé root ou en mode développeur, paquet publié dans `app-webos/movix-webos.ipk` | [Appli LG](app-webos/README.md) |
+| `wasm/watchparty-sync/` | Moteur Rust/WASM de synchro WatchParty (Fluide, Synchro) | [WatchParty Sync WASM](wasm/watchparty-sync/README.md) |
 | `cloudflareproxy/` | Worker Cloudflare CORS/proxy | [Cloudflare Proxy](cloudflareproxy/README.md) |
 
 ### Ce qui n'est pas dans ce repo
@@ -120,7 +124,9 @@ movix-main/
 |-- userscript/                 # Variante Tampermonkey
 |-- app/                        # App mobile React Native (Android/iOS)
 |-- app-tv/                     # Appli Android TV native (Kotlin/Compose)
-|-- wasm/watchparty-sync/       # Sync Pro en Rust/WASM
+|-- app-tvos/                   # Appli Apple TV native (Swift/SwiftUI)
+|-- app-webos/                  # Appli LG webOS (Preact, service Node)
+|-- wasm/watchparty-sync/       # Moteur de synchro WatchParty en Rust/WASM
 |-- cloudflareproxy/            # Worker Cloudflare
 |-- functions/                  # Handlers serverless annexes
 `-- PreMid/                     # Présence PreMiD
@@ -129,7 +135,7 @@ movix-main/
 ## Démarrage rapide
 
 <p align="center">
-  <strong>⚠️ L'utilisation de ce code implique le maintien des crédits et l'interdiction stricte de le monétiser (Zéro pub et abonnements). Voir la License complète </strong>
+  <strong>⚠️ L'utilisation de ce code implique le maintien des crédits et l'interdiction stricte de le monétiser (zéro pub, zéro abonnement). Voir les <a href="#forks-et-redistribution">règles pour les forks</a> et la <a href="./LICENSE">licence complète</a>.</strong>
 </p>
 
 ### Prérequis
@@ -137,9 +143,10 @@ movix-main/
 - Node.js 18+ et npm
 - Python 3.10+ pour les services Python
 - MySQL et Redis pour `API/Mainapi`
-- Rust + `wasm-bindgen` seulement si tu touches la Sync Pro WASM
+- Rust + `wasm-bindgen` seulement si tu touches le moteur de synchro WASM
 - React Native CLI + Android Studio (et Xcode + CocoaPods sur Mac) seulement si tu touches l'app mobile `app/` — iOS n'a pas été testé, voir [`app/README.md`](app/README.md)
 - JDK 17 et SDK Android (plateforme 37) seulement si tu touches l'appli TV `app-tv/`, voir [`app-tv/README.md`](app-tv/README.md)
+- Mac avec Xcode 26 ou plus seulement si tu touches l'appli Apple TV `app-tvos/`, voir [`app-tvos/README.md`](app-tvos/README.md)
 
 ### Installer les dépendances utiles
 
@@ -292,8 +299,19 @@ le [guide de déploiement Docker](docs/deployment-docker.md).
 - [Userscript Tampermonkey](userscript/README.md)
 - [App mobile React Native](app/README.md) — Android fonctionnel, iOS non testé (aide recherchée)
 - [Appli Android TV native](app-tv/README.md) — Fire TV, Google TV et Android TV ; installation expliquée sur la page `/app-tv` du site
+- [Appli Apple TV native](app-tvos/README.md) — tvOS 17 ou plus ; IPA à signer ou installation avec Xcode, sans App Store
+- [Appli LG webOS native](app-webos/README.md) — webOS TV 5 ou plus ; télé root (Homebrew Channel) ou mode développeur, `.ipk` prêt à installer
 - [WatchParty Sync WASM](wasm/watchparty-sync/README.md)
 - [Cloudflare Proxy](cloudflareproxy/README.md)
+
+## Forks et redistribution
+
+Tu publies un fork, une version modifiée ou un projet basé sur le code de Movix ? Voici les règles :
+
+- **Utilise ta propre marque.** Remplace le nom Movix, les logos et les icônes partout où ton projet est public : site, applis, extension, paquets et fiches de magasins d'applications.
+- **Dis clairement que ton projet n'est pas officiel.** Personne ne doit pouvoir croire qu'il vient de Movix ou du groupe ix, ni qu'ils y sont liés ou le soutiennent.
+- **Retire tout le système VIP et toutes les pubs**, dans le site, l'API et les applis. Pas d'abonnement, pas de clé payante, pas d'accès vendu, pas de régie publicitaire.
+- **Garde les crédits.** Laisse un lien vers ce dépôt et vers sa licence, et indique que tu as modifié le code.
 
 ## Licence
 

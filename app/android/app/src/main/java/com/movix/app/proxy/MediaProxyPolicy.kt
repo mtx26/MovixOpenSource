@@ -4,10 +4,12 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
+import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.util.Arrays
 import java.util.Locale
+import okio.ByteString.Companion.decodeBase64
 
 internal enum class MediaProxyMode {
     LOOPBACK,
@@ -333,13 +335,78 @@ object MediaProxyPolicy {
         )
     }
 
+    private val fctvHostPattern = Regex("^[a-z0-9-]+(?:\\.[a-z0-9-]+)+$", RegexOption.IGNORE_CASE)
+    private val fctvPathPattern = Regex("^/[^/\\s]\\S*$")
+
+    // Paramètre masqué : <8 caractères aléatoires> + rot13(base64(texte)).
+    private fun decodeFctvSegmentParam(rawValue: String): String? = runCatching {
+        // URLDecoder rendrait un « + » de base64 sous forme d'espace.
+        URLDecoder.decode(rawValue.replace("+", "%2B"), StandardCharsets.UTF_8.name())
+            .drop(8)
+            .map { char ->
+                when (char) {
+                    in 'a'..'z' -> 'a' + (char - 'a' + 13) % 26
+                    in 'A'..'Z' -> 'A' + (char - 'A' + 13) % 26
+                    else -> char
+                }
+            }
+            .joinToString("")
+            .decodeBase64()
+            ?.utf8()
+    }.getOrNull()
+
+    /**
+     * L'adresse visible d'un segment FCTV mène à un hôte de secours qui répond
+     * 484. La vraie est cachée dans ses paramètres : `_ctump` porte l'hôte,
+     * `_ctuph` le chemin signé. Même décodage que `src/utils/fctvPlaylistLoader.ts`,
+     * qui ne voit pas ces adresses ici : le relais les a déjà remplacées.
+     */
+    fun directFctvSegmentUrl(url: String): String? {
+        val params = url.substringAfter('?', "").split('&').associate {
+            it.substringBefore('=') to it.substringAfter('=', "")
+        }
+        val host = decodeFctvSegmentParam(params["_ctump"] ?: return null)?.substringAfterLast('@')
+        val pathAndQuery = decodeFctvSegmentParam(params["_ctuph"] ?: return null)
+        if (host == null || !fctvHostPattern.matches(host)) return null
+        if (pathAndQuery == null || !fctvPathPattern.matches(pathAndQuery)) return null
+        return "https://$host$pathAndQuery"
+    }
+
+    private val vidzyHostPattern = Regex("(?:^|\\.)vidzy\\.(?:org|cc)$", RegexOption.IGNORE_CASE)
+
+    // Paramètres d'un média `/hls/…` de Vidzy (vides s'il n'en a pas), sinon null.
+    private fun vidzyHlsParams(rawUrl: String): List<String>? {
+        val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
+        val host = uri.host ?: return null
+        if (!uri.scheme.equals("https", ignoreCase = true) || !vidzyHostPattern.containsMatchIn(host)) return null
+        if (uri.rawPath?.startsWith("/hls/") != true) return null
+        return uri.rawQuery.orEmpty().split('&').filter(String::isNotEmpty)
+    }
+
+    /**
+     * Adresse d'une playlist, résolue contre [playlistUrl]. Depuis le
+     * 2026-12-28, le master Vidzy porte son jeton (`?s=…&e=…`) mais ses
+     * playlists donnent des adresses qui ne l'ont pas, refusées en 403 : on le
+     * recopie, comme leur lecteur. Même règle dans server.py
+     * (`sign_vidzy_hls_url`) et `src/utils/vidzyHls.ts`.
+     */
+    fun resolvePlaylistUrl(playlistUrl: String, reference: String): String {
+        val url = URI(playlistUrl).resolve(reference).toString()
+        val playlistParams = vidzyHlsParams(playlistUrl) ?: return url
+        val signature = playlistParams.firstOrNull { it.startsWith("s=") } ?: return url
+        val expires = playlistParams.firstOrNull { it.startsWith("e=") } ?: return url
+        val params = vidzyHlsParams(url) ?: return url
+        if (params.any { it.startsWith("s=") }) return url
+        return "$url${if (params.isEmpty()) "?" else "&"}$signature&$expires"
+    }
+
     fun rewritePlaylist(
         playlist: String,
         baseUrl: String,
         wrapDirectSubtitles: Boolean = true,
         localize: (String) -> String,
     ): String {
-        val baseUri = runCatching { URI(baseUrl) }
+        runCatching { URI(baseUrl) }
             .getOrElse { throw IllegalArgumentException("Invalid playlist base URL") }
 
         fun resolve(rawValue: String): String? {
@@ -351,12 +418,12 @@ object MediaProxyPolicy {
             ) {
                 return null
             }
-            return runCatching { baseUri.resolve(value).toString() }.getOrNull()
+            return runCatching { resolvePlaylistUrl(baseUrl, value) }.getOrNull()
         }
 
         fun rewrite(rawValue: String): String {
             val absolute = resolve(rawValue) ?: return rawValue
-            return localize(absolute)
+            return localize(directFctvSegmentUrl(absolute) ?: absolute)
         }
 
         fun wrapDirectSubtitle(rawValue: String): String? {

@@ -94,6 +94,25 @@ function seasonsFrom(details) {
     }));
 }
 
+// Dernier épisode régulier diffusé d'une série (`last_episode_to_air`), et son
+// jour `on` (AAAA-MM-JJ). Un
+// épisode spécial (saison 0) ne dit rien de la suite : repli sur l'épisode 1
+// de la dernière saison commencée au jour `today` (AAAA-MM-JJ). null si TMDB
+// ne dit rien.
+function lastAiredFrom(details, today) {
+  const last = details.last_episode_to_air && typeof details.last_episode_to_air === 'object'
+    ? details.last_episode_to_air
+    : {};
+  const season = smallIntOrNull(last.season_number);
+  const episode = smallIntOrNull(last.episode_number);
+  if (season !== null && season > 0 && episode !== null) return { season, episode, on: textOrNull(last.air_date, 10) };
+  const started = (Array.isArray(details.seasons) ? details.seasons : [])
+    .filter((entry) => entry && Number.isInteger(entry.season_number) && entry.season_number > 0
+      && typeof entry.air_date === 'string' && entry.air_date !== '' && entry.air_date <= today)
+    .sort((a, b) => b.season_number - a.season_number);
+  return started.length > 0 ? { season: started[0].season_number, episode: 1, on: started[0].air_date } : null;
+}
+
 function parseSeasonsJson(value) {
   if (value === null || value === undefined) return null;
   if (Array.isArray(value)) return value;
@@ -113,6 +132,7 @@ function rowFromDetails(mediaType, tmdbId, language, details, fetchedAt) {
     ? (Array.isArray(details.episode_run_time) ? details.episode_run_time[0] : null)
     : details.runtime;
   const seasons = isTv ? seasonsFrom(details) : null;
+  const lastAired = isTv ? lastAiredFrom(details, fetchedAt.toISOString().slice(0, 10)) : null;
   return {
     media_type: mediaType,
     tmdb_id: tmdbId,
@@ -129,6 +149,9 @@ function rowFromDetails(mediaType, tmdbId, language, details, fetchedAt) {
     status: textOrNull(details.status, 32),
     seasons_json: seasons ? JSON.stringify(seasons) : null,
     fetched_at: fetchedAt,
+    last_aired_season: lastAired ? lastAired.season : null,
+    last_aired_episode: lastAired ? lastAired.episode : null,
+    last_aired_on: lastAired ? lastAired.on : null,
   };
 }
 
@@ -153,6 +176,10 @@ function mediaFromRow(row) {
     runtimeMinutes: runtimeOrNull(row.runtime_minutes),
     status: row.status ?? null,
     seasons: parseSeasonsJson(row.seasons_json),
+    // null : inconnu (film, ou ligne pas encore rafraîchie).
+    lastAired: row.last_aired_season == null || row.last_aired_episode == null
+      ? null
+      : { season: Number(row.last_aired_season), episode: Number(row.last_aired_episode), on: row.last_aired_on ?? null },
   };
 }
 
@@ -169,6 +196,7 @@ function episodeFromRow(row) {
 const MEDIA_COLUMNS = [
   'media_type', 'tmdb_id', 'language', 'title', 'original_title', 'overview', 'poster_path',
   'backdrop_path', 'release_year', 'vote_average', 'runtime_minutes', 'status', 'seasons_json', 'fetched_at',
+  'last_aired_season', 'last_aired_episode', 'last_aired_on',
 ];
 const MEDIA_UPDATE_COLUMNS = MEDIA_COLUMNS.slice(3);
 
@@ -176,7 +204,7 @@ const INSERT_MEDIA_SQL = `INSERT INTO tmdb_media (${MEDIA_COLUMNS.join(', ')})
   VALUES (${MEDIA_COLUMNS.map(() => '?').join(', ')})
   ON DUPLICATE KEY UPDATE ${MEDIA_UPDATE_COLUMNS.map((name) => `${name} = VALUES(${name})`).join(', ')}`;
 
-const EPISODE_COLUMNS = ['tmdb_id', 'season', 'episode', 'language', 'name', 'overview', 'still_path', 'runtime_minutes', 'fetched_at'];
+const EPISODE_COLUMNS = ['tmdb_id', 'season', 'episode', 'language', 'name', 'overview', 'still_path', 'runtime_minutes', 'air_date', 'fetched_at'];
 
 /**
  * @param {object} deps
@@ -271,7 +299,7 @@ function createMediaStore({ pool, fetchDetails, fetchSeason, now = () => new Dat
       params.push(language);
       const [result] = await pool.query(
         `SELECT media_type, tmdb_id, title, overview, poster_path, backdrop_path, release_year,
-          vote_average, runtime_minutes, status, seasons_json, fetched_at
+          vote_average, runtime_minutes, status, seasons_json, fetched_at, last_aired_season, last_aired_episode, last_aired_on
         FROM tmdb_media
         WHERE (media_type, tmdb_id) IN (${placeholders}) AND language = ?`,
         params,
@@ -390,6 +418,8 @@ function createMediaStore({ pool, fetchDetails, fetchSeason, now = () => new Dat
           overview: textOrNull(entry.overview),
           still_path: textOrNull(entry.still_path, 128),
           runtime_minutes: smallIntOrNull(entry.runtime),
+          // '' : TMDB ne donne pas de date ; NULL : ligne d'avant cette colonne.
+          air_date: textOrNull(entry.air_date, 10) ?? '',
           fetched_at: fetchedAt,
         };
         rows.push(row);
@@ -406,7 +436,7 @@ function createMediaStore({ pool, fetchDetails, fetchSeason, now = () => new Dat
           `INSERT INTO tmdb_episodes (${EPISODE_COLUMNS.join(', ')}) VALUES ${placeholders}
           ON DUPLICATE KEY UPDATE name = VALUES(name), overview = VALUES(overview),
             still_path = VALUES(still_path), runtime_minutes = VALUES(runtime_minutes),
-            fetched_at = VALUES(fetched_at)`,
+            air_date = VALUES(air_date), fetched_at = VALUES(fetched_at)`,
           params,
         );
       } catch (error) {
@@ -495,7 +525,73 @@ function createMediaStore({ pool, fetchDetails, fetchSeason, now = () => new Dat
     return result;
   }
 
-  return { getMany, getEpisodes, getEpisodeRuntimes };
+  // Dates de diffusion en base, clé `id:saison` → lignes.
+  async function selectAirDates(pairs) {
+    const result = new Map();
+    for (let start = 0; start < pairs.length; start += MAX_PAIRS_PER_SELECT) {
+      const chunk = pairs.slice(start, start + MAX_PAIRS_PER_SELECT);
+      const [rows] = await pool.query(
+        `SELECT tmdb_id, season, episode, air_date, fetched_at FROM tmdb_episodes
+        WHERE language = ? AND (tmdb_id, season) IN (${chunk.map(() => '(?, ?)').join(', ')})`,
+        ['fr-FR', ...chunk.flatMap(({ tmdbId, season }) => [tmdbId, season])],
+      );
+      for (const row of rows) {
+        const key = `${Number(row.tmdb_id)}:${Number(row.season)}`;
+        result.set(key, [...(result.get(key) || []), row]);
+      }
+    }
+    return result;
+  }
+
+  /**
+   * Épisodes déjà diffusés de plusieurs séries, saison 0 exclue. Une saison
+   * qui a pu recevoir des épisodes depuis plus de 7 jours est relue chez TMDB
+   * (au plus 300 par appel). Série dont une saison reste inconnue → absente.
+   * @param {number[]} tmdbIds
+   * @returns {Promise<Map<number, { season: number, episode: number, airedOn: string|null }[]>>}
+   *   `airedOn` null : série terminée, date inconnue
+   */
+  async function getAiredEpisodes(tmdbIds) {
+    const media = await getMany(tmdbIds.map((tmdbId) => ({ mediaType: 'tv', tmdbId })), 'fr-FR');
+    const today = now().toISOString().slice(0, 10);
+    const pairs = [...media.values()].flatMap(({ tmdbId, status, seasons }) => (
+      (seasons || []).filter(({ episodes }) => episodes > 0).map(({ season, episodes }) => (
+        { tmdbId, season, episodes, ended: status === 'Ended' || status === 'Canceled', key: `${tmdbId}:${season}` }
+      ))
+    ));
+    const undated = (rows) => !rows || rows.some((row) => row.air_date === null);
+    const isStale = ({ key, episodes, ended }) => {
+      const rows = known.get(key);
+      if (undated(rows)) return true;
+      const fetchedAt = new Date(rows[0].fetched_at);
+      if (ended || fetchedAt.getTime() >= now().getTime() - STALE_MS) return false;
+      const fetchedOn = fetchedAt.toISOString().slice(0, 10);
+      return rows.length !== episodes || rows.some((row) => row.air_date === '' || row.air_date > fetchedOn);
+    };
+
+    let known = await selectAirDates(pairs);
+    const stale = pairs.filter(isStale).slice(0, MAX_TMDB_FETCHES_PER_CALL);
+    if (stale.length > 0) {
+      await Promise.all(stale.map(({ tmdbId, season }) => fetchAndStoreSeason(tmdbId, season, 'fr-FR')));
+      known = new Map([...known, ...await selectAirDates(stale)]);
+    }
+
+    const result = new Map();
+    const unknown = new Set();
+    for (const { tmdbId, season, ended, key } of pairs) {
+      const rows = known.get(key);
+      if (undated(rows)) unknown.add(tmdbId);
+      else {
+        const aired = rows.filter((row) => (row.air_date === '' ? ended : row.air_date <= today))
+          .map((row) => ({ season, episode: Number(row.episode), airedOn: row.air_date || null }));
+        result.set(tmdbId, [...(result.get(tmdbId) || []), ...aired]);
+      }
+    }
+    for (const tmdbId of unknown) result.delete(tmdbId);
+    return result;
+  }
+
+  return { getMany, getEpisodes, getEpisodeRuntimes, getAiredEpisodes };
 }
 
 /**

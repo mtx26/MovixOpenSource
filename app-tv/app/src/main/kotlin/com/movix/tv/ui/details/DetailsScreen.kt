@@ -10,8 +10,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import com.movix.tv.data.age.AgeRules
 import com.movix.tv.data.tmdb.CastMember
 import com.movix.tv.data.tmdb.VideoClip
 import com.movix.tv.data.youtube.YouTubeClient
@@ -37,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -45,6 +49,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -72,6 +77,7 @@ import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.components.Badge
+import com.movix.tv.ui.components.HeaderBringIntoViewSpec
 import com.movix.tv.ui.components.LandscapeCard
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
@@ -92,6 +98,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
 private val Start = 84.dp
+
+/** Marge au-dessus de la fiche. */
+private val Top = 52.dp
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -206,8 +215,22 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         }
     }
 
+    val scroll = rememberScrollState()
+    val pageDensity = LocalDensity.current
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val defaultSpec = LocalBringIntoViewSpec.current
+    val pageSpec = remember(defaultSpec, scroll, pageDensity) {
+        val top = with(pageDensity) { Top.roundToPx() }
+        HeaderBringIntoViewSpec(
+            rows = defaultSpec,
+            scroll = { Snapshot.withoutReadObservation { scroll.value } },
+            headerBottom = { Snapshot.withoutReadObservation { top + headerHeight } },
+        )
+    }
+
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.align(Alignment.TopEnd).width(640.dp).height(400.dp)) {
+        // L'image monte avec la page : fixe, elle restait derrière les rangées du bas.
+        Box(Modifier.align(Alignment.TopEnd).width(640.dp).height(400.dp).graphicsLayer { translationY = -scroll.value.toFloat() }) {
             TmdbImage(TmdbImage.backdrop(item.backdropPath), 640.dp, 400.dp, Modifier.fillMaxSize())
             Box(
                 Modifier.fillMaxSize().background(
@@ -218,8 +241,11 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         }
 
         // La fiche défile : les rangées du bas (vidéos, similaires, distribution) dépassent l'écran.
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 52.dp, bottom = 48.dp)) {
-        Column(Modifier.padding(start = Start).width(460.dp)) {
+        CompositionLocalProvider(LocalBringIntoViewSpec provides pageSpec) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = Top, bottom = 48.dp)) {
+        // Les rangées horizontales gardent leur propre réglage.
+        CompositionLocalProvider(LocalBringIntoViewSpec provides defaultSpec) {
+        Column(Modifier.onSizeChanged { headerHeight = it.height }.padding(start = Start).width(460.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Badge(stringResource(if (item.type == MediaType.TV) R.string.badge_tv else R.string.badge_movie))
                 d.studio?.let { Text(it, style = MovixType.Kicker) }
@@ -228,6 +254,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
             Text(item.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (Library.isWatched(values, item.type, item.id)) Text("✓ " + stringResource(R.string.watched), style = MovixType.MetaStrong)
                 item.rating?.let { Text("★ " + String.format(Locale.FRANCE, "%.1f", it), style = MovixType.MetaStrong) }
                 item.year?.let { Text(it, style = MovixType.Meta) }
                 if (item.type == MediaType.TV && seasonNumbers.isNotEmpty()) {
@@ -237,8 +264,16 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     )
                 }
                 if (item.type == MediaType.MOVIE) d.runtime?.let { Text(formatDuration(context, it), style = MovixType.Meta) }
-                d.certification?.let { Text(if (it.all(Char::isDigit)) "$it+" else it, style = MovixType.Meta) }
-                if (d.genres.isNotEmpty()) Text(d.genres.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1)
+                d.certification?.let {
+                    // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
+                    val label = when {
+                        AgeRules.certificationAge(it) == 0 -> stringResource(R.string.rating_all_ages)
+                        it.all(Char::isDigit) -> "$it+"
+                        else -> it
+                    }
+                    Text(label, style = MovixType.Meta, maxLines = 1)
+                }
+                if (d.genres.isNotEmpty()) Text(d.genres.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (item.overview.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
@@ -248,7 +283,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 val playLabel = when {
                     resume != null -> stringResource(R.string.resume_episode, resume.first, resume.second)
-                    item.type == MediaType.MOVIE && Library.progress(values, Library.movieProgressKey(item.id)) != null -> stringResource(R.string.action_resume)
+                    item.type == MediaType.MOVIE && Library.progress(values, Library.movieProgressKey(item.id))?.let { !Library.isFinished(it) } == true -> stringResource(R.string.action_resume)
                     else -> stringResource(R.string.action_play)
                 }
                 PillButton(playLabel, playMain, Modifier.focusRequester(playRequester), icon = MovixIcons.Play)
@@ -316,7 +351,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                                 height = 110.dp,
                                 // Le nom d'anime-sama (« Episode 62 ») suffit : pas de rang en plus.
                                 badge = if (animeMode) null else context.getString(R.string.episode_short, ep.number),
-                                watched = "S${season}E${ep.number}" in watched || (p != null && Library.isFinished(p)),
+                                watched = "S${season}E${ep.number}" in watched,
                             )
                         }
                     }
@@ -339,6 +374,8 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 }
             },
         )
+        }
+        }
         }
 
         video?.let { clip -> TrailerOverlay(clip, onClose = { video = null }) }

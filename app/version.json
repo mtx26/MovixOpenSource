@@ -1,13 +1,13 @@
 {
-  "version": "2.6.18",
-  "buildNumber": 55,
+  "version": "2.6.19",
+  "buildNumber": 57,
   "apkUrl": "https://raw.githubusercontent.com/movixstream/MovixOpenSource/main/app/movix-android.apk",
-  "apkSizeBytes": 79349463,
-  "apkSha256": "da0130d025cc5ac4ea74173053133d0543709edfd3aeb68cf1c555a6ea76ea07",
+  "apkSizeBytes": 79366307,
+  "apkSha256": "a6184f5a07723dae2dceb4546536b30214175ee879e0b46c515966b917434b6b",
   "mandatory": false,
-  "releasedAt": "2026-12-07T17:26:34.000Z",
+  "releasedAt": "2026-12-28T21:14:31.000Z",
   "releaseNotes": {
-    "fr": "Le plein écran du lecteur cache enfin les barres de l'appli et du téléphone. Sur Android, le bouton retour sort du plein écran.",
-    "en": "Player fullscreen now hides the app and phone bars. On Android, the back button exits fullscreen."
+    "fr": "Vidzy : les vidéos se lisent à nouveau.",
+    "en": "Vidzy: videos play again."
   }
 }

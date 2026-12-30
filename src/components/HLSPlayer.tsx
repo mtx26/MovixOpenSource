@@ -5,7 +5,7 @@ import { getFrembedBase } from '../utils/frembedConfig';
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, memo, useMemo, useSyncExternalStore } from 'react';
 import type HlsType from 'hls.js';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, Rewind, FastForward, Volume1, ChevronRight, PictureInPicture, Users, Loader2, Repeat, Cast, Airplay, Info, X, Copy, Check, Lock, Gauge, Scissors, MoreHorizontal } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import SkipSegmentPrompt from './SkipSegmentPrompt';
 import SkipTransitionOverlay, { SKIP_FADE_IN_MS, SKIP_FADE_OUT_MS } from './SkipTransitionOverlay';
 import SegmentStudio, { type KnownRange } from './SegmentStudio';
@@ -106,6 +106,7 @@ import { observeNativeAudioTracks, selectNativeAudioTrack } from '../utils/nativ
 import { useAntiSpoilerSettings } from '../hooks/useAntiSpoilerSettings';
 import { useTranslation } from 'react-i18next';
 import { encodeId } from '../utils/idEncoder';
+import { completeMediaChange, mediaChangeRoomFor, returnToRoom } from '../utils/watchPartyMediaChange';
 import { PROXIES_EMBED_API } from '../config/runtime';
 import { getTmdbLanguage } from '../i18n';
 import { getCoflixPreferredUrl } from '../utils/coflix';
@@ -288,6 +289,10 @@ const SOURCE_MAIN_TO_TOP_LEVEL: Record<string, TopLevelSourceId> = {
 };
 
 const hlsQualityPreferences = new Map<string, HlsQualityPreference>();
+// Sans choix pour ce contenu : « Auto ». Il démarre au meilleur niveau jusqu'à
+// 1080p et descend si le débit ne suit pas ; une qualité fixe s'arrêterait pour charger.
+const rememberedQualityPreference = (contentKey: string): HlsQualityPreference =>
+  hlsQualityPreferences.get(contentKey) ?? 'auto';
 const hlsAudioPreferences = new Map<string, { language: string; name: string }>();
 
 function getCastRelayErrorTranslationKey(error: unknown): string {
@@ -380,6 +385,14 @@ function seekVideoSafely(video: HTMLVideoElement | null | undefined, time: numbe
   }
 }
 
+// Lecture lancée par le lecteur lui-même (lecture automatique, reprise après
+// un nouveau décodeur) : le `play` qui suit n'est pas un geste. Le drapeau
+// tombe quand la promesse se règle.
+const autoPlayVideo = (video: HTMLVideoElement | null, autoPlayingRef: React.MutableRefObject<boolean>) => {
+  autoPlayingRef.current = true;
+  return safePlay(video).finally(() => { autoPlayingRef.current = false; });
+};
+
 function decideHlsVideoFallback({
   activeFallbackLevel,
   failedHeight,
@@ -417,6 +430,37 @@ function decideHlsVideoFallback({
   return { action: 'switch-source' };
 }
 
+// Début du générique de fin : le plus tôt de la seconde moitié. TheIntroDB
+// marque aussi `credits` le générique d'ouverture (0 → 1 min).
+function creditsStartOf(starts: number[], duration: number): number | null {
+  if (!(duration > 0)) return null;
+  let start: number | null = null;
+  for (const s of starts) {
+    if (s >= duration / 2 && (start === null || s < start)) start = s;
+  }
+  return start;
+}
+
+// Position à enregistrer, ou null. Lecture finie (début du générique de fin
+// s'il est connu, ou fin de la vidéo) : la durée, comme l'appli TV, pour que
+// le serveur marque le titre « Vu ». Sinon rien au début ni dans les 30
+// dernières secondes, donc rien du tout sous une minute : c'est un message
+// d'erreur filmé (« fichier supprimé »), pas le titre.
+function positionToSave(currentTime: number, duration: number, ended: boolean, creditsStart: number | null): number | null {
+  if (!(duration >= 60)) return null;
+  if (ended || (creditsStart !== null && currentTime >= creditsStart)) return duration;
+  if (currentTime < 30 || currentTime > duration - 30) return null;
+  return currentTime;
+}
+
+// Média que hls.js rattache (nouveau décodeur) : vide et à 0 jusqu'au retour à
+// sa position. La position lue est alors celle où la lecture reprend, pour
+// qu'une watch party ne reçoive pas ce 0.
+function playheadPosition(video: HTMLVideoElement, internalSeekAt: number | null): number {
+  const reattaching = internalSeekAt !== null && video.currentTime === 0
+    && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA;
+  return reattaching ? internalSeekAt : video.currentTime;
+}
 
 // Add TMDB API key
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
@@ -877,6 +921,7 @@ const handle429Error = (
     performFallback?: () => void,
     originatingSource?: string,
   ) => unknown,
+  internalSeekAtRef?: React.MutableRefObject<number | null>,
 ) => {
   const failedUrl = data.frag?.url || data.url || 'unknown';
 
@@ -941,11 +986,13 @@ const handle429Error = (
 
       // Repositionner la vidéo sur la position cible
       if (videoRef.current.readyState >= 1) {
+        if (internalSeekAtRef) internalSeekAtRef.current = targetTime;
         seekVideoSafely(videoRef.current, targetTime);
       } else {
         // Si la vidéo n'est pas prête, attendre qu'elle le soit
         const onLoadedMetadata = () => {
           if (videoRef.current) {
+            if (internalSeekAtRef) internalSeekAtRef.current = targetTime;
             seekVideoSafely(videoRef.current, targetTime);
             videoRef.current.removeEventListener('loadedmetadata', onLoadedMetadata);
           }
@@ -1062,7 +1109,7 @@ interface HLSPlayerProps {
   // New props for WatchPartyRoom integration
   videoRef?: React.RefObject<HTMLVideoElement>; // To pass video element ref to parent
   isPlaying?: boolean; // Controlled play/pause state from parent
-  onPlayerPlay?: () => void;      // Callback when video plays
+  onPlayerPlay?: (automatic?: boolean) => void;      // Callback when video plays ; `automatic` : lancée par le lecteur
   onPlayerPause?: () => void;     // Callback when video pauses
   onPlayerTimeUpdate?: (currentTime: number) => void; // Callback for time updates
   onPlayerSeeked?: () => void;      // Callback when seeking is complete
@@ -1070,6 +1117,13 @@ interface HLSPlayerProps {
 
   // New prop to determine if the user is a guest in a watch party
   isWatchPartyGuest?: boolean;     // If true, user cannot use progress bar or forward/backward buttons
+  // Watch party : ce participant ne pilote pas le salon, même avec les boutons du
+  // lecteur (Fluide). Pas de saut d'intro ou de générique, automatique ou proposé.
+  disableSegmentSkips?: boolean;
+  // Watch party à vitesse commune : elle remplace la vitesse personnelle, et le
+  // salon l'applique au lecteur. Sans gestionnaire, ce participant ne la choisit pas.
+  roomPlaybackRate?: number;
+  onRoomPlaybackRateChange?: (rate: number) => void;
 
   // New props for episodes menu integration
   episodes?: EpisodeInfo[];
@@ -1255,6 +1309,8 @@ export interface HLSPlayerRef {
   setPlaybackRate: (rate: number) => void;
   getPlaybackRate: () => number;
   getVideoElement: () => HTMLVideoElement | null;
+  /** Secondes d'avance au-delà desquelles hls.js arrête de charger ; null sans hls.js : le navigateur en décide. */
+  getBufferTarget: () => number | null;
 }
 
 // Convert HLSPlayer to use forwardRef
@@ -1323,6 +1379,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   initialTime,
   isAnime = false,
   isWatchPartyGuest,
+  disableSegmentSkips = false,
+  roomPlaybackRate,
+  onRoomPlaybackRateChange,
   episodes = [],
   seasons = [],
   showTitle,
@@ -1341,6 +1400,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 }, ref) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Réglage « reprendre la lecture » désactivé : en navigation SPA le document
   // garde son activation utilisateur, donc la lecture repartirait toute seule.
@@ -1669,7 +1729,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   const [qualities, setQualities] = useState<HlsQualityOption[]>([]);
   const qualitiesRef = useRef<HlsQualityOption[]>([]);
   const [qualityPreference, setQualityPreference] = useState<HlsQualityPreference>(
-    () => hlsQualityPreferences.get(contentQualityKey) ?? 1080,
+    () => rememberedQualityPreference(contentQualityKey),
   );
   const contentQualityKeyRef = useRef(contentQualityKey);
   const qualityPreferenceRef = useRef<HlsQualityPreference>(qualityPreference);
@@ -1677,10 +1737,20 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // Image HDR (PQ ou HLG) annoncée par le manifeste du niveau en cours.
   const [isHdrStream, setIsHdrStream] = useState(false);
   const failedLevelsRef = useRef(new Set<number>());
+  // Position où le lecteur déplace lui-même la lecture (média rattaché par
+  // hls.js, poussée sur un blocage, trou franchi, recul après une erreur 429) :
+  // le `seeked` qui y arrive n'est pas un geste, et dans une watch party il ne
+  // part pas au salon.
+  const internalSeekAtRef = useRef<number | null>(null);
+  // Un saut attend encore son `seeked`. Si hls.js rattache le média entre-temps,
+  // il annule ce saut puis le termine lui-même : ce `seeked` vaut pour le geste.
+  const seekPendingRef = useRef(false);
   const fallbackLevelRef = useRef<number | null>(null);
   const [sourceStreamQualities, setSourceStreamQualities] = useState<Record<string, string>>(() => getInitialSourceQualityState());
   const [copiedSourceUrl, setCopiedSourceUrl] = useState<string | null>(null);
   const copiedSourceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Lecture en cours de lancement par le lecteur lui-même (`autoPlayVideo`).
+  const autoPlayingRef = useRef(false);
   const [subtitles, setSubtitles] = useState<TextTrack[]>([]);
   const [currentSubtitle, setCurrentSubtitleState] = useState<string>('off');
   const currentSubtitleRef = useRef<string>('off');
@@ -1753,7 +1823,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
   useEffect(() => {
     contentQualityKeyRef.current = contentQualityKey;
-    const rememberedPreference = hlsQualityPreferences.get(contentQualityKey) ?? 1080;
+    const rememberedPreference = rememberedQualityPreference(contentQualityKey);
     qualityPreferenceRef.current = rememberedPreference;
     setQualityPreference(rememberedPreference);
   }, [contentQualityKey]);
@@ -2177,10 +2247,12 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   const [videoAspectRatio, setVideoAspectRatio] = useState<'cover' | 'contain' | '16:9' | '4:3' | 'original'>('contain');
   const [, setIsLandscape] = useState(window.innerWidth > window.innerHeight);
   // Ajout d'un nouveau state pour la vitesse de lecture
-  const [playbackSpeed, setPlaybackSpeed] = useState<number>(() => {
+  const [ownPlaybackSpeed, setPlaybackSpeed] = useState<number>(() => {
     const savedSpeed = readLocalStorage('playerPlaybackSpeed');
     return savedSpeed ? parseFloat(savedSpeed) : 1;
   });
+  const hasRoomPlaybackRate = roomPlaybackRate !== undefined;
+  const playbackSpeed = roomPlaybackRate ?? ownPlaybackSpeed;
 
   // Nouvel état pour les groupes de sources - maintenant géré par useMemo
   const [showDarkinoMenu, setShowDarkinoMenu] = useState(false);
@@ -3029,6 +3101,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       mediaId: movieId || tvShowId,
       seasonNumber,
       episodeNumber,
+      // Numérotation propre à la page anime : le salon n'en déduit pas d'épisode suivant.
+      isAnime,
       // Map darkinoSources to NightflixSourceInfo structure
       // Ensure that darkinoSources (which is of type any[] from props) is correctly processed
       // Assuming darkinoSources from props is an array of objects like: { m3u8: string, quality?: string, language?: string, label?: string }
@@ -3070,12 +3144,36 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       currentBravoSource: currentBravoSource
     };
 
+    // L'hôte d'une watch party est venu chercher ce contenu : il le rapporte au salon.
+    const changeRoomId = mediaChangeRoomFor({ movieId, tvShowId, seasonNumber, episodeNumber });
+    if (changeRoomId) {
+      completeMediaChange(mediaInfo);
+      // Quitte la page de lecture sans la laisser derrière le salon : « Retour »
+      // ne doit pas y relancer l'épisode en solo.
+      returnToRoom(navigate, changeRoomId, location.state);
+      return;
+    }
+
     // Save media info to sessionStorage
     sessionStorage.setItem('watchPartyMedia', JSON.stringify(mediaInfo));
 
     // Navigate to watchparty creation page
     navigate('/watchparty/create');
   };
+
+  // Watch party : dès que la source du contenu choisi se lit, l'hôte repart
+  // dans le salon avec elle, sans repasser par le bouton watch party.
+  const toggleWatchPartyRef = useRef(toggleWatchParty);
+  toggleWatchPartyRef.current = toggleWatchParty;
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !src || !mediaChangeRoomFor({ movieId, tvShowId, seasonNumber, episodeNumber })) return;
+    const bringMediaToRoom = () => {
+      if (mediaChangeRoomFor({ movieId, tvShowId, seasonNumber, episodeNumber })) toggleWatchPartyRef.current();
+    };
+    video.addEventListener('canplay', bringMediaToRoom, { once: true });
+    return () => video.removeEventListener('canplay', bringMediaToRoom);
+  }, [src, movieId, tvShowId, seasonNumber, episodeNumber]);
 
   // UseEffect pour calculer la largeur du menu des paramètres
   useEffect(() => {
@@ -3994,7 +4092,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         video.playbackRate = playbackSpeed;
         if (playbackRestoreRef.current === playbackRestore) playbackRestoreRef.current = null;
         setIsAirPlayLoading(false);
-        if (shouldAutoplay) safePlay(video).catch(error => console.warn('Native playback:', error));
+        if (shouldAutoplay) autoPlayVideo(video, autoPlayingRef).catch(error => console.warn('Native playback:', error));
       };
       video.addEventListener('loadedmetadata', handleNativeReady, { once: true });
       video.addEventListener('error', handleNativeError);
@@ -4052,7 +4150,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       video.addEventListener('loadedmetadata', restoreMp4Position, { once: true });
 
       if (shouldAutoplay) {
-        safePlay(videoRef.current).catch(e => console.error('Error autoplay:', e));
+        autoPlayVideo(videoRef.current, autoPlayingRef).catch(e => console.error('Error autoplay:', e));
       }
 
       // Set default quality since no HLS qualities available
@@ -4154,6 +4252,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       // Compteurs propres à cette source et à chaque piste : un fragment audio
       // reçu ne répare pas un segment vidéo inaccessible (et inversement).
       const noResponseFailures = new Map<string, number>();
+      // Morceaux illisibles sautés sans que la lecture ait repris entre-temps.
+      let skipsInARow = 0;
+      let lastSkipTime = -1;
       const restoreHlsPosition = () => {
         const resumeTime = playbackRestore?.time ?? lastKnownTimeRef.current;
         if (playbackPolicy.shouldRestorePosition && resumeTime > 0.5) {
@@ -4252,7 +4353,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         else video.addEventListener('loadedmetadata', restoreHlsPosition, { once: true });
 
         if (shouldAutoplay) {
-          safePlay(video).catch(e => console.error('Erreur de lecture automatique:', e));
+          autoPlayVideo(video, autoPlayingRef).catch(e => console.error('Erreur de lecture automatique:', e));
         }
 
         const tracks = data.audioTracks || [];
@@ -4437,13 +4538,23 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         const resume = !video.paused;
         if (resume) {
           hls.once(Hls.Events.MEDIA_ATTACHED, () => {
-            safePlay(video).catch(error => console.warn('Reprise après nouveau décodeur :', error));
+            autoPlayVideo(video, autoPlayingRef).catch(error => console.warn('Reprise après nouveau décodeur :', error));
           });
         }
         hls.recoverMediaError();
       });
 
+      // hls.js remet la position après tout rattachement du média : ceux demandés
+      // ici (recoverMediaError) comme celui qu'il décide seul.
+      hls.on(Hls.Events.MEDIA_ATTACHED, () => {
+        if (hls.startPosition > 0 && !seekPendingRef.current) internalSeekAtRef.current = hls.startPosition;
+      });
+
       hls.on(Hls.Events.ERROR, (_event, data) => {
+        // hls.js vient de pousser la lecture sur un blocage, ou de franchir un trou.
+        if (data.details === Hls.ErrorDetails.BUFFER_NUDGE_ON_STALL || data.details === Hls.ErrorDetails.BUFFER_SEEK_OVER_HOLE) {
+          internalSeekAtRef.current = video.currentTime;
+        }
         // A broken/unsupported subtitle must never kill video playback — drop
         // the subtitle track and continue instead of switching source.
         if (isSubtitleLoadError(data)) {
@@ -4566,7 +4677,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         const is429Error = data.response && data.response.code === 429;
 
         if (is429Error) {
-          handle429Error(hls, videoRef, data, src, requestHlsFallback);
+          handle429Error(hls, videoRef, data, src, requestHlsFallback, internalSeekAtRef);
           return;
         }
 
@@ -4588,7 +4699,10 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             if (!video) return;
             const shouldResumeFragRecovery = !video.paused || playbackPolicy.shouldAutoplay;
             const currentTime = video.currentTime || 0;
-            const isEarlyError = currentTime < 30; // Dans les 30 premières secondes
+            // Position du morceau en erreur : pendant un rattachement du média,
+            // currentTime vaut 0, même au milieu du film.
+            const errorTime = data.frag?.start ?? currentTime;
+            const isEarlyError = errorTime < 30; // Dans les 30 premières secondes
             const failedFragSN = data.frag?.sn;
 
             // Utiliser un compteur global pour les erreurs au début (pas par fragment)
@@ -4652,7 +4766,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                 hls.stopLoad();
                 setTimeout(() => {
                   if (hlsRef.current) {
-                    hlsRef.current.startLoad(Math.max(0, currentTime - 2));
+                    hlsRef.current.startLoad(Math.max(0, errorTime - 2));
                   }
                 }, 300);
 
@@ -4673,8 +4787,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                     const start = buffered.start(i);
                     const end = buffered.end(i);
 
-                    // Si le temps actuel est dans une plage bufférée, ne pas sauter
-                    if (currentTime >= start && currentTime <= end) {
+                    // S'il reste du film à lire avant le morceau, ne pas sauter. La lecture
+                    // se fige un peu avant la fin de la plage, jamais exactement dessus.
+                    if (currentTime >= start && currentTime < end - 0.5) {
                       console.log(`📺 Fragment already buffered from ${start}s to ${end}s, no need to skip`);
                       shouldSkip = false;
                       break;
@@ -4682,13 +4797,23 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                   }
 
                   if (shouldSkip) {
+                    skipsInARow = Math.abs(currentTime - lastSkipTime) < 0.5 ? skipsInARow + 1 : 1;
+                    if (skipsInARow > 10) {
+                      // Source illisible : la suite du film défilerait sans rien montrer.
+                      console.error('❌ Trop de morceaux illisibles à la suite : changement de source');
+                      hls.stopLoad();
+                      requestHlsFallback();
+                      return;
+                    }
+
                     // Calculer la position du prochain fragment valide
                     // Au lieu de sauter 10s fixe, calculer la durée du fragment problématique
                     const fragmentDuration = data.frag?.duration || 10; // Durée par défaut de 10s
-                    const skipTime = currentTime + fragmentDuration;
+                    const skipTime = errorTime + fragmentDuration;
 
                     // Vérifier que le saut ne dépasse pas la durée totale
                     if (video.duration && skipTime < video.duration) {
+                      lastSkipTime = skipTime;
                       seekVideoSafely(video, skipTime);
                       console.log(`🎯 Jumped to ${skipTime}s to skip corrupted fragment (duration: ${fragmentDuration}s)`);
                     } else {
@@ -4817,6 +4942,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         clearStallWatchdog();
         stopFrameDropWatch();
         stopBufferBudget();
+        // La marque vaut pour ce média : une réparation jamais aboutie ne donne
+        // pas sa position à la source ou au contenu suivant.
+        internalSeekAtRef.current = null;
         // Nettoyer les tentatives de récupération
         if ((window as any).hlsRecoveryAttempts) {
           delete (window as any).hlsRecoveryAttempts;
@@ -4954,7 +5082,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       void ensureAudioEnhancerReady();
       setIsPlaying(true);
       // Call WatchPartyRoom callback if provided
-      if (onPlayerPlay) onPlayerPlay();
+      if (onPlayerPlay) onPlayerPlay(autoPlayingRef.current);
     };
     const handlePause = () => {
       setIsPlaying(false);
@@ -5004,7 +5132,24 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     const video = videoRef.current;
     if (!video) return;
 
+    let seekTarget = 0;
+    const handleSeeking = () => {
+      seekPendingRef.current = true;
+      seekTarget = video.currentTime;
+    };
     const handleSeeked = () => {
+      seekPendingRef.current = false;
+      // Mis en pause pendant que hls.js replace un média rattaché, Chrome donne la
+      // position 0 jusqu'à la reprise : un salon Synchro y ramènerait tout le monde.
+      if (internalSeekAtRef.current !== null && video.paused && video.currentTime === 0 && seekTarget > 0) {
+        seekVideoSafely(video, seekTarget);
+        return;
+      }
+      // Le premier `seeked` consomme la marque, où qu'il arrive : un saut fait
+      // entre-temps remplace celui de hls.js, qui ne viendra plus.
+      const internalAt = internalSeekAtRef.current;
+      internalSeekAtRef.current = null;
+      if (internalAt !== null && Math.abs(video.currentTime - internalAt) < 1) return;
       // Call WatchPartyRoom callback if provided
       if (onPlayerSeeked) {
         console.log('[HLSPlayer] Seeked event - calling onPlayerSeeked');
@@ -5012,9 +5157,11 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       }
     };
 
+    video.addEventListener('seeking', handleSeeking);
     video.addEventListener('seeked', handleSeeked);
 
     return () => {
+      video.removeEventListener('seeking', handleSeeking);
       video.removeEventListener('seeked', handleSeeked);
     };
   }, [onPlayerSeeked]);
@@ -7753,6 +7900,10 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   };
 
   const handlePlaybackSpeedChange = (speed: number) => {
+    if (roomPlaybackRate !== undefined) {
+      onRoomPlaybackRateChange?.(speed);
+      return;
+    }
     if (videoRef.current) {
       videoRef.current.playbackRate = speed;
       setPlaybackSpeed(speed);
@@ -7918,14 +8069,15 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
     if (!video) return;
 
-    // Ne pas sauvegarder si on est tout au début ou à la fin
-    if (video.currentTime < 30 || video.currentTime > video.duration - 30) return;
+    const position = positionToSave(video.currentTime, video.duration, video.ended,
+      creditsStartOf(outroTriggerRef.current.starts, video.duration));
+    if (position === null) return;
 
     // Continue watching functionality removed
 
     if (!key) return;
     const progress: WatchProgress = {
-      position: video.currentTime,
+      position,
       timestamp: new Date().toISOString(),
       duration: video.duration
     };
@@ -7943,8 +8095,11 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     const key = getProgressKey();
     console.log(`[loadProgress] Called. Key: ${key}, Video readyState: ${video?.readyState}`);
 
-    if (!video || !key) {
-      console.log("[loadProgress] Aborted: No video or key.");
+    // Watch party (`isWatchPartyGuest` défini) : le salon place chacun. Sur un réseau
+    // lent, le premier `canplay` arrive après ce recalage et le ramènerait en
+    // arrière ; chez qui contrôle la lecture, ce retour serait diffusé à tous.
+    if (!video || !key || isWatchPartyGuest !== undefined) {
+      console.log("[loadProgress] Aborted: No video or key, or position owned by the watch party.");
       setHasLoadedProgress(true); // Ensure this is set even if aborting early
       return;
     }
@@ -7997,7 +8152,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       video.addEventListener('canplay', setVideoTime, { once: true });
     }
     setHasLoadedProgress(true); // Mark progress load attempt as done
-  }, [getProgressKey, initialTime]);
+  }, [getProgressKey, initialTime, isWatchPartyGuest]);
   // Initialiser la sauvegarde périodique
   useEffect(() => {
     console.log("[Effect saveProgress Interval] Setting up interval.");
@@ -8028,15 +8183,18 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     // Cleanup function is not needed here as loadProgress sets hasLoadedProgress
   }, [hasLoadedProgress, loadProgress]);
 
-  // Sauvegarder avant de quitter la page
+  // Sauvegarder avant de quitter la page, et à la fin de la vidéo (lecture finie).
   useEffect(() => {
+    const video = videoRef.current;
     const handleBeforeUnload = () => {
       saveProgress();
     };
 
     window.addEventListener('beforeunload', handleBeforeUnload);
+    video?.addEventListener('ended', saveProgress);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
+      video?.removeEventListener('ended', saveProgress);
     };
   }, [saveProgress]);
 
@@ -8063,13 +8221,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
     if (nextPrefs.trigger === 'segment') {
       const { starts, loading } = outroTriggerRef.current;
-      // Seul un générique de la seconde moitié annonce la fin : TheIntroDB
-      // marque aussi `credits` le générique d'ouverture (0 → 1 min), qui
-      // proposerait sinon la suite dès les premières secondes.
-      let start: number | null = null;
-      for (const s of starts) {
-        if (s >= duration / 2 && (start === null || s < start)) start = s;
-      }
+      const start = creditsStartOf(starts, duration);
       if (start !== null) return currentTime >= start;
       // Tant que les bases répondent, on ne déclenche pas le repli : sinon le
       // seuil passerait devant un générique qui arrive une seconde plus tard.
@@ -8084,11 +8236,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     const remaining = player.duration - player.currentTime;
     setTimeRemaining(remaining);
 
-    // Sauvegarder la progression si on est au-delà de 30 secondes
-    // et à plus de 30 secondes de la fin
-    if (player.currentTime > 30 && remaining > 30) {
-      saveProgress();
-    }
+    // Progression : saveProgress choisit quoi enregistrer (rien près des
+    // bords, la durée une fois dans le générique de fin).
+    saveProgress();
 
     // Afficher le film suivant ou l'épisode suivant selon le seuil configuré.
     // Le studio suspend la proposition : elle recouvre le panneau de relevé et
@@ -8144,7 +8294,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
     // Tenter la lecture automatique seulement si autoPlay est true
     if (autoPlay) {
-      safePlay(video)
+      autoPlayVideo(video, autoPlayingRef)
         .then(() => setIsPlaying(true))
         .catch(() => {
           // Si l'autoplay échoue, on ne fait rien et on attend l'interaction utilisateur
@@ -8230,7 +8380,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     playbackStarted,
     // Un invité de watch party ne pilote pas la lecture : lui proposer un saut
     // désynchroniserait la salle.
-    enabled: !isWatchPartyGuest,
+    enabled: !isWatchPartyGuest && !disableSegmentSkips,
   });
 
   // Courbe « moments les plus vus », demandée une fois la lecture lancée.
@@ -9071,39 +9221,19 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       switch (key) {
         case '>': // Shift+> = Accélérer
           e.preventDefault();
-          {
-            const fasterSpeed = Math.min(3, playbackSpeed + 0.25);
-            video.playbackRate = fasterSpeed;
-            setPlaybackSpeed(fasterSpeed);
-            writeLocalStorage('playerPlaybackSpeed', fasterSpeed.toString());
-          }
+          handlePlaybackSpeedChange(Math.min(3, playbackSpeed + 0.25));
           return;
         case '<': // Shift+< = Ralentir
           e.preventDefault();
-          {
-            const slowerSpeed = Math.max(0.25, playbackSpeed - 0.25);
-            video.playbackRate = slowerSpeed;
-            setPlaybackSpeed(slowerSpeed);
-            writeLocalStorage('playerPlaybackSpeed', slowerSpeed.toString());
-          }
+          handlePlaybackSpeedChange(Math.max(0.25, playbackSpeed - 0.25));
           return;
         case '+': // Accélérer
           e.preventDefault();
-          {
-            const fasterSpeed = Math.min(3, playbackSpeed + 0.25);
-            video.playbackRate = fasterSpeed;
-            setPlaybackSpeed(fasterSpeed);
-            writeLocalStorage('playerPlaybackSpeed', fasterSpeed.toString());
-          }
+          handlePlaybackSpeedChange(Math.min(3, playbackSpeed + 0.25));
           return;
         case '-': // Ralentir
           e.preventDefault();
-          {
-            const slowerSpeed = Math.max(0.25, playbackSpeed - 0.25);
-            video.playbackRate = slowerSpeed;
-            setPlaybackSpeed(slowerSpeed);
-            writeLocalStorage('playerPlaybackSpeed', slowerSpeed.toString());
-          }
+          handlePlaybackSpeedChange(Math.max(0.25, playbackSpeed - 0.25));
           return;
         case '.': // Image suivante (en pause)
           if (video.paused && Number.isFinite(video.duration) && video.duration > 0) {
@@ -9119,9 +9249,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           return;
         case '0': // Vitesse normale
           e.preventDefault();
-          video.playbackRate = 1;
-          setPlaybackSpeed(1);
-          writeLocalStorage('playerPlaybackSpeed', '1');
+          handlePlaybackSpeedChange(1);
           return;
         case '1': case '2': case '3':
         case '4': case '5': case '6':
@@ -9750,11 +9878,18 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   }, [src, isCasting, isMp4SourceResolved, requestHlsFallback, t]);
 
   // Add event handler to restore position after source change
+  const initialTimeAppliedSrcRef = useRef<string | null>(null);
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
     const handleSourceLoaded = () => {
+      // Une fois par source : hls.js relance `loadedmetadata` sur la même
+      // source quand il rattache le média (recoverMediaError, nouveau
+      // décodeur) et y remet lui-même la position. La reprendre ici renverrait
+      // au départ, et dans un salon l'hôte entraînerait tout le monde.
+      if (initialTimeAppliedSrcRef.current === src) return;
+      initialTimeAppliedSrcRef.current = src;
       // When a new source loads, check if we need to restore position
       if (initialTime && initialTime > 0) {
         console.log(`Setting initial time on source change: ${initialTime}`);
@@ -10404,11 +10539,11 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
   // Update playback speed when it changes
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.playbackRate = playbackSpeed;
-      writeLocalStorage('playerPlaybackSpeed', playbackSpeed.toString());
+    if (videoRef.current && !hasRoomPlaybackRate) {
+      videoRef.current.playbackRate = ownPlaybackSpeed;
+      writeLocalStorage('playerPlaybackSpeed', ownPlaybackSpeed.toString());
     }
-  }, [playbackSpeed, videoRef]);
+  }, [ownPlaybackSpeed, hasRoomPlaybackRate, videoRef]);
 
   // Function to reset progress for the current item
   const resetCurrentProgress = () => {
@@ -11511,20 +11646,24 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       return videoRef.current ? videoRef.current.duration : 0;
     },
     getCurrentTime: () => {
-      return videoRef.current ? videoRef.current.currentTime : 0;
+      return videoRef.current ? playheadPosition(videoRef.current, internalSeekAtRef.current) : 0;
     },
     isPaused: () => {
       return videoRef.current ? videoRef.current.paused : true;
     },
     setPlaybackRate: (rate: number) => {
       if (videoRef.current) {
-        videoRef.current.playbackRate = Math.max(0.95, Math.min(1.05, rate));
+        videoRef.current.playbackRate = rate;
       }
     },
     getPlaybackRate: () => {
       return videoRef.current ? videoRef.current.playbackRate : 1;
     },
     getVideoElement: () => videoRef.current,
+    getBufferTarget: () => {
+      const config = hlsRef.current?.config;
+      return config ? Math.min(config.maxBufferLength, config.maxMaxBufferLength) : null;
+    },
   }));
 
 
@@ -12819,7 +12958,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           aria-hidden={!showControls}
         >
           {/* Previous Episode Button - hide if at first episode of first season */}
-          {!(seasonNumber === 1 && episodeNumber === 1) && (
+          {/* Absents du salon de watch party, qui ne fournit que l'épisode suivant. */}
+          {onPreviousEpisode && !(seasonNumber === 1 && episodeNumber === 1) && (
             <motion.button
               onClick={(e) => {
                 e.stopPropagation();
@@ -12846,6 +12986,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           )}
 
           {/* Episodes Button */}
+          {(onShowEpisodesMenu || (episodes && episodes.length > 0)) && (
           <motion.button
             onClick={(e) => {
               e.stopPropagation();
@@ -12881,6 +13022,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             </svg>
             <span className="hidden sm:inline">{t('watch.episodes')}</span>
           </motion.button>
+          )}
 
           <motion.button
             onClick={(e) => {
@@ -13822,6 +13964,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             resetSubtitleAppearance,
             playbackSpeed,
             handlePlaybackSpeedChange,
+            hasRoomPlaybackRate,
+            canChangePlaybackSpeed: !hasRoomPlaybackRate || !!onRoomPlaybackRateChange,
             pauseGrayscaleEnabled,
             handlePauseGrayscaleChange,
             saveProgressEnabled,

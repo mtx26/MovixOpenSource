@@ -1397,10 +1397,6 @@
     "watchlistBtn": "Watchlist",
     "favoritesBtn": "Favorites",
     "watchedBtn": "Watched",
-    "watchedEstimatedBtn": "Watched (estimated)",
-    "watchedOtherDevice": "Watched on another device",
-    "estimatedShort": "estimated",
-    "otherDeviceShort": "other device",
     "addToAList": "Add to a list",
     "antiSpoilConfig": "Configure anti-spoiler settings",
     "antiSpoil": "Anti-Spoiler",
@@ -2182,6 +2178,8 @@
     "magentaColor": "Magenta",
     "blackColor": "Black",
     "normalSpeedLabel": "Normal (1×)",
+    "roomSpeedShared": "In this room, the speed is shared: it changes for everyone.",
+    "roomSpeedLocked": "In this room, the speed is shared: only those who control playback can choose it.",
     "audioEnhancerTitle": "🎧 Audio Enhancer",
     "audioEnhancerDesc": "Enhances audio quality via EQ, compression and real-time processing.",
     "audioOff": "Disabled",
@@ -3164,6 +3162,8 @@
     "disableHistoryConfirmDesc": "Warning: this action will permanently delete all your current watch history. This cannot be undone.",
     "disableHistoryConfirm": "Delete and disable",
     "disableHistoryCancel": "Cancel",
+    "returnFinishedSeries": "Bring back finished shows",
+    "returnFinishedSeriesDesc": "When a new episode of a show you watched to the end airs, the show comes back to “Your History” on the home page and is no longer marked as watched.",
     "disableNotifications": "Disable inbox",
     "disableNotificationsDesc": "Stop receiving notifications in your Movix inbox (likes, comments, replies, reports, etc.).",
     "hideCommentsSection": "Hide comments section",
@@ -3459,6 +3459,18 @@
       "tabMoviesTv": "Movies & Shows",
       "tabAnime": "Anime",
       "sectionSources": "Sources",
+      "qualitySortLabel": "How the source is picked at launch",
+      "qualitySort": {
+        "manual": "My order",
+        "best": "Best quality",
+        "lowest": "Lowest quality"
+      },
+      "qualitySortHint": {
+        "manual": "The site launches the first available source in the list below.",
+        "best": "The site measures the enabled sources and launches the best one. The order no longer matters.",
+        "lowest": "The site measures the enabled sources and launches the lightest one. The order no longer matters."
+      },
+      "qualitySortSources": "Sources the site can launch",
       "sources": {
         "kisskh": "KissKH"
       },
@@ -3947,30 +3959,61 @@
     "defaultSourceChoose": "Choose in the menu",
     "defaultSourceActive": "Default",
     "syncModeClassic": "Classic",
-    "syncModeClassicDesc": "Simpler mode, with visible catch-up jumps when the network varies.",
-    "syncModePro": "Sync Pro",
+    "syncModePro": "Smooth",
     "syncStatusPerfect": "Perfect sync",
     "syncStatusAdjusting": "Light catch-up",
     "syncStatusUnstable": "Unstable connection",
     "syncStatusClassic": "Classic mode",
-    "syncStatusCalibrating": "Sync Pro calibration",
-    "syncModeProDesc": "More precise sync with soft playback-rate corrections before a seek.",
-    "syncModeHelpTitle": "Understanding Sync Pro",
-    "syncModeHelpIntroTitle": "What changes?",
-    "syncModeHelpIntroBody": "Sync Pro improves the feeling of watching together. The host enables it for the whole room, then every guest follows automatically.",
-    "syncHelpWhatChangesTitle": "What changes",
-    "syncHelpWhatChangesClassic": "Classic: the player catches up with more visible jumps.",
-    "syncHelpWhatChangesPro": "Sync Pro: the player first adjusts speed gently, then seeks only if the gap becomes too large.",
-    "syncHelpWhenUseTitle": "When to use it",
-    "syncHelpWhenUseClassic": "Classic: if you want the simplest mode, or for a small casual session.",
-    "syncHelpWhenUsePro": "Sync Pro: for group watching with fewer 'wait, I'm not at the same moment' issues.",
-    "syncHelpNumbersTitle": "Useful numbers",
-    "syncHelpNumbersTarget": "Sync Pro target: stay around 0.1 to 0.25 second of drift.",
-    "syncHelpNumbersSoft": "Soft correction: drift is first recovered with a micro speed change.",
-    "syncHelpNumbersHard": "Hard seek: only when drift goes above about 1 second.",
+    "syncStatusCalibrating": "Sync calibration",
+    "syncModeProDesc": "The video never stops because of others. Anyone can pause just for themselves, then rejoin the room.",
+    "syncModeLossless": "In sync",
+    "syncModeLosslessDesc": "Same frame for everyone and nobody misses anything: if someone lags, the room waits for them. Best for small groups.",
+    "losslessWaitingFor": "Waiting for {{names}}…",
+    "losslessWaitingForYou": "The room is waiting for your video to load…",
+    "losslessStopWaiting": "Stop waiting for {{name}}",
+    "losslessResumeIn": "Resuming in {{seconds}} s",
+    "losslessExcluded": "The room no longer waits for you: your player catches up with the others.",
+    "syncModeHelpTitle": "Understanding sync",
+    "syncModeHelpIntroTitle": "Two modes, one question",
+    "syncModeHelpIntroBody": "The host picks the mode for the whole room. What sets them apart: what happens when someone lags.",
+    "syncHelpWhatChangesTitle": "What each mode is for",
+    "syncHelpWhatChangesClassic": "Classic: used automatically when advanced sync cannot start on a device; the player then catches up with more visible jumps.",
+    "syncHelpWhatChangesPro": "Smooth: the video never stops because of others. For large rooms, public rooms and uneven connections.",
+    "syncHelpWhatChangesLossless": "In sync: same frame for everyone and nobody misses anything. For small groups, when every scene matters.",
     "syncHelpLimitsTitle": "Limits",
-    "syncHelpLimitsNetwork": "Sync Pro does not remove buffering or a bad connection.",
+    "syncHelpLimitsNetwork": "Sync does not remove buffering or a bad connection.",
     "syncHelpLimitsSource": "If the source or stream is unstable, sync will still be limited by the player.",
+    "syncHelpLagTitle": "When someone lags",
+    "syncHelpLagPro": "Smooth: they fall behind on their own. A small gap is closed by barely speeding up or slowing down the video; beyond 5 seconds, a banner shows the gap and they choose to \"Rejoin\" the room.",
+    "syncHelpLagLossless": "In sync: beyond one second behind, the room waits for them and the chat says so. On resume, the one furthest behind starts first and the others join in, with a countdown.",
+    "syncHelpPersonalTitle": "Pause for yourself",
+    "syncHelpPersonalPro": "Smooth: \"Pause for me\" stops your player without stopping the room. You can then go back or forward on your own; \"Rejoin\" puts you back with the others.",
+    "syncHelpPersonalLossless": "In sync: no personal pause. Everyone watches the same frame, so a pause stops the whole room.",
+    "syncHelpHostTitle": "For the host",
+    "syncHelpHostPanel": "In sync: in the settings, the host and co-hosts see each person's gap, who is waited for or still loading, and how many times they made the room wait in the last 2 minutes.",
+    "syncHelpHostSkip": "The host can \"Stop waiting\" for someone: they then follow the room as in Smooth, without holding it up.",
+    "syncHelpControlTitle": "Host only or democracy",
+    "syncHelpControlHostOnly": "Host only: the host and co-hosts control the room. In Smooth, a guest's pause or seek only applies to them; in \"In sync\" mode, it is cancelled and they stay with the room.",
+    "syncHelpControlDemocratic": "Democracy: everyone controls the room and each action is signed in the chat. In Smooth, \"Pause for me\" stays available to everyone.",
+    "syncHelpControlSpeed": "Playback speed: the same for the whole room, chosen by whoever controls playback. Everyone gets their own back when they leave.",
+    "pauseForMe": "Pause for me",
+    "pauseForMeTitle": "Pause your player without stopping the room",
+    "fluidGapBehind": "You are {{gap}} behind the room",
+    "fluidGapAhead": "You are {{gap}} ahead of the room",
+    "fluidDetached": "You're watching on your own.",
+    "fluidRejoin": "Rejoin",
+    "syncPanelTitle": "Participants' gaps",
+    "syncPanelEmpty": "No measurement yet.",
+    "syncPanelNoDrift": "unknown gap",
+    "syncPanelInSync": "in sync",
+    "syncPanelBehind": "{{seconds}} s behind",
+    "syncPanelAhead": "{{seconds}} s ahead",
+    "syncPanelWaiting": "waited for",
+    "syncPanelLoading": "loading",
+    "syncPanelExcluded": "no longer waited for",
+    "syncPanelWaits_one": "{{count}} wait in 2 min",
+    "syncPanelWaits_other": "{{count}} waits in 2 min",
+    "syncPanelStopWaiting": "Stop waiting",
     "visibility": "Visibility",
     "private": "Private",
     "public": "Public",
@@ -4098,6 +4141,8 @@
     "settings": "Settings",
     "changeMedia": "Change content",
     "changeMediaDesc": "Pick a different movie or episode",
+    "mediaChangeHint": "Watch party: as soon as a source starts in the Movix player, it is sent to the room.",
+    "backToRoom": "Back to the room",
     "controlModeLabel": "Control mode",
     "pauseDesc": "Pause for everyone",
     "mutedUsers": "Muted users",
@@ -4114,7 +4159,8 @@
     "noSearchResults": "No results found",
     "season": "Season",
     "episodes": "episodes",
-    "mediaChanged": "Content has been changed"
+    "mediaChanged": "Content has been changed",
+    "mediaChangeRefused": "The new content could not be sent to the room."
   },
   "emojiPicker": {
     "search": "Search",
@@ -5752,6 +5798,14 @@
         "label": "Language"
       }
     },
+    "credits": {
+      "title": "The credits",
+      "text": "Movix is also written by people who offer their code on GitHub. Thank you to each of them.",
+      "commits_one": "{{formatted}} commit",
+      "commits_other": "{{formatted}} commits",
+      "unavailable": "GitHub isn't responding right now.",
+      "link": "See all contributors on GitHub"
+    },
     "cta": {
       "line1": "Start",
       "line2": "a movie.",
@@ -7144,8 +7198,8 @@
     "history": {
       "stats": {
         "inProgress": "In progress",
-        "finished": "Finished",
-        "watched": "Watched",
+        "finished": "Watched",
+        "watched": "Watch time",
         "movies": "Movies seen",
         "episodes": "Episodes seen",
         "fromPositions": "{{time}} based on where you stopped"
@@ -7160,7 +7214,7 @@
       "statusLabel": "Status",
       "status": {
         "inProgress": "In progress",
-        "finished": "Finished",
+        "finished": "Watched",
         "notStarted": "Not started"
       },
       "untitled": "Unknown title",
@@ -7178,6 +7232,7 @@
         "notMarked": "This title wasn't in Watched.",
         "seasonError": "Couldn't load this season's episodes. Try again later.",
         "loadingSeason": "Loading the season's episodes…",
+        "loadingSeries": "Loading the episodes of the series…",
         "delete": "Delete from history"
       },
       "delete": {
@@ -8632,6 +8687,22 @@
     "backHome": "Back to home",
     "defaultDeviceName": "your TV",
     "footer": "The code is shown on your TV, in Settings > Account. It changes every 10 minutes.",
+    "tv": {
+      "title": "Connect this TV",
+      "subtitle": "Confirm the connection on your phone, where you're already signed in to Movix.",
+      "loading": "Preparing code…",
+      "scanQr": "Scan this QR code with your phone",
+      "qrAlt": "Sign-in QR code",
+      "orVisit": "or open this address:",
+      "expiresIn": "Code valid for {{time}} more",
+      "waiting": "Waiting for confirmation…",
+      "success": "TV connected! Redirecting…",
+      "expired": "The code has expired.",
+      "error": "Unable to reach the server.",
+      "newCode": "New code",
+      "backHome": "Back to home",
+      "loginButton": "Sign in with my phone"
+    },
     "codeBoxLabel": "Character {{index}} of {{total}}",
     "login": {
       "description": "Sign in to your Movix account first. Then come back here to link your TV.",
@@ -8670,6 +8741,13 @@
       "unauthorized": "Your session has expired. Sign in again to continue.",
       "network": "Can't connect. Check your network and try again. If it keeps happening, go to movix.online.",
       "unknown": "Something went wrong. Try again in a moment."
+    }
+  },
+  "appDownload": {
+    "altstore": {
+      "text": "In the European Union, you can also install it with AltStore PAL, with no computer and no re-signing. This version is notarized by Apple and published by mtx26, a Movix contributor.",
+      "add": "Add Movix to AltStore PAL",
+      "install": "Install AltStore PAL"
     }
   },
   "tvApp": {
@@ -8844,6 +8922,10 @@
         "free": {
           "q": "Is it free? Do I need an account?",
           "a": "It's free, and the app works without an account. Linking your TV brings back your resume points, history, My list and VIP."
+        },
+        "lg": {
+          "q": "I have an LG TV, what do I do?",
+          "a": "This app doesn't work on LG TVs. Open movix.online in the TV's browser, then pick the address it suggests. If a Movix address shows a blank page, go back to movix.online and pick another one."
         },
         "vip": {
           "q": "Does my VIP work on the TV?",
