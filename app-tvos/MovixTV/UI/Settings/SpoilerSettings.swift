@@ -6,6 +6,7 @@ struct SpoilerSettings: View {
 
     private static let parts: [(path: WritableKeyPath<AntiSpoiler, Bool>, label: LocalizedStringKey)] = [
         (\.episodeNames, "Titres"), (\.episodeImages, "Images"), (\.episodeOverviews, "Résumés"),
+        (\.nextEpisodeInfo, "Prochain épisode"),
     ]
 
     var body: some View {

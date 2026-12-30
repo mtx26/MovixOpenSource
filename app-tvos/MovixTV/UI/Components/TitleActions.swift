@@ -67,17 +67,20 @@ private struct EpisodeMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content.contextMenu {
-            if !aired.contains(episode) {
+            let isAired = aired.contains(episode)
+            if !isAired {
                 let alerted = model.hasAlert(show, season: season, episode: episode.number)
                 Button { model.toggleAlert(show, season: season, episode: episode) } label: {
                     Label(alerted ? "Ne plus me prévenir" : "Me prévenir de la sortie", systemImage: alerted ? "bell.slash" : "bell")
                 }
             }
-            Button { set(!watched, [episode]) } label: {
-                Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: watched ? "eye.slash" : "eye")
+            if isAired || watched {
+                Button { set(!watched, [episode]) } label: {
+                    Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: watched ? "eye.slash" : "eye")
+                }
             }
             let before = aired.filter { $0.number < episode.number }
-            if !before.isEmpty {
+            if isAired, !before.isEmpty {
                 Button { set(true, before + [episode]) } label: {
                     Label("Marquer vu jusqu'ici", systemImage: "checkmark.circle")
                 }

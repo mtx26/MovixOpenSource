@@ -3051,6 +3051,16 @@
         }
       }
     },
+    "Prochain épisode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode"
+          }
+        }
+      }
+    },
     "Profil %@" : {
       "localizations" : {
         "en" : {
