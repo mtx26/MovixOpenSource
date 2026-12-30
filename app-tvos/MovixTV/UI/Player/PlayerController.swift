@@ -53,6 +53,7 @@ final class PlayerController {
     @ObservationIgnored private let onFinish: () -> Void
     @ObservationIgnored private let menus = PlayerMenus()
     @ObservationIgnored private let saver: PlaybackSaver
+    @ObservationIgnored private let watched: WatchedTime
     @ObservationIgnored let quality = QualityChecker()
     @ObservationIgnored var failedIds: Set<String> = []
     @ObservationIgnored private var itemObservers: Set<AnyCancellable> = []
@@ -66,7 +67,7 @@ final class PlayerController {
     /// Salon conduit par quelqu'un d'autre : la suite vient de lui, pas de la fin de la vidéo.
     var guided = false
     /// Salon en cours : la fin de la vidéo ne ferme pas le lecteur.
-    var inParty = false
+    var inParty = false { didSet { watched.counts = !inParty } }
     /// Appli en veille ou en arrière-plan : la pause n'est pas un geste.
     var suspended: Bool { suspendedAt != nil }
     /// Position où une URL à usage unique (`onDemand`) a été redemandée.
@@ -105,6 +106,8 @@ final class PlayerController {
         self.onFinish = onFinish
         subtitles = SubtitleController(session: model.session)
         saver = PlaybackSaver(store: model.store)
+        watched = WatchedTime(player: player, store: model.store, accounts: model.accounts)
+        watched.watch(.of(target.request))
         menus.controller = self
         player.allowsExternalPlayback = false
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 1), queue: .main) { [weak self] time in
@@ -448,6 +451,7 @@ final class PlayerController {
         guard suspendedAt == nil else { return }
         saveProgress()
         suspendedAt = reachedPosition
+        watched.setVisible(false)
         lostInBackground = false
         startWatch?.cancel()
         player.pause()
@@ -458,6 +462,7 @@ final class PlayerController {
     func enterForeground() {
         guard let at = suspendedAt else { return }
         suspendedAt = nil
+        watched.setVisible(true)
         guard phase == .playing || phase == .loading, let source = current, player.currentItem != nil || lostInBackground else { return }
         // Le lecteur du système relance de lui-même un film qu'il avait mis en pause.
         if started { staysPaused = pausedByUser && player.rate == 0 }
@@ -600,6 +605,7 @@ final class PlayerController {
             seasonEpisodes = [:]
         }
         target = next
+        watched.watch(.of(request))
         player.replaceCurrentItem(with: nil)
         // Plus rien à enregistrer tant que le nouvel épisode n'est pas lancé.
         phase = .loading
@@ -627,6 +633,7 @@ final class PlayerController {
 
     func stop() {
         saveProgress()
+        watched.stop()
         playTask?.cancel()
         startWatch?.cancel()
         deviceTask?.cancel()

@@ -34,8 +34,12 @@ nonisolated enum SyncMerge {
             /live_tv_favorite_channels/,
             /anti_spoiler/,
             /settings_disable_history/,
+            /privacy_data_collection/,
         ]
     }
+
+    /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
+    private static let received = [Library.historyDisabledKey, Library.dataCollectionKey]
 
     /// Clé du site recopiée entre la télé et le profil. Les clés propres à la
     /// télé (`movix_tv_*`) et la clé VIP (`access_code`) n'en sont jamais.
@@ -54,9 +58,8 @@ nonisolated enum SyncMerge {
             let l = local[key]
             let r = remote[key]
             if l == r { continue }
-            // Réglage du site : reçu, jamais envoyé, pour qu'une vieille valeur de la télé ne le change pas.
-            // Profil entièrement vide (serveur en panne) : gardé.
-            if key == Library.historyDisabledKey {
+            // Profil entièrement vide (serveur en panne) : réglage gardé.
+            if received.contains(key) {
                 if !remote.isEmpty { apply.updateValue(r, forKey: key) }
                 continue
             }
@@ -161,7 +164,7 @@ nonisolated enum SyncMerge {
     /// `base`, comme le site : envoyer la valeur entière effacerait ce qu'un
     /// autre appareil vient d'y ajouter. Vide si rien n'a changé.
     static func ops(key: String, value: String?, base baseRaw: String?) -> [SyncOp] {
-        if key == Library.historyDisabledKey { return [] }
+        if received.contains(key) { return [] }
         guard let value else { return [SyncOp(key: key, value: nil)] }
         guard !isProgress(key), let new = parse(value) else { return [SyncOp(key: key, value: value)] }
         let base = baseRaw.flatMap(parse)

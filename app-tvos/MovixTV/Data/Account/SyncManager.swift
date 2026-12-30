@@ -300,10 +300,18 @@ final class SyncManager {
 }
 
 /// Délai demandé au système pour finir l'envoi ; rendu une seule fois.
-nonisolated private final class BackgroundTask: @unchecked Sendable {
+nonisolated final class BackgroundTask: @unchecked Sendable {
     private let lock = NSLock()
     private var ended = false
     var id = UIBackgroundTaskIdentifier.invalid
+
+    /// Garde l'appli éveillée le temps de `work`.
+    @MainActor static func hold<T>(_ name: String, _ work: () async -> T) async -> T {
+        let background = BackgroundTask()
+        background.id = UIApplication.shared.beginBackgroundTask(withName: name) { background.end() }
+        defer { background.end() }
+        return await work()
+    }
 
     func end() {
         let id: UIBackgroundTaskIdentifier? = lock.withLock {

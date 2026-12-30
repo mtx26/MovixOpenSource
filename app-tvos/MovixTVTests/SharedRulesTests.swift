@@ -134,3 +134,59 @@ struct SharedSyncTests {
         }
     }
 }
+
+/// Temps regardé : `tests/fixtures/temps-regarde.json`.
+@MainActor
+struct SharedWatchedTimeTests {
+    private let rules: [String: [[String: Any]]]
+
+    init() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "tests/fixtures/temps-regarde.json"))
+        rules = try #require(JSONSerialization.jsonObject(with: data) as? [String: [[String: Any]]])
+    }
+
+    private final class World {
+        var clock = 0.0, network = true, collection = true
+        var sent: [String] = []
+    }
+
+    @Test func tracker() async throws {
+        for c in try #require(rules["tracker"]) {
+            let world = World()
+            let tracker = WrappedTracker<String>(now: { world.clock }, collects: { world.collection }, send: { target, seconds in
+                if world.network { world.sent.append("\(target) \(seconds)") }
+                return world.network
+            })
+            for step in try #require(c["steps"] as? [[String: Any]]) {
+                let (name, value) = try #require(step.first)
+                switch name {
+                case "target": tracker.setTarget(value as? String)
+                case "active": tracker.setActive(try #require(value as? Bool))
+                case "visible": tracker.setVisible(try #require(value as? Bool))
+                case "network": world.network = try #require(value as? Bool)
+                case "collection": world.collection = try #require(value as? Bool)
+                case "wait": world.clock += try #require(value as? Double)
+                case "tick": await tracker.tick()
+                default: Issue.record("étape inconnue : \(name)")
+                }
+                // Les envois partis à part finissent avant l'étape suivante.
+                for _ in 0..<10 { await Task.yield() }
+            }
+            let expected: [[Any]] = try #require(c["sent"] as? [[Any]])
+            #expect(world.sent == expected.map { "\($0[0]) \($0[1])" }, "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func view() throws {
+        for c in try #require(rules["view"]) {
+            // Numérotation à décider : sans objet ici, l'Apple TV n'en propose qu'une.
+            guard let expected = c["view"] as? [String: Any] else { continue }
+            let request = PlayRequest(type: try #require(MediaType(rawValue: c["type"] as? String ?? "")), tmdbId: try #require(c["id"] as? Int),
+                                      season: c["season"] as? Int, episode: c["episode"] as? Int, anime: c["anime"] as? Bool)
+            let view = WrappedView(contentType: expected["contentType"] as? String ?? "", contentId: expected["contentId"] as? String ?? "",
+                                   season: expected["seasonNumber"] as? Int, episode: expected["episodeNumber"] as? Int)
+            #expect(WrappedView.of(request) == view, "\(c["name"] ?? "")")
+        }
+    }
+}
