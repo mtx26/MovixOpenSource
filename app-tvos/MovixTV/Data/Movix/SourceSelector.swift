@@ -137,6 +137,14 @@ nonisolated enum SourceSelector {
         return list.filter { seen.insert($0.embedUrl).inserted }
     }
 
+    /// Langue à extraire sur la télé avant de lancer la source du serveur (`first`) :
+    /// la préférée s'il ne l'a pas, sinon la même si son image est trop grande (`over`).
+    /// nil : lancer le serveur. `device` : langues à extraire.
+    static func extractFirst(_ first: Lang, over: Bool, prefer: Lang, device: Set<Lang>) -> Lang? {
+        if first != prefer, device.contains(prefer) { return prefer }
+        return over && device.contains(first) ? first : nil
+    }
+
     /// Source à lancer. Un film ne démarre jamais sur KissKH (correspondances
     /// de films peu sûres) ni sur Coflix (pubs dans ses lecteurs), sauf s'il
     /// n'y a rien d'autre.

@@ -255,15 +255,15 @@ final class PlayerController {
         log.info("\(all.count) source(s), \(self.sources.count) jouable(s), \(self.deviceSources.count) à extraire")
         let first = SourceSelector.pick(sources, isTv: request.isTv)
         let start = resumePosition()
-        // Version préférée (VOSTFR, VO) absente du serveur, ou seulement au-dessus de
-        // la qualité maximale, mais à extraire sur la télé : une série d'extractions
-        // d'abord, sans attendre les lentes, sinon le serveur.
-        let wanted: Lang? = first.flatMap { first in
-            if prefer != .vf, first.language != prefer { return prefer }
-            return SourceSelector.overLimit(first, ratings: ratings, limit: limit) ? first.language : nil
+        // Langue préférée absente du serveur, ou seulement au-dessus de la qualité
+        // maximale, mais à extraire sur la télé : une série d'extractions d'abord,
+        // sans attendre les lentes, sinon le serveur.
+        let onDevice = Set(SourceSelector.deviceCandidates(deviceSources, prefer: prefer).map(\.language))
+        let wanted = first.flatMap { first in
+            SourceSelector.extractFirst(first.language, over: SourceSelector.overLimit(first, ratings: ratings, limit: limit),
+                                        prefer: prefer, device: onDevice)
         }
         if let wanted,
-           SourceSelector.deviceCandidates(deviceSources, prefer: prefer).contains(where: { $0.language == wanted }),
            await playFromDevice(at: start, only: wanted, maxBatches: 1, waitSlow: false) {
             // Lancée depuis la télé.
         } else if let first {
