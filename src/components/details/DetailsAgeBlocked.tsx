@@ -1,11 +1,11 @@
 import { Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { getClassificationLabel } from '@/utils/certificationUtils';
+import { getBlockedMessage } from '@/utils/certificationUtils';
 import { DetailsButton } from './DetailsButton';
 
 export interface DetailsAgeBlockedProps {
-  /** Classification du contenu (`FR` ou `US`). */
+  /** Classification du contenu (`FR` ou `US`), vide si aucune. */
   certification: string;
   /** Âge maximal autorisé par le profil courant. */
   ageRestriction: number;
@@ -26,7 +26,7 @@ export function DetailsAgeBlocked({ certification, ageRestriction }: DetailsAgeB
         </div>
         <h2 className="mb-3 text-2xl font-bold text-white">{t('details.contentBlocked')}</h2>
         <p className="mb-6 text-white/60">
-          {t('details.contentBlockedDesc', { rating: getClassificationLabel(certification, t), age: ageRestriction })}
+          {getBlockedMessage(certification, ageRestriction, t)}
         </p>
         <DetailsButton variant="primary" size="compact" onClick={() => navigate(-1)}>
           {t('details.goBack')}
