@@ -93,7 +93,7 @@ struct CollectionScreen: View {
     let spec: RowSpec
 
     var body: some View {
-        PagedGrid(spec: spec) { ScreenTitle(text: Text(verbatim: spec.title)) }
+        PagedGrid(spec: spec) { ScreenTitle(text: spec.name) }
     }
 }
 

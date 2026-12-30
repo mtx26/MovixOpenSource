@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+ROWS = ROOT / "app-tvos/MovixTV/Resources/rows.json"
 CATALOG = ROOT / "app-tvos/MovixTV/Resources/Localizable.xcstrings"
 
 
@@ -38,6 +39,8 @@ def main() -> int:
     if not used:
         print("Aucun fichier .stringsdata : lancer d'abord un build Debug pour le simulateur.")
         return 2
+    # Noms des rangées : lus dans un fichier de données, le compilateur ne les voit pas.
+    used |= {row["title"] for row in json.loads(ROWS.read_text(encoding="utf-8"))["rows"]}
     strings = json.loads(CATALOG.read_text(encoding="utf-8"))["strings"]
     missing = sorted(k for k in used if k not in strings)
     untranslated = sorted(
