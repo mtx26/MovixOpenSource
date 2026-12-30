@@ -8,10 +8,12 @@ import com.movix.tv.data.movix.MovixApi
 import com.movix.tv.data.movix.VipManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -52,6 +54,8 @@ class SyncManagerTest {
     @Volatile private var dataBody: String? = null
     /** Appelé pendant un tirage, une fois les données lues et avant la réponse. */
     @Volatile private var duringPull: (() -> Unit)? = null
+    /** Appelé pendant un envoi, avant la réponse. */
+    @Volatile private var duringSync: (() -> Unit)? = null
 
     private lateinit var store: LocalStore
     private lateinit var accounts: AccountManager
@@ -64,7 +68,8 @@ class SyncManagerTest {
                 if (offline) return MockResponse(code = 503)
                 val path = request.url.encodedPath
                 if (path == "/api/sync") {
-                    val status = syncStatus ?: return MockResponse.Builder().onRequestStart(SocketEffect.CloseSocket()).build()
+                    duringSync?.also { duringSync = null }?.invoke()
+                    val status = syncStatus ?: return MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
                     if (status != 200) return MockResponse(code = status)
                     val body = json.parseToJsonElement(request.body!!.utf8()).jsonObject
                     val data = profiles.getValue(body.getValue("profileId").jsonPrimitive.content)
@@ -153,6 +158,26 @@ class SyncManagerTest {
         store.set(LIST, list(5))
         logout()
         assertEquals(setOf(5), ids(p1[LIST]))
+    }
+
+    @Test
+    fun `une déconnexion pendant un envoi ne laisse rien pour le compte suivant`() = runBlocking {
+        p1[LIST] = list(1, 2)
+        link("p1")
+        profiles.getValue("p2")[LIST] = list(1, 2)
+        store.set(LIST, list(4, 1, 2))
+        lateinit var leaving: Job
+        duringSync = {
+            leaving = scope.launch { accounts.logout(remote = false) }
+            while (accounts.current != null) Thread.sleep(5)
+        }
+        sync.flush()
+        leaving.join()
+        assertNull(store.read(LIST))
+        assertNull(store.read(TvKeys.SYNC_OUTBOX))
+        link("p2")
+        assertEquals(setOf(1, 2), ids(profiles.getValue("p2")[LIST]))
+        assertEquals(setOf(1, 2), ids(store.read(LIST)))
     }
 
     /** Cas communs à toutes les plateformes : `tests/fixtures/deconnexion.json`, à la racine du dépôt. */

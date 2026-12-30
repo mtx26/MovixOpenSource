@@ -53,7 +53,7 @@ class SyncManager(
             synchronized(outbox) { outbox += saved.orEmpty() }
         }
         mutex.withLock { claimLibrary() }
-        accounts.onSignedOut = { synchronized(outbox) { outbox.clear() } }
+        accounts.onSignedOut = { scope.launch { forget() }.join() }
         store.onWrite = { key, before -> if (accounts.current != null && SyncMerge.isSynced(key)) markDirty(key, before) }
     }
 
@@ -85,6 +85,13 @@ class SyncManager(
             store.writeAll(values.keys.filter(SyncMerge::isSynced).associateWith { null } + mapOf(TvKeys.SYNC_OUTBOX to null, TvKeys.DATA_COLLECTION to null))
         }
         store.writeAll(mapOf(TvKeys.LIBRARY_OWNER to owner))
+    }
+
+    /** Compte quitté : bibliothèque effacée, après l'envoi ou le tirage en cours, qui sinon la réécrirait. */
+    private suspend fun forget() = mutex.withLock {
+        val library = store.snapshot().keys.filter(SyncMerge::isSynced)
+        store.writeAll((library + listOf(TvKeys.WATCH_META, TvKeys.SYNC_OUTBOX, TvKeys.LIBRARY_OWNER, TvKeys.DATA_COLLECTION)).associateWith { null })
+        synchronized(outbox) { outbox.clear() }
     }
 
     fun onForeground() {
@@ -130,13 +137,18 @@ class SyncManager(
     }
 
     /** Envoie la file : ce que la télé a changé dans chaque clé. */
-    suspend fun flush() = mutex.withLock {
-        val account = accounts.current ?: return@withLock
+    suspend fun flush() {
+        // Hors du verrou : la déconnexion le prend à son tour ([forget]).
+        if (sessionRevokedBySending()) accounts.logout(remote = false)
+    }
+
+    private suspend fun sessionRevokedBySending(): Boolean = mutex.withLock {
+        val account = accounts.current ?: return@withLock false
         val pending = synchronized(outbox) { outbox.toMap() }
-        if (pending.isEmpty()) return@withLock
+        if (pending.isEmpty()) return@withLock false
         val sent = store.snapshot()
         // Compte tout juste relié : la bibliothèque est encore celle du précédent ([onLinked]).
-        if (sent[TvKeys.LIBRARY_OWNER] != account.libraryOwner) return@withLock
+        if (sent[TvKeys.LIBRARY_OWNER] != account.libraryOwner) return@withLock false
         try {
             pending.flatMap { (key, base) -> SyncMerge.ops(key, sent[key], base) }.chunked(100).forEach { ops ->
                 try {
@@ -153,10 +165,11 @@ class SyncManager(
             synchronized(outbox) { pending.keys.forEach { k -> if (now[k] == sent[k]) outbox.remove(k) else outbox[k] = sent[k] } }
             persistOutbox()
         } catch (e: SessionRevokedException) {
-            accounts.logout(remote = false)
+            return@withLock true
         } catch (e: Exception) {
             Log.w("MovixSync", "envoi reporté : ${e.message}")
         }
+        false
     }
 
     /**
@@ -185,6 +198,8 @@ class SyncManager(
             return false
         }
         mutex.withLock {
+            // Déconnexion pendant la lecture : rien à écrire.
+            if (accounts.current?.token != account.token) return false
             val local = store.snapshot()
             val cleared = local.keys.filter(SyncMerge::isSynced).associateWith<String, String?> { null }
             store.writeAll(cleared + remote.filterKeys(SyncMerge::isSynced) + (TvKeys.LIBRARY_OWNER to account.copy(profileId = profile.id).libraryOwner) + dataCollection(remote))
