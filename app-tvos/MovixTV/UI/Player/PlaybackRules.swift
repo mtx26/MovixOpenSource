@@ -41,6 +41,11 @@ nonisolated enum PlaybackRules {
         s.kind.isEnd && duration > 0 && s.start >= duration / 2
     }
 
+    /// Début du générique de fin, s'il est annoncé.
+    static func creditsStart(_ segments: [MediaSegment], duration: Double) -> Double? {
+        segments.first { isClosing($0, duration: duration) }?.start
+    }
+
     /// Passage en cours à proposer de sauter, s'il en reste plus d'une seconde.
     static func activeSegment(_ segments: [MediaSegment], at t: Double) -> MediaSegment? {
         segments.first { $0.contains(t) && $0.end - t > 1 }
@@ -49,7 +54,7 @@ nonisolated enum PlaybackRules {
     /// Fin d'épisode : générique de fin annoncé, ou à défaut les 25 dernières secondes.
     static func nearEnd(_ segments: [MediaSegment], at t: Double, duration: Double) -> Bool {
         guard duration > 0, duration - t > 1 else { return false }
-        if let outro = segments.first(where: { isClosing($0, duration: duration) }) { return t >= outro.start }
+        if let start = creditsStart(segments, duration: duration) { return t >= start }
         return duration - t <= 25
     }
 

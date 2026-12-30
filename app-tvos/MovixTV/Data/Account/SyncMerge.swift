@@ -33,6 +33,7 @@ nonisolated enum SyncMerge {
             /episodeReleaseAlerts/,
             /live_tv_favorite_channels/,
             /anti_spoiler/,
+            /settings_disable_history/,
         ]
     }
 

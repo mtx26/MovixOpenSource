@@ -1,0 +1,69 @@
+import Foundation
+import Testing
+@testable import MovixTV
+
+/// Règles communes à toutes les plateformes : `tests/fixtures/vu.json`, à la racine du dépôt.
+@MainActor
+struct SharedRulesTests {
+    private struct Rules: Decodable {
+        struct Spot: Decodable { var season: Int; var episode: Int }
+        struct Season: Decodable { var season: Int; var episodes: Int }
+        struct Save: Decodable { var name: String; var position, duration: Double; var creditsStart: Double?; var ended: Bool; var saved: Double? }
+        struct Mark: Decodable { var name: String; var before: Double?; var after, duration: Double; var historyDisabled, marks: Bool }
+        struct Badge: Decodable { var name: String; var marked: Bool; var position, duration: Double?; var shown: Bool }
+        struct Over: Decodable { var name: String; var position, duration: Double?; var marked, over: Bool }
+        struct Next: Decodable { var name: String; var seasons: [Season]; var lastAired: Spot?; var season, episode: Int; var next: Spot? }
+        var save: [Save]
+        var mark: [Mark]
+        var badge: [Badge]
+        var over: [Over]
+        var next: [Next]
+    }
+
+    private let rules: Rules
+    private let episode = PlayTarget(request: PlayRequest(type: .tv, tmdbId: 7, season: 1, episode: 1), title: "Série", episodeTitle: "Un")
+
+    init() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        rules = try JSONDecoder().decode(Rules.self, from: Data(contentsOf: root.appending(path: "tests/fixtures/vu.json")))
+    }
+
+    @Test func savedPosition() {
+        for c in rules.save {
+            #expect(Library.positionToSave(c.position, duration: c.duration, ended: c.ended, creditsStart: c.creditsStart) == c.saved, "\(c.name)")
+        }
+    }
+
+    @Test func markOnlyWhenCrossingTheEnd() {
+        for c in rules.mark {
+            let store = LocalStore(fileURL: nil)
+            store.set(Library.historyDisabledKey, String(c.historyDisabled))
+            if let before = c.before { store.set(episode.progressKey, Library.encodeProgress(position: before, duration: c.duration)) }
+            PlaybackSaver(store: store).save(episode, position: c.after, duration: c.duration, ended: false)
+            #expect(Library.watchedEpisodes(store.values, 7).contains("S1E1") == c.marks, "\(c.name)")
+        }
+    }
+
+    @Test func badgeFollowsTheMarkAlone() {
+        for c in rules.badge {
+            var values = ["watched_episodes_tv_7": "{\"S1E1\":\(c.marked)}"]
+            if let p = c.position, let d = c.duration { values[episode.progressKey] = Library.encodeProgress(position: p, duration: d) }
+            #expect(Library.watchedEpisodes(values, 7).contains("S1E1") == c.shown, "\(c.name)")
+        }
+    }
+
+    @Test func episodeIsOver() {
+        for c in rules.over {
+            let p = c.position.map { Progress(position: $0, duration: c.duration ?? 0, timestamp: "") }
+            #expect(Library.isOver(p, marked: c.marked) == c.over, "\(c.name)")
+        }
+    }
+
+    @Test func nextEpisode() {
+        for c in rules.next {
+            let counts = Dictionary(uniqueKeysWithValues: c.seasons.map { ($0.season, $0.episodes) })
+            let next = Library.nextEpisode(counts, lastAired: c.lastAired.map { ($0.season, $0.episode) }, season: c.season, episode: c.episode)
+            #expect(next.map { [$0.season, $0.episode] } == c.next.map { [$0.season, $0.episode] }, "\(c.name)")
+        }
+    }
+}

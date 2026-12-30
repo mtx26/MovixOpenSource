@@ -44,6 +44,10 @@ nonisolated enum Library {
     static let minSeconds = 30.0
     static let finishedRatio = 0.95
     static let continueKey = "continueWatching"
+    /// Réglage « désactiver l'historique » du site.
+    static let historyDisabledKey = "settings_disable_history"
+    /// Plus court : la vidéo d'une source en erreur, pas un titre (comme le site et le serveur).
+    private static let minDuration = 60.0
 
     static func movieProgressKey(_ id: Int) -> String { "progress_\(id)" }
     static func episodeProgressKey(_ id: Int, season: Int, episode: Int) -> String { "progress_tv_\(id)_s\(season)_e\(episode)" }
@@ -77,19 +81,20 @@ nonisolated enum Library {
         p.duration > 0 && p.position / p.duration >= finishedRatio
     }
 
-    /// Valeur à écrire pour une position, ou nil : rien avant 30 s ni dans les 30 dernières secondes.
-    static func encodeProgress(position: Double, duration: Double, now: String = now()) -> String? {
-        guard position >= minSeconds, duration > 0, duration - position >= minSeconds else { return nil }
-        return encode(Progress(position: position, duration: duration, timestamp: now))
+    /// Position à enregistrer, ou nil : la durée dès que la lecture est finie (fin,
+    /// générique de fin ou 95 %). Même règle que `positionToSave` du site.
+    static func positionToSave(_ position: Double, duration: Double, ended: Bool, creditsStart: Double?) -> Double? {
+        guard duration >= minDuration else { return nil }
+        if ended || creditsStart.map({ position >= $0 }) == true || position / duration >= finishedRatio { return duration }
+        return position < minSeconds || duration - position < minSeconds ? nil : position
     }
 
-    /// À l'arrêt : progression normale, ou titre « fini » (position = durée) passé 95 %.
-    static func progressOnStop(position: Double, duration: Double, now: String = now()) -> String? {
-        if duration > 0, position / duration >= finishedRatio {
-            return encode(Progress(position: duration, duration: duration, timestamp: now))
-        }
-        return encodeProgress(position: position, duration: duration, now: now)
+    /// Valeur à écrire pour une position donnée par `positionToSave`.
+    static func encodeProgress(position: Double, duration: Double, now: String = now()) -> String {
+        encode(Progress(position: position, duration: duration, timestamp: now))
     }
+
+    static func historyDisabled(_ values: [String: String]) -> Bool { values[historyDisabledKey] == "true" }
 
     // MARK: Ma liste
 
@@ -149,10 +154,11 @@ nonisolated enum Library {
     }
 
     /// Vrai seulement quand la lecture passe 95 % : déjà finie, chaque sauvegarde
-    /// du générique remettrait un « Vu » retiré entre-temps. Une vidéo de moins
-    /// d'une minute est celle d'une source en erreur.
+    /// du générique remettrait un « Vu » retiré entre-temps. Jamais si
+    /// l'historique est désactivé.
     static func crossesFinish(_ values: [String: String], key: String, position: Double, duration: Double) -> Bool {
-        duration >= 60 && position / duration >= finishedRatio && progress(values, key).map(isFinished) != true
+        !historyDisabled(values) && duration >= minDuration && position / duration >= finishedRatio
+            && progress(values, key).map(isFinished) != true
     }
 
     static func markWatched(_ values: [String: String], tvId: Int, season: Int, episode: Int) -> String {
@@ -295,36 +301,35 @@ nonisolated enum Library {
     /// Le lecteur n'enregistre rien dans les 30 dernières secondes : la fin d'un épisode court n'atteint jamais 95 %.
     private static let endSeconds = 35.0
 
-    /// Épisode à proposer sur la fiche, avec les règles du site : le plus récent
-    /// de la télé et de `server` (à égalité, la télé), ou le suivant de `aired`
-    /// s'il est fini ; nil : on propose le début. `aired` vide : pas encore connu.
-    static func resumeEpisode(_ values: [String: String], tvId: Int, server: TitleHistory? = nil,
-                              aired: [AiredEpisode] = []) -> (season: Int, episode: Int)? {
-        let local = latestEpisode(values, tvId: tvId)
-        var last: (season: Int, episode: Int, finished: Bool)?
-        if let server, let s = server.season, let e = server.episode, serverWins(server, over: local, aired: aired) {
-            last = (s, e, server.exactProgress.map(isOver) ?? server.isWatched(season: s, episode: e))
-        } else if let local, aired.isEmpty || aired.contains(where: { $0.season == local.season }) {
-            last = (local.season, local.episode, local.progress.map(isOver) == true)
+    /// Épisode terminé : sa position décide ; sans position (lecteur web du site), sa marque « Vu ».
+    static func isOver(_ p: Progress?, marked: Bool) -> Bool {
+        guard let p else { return marked }
+        return isFinished(p) || (p.duration > 0 && p.duration - p.position <= endSeconds)
+    }
+
+    /// Épisode après `season`/`episode`, saison suivante comprise ; nil s'il n'y
+    /// en a pas ou s'il n'est pas encore diffusé. `counts` : épisodes de chaque
+    /// saison ; `lastAired` : dernier épisode diffusé, nil si inconnu.
+    static func nextEpisode(_ counts: [Int: Int], lastAired: (season: Int, episode: Int)?, season: Int,
+                            episode: Int) -> (season: Int, episode: Int)? {
+        var next = (season: season, episode: episode + 1)
+        if episode >= counts[season] ?? 0 {
+            guard let later = counts.filter({ $0.key > season && $0.value > 0 }).keys.min() else { return nil }
+            next = (later, 1)
         }
-        guard let last else { return nil }
-        guard last.finished else { return (last.season, last.episode) }
-        if aired.isEmpty { return (last.season, last.episode + 1) }
-        let next = aired.filter { ($0.season, $0.episode) > (last.season, last.episode) }
-            .min { ($0.season, $0.episode) < ($1.season, $1.episode) }
-        return next.map { ($0.season, $0.episode) } ?? (last.season, last.episode)
+        return lastAired.map { next <= $0 } == false ? nil : next
     }
 
-    /// Position exacte du serveur à écrire avant de lire l'épisode proposé : le lecteur ne lit que la télé.
-    static func seedProgress(_ values: [String: String], tvId: Int, server: TitleHistory?, season: Int, episode: Int) -> [String: String?] {
-        let key = episodeProgressKey(tvId, season: season, episode: episode)
-        guard let server, !server.animeMode, server.season == season, server.episode == episode, let exact = server.exactProgress,
-              exact.timestamp > progress(values, key)?.timestamp ?? "" else { return [:] }
-        return [key: encode(exact)]
-    }
-
-    private static func isOver(_ p: Progress) -> Bool {
-        p.position > 0 && p.duration > 0 && (isFinished(p) || p.duration - p.position <= endSeconds)
+    /// Épisode à proposer sur la fiche : le dernier regardé ou ouvert, le suivant
+    /// s'il est terminé (au dernier diffusé, on y reste) ; nil : on propose le
+    /// début. `counts` vide (fiche pas encore lue) : le numéro suivant.
+    static func resumeEpisode(_ values: [String: String], tvId: Int, counts: [Int: Int] = [:],
+                              lastAired: (season: Int, episode: Int)? = nil) -> (season: Int, episode: Int)? {
+        guard let last = latestEpisode(values, tvId: tvId) else { return nil }
+        let at = (season: last.season, episode: last.episode)
+        guard isOver(last.progress, marked: watchedEpisodes(values, tvId).contains("S\(at.season)E\(at.episode)")) else { return at }
+        if counts.isEmpty { return (at.season, at.episode + 1) }
+        return nextEpisode(counts, lastAired: lastAired, season: at.season, episode: at.episode) ?? at
     }
 
     private static func latestEpisode(_ values: [String: String], tvId: Int) -> (season: Int, episode: Int, progress: Progress?, at: String)? {
@@ -344,46 +349,5 @@ nonisolated enum Library {
             offer(s, e, p, max(opened.lastAccessed, p?.timestamp ?? ""))
         }
         return last
-    }
-
-    private static func serverWins(_ server: TitleHistory, over local: (season: Int, episode: Int, progress: Progress?, at: String)?,
-                                   aired: [AiredEpisode]) -> Bool {
-        // Mode animé : numéros d'anime-sama, pas ceux de la fiche.
-        guard !server.animeMode, let s = server.season, let e = server.episode, s >= 0, e >= 1,
-              aired.isEmpty || aired.contains(where: { $0.season == s && $0.episode == e }) else { return false }
-        guard let local else { return true }
-        // Même épisode : seule une position exacte remplace celle de la télé.
-        return server.lastWatchedAt ?? "" > local.at && (server.exactProgress != nil || (s, e) != (local.season, local.episode))
-    }
-}
-
-/// Historique d'une série sur le serveur (`GET /api/history/title`) : autres
-/// appareils et lecteurs web du site compris.
-nonisolated struct TitleHistory: Decodable, Sendable, Equatable {
-    struct Episode: Decodable, Sendable, Equatable {
-        var season: Int
-        var episode: Int
-        var watched: Bool
-    }
-
-    var animeMode: Bool
-    /// Position déduite du temps passé sur un lecteur web.
-    var estimated: Bool
-    var position: Double?
-    var duration: Double?
-    var season: Int?
-    var episode: Int?
-    var lastWatchedAt: String?
-    var episodes: [Episode]?
-    /// Profil à qui est cet historique (ajouté par la télé).
-    var profileId: String?
-
-    var exactProgress: Progress? {
-        guard !estimated, let position, let duration, position > 0, duration > 0 else { return nil }
-        return Progress(position: position, duration: duration, timestamp: lastWatchedAt ?? "")
-    }
-
-    func isWatched(season: Int, episode: Int) -> Bool {
-        episodes?.contains { $0.season == season && $0.episode == episode && $0.watched } == true
     }
 }

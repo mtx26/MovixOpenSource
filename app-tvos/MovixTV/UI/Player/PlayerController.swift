@@ -536,7 +536,8 @@ final class PlayerController {
     /// Progression au format du site ; titre fini : épisode marqué vu.
     func saveProgress(ended: Bool = false) {
         guard phase == .playing else { return }
-        saver.save(target, position: player.currentTime().seconds, duration: duration, ended: ended)
+        saver.save(target, position: player.currentTime().seconds, duration: duration, ended: ended,
+                   creditsStart: PlaybackRules.creditsStart(segments, duration: duration))
     }
 
     // MARK: Fin, suite, arrêt

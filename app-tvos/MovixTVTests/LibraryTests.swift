@@ -14,18 +14,9 @@ struct LibraryTests {
         #expect(Library.watchedEpisodesKey(1399) == "watched_episodes_tv_1399")
     }
 
-    @Test func progressIsNotWrittenNearTheEdges() {
-        #expect(Library.encodeProgress(position: 10, duration: 3600) == nil)
-        #expect(Library.encodeProgress(position: 3590, duration: 3600) == nil)
+    @Test func progressIsWrittenInTheSiteFormat() {
         #expect(Library.encodeProgress(position: 600, duration: 3600, now: "2026-12-27T10:00:00.000Z")
                 == #"{"duration":3600,"position":600,"timestamp":"2026-12-27T10:00:00.000Z"}"#)
-    }
-
-    @Test func stoppingPast95PercentMarksAsFinished() throws {
-        let raw = try #require(Library.progressOnStop(position: 3500, duration: 3600, now: "t"))
-        let p = try JSONDecoder().decode(Progress.self, from: Data(raw.utf8))
-        #expect(p.position == 3600)
-        #expect(Library.isFinished(p))
     }
 
     @Test func watchlistToggleUsesSiteFormatNewestFirst() throws {
@@ -107,37 +98,20 @@ struct LibraryTests {
         #expect(Library.resumeEpisode(values, tvId: 8) == nil)
     }
 
-    private func history(_ season: Int, _ episode: Int, _ at: String, position: String = "null", estimated: Bool = false,
-                         watched: Bool = false, anime: Bool = false) throws -> TitleHistory {
-        try JSONDecoder().decode(TitleHistory.self, from: Data("""
-            {"mediaType":"tv","animeMode":\(anime),"estimated":\(estimated),"position":\(position),"duration":2400,"season":\(season),
-             "episode":\(episode),"lastWatchedAt":"\(at)","episodes":[{"season":\(season),"episode":\(episode),"watched":\(watched)}]}
-            """.utf8))
-    }
-
-    @Test func resumeEpisodeFollowsTheMostRecentDevice() throws {
-        let values = ["progress_tv_7_s1_e2": progress(500, 2400, "2026-12-21T10:00:00.000Z")]
-        let aired = [(1, 1), (1, 2), (1, 3), (2, 1)].map { AiredEpisode(season: $0.0, episode: $0.1, airedOn: "2026-01-01") }
-        func resume(_ server: TitleHistory) -> [Int]? {
-            Library.resumeEpisode(values, tvId: 7, server: server, aired: aired).map { [$0.season, $0.episode] }
+    @Test func resumeEpisodeFollowsTheLastOneOpenedAcrossSeasons() {
+        let counts = [0: 3, 1: 4, 2: 6]
+        var values = ["progress_tv_7_s1_e4": progress(2400, 2400, "2026-12-20T10:00:00Z")]
+        func resume(_ aired: (season: Int, episode: Int)? = nil) -> [Int]? {
+            Library.resumeEpisode(values, tvId: 7, counts: counts, lastAired: aired).map { [$0.season, $0.episode] }
         }
-        // Lecteur web : terminé, donc le suivant, saison d'après comprise.
-        #expect(try resume(history(1, 3, "2026-12-22T10:00:00.000Z", position: "2300", estimated: true, watched: true)) == [2, 1])
-        #expect(try resume(history(1, 3, "2026-12-22T10:00:00.000Z", position: "600")) == [1, 3])
-        #expect(try resume(history(2, 1, "2026-12-22T10:00:00.000Z", watched: true)) == [2, 1])
-        // Plus ancien, numéros d'anime-sama ou épisode pas encore diffusé : la télé garde le sien.
-        #expect(try resume(history(1, 3, "2026-12-20T10:00:00.000Z")) == [1, 2])
-        #expect(try resume(history(1, 3, "2026-12-22T10:00:00.000Z", anime: true)) == [1, 2])
-        #expect(try resume(history(2, 2, "2026-12-22T10:00:00.000Z")) == [1, 2])
-    }
-
-    @Test func exactServerPositionIsCopiedBeforePlaying() throws {
-        let values = ["progress_tv_7_s1_e2": progress(500, 2400, "2026-12-21T10:00:00.000Z")]
-        func seed(_ server: TitleHistory) -> [String: String?] { Library.seedProgress(values, tvId: 7, server: server, season: 1, episode: 2) }
-        let copied = try #require(try seed(history(1, 2, "2026-12-22T10:00:00.000Z", position: "900"))["progress_tv_7_s1_e2"] ?? nil)
-        #expect(Library.progress(["k": copied], "k")?.position == 900)
-        #expect(try seed(history(1, 2, "2026-12-22T10:00:00.000Z", position: "900", estimated: true)).isEmpty)
-        #expect(try seed(history(1, 2, "2026-12-20T10:00:00.000Z", position: "900")).isEmpty)
+        #expect(resume() == [2, 1])
+        // Suite pas encore diffusée : on reste sur le dernier.
+        #expect(resume((1, 4)) == [1, 4])
+        // Ouvert ensuite sur le site, sans position ; puis vu là-bas dans un lecteur web.
+        values["continueWatching"] = #"{"movies":[],"tv":[{"id":7,"currentEpisode":{"season":2,"episode":2},"lastAccessed":"2026-12-21T10:00:00Z"}]}"#
+        #expect(resume() == [2, 2])
+        values["watched_episodes_tv_7"] = #"{"S2E2":true}"#
+        #expect(resume() == [2, 3])
     }
 
     @Test func watchedEpisodesKeepSiteShape() {
