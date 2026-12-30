@@ -156,14 +156,15 @@ export function PlayerScreen({ target }: { target: Target }) {
     setStill(false);
     setSeekTo(null);
   }, [id]);
-  // Compte à rebours de l'épisode suivant, arrêté pendant une pause.
+  // Compte à rebours de l'épisode suivant, arrêté pendant une pause ; on choisit un autre épisode : rien ne part.
+  const choosing = panel === 'episodes';
   useEffect(() => {
     // Première seconde entamée tout de suite : le bouton se remplit sans attendre.
-    if (!ending || !prefs().autoplay) return setCount(null);
+    if (!ending || choosing || !prefs().autoplay) return setCount(null);
     setCount(NEXT_SECONDS);
     const timer = setInterval(() => (!p!.paused || p!.ended) && setCount((n) => (n === null ? null : n - 1)), 1000);
     return () => clearInterval(timer);
-  }, [ending, id]);
+  }, [ending, choosing, id]);
   useEffect(() => {
     if (count === null || count > 0 || !p) return;
     setCount(null);

@@ -25,6 +25,15 @@ Cas partagés : `vu.json`. Code du site et de LG : `src/utils/watchProgress.ts`.
 - La position n'est pas enregistrée dans les 30 premières ni les 30 dernières secondes. Un titre fini est enregistré à sa durée.
 - La fiche d'une série propose le dernier épisode regardé. S'il est fini, elle propose le suivant, saison suivante comprise, seulement s'il est déjà diffusé.
 
+## Épisode suivant
+
+Cas partagés : `next` de `vu.json`.
+
+- Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
+- Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
+- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
+- Un épisode pas encore diffusé n'est ni proposé ni lancé.
+
 ## « Vu » à la main, « Reprendre » et anti-spoil
 
 Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profile/watchMarks.ts`.
