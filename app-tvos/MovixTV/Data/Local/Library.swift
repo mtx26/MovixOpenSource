@@ -253,7 +253,9 @@ nonisolated enum Library {
     /// Rangée « Reprendre » locale, avec les règles du serveur : liste
     /// `continueWatching` et toutes les progressions. Un épisode par série, la
     /// plus récente d'abord. Film fini (≥ 95 %) absent ; épisode fini → le suivant.
+    /// Historique désactivé : rien, comme sur le site.
     static func continueWatching(_ values: [String: String]) -> [ContinueEntry] {
+        guard !historyDisabled(values) else { return [] }
         let meta = watchMeta(values)
         var best: [String: (entry: ContinueEntry, recency: String)] = [:]
         func offer(_ e: ContinueEntry, _ recency: String) {

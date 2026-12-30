@@ -15,7 +15,9 @@ struct SharedRulesTests {
         struct Next: Decodable { var name: String; var seasons: [Season]; var lastAired: Spot?; var season, episode: Int; var next: Spot? }
         var save: [Save]
         var mark: [Mark]
+        struct Marks: Decodable { var name: String; var marks: [String: Bool]; var shown: Bool }
         var badge: [Badge]
+        var marks: [Marks]
         var over: [Over]
         var next: [Next]
     }
@@ -52,6 +54,13 @@ struct SharedRulesTests {
         }
     }
 
+    @Test func oldMarksCount() throws {
+        for c in rules.marks {
+            let values = ["watched_episodes_tv_7": String(decoding: try JSONEncoder().encode(c.marks), as: UTF8.self)]
+            #expect(Library.watchedEpisodes(values, 7).contains("S1E1") == c.shown, "\(c.name)")
+        }
+    }
+
     @Test func episodeIsOver() {
         for c in rules.over {
             let p = c.position.map { Progress(position: $0, duration: c.duration ?? 0, timestamp: "") }
@@ -65,6 +74,33 @@ struct SharedRulesTests {
             let next = Library.nextEpisode(counts, lastAired: c.lastAired.map { ($0.season, $0.episode) }, season: c.season, episode: c.episode)
             #expect(next.map { [$0.season, $0.episode] } == c.next.map { [$0.season, $0.episode] }, "\(c.name)")
         }
+    }
+}
+
+/// Rangée « Reprendre » : `tests/fixtures/reprendre.json`. `readAt` : lecture de la rangée du serveur ; nil : pas de réponse.
+struct SharedContinueTests {
+    @Test func row() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "tests/fixtures/reprendre.json"))
+        let rules = try #require(JSONSerialization.jsonObject(with: data) as? [String: [[String: Any]]])
+        for c in try #require(rules["row"]) {
+            let values = try #require(c["values"] as? [String: Any]).mapValues { value in
+                String(decoding: try! JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed), as: UTF8.self)
+            }
+            let row = if let server = c["server"] as? [String], let readAt = c["readAt"] as? String {
+                Library.continueWatching(values, server: server.map(entry), readAt: readAt)
+            } else {
+                Library.continueWatching(values)
+            }
+            #expect(row.map(\.key) == c["row"] as? [String], "\(c["name"] ?? "")")
+        }
+    }
+
+    /// Carte du serveur, d'avant toutes les lectures des cas.
+    private func entry(_ key: String) -> ContinueEntry {
+        let numbers = key.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        return ContinueEntry(key: key, id: numbers[0], type: numbers.count > 1 ? .tv : .movie, season: numbers.dropFirst().first, episode: numbers.dropFirst(2).first,
+                             progress: Progress(position: 100, duration: 1000, timestamp: "2026-12-01T00:00:00Z"), meta: nil)
     }
 }
 

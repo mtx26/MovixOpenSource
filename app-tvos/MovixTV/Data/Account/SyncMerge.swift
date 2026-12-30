@@ -17,6 +17,13 @@ nonisolated enum SyncMerge {
         let push: Set<String>
     }
 
+    /// Refus définitif de `POST /api/sync` : le même envoi serait toujours refusé, il est abandonné.
+    /// Gardés pour plus tard : 401 (session à renouveler), 408, 429, 5xx et pas de réponse.
+    static func isRefused(_ status: Int?) -> Bool {
+        guard let status else { return false }
+        return (400..<500).contains(status) && ![401, 408, 429].contains(status)
+    }
+
     // Propriétés calculées : un `Regex` n'est pas Sendable, il ne peut pas être stocké en statique.
     private static var syncedPatterns: [Regex<Substring>] {
         [
