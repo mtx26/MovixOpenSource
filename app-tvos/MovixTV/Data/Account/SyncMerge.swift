@@ -41,6 +41,7 @@ nonisolated enum SyncMerge {
             /live_tv_favorite_channels/,
             /anti_spoiler/,
             /settings_disable_history/,
+            /playerSkipSegments/,
         ]
     }
 

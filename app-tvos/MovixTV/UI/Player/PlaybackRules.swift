@@ -1,7 +1,7 @@
 import Foundation
 
 /// Types de passage de `api/segments` (Main API, `mediaSegments/constants.js`).
-nonisolated enum SegmentKind: String, Sendable {
+nonisolated enum SegmentKind: String, CaseIterable, Sendable {
     case intro, recap, outro, credits, preview
 
     /// Générique de fin (outro ou crédits) : mène à l'épisode suivant.
@@ -19,23 +19,6 @@ nonisolated struct MediaSegment: Sendable, Equatable {
 
 /// Règles du lecteur, reprises de `PlayerController.kt` d'Android TV.
 nonisolated enum PlaybackRules {
-    /// Passages de la réponse `api/segments`, pour un flux de `duration` secondes.
-    /// Un relevé fait sur une autre version (intro d'une heure, passage qui
-    /// couvre la moitié du flux) est écarté.
-    static func segments(from data: Data, duration: Double) -> [MediaSegment] {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let list = root["segments"] as? [[String: Any]] else { return [] }
-        var found: [MediaSegment] = []
-        for seg in list {
-            guard let type = seg["type"] as? String, let kind = SegmentKind(rawValue: type),
-                  let start = number(seg["start"]), let end = number(seg["end"]), end > start else { continue }
-            if (kind == .intro || kind == .recap) && end - start > 600 { continue }
-            if duration > 0 && end - start > duration / 2 { continue }
-            found.append(MediaSegment(kind: kind, start: start, end: end))
-        }
-        return found.sorted { $0.start < $1.start }
-    }
-
     /// Générique de fin (pas celui d'ouverture) : il commence dans la seconde moitié.
     static func isClosing(_ s: MediaSegment, duration: Double) -> Bool {
         s.kind.isEnd && duration > 0 && s.start >= duration / 2
@@ -56,14 +39,6 @@ nonisolated enum PlaybackRules {
         guard duration > 0, duration - t > 1 else { return false }
         if let start = creditsStart(segments, duration: duration) { return t >= start }
         return duration - t <= 25
-    }
-
-    private static func number(_ value: Any?) -> Double? {
-        switch value {
-        case let n as NSNumber: n.doubleValue
-        case let s as String: Double(s)
-        default: nil
-        }
     }
 }
 

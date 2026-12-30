@@ -63,6 +63,10 @@ final class PlayerController {
     let subtitles: SubtitleController
     @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var segmentsRequested = false
+    /// Choix du compte pour les passages, lus au lancement de chaque titre.
+    private(set) var skipSettings = SkipSettings()
+    /// Début des passages déjà sautés tout seuls : revenir en arrière permet de les revoir.
+    @ObservationIgnored private var autoSkipped: Set<Double> = []
     @ObservationIgnored private var pendingStart: Double = 0
     /// Salon conduit par quelqu'un d'autre : la suite vient de lui, pas de la fin de la vidéo.
     var guided = false
@@ -156,6 +160,8 @@ final class PlayerController {
         renewedAt = nil
         segments = []
         segmentsRequested = false
+        skipSettings = SkipSettings(libraryValues[SkipSettings.key])
+        autoSkipped = []
         saver.titleStarted()
         next = nil
         deviceSources = []
@@ -523,16 +529,17 @@ final class PlayerController {
         }
         ticks += 1
         if ticks % 10 == 0, player.rate > 0 { saveProgress() }
+        autoSkip()
         menus.refreshContextualActions()
     }
 
     private func loadSegments() async {
         let r = target.request
-        guard !r.isAnimeMode, duration > 0 else { return }
+        guard !r.isAnimeMode, duration > 0, !skipSettings.allOff else { return }
         guard let body = await model.movix.segments(type: r.isTv ? "tv" : "movie", tmdbId: r.tmdbId, durationSec: Int(duration),
                                                     season: r.season, episode: r.episode),
               r == target.request else { return }
-        segments = PlaybackRules.segments(from: Data(body.utf8), duration: duration)
+        segments = SkipRules.segments(from: Data(body.utf8), duration: duration, settings: skipSettings)
     }
 
     /// Progression au format du site ; titre fini : épisode marqué vu.
@@ -648,6 +655,13 @@ final class PlayerController {
             }
             await start()
         }
+    }
+
+    /// Passage à sauter tout seul, une fois. Au générique qui mène à la fin, la suite automatique décide.
+    private func autoSkip() {
+        guard !guided, let s = PlaybackRules.activeSegment(segments, at: position), skipSettings.mode(of: s.kind) == .auto,
+              autoSkipped.insert(s.start).inserted else { return }
+        if s.kind.isEnd, duration - s.end < 5 { didReachEnd() } else { player.seek(to: CMTime(seconds: s.end, preferredTimescale: 600)) }
     }
 
     /// Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite ou ferme.

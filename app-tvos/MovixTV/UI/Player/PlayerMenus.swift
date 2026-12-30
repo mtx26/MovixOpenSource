@@ -141,7 +141,8 @@ final class PlayerMenus {
         var actions: [UIAction] = []
         if controller.guided {
             // Rien à passer : la lecture est celle du salon.
-        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil) {
+        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil),
+                  controller.skipSettings.offers(s, at: controller.position) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
         } else if controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
