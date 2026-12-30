@@ -43,6 +43,7 @@ import com.movix.tv.data.movix.StreamKind
 import com.movix.tv.data.movix.SubtitleTrack
 import com.movix.tv.data.tmdb.Episode
 import com.movix.tv.data.tmdb.MediaType
+import com.movix.tv.player.DolbyMode
 import com.movix.tv.player.Codecs
 import com.movix.tv.player.SubtitleCue
 import com.movix.tv.player.qualityLabel
@@ -154,6 +155,7 @@ class PlayerController(
     // Langue audio préférée dès la création (rappelée à chaque source par resetTracks).
     val player: ExoPlayer = container.playerEngine.newPlayer(
         PlaybackPrefs.audioLanguages(UiPrefs.playback(container.store.values.value, prefScope).audio),
+        DolbyMode.of(container.store.values.value[UiKeys.DOLBY_51]),
     )
 
     var target by mutableStateOf(initial); private set
@@ -276,6 +278,8 @@ class PlayerController(
     private var segmentsRequested = false
     private var metaWritten = false
     private var pendingStartMs = 0L
+    /** Appli en fond ou télé en veille ([onBackground]) : rien ne lance la lecture d'office. */
+    private var away = !container.inForeground
 
     /**
      * Temps de visionnage du Wrapped : compté pendant la lecture (ou lecteur
@@ -646,7 +650,8 @@ class PlayerController(
     private fun start(source: PlaybackSource, url: String, startMs: Long) {
         player.setMediaSource(container.playerEngine.mediaSource(url, source.kind, source.headers), startMs)
         player.prepare()
-        player.playWhenReady = true
+        // Source prête pendant que l'appli est en fond (chargement, bascule) : elle attend en pause.
+        player.playWhenReady = !away
         player.setPlaybackSpeed(speed)
         startWatch?.cancel()
         // 45 s sans démarrer : source suivante (même règle que le lecteur du site).
@@ -921,8 +926,9 @@ class PlayerController(
         container.appScope.launch {
             val values = container.store.values.value
             Library.progressOnStop(pos, dur)?.let { container.store.set(key, it) }
-            if (req.isTv && pos / dur >= Library.FINISHED_RATIO) {
-                container.store.set(Library.watchedEpisodesKey(req.tmdbId), Library.markWatched(values, req.tmdbId, req.season ?: 1, req.episode ?: 1))
+            if (req.isTv) {
+                Library.markOnFinish(values, req.tmdbId, req.season ?: 1, req.episode ?: 1, pos, dur)
+                    ?.let { container.store.set(Library.watchedEpisodesKey(req.tmdbId), it) }
             }
         }
     }
@@ -1030,7 +1036,7 @@ class PlayerController(
      * « Vous regardez toujours ? » au lieu de lancer le suivant.
      */
     fun autoAdvance() {
-        if (next == null || stillWatching) return
+        if (next == null || stillWatching || away) return
         if (autoChained >= STILL_WATCHING_AFTER) {
             player.playWhenReady = false
             stillWatching = true
@@ -1330,6 +1336,22 @@ class PlayerController(
         notice = res
         noticeJob?.cancel()
         noticeJob = scope.launch { delay(4_000); notice = null }
+    }
+
+    /**
+     * Appli quittée ou télé en veille : pause, position enregistrée. Jusqu'à
+     * [onForeground], ni la fin d'un chargement ni l'épisode suivant ne relancent la lecture.
+     */
+    fun onBackground() {
+        away = true
+        // En lecture, onIsPlayingChanged enregistre la position ; en pause, un déplacement ne l'est pas encore.
+        if (!player.isPlaying) saveProgress()
+        player.playWhenReady = false
+    }
+
+    /** Retour dans l'appli : la lecture reste en pause, OK la relance. */
+    fun onForeground() {
+        away = false
     }
 
     fun release() {

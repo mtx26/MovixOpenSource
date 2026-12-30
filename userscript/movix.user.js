@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Movix Proxy Extension (Tampermonkey)
 // @namespace    https://movix.cash
-// @version      1.7.11
+// @version      1.7.12
 // @description  Extension proxy pour Live TV Movix - Contourne CORS, injecte les headers et extrait les sources Nexus - version userscript Tampermonkey
 // @author       Movix
 // @updateURL    https://github.com/movixstream/MovixOpenSource/raw/refs/heads/main/userscript/movix.user.js
@@ -661,7 +661,7 @@
 
   const USERSCRIPT_MANIFEST = {
     name: "Movix Proxy Extension",
-    version: "1.7.11",
+    version: "1.7.12",
     description:
       "Extension proxy pour Live TV Movix - Contourne CORS, injecte les headers et extrait les sources Nexus",
   };
@@ -1062,6 +1062,12 @@
       "xmlhttprequest",
     );
     const body = serializeBody(init.body);
+    // Une redirection emporterait la clé VIP vers l'autre domaine. Le `fetch` de
+    // la page sait la refuser ; Violentmonkey et l'app mobile la suivent. L'API
+    // autorise la clé depuis le site, qui fait lui-même ces appels.
+    if (headers["x-access-key"]) {
+      return nativeWindowFetch(requestUrl, { method, headers, body, redirect: "error" });
+    }
     const request = getGMRequest();
     // Un gestionnaire peut taire l'en-tête Cookie posé à la main ; Tampermonkey
     // et Violentmonkey prennent aussi l'option `cookie`, qu'ils ajoutent aux
@@ -3697,6 +3703,31 @@
     return `${m3u8Url}${m3u8Url.includes("?") ? "&" : "?"}gk=${encodeURIComponent(gateKey)}`;
   }
 
+  // Lecteur Vidzy depuis le 2026-12-28 : master en clair dans la page, signé par
+  // `s` et `e` (échéance Unix), sans clé `gk`. L'ancienne porte ne répond plus :
+  // l'attendre faisait échouer toute l'extraction. Le lecteur recopie le jeton
+  // sur les variantes et les segments (src/utils/vidzyHls.ts, relais des apps).
+  // Même code dans extension/*/extractors.js.
+  const VIDZY_SIGNED_MIN_LIFETIME_S = 3 * 60 * 60;
+
+  /** Échéance Unix d'un lien Vidzy signé, 0 pour tout autre lien. */
+  function vidzySignedExpiry(url) {
+    try {
+      const parsed = new URL(url);
+      if (
+        !/(?:^|\.)vidzy\.(?:org|cc)$/i.test(parsed.hostname) ||
+        !parsed.pathname.startsWith("/hls/")
+      ) {
+        return 0;
+      }
+      return parsed.searchParams.get("s")
+        ? Number(parsed.searchParams.get("e")) || 0
+        : 0;
+    } catch {
+      return 0;
+    }
+  }
+
   function extractUqloadMediaUrl(html) {
     const candidates = [];
     const collect = (value) => {
@@ -4205,7 +4236,9 @@
     if (
       cached &&
       normalizeFsvidVidzyMediaUrl(cached.m3u8Url, safeVidzyUrl, "vidzy") &&
-      hasFsvidVidzyGateKey(cached.m3u8Url)
+      (vidzySignedExpiry(cached.m3u8Url) - Date.now() / 1000 >
+        VIDZY_SIGNED_MIN_LIFETIME_S ||
+        hasFsvidVidzyGateKey(cached.m3u8Url))
     ) {
       return { ...cached, fromCache: true };
     }
@@ -4241,9 +4274,13 @@
       if (!m3u8Url)
         return { success: false, error: "Vidzy: M3U8 not found in page" };
 
-      const playableUrl = await withFsvidVidzyGateKey(m3u8Url, html, "vidzy");
+      const signed = vidzySignedExpiry(m3u8Url) > 0;
+      const playableUrl = signed
+        ? m3u8Url
+        : await withFsvidVidzyGateKey(m3u8Url, html, "vidzy");
       const result = { m3u8Url: playableUrl, success: true, source: "vidzy" };
-      if (hasFsvidVidzyGateKey(playableUrl)) caches.vidzy.set(cacheKey, result);
+      if (signed || hasFsvidVidzyGateKey(playableUrl))
+        caches.vidzy.set(cacheKey, result);
       return result;
     } catch (e) {
       console.error("[EXT-VIDZY] Error:", e);

@@ -1,6 +1,7 @@
 package com.movix.tv.player
 
 import android.content.Context
+import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -11,6 +12,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
@@ -43,16 +45,23 @@ class PlayerEngine(private val context: Context, private val http: OkHttpClient,
         http.newBuilder().cookieJar(PlaybackCookieJar).addInterceptor(ManualGzipInterceptor).build()
     }
 
-    /** Usine de `DataSource` pour une source : [baseHeaders] + règles par hôte sur chaque requête. */
-    fun dataSourceFactory(baseHeaders: Map<String, String> = emptyMap()): DataSource.Factory {
+    /**
+     * Usine de `DataSource` pour la source [sourceUrl] : [baseHeaders] + règles
+     * par hôte sur chaque requête, et jeton de Vidzy ([VidzyHls]).
+     */
+    private fun dataSourceFactory(sourceUrl: String, baseHeaders: Map<String, String>): DataSource.Factory {
         val resolving = ResolvingDataSource.Factory(upstream()) { spec ->
-            val headers = MediaHeaders.apply(spec.uri.toString(), baseHeaders + spec.httpRequestHeaders)
-            if (headers == spec.httpRequestHeaders) spec else spec.withRequestHeaders(headers)
+            val url = spec.uri.toString()
+            val signedUrl = VidzyHls.sign(url, sourceUrl)
+            val signed = if (signedUrl == url) spec else spec.withUri(Uri.parse(signedUrl))
+            val headers = MediaHeaders.apply(signedUrl, baseHeaders + spec.httpRequestHeaders)
+            if (headers == spec.httpRequestHeaders) signed else signed.withRequestHeaders(headers)
         }
         return VodixBlocksDataSource.Factory(PngTsDataSource.Factory(resolving))
     }
 
-    fun newPlayer(audioLanguages: List<String> = listOf("fr", "fre", "fra")): ExoPlayer {
+    /** [dolby] : quand réencoder le son 5.1 en Dolby Digital ([DolbyAudioSink]) ; jamais pour les bandes-annonces. */
+    fun newPlayer(audioLanguages: List<String> = listOf("fr", "fre", "fra"), dolby: DolbyMode = DolbyMode.NEVER): ExoPlayer {
         // Buffer plafonné en octets : sur 1 Go de RAM, un flux 1080p remplit
         // 50 s de tampon (≈ 60 Mo) et le système tue l'appli.
         val loadControl = DefaultLoadControl.Builder()
@@ -71,7 +80,13 @@ class PlayerEngine(private val context: Context, private val http: OkHttpClient,
         }
         // FFmpeg (module ffmpeg/) seulement après le décodeur du système et le
         // passage direct vers l'ampli : le Dolby/DTS sort alors en PCM.
-        val renderers = DefaultRenderersFactory(context)
+        val renderers = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
+                val sink = super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)
+                if (sink == null || dolby == DolbyMode.NEVER) return sink
+                return DolbyAudioSink(sink, { dolby == DolbyMode.ALWAYS || DolbyAudioSink.behindArc(context) })
+            }
+        }
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
         return ExoPlayer.Builder(context, renderers)
@@ -108,12 +123,12 @@ class PlayerEngine(private val context: Context, private val http: OkHttpClient,
         if (kind == StreamKind.HLS) {
             // Retard de départ des pistes fMP4, ignoré par Media3 : son
             // français de Vodix 2 s en avance sinon ([EditListHlsExtractorFactory]).
-            return androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSourceFactory(headers))
+            return androidx.media3.exoplayer.hls.HlsMediaSource.Factory(dataSourceFactory(url, headers))
                 .setExtractorFactory(EditListHlsExtractorFactory())
                 // Sous-titres donnés par un fichier .vtt au lieu d'une playlist (Bravo).
                 .setPlaylistParserFactory(DirectSubtitlePlaylistParserFactory())
                 .createMediaSource(item)
         }
-        return DefaultMediaSourceFactory(dataSourceFactory(headers)).createMediaSource(item)
+        return DefaultMediaSourceFactory(dataSourceFactory(url, headers)).createMediaSource(item)
     }
 }

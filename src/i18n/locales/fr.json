@@ -1406,10 +1406,6 @@
     "watchlistBtn": "Watchlist",
     "favoritesBtn": "Favoris",
     "watchedBtn": "Vu",
-    "watchedEstimatedBtn": "Vu (estimé)",
-    "watchedOtherDevice": "Vu sur un autre appareil",
-    "estimatedShort": "estimé",
-    "otherDeviceShort": "autre appareil",
     "addToAList": "Ajouter à une liste",
     "antiSpoilConfig": "Configurer les paramètres anti-spoil",
     "antiSpoil": "Anti-Spoil",
@@ -2191,6 +2187,8 @@
     "magentaColor": "Magenta",
     "blackColor": "Noir",
     "normalSpeedLabel": "Normal (1×)",
+    "roomSpeedShared": "Dans ce salon, la vitesse est commune : elle change pour tout le monde.",
+    "roomSpeedLocked": "Dans ce salon, la vitesse est commune : seules les personnes qui commandent la lecture la choisissent.",
     "audioEnhancerTitle": "🎧 Audio Enhancer",
     "audioEnhancerDesc": "Améliore la qualité audio via égalisation, compression et traitement en temps réel.",
     "audioOff": "Désactivé",
@@ -3173,6 +3171,8 @@
     "disableHistoryConfirmDesc": "Attention : cette action supprimera définitivement tout votre historique de visionnage actuel. Cette action est irréversible.",
     "disableHistoryConfirm": "Supprimer et désactiver",
     "disableHistoryCancel": "Annuler",
+    "returnFinishedSeries": "Faire revenir les séries terminées",
+    "returnFinishedSeriesDesc": "Quand un nouvel épisode d'une série vue jusqu'au bout est diffusé, la série revient dans « Votre historique » sur la page d'accueil et n'est plus marquée « Vu ».",
     "disableNotifications": "Désactiver la boîte de réception",
     "disableNotificationsDesc": "Ne plus recevoir de notifications dans votre boîte de réception Movix (likes, commentaires, réponses, signalements, etc.).",
     "hideCommentsSection": "Masquer la section commentaires",
@@ -3468,6 +3468,18 @@
       "tabMoviesTv": "Films & Séries",
       "tabAnime": "Animes",
       "sectionSources": "Sources",
+      "qualitySortLabel": "Choix de la source au lancement",
+      "qualitySort": {
+        "manual": "Mon ordre",
+        "best": "Meilleure qualité",
+        "lowest": "Plus basse qualité"
+      },
+      "qualitySortHint": {
+        "manual": "Le site lance la première source disponible de la liste ci-dessous.",
+        "best": "Le site mesure les sources allumées et lance la meilleure. L'ordre ne compte plus.",
+        "lowest": "Le site mesure les sources allumées et lance la plus légère. L'ordre ne compte plus."
+      },
+      "qualitySortSources": "Sources que le site peut lancer",
       "sources": {
         "kisskh": "KissKH"
       },
@@ -3956,30 +3968,61 @@
     "defaultSourceChoose": "Choisir dans le menu",
     "defaultSourceActive": "Par défaut",
     "syncModeClassic": "Classique",
-    "syncModeClassicDesc": "Plus simple, avec des recalages visibles possibles si le réseau varie.",
-    "syncModePro": "Sync Pro",
+    "syncModePro": "Fluide",
     "syncStatusPerfect": "Synchro parfaite",
     "syncStatusAdjusting": "Recalage léger",
     "syncStatusUnstable": "Connexion instable",
     "syncStatusClassic": "Mode classique",
-    "syncStatusCalibrating": "Calibration Sync Pro",
-    "syncModeProDesc": "Synchronisation plus précise avec corrections douces avant le seek.",
-    "syncModeHelpTitle": "Comprendre Sync Pro",
-    "syncModeHelpIntroTitle": "Ce mode change quoi ?",
-    "syncModeHelpIntroBody": "Sync Pro améliore la sensation de lecture commune. L'hôte active le mode pour toute la room, puis les invités suivent automatiquement.",
-    "syncHelpWhatChangesTitle": "Ce que ça change",
-    "syncHelpWhatChangesClassic": "Classique: le lecteur se recale avec des sauts plus visibles.",
-    "syncHelpWhatChangesPro": "Sync Pro: le lecteur corrige d'abord doucement la vitesse, puis seek seulement si l'écart devient trop grand.",
-    "syncHelpWhenUseTitle": "Quand l'utiliser",
-    "syncHelpWhenUseClassic": "Classique: si vous voulez le mode le plus simple, ou pour une petite session sans exigence particulière.",
-    "syncHelpWhenUsePro": "Sync Pro: pour regarder à plusieurs avec moins de 'attends, je ne suis pas au même moment'.",
-    "syncHelpNumbersTitle": "Chiffres utiles",
-    "syncHelpNumbersTarget": "Objectif en Sync Pro: rester autour de 0,1 à 0,25 seconde d'écart.",
-    "syncHelpNumbersSoft": "Correction douce: l'écart est d'abord rattrapé avec une micro-variation de vitesse.",
-    "syncHelpNumbersHard": "Seek dur: seulement quand l'écart dépasse environ 1 seconde.",
+    "syncStatusCalibrating": "Calibration de la synchro",
+    "syncModeProDesc": "La vidéo ne s'arrête jamais à cause des autres. Chacun peut faire une pause pour lui seul, puis rejoindre le salon.",
+    "syncModeLossless": "Synchro",
+    "syncModeLosslessDesc": "Même image pour tous et personne ne rate rien : si quelqu'un rame, le salon l'attend. Idéal en petit groupe.",
+    "losslessWaitingFor": "En attente de {{names}}…",
+    "losslessWaitingForYou": "Le salon attend que votre vidéo charge…",
+    "losslessStopWaiting": "Ne plus attendre {{name}}",
+    "losslessResumeIn": "Reprise dans {{seconds}} s",
+    "losslessExcluded": "Le salon ne vous attend plus : votre lecteur se recale sur les autres.",
+    "syncModeHelpTitle": "Comprendre la synchronisation",
+    "syncModeHelpIntroTitle": "Deux modes, une question",
+    "syncModeHelpIntroBody": "L'hôte choisit le mode pour tout le salon. Ce qui les distingue : ce qui se passe quand quelqu'un rame.",
+    "syncHelpWhatChangesTitle": "À quoi sert chaque mode",
+    "syncHelpWhatChangesClassic": "Classique : pris automatiquement si la synchro avancée ne peut pas démarrer sur un appareil ; le lecteur se recale alors par des sauts plus visibles.",
+    "syncHelpWhatChangesPro": "Fluide : la vidéo ne s'arrête jamais à cause des autres. Pour les grands salons, les salons publics et les connexions inégales.",
+    "syncHelpWhatChangesLossless": "Synchro : même image pour tous et personne ne rate rien. Pour regarder en petit groupe, quand chaque scène compte.",
     "syncHelpLimitsTitle": "Limites",
-    "syncHelpLimitsNetwork": "Sync Pro n'enlève pas les buffers, ni une mauvaise connexion.",
+    "syncHelpLimitsNetwork": "La synchronisation n'enlève pas les buffers, ni une mauvaise connexion.",
     "syncHelpLimitsSource": "Si la source ou le flux est instable, la synchronisation restera limitée par le lecteur.",
+    "syncHelpLagTitle": "Quand quelqu'un rame",
+    "syncHelpLagPro": "Fluide : il prend du retard seul. Un petit écart se rattrape en accélérant ou ralentissant à peine la vidéo ; au-delà de 5 secondes, un bandeau lui montre l'écart et il choisit de « Rejoindre » le salon.",
+    "syncHelpLagLossless": "Synchro : au-delà d'une seconde de retard, le salon l'attend et le chat l'annonce. À la reprise, le plus en retard repart en premier et les autres le rejoignent, avec un compte à rebours.",
+    "syncHelpPersonalTitle": "Pause pour soi",
+    "syncHelpPersonalPro": "Fluide : « Pause pour moi » arrête votre lecteur sans arrêter le salon. Vous pouvez ensuite reculer ou avancer pour vous seul ; « Rejoindre » vous remet avec les autres.",
+    "syncHelpPersonalLossless": "Synchro : pas de pause perso. Tout le monde regarde la même image, une pause arrête tout le salon.",
+    "syncHelpHostTitle": "Pour l'hôte",
+    "syncHelpHostPanel": "Synchro : dans les paramètres, l'hôte et les co-hôtes voient l'écart de chacun, qui est attendu ou charge encore, et combien de fois il a fait attendre le salon ces 2 dernières minutes.",
+    "syncHelpHostSkip": "L'hôte peut « Ne plus attendre » quelqu'un : celui-ci suit alors le salon comme en Fluide, sans le bloquer.",
+    "syncHelpControlTitle": "Hôte seul ou démocratie",
+    "syncHelpControlHostOnly": "Hôte seul : l'hôte et les co-hôtes commandent le salon. En Fluide, la pause ou le saut d'un invité ne vaut que pour lui ; en Synchro, ils sont annulés et il reste avec le salon.",
+    "syncHelpControlDemocratic": "Démocratie : tout le monde commande le salon et chaque geste est signé dans le chat. En Fluide, « Pause pour moi » reste possible pour tous.",
+    "syncHelpControlSpeed": "Vitesse de lecture : la même pour tout le salon, choisie par qui commande la lecture. Chacun retrouve la sienne en sortant.",
+    "pauseForMe": "Pause pour moi",
+    "pauseForMeTitle": "Met votre lecteur en pause sans arrêter le salon",
+    "fluidGapBehind": "Vous êtes à {{gap}} du salon (en retard)",
+    "fluidGapAhead": "Vous êtes à {{gap}} du salon (en avance)",
+    "fluidDetached": "Vous regardez de votre côté.",
+    "fluidRejoin": "Rejoindre",
+    "syncPanelTitle": "Écarts des participants",
+    "syncPanelEmpty": "Pas encore de mesure.",
+    "syncPanelNoDrift": "écart inconnu",
+    "syncPanelInSync": "calé",
+    "syncPanelBehind": "{{seconds}} s de retard",
+    "syncPanelAhead": "{{seconds}} s d'avance",
+    "syncPanelWaiting": "attendu",
+    "syncPanelLoading": "chargement",
+    "syncPanelExcluded": "plus attendu",
+    "syncPanelWaits_one": "{{count}} attente en 2 min",
+    "syncPanelWaits_other": "{{count}} attentes en 2 min",
+    "syncPanelStopWaiting": "Ne plus attendre",
     "visibility": "Visibilité",
     "private": "Privée",
     "public": "Publique",
@@ -4107,6 +4150,8 @@
     "settings": "Paramètres",
     "changeMedia": "Changer le contenu",
     "changeMediaDesc": "Choisir un autre film ou épisode",
+    "mediaChangeHint": "Watch party : dès qu'une source du lecteur Movix se lance, elle est envoyée au salon.",
+    "backToRoom": "Revenir au salon",
     "controlModeLabel": "Mode de contrôle",
     "pauseDesc": "Mettre en pause pour tout le monde",
     "mutedUsers": "Utilisateurs masqués",
@@ -4123,7 +4168,8 @@
     "noSearchResults": "Aucun résultat trouvé",
     "season": "Saison",
     "episodes": "épisodes",
-    "mediaChanged": "Le contenu a été changé"
+    "mediaChanged": "Le contenu a été changé",
+    "mediaChangeRefused": "Le nouveau contenu n'a pas pu être envoyé au salon."
   },
   "emojiPicker": {
     "search": "Rechercher",
@@ -5761,6 +5807,14 @@
         "label": "Langue"
       }
     },
+    "credits": {
+      "title": "Au générique",
+      "text": "Movix est aussi écrit par des gens qui proposent leur code sur GitHub. Merci à chacun d'eux.",
+      "commits_one": "{{formatted}} commit",
+      "commits_other": "{{formatted}} commits",
+      "unavailable": "GitHub ne répond pas pour l'instant.",
+      "link": "Voir tous les contributeurs sur GitHub"
+    },
     "cta": {
       "line1": "Lancez",
       "line2": "un film.",
@@ -7153,7 +7207,7 @@
     "history": {
       "stats": {
         "inProgress": "En cours",
-        "finished": "Terminés",
+        "finished": "Vus",
         "watched": "Visionné",
         "movies": "Films vus",
         "episodes": "Épisodes vus",
@@ -7169,7 +7223,7 @@
       "statusLabel": "Statut",
       "status": {
         "inProgress": "En cours",
-        "finished": "Terminés",
+        "finished": "Vus",
         "notStarted": "Non démarrés"
       },
       "untitled": "Titre inconnu",
@@ -7187,11 +7241,12 @@
         "notMarked": "Ce titre n’était pas dans « Vu ».",
         "seasonError": "Impossible de charger les épisodes de cette saison. Réessaie plus tard.",
         "loadingSeason": "Chargement des épisodes de la saison…",
+        "loadingSeries": "Chargement des épisodes de la série…",
         "delete": "Supprimer de l’historique"
       },
       "delete": {
         "title": "Supprimer « {{title}} » de l’historique ?",
-        "message": "Sa progression, ses épisodes vus et ses marques « Déjà vu » seront effacés. Ça impactera aussi tes statistiques (temps visionné). Cette action est définitive.",
+        "message": "Sa progression, ses épisodes vus et ses marques « Vu » seront effacés. Ça impactera aussi tes statistiques (temps visionné). Cette action est définitive.",
         "cancel": "Annuler",
         "confirm": "Supprimer",
         "done": "Supprimé de l’historique",
@@ -7233,8 +7288,8 @@
       "empty": {
         "inProgressTitle": "Rien en cours",
         "inProgressDesc": "Lance un film ou un épisode : il apparaîtra ici tant que tu ne l’as pas fini.",
-        "finishedTitle": "Aucun titre terminé",
-        "finishedDesc": "Les films et séries que tu finis ou marques « Déjà vu » arrivent ici.",
+        "finishedTitle": "Aucun titre vu",
+        "finishedDesc": "Les films et séries que tu finis ou marques « Vu » arrivent ici.",
         "notStartedTitle": "Aucun titre en attente",
         "notStartedDesc": "Les titres ouverts mais à peine commencés arrivent ici."
       },
@@ -8644,6 +8699,22 @@
     "backHome": "Retour à l'accueil",
     "defaultDeviceName": "ta télé",
     "footer": "Le code s'affiche sur ta télé, dans Réglages > Compte. Il change toutes les 10 minutes.",
+    "tv": {
+      "title": "Connecter cette TV",
+      "subtitle": "Valide la connexion depuis ton téléphone, où tu es déjà connecté à Movix.",
+      "loading": "Préparation du code…",
+      "scanQr": "Scanne ce QR code avec ton téléphone",
+      "qrAlt": "QR code de connexion",
+      "orVisit": "ou ouvre cette adresse :",
+      "expiresIn": "Code valable encore {{time}}",
+      "waiting": "En attente de validation…",
+      "success": "TV connectée ! Redirection…",
+      "expired": "Le code a expiré.",
+      "error": "Impossible de joindre le serveur.",
+      "newCode": "Nouveau code",
+      "backHome": "Retour à l'accueil",
+      "loginButton": "Se connecter avec mon téléphone"
+    },
     "codeBoxLabel": "Caractère {{index}} sur {{total}}",
     "login": {
       "description": "Connecte-toi d'abord à ton compte Movix. Ensuite, tu reviens ici pour relier ta télé.",
@@ -8682,6 +8753,13 @@
       "unauthorized": "Ta session a expiré. Reconnecte-toi pour continuer.",
       "network": "Connexion impossible. Vérifie ton réseau et réessaie. Si ça continue, va sur movix.online.",
       "unknown": "Un problème est survenu. Réessaie dans un instant."
+    }
+  },
+  "appDownload": {
+    "altstore": {
+      "text": "Dans l'Union européenne, tu peux aussi l'installer avec AltStore PAL, sans ordinateur ni signature à refaire. Cette version est notarisée par Apple et publiée par mtx26, contributeur de Movix.",
+      "add": "Ajouter Movix à AltStore PAL",
+      "install": "Installer AltStore PAL"
     }
   },
   "tvApp": {
@@ -8856,6 +8934,10 @@
         "free": {
           "q": "C'est gratuit ? Il faut un compte ?",
           "a": "C'est gratuit, et l'appli marche sans compte. Relier ta télé sert à retrouver ta reprise, ton historique, Ma liste et ton VIP."
+        },
+        "lg": {
+          "q": "J'ai une télé LG, je fais comment ?",
+          "a": "Cette appli ne marche pas sur les télés LG. Ouvre movix.online dans le navigateur de la télé, puis choisis l'adresse proposée. Si une adresse Movix affiche une page vide, reviens sur movix.online et prends-en une autre."
         },
         "vip": {
           "q": "Mon VIP marche sur la télé ?",

@@ -381,7 +381,7 @@ export interface TitleHistoryEpisode {
   position: number | null;
   duration: number | null;
   estimated: boolean;
-  /** Règle de l'onglet : exact > 85 %, marque, ou estimé ≥ 85 %. */
+  /** Règle de l'onglet : exact ou estimé ≥ 95 %, ou marque. */
   watched: boolean;
   marked: boolean;
 }
@@ -401,6 +401,8 @@ export interface TitleHistory {
   episode: number | null;
   episodesWatched: number | null;
   episodesTotal: number | null;
+  /** Date ISO de l'épisode courant (lecture, sinon marque) ; null si inconnue (API plus ancienne). */
+  lastWatchedAt: string | null;
   /** Série : tous les épisodes connus ; en mode animé, numéros anime-sama. */
   episodes: TitleHistoryEpisode[];
 }
@@ -445,6 +447,7 @@ function toTitleHistory(raw: unknown): TitleHistory | null {
     episode: integerOrNull(raw.episode),
     episodesWatched: finiteOrNull(raw.episodesWatched),
     episodesTotal: finiteOrNull(raw.episodesTotal),
+    lastWatchedAt: typeof raw.lastWatchedAt === 'string' && Number.isFinite(Date.parse(raw.lastWatchedAt)) ? raw.lastWatchedAt : null,
     episodes: Array.isArray(raw.episodes)
       ? raw.episodes.map(toTitleEpisode).filter((entry): entry is TitleHistoryEpisode => entry !== null)
       : [],
