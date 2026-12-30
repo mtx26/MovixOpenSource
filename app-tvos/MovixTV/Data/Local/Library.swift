@@ -97,8 +97,13 @@ nonisolated enum Library {
 
     static func historyDisabled(_ values: [String: String]) -> Bool { values[historyDisabledKey] == "true" }
 
-    /// Collecte de données acceptée : oui, sauf refus dans les réglages du profil.
-    static func collectsData(_ values: [String: String]) -> Bool { values[dataCollectionKey] != "false" }
+    /// Collecte de données acceptée. Choix pas encore reçu du profil : non.
+    static func collectsData(_ values: [String: String]) -> Bool { values[dataCollectionKey] == "true" }
+
+    /// Choix lu dans un profil : acceptée, sauf refus. Profil vide (serveur en panne) : rien à retenir.
+    static func dataCollection(in remote: [String: String]) -> [String: String?] {
+        remote.isEmpty ? [:] : [dataCollectionKey: remote[dataCollectionKey] == "false" ? "false" : "true"]
+    }
 
     // MARK: Ma liste
 

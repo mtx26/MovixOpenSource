@@ -131,12 +131,14 @@ struct SyncManagerTests {
             "/api/profiles/p1/data": .init(body: #"{"data":{"privacy_data_collection":false}}"#),
             "/api/profiles/p2/data": .init(body: #"{"data":{"watched_tv":"[]"}}"#),
         ])
-        await sync.pull(force: true)
+        // Choix pas encore reçu : rien n'est envoyé.
         #expect(!Library.collectsData(store.values))
+        await sync.pull(force: true)
+        #expect(store[Library.dataCollectionKey] == "false")
         // Profil vide (serveur en panne) : le refus connu reste.
         SyncStubServer.lock.withLock { SyncStubServer.replies["/api/profiles/p1/data"] = .init(body: #"{"data":{}}"#) }
         await sync.pull(force: true)
-        #expect(!Library.collectsData(store.values))
+        #expect(store[Library.dataCollectionKey] == "false")
         #expect(await sync.switchProfile(LinkedProfile(id: "p2", name: "Léa")))
         #expect(Library.collectsData(store.values))
         #expect(SyncStubServer.syncOps.isEmpty)
