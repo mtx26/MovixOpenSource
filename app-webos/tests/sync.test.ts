@@ -112,3 +112,20 @@ test('synchro : la file d’une ancienne version de l’appli est encore envoyé
   same(ids(server.a.watchlist_movie), [1, 3]);
   await account.logout();
 });
+test('synchro : le refus de collecte est suivi, gardé si le profil revient vide, oublié sur un autre profil, inconnu avant la première lecture', async () => {
+  const choice = () => store.get('privacy_data_collection');
+  await link([1]);
+  server.a.privacy_data_collection = false;
+  await account.sync();
+  eq(choice(), 'false');
+  server.a = {};
+  await account.sync();
+  eq(choice(), 'false');
+  await account.switchProfile({ id: 'b', name: 'B', avatar: null });
+  eq(choice(), 'true');
+  server.a = {};
+  await account.switchProfile({ id: 'a', name: 'A', avatar: null });
+  eq(choice(), null);
+  await account.logout();
+  eq(choice(), null);
+});

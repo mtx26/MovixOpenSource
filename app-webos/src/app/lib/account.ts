@@ -175,6 +175,7 @@ export const switchProfile = (p: Profile): Promise<void> =>
     if (!isCurrent(a)) return;
     clearLibrary();
     Object.keys(remote).filter(isSynced).forEach((k) => store.set(k, remote[k], true));
+    dataCollection(remote);
     store.setJson('tv_account', { ...a, profileId: p.id, name: p.name, avatar: p.avatar, age: ageLimit(p.ageRestriction) });
     profileVip(remote);
   });
@@ -256,6 +257,11 @@ function profileVip(remote: { [k: string]: string }): void {
   if (key && !vipKey()) checkVip(key).catch(() => {});
 }
 
+/** Collecte de données : acceptée sauf refus, mais inconnue (donc rien d'envoyé) tant que le profil n'a pas été lu. */
+function dataCollection(remote: { [k: string]: string }): void {
+  if (Object.keys(remote).length) store.set('privacy_data_collection', remote.privacy_data_collection === 'false' ? 'false' : 'true', true);
+}
+
 export const sync = (): Promise<void> =>
   inTurn(async () => {
     const a = account();
@@ -265,6 +271,7 @@ export const sync = (): Promise<void> =>
     const waiting = pending();
     const { apply, send: toSend } = merge(store.all(), remote, waiting);
     for (const k of Object.keys(apply)) store.set(k, apply[k], true);
+    dataCollection(remote);
     const bases: Pending = {};
     Object.keys(waiting).concat(toSend).forEach((k) => (bases[k] = k in remote ? remote[k] : null));
     store.setJson(PENDING, bases);
