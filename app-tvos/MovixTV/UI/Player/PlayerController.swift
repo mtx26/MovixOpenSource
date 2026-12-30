@@ -46,6 +46,8 @@ final class PlayerController {
     /// Définitions du flux lu ; vide quand il n'y en a qu'une.
     var imageLevels: [ImageLevel] = []
     @ObservationIgnored var imageLimit: Int?
+    /// Notes des sources lues avant le lancement, pour les bascules en cas de panne.
+    @ObservationIgnored private var ratings: [String: SourceSelector.Rating] = [:]
     /// Message bref par-dessus la vidéo (extraction ratée).
     private(set) var notice: String?
 
@@ -148,6 +150,7 @@ final class PlayerController {
     func start() async {
         phase = .loading
         failedIds = []
+        ratings = [:]
         renewedAt = nil
         segments = []
         segmentsRequested = false
@@ -211,10 +214,20 @@ final class PlayerController {
         // Le serveur n'annonce souvent que « HD » : les playlists disent la vraie
         // qualité et les codecs. L'ordre obtenu sert aussi aux bascules en cas de panne.
         let ranked = SourceSelector.playable(all, prefer: prefer)
-        let ratings = await probe.variants(SourceSelector.probeCandidates(ranked, isTv: request.isTv))
-            .compactMapValues { SourceSelector.rate($0, supports: CodecSupport.supports) }
+        let limit = PlaybackSettings.maxQuality()
+        let byQuality = prefs.quality != .auto || limit != 0
+        let outcomes = await probe.outcomes(SourceSelector.probeCandidates(ranked, isTv: request.isTv))
         guard !Task.isCancelled, request == target.request else { return }
-        sources = SourceSelector.deferringUHD(SourceSelector.byQuality(ranked, ratings: ratings, prefer: prefer, quality: prefs.quality),
+        ratings = outcomes.compactMapValues { outcome in
+            switch outcome {
+            case .found(let variants): SourceSelector.rate(variants, limit: limit, supports: CodecSupport.supports)
+            // Quand la qualité décide, un lien muet passe en dernier au lieu de rester inconnu.
+            case .unreachable: byQuality ? SourceSelector.Rating(dead: true) : nil
+            case .unknown: nil
+            }
+        }
+        sources = SourceSelector.deferringUHD(SourceSelector.byQuality(ranked, ratings: ratings, prefer: prefer,
+                                                                       quality: prefs.quality, limit: limit),
                                               hdr: AVPlayer.eligibleForHDRPlayback, prefer: prefer)
         // Seuls les liens que le userscript sait extraire sont gardés, sous
         // l'hébergeur qu'il reconnaît ; sans moteur, la liste telle quelle.
@@ -242,11 +255,16 @@ final class PlayerController {
         log.info("\(all.count) source(s), \(self.sources.count) jouable(s), \(self.deviceSources.count) à extraire")
         let first = SourceSelector.pick(sources, isTv: request.isTv)
         let start = resumePosition()
-        // Version préférée (VOSTFR, VO) absente du serveur mais à extraire sur la
-        // télé : une série d'extractions d'abord, sans attendre les lentes, sinon le serveur.
-        if let first, prefer != .vf, first.language != prefer,
-           SourceSelector.deviceCandidates(deviceSources, prefer: prefer).contains(where: { $0.language == prefer }),
-           await playFromDevice(at: start, only: prefer, maxBatches: 1, waitSlow: false) {
+        // Version préférée (VOSTFR, VO) absente du serveur, ou seulement au-dessus de
+        // la qualité maximale, mais à extraire sur la télé : une série d'extractions
+        // d'abord, sans attendre les lentes, sinon le serveur.
+        let wanted: Lang? = first.flatMap { first in
+            if prefer != .vf, first.language != prefer { return prefer }
+            return SourceSelector.overLimit(first, ratings: ratings, limit: limit) ? first.language : nil
+        }
+        if let wanted,
+           SourceSelector.deviceCandidates(deviceSources, prefer: prefer).contains(where: { $0.language == wanted }),
+           await playFromDevice(at: start, only: wanted, maxBatches: 1, waitSlow: false) {
             // Lancée depuis la télé.
         } else if let first {
             await play(first, at: start)
@@ -317,6 +335,7 @@ final class PlayerController {
         let item = AVPlayerItem(asset: AVURLAsset(url: url))
         item.externalMetadata = target.metadata
         imageLevels = []
+        limitImage(item)
         started = false
         launchedAt = .now
         // Sinon la lecture de l'ancienne source ferait croire que celle-ci a démarré.
@@ -488,7 +507,12 @@ final class PlayerController {
             return
         }
         failedIds.insert(source.id)
-        if let next = sources.first(where: { !failedIds.contains($0.id) }) {
+        let left = sources.filter { !failedIds.contains($0.id) }
+        // Les lecteurs extraits pendant la lecture sont en fin de liste : ils passent avant une image trop grande.
+        let fitting = left.first {
+            $0.language == left[0].language && !SourceSelector.overLimit($0, ratings: ratings, limit: PlaybackSettings.maxQuality())
+        }
+        if let next = fitting ?? left.first {
             await play(next, at: position)
             return
         }

@@ -161,7 +161,10 @@ l'export est à jour.
   de dialogues dans le menu audio.
 - Préférences par profil relié, au format d'Android : langue audio, version
   préférée, sous-titres selon la version, épisode suivant automatique. S'y
-  ajoute la qualité au lancement : auto, meilleure ou plus basse.
+  ajoute le choix de la source au lancement : auto, meilleure ou plus basse.
+- Qualité maximale propre à la télé, commune aux profils : les sources plus
+  grandes passent en dernier et l'image du flux est bornée ; une définition
+  choisie dans le lecteur l'emporte.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
   source, trois à la fois, et affiche la qualité réelle. La même mesure,
   bornée à 4 s, choisit la source lancée, comme Android.

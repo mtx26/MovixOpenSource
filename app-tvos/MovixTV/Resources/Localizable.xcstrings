@@ -971,6 +971,16 @@
         }
       }
     },
+    "Choix de la source au lancement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How the source is picked at launch"
+          }
+        }
+      }
+    },
     "Cinéma" : {
       "localizations" : {
         "en" : {
@@ -2381,6 +2391,16 @@
         }
       }
     },
+    "Meilleure et Plus basse mesurent d'abord les sources de la version préférée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best and Lowest first measure the sources of the preferred version."
+          }
+        }
+      }
+    },
     "Meilleure pour l'instant : %@" : {
       "localizations" : {
         "en" : {
@@ -3131,6 +3151,16 @@
         }
       }
     },
+    "Qualité maximale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum quality"
+          }
+        }
+      }
+    },
     "Qui regarde ?" : {
       "localizations" : {
         "en" : {
@@ -3751,6 +3781,16 @@
         }
       }
     },
+    "Sans limite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No limit"
+          }
+        }
+      }
+    },
     "Scanne avec l'appareil photo" : {
       "localizations" : {
         "en" : {
@@ -3891,26 +3931,6 @@
         }
       }
     },
-    "Qualité au lancement" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quality at launch"
-          }
-        }
-      }
-    },
-    "Parmi les sources de la version préférée. Auto prend la première en 720p ou plus." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Among the sources in the preferred version. Auto picks the first one in 720p or higher."
-          }
-        }
-      }
-    },
     "Plus basse qualité" : {
       "localizations" : {
         "en" : {
@@ -4037,6 +4057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete “%@”?"
+          }
+        }
+      }
+    },
+    "Sur cette télé, pour tous les profils. Une image plus grande n'est lancée que s'il n'y a rien d'autre dans la version préférée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this TV, for every profile. A larger picture is launched only when nothing else exists in the preferred version."
           }
         }
       }

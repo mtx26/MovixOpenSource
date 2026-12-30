@@ -268,6 +268,30 @@ struct SourceSelectorTests {
         #expect(SourceSelector.byQuality(ranked, ratings: ratings, quality: .lowest) == [low, mid, high, unknown, vostfr])
     }
 
+    /// Mêmes cas que le site, les télés LG et Android TV.
+    @Test func qualityFollowsTheSharedCases() throws {
+        struct Cases: Decodable {
+            struct Source: Decodable { var id, language: String; var height: Int?; var dead: Bool? }
+            struct Order: Decodable { var name: String; var quality: SourceQuality; var max: Int; var sources: [Source]; var expected: [String] }
+            struct Played: Decodable { var name: String; var heights: [Int]; var max, expected: Int }
+            var order: [Order]
+            var played: [Played]
+        }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: root.appending(path: "tests/fixtures/sources.json")))
+        for c in cases.order {
+            let sources = c.sources.map { src(.fstream, Lang(rawValue: $0.language) ?? .unknown, stream: $0.id, embed: nil) }
+            let ratings = Dictionary(uniqueKeysWithValues: zip(sources, c.sources).map { source, s in
+                (source.id, SourceSelector.Rating(height: s.height, dead: s.dead ?? false))
+            })
+            let sorted = SourceSelector.byQuality(sources, ratings: ratings, quality: c.quality, limit: c.max)
+            #expect(sorted.map(\.streamUrl) == c.expected, "\(c.name)")
+        }
+        for c in cases.played {
+            #expect(SourceSelector.playedHeight(c.heights, limit: c.max) == c.expected, "\(c.name)")
+        }
+    }
+
     @Test func deviceAndWebListsFollowThePreferredVersion() {
         let vf = src(.j1f, .vf, stream: .some(nil), embed: "https://voe.sx/e/1", host: "voe")
         let vostfr = src(.viper, .vostfr, stream: .some(nil), embed: "https://voe.sx/e/2", host: "voe")

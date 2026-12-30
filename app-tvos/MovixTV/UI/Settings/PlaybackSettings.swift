@@ -6,6 +6,7 @@ struct PlaybackSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var autoplay = PlaybackSettings.autoplayNext()
     @State private var prefs = PlaybackPrefs()
+    @State private var maxQuality = PlaybackSettings.maxQuality()
 
     private var scope: String? { PlaybackSettings.scope(model.accounts.account) }
 
@@ -33,10 +34,18 @@ struct PlaybackSettingsView: View {
                     pill(Text(verbatim: version.rawValue), selected: prefs.preferredVersion == version) { save(prefs.with(version: version)) }
                 }
             }
-            block("Qualité au lancement", "Parmi les sources de la version préférée. Auto prend la première en 720p ou plus.") {
+            block("Choix de la source au lancement", "Meilleure et Plus basse mesurent d'abord les sources de la version préférée.") {
                 pill(Text("Auto"), selected: prefs.quality == .auto) { save(prefs.with(quality: .auto)) }
                 pill(Text("Meilleure qualité"), selected: prefs.quality == .best) { save(prefs.with(quality: .best)) }
                 pill(Text("Plus basse qualité"), selected: prefs.quality == .lowest) { save(prefs.with(quality: .lowest)) }
+            }
+            block("Qualité maximale", "Sur cette télé, pour tous les profils. Une image plus grande n'est lancée que s'il n'y a rien d'autre dans la version préférée.") {
+                ForEach(PlaybackSettings.maxQualities, id: \.self) { height in
+                    pill(height == 0 ? Text("Sans limite") : Text(verbatim: "\(height)p"), selected: maxQuality == height) {
+                        maxQuality = height
+                        PlaybackSettings.setMaxQuality(height)
+                    }
+                }
             }
             VStack(alignment: .leading, spacing: 16) {
                 title("Sous-titres", "Selon la version : Auto ouvre le français pour une VOSTFR ou une VO.")

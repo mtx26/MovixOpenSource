@@ -62,10 +62,10 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
     }
 }
 
-/// Qualité voulue au lancement, comme « Sources » dans les paramètres du site.
+/// Choix de la source au lancement, mêmes valeurs que sur le site.
 /// `auto` : la première source en 720p ou plus.
 nonisolated enum SourceQuality: String, Codable, CaseIterable, Sendable {
-    case auto, best, lowest
+    case auto = "manual", best, lowest
 }
 
 /// Où sont rangées les préférences de lecture (UserDefaults) : une clé par
@@ -73,6 +73,9 @@ nonisolated enum SourceQuality: String, Codable, CaseIterable, Sendable {
 nonisolated enum PlaybackSettings {
     static let baseKey = "movix_tv_playback"
     static let autoplayKey = "movix_tv_autoplay_next"
+    static let maxQualityKey = "movix_tv_max_quality"
+    /// Qualités maximales proposées ; 0 : sans limite.
+    static let maxQualities = [0, 1080, 720, 480]
 
     /// Profil dont on lit les préférences : `<compte>_<profil>`, `nil` sans compte relié.
     static func scope(_ account: Account?) -> String? {
@@ -98,6 +101,16 @@ nonisolated enum PlaybackSettings {
         } else if let data = try? JSONEncoder().encode(prefs) {
             defaults.set(data, forKey: key(scope))
         }
+    }
+
+    /// Qualité maximale de cette télé, commune à tous les profils ; 0 : sans limite.
+    static func maxQuality(defaults: UserDefaults = .standard) -> Int {
+        let saved = defaults.integer(forKey: maxQualityKey)
+        return maxQualities.contains(saved) ? saved : 0
+    }
+
+    static func setMaxQuality(_ height: Int, defaults: UserDefaults = .standard) {
+        if height == 0 { defaults.removeObject(forKey: maxQualityKey) } else { defaults.set(height, forKey: maxQualityKey) }
     }
 
     /// Enchaîner l'épisode suivant à la fin d'un épisode (oui par défaut).
