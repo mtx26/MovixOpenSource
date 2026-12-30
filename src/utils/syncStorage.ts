@@ -51,11 +51,21 @@ const SYNCABLE_PREFIXES = [
 // localStorage. See ProfileContext.replayOutboxIfAny.
 export const SYNC_OUTBOX_STORAGE_KEY = '__movix_sync_outbox';
 
+/** Au-delà, une file est jetée : le compte a sans doute changé depuis. */
+export const SYNC_OUTBOX_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+
+/** Délai d'un envoi : sans lui, un serveur muet bloquerait la file et la déconnexion. */
+export const SYNC_TIMEOUT_MS = 15_000;
+
 /** Opérations par envoi : le serveur en refuse plus de 200 (SYNC_LIMITS.maxOpsPerRequest). */
 export const MAX_SYNC_OPS_PER_REQUEST = 100;
 
 /** Attente avant de refaire un envoi raté ; le retour du réseau le refait tout de suite. */
 export const SYNC_RETRY_MS = 60_000;
+
+// Historique et listes. Les réglages et la clé VIP n'en font pas partie : ils
+// restent sur l'appareil après une déconnexion, comme sur les télés.
+const LIBRARY_KEY_PATTERN = /^(continueWatching|custom_lists|shared_list_favorites|live_tv_favorite_channels|movixCalendarEntries|episodeReleaseAlerts|(progress|watchlist|watched|favorites?)_.+)$/;
 
 const BLOCKED_SYNC_KEYS = new Set([
   SYNC_OUTBOX_STORAGE_KEY,
@@ -162,6 +172,38 @@ export function getStorageKeySyncState(
 
 export function isSyncableStorageKey(key: string | null | undefined): key is string {
   return getStorageKeySyncState(key) === 'syncable';
+}
+
+/** Efface l'historique et les listes de ce navigateur, jamais ceux du compte. */
+export function clearLibrary(storage: Storage = window.localStorage) {
+  Object.keys(getSyncableLocalStorageEntries(storage))
+    .filter((key) => LIBRARY_KEY_PATTERN.test(key))
+    .forEach((key) => storage.removeItem(key));
+}
+
+/** À la connexion : met de côté la file d'un autre compte et reprend celle de `userId`. */
+export function switchOutbox(userId: string, storage: Storage = window.localStorage) {
+  const prefix = `${SYNC_OUTBOX_STORAGE_KEY}:`;
+  const read = (key: string): { userId?: string; ts?: number } | null => {
+    try { return JSON.parse(storage.getItem(key) || 'null'); } catch { return null; }
+  };
+
+  const owner = read(SYNC_OUTBOX_STORAGE_KEY)?.userId;
+  if (owner && owner !== userId) {
+    const waiting = storage.getItem(SYNC_OUTBOX_STORAGE_KEY)!;
+    storage.removeItem(SYNC_OUTBOX_STORAGE_KEY);
+    storage.setItem(prefix + owner, waiting);
+  }
+
+  const own = storage.getItem(prefix + userId);
+  if (own !== null && storage.getItem(SYNC_OUTBOX_STORAGE_KEY) === null) {
+    storage.removeItem(prefix + userId);
+    storage.setItem(SYNC_OUTBOX_STORAGE_KEY, own);
+  }
+
+  Object.keys(getAllLocalStorageEntries(storage))
+    .filter((key) => key.startsWith(prefix) && Date.now() - (read(key)?.ts ?? 0) > SYNC_OUTBOX_MAX_AGE_MS)
+    .forEach((key) => storage.removeItem(key));
 }
 
 export function shouldPreserveStorageKeyOnProfileLoad(key: string | null | undefined): key is string {

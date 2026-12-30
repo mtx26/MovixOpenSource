@@ -13,7 +13,7 @@ import { useVipModal } from '../context/VipModalContext';
 import { isUserVip } from '../utils/authUtils';
 import { checkVipStatus } from '../utils/vipUtils';
 import { useProfile } from '../context/ProfileContext';
-import { broadcastAuthChange, clearStoredAuthSession } from '../utils/accountAuth';
+import { endSession, sendPendingSync } from '../utils/accountAuth';
 import { readLocalStorage } from '../utils/browserStorage';
 import { isTvPlatform } from '../utils/tvPlatform';
 import { getOverlayPortalRoot } from '../utils/overlayPortal';
@@ -243,6 +243,7 @@ const ProfileMenu: React.FC = () => {
   useSheetScrollLock(isOpen && !isDesktopNav, scrollerRef);
 
   const handleLogout = async () => {
+    await sendPendingSync();
     const sessionId = localStorage.getItem('session_id');
     const token = localStorage.getItem('auth_token');
 
@@ -263,8 +264,7 @@ const ProfileMenu: React.FC = () => {
     }
 
     try {
-      clearStoredAuthSession();
-      broadcastAuthChange();
+      endSession();
     } catch { /* Stockage inaccessible : la redirection déconnecte quand même l'affichage. */ }
     setIsAuthenticated(false);
     setIsOpen(false);

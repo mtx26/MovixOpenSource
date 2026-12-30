@@ -46,8 +46,8 @@ import { ChristmasAtmosphere } from './components/ChristmasAtmosphere';
 import { useIdleTimer } from './hooks/useIdleTimer';
 import { startVipVerification } from './utils/vipUtils';
 import { readLocalStorage, readSessionStorage } from './utils/browserStorage';
-import { broadcastAuthChange, clearStoredAuthSession, getResolvedAccountContext } from './utils/accountAuth';
-import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS } from './utils/syncStorage';
+import { endSession, getResolvedAccountContext } from './utils/accountAuth';
+import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS, SYNC_TIMEOUT_MS } from './utils/syncStorage';
 import { computeObjectPatch, computeSyncOps } from './utils/syncOps';
 import { serverMarkWrites, serverStorageWrites } from './components/profile/watchMarks';
 import { isWrappedTestRoute } from './utils/wrappedExperiment';
@@ -77,7 +77,6 @@ detectInitialLanguage();
 
 // Global 401 handler: on any 401 from axios, clear storage and redirect to /
 // 403 is NOT intercepted here — it can come from Turnstile, admin checks, etc.
-// Uses __forceClearInProgress flag to prevent sync operations during forced clear
 (function setupAxios401Handler() {
   if ((window as any).__axios401Set) return;
   (window as any).__axios401Set = true;
@@ -106,19 +105,8 @@ detectInitialLanguage();
 
         // N'appliquer le clear/redirect que pour le domaine API configuré et pas pour /api/admin/check
         if (API_HOSTNAME && hostname === API_HOSTNAME && !isAdminCheckRoute) {
-          // Marquer qu'on est en train de faire un clear forcé pour éviter le sync
-          (window as any).__forceClearInProgress = true;
-
-          try {
-            clearStoredAuthSession();
-            broadcastAuthChange();
-          } catch { }
+          try { endSession(); } catch { }
           try { sessionStorage.clear(); } catch { }
-
-          // Réinitialiser le flag après un court délai
-          setTimeout(() => {
-            (window as any).__forceClearInProgress = false;
-          }, 1000);
 
           window.location.href = '/';
         }
@@ -1002,7 +990,8 @@ const PersistenceManager = () => {
 
             debugAppLog(`Sending sync request (${batch.length} operations) - route: ${location.pathname}`);
             const response = await axios.post(`${API_URL}/api/sync`, syncPayload, {
-              headers: { Authorization: `Bearer ${authToken}` }
+              headers: { Authorization: `Bearer ${authToken}` },
+              timeout: SYNC_TIMEOUT_MS
             });
             sent = index + batch.length;
             // « Vu » posé ou retiré par le serveur (fin de lecture, série et ses
@@ -1335,18 +1324,8 @@ const PersistenceManager = () => {
       }
     }, 10000); // every 10s
 
-    // Flush any pending debounced ops when the tab is hidden or unloaded so
-    // fast refresh / close after a toggle doesn't silently drop the change.
-    // Uses fetch with keepalive so the request survives page unload.
-    const flushPendingOpsSync = () => {
-      if (isProfileDataLoadingRef.current) return;
-      if ((window as unknown as { __forceClearInProgress?: boolean }).__forceClearInProgress) return;
-
-      const userInfo = getUserInfo();
-      if (!userInfo.type || !userInfo.profileId || !['oauth', 'bip39'].includes(userInfo.type)) return;
-      const authToken = readLocalStorage('auth_token');
-      if (!authToken) return;
-
+    // Changements pas encore partis, retirés des files d'attente en mémoire.
+    const takePendingOps = () => {
       // Synchronously drain pendingDiffs FIRST. The microtask scheduled by
       // the wrapped setItem/removeItem may not have run yet on Firefox: its
       // unload sequencing can fire pagehide before the microtask checkpoint
@@ -1385,6 +1364,22 @@ const PersistenceManager = () => {
         }
       }
       progressOpsMapRef.current.clear();
+      return pending;
+    };
+
+    // Flush any pending debounced ops when the tab is hidden or unloaded so
+    // fast refresh / close after a toggle doesn't silently drop the change.
+    // Uses fetch with keepalive so the request survives page unload.
+    const flushPendingOpsSync = () => {
+      if (isProfileDataLoadingRef.current) return;
+      if ((window as unknown as { __forceClearInProgress?: boolean }).__forceClearInProgress) return;
+
+      const userInfo = getUserInfo();
+      if (!userInfo.type || !userInfo.profileId || !['oauth', 'bip39'].includes(userInfo.type)) return;
+      const authToken = readLocalStorage('auth_token');
+      if (!authToken) return;
+
+      const pending = takePendingOps();
       if (!pending.length) return;
 
       // Persist a recovery outbox to localStorage BEFORE the keepalive fetch.
@@ -1432,6 +1427,14 @@ const PersistenceManager = () => {
       }
     };
 
+    // Déconnexion (endSession) : tout envoyer, ou garder dans la file.
+    const syncWindow = window as unknown as { sendPendingSync?: () => Promise<void>; savePendingSync?: () => void };
+    syncWindow.savePendingSync = flushPendingOpsSync;
+    syncWindow.sendPendingSync = () => {
+      const pending = isProfileDataLoadingRef.current ? [] : takePendingOps();
+      return pending.length ? sendOps(pending) : inOrder(replayOutboxIfAny);
+    };
+
     const handlePageHide = () => flushPendingOpsSync();
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flushPendingOpsSync();
@@ -1443,6 +1446,8 @@ const PersistenceManager = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
+      delete syncWindow.savePendingSync;
+      delete syncWindow.sendPendingSync;
       window.removeEventListener('storage', storageListener);
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('online', retryOutbox);

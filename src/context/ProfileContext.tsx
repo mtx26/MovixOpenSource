@@ -31,7 +31,6 @@ const VIP_STORAGE_KEYS = ['access_code', 'access_code_expires', 'is_vip'] as con
 // hiccup) would be destroyed by the wipe-and-restore restoring stale backend
 // state. On success the outbox is cleared; on transient failure it's kept for
 // the next boot to retry; on 401 it's discarded (auth no longer matches).
-const SYNC_OUTBOX_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 interface SyncOutboxPayload {
   userType: 'oauth' | 'bip39';
@@ -135,7 +134,8 @@ export async function replayOutboxIfAny(): Promise<void> {
         userId: payload.userId,
         ops: validOps.slice(index, index + MAX_SYNC_OPS_PER_REQUEST)
       }, {
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { Authorization: `Bearer ${authToken}` },
+        timeout: SYNC_TIMEOUT_MS
       });
     } catch (error: unknown) {
       if (!isPermanentSyncError(error)) {

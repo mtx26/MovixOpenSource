@@ -381,8 +381,41 @@ export function clearPendingAuthAction() {
   clearCookie(PENDING_AUTH_ACTION_COOKIE);
 }
 
-export function clearStoredAuthSession() {
+function clearStoredAuthSession() {
   AUTH_KEYS.forEach((key) => localStorage.removeItem(key));
+}
+
+// Posées par la synchronisation (PersistenceManager, dans App.tsx).
+type SyncWindow = Window & {
+  sendPendingSync?: () => Promise<void>;
+  savePendingSync?: () => void;
+  __forceClearInProgress?: boolean;
+};
+
+/** À attendre avant de fermer la session sur le serveur : après, plus rien ne passe. */
+export async function sendPendingSync(): Promise<void> {
+  await (window as SyncWindow).sendPendingSync?.();
+}
+
+/**
+ * Déconnecte ce navigateur : oublie le compte, son historique et ses listes.
+ * Ce qui n'a pas pu être envoyé attend dans la file la prochaine connexion du compte.
+ */
+export function endSession(): void {
+  const syncWindow = window as SyncWindow;
+  // Un visiteur n'a rien sur un serveur : ce qu'il a ici est la seule copie.
+  const isSynced = Boolean(
+    getResolvedAccountContext().userType
+    && localStorage.getItem('auth_token')
+    && localStorage.getItem('selected_profile_id')
+  );
+  syncWindow.savePendingSync?.();
+  // L'effacement ne concerne que ce navigateur : il ne doit pas partir au compte.
+  syncWindow.__forceClearInProgress = true;
+  setTimeout(() => { syncWindow.__forceClearInProgress = false; }, 1000);
+  clearStoredAuthSession();
+  if (isSynced) clearLibrary();
+  broadcastAuthChange();
 }
 
 export function broadcastAuthChange() {
@@ -410,6 +443,8 @@ export function persistResolvedSession(
   }
 
   clearStoredAuthSession();
+
+  switchOutbox(resolvedUserId);
 
   localStorage.setItem('auth_method', method);
   localStorage.setItem('resolved_user_type', resolvedUserType);
@@ -504,6 +539,7 @@ export function persistTvLinkedSession(payload: TvLinkedSessionPayload): void {
   const profileId = payload.profileId || (typeof profile?.id === 'string' ? profile.id : '');
 
   clearStoredAuthSession();
+  switchOutbox(userId);
   localStorage.setItem('auth_token', payload.token);
   if (decoded?.sessionId) localStorage.setItem('session_id', decoded.sessionId);
   localStorage.setItem('resolved_user_type', userType);
