@@ -62,6 +62,11 @@ nonisolated enum PartySync {
         return abs(after.position - (before.position + elapsed)) > 1
     }
 
+    /// Secondes entières, bornées : la position vient du salon, et `Int` arrête l'appli sur un nombre démesuré.
+    static func wholeGap(_ seconds: Double) -> Int? {
+        seconds.isNaN ? nil : Int(min(359_999, max(-359_999, seconds)).rounded())
+    }
+
     /// Écart avec le salon, écrit comme sur le site.
     static func gapText(_ seconds: Double) -> String {
         let total = Int(abs(seconds).rounded()), minutes = total / 60

@@ -340,7 +340,7 @@ final class WatchParty {
 
     /// Écrire la même valeur redessinerait l'écran à chaque passage.
     private func setGap(_ seconds: Double?) {
-        let next = seconds.map { Int($0.rounded()) }
+        let next = seconds.flatMap(PartySync.wholeGap)
         if gap != next { gap = next }
     }
 
