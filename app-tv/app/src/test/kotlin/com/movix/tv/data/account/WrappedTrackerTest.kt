@@ -1,5 +1,6 @@
 package com.movix.tv.data.account
 
+import com.movix.tv.data.live.LiveChannel
 import com.movix.tv.data.movix.PlayRequest
 import com.movix.tv.data.tmdb.MediaType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -179,6 +180,12 @@ class WrappedTrackerTest {
             assertEquals(2, body["seasonNumber"]!!.jsonPrimitive.int)
             assertEquals(3, body["episodeNumber"]!!.jsonPrimitive.int)
             assertEquals(21, body["hourOfDay"]!!.jsonPrimitive.int)
+
+            val channel = LiveChannel("vavoo-1", "Chaîne 1", null, null, emptyList(), null)
+            server.enqueue(MockResponse.Builder().body("{}").build())
+            assertTrue(api.track(account, WrappedView.of(channel), 30, now))
+            val live = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+            assertEquals(listOf("live-tv", "vavoo-1", "Chaîne 1"), listOf("contentType", "contentId", "contentTitle").map { live[it]!!.jsonPrimitive.content })
 
             server.enqueue(MockResponse.Builder().code(429).build())
             assertFalse(api.track(account, WrappedView("movie", "550"), 30, now))

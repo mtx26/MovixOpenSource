@@ -10,9 +10,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import com.movix.tv.AppContainer
+import com.movix.tv.data.account.WrappedTracker
+import com.movix.tv.data.account.WrappedView
 import com.movix.tv.data.live.LiveChannel
 import com.movix.tv.data.live.LiveServer
 import com.movix.tv.data.live.LiveStream
+import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.local.UiKeys
 import com.movix.tv.data.movix.StreamKind
 import com.movix.tv.player.DolbyMode
@@ -54,13 +57,26 @@ class LiveController(private val container: AppContainer, private val scope: Cor
     private var repairs = 0
     private var suspended = false
 
+    /** Temps regardé, comme dans PlayerController : ni chargement, ni pause, ni veille. */
+    private val wrapped = WrappedTracker<WrappedView>(
+        now = android.os.SystemClock::elapsedRealtime,
+        send = { view, seconds ->
+            // Collecte refusée sur le site, ou choix pas encore reçu : rien ne part.
+            container.store.get(TvKeys.DATA_COLLECTION) != "true" || container.wrapped.track(container.accounts.current, view, seconds)
+        },
+        ownerScope = scope,
+        detachedScope = container.appScope,
+    )
+
     init {
         player.addListener(this)
         open(first)
+        scope.launch { wrapped.run() }
     }
 
     fun open(channel: LiveChannel) {
         this.channel = channel
+        wrapped.setTarget(WrappedView.of(channel))
         servers = channel.servers
         server = null
         tried.clear()
@@ -89,16 +105,19 @@ class LiveController(private val container: AppContainer, private val scope: Cor
     fun suspend() {
         if (suspended) return
         suspended = true
+        wrapped.setVisible(false)
         stop()
     }
 
     fun resume() {
         if (!suspended) return
         suspended = false
+        wrapped.setVisible(true)
         if (phase != LivePhase.FAILED) server?.let(::choose) ?: play(null)
     }
 
     fun release() {
+        wrapped.setTarget(null)
         stop()
         player.release()
     }
@@ -115,6 +134,7 @@ class LiveController(private val container: AppContainer, private val scope: Cor
     private fun play(chosen: LiveServer?) {
         stop()
         phase = LivePhase.LOADING
+        count()
         quality = null
         repairs = 0
         attempt = scope.launch {
@@ -154,10 +174,14 @@ class LiveController(private val container: AppContainer, private val scope: Cor
         blind?.cancel()
         blind = null
         phase = LivePhase.PLAYING
+        count()
     }
+
+    private fun count() = wrapped.setActive(phase == LivePhase.PLAYING && isPlaying)
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         this.isPlaying = isPlaying
+        count()
         if (isPlaying && phase == LivePhase.LOADING && blind == null) blind = scope.launch { delay(BLIND_MS); blind = null; play(null) }
     }
 
