@@ -101,6 +101,20 @@ jobs:
         working-directory: app
         run: npm run build:userscript
 
+      # L'app n'annonce ainsi une mise à jour qu'une fois publiée dans cette
+      # source, et ouvre AltStore au lieu de proposer l'IPA non signée.
+      - name: Point the update check at the AltStore PAL source
+        working-directory: app
+        env:
+          SOURCE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.event.repository.default_branch || 'main' }}/app/movix-ios-pal-source.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const app = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            app.altStorePalSourceUrl = process.env.SOURCE_URL;
+            fs.writeFileSync("app.json", JSON.stringify(app, null, 2) + "\n");
+          '
+
       - name: Resolve the version from app.json
         id: artifact
         working-directory: app
