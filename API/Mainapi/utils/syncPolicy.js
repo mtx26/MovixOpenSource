@@ -36,6 +36,7 @@ const SYNCABLE_EXACT_KEYS = new Set([
   'support_popup_seen',
   'title_release_alerts',
   'user_language',
+  'user_ratings',
   'is_vip',
   'watched_movie',
   'watched_tv',

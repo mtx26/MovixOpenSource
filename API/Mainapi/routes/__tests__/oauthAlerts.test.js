@@ -49,7 +49,7 @@ delete require.cache[storagePath];
 const realStorage = require(storagePath);
 require.cache[storagePath].exports = {
   ...realStorage,
-  getAccessTokenRecord: async () => ({ clientId: 'client-test', userType: 'oauth', userId: 'user-alice', scopes: ['alerts.read', 'alerts.manage'] }),
+  getAccessTokenRecord: async () => ({ clientId: 'client-test', userType: 'oauth', userId: 'user-alice', scopes: ['alerts.read', 'alerts.manage', 'ratings.read', 'ratings.manage'] }),
 };
 const routePath = path.join(routesDir, 'oauth.js');
 delete require.cache[routePath];
@@ -72,8 +72,8 @@ test.after(async () => {
   delete require.cache[storagePath];
 });
 
-async function call(method, route = '', body) {
-  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/oauth/alerts${route}`, {
+async function call(method, route = '', body, resource = 'alerts') {
+  const response = await fetch(`http://127.0.0.1:${server.address().port}/api/oauth/${resource}${route}`, {
     method,
     headers: { authorization: 'Bearer jeton-oauth', 'content-type': 'application/json' },
     body: body && JSON.stringify(body),
@@ -104,4 +104,10 @@ test('ancienne liste de l’API : lue, puis déplacée une seule fois, même ave
   await Promise.all([2, 3].map((id) => call('POST', '', { tmdb_id: id, media_type: 'tv' })));
   assert.equal(profile.episodeReleaseAlerts, undefined);
   assert.deepEqual((await targets()).sort(), ['title:1', 'title:2', 'title:3']);
+});
+
+test('note posée par l’API : encore là à la lecture suivante', async () => {
+  profile = {};
+  await call('POST', '', { tmdb_id: 1, media_type: 'movie', rating: 8 }, 'ratings');
+  assert.deepEqual((await call('GET', '', undefined, 'ratings')).ratings.map((r) => [r.id, r.rating]), [[1, 8]]);
 });
