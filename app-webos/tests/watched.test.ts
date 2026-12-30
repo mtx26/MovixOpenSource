@@ -5,6 +5,7 @@ import cases from '../../tests/fixtures/temps-regarde.json';
 import * as store from '../src/app/lib/store';
 import { viewOf } from '../src/app/lib/watched';
 import { Player } from '../src/app/player/controller';
+import { LivePlayer } from '../src/app/player/live';
 
 for (const c of cases.view as any[])
   test(`temps regardé : ${c.name}`, () => {
@@ -29,6 +30,7 @@ let status = 200;
 class Video extends EventTarget {
   readyState = 4;
   paused = true;
+  videoWidth = 1920;
   currentTime = 0;
   duration = 6000;
   buffered = { length: 0 };
@@ -130,4 +132,43 @@ test('lecteur : collecte refusée, choix pas encore reçu ou télé sans compte,
     await settle();
     same(seconds(), []);
   }
+});
+test('TV en direct : compte au nom de la chaîne, sans chargement, pause ni veille', async () => {
+  tracked.length = 0;
+  store.setJson('tv_account', { token: 'x.e30.x', userType: 'oauth', userId: 'u', profileId: 'a', name: '', avatar: null, age: 0 });
+  store.set('privacy_data_collection', 'true', true);
+  const channel = (id: string): any => ({ id, name: `Chaîne ${id}`, servers: [{ id, label: '', stream: { title: '', url: 'https://exemple.test/direct.m3u8', headers: {} } }] });
+  const video = new Video();
+  const player = new LivePlayer(video as any, [channel('un'), channel('deux')], channel('un'), () => {});
+  const image = async () => {
+    await settle();
+    video.currentTime = 1;
+    video.say('playing');
+  };
+  await settle();
+  clock += 10;
+  await image();
+  clock += 12;
+  player.toggle();
+  clock += 30;
+  player.toggle();
+  video.say('playing');
+  clock += 8;
+  player.zap(1);
+  clock += 9;
+  await image();
+  clock += 7;
+  player.suspend();
+  await settle();
+  clock += 600;
+  player.resume();
+  await image();
+  clock += 6;
+  player.close();
+  await settle();
+  same(tracked.map((x) => [x.contentType, x.contentId, x.contentTitle, x.duration]), [
+    ['live-tv', 'un', 'Chaîne un', 20],
+    ['live-tv', 'deux', 'Chaîne deux', 7],
+    ['live-tv', 'deux', 'Chaîne deux', 6],
+  ]);
 });
