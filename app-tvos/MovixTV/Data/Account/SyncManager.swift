@@ -31,6 +31,8 @@ final class SyncManager {
     var onProfileVip: ((String?) -> Void)?
     /// Télé et serveur viennent de se parler : la rangée « Reprendre » du serveur a pu changer.
     var onSynced: (() -> Void)?
+    /// Compte quitté, bibliothèque déjà effacée.
+    var onSignedOut: (() -> Void)?
     /// Dernière opération en cours : fusion, envoi et changement de profil passent un par un.
     private var tail: Task<Void, Never>?
 
@@ -45,6 +47,7 @@ final class SyncManager {
         outbox = Self.decodeOutbox(store[TvKeys.syncOutbox])
         base = store[TvKeys.syncBase].flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
         store.onWrite = { [weak self] before in self?.markDirty(before) }
+        accounts.onSignedOut = { [weak self] in self?.forget() }
         // Télé reliée avant que le propriétaire ne soit gardé, ou cache vidé par tvOS.
         if accounts.account != nil { claimLibrary() }
     }
@@ -99,13 +102,21 @@ final class SyncManager {
     }
 
     /// « Se déconnecter » : les derniers changements partent, la session est
-    /// supprimée sur le serveur, la file est vidée ; la bibliothèque reste sur la télé.
+    /// supprimée sur le serveur et la télé oublie tout ce qui vient du compte (`forget`).
     func signOut() async {
         flushTask?.cancel()
         periodicTask?.cancel()
         await flush()
-        setOutbox([])
         await accounts.logout()
+    }
+
+    /// Compte quitté : bibliothèque effacée de la télé, jamais du compte ; les réglages restent.
+    private func forget() {
+        setOutbox([])
+        var erased: [String: String?] = [TvKeys.watchMeta: nil, TvKeys.libraryOwner: nil]
+        for key in store.values.keys where SyncMerge.isSynced(key) { erased[key] = .some(nil) }
+        store.setAll(erased, notify: false)
+        onSignedOut?()
     }
 
     // MARK: Envoi
@@ -138,9 +149,16 @@ final class SyncManager {
                 let ops = sent.flatMap { SyncMerge.ops(key: $0, value: values[$0], base: base[$0]) }
                 for start in stride(from: 0, to: ops.count, by: 100) {
                     let chunk = Array(ops[start..<min(start + 100, ops.count)])
-                    try await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
-                                                profileId: account.profileId, ops: chunk)
+                    do {
+                        try await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
+                                                    profileId: account.profileId, ops: chunk)
+                    } catch AccountError.http(let code) where SyncMerge.isRefused(code) {
+                        // Refus définitif (profil supprimé…) : gardé, ce lot bloquerait la file et le changement de profil.
+                        log.warning("envoi refusé, abandonné : \(code, privacy: .public)")
+                    }
                 }
+                // Déconnexion pendant l'envoi : la file est celle du compte suivant.
+                guard isCurrent(account) else { return }
                 flushCount += 1
                 // Une clé réécrite pendant l'envoi reste dans la file.
                 let now = store.values
