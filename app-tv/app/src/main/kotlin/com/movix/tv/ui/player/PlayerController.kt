@@ -288,7 +288,10 @@ class PlayerController(
      */
     private val wrapped = WrappedTracker<WrappedView>(
         now = android.os.SystemClock::elapsedRealtime,
-        send = { view, seconds -> container.wrapped.track(container.accounts.current, view, seconds) },
+        send = { view, seconds ->
+            // Collecte refusée sur le site : rien ne part, comme `useWrappedTracker`.
+            container.store.get(TvKeys.DATA_COLLECTION) == "false" || container.wrapped.track(container.accounts.current, view, seconds)
+        },
         ownerScope = scope,
         detachedScope = container.appScope,
     )

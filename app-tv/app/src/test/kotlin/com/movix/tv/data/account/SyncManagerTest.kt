@@ -3,6 +3,7 @@ package com.movix.tv.data.account
 import android.content.Context
 import android.content.ContextWrapper
 import com.movix.tv.data.local.LocalStore
+import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.movix.MovixApi
 import com.movix.tv.data.movix.VipManager
 import kotlinx.coroutines.CoroutineScope
@@ -215,6 +216,19 @@ class SyncManagerTest {
         sync.pull(force = true)
         assertNotNull(store.read(LIST))
         assertNotNull(store.read(PROGRESS))
+    }
+
+    @Test
+    fun `le refus de collecte du profil est suivi`() = runBlocking {
+        p1["privacy_data_collection"] = "false"
+        link("p1")
+        assertEquals("false", store.read(TvKeys.DATA_COLLECTION))
+        p1.clear()
+        sync.pull(force = true)
+        assertEquals("false", store.read(TvKeys.DATA_COLLECTION))
+        profiles.getValue("p2")["user_language"] = "fr"
+        sync.switchProfile(LinkedProfile("p2", "Autre", null))
+        assertNull(store.read(TvKeys.DATA_COLLECTION))
     }
 
     private companion object {

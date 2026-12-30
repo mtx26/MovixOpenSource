@@ -179,7 +179,7 @@ class SyncManager(
         mutex.withLock {
             val local = store.snapshot()
             val cleared = local.keys.filter(SyncMerge::isSynced).associateWith<String, String?> { null }
-            store.writeAll(cleared + remote.filterKeys(SyncMerge::isSynced) + (TvKeys.LIBRARY_OWNER to account.copy(profileId = profile.id).libraryOwner))
+            store.writeAll(cleared + remote.filterKeys(SyncMerge::isSynced) + (TvKeys.LIBRARY_OWNER to account.copy(profileId = profile.id).libraryOwner) + dataCollection(remote))
             synchronized(outbox) { outbox.clear() }
             persistOutbox()
             accounts.useProfile(profile)
@@ -189,6 +189,8 @@ class SyncManager(
         Log.i("MovixSync", "profil changé : ${remote.count { SyncMerge.isSynced(it.key) }} clé(s) reçue(s)")
         return true
     }
+
+    private fun dataCollection(remote: Map<String, String>) = TvKeys.DATA_COLLECTION to remote["privacy_data_collection"]
 
     /** Tire le profil du serveur et fusionne. */
     suspend fun pull(force: Boolean) {
@@ -215,7 +217,8 @@ class SyncManager(
             if (flushCount != sentBefore) return@withLock true
             val pending = synchronized(outbox) { outbox.toMap() }
             val result = SyncMerge.merge(local, remote, pending)
-            store.writeAll(result.applyLocal)
+            // Profil entièrement vide : peut-être une panne du serveur, le refus connu reste.
+            store.writeAll(if (remote.isEmpty()) result.applyLocal else result.applyLocal + dataCollection(remote))
             synchronized(outbox) { (outbox.keys + result.push).toList().forEach { outbox[it] = remote[it] } }
             persistOutbox()
             Log.i("MovixSync", "profil fusionné : ${result.applyLocal.size} reçue(s), ${result.push.size} à envoyer")
