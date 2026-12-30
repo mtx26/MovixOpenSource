@@ -160,7 +160,8 @@ l'export est à jour.
   AVPlayer n'y donne pas accès sur un flux HLS. tvOS a ses propres réglages
   de dialogues dans le menu audio.
 - Préférences par profil relié, au format d'Android : langue audio, version
-  préférée, sous-titres selon la version, épisode suivant automatique.
+  préférée, sous-titres selon la version, épisode suivant automatique. S'y
+  ajoute la qualité au lancement : auto, meilleure ou plus basse.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
   source, trois à la fois, et affiche la qualité réelle. La même mesure,
   bornée à 4 s, choisit la source lancée, comme Android.

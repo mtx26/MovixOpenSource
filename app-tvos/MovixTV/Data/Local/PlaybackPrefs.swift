@@ -8,6 +8,8 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
     var audio = "fr"
     /// Version préférée pour le choix de la source : « VF », « VOSTFR » ou « VO ».
     var version = "VF"
+    /// Source lancée d'office dans la version préférée.
+    var quality = SourceQuality.auto
     /// Sous-titres par version : `off` ou un code de langue ; une version
     /// absente suit la règle d'origine. Couper ceux d'une VF ne les coupe pas en VOSTFR.
     var subtitles: [String: String] = [:]
@@ -20,6 +22,7 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         audio = try c.decodeIfPresent(String.self, forKey: .audio) ?? "fr"
         version = try c.decodeIfPresent(String.self, forKey: .version) ?? "VF"
+        quality = (try? c.decodeIfPresent(SourceQuality.self, forKey: .quality)) ?? .auto
         subtitles = try c.decodeIfPresent([String: String].self, forKey: .subtitles) ?? [:]
         remember = try c.decodeIfPresent(Bool.self, forKey: .remember) ?? true
     }
@@ -40,6 +43,12 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
         return next
     }
 
+    func with(quality: SourceQuality) -> PlaybackPrefs {
+        var next = self
+        next.quality = quality
+        return next
+    }
+
     /// `value` `nil` : retour à la règle d'origine pour `version`.
     func withSubtitles(_ version: Lang, _ value: String?) -> PlaybackPrefs {
         var next = self
@@ -51,6 +60,12 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
     static func audioLanguages(_ audio: String) -> [String] {
         audio == "fr" ? ["fr", "fre", "fra"] : [audio]
     }
+}
+
+/// Qualité voulue au lancement, comme « Sources » dans les paramètres du site.
+/// `auto` : la première source en 720p ou plus.
+nonisolated enum SourceQuality: String, Codable, CaseIterable, Sendable {
+    case auto, best, lowest
 }
 
 /// Où sont rangées les préférences de lecture (UserDefaults) : une clé par

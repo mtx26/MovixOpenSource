@@ -259,6 +259,15 @@ struct SourceSelectorTests {
         #expect(SourceSelector.probeCandidates(ranked, isTv: true) == [vostfr])
     }
 
+    @Test func bestAndLowestQualityStayInThePreferredVersion() {
+        let (low, mid, high) = (hls(.fstream, "voe"), hls(.wiflix, "vidzy"), hls(.vodix, "uqload"))
+        let (unknown, vostfr) = (hls(.omega, "sibnet"), hls(.viper, "vidmoly", .vostfr))
+        let ranked = SourceSelector.playable([low, mid, high, unknown, vostfr])
+        let ratings = r((low, 480), (mid, 720), (high, 1080), (vostfr, 240))
+        #expect(SourceSelector.byQuality(ranked, ratings: ratings, quality: .best) == [high, mid, low, unknown, vostfr])
+        #expect(SourceSelector.byQuality(ranked, ratings: ratings, quality: .lowest) == [low, mid, high, unknown, vostfr])
+    }
+
     @Test func deviceAndWebListsFollowThePreferredVersion() {
         let vf = src(.j1f, .vf, stream: .some(nil), embed: "https://voe.sx/e/1", host: "voe")
         let vostfr = src(.viper, .vostfr, stream: .some(nil), embed: "https://voe.sx/e/2", host: "voe")

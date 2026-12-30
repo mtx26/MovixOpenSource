@@ -214,7 +214,7 @@ final class PlayerController {
         let ratings = await probe.variants(SourceSelector.probeCandidates(ranked, isTv: request.isTv))
             .compactMapValues { SourceSelector.rate($0, supports: CodecSupport.supports) }
         guard !Task.isCancelled, request == target.request else { return }
-        sources = SourceSelector.deferringUHD(SourceSelector.byQuality(ranked, ratings: ratings, prefer: prefer),
+        sources = SourceSelector.deferringUHD(SourceSelector.byQuality(ranked, ratings: ratings, prefer: prefer, quality: prefs.quality),
                                               hdr: AVPlayer.eligibleForHDRPlayback, prefer: prefer)
         // Seuls les liens que le userscript sait extraire sont gardés, sous
         // l'hébergeur qu'il reconnaît ; sans moteur, la liste telle quelle.

@@ -203,11 +203,19 @@ nonisolated enum SourceSelector {
     /// d'abord, puis les inconnues, puis les autres de la meilleure à la pire,
     /// puis celles que l'appareil ne sait pas décoder. Le reste de l'ordre
     /// départage ; la langue reste le premier critère.
-    static func byQuality(_ playable: [PlaybackSource], ratings: [String: Rating], prefer: Lang = .vf) -> [PlaybackSource] {
+    ///
+    /// `quality` `best` ou `lowest` : de la plus haute à la plus basse, ou
+    /// l'inverse ; les inconnues passent après.
+    static func byQuality(_ playable: [PlaybackSource], ratings: [String: Rating], prefer: Lang = .vf,
+                          quality: SourceQuality = .auto) -> [PlaybackSource] {
         let langs = langRank(prefer)
         func height(_ s: PlaybackSource) -> Int? { ratings[s.id]?.height ?? declaredHeight(s) }
         return stableSorted(playable) { s in
             let h = height(s)
+            if quality != .auto {
+                let band = ratings[s.id]?.playableHere == false ? 2 : h == nil ? 1 : 0
+                return [langs[s.language] ?? 9, band, quality == .best ? -(h ?? 0) : h ?? 0]
+            }
             let band: Int
             if ratings[s.id]?.playableHere == false {
                 band = 3

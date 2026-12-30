@@ -33,6 +33,11 @@ struct PlaybackSettingsView: View {
                     pill(Text(verbatim: version.rawValue), selected: prefs.preferredVersion == version) { save(prefs.with(version: version)) }
                 }
             }
+            block("Qualité au lancement", "Parmi les sources de la version préférée. Auto prend la première en 720p ou plus.") {
+                pill(Text("Auto"), selected: prefs.quality == .auto) { save(prefs.with(quality: .auto)) }
+                pill(Text("Meilleure qualité"), selected: prefs.quality == .best) { save(prefs.with(quality: .best)) }
+                pill(Text("Plus basse qualité"), selected: prefs.quality == .lowest) { save(prefs.with(quality: .lowest)) }
+            }
             VStack(alignment: .leading, spacing: 16) {
                 title("Sous-titres", "Selon la version : Auto ouvre le français pour une VOSTFR ou une VO.")
                 subtitleRow(.vo, label: "En VO")
