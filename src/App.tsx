@@ -47,7 +47,7 @@ import { useIdleTimer } from './hooks/useIdleTimer';
 import { startVipVerification } from './utils/vipUtils';
 import { readLocalStorage, readSessionStorage } from './utils/browserStorage';
 import { endSession, getResolvedAccountContext } from './utils/accountAuth';
-import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS, SYNC_TIMEOUT_MS } from './utils/syncStorage';
+import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS } from './utils/syncStorage';
 import { computeObjectPatch, computeSyncOps } from './utils/syncOps';
 import { serverMarkWrites, serverStorageWrites } from './components/profile/watchMarks';
 import { isWrappedTestRoute } from './utils/wrappedExperiment';
@@ -829,6 +829,8 @@ const PersistenceManager = () => {
     // Garde des envois pour plus tard, à la suite de ceux du même profil déjà
     // gardés. Rend le contenu écrit s'il n'y en avait pas, sinon null.
     const addToOutbox = (pending: Array<Record<string, unknown>>, userInfo: ReturnType<typeof getUserInfo>): string | null => {
+      // Déconnecté pendant l'envoi : le navigateur ne garde rien du compte.
+      if (!storage.getItem('auth_token')) return null;
       // We MERGE with any existing outbox for the same user/profile rather
       // than overwriting. Without merge, a chain of partial failures (replay
       // 5xx → next-session writes → next unload) would silently drop the
@@ -990,13 +992,12 @@ const PersistenceManager = () => {
 
             debugAppLog(`Sending sync request (${batch.length} operations) - route: ${location.pathname}`);
             const response = await axios.post(`${API_URL}/api/sync`, syncPayload, {
-              headers: { Authorization: `Bearer ${authToken}` },
-              timeout: SYNC_TIMEOUT_MS
+              headers: { Authorization: `Bearer ${authToken}` }
             });
             sent = index + batch.length;
             // « Vu » posé ou retiré par le serveur (fin de lecture, série et ses
-            // épisodes). Ignoré si le profil a changé pendant l'envoi.
-            if (storage.getItem('selected_profile_id') === userInfo.profileId) {
+            // épisodes). Ignoré si le profil a changé ou s'est déconnecté pendant l'envoi.
+            if (storage.getItem('auth_token') && storage.getItem('selected_profile_id') === userInfo.profileId) {
               writeFromServer(serverMarkWrites((key) => storage.getItem(key), response.data));
             }
           }
@@ -1427,9 +1428,8 @@ const PersistenceManager = () => {
       }
     };
 
-    // Déconnexion (endSession) : tout envoyer, ou garder dans la file.
-    const syncWindow = window as unknown as { sendPendingSync?: () => Promise<void>; savePendingSync?: () => void };
-    syncWindow.savePendingSync = flushPendingOpsSync;
+    // Déconnexion (accountAuth.ts) : ce qui attend part avant l'effacement.
+    const syncWindow = window as unknown as { sendPendingSync?: () => Promise<void> };
     syncWindow.sendPendingSync = () => {
       const pending = isProfileDataLoadingRef.current ? [] : takePendingOps();
       return pending.length ? sendOps(pending) : inOrder(replayOutboxIfAny);
@@ -1446,7 +1446,6 @@ const PersistenceManager = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      delete syncWindow.savePendingSync;
       delete syncWindow.sendPendingSync;
       window.removeEventListener('storage', storageListener);
       window.removeEventListener('pagehide', handlePageHide);

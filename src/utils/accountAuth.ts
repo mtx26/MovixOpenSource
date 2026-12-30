@@ -1,3 +1,5 @@
+import { clearLibrary, SYNC_OUTBOX_STORAGE_KEY } from './syncStorage.ts';
+
 export type AuthMethod = 'discord' | 'google' | 'bip39';
 export type ResolvedUserType = 'oauth' | 'bip39';
 
@@ -385,21 +387,36 @@ function clearStoredAuthSession() {
   AUTH_KEYS.forEach((key) => localStorage.removeItem(key));
 }
 
-// Posées par la synchronisation (PersistenceManager, dans App.tsx).
 type SyncWindow = Window & {
+  /** Posée par la synchronisation (PersistenceManager, dans App.tsx). */
   sendPendingSync?: () => Promise<void>;
-  savePendingSync?: () => void;
   __forceClearInProgress?: boolean;
 };
 
+/** Attente maximale du serveur : muet, il ne doit pas empêcher de se déconnecter. */
+const LOGOUT_TIMEOUT_MS = 15_000;
+
+/** Attend `work` sans jamais échouer ni dépasser le délai. */
+export async function waitBeforeLogout(work: Promise<unknown>): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => { timer = setTimeout(resolve, LOGOUT_TIMEOUT_MS); });
+  try {
+    await Promise.race([work, deadline]);
+  } catch (error) {
+    console.error('Déconnexion : le serveur n’a pas répondu', error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** À attendre avant de fermer la session sur le serveur : après, plus rien ne passe. */
 export async function sendPendingSync(): Promise<void> {
-  await (window as SyncWindow).sendPendingSync?.();
+  await waitBeforeLogout((async () => (window as SyncWindow).sendPendingSync?.())());
 }
 
 /**
- * Déconnecte ce navigateur : oublie le compte, son historique et ses listes.
- * Ce qui n'a pas pu être envoyé attend dans la file la prochaine connexion du compte.
+ * Déconnecte ce navigateur : oublie le compte, son historique et ses listes, même
+ * ce qui n'a pas pu être envoyé. Le compte, lui, garde tout.
  */
 export function endSession(): void {
   const syncWindow = window as SyncWindow;
@@ -409,11 +426,11 @@ export function endSession(): void {
     && localStorage.getItem('auth_token')
     && localStorage.getItem('selected_profile_id')
   );
-  syncWindow.savePendingSync?.();
   // L'effacement ne concerne que ce navigateur : il ne doit pas partir au compte.
   syncWindow.__forceClearInProgress = true;
   setTimeout(() => { syncWindow.__forceClearInProgress = false; }, 1000);
   clearStoredAuthSession();
+  localStorage.removeItem(SYNC_OUTBOX_STORAGE_KEY);
   if (isSynced) clearLibrary();
   broadcastAuthChange();
 }
@@ -443,8 +460,6 @@ export function persistResolvedSession(
   }
 
   clearStoredAuthSession();
-
-  switchOutbox(resolvedUserId);
 
   localStorage.setItem('auth_method', method);
   localStorage.setItem('resolved_user_type', resolvedUserType);
@@ -539,7 +554,6 @@ export function persistTvLinkedSession(payload: TvLinkedSessionPayload): void {
   const profileId = payload.profileId || (typeof profile?.id === 'string' ? profile.id : '');
 
   clearStoredAuthSession();
-  switchOutbox(userId);
   localStorage.setItem('auth_token', payload.token);
   if (decoded?.sessionId) localStorage.setItem('session_id', decoded.sessionId);
   localStorage.setItem('resolved_user_type', userType);
