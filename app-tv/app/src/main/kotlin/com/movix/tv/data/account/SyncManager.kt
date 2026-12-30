@@ -87,10 +87,9 @@ class SyncManager(
         store.writeAll(mapOf(TvKeys.LIBRARY_OWNER to owner))
     }
 
-    /** Compte quitté : bibliothèque effacée, après l'envoi ou le tirage en cours, qui sinon la réécrirait. */
+    /** Compte quitté : ce qu'un envoi ou un tirage en cours a pu réécrire est effacé après lui. */
     private suspend fun forget() = mutex.withLock {
-        val library = store.snapshot().keys.filter(SyncMerge::isSynced)
-        store.writeAll((library + listOf(TvKeys.WATCH_META, TvKeys.SYNC_OUTBOX, TvKeys.LIBRARY_OWNER, TvKeys.DATA_COLLECTION)).associateWith { null })
+        store.writeAll(libraryKeys(store.snapshot()).associateWith { null })
         synchronized(outbox) { outbox.clear() }
     }
 
@@ -257,6 +256,10 @@ class SyncManager(
 
     companion object {
         private const val PROFILES_REFRESH_MS = 15 * 60_000L
+
+        /** Tout ce que la télé garde de la bibliothèque d'un compte. */
+        fun libraryKeys(values: Map<String, String>) =
+            values.keys.filter(SyncMerge::isSynced) + listOf(TvKeys.WATCH_META, TvKeys.SYNC_OUTBOX, TvKeys.LIBRARY_OWNER, TvKeys.DATA_COLLECTION)
 
         /**
          * Refus définitif de `POST /api/sync` : le même envoi serait toujours refusé, il est abandonné.

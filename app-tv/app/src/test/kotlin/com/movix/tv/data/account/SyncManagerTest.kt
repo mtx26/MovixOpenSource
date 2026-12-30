@@ -167,12 +167,15 @@ class SyncManagerTest {
         profiles.getValue("p2")[LIST] = list(1, 2)
         store.set(LIST, list(4, 1, 2))
         lateinit var leaving: Job
+        var left: String? = ""
         duringSync = {
             leaving = scope.launch { accounts.logout(remote = false) }
             while (accounts.current != null) Thread.sleep(5)
+            left = runBlocking { store.read(LIST) }
         }
         sync.flush()
         leaving.join()
+        assertNull("effacé sans attendre la fin de l'envoi", left)
         assertNull(store.read(LIST))
         assertNull(store.read(TvKeys.SYNC_OUTBOX))
         link("p2")
