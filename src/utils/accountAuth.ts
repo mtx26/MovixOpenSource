@@ -32,7 +32,15 @@ interface PendingOauthAuthorizeAction {
   createdAt: number;
 }
 
-type PendingAuthAction = PendingAuthLinkAction | PendingOauthAuthorizeAction;
+/** Code parental oublié : se reconnecter, puis revenir choisir un autre code. */
+interface PendingParentalResetAction {
+  type: 'parental-reset';
+  provider: AuthMethod;
+  returnTo: string;
+  createdAt: number;
+}
+
+type PendingAuthAction = PendingAuthLinkAction | PendingOauthAuthorizeAction | PendingParentalResetAction;
 
 interface ResolvedAccountPayload {
   userType?: ResolvedUserType;
@@ -127,6 +135,15 @@ function isPendingOauthAuthorizeAction(value: PendingAuthAction | null): value i
   );
 }
 
+function isPendingParentalResetAction(value: PendingAuthAction | null): value is PendingParentalResetAction {
+  return Boolean(
+    value &&
+    value.type === 'parental-reset' &&
+    isAuthMethod(value.provider) &&
+    typeof value.returnTo === 'string'
+  );
+}
+
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null;
 
@@ -172,6 +189,10 @@ function parsePendingAuthAction(raw: string | null): PendingAuthAction | null {
     }
 
     if (isFresh && isPendingOauthAuthorizeAction(parsed)) {
+      return parsed;
+    }
+
+    if (isFresh && isPendingParentalResetAction(parsed)) {
       return parsed;
     }
   } catch {
@@ -376,6 +397,10 @@ export function setPendingAuthAuthorize(returnTo: string, clientId?: string | nu
     createdAt: Date.now(),
   };
   persistPendingAuthAction(payload);
+}
+
+export function setPendingParentalReset(provider: AuthMethod, returnTo = '/profile-management') {
+  persistPendingAuthAction({ type: 'parental-reset', provider, returnTo, createdAt: Date.now() });
 }
 
 export function clearPendingAuthAction() {

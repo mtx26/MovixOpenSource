@@ -15,6 +15,7 @@ import { AuthProvider } from './context/AuthContext';
 import { AdWarningProvider } from './context/AdWarningContext';
 import { VipModalProvider } from './context/VipModalContext';
 import { isPermanentSyncError, ProfileProvider, replayOutboxIfAny, useProfile } from './context/ProfileContext';
+import { ParentalCodeProvider } from './context/ParentalCodeContext';
 import { TurnstileProvider } from './context/TurnstileContext';
 import { LightModeProvider, useLightMode } from './context/LightModeContext';
 
@@ -2016,6 +2017,7 @@ function App() {
           <AuthProvider>
             <AdWarningProvider>
               <VipModalProvider>
+                <ParentalCodeProvider>
                 <ProfileProvider>
                   <TurnstileProvider>
                     <IntroProvider>
@@ -2031,6 +2033,7 @@ function App() {
                     </IntroProvider>
                   </TurnstileProvider>
                 </ProfileProvider>
+                </ParentalCodeProvider>
               </VipModalProvider>
             </AdWarningProvider>
           </AuthProvider>
