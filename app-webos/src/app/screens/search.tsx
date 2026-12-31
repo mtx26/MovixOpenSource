@@ -103,7 +103,10 @@ export function SearchScreen() {
         jump.current = false;
         const c = current();
         if (e.keyCode === 8 && query) erase();
-        else if (code === 13 && typing.current && some) return firstResult();
+        else if (code === 13 && typing.current && some) {
+          typing.current = false;
+          return firstResult();
+        }
         else if (e.key && e.key.length === 1) type(e.key.toLowerCase());
         else {
           typing.current = false;
