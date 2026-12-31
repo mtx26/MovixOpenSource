@@ -1405,6 +1405,16 @@
         }
       }
     },
+    "Choix de la source au lancement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How the source is picked at launch"
+          }
+        }
+      }
+    },
     "CinéGraph" : {
       "localizations" : {
         "en" : {
@@ -3724,6 +3734,16 @@
         }
       }
     },
+    "Meilleure et Plus basse mesurent d'abord les sources de la version préférée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best and Lowest first measure the sources of the preferred version."
+          }
+        }
+      }
+    },
     "Meilleure pour l'instant : %@" : {
       "localizations" : {
         "en" : {
@@ -4519,6 +4539,16 @@
         }
       }
     },
+    "Plus basse qualité" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lowest quality"
+          }
+        }
+      }
+    },
     "Plus de compte relié" : {
       "localizations" : {
         "en" : {
@@ -4736,6 +4766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Picture quality"
+          }
+        }
+      }
+    },
+    "Qualité maximale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum quality"
           }
         }
       }
@@ -5461,6 +5501,16 @@
         }
       }
     },
+    "Sans limite" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No limit"
+          }
+        }
+      }
+    },
     "Scanne avec l'appareil photo" : {
       "localizations" : {
         "en" : {
@@ -5800,6 +5850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete “%@”?"
+          }
+        }
+      }
+    },
+    "Sur cette télé, pour tous les profils. Une image plus grande n'est lancée que s'il n'y a rien d'autre dans la version préférée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this TV, for every profile. A larger picture is launched only when nothing else exists in the preferred version."
           }
         }
       }
