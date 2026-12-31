@@ -494,7 +494,7 @@ const WishboardNewRequest: React.FC = () => {
                                                 >
                                                     <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium border ${limitStatus.remaining === 0
                                                         ? 'bg-white/10 border-white/10 text-red-400'
-                                                        : 'bg-green-500/10 border-green-500/50 text-green-400 shadow-[0_0_20px_-5px_rgba(34,197,94,0.3)]'
+                                                        : 'bg-white/10 border-white/10 text-white/80'
                                                         }`}>
                                                         <Zap className="w-4 h-4" />
                                                         <span>{t('greenlight.creditsRemaining', { remaining: limitStatus.remaining, limit: limitStatus.limit })}</span>
