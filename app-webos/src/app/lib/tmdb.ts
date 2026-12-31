@@ -148,6 +148,8 @@ export interface Details extends Item {
   /** Classification française telle quelle (« 12 », « TP »). */
   rated: string;
 }
+/** Sans la saison 0 ni les saisons annoncées encore vides. Cas communs : `tests/fixtures/saisons.json`. */
+export const countedSeasons = (seasons: any[]): any[] => seasons.filter((s) => s.season_number > 0 && s.episode_count > 0);
 export async function details(type: MediaType, id: number): Promise<Details> {
   const extra = type === 'movie' ? 'release_dates' : 'content_ratings';
   const d = await tmdb(`/${type}/${id}`, { append_to_response: `videos,external_ids,credits,recommendations,similar,${extra}`, include_video_language: 'fr,en,null' });
@@ -167,7 +169,7 @@ export async function details(type: MediaType, id: number): Promise<Details> {
     genres: (d.genres || []).map((g: any) => g.name),
     animation: (d.genres || []).some((g: any) => g.id === 16),
     imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null,
-    seasons: (d.seasons || []).filter((s: any) => s.season_number > 0 && s.episode_count > 0).map((s: any) => ({ number: s.season_number, name: s.name, count: s.episode_count })),
+    seasons: countedSeasons(d.seasons || []).map((s: any) => ({ number: s.season_number, name: s.name, count: s.episode_count })),
     cast: ((d.credits && d.credits.cast) || [])
       .filter((c: any) => c.name && !credited.has(c.name + c.character) && credited.add(c.name + c.character))
       .slice(0, 20)

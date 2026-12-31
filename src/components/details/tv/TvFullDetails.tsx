@@ -22,7 +22,6 @@ export interface TvFullDetailsSource {
   type?: string;
   status?: string;
   in_production?: boolean;
-  number_of_seasons?: number;
   number_of_episodes?: number;
   networks?: TvOrganisation[];
   production_companies?: TvOrganisation[];
@@ -116,7 +115,7 @@ export function TvFullDetails({
   const premium = onNetwork(PREMIUM_NETWORKS);
   // Budget estimé par épisode, en millions de dollars, selon le type de série.
   const millionsPerEpisode = show.type === 'Scripted' ? (premium ? 10 : 3) : show.type === 'Reality' ? 0.3 : null;
-  const seasonCount = show.number_of_seasons ?? 0;
+  const seasonCount = seasons.length;
   const likelyProfitable = Boolean(seasonCount && show.vote_average) && (
     (show.vote_average >= 7.5 && seasonCount >= 1)
     || (show.vote_average >= 6.5 && seasonCount >= 2)
@@ -180,7 +179,7 @@ export function TvFullDetails({
 
       <Block icon={BarChart3} title={t('details.statisticsTitle')}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <Stat label={t('details.numberOfSeasons')}>{show.number_of_seasons || t('details.notAvailableData')}</Stat>
+          {seasonCount > 0 && <Stat label={t('details.numberOfSeasons')}>{seasonCount}</Stat>}
           <Stat label={t('details.numberOfEpisodes')}>{show.number_of_episodes || t('details.notAvailableData')}</Stat>
           {Boolean(show.popularity) && <Stat label={t('details.popularityLabel')}>{count(Math.round(show.popularity ?? 0))}</Stat>}
           {averageRuntime && <Stat label={t('details.averageDuration')}>{averageRuntime}</Stat>}

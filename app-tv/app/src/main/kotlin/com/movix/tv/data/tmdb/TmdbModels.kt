@@ -232,8 +232,8 @@ fun TmdbDetails.toDetails(type: MediaType): Details {
         year = (releaseDate ?: firstAirDate)?.take(4)?.takeIf { it.length == 4 },
         adult = adult,
     )
-    // La saison 0 (« épisodes spéciaux ») est masquée, comme sur le site.
-    val seasons = seasons.map { it.seasonNumber }.filter { it > 0 }.distinct().sorted()
+    // Sans la saison 0 (« épisodes spéciaux ») ni les saisons annoncées encore vides. Cas communs : `tests/fixtures/saisons.json`.
+    val seasons = seasons.filter { it.episodeCount > 0 }.map { it.seasonNumber }.filter { it > 0 }.distinct().sorted()
     val certification = when (type) {
         MediaType.TV -> contentRatings?.results?.firstOrNull { it.country == "FR" }?.rating
         MediaType.MOVIE -> releaseDates?.results?.firstOrNull { it.country == "FR" }
