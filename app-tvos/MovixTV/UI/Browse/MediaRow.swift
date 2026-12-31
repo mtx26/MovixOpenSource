@@ -110,7 +110,8 @@ private struct ContinueItem: View {
         .continueMenu(entry, item: details?.item ?? MediaItem(
             id: entry.id, type: entry.type, title: entry.meta?.title ?? "", posterPath: nil,
             backdropPath: entry.meta?.backdropPath, overview: "", rating: nil, year: nil))
-        .task(id: entry.mediaKey) {
+        // L'épisode suivant prend la même carte : sans infos gardées, la fiche est à demander à ce moment-là.
+        .task(id: entry.key) {
             guard entry.meta?.title == nil || entry.meta?.backdropPath == nil else { return }
             details = try? await model.catalog.details(type: entry.type, id: entry.id)
         }

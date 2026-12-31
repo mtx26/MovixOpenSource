@@ -144,6 +144,12 @@ actor AnimeSources {
         return AnimeMode.episode(work, season: req.season ?? 1, episode: req.episode ?? 1) != nil
     }
 
+    /// Numéros d'anime-sama ? TMDB donnerait alors un autre épisode.
+    func resumesInAnimeMode(_ entry: ContinueEntry) async -> Bool {
+        if let known = entry.animeMode { return known }
+        return await startsInAnimeMode(PlayRequest(type: entry.type, tmdbId: entry.id, season: entry.season, episode: entry.episode))
+    }
+
     private func works(_ type: MediaType, _ id: Int) async -> [AnimeWork] {
         let key = "\(type.path):\(id)"
         if let hit = cache[key], Date().timeIntervalSince(hit.at) < Self.cacheTTL { return hit.works }

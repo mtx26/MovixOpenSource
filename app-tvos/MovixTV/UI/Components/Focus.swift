@@ -120,14 +120,17 @@ extension View {
 /// garde le fond gris.
 struct PillButtonStyle: ButtonStyle {
     var selected: Bool?
+    /// Fond sans le focus.
+    var idle = Theme.chip
 
     func makeBody(configuration: Configuration) -> some View {
-        PillBody(configuration: configuration, selected: selected)
+        PillBody(configuration: configuration, selected: selected, idle: idle)
     }
 
     private struct PillBody: View {
         let configuration: ButtonStyleConfiguration
         let selected: Bool?
+        let idle: Color
         @Environment(\.isFocused) private var focused
 
         var body: some View {
@@ -137,7 +140,7 @@ struct PillButtonStyle: ButtonStyle {
                 .padding(.horizontal, 36)
                 .frame(minHeight: 72)
                 .background(
-                    Capsule().fill(focused ? Theme.text : (selected == false ? .clear : Theme.chip))
+                    Capsule().fill(focused ? Theme.text : (selected == false ? .clear : idle))
                 )
                 .accessibilityAddTraits(selected == true ? .isSelected : [])
                 .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.04 : 1))
