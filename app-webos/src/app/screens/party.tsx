@@ -103,8 +103,9 @@ export const PartyNotices = ({ party: r, low, invited }: { party: Party; low: bo
   <div>
     <div class={low ? 'pn low' : 'pn'}>
       {r.status === 'reconnecting' && <div>{t('party_lost')}</div>}
+      {r.awaiting && <div>{t('party_awaiting')}</div>}
       {r.gap !== null && <div>{t(r.gap > 0 ? 'party_behind' : 'party_ahead', gapText(r.gap))}</div>}
-      {r.waitingFor.length > 0 && <div>{t('party_waiting', names(r.waitingFor))}</div>}
+      {r.waitingFor.length > 0 && <div>{t('party_waiting', names(r.waitingFor.map((w) => w.nickname)))}</div>}
       {r.reaction && (
         <div>
           <span class="em">{r.reaction.emoji}</span>

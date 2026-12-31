@@ -2,10 +2,12 @@
 const NAMESPACE = '/watchparty';
 const JOIN = `40${NAMESPACE},`;
 const PONG = '3';
+/** Départ voulu : sans lui, le serveur croit à une coupure et garde la place. */
+const LEAVE = `41${NAMESPACE},`;
 
 export type Packet =
-  /** Silence au-delà duquel la connexion est perdue, en millisecondes. */
-  | { kind: 'open'; silence: number }
+  /** Silence au-delà duquel la connexion est perdue, et temps entre deux pings, en millisecondes. */
+  | { kind: 'open'; silence: number; interval: number }
   | { kind: 'ping' | 'closed' | 'refused' }
   | { kind: 'joined'; id: string }
   | { kind: 'event'; event: string; payload: any }
@@ -15,7 +17,7 @@ export function readPacket(text: string): Packet | null {
   try {
     if (text[0] === '0') {
       const { pingInterval, pingTimeout } = JSON.parse(text.slice(1));
-      return { kind: 'open', silence: pingInterval + pingTimeout };
+      return { kind: 'open', silence: pingInterval + pingTimeout, interval: pingInterval };
     }
     if (text[0] === '1') return { kind: 'closed' };
     if (text[0] === '2') return { kind: 'ping' };
@@ -38,7 +40,8 @@ export const writeEvent = (event: string, payload?: any, answer?: number | null)
 export interface SocketEvents {
   joined: (id: string) => void;
   message: (event: string, payload: any) => void;
-  lost: () => void;
+  /** [ago] : la coupure se compte depuis le premier signe de vie manqué, comme sur le serveur. */
+  lost: (ago: number) => void;
 }
 /** Connexion à un salon. Une seule tentative : c'est au salon de recommencer. */
 export class PartySocket {
@@ -47,6 +50,7 @@ export class PartySocket {
   private last = 0;
   private heard = Date.now();
   private silence = 45000;
+  private interval = 25000;
   private readonly timer: any;
   private closed = false;
 
@@ -54,14 +58,18 @@ export class PartySocket {
     this.ws = new WebSocket(url);
     this.ws.onmessage = (e) => !this.closed && typeof e.data === 'string' && this.receive(e.data);
     this.ws.onclose = this.ws.onerror = () => this.lose();
-    this.timer = setInterval(() => Date.now() - this.heard > this.silence && this.lose(), 5000);
+    this.timer = setInterval(() => Date.now() - this.heard > this.silence && this.lose(), 1000);
   }
   /** [answered] : appelé quand le serveur confirme avoir traité l'envoi. */
   emit(event: string, payload?: any, answered?: () => void): void {
     if (answered) this.answers.set(++this.last, answered);
     this.send(writeEvent(event, payload, answered ? this.last : null));
   }
-  close(): void {
+  leave(): void {
+    this.send(LEAVE);
+    this.close();
+  }
+  private close(): void {
     this.closed = true;
     clearInterval(this.timer);
     this.ws.close();
@@ -69,7 +77,7 @@ export class PartySocket {
   private lose(): void {
     if (this.closed) return;
     this.close();
-    this.on.lost();
+    this.on.lost(Math.max(0, Date.now() - this.heard - this.interval));
   }
   private send(text: string): void {
     if (this.ws.readyState === 1) this.ws.send(text);
@@ -80,6 +88,7 @@ export class PartySocket {
     if (!p) return;
     if (p.kind === 'open') {
       this.silence = p.silence;
+      this.interval = p.interval;
       this.send(JOIN);
     } else if (p.kind === 'ping') this.send(PONG);
     else if (p.kind === 'joined') this.on.joined(p.id);

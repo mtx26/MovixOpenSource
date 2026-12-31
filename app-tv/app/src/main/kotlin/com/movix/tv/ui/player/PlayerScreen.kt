@@ -227,10 +227,15 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     }
     val subStyle = remember(values[UiKeys.SUBTITLE_STYLE]) { UiPrefs.subtitleStyle(values) }
 
-    // Bouton du coin : revenir sur le salon, sinon passer le passage en cours.
+    // Bouton du coin : ce que propose le salon, sinon passer le passage en cours.
     val away = c.party?.takeIf { it.gap != null }
-    val cornerLabel = if (away != null) stringResource(R.string.party_rejoin) else segment?.let { stringResource(skipLabel(it.kind)) }
-    fun corner() = away?.rejoin() ?: c.skipSegment(onExit)
+    val holding = c.party?.takeIf { away == null && it.skippable.isNotEmpty() }
+    val cornerLabel = when {
+        away != null -> stringResource(R.string.party_rejoin)
+        holding != null -> stringResource(R.string.party_stop_waiting)
+        else -> segment?.let { stringResource(skipLabel(it.kind)) }
+    }
+    fun corner() = away?.rejoin() ?: holding?.stopWaiting() ?: c.skipSegment(onExit)
 
     fun back() {
         when {
@@ -273,8 +278,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
         if (panel == null && partyPage == null && c.formatIssue == null && !overlay) runCatching {
             when {
                 !controls || c.phase != PlayerPhase.PLAYING -> rootRequester.requestFocus()
-                // Loin du salon, « Rejoindre » est choisi d'abord.
-                away != null -> cornerRequester.requestFocus()
+                // Ce que propose le salon est choisi d'abord.
+                away != null || holding != null -> cornerRequester.requestFocus()
                 else -> playRequester.requestFocus()
             }
         }
@@ -576,7 +581,7 @@ private fun Controls(
             }
             Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(MovixIcons.Back, { c.seekBy(-SEEK_STEP_MS) }, badge = "10")
-                CircleButton(if (c.isPlaying) MovixIcons.Pause else MovixIcons.Play, c::togglePlay, Modifier.focusRequester(playRequester), size = 48)
+                CircleButton(if (c.isPlaying || c.party?.awaiting == true) MovixIcons.Pause else MovixIcons.Play, c::togglePlay, Modifier.focusRequester(playRequester), size = 48)
                 CircleButton(MovixIcons.Forward, { c.seekBy(SEEK_STEP_MS) }, badge = "10")
             }
             Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

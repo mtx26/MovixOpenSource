@@ -19,8 +19,8 @@ import java.util.concurrent.TimeUnit
 
 /** Protocole de Socket.IO (Engine.IO 4), réduit à ce que la WatchParty emploie : pas de dépendance de plus. */
 sealed interface PartyPacket {
-    /** [silence] : au-delà, la connexion est perdue, en millisecondes. */
-    data class Open(val silence: Long) : PartyPacket
+    /** [silence] : au-delà, la connexion est perdue ; [interval] : entre deux signes de vie. En millisecondes. */
+    data class Open(val silence: Long, val interval: Long) : PartyPacket
     data object Ping : PartyPacket
     data object Closed : PartyPacket
     data object Refused : PartyPacket
@@ -30,12 +30,15 @@ sealed interface PartyPacket {
 
     companion object {
         const val NAMESPACE = "/watchparty"
+        /** Départ voulu : sans lui, le serveur croit à une coupure et garde la place. */
+        const val LEAVE = "41$NAMESPACE,"
         private val MESSAGE = Regex("^4([0-4])$NAMESPACE,?(\\d*)([\\s\\S]*)$")
 
         fun read(text: String): PartyPacket? = runCatching {
             when (text.firstOrNull()) {
                 '0' -> Json.parseToJsonElement(text.drop(1)).jsonObject.let { o ->
-                    return Open(o.getValue("pingInterval").jsonPrimitive.long + o.getValue("pingTimeout").jsonPrimitive.long)
+                    val interval = o.getValue("pingInterval").jsonPrimitive.long
+                    return Open(interval + o.getValue("pingTimeout").jsonPrimitive.long, interval)
                 }
                 '1' -> return Closed
                 '2' -> return Ping
@@ -60,17 +63,19 @@ sealed interface PartyPacket {
 
 /**
  * Connexion à un salon. Une seule tentative : c'est au salon de recommencer.
- * [on] et [lost] arrivent sur le fil d'OkHttp ; [lost] une seule fois.
+ * [on] et [lost] arrivent sur le fil d'OkHttp ; [lost] une seule fois, avec l'âge de la coupure en
+ * millisecondes : elle se compte depuis le premier signe de vie manqué, comme sur le serveur.
  */
 class PartySocket(
     http: OkHttpClient,
     url: HttpUrl,
     private val on: (PartyPacket) -> Unit,
-    private val lost: () -> Unit,
+    private val lost: (ago: Long) -> Unit,
 ) : WebSocketListener() {
     @Volatile private var over = false
     @Volatile private var heard = now()
     @Volatile private var silence = 45_000L
+    @Volatile private var interval = 25_000L
     /** Le serveur ne parle plus depuis trop longtemps : à regarder de temps en temps. */
     val silent: Boolean get() = now() - heard > silence
 
@@ -82,8 +87,9 @@ class PartySocket(
         ws.send(PartyPacket.write(event, payload, answer))
     }
 
-    fun close() {
+    fun leave() {
         over = true
+        ws.send(PartyPacket.LEAVE)
         ws.close(1000, null)
     }
 
@@ -92,7 +98,7 @@ class PartySocket(
         if (over) return
         over = true
         ws.cancel()
-        lost()
+        lost(maxOf(0, now() - heard - interval))
     }
 
     override fun onMessage(webSocket: WebSocket, text: String) {
@@ -100,7 +106,7 @@ class PartySocket(
         heard = now()
         when (val p = PartyPacket.read(text)) {
             null -> Unit
-            is PartyPacket.Open -> { silence = p.silence; webSocket.send("40${PartyPacket.NAMESPACE},") }
+            is PartyPacket.Open -> { silence = p.silence; interval = p.interval; webSocket.send("40${PartyPacket.NAMESPACE},") }
             PartyPacket.Ping -> webSocket.send("3")
             PartyPacket.Closed, PartyPacket.Refused -> lose()
             else -> on(p)

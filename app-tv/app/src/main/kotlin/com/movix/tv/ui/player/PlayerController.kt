@@ -28,6 +28,7 @@ import com.movix.tv.data.local.SubtitleStyle
 import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.local.UiKeys
 import com.movix.tv.data.local.UiPrefs
+import com.movix.tv.data.local.WatchMarks
 import com.movix.tv.data.local.WatchMeta
 import com.movix.tv.data.movix.Lang
 import com.movix.tv.data.movix.PlayRequest
@@ -927,6 +928,7 @@ class PlayerController(
         val pos = Library.positionToSave(player.currentPosition / 1000.0, dur, ended, credits) ?: return
         val key = progressKey
         val req = target.request
+        val title = target.title
         // Portée de l'appli : l'écriture finit même quand l'écran se ferme.
         container.appScope.launch {
             val values = container.store.values.value
@@ -934,6 +936,9 @@ class PlayerController(
             if (req.isTv) {
                 Library.markOnFinish(values, req.tmdbId, req.season ?: 1, req.episode ?: 1, pos, dur)
                     ?.let { container.store.set(Library.watchedEpisodesKey(req.tmdbId), it) }
+            } else if (Library.crossesFinish(values, key, pos, dur)) {
+                WatchMarks.mark(values, MediaType.MOVIE, WatchMarks.Title(req.tmdbId, title, null), emptyList())
+                    .forEach { (k, v) -> container.store.set(k, v) }
             }
         }
     }
@@ -1383,6 +1388,7 @@ class PlayerController(
     val partyPlayer = object : PartyPlayer {
         override val request get() = target.request
         override val ready get() = phase == PlayerPhase.PLAYING && metaWritten && !away && webSource == null && formatIssue == null
+        override val away get() = this@PlayerController.away
         override val position get() = player.currentPosition / 1000.0
         override val duration get() = player.duration.takeIf { it > 0 }?.let { it / 1000.0 }
         override val ahead get() = player.totalBufferedDuration / 1000.0

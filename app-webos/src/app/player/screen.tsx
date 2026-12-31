@@ -169,9 +169,13 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const segment = playing && !guided ? p!.segment : null;
   const ending = playing && !guided && (p!.nearEnd || (p!.ended && !!p!.next)) && !dismissed;
   const gap = playing && together ? together.gap : null;
-  /** Bouton du coin : revenir sur le salon, sinon passer le passage en cours. */
-  const offer = gap !== null
+  const skips = playing && !!together && together.skippable.length > 0;
+  const partyOffer = gap !== null
     ? { label: t('party_rejoin'), run: together!.rejoin }
+    : skips ? { label: t('party_stop_waiting'), run: together!.stopWaiting } : null;
+  /** Bouton du coin : ce que propose le salon, sinon passer le passage en cours. */
+  const offer = partyOffer
+    ? partyOffer
     : segment ? { label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip() } : null;
   const visible = shown || !playing || p!.paused;
 
@@ -202,7 +206,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     const across = code === KEY.left || code === KEY.right;
     if (media[code]) media[code]();
     else if (!visible) {
-      // Commandes cachées : OK rejoint le salon, passe l'intro ou lance l'épisode suivant, sinon met en pause.
+      // Commandes cachées : OK fait ce que propose le salon, passe l'intro ou lance l'épisode suivant, sinon met en pause.
       if (across) {
         nudge(code === KEY.left ? -1 : 1, true);
         return true;
@@ -211,8 +215,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       if (code === KEY.ok && offer) return offer.run(), true;
       if (code === KEY.ok) p.toggle();
       else if (code !== KEY.up && code !== KEY.down) return false;
-      // Loin du salon, « Rejoindre » est choisi d'abord.
-      setTimeout(() => focus(document.querySelector<HTMLElement>(gap !== null ? '.corner .btn' : '.cb.big')), 30);
+      // Ce que propose le salon est choisi d'abord.
+      setTimeout(() => focus(document.querySelector<HTMLElement>(partyOffer ? '.corner .btn' : '.cb.big')), 30);
     } else {
       wake();
       if (!el || !el.classList.contains('prog') || !arrows[code]) return false;
@@ -333,7 +337,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
                   <b>10</b>
                 </F>
                 <F class="cb big" auto={!offer && !ending} current onOk={() => p!.toggle()}>
-                  <Icon name={p!.paused ? 'play' : 'pause'} />
+                  <Icon name={p!.paused && !(together && together.awaiting) ? 'play' : 'pause'} />
                 </F>
                 <F class="cb" onOk={() => nudge(1)}>
                   <Icon name="fwd" />

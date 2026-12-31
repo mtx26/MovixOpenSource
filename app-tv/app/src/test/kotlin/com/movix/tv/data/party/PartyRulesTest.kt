@@ -26,7 +26,7 @@ class PartyRulesTest {
         val p = c["packet"].takeIf { it !is JsonNull }?.jsonObject
         val expected = when (p?.str("kind")) {
             null -> null
-            "open" -> PartyPacket.Open(p.num("silence").toLong())
+            "open" -> PartyPacket.Open(p.num("silence").toLong(), p.num("interval").toLong())
             "ping" -> PartyPacket.Ping
             "closed" -> PartyPacket.Closed
             "refused" -> PartyPacket.Refused
@@ -76,7 +76,6 @@ class PartyRulesTest {
         if (c.str("correcting") == "true") sync.move(PartyPlayback(true, 1.0, 0.0), 0.0, 0.0, true)
         val m = sync.move(PartyPlayback(playing, 0.0, 0.0, c.str("roomRate")?.toDouble()), 0.0, -c.num("drift"), c.str("localPlaying") == "true")
         assertEquals(c.num("rate"), m.rate, 1e-9)
-        if (kotlin.math.abs(c.num("drift")) >= 10 && c.str("mode") == "lossless") return@each
         assertEquals(when (c.str("zone")) { "away" -> PartyAction.ASK; "behind" -> PartyAction.WAIT; "ahead" -> PartyAction.HOLD; else -> PartyAction.RATE }, m.action)
     }
 
