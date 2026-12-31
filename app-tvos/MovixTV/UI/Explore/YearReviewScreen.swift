@@ -116,7 +116,6 @@ struct YearScreen: View {
             }
             .focusable()
         }
-        Text("Compte ce que tu as regardé sur le site, pas dans l'appli.").font(Theme.body(24)).foregroundStyle(Theme.textMuted)
     }
 
     private func number(_ value: Int, _ label: LocalizedStringKey, suffix: String = "") -> some View {
