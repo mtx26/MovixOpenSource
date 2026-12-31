@@ -14,6 +14,8 @@ extension AppModel {
         let ticket = try await api.joinParty(code: code, nickname: name, seat: PartySeat.last?.token)
         let room = try await api.partyRoom(ticket)
         guard let request = room.media.request else { throw PartyProblem.unknownTitle }
+        // Limite d'âge arrivée entre-temps.
+        guard accounts.ageLimit == 0 else { throw PartyProblem.limited }
         enter(WatchParty(ticket: ticket, room: room, leads: false, api: api, session: session), name: name)
         return PlayTarget(request: request, title: room.media.title)
     }
@@ -25,6 +27,7 @@ extension AppModel {
                                      position: controller.position, page: WatchParty.page(controller.target.request, host: accounts.siteHost))
         let ticket = try await api.createParty(nickname: name, media: media, mode: mode, isPublic: isPublic)
         let room = try await api.partyRoom(ticket)
+        guard accounts.ageLimit == 0 else { throw PartyProblem.limited }
         let made = WatchParty(ticket: ticket, room: room, leads: true, api: api, session: session)
         enter(made, name: name)
         made.attach(controller)
@@ -60,11 +63,12 @@ extension AppModel {
 }
 
 enum PartyProblem: Error {
-    case unknownTitle
+    case unknownTitle, limited
 
     static func text(_ error: Error) -> String {
         switch error {
         case PartyProblem.unknownTitle: String(localized: "Ce salon passe une vidéo que l'appli ne sait pas retrouver.", bundle: L10n.bundle)
+        case PartyProblem.limited: WatchParty.Ending.limited.text
         case AccountError.http(404): String(localized: "Aucun salon avec ce code.", bundle: L10n.bundle)
         case AccountError.http(400): String(localized: "Ce salon est complet.", bundle: L10n.bundle)
         case AccountError.http(429): String(localized: "Trop d'essais ou de salons ouverts. Réessaie dans quelques minutes.", bundle: L10n.bundle)

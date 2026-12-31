@@ -14,7 +14,13 @@ struct PartiesScreen: View {
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
-        if model.accounts.ageLimit != 0 {
+        if model.accounts.ageLimit == nil {
+            MessageView(
+                title: "Restriction d'âge inconnue",
+                message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+                action: "Réessayer"
+            ) { Task { _ = await model.accounts.resolveAgeLimit() } }
+        } else if model.accounts.ageLimit != 0 {
             MessageView(title: "Pas pour ce profil", message: "WatchParty réunit des inconnus : elle est masquée pour les profils limités.")
         } else {
             layout
