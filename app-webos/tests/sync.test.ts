@@ -45,7 +45,7 @@ let during: (() => void) | null = null;
 (globalThis as any).fetch = async (_: string, o: any) => {
   if (down) throw new Error('réseau coupé');
   const { url, body } = JSON.parse(o.body);
-  if (status !== 200 && /api\/sync$|\/a\/data$/.test(url)) return { ok: true, json: async () => ({ status, body: '{}' }) };
+  if (status !== 200 && /api\/sync$|\/a\/data$|api\/check-vip$/.test(url)) return { ok: true, json: async () => ({ status, body: '{}' }) };
   let out: any = {};
   if (url.endsWith('api/check-vip')) out = { vip: o.body.indexOf('CLE-') >= 0, expiresAt: '2030-01-01', reason: o.body.indexOf('finie') >= 0 ? 'key_expired' : undefined };
   else if (url.endsWith('api/verify-access-code')) {
@@ -250,6 +250,18 @@ test('clé VIP : une vérification en retard ne la remet pas après la déconnex
   store.set('tv_vip', null);
   await Promise.all(late);
   eq(store.get('tv_vip'), null);
+});
+test('clé VIP : le serveur en panne (503) ne la désactive pas, un refus si', async () => {
+  const saved = { key: 'CLE-TV', active: true, expiresAt: null };
+  store.setJson('tv_vip', saved);
+  status = 503;
+  await account.refreshVip();
+  status = 200;
+  same(account.vip(), saved);
+  store.setJson('tv_vip', { ...saved, key: 'finie' });
+  await account.refreshVip();
+  eq(account.vip()!.active, false);
+  store.set('tv_vip', null);
 });
 for (const c of refus.refus)
   test(`envoi refusé, changement de profil : ${c.name}`, async () => {
