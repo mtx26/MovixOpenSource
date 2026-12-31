@@ -29,6 +29,8 @@ final class SyncManager {
     private var flushCount = 0
     /// Clé VIP du profil (`access_code` brut) après chaque tirage ou changement de profil.
     var onProfileVip: ((String?) -> Void)?
+    /// Profil rangé dans la bibliothèque : vide ou non, et les clés qui attendaient déjà leur envoi.
+    var onReceived: ((_ empty: Bool, _ pending: Set<String>) -> Void)?
     /// Télé et serveur viennent de se parler : la rangée « Reprendre » du serveur a pu changer.
     var onSynced: (() -> Void)?
     /// Compte quitté, bibliothèque déjà effacée.
@@ -227,10 +229,12 @@ final class SyncManager {
             guard flushCount == sentBefore else { return true }
             // Profil changé pendant le tirage : ces données sont celles de l'ancien.
             guard accounts.account?.profileId == account.profileId else { return false }
-            let result = SyncMerge.merge(local: store.values, remote: remote, pending: Set(outbox), base: base)
+            let pending = Set(outbox)
+            let result = SyncMerge.merge(local: store.values, remote: remote, pending: pending, base: base)
             store.setAll(result.applyLocal.merging(Library.dataCollection(in: remote)) { $1 }, notify: false)
             for key in result.push.union(outbox) { base[key] = remote[key] }
             enqueue(result.push.sorted())
+            onReceived?(remote.isEmpty, pending)
             log.info("profil fusionné : \(result.applyLocal.count) reçue(s), \(result.push.count) à envoyer")
             return false
         }
@@ -274,6 +278,7 @@ final class SyncManager {
             accounts.use(profile)
             claimLibrary()
             lastPullAt = .now
+            onReceived?(remote.isEmpty, [])
             log.info("profil changé : \(remote.keys.filter(SyncMerge.isSynced).count) clé(s) reçue(s)")
             return true
         }

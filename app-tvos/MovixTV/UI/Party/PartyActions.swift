@@ -1,11 +1,9 @@
 import SwiftUI
 
 extension AppModel {
-    static let partyNameKey = "movix_party_name"
-
     /// Nom proposé dans un salon : le dernier choisi, sinon celui du profil.
     var partyName: String {
-        UserDefaults.standard.string(forKey: Self.partyNameKey) ?? accounts.profiles.first { $0.id == accounts.account?.profileId }?.name ?? ""
+        UserDefaults.standard.string(forKey: PartyName.key) ?? accounts.profiles.first { $0.id == accounts.account?.profileId }?.name ?? ""
     }
 
     /// Entre dans un salon ; rend le titre à lire.
@@ -50,7 +48,8 @@ extension AppModel {
         party?.leave()
         next.siteHost = accounts.siteHost
         party = next
-        UserDefaults.standard.set(name, forKey: Self.partyNameKey)
+        UserDefaults.standard.set(name, forKey: PartyName.key)
+        settings.save(FollowedSettings(partyName: name))
     }
 }
 

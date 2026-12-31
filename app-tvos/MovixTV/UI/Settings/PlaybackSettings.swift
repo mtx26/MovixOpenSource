@@ -18,6 +18,7 @@ struct PlaybackSettingsView: View {
                            detail: "À la fin d'un épisode, le suivant démarre tout seul.", isOn: autoplay) {
                 autoplay.toggle()
                 PlaybackSettings.setAutoplayNext(autoplay)
+                model.settings.save(FollowedSettings(autoplay: autoplay))
             }
             SpoilerSettings()
             if let account = model.accounts.account {
@@ -80,7 +81,7 @@ struct PlaybackSettingsView: View {
 
     private func save(_ next: PlaybackPrefs) {
         prefs = next
-        PlaybackSettings.save(next, scope: scope)
+        model.settings.save(next)
     }
 
     private func subtitleRow(_ version: Lang, label: LocalizedStringKey) -> some View {

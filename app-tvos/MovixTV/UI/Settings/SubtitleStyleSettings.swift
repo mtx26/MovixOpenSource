@@ -15,12 +15,12 @@ struct SubtitleStyleSettingsView: View {
             preview
                 .padding(.bottom, 12)
             row("Taille") {
-                ForEach(SubtitleStyle.sizes, id: \.self) { size in
+                ForEach(Self.with(style.size, SubtitleStyle.sizes), id: \.self) { size in
                     pill(Text(verbatim: Self.percent(size)), selected: style.size == size) { update { $0.size = size } }
                 }
             }
             row("Couleur") {
-                ForEach(SubtitleStyle.colors, id: \.self) { color in
+                ForEach(Self.with(style.color, SubtitleStyle.colors), id: \.self) { color in
                     pill(Text(Self.colorName(color)), selected: style.color == color) { update { $0.color = color } }
                 }
             }
@@ -30,7 +30,7 @@ struct SubtitleStyleSettingsView: View {
                 }
             }
             row("Fond") {
-                ForEach(SubtitleStyle.backgrounds, id: \.self) { value in
+                ForEach(Self.with(style.background, SubtitleStyle.backgrounds), id: \.self) { value in
                     pill(value == 0 ? Text("Aucun") : Text(verbatim: Self.percent(value)),
                          selected: style.background == value) { update { $0.background = value } }
                 }
@@ -43,7 +43,7 @@ struct SubtitleStyleSettingsView: View {
                 pill(Text("Oui"), selected: style.outline) { update { $0.outline = true } }
                 pill(Text("Non"), selected: !style.outline) { update { $0.outline = false } }
             }
-            Button { stored = nil } label: { Text("Rétablir le style par défaut") }
+            Button { save(SubtitleStyle()) } label: { Text("Rétablir le style par défaut") }
                 .buttonStyle(PillButtonStyle())
                 .padding(.top, 12)
         }
@@ -80,7 +80,17 @@ struct SubtitleStyleSettingsView: View {
     private func update(_ change: (inout SubtitleStyle) -> Void) {
         var next = style
         change(&next)
+        save(next)
+    }
+
+    private func save(_ next: SubtitleStyle) {
         stored = SubtitleStyle.encode(next)
+        model.settings.save(FollowedSettings(subtitles: next))
+    }
+
+    /// Valeur choisie sur le site et absente de la liste : ajoutée au bout.
+    private static func with<T: Equatable>(_ current: T, _ list: [T]) -> [T] {
+        list.contains(current) ? list : list + [current]
     }
 
     // MARK: Éléments
@@ -102,7 +112,8 @@ struct SubtitleStyleSettingsView: View {
         case "yellow": "Jaune"
         case "cyan": "Cyan"
         case "green": "Vert"
-        default: "Blanc"
+        case "white": "Blanc"
+        default: "Autre"
         }
     }
 

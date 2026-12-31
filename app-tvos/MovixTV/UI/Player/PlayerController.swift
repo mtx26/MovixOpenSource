@@ -864,7 +864,7 @@ final class PlayerController {
         guard next != prefs else { return }
         prefs = next
         subtitles.prefs = next
-        PlaybackSettings.save(next, scope: PlaybackSettings.scope(model.accounts.account))
+        model.settings.save(next)
     }
 
     func playNext() {

@@ -53,7 +53,7 @@ nonisolated enum SyncMerge {
     /// Clé du site recopiée entre la télé et le profil. Les clés propres à la
     /// télé (`movix_tv_*`) et la clé VIP (`access_code`) n'en sont jamais.
     static func isSynced(_ key: String) -> Bool {
-        syncedPatterns.contains { key.wholeMatch(of: $0) != nil }
+        FollowedSettings.keys.contains(key) || syncedPatterns.contains { key.wholeMatch(of: $0) != nil }
     }
 
     private static func isProgress(_ key: String) -> Bool { key.hasPrefix("progress_") }
@@ -72,6 +72,8 @@ nonisolated enum SyncMerge {
                 if !remote.isEmpty { apply.updateValue(r, forKey: key) }
                 continue
             }
+            // Réglage qui suit le compte, profil entièrement vide : gardé aussi.
+            if remote.isEmpty, FollowedSettings.keys.contains(key), !pending.contains(key) { continue }
             // `updateValue` : une affectation de `nil` par l'indice retirerait la clé au lieu d'y ranger « supprimer ».
             if isProgress(key) {
                 if l == nil || r == nil {

@@ -11,6 +11,16 @@
         }
       }
     },
+    "Autre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        }
+      }
+    },
     "Ne propose que les films et séries classés pour l'âge choisi." : {
       "localizations" : {
         "en" : {

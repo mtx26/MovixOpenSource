@@ -90,6 +90,8 @@ final class AppModel {
     let cineGraph: CineGraphLoader
     let accounts: AccountManager
     let sync: SyncManager
+    /// Réglages qui suivent le profil relié.
+    let settings: AccountSettings
     let movix: MovixApi
     let vip: VipManager
     let sources: SourceRepository
@@ -138,6 +140,7 @@ final class AppModel {
         )
         self.catalog = catalog
         sync = SyncManager(store: store, accounts: accounts)
+        settings = AccountSettings(store: store) { PlaybackSettings.scope(accounts.account) }
         lastAgeLimit = accounts.ageLimit
         vip = VipManager(api: movix)
         let vodix = VodixSources(api: movix, session: session)
@@ -146,6 +149,8 @@ final class AppModel {
         voltaflux = VoltaFluxClient(api: movix)
         swiftflux = SwiftFluxClient(api: movix)
         self.session = session
+        sync.onReceived = { [settings] in settings.received(empty: $0, pending: $1) }
+        settings.onLanguage = { [weak self] in self?.useLanguage($0) }
         sync.onSynced = { [weak self] in self?.refreshContinue() }
         sync.onProfileVip = { [weak self] raw in self?.syncProfileVip(raw) }
         // La clé VIP appartient au compte : gardée, elle serait recopiée dans le suivant.
@@ -153,6 +158,7 @@ final class AppModel {
             guard let self else { return }
             self.removedVip.save(nil)
             self.vip.clear()
+            self.settings.forget()
         }
         vip.start()
         let proposals = accounts.api.hosts.proposals
@@ -366,6 +372,12 @@ final class AppModel {
 
     func setLanguage(_ value: AppLanguage) {
         UserDefaults.standard.set(value.rawValue, forKey: Settings.languageName)
+        // « Langue de la télé » reste sur la télé : le compte garde la sienne.
+        if value != .system { settings.save(FollowedSettings(language: value.rawValue)) }
+        useLanguage(value)
+    }
+
+    private func useLanguage(_ value: AppLanguage) {
         language = value
         catalogRevision += 1
         serverContinue = nil
