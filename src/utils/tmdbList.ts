@@ -18,17 +18,15 @@ export async function getTmdbList(url: string, config: AxiosRequestConfig, ageLi
 
   const responses = await Promise.all(queries.map((q) => axios.get(TMDB + q.path, { ...config, params: q.params })));
   const lists = responses.map((response, n) => {
-    const type = { '/discover/movie': 'movie', '/discover/tv': 'tv' }[queries[n].path];
-    // TMDB ne dit pas le type des titres d'une liste « discover ».
-    return response.data.results.map((item: { id: number; media_type?: string }) => (type ? { ...item, media_type: type } : item));
+    // TMDB ne dit pas toujours le type : c'est alors celui de la liste (« /discover/tv », « /trending/movie/day »).
+    const type = queries[n].path.split('/')[2];
+    return response.data.results.map((item: { media_type?: string }) => ({ media_type: type, ...item }));
   });
+  let results = mixLists<{ id: number; media_type?: string }>(lists, (item) => `${item.media_type}:${item.id}`);
   // Les tendances ne sont pas triées par âge : les pages n'en gardent que les premières, il faut donc trier avant.
-  if (queries[0].path === path && path.startsWith('/trending/')) {
-    const type = path.split('/')[2];
-    lists[0] = await filterContentByAge(lists[0].map((item: { id: number; media_type?: string }) => ({ media_type: type, ...item })), ageLimit);
-  }
+  if (path.startsWith('/trending/')) results = await filterContentByAge(results, ageLimit);
   const pages = Math.max(...responses.map((response) => response.data.total_pages || 0));
-  return { data: { results: mixLists(lists), total_pages: pages } };
+  return { data: { results, total_pages: pages } };
 }
 
 /** Affiches candidates d'une tuile de genre : elles s'affichent sans autre filtre, leur âge est donc vérifié ici. */

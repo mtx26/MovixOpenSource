@@ -32,17 +32,16 @@ export function kidQueries(q: Query, max: number): Query[] {
   return out.length ? out : [q];
 }
 
-/** Plusieurs listes à la suite, sans doublon. */
-export function mixLists<T extends { id: number; media_type?: string }>(lists: T[][]): T[] {
+/** Plusieurs listes en une, un titre de chacune à tour de rôle, sans doublon. */
+export function mixLists<T>(lists: T[][], key: (item: T) => string): T[] {
   const seen: { [key: string]: boolean } = {};
   const out: T[] = [];
-  lists.forEach((list) =>
-    list.forEach((item) => {
-      const key = `${item.media_type}:${item.id}`;
-      if (seen[key]) return;
-      seen[key] = true;
-      out.push(item);
-    }),
-  );
+  const longest = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < longest; i++)
+    lists.forEach((list) => {
+      if (i >= list.length || seen[key(list[i])]) return;
+      seen[key(list[i])] = true;
+      out.push(list[i]);
+    });
   return out;
 }

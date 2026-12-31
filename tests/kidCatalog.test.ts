@@ -38,8 +38,9 @@ test('une liste sans équivalent reste telle quelle', () => {
   assert.deepEqual(kidQueries(upcoming, 12), [upcoming]);
 });
 
-test('les listes se suivent sans doublon, un film et une série de même numéro restent deux titres', () => {
-  const a = [{ id: 1, media_type: 'movie' }, { id: 2, media_type: 'movie' }];
-  const b = [{ id: 2, media_type: 'movie' }, { id: 1, media_type: 'tv' }];
-  assert.deepEqual(mixLists([a, b]), [a[0], a[1], b[1]]);
+test('les listes se mélangent un titre à la fois, sans doublon ; un film et une série de même numéro restent deux titres', () => {
+  const movie = (id: number) => ({ id, media_type: 'movie' });
+  const tv = (id: number) => ({ id, media_type: 'tv' });
+  const lists = [[movie(1), movie(3)], [movie(2), tv(1), movie(3)]];
+  assert.deepEqual(mixLists(lists, (i) => `${i.media_type}:${i.id}`), [movie(1), movie(2), movie(3), tv(1)]);
 });
