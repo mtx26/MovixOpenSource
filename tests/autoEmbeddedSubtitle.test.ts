@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { audioLanguageOf, pickAutoEmbeddedSubtitle } from '../src/utils/autoEmbeddedSubtitle.ts';
+import { isVostfrSource } from '../src/utils/sourceQuality.ts';
 
 const forcedFr = { lang: 'fr', forced: true, isDefault: true, label: 'Français forcés' };
 const fullFr = { lang: 'fr', forced: false, isDefault: false, label: 'Français' };
@@ -35,4 +36,15 @@ test('son français : français forcés, sinon rien', () => {
 test('langue du son inconnue : la piste par défaut de la source', () => {
   assert.equal(pickAutoEmbeddedSubtitle(tracks, null), forcedFr);
   assert.equal(pickAutoEmbeddedSubtitle([fullFr, fullEn], null), null);
+});
+
+test('VOSTFR au son inconnu : les français complets, pas la piste par défaut', () => {
+  assert.equal(pickAutoEmbeddedSubtitle([forcedFr, fullFr], null, true), fullFr);
+});
+
+test('reconnaît une source VOSTFR, pas une MULTI', () => {
+  assert.equal(isVostfrSource({ category: 'VOSTFR', label: 'Vidzy HLS' }), true);
+  assert.equal(isVostfrSource({ label: 'VOSTFR - Vidzy HLS' }), true);
+  assert.equal(isVostfrSource({ language: 'MULTI (VF, VOSTFR)' }), false);
+  assert.equal(isVostfrSource({ category: 'VF' }), false);
 });
