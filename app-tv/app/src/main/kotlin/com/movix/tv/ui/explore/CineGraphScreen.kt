@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,10 +35,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -71,6 +75,7 @@ import com.movix.tv.data.cinegraph.CineZone
 import com.movix.tv.data.cinegraph.CineZoneKind
 import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.components.Badge
+import com.movix.tv.ui.components.HeaderBringIntoViewSpec
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
@@ -86,6 +91,11 @@ import kotlinx.coroutines.delay
 
 /** Hauteur où se cale la vignette choisie : le titre et la raison de sa rangée restent visibles au-dessus. */
 private val RowPivot = 180.dp
+
+/** Hauteur de la première rangée du départ : la page reste en haut tant qu'on y est. */
+private val StartPivot = 240.dp
+
+private val Top = 48.dp
 
 /** Une couleur par raison, celles du site (`zones.ts`). */
 private val CineZoneKind.color: Color
@@ -152,6 +162,7 @@ private fun CineCard(e: CineEntity, sub: String, onClick: () -> Unit, modifier: 
     }
 
 /** Choix du point de départ. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modifier = Modifier) {
     val cinema = LocalContext.current.container.cineGraph
@@ -165,27 +176,31 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
     val load = rememberLoad("cinegraph", openedAt, typed) { if (typed.isEmpty()) cinema.trending() else cinema.search(typed) }
     val hits = load.value
     val focus = rememberReturnFocus(ready = hits != null || load.failed)
-    LazyVerticalGrid(
-        GridCells.FixedSize(92.dp),
-        modifier,
-        contentPadding = PaddingValues(start = ContentStart, end = 48.dp, bottom = 60.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(top = 40.dp)) {
-                Text(stringResource(R.string.cinegraph_title), style = MovixType.Title)
-                Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
-                SearchField(query, { query = it }, R.string.cinegraph_search, ready = hits != null || load.failed, focus.at("field", default = hits?.isEmpty() == true))
-                if (typed.isEmpty()) Text(stringResource(R.string.cinegraph_trending), style = MovixType.Row, modifier = Modifier.padding(top = 20.dp))
+    val density = LocalDensity.current
+    val pivot = remember(density) { PivotBringIntoViewSpec(with(density) { StartPivot.toPx() }) }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
+        LazyVerticalGrid(
+            GridCells.FixedSize(92.dp),
+            modifier,
+            contentPadding = PaddingValues(start = ContentStart, end = 48.dp, bottom = 60.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 40.dp)) {
+                    Text(stringResource(R.string.cinegraph_title), style = MovixType.Title)
+                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+                    SearchField(query, { query = it }, R.string.cinegraph_search, ready = hits != null || load.failed, focus.at("field", default = hits?.isEmpty() == true))
+                    if (typed.isEmpty()) Text(stringResource(R.string.cinegraph_trending), style = MovixType.Row, modifier = Modifier.padding(top = 20.dp))
+                }
             }
-        }
-        when {
-            load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.error_title, load.retry, focus.at("retry", default = true), start = 0.dp) }
-            hits == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
-            hits.isEmpty() -> item(key = "none", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.cinegraph_none), style = MovixType.Body) }
-            else -> items(hits.distinctBy { it.key }, key = { it.key }) { e ->
-                CineCard(e, e.knownFor ?: e.year.orEmpty(), { onOpen(e) }, focus.at(e.key, default = e == hits.first()))
+            when {
+                load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.error_title, load.retry, focus.at("retry", default = true), start = 0.dp) }
+                hits == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
+                hits.isEmpty() -> item(key = "none", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.cinegraph_none), style = MovixType.Body) }
+                else -> items(hits.distinctBy { it.key }, key = { it.key }) { e ->
+                    CineCard(e, e.knownFor ?: e.year.orEmpty(), { onOpen(e) }, focus.at(e.key, default = e == hits.first()))
+                }
             }
         }
     }
@@ -200,16 +215,30 @@ private fun Meta(e: CineEntity, genres: List<String> = emptyList(), modifier: Mo
         if (genres.isNotEmpty()) Text(genres.take(3).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
-/** Page qui défile en calant la vignette choisie à la même hauteur. */
+/** Page qui reste en haut tant que le focus est dans [header], puis cale la vignette choisie toujours à la même hauteur. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PivotColumn(content: @Composable () -> Unit) {
+private fun PivotColumn(header: @Composable ColumnScope.() -> Unit, rows: @Composable ColumnScope.() -> Unit) {
     val density = LocalDensity.current
-    val rows = LocalBringIntoViewSpec.current
-    val pivot = remember(density) { PivotBringIntoViewSpec(with(density) { RowPivot.toPx() }) }
-    CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 48.dp, bottom = 48.dp)) {
-            CompositionLocalProvider(LocalBringIntoViewSpec provides rows, content = content)
+    val inner = LocalBringIntoViewSpec.current
+    val scroll = rememberScrollState()
+    var headerHeight by remember { mutableIntStateOf(0) }
+    val spec = remember(density, scroll) {
+        with(density) {
+            val top = Top.roundToPx()
+            HeaderBringIntoViewSpec(
+                rows = PivotBringIntoViewSpec(RowPivot.toPx()),
+                scroll = { Snapshot.withoutReadObservation { scroll.value } },
+                headerBottom = { Snapshot.withoutReadObservation { top + headerHeight } },
+            )
+        }
+    }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides spec) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(top = Top, bottom = 48.dp)) {
+            CompositionLocalProvider(LocalBringIntoViewSpec provides inner) {
+                Column(Modifier.onSizeChanged { headerHeight = it.height }, content = header)
+                rows()
+            }
         }
     }
 }
@@ -227,7 +256,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
         if (map == null) return@Box
         val text = rememberCineText(map)
         if (map.root.backdrop != null) CornerBackdrop(map.root.backdrop)
-        PivotColumn {
+        PivotColumn(header = {
             Row(Modifier.padding(start = ContentStart, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                 Picture(map.root, 120.dp, 100.dp)
                 Column(Modifier.padding(start = 24.dp).width(580.dp)) {
@@ -240,6 +269,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
                     PillButton(stringResource(openLabel(map.root)), { onOpen(map.root) }, focus.at("open", default = true).padding(top = 14.dp))
                 }
             }
+        }) {
             if (map.zones.isEmpty()) Note(stringResource(R.string.cinegraph_emptyMap, map.root.title))
             map.zones.forEach { zone -> key(zone.kind) { Zone(zone, map, text, focus) { onWhy(map, it) } } }
         }
@@ -287,7 +317,7 @@ fun CineWhyScreen(map: CineMap, start: String, onExplore: (CineEntity) -> Unit, 
     Box(modifier) {
         key(shown) {
             val focus = rememberReturnFocus()
-            PivotColumn {
+            PivotColumn(header = {
                 Column(Modifier.padding(start = ContentStart, end = 48.dp)) {
                     Text(stringResource(R.string.cinegraph_why_title), style = MovixType.Kicker.copy(color = color))
                     Text(e.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
@@ -323,6 +353,7 @@ fun CineWhyScreen(map: CineMap, start: String, onExplore: (CineEntity) -> Unit, 
                         PillButton(stringResource(openLabel(e)), { onOpen(e) }, focus.at("open"))
                     }
                 }
+            }) {
                 if (item.related.isNotEmpty()) {
                     Text(stringResource(R.string.cinegraph_why_alsoInMap), style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, top = 28.dp, bottom = 4.dp))
                     Strip(18.dp) {
