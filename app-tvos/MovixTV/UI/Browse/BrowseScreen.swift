@@ -157,10 +157,15 @@ struct BrowseScreen: View {
                     }
                     // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
                     .onChange(of: continueEntries.isEmpty) { _, empty in
-                        guard !empty, !moved, focusedCard != nil, let first = continueEntries.first else { return }
+                        guard !empty, let focusedCard, let first = continueEntries.first else { return }
+                        guard !moved else {
+                            // Sinon la rangée choisie reste à sa place : la nouvelle la pousserait hors de l'écran.
+                            if let row = focusedCard.split(separator: "|").first { scroll.scrollTo(String(row), anchor: .top) }
+                            return
+                        }
                         scroll.scrollTo(ContinueRow.rowID, anchor: .top)
                         // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
-                        Task { @MainActor in focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
+                        Task { @MainActor in self.focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
                     }
                 }
                 // Sur les côtés, la carte qui a le focus déborde librement ; en
