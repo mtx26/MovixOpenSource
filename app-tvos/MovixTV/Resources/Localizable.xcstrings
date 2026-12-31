@@ -7541,6 +7541,26 @@
           }
         }
       }
+    },
+    "Supprimer la clé VIP ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the VIP key?"
+          }
+        }
+      }
+    },
+    "Elle est retirée de cette télé et de ton profil. Garde-la si tu veux la saisir de nouveau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is removed from this TV and from your profile. Keep a copy if you want to enter it again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
