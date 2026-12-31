@@ -49,9 +49,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.utf16CodePoint
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
@@ -172,14 +172,15 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
             runCatching { firstKey.requestFocus() }
             return@LaunchedEffect
         }
-        // Avant les affiches de la grille : les titres et les rangées, une case chacun.
+        // Cases avant les personnes, puis avant les films : titres compris, les personnes en une seule case.
+        val people = if (extras.sagas.isEmpty()) 0 else 1 + extras.sagas.size
+        val titles = people + if (extras.people.isEmpty()) 0 else 2
         val poster = results.indexOfFirst { it.key == target }
-        val above = 2 * listOf(extras.sagas, extras.people).count { it.isNotEmpty() }
         gridState.scrollToItem(
             when {
-                poster > 0 -> poster + if (above > 0) above + 1 else 0
-                poster == 0 -> above
-                extras.sagas.isNotEmpty() && extras.people.any { it.focusKey == target } -> 2
+                poster > 0 -> titles + poster + if (titles > 0) 1 else 0
+                poster == 0 -> titles
+                extras.people.any { it.focusKey == target } -> people
                 else -> 0
             },
         )
@@ -260,6 +261,7 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
                     // cliquer la touche à l'écran. Certaines télécommandes envoient
                     // Entrée pour OK : elles ne tapent jamais de lettre, OK reste un clic.
                     (e.key == Key.Enter || e.key == Key.NumPadEnter) && typing -> {
+                        typing = false
                         if (keys.isNotEmpty()) runCatching { resultFocus.requestFocus() }
                         true
                     }
@@ -332,19 +334,17 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
                         columns = GridCells.Adaptive(92.dp),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 14.dp, bottom = 60.dp, start = 12.dp, end = 48.dp),
+                        contentPadding = PaddingValues(top = 14.dp, bottom = 60.dp, start = GridStart, end = GridEnd),
                         horizontalArrangement = Arrangement.spacedBy(22.dp),
                         verticalArrangement = Arrangement.spacedBy(26.dp),
                     ) {
                         if (extras.sagas.isNotEmpty()) {
                             heading(R.string.sagas_title)
-                            strip("sagas", 22.dp) {
-                                extras.sagas.forEach { s -> SagaCard(s, values, { opening(s.focusKey); onSaga(s.id) }, at(s.focusKey)) }
-                            }
+                            items(extras.sagas, key = { it.focusKey }) { s -> SagaCard(s, values, { opening(s.focusKey); onSaga(s.id) }, at(s.focusKey)) }
                         }
                         if (extras.people.isNotEmpty()) {
                             heading(R.string.search_people)
-                            strip("people", 22.dp) {
+                            peopleRow {
                                 extras.people.forEach { p ->
                                     val job = Found.job(p.department, p.gender)?.let { stringResource(it.label) }
                                     CastCard(CastMember(p.name, job, p.profilePath, p.id), { opening(p.focusKey); onPerson(p) }, at(p.focusKey))
@@ -377,6 +377,9 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
     }
 }
 
+private val GridStart = 12.dp
+private val GridEnd = 48.dp
+
 private val Saga.focusKey get() = "saga:$id"
 private val TmdbPersonHit.focusKey get() = "person:$id"
 private val Job.label
@@ -390,9 +393,17 @@ private fun LazyGridScope.heading(title: Int) = item(key = "title:$title", span 
     Text(stringResource(title), style = MovixType.Row)
 }
 
-/** Rangée courte, composée en entier : le retour y retrouve toujours sa carte. */
-private fun LazyGridScope.strip(key: String, gap: Dp, cards: @Composable RowScope.() -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(gap), content = cards)
+/** Rangée courte, composée en entier : le retour y retrouve toujours sa carte. Elle défile jusqu'aux bords de l'écran. */
+private fun LazyGridScope.peopleRow(cards: @Composable RowScope.() -> Unit) = item(key = "people", span = { GridItemSpan(maxLineSpan) }) {
+    Row(
+        Modifier.layout { measurable, c ->
+            val start = GridStart.roundToPx()
+            val row = measurable.measure(c.copy(minWidth = 0, maxWidth = c.maxWidth + start + GridEnd.roundToPx()))
+            layout(c.maxWidth, row.height) { row.place(-start, 0) }
+        }.horizontalScroll(rememberScrollState()).padding(start = GridStart - 8.dp, end = GridEnd), // 8 dp : marge autour de la photo ronde
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
+        content = cards,
+    )
 }
 
 /** Champ vide : les dernières recherches ouvertes, sinon une aide d'une ligne. */
