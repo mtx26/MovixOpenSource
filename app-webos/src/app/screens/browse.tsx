@@ -485,7 +485,7 @@ export function Browse({ page }: { page: string }) {
         {!genre && <div style={{ height: '560px' }} />}
       </div>
       {!home && (
-        <div class="genres">
+        <div class="genres" data-late>
           <div class="chips" data-row data-sx="24">
             {[0].concat(GENRES[page]).map((g) => (
               <Chip key={g} label={t(g ? `genre_${g}` : 'genre_all')} on={g === genre} onFocus={rest} onOk={() => setGenre(g)} />

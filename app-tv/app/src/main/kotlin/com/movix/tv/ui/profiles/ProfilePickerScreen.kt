@@ -608,8 +608,8 @@ private fun ProfileTile(
         )
         Box(Modifier.height(18.dp)) {
             when {
-                current -> Text(stringResource(R.string.profiles_current), style = MovixType.Kicker.copy(color = MovixColors.Red, fontSize = 11.sp))
                 managing && focused -> Text(stringResource(R.string.profiles_manage_edit), style = MovixType.Kicker.copy(fontSize = 11.sp))
+                current -> Text(stringResource(R.string.profiles_current), style = MovixType.Kicker.copy(color = MovixColors.Red, fontSize = 11.sp))
             }
         }
     }

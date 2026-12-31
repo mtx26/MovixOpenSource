@@ -4,7 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 import * as account from './lib/account';
 import { limit } from './lib/age';
 import { shows } from './lib/explore';
-import { focusDefault, focusRail, inRail, install, keepFocus } from './lib/focus';
+import { focusRail, inRail, install, keepFocus } from './lib/focus';
 import { t } from './lib/i18n';
 import * as nav from './lib/nav';
 import { locked } from './lib/parental';
@@ -48,6 +48,14 @@ const PARENT: { [name: string]: string } = { cinemap: 'cinegraph', cinewhy: 'cin
 const Rail = ({ page }: { page: string }) => {
   // Les chaînes n'ont pas de restriction d'âge ; un profil limité ne discute pas avec des inconnus.
   const hidden = nav.railHidden().concat(limit() ? ['live', 'party'] : []);
+  /** OK entre dans la page choisie ; Paramètres reste dans le menu, comme sur Android TV. */
+  const choose = (name: string, link: HTMLElement) => {
+    const here = page === name;
+    if (!here) nav.root(name);
+    if (!here && name === 'settings') return;
+    link.blur();
+    setTimeout(keepFocus, 0);
+  };
   return (
     <div class="rail" data-rail>
       <img src={mark} />
@@ -58,7 +66,7 @@ const Rail = ({ page }: { page: string }) => {
           data-f
           tabIndex={-1}
           data-current={page === name || undefined}
-          onClick={() => (page === name ? focusDefault() : nav.root(name))}
+          onClick={(e) => choose(name, e.currentTarget)}
         >
           <Icon name={icon} />
           <span>{t(`nav_${name}`)}</span>
