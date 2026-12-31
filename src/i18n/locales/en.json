@@ -2742,7 +2742,7 @@
     "currentSession": "Current session",
     "sessionCreated": "Created on",
     "lastActivity": "Last activity",
-    "disconnectSession": "Disconnect this session",
+    "disconnectSession": "Log out this session",
     "secureLogin": "Secure Login",
     "connectWithSecretPhrase": "Log in with your secret phrase",
     "createSecureAccount": "Create a secure account",
@@ -7356,11 +7356,11 @@
       "currentSession": "Current session",
       "createdOn": "Created on {{date}} at {{time}}",
       "lastActivity": "Last activity: {{time}}",
-      "disconnectSession": "Disconnect this session",
+      "disconnectSession": "Log out this session",
       "lastActivitySpaced": "Last activity: {{time}}",
       "disconnect": "Log out",
       "confirmTitle": "Log out this session?",
-      "confirmMessage": "The device “{{device}}” will have to sign in again to access your account.",
+      "confirmMessage": "The device “{{device}}” will have to log in again to access your account.",
       "justNow": "Just now",
       "minutesAgo": "{{count}} min ago",
       "hoursAgo": "{{count}}h ago",
@@ -8984,7 +8984,7 @@
         },
         "unlink": {
           "q": "How do I disconnect a TV?",
-          "a": "On the website, remove it from your sessions in Settings. On the TV, go to Settings › Account › Sign out."
+          "a": "On the website, remove it from your sessions in Settings. On the TV, go to Settings › Account › Log out."
         }
       }
     }
