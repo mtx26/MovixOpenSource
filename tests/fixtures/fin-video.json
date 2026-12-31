@@ -1,8 +1,6 @@
-{
-  "fin": [
-    {"name": "Suite automatique, épisode suivant : il se lance", "next": true, "autoplay": true, "expected": "suite"},
-    {"name": "Suite automatique coupée, épisode suivant : sa carte reste, rien ne part tout seul", "next": true, "autoplay": false, "expected": "carte"},
-    {"name": "Rien après, suite automatique : la vidéo se ferme", "next": false, "autoplay": true, "expected": "ferme"},
-    {"name": "Rien après, suite automatique coupée : la vidéo se ferme", "next": false, "autoplay": false, "expected": "ferme"}
-  ]
-}
+[
+  { "name": "suite automatique, épisode suivant", "next": true, "autoplay": true, "expected": "suite" },
+  { "name": "suite coupée, épisode suivant : rien ne part tout seul", "next": true, "autoplay": false, "expected": "carte" },
+  { "name": "film ou dernier épisode, suite automatique", "next": false, "autoplay": true, "expected": "ferme" },
+  { "name": "film ou dernier épisode, suite coupée", "next": false, "autoplay": false, "expected": "ferme" }
+]

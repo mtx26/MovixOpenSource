@@ -49,7 +49,7 @@ struct NextUpTests {
     @Test func endOfTheVideo() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let data = try Data(contentsOf: root.appending(path: "tests/fixtures/fin-video.json"))
-        let cases = try #require((JSONSerialization.jsonObject(with: data) as? [String: [[String: Any]]])?["fin"])
+        let cases = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
         #expect(!cases.isEmpty)
         for c in cases {
             let end = VideoEnd(hasNext: try #require(c["next"] as? Bool), autoplay: try #require(c["autoplay"] as? Bool))
