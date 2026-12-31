@@ -66,7 +66,12 @@ final class SyncManager {
             enqueue(local)
         }
         claimLibrary()
-        return Task { await pull(force: true) }
+        return Task {
+            // Code parental du compte : connu tout de suite, sinon un enfant pourrait se déconnecter sans lui.
+            async let known: Void = accounts.refreshProfiles(every: Self.profilesRefresh)
+            await pull(force: true)
+            await known
+        }
     }
 
     func onForeground() {

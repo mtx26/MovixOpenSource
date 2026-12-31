@@ -68,6 +68,8 @@ class SyncManager(
             }
             pull(force = true)
         }
+        // Code parental du compte : connu tout de suite, sinon un enfant pourrait se déconnecter sans lui.
+        scope.launch { accounts.refreshProfiles(PROFILES_REFRESH_MS) }
     }
 
     private val Account.libraryOwner get() = "$userType/$userId/$profileId"
