@@ -414,7 +414,7 @@ function createWishboardRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             // Check Limits
@@ -509,7 +509,7 @@ function createWishboardRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             // Check if already voted (dedup by user_id to prevent vote stuffing)
@@ -578,7 +578,7 @@ function createWishboardRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(req.user.userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             const [requests] = await mysqlPool.execute(
@@ -628,7 +628,7 @@ function createWishboardRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(req.user.userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             const [requests] = await mysqlPool.execute(
@@ -672,7 +672,7 @@ function createWishboardRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(req.user.userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             const limitStatus = await checkLimit(req.user.userId, req.user.userType, profileId, req);

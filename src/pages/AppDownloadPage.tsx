@@ -274,7 +274,7 @@ const AppDownloadPage: React.FC = () => {
                 </h3>
                 <p className="text-white/55 text-sm sm:text-base leading-relaxed">
                   Pas besoin d'installer quoi que ce soit en plus : l'extension est
-                  embarquée nativement dans l'app Android pour vous offrir une
+                  embarquée nativement dans l'app Android pour t'offrir une
                   expérience décuplée.
                 </p>
               </div>

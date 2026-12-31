@@ -625,7 +625,7 @@ router.delete('/admin/links', isUploaderOrAdmin, async (req, res) => {
       removed = existing.filter(l => canModifyStreamingLink(l, req.admin));
       remaining = existing.filter(l => !canModifyStreamingLink(l, req.admin));
       if (removed.length === 0) {
-        return res.status(403).json({ success: false, error: 'Aucun lien vous appartenant à supprimer' });
+        return res.status(403).json({ success: false, error: "Aucun lien à toi à supprimer" });
       }
     }
 

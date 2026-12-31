@@ -3414,7 +3414,7 @@ router.post("/report", requireAuth, reportRateLimit, async (req, res) => {
     if (allowedProfiles.length > 0 && !allowedProfiles.includes(profileId)) {
       return res
         .status(403)
-        .json({ error: "Ce profil ne vous appartient pas" });
+        .json({ error: "Ce profil ne t'appartient pas" });
     }
 
     if (targetType === "comment") {

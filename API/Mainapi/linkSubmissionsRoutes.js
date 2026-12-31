@@ -217,7 +217,7 @@ function createLinkSubmissionsRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             if (!tmdb_id || !media_type || !url) {
@@ -305,7 +305,7 @@ function createLinkSubmissionsRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(req.user.userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             const [submissions] = await mysqlPool.execute(
@@ -333,7 +333,7 @@ function createLinkSubmissionsRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(req.user.userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             const limitStatus = await checkSubmissionLimit(profileId);
@@ -358,7 +358,7 @@ function createLinkSubmissionsRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             if (!tmdb_id || media_type !== 'tv') return res.status(400).json({ error: 'tmdb_id et media_type=tv sont requis' });
@@ -432,7 +432,7 @@ function createLinkSubmissionsRouter(mysqlPool, redis) {
 
             const isOwner = await verifyProfileOwnership(req.user.userId, req.user.userType, profileId);
             if (!isOwner) {
-                return res.status(403).json({ error: 'Ce profil ne vous appartient pas' });
+                return res.status(403).json({ error: "Ce profil ne t'appartient pas" });
             }
 
             // Only allow deleting own submissions that are still pending
