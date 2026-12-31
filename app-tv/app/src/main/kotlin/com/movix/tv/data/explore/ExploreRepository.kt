@@ -21,6 +21,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -46,6 +47,24 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         val c = api.collection(id)
         val films = Explore.sagaOrder(c.parts) { it.releaseDate }.mapNotNull { it.toMediaItem(MediaType.MOVIE) }
         return Saga(id, c.name.orEmpty(), c.overview.orEmpty(), c.posterPath, c.backdropPath, allowed(films))
+    }
+
+    /** Complément de la recherche : en panne ou trop lent, il manque seulement sa rangée. */
+    suspend fun search(query: String): Extras = coroutineScope {
+        val sagas = async {
+            orNone { each(Found.sagaIds(api.list("/search/collection", mapOf("query" to query)).results), 4) { saga(it) }.filter { s -> Found.sagaShown(s.films.map { it.posterPath }) } }
+        }
+        val people = async { orNone { Found.people(query, api.searchPeople(query)) } }
+        Extras(sagas.await(), people.await())
+    }
+
+    private suspend fun <T> orNone(work: suspend () -> List<T>): List<T> = try {
+        withTimeoutOrNull(SEARCH_TIMEOUT_MS) { work() }.orEmpty()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("MovixExplore", "recherche : $e")
+        emptyList()
     }
 
     suspend fun sagas(): List<Saga> {
@@ -157,6 +176,8 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
     }
 
     private companion object {
+        const val SEARCH_TIMEOUT_MS = 3_000L
+
         /** Sagas toujours proposées, celles du site. */
         val SAGAS = listOf(
             10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295,

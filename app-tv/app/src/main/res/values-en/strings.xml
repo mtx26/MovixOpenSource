@@ -69,6 +69,11 @@
     <string name="search_voice">Voice search</string>
     <string name="search_voice_prompt">Say the title of a movie or show</string>
     <string name="search_loading">Searching…</string>
+    <string name="search_people">People</string>
+    <string name="search_titles">Movies and TV shows</string>
+    <string name="search_job_actress">Actress</string>
+    <string name="search_job_actor">Actor</string>
+    <string name="search_job_directing">Directing</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_recent_clear">Clear history</string>
     <string name="search_start">Type a title with the keyboard. Accented letters are in the “àéç” tab, numbers and symbols in “123 &amp;?”.</string>
@@ -98,6 +103,8 @@
     <string name="settings_account_link">Connect my account</string>
     <string name="settings_account_profile">Profile %s</string>
     <string name="settings_account_logout">Sign out</string>
+    <string name="settings_logout_title">Sign out?</string>
+    <string name="settings_logout_body">History and lists will be erased from this TV, not from your account.</string>
     <string name="settings_account_synced">Resume, history and My list are synced with the website.</string>
 
     <string name="settings_vip_title">VIP key</string>

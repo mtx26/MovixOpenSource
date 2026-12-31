@@ -387,7 +387,7 @@ class CatalogRepository(
         }
 
         /** « Spider-Man » et « spider man », « L'Été » et « l'ete » : même forme. */
-        private fun fold(text: String): String =
+        internal fun fold(text: String): String =
             Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
                 .replace(MARKS, "").replace(NON_WORD, " ").trim()
 
