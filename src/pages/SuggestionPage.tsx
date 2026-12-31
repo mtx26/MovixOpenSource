@@ -1,5 +1,4 @@
 import { formatRating } from '@/components/sagas/sagaFormat';
-import i18n from '@/i18n';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';

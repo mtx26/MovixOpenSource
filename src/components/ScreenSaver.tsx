@@ -1,5 +1,4 @@
 import { formatRating } from '@/components/sagas/sagaFormat';
-import i18n from '@/i18n';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLightMode } from '@/context/LightModeContext';
 import { createPortal } from 'react-dom';

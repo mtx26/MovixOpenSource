@@ -1,5 +1,4 @@
 import { formatRating } from '@/components/sagas/sagaFormat';
-import i18n from '@/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiquidPopover } from '@/components/header/liquidMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
@@ -9429,7 +9428,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
   const nextEpisodeMeta = useMemo(() => (
     nextEpisode?.vote_average ? `${formatRating(nextEpisode.vote_average, i18n.language)}/10` : null
-  ), [nextEpisode?.vote_average]);
+  ), [nextEpisode?.vote_average, i18n.language]);
 
   const playNextMovie = useCallback(() => {
     if (onNextMovie && nextMovie) onNextMovie(nextMovie.id);
