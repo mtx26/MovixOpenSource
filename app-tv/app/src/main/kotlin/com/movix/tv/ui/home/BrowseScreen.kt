@@ -235,10 +235,9 @@ fun BrowseScreen(
             if (fresh != focusedHero) focusedHero = fresh
         }
     }
-    // Carte « Reprendre » disparue (film fini, titre retiré) : celle qui a pris sa place, sinon la première affiche.
-    var lastContinue by rememberSaveable { mutableIntStateOf(0) }
+    // Carte « Reprendre » disparue (film fini, titre retiré) : la première de la rangée, sinon la première affiche.
     val gone = lastKey?.startsWith(CONTINUE_PREFIX) == true && continueRow.none { it.card == lastKey }
-    val restoreKey = if (!gone) lastKey else continueRow.getOrNull(lastContinue.coerceAtMost(continueRow.lastIndex))?.card
+    val restoreKey = if (!gone) lastKey else continueRow.firstOrNull()?.card
         ?: state.rows.firstOrNull()?.let { r -> r.items.firstOrNull()?.let { "${r.spec.id}|${it.key}" } }
     val restore = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -340,7 +339,7 @@ fun BrowseScreen(
                                         firstRequester = if (!focusedOnce) firstCard else null,
                                         restoreKey = restoreKey,
                                         restoreRequester = restore,
-                                        onFocus = { e, h -> focusedHero = h; heroPaused = false; lastKey = e.card; lastContinue = continueRow.indexOf(e).coerceAtLeast(0) },
+                                        onFocus = { e, h -> focusedHero = h; heroPaused = false; lastKey = e.card },
                                         // « Reprendre » relance directement la lecture.
                                         onOpen = onResume,
                                         onDetails = onOpen,
