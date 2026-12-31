@@ -65,7 +65,8 @@ Ce que tvOS change par rapport à Android TV :
    suggestions et recherches récentes sous le clavier, grille de résultats.
 6. **Lecteur** : celui du système (barre de lecture, ±10 s, pistes audio,
    vitesse), avec les menus Sous-titres, Qualité d'image, Source et Épisodes et les boutons
-   « Passer l'intro » et « Épisode suivant ».
+   « Passer l'intro » et « Épisode suivant ». Les choix du site pour passer
+   l'intro (rien, bouton ou saut automatique, type par type) sont suivis.
 7. **Connexion** : code à 5 caractères + QR, bouton « Utiliser une clé VIP ».
 8. **Qui regarde ?** : choix du profil ; « Gérer les profils » pour créer,
    modifier (avatar, nom, limite d'âge) ou supprimer.
@@ -214,9 +215,9 @@ l'export est à jour.
 - La file garde la dernière valeur connue du serveur pour chaque clé : seuls
   les ajouts et les retraits partent, et les listes fusionnent sans perdre ce
   que le site a changé entre-temps.
-- La bibliothèque reste sur la télé après une déconnexion. Reliée ensuite à un
-  autre compte ou profil, la télé la remplace par la sienne ; jamais reliée,
-  elle la réunit à celle du compte.
+- Une déconnexion envoie ce qui attend, puis efface de la télé l'historique et
+  les listes, jamais du compte. Une télé jamais reliée réunit sa bibliothèque à
+  celle du compte.
 - Écart avec Android : la clé VIP est retirée de la télé avec le compte
   (déconnexion ou session supprimée sur le site). Elle reste dans le compte et
   revient quand la télé y est reliée.
