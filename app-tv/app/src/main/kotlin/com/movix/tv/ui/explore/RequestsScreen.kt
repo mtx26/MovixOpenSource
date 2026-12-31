@@ -213,7 +213,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
         when {
             load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry, retry) }
             feed == null -> item(key = "loading") { Loading() }
-            feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.requests_empty)) }
+            feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(if (scope == RequestScope.ALL && status != null) R.string.requests_no_match else R.string.requests_empty)) }
             else -> {
                 val all = feed.items
                 items(all.chunked(columns), key = { "row:${it.first().id}" }, contentType = { "row" }) { row ->

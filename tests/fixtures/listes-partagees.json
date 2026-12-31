@@ -23,9 +23,14 @@
     {"name": "Liste sans nom : rien n'est copié, et la page le dit", "list": "  ", "copied": false}
   ],
   "search": [
-    {"name": "Par nom, sans les accents", "query": "soiree", "codes": ["a"]},
-    {"name": "Par membre", "query": "NOÉ", "codes": ["b"]},
-    {"name": "Rien de tapé : tout", "query": "  ", "codes": ["a", "b"]},
+    {"name": "Par nom, sans les accents", "query": "soiree", "codes": ["codea"]},
+    {"name": "Par membre", "query": "NOÉ", "codes": ["codeb"]},
+    {"name": "Rien de tapé : tout", "query": "  ", "codes": ["codea", "codeb"]},
+    {"name": "Par titre contenu", "query": "matrix", "codes": ["codeb"]},
+    {"name": "Par code", "query": "codea", "codes": ["codea"]},
     {"name": "Rien trouvé", "query": "zzz", "codes": []}
+  ],
+  "order": [
+    {"name": "La liste publiée en dernier d'abord ; ni liste vide, ni liste en double", "lists": [{"shareCode": "vieux", "sharedAt": 1, "items": [{"id": 1, "type": "movie"}]}, {"shareCode": "vide", "sharedAt": 9, "items": []}, {"shareCode": "neuf", "sharedAt": 5, "items": [{"id": 1, "type": "movie"}]}, {"shareCode": "neuf", "sharedAt": 5, "items": [{"id": 1, "type": "movie"}]}, {"shareCode": "sans", "items": [{"id": 1, "type": "movie"}]}], "codes": ["neuf", "vieux", "sans"]}
   ]
 }

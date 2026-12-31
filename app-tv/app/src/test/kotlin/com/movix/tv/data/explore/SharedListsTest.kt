@@ -1,6 +1,7 @@
 package com.movix.tv.data.explore
 
 import com.movix.tv.Fixtures
+import com.movix.tv.data.local.ShelfEntry
 import com.movix.tv.list
 import com.movix.tv.str
 import kotlinx.serialization.json.JsonArray
@@ -38,9 +39,14 @@ class SharedListsTest {
     }
 
     @Test
-    fun `recherche par nom ou par membre`() {
-        val all = listOf("a" to ("Soirée film" to "Camille"), "b" to ("Classiques" to "Noé"))
-            .map { (code, by) -> SharedList(code, by.first, by.second, null, 0, emptyList()) }
+    fun `ordre du catalogue`() = cases.each("order") { c -> assertEquals(c.list("codes").map { it.jsonPrimitive.content }, SharedList.catalog(c.list("lists")).map { it.code }) }
+
+    @Test
+    fun `recherche par nom, membre, code ou titre`() {
+        val all = listOf(
+            SharedList("codea", "Soirée film", "Camille", null, 0, emptyList()),
+            SharedList("codeb", "Classiques", "Noé", null, 0, listOf(ShelfEntry(603, "movie", "Matrix", null))),
+        )
         cases.each("search") { c -> assertEquals(c.list("codes").map { it.jsonPrimitive.content }, SharedList.matching(all, c.str("query")!!).map { it.code }) }
     }
 }

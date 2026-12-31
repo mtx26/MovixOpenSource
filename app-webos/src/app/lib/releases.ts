@@ -33,9 +33,9 @@ async function each<A, B>(all: A[], size: number, work: (a: A) => Promise<B>): P
   for (let i = 0; i < all.length; i += size) out = out.concat(await Promise.all(all.slice(i, i + size).map((a) => work(a).catch(() => null))));
   return out;
 }
-/** Durée de tous les films, en minutes ; un film injoignable ou sans durée ne compte pas. */
-export const sagaRuntime = async (films: Item[]): Promise<number> =>
-  (await each(films, 5, (f) => tmdb(`/movie/${f.id}`))).reduce((sum: number, d: any) => sum + ((d && d.runtime) || 0), 0);
+/** Durée de chaque film, en minutes ; un film injoignable ou sans durée n'y est pas. */
+export const sagaRuntimes = async (films: Item[]): Promise<{ [id: number]: number }> =>
+  (await each(films, 5, (f) => tmdb(`/movie/${f.id}`))).reduce((all: { [id: number]: number }, d: any) => (d && d.runtime ? { ...all, [d.id]: d.runtime } : all), {});
 export async function sagas(count = SAGAS.length): Promise<Saga[]> {
   const found = (await each(SAGAS.slice(0, count), 8, saga)).filter(Boolean) as Saga[];
   if (!found.length) throw new Error('sagas');

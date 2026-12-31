@@ -131,6 +131,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .bar i { display: block; height: 100%; background: var(--red); }
 .im .n { position: absolute; left: 14px; top: 14px; font: 700 22px/28px Instrument, sans-serif; background: rgba(10,10,10,.7); padding: 4px 12px; border-radius: 8px; }
 .im .seen { position: absolute; right: 14px; top: 14px; width: 36px; height: 36px; border-radius: 50%; background: rgba(10,10,10,.7); display: flex; align-items: center; justify-content: center; }
+.im .next { position: absolute; right: 12px; top: 12px; padding: 4px 14px; border-radius: 40px; background: var(--red); color: #fff; font: 700 20px/28px Instrument, sans-serif; }
 .im .seen svg.i { width: 22px; height: 22px; }
 
 /* Genres, pastilles, grilles */
@@ -628,7 +629,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .mine { position: absolute; right: 12px; top: 10px; color: var(--red); }
 .strip .nc { flex: none; width: 184px; margin-right: 36px; }
 .strip .nc .card { margin: 0; }
-.sagp .cs, .sagr .cs { margin-top: 14px; }
+.sagp .cs, .sagr .cs { margin-top: 4px; }
 .sagp .meta + .mt { margin-top: 12px; }
 .sub > p.none { margin: 60px 0 0 168px; }
 /* Sous les boutons, qui prennent une ou deux rangées ; sans titre au-dessus, à la hauteur commune. */

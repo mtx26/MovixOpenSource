@@ -51,6 +51,9 @@ import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.explore.DiscoverFilter
 import com.movix.tv.data.explore.Explore
+import com.movix.tv.data.local.Shelf
+import com.movix.tv.data.local.Shelves
+import com.movix.tv.data.local.toShelfEntry
 import com.movix.tv.data.explore.DiscoverOrigin
 import com.movix.tv.data.explore.TopKind
 import com.movix.tv.data.explore.TopPeriod
@@ -118,10 +121,9 @@ private val PAGES: List<Triple<ExplorePage?, ImageVector, Int>> = listOf(
     Triple(ExplorePage.REQUESTS, MovixIcons.ListPlus, R.string.requests_title),
 )
 
-/** Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur, et le bilan demande un compte. */
-internal fun exploreShows(page: ExplorePage?, ageLimit: Int?, linked: Boolean): Boolean = when (page) {
-    ExplorePage.CINEGRAPH, ExplorePage.SHARED, ExplorePage.REQUESTS -> ageLimit == 0
-    ExplorePage.YEAR -> ageLimit == 0 && linked
+/** Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur. */
+internal fun exploreShows(page: ExplorePage?, ageLimit: Int?): Boolean = when (page) {
+    ExplorePage.CINEGRAPH, ExplorePage.SHARED, ExplorePage.YEAR, ExplorePage.REQUESTS -> ageLimit == 0
     else -> true
 }
 
@@ -132,8 +134,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
     // Sans clé ou sans réseau, les pages du haut restent ouvertes.
     val providers = rememberLoad("providers", MediaType.MOVIE) { providers() }.value.orEmpty()
     val ageLimit = rememberAgeLimit()
-    val account by context.container.accounts.state.collectAsStateWithLifecycle()
-    val pages = PAGES.filter { exploreShows(it.first, ageLimit, account != null) }
+    val pages = PAGES.filter { exploreShows(it.first, ageLimit) }
     val focus = rememberReturnFocus()
     val genres = remember(context) { MediaType.entries.associateWith { context.sortedGenres(it) } }
     fun open(filter: DiscoverFilter) = onOpen(Route.Discover(filter))
@@ -200,7 +201,9 @@ private val TopPeriod.label: Int
 fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier = Modifier) {
     var kind by rememberSaveable { mutableStateOf(TopKind.MOVIES) }
     var period by rememberSaveable { mutableStateOf(TopPeriod.WEEK) }
-    val top = rememberLoad("topten", openedAt, kind, period, rememberAgeLimit()) { topTen(kind, period) }
+    val limit = rememberAgeLimit()
+    val limited = limit != null && limit > 0
+    val top = rememberLoad("topten", openedAt, kind, period, limit) { topTen(kind, period) }
     val menu = LocalTitleMenu.current
     // Prêt avec la première réponse : au retour d'une fiche, elle est déjà là.
     val focus = rememberReturnFocus()
@@ -218,7 +221,7 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
         when {
             top.failed -> item(key = "failed") { Failed(R.string.topten_error, top.retry, retry) }
             titles == null -> item(key = "loading") { Loading() }
-            titles.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.topten_empty)) }
+            titles.isEmpty() -> item(key = "empty") { Note(stringResource(if (limited) R.string.age_grid_empty else R.string.topten_empty)) }
             else -> items(titles.withIndex().chunked(5), key = { row -> row.first().index }) { row ->
                 Row(Modifier.padding(start = ContentStart - 12.dp, top = 14.dp, bottom = 14.dp)) {
                     row.forEach { (n, item) ->
@@ -294,7 +297,9 @@ private class SurpriseViewModel(private val catalog: CatalogRepository) : ViewMo
 /** Un titre tiré parmi les populaires, à ouvrir ou à relancer. */
 @Composable
 fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modifier = Modifier) {
-    val catalog = LocalContext.current.container.catalog
+    val container = LocalContext.current.container
+    val catalog = container.catalog
+    val values by container.store.values.collectAsStateWithLifecycle()
     val vm: SurpriseViewModel = viewModel(key = "surprise") { SurpriseViewModel(catalog) }
     remember(session) { vm.open(session) }
     val focus = rememberReturnFocus()
@@ -325,6 +330,17 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
                 PillButton(stringResource(R.string.surprise_again), vm::draw, focus.at("again", default = true), icon = MovixIcons.Dice)
                 Spacer(Modifier.width(10.dp))
                 if (pick != null) PillButton(stringResource(R.string.action_open), { onOpen(pick) }, focus.at("open"), icon = MovixIcons.Info)
+                if (pick != null) {
+                    val entry = pick.toShelfEntry()
+                    val listed = Shelves.has(values, Shelf.WATCHLIST, entry)
+                    Spacer(Modifier.width(10.dp))
+                    PillButton(
+                        stringResource(if (listed) R.string.action_watchlist_remove else R.string.action_watchlist_add),
+                        { container.appScope.launch { container.store.update(Shelf.WATCHLIST.key(entry.type)!!) { Shelves.toggle(it, entry) } } },
+                        focus.at("list"),
+                        icon = if (listed) MovixIcons.Check else MovixIcons.Plus,
+                    )
+                }
                 Spacer(Modifier.width(28.dp))
                 Lucky.entries.forEach { k ->
                     TabPill(stringResource(k.label), k == vm.kind, { vm.select(k) }, modifier = focus.at("$k"))

@@ -153,7 +153,7 @@ private fun LazyListScope.review(r: YearReview, year: Int, focus: ReturnFocus, o
             Fact(context.count(r.titles), R.string.year_titles)
             r.days?.let { Fact(context.count(it), R.string.year_days) }
             r.streak?.let { Fact(context.count(it), R.string.year_streak) }
-            r.rank?.let { Fact("$it %", R.string.year_rank) }
+            YearReview.topPercent(r.rank)?.let { Fact(stringResource(R.string.year_top_percent, it), R.string.year_rank) }
         }
     }
     r.persona?.let { p ->

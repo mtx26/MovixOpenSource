@@ -105,7 +105,7 @@ class ExploreTest {
 
     @Test
     fun `pages ouvertes au profil`() = cases.each("pages") { c ->
-        val shown = ExplorePage.entries.filter { exploreShows(it, c.str("age")!!.toInt(), c.str("linked") == "true") }
+        val shown = ExplorePage.entries.filter { exploreShows(it, c.str("age")!!.toInt()) }
         assertEquals(c.list("pages").map { it.jsonPrimitive.content }, shown.map { it.name.lowercase() })
     }
 

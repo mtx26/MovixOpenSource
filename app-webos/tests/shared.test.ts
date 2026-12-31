@@ -6,9 +6,10 @@ import * as shared from '../src/app/lib/sharedLists';
 import * as shelves from '../src/app/lib/shelves';
 import { keyOf } from '../src/app/lib/tmdb';
 
-const lists = [{ shareCode: 'a', listName: 'Soirée film', username: 'Camille' }, { shareCode: 'b', listName: 'Enfants', username: 'Noé' }].map(shared.toShared);
+const lists = [{ shareCode: 'codea', listName: 'Soirée film', username: 'Camille' }, { shareCode: 'codeb', listName: 'Enfants', username: 'Noé', items: [{ id: 603, type: 'movie', title: 'Matrix' }] }].map(shared.toShared);
 for (const c of cases.code) test(c.name, () => same(shared.codeIn(c.text), c.code));
 for (const c of cases.search) test(c.name, () => same(shared.matching(lists, c.query).map((l) => l.code), c.codes));
+for (const c of cases.order) test(c.name, () => same(shared.catalog(c.lists).map((l) => l.code), c.codes));
 for (const c of cases.read)
   test(c.name, () => {
     const l = shared.toShared(c.list);

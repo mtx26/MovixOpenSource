@@ -26,7 +26,7 @@ const Card = ({ l, auto }: { l: SharedList; auto: boolean }) => (
     <div class="by1">
       <Face id={l.author} name={l.author} avatar={l.avatar} />
       <span class="cut">{l.author}</span>
-      <span>{t('shared_count', l.items.length)}</span>
+      <span>{l.items.length > 1 ? t('shared_count', l.items.length) : t('shared_count_one')}</span>
       {l.likes > 0 && <span class="line"><Icon name="thumb" />{l.likes}</span>}
     </div>
   </div>
@@ -67,6 +67,13 @@ export function SharedListsScreen() {
   );
 }
 
+/** « 6 titres · 4 films · 1 série · 1 saga » : un type absent n'est pas écrit. */
+const counts = (all: shelves.Entry[]) => {
+  const of = (type: string) => all.filter((i) => i.type === type).length;
+  const say = (n: number, one: string, many: string) => (n > 1 ? t(many, n) : n ? t(one) : '');
+  return [say(all.length, 'shared_count_one', 'shared_count'), say(of('movie'), 'saga_film_one', 'saga_films'), say(of('tv'), 'shared_tv_one', 'shared_tv'), say(of('collection'), 'shared_saga_one', 'shared_saga')].filter(Boolean).join(' · ');
+};
+
 export function SharedListScreen({ list }: { list: SharedList }) {
   // La limite d'âge peut changer pendant que la liste est ouverte.
   const l = useLoad(async () => {
@@ -79,10 +86,11 @@ export function SharedListScreen({ list }: { list: SharedList }) {
   const [copied, setCopied] = useState<boolean | null>(null);
   return (
     <div class="scroll sub lst" data-sy>
-      <h1 class="tt cut">{list.name}</h1>
+      <h1 class="tt clamp two">{list.name}</h1>
       <div class="by1 big" data-row>
         <Face id={list.author} name={list.author} avatar={list.avatar} />
         <span>{t('shared_by', list.author)}</span>
+        {l.value && l.value.length > 0 && <span>{counts(l.value)}</span>}
         <Button
           icon={copied ? 'check' : 'plus'}
           label={t(copied ? 'shared_copied' : 'shared_copy')}

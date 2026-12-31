@@ -47,7 +47,8 @@
     <string name="year_titles">Titres</string>
     <string name="year_days">Jours actifs</string>
     <string name="year_streak">Jours d\'affilée</string>
-    <string name="year_rank">des membres ont moins regardé</string>
+    <string name="year_rank">des membres</string>
+    <string name="year_top_percent">Top %d %%</string>
     <string name="year_top">Tes titres de l\'année</string>
     <string name="year_months">Mois par mois</string>
     <string name="year_genres">Genres</string>
@@ -57,7 +58,8 @@
     <string name="requests_votes_desc">Les plus demandées</string>
     <string name="requests_date_desc">Les plus récentes</string>
     <string name="requests_any">Tous les statuts</string>
-    <string name="requests_empty">Aucune demande</string>
+    <string name="requests_empty">Aucune demande. Une demande se fait sur le site Movix.</string>
+    <string name="requests_no_match">Aucune demande ne correspond à ce filtre.</string>
     <string name="requests_error">Demandes injoignables</string>
     <string name="title_unknown">Inconnu</string>
     <string name="request_pending">En attente</string>
