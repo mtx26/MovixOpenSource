@@ -184,7 +184,7 @@ export const WishboardCard: React.FC<WishboardCardProps> = ({
                 rounded-lg h-10 px-4 text-sm backdrop-blur-sm
                 transition-all duration-200
                 ${localHasVoted
-                                    ? 'bg-green-600 text-white shadow-lg shadow-green-500/20'
+                                    ? 'bg-red-600 text-white shadow-lg shadow-red-500/20'
                                     : 'bg-black/60 text-white hover:bg-black/80 backdrop-blur-md border border-white/10'
                                 }
                 ${isVoting ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}

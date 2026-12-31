@@ -328,22 +328,22 @@ const WishboardPage: React.FC = () => {
                                 <div className="flex flex-wrap items-center justify-center gap-3">
                                     <Link to="/wishboard/new">
                                         <AnimatedBorderCard
-                                            highlightColor="34 197 94"
+                                            highlightColor="220 38 38"
                                             backgroundColor="0 0 0"
                                             className="flex items-center justify-center px-8 h-12 rounded-full cursor-pointer hover:scale-105 transition-transform group"
                                         >
-                                            <Plus className="h-5 w-5 mr-2 text-green-500 group-hover:text-green-400" />
-                                            <span className="text-base font-bold text-white group-hover:text-green-400 transition-colors">{t('greenlight.proposeProject')}</span>
+                                            <Plus className="h-5 w-5 mr-2 text-red-500 group-hover:text-red-400" />
+                                            <span className="text-base font-bold text-white group-hover:text-red-400 transition-colors">{t('greenlight.proposeProject')}</span>
                                         </AnimatedBorderCard>
                                     </Link>
                                     <Link to="/wishboard/submit-link">
                                         <AnimatedBorderCard
-                                            highlightColor="16 185 129"
+                                            highlightColor="220 38 38"
                                             backgroundColor="0 0 0"
                                             className="flex items-center justify-center px-8 h-12 rounded-full cursor-pointer hover:scale-105 transition-transform group"
                                         >
-                                            <LinkIcon className="h-4 w-4 mr-2 text-emerald-400 group-hover:text-emerald-300" />
-                                            <span className="text-base font-medium text-emerald-400 group-hover:text-emerald-300 transition-colors">{t('greenlight.submitLinkButton')}</span>
+                                            <LinkIcon className="h-4 w-4 mr-2 text-red-400 group-hover:text-red-300" />
+                                            <span className="text-base font-medium text-red-400 group-hover:text-red-300 transition-colors">{t('greenlight.submitLinkButton')}</span>
                                         </AnimatedBorderCard>
                                     </Link>
                                     <Link to="/wishboard/my-requests">
@@ -490,11 +490,11 @@ const WishboardPage: React.FC = () => {
                                         </p>
                                         <Link to="/vip">
                                             <AnimatedBorderCard
-                                                highlightColor="34 197 94"
+                                                highlightColor="220 38 38"
                                                 backgroundColor="23 23 23"
                                                 className="w-full flex items-center justify-center h-10 px-4 cursor-pointer hover:scale-105 active:scale-95 transition-all group rounded-xl"
                                             >
-                                                <span className="font-bold text-sm text-white group-hover:text-green-500 transition-colors">
+                                                <span className="font-bold text-sm text-white group-hover:text-red-500 transition-colors">
                                                     {t('greenlight.discoverAdvantages')}
                                                 </span>
                                             </AnimatedBorderCard>
@@ -527,11 +527,11 @@ const WishboardPage: React.FC = () => {
                                 </p>
                                 <Link to="/vip">
                                     <AnimatedBorderCard
-                                        highlightColor="34 197 94"
+                                        highlightColor="220 38 38"
                                         backgroundColor="23 23 23"
                                         className="w-full flex items-center justify-center h-10 px-4 cursor-pointer hover:scale-105 active:scale-95 transition-all group lg:rounded-xl"
                                     >
-                                        <span className="font-bold text-sm text-white group-hover:text-green-500 transition-colors">
+                                        <span className="font-bold text-sm text-white group-hover:text-red-500 transition-colors">
                                             {t('greenlight.discoverAdvantages')}
                                         </span>
                                     </AnimatedBorderCard>

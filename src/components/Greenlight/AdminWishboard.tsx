@@ -1119,7 +1119,7 @@ const AdminWishboard: React.FC = () => {
                 <Button
                     variant={activeView === 'requests' ? 'default' : 'ghost'}
                     onClick={() => setActiveView('requests')}
-                    className={activeView === 'requests' ? 'bg-green-600 hover:bg-green-700' : ''}
+                    className={activeView === 'requests' ? 'bg-red-600 hover:bg-red-700' : ''}
                 >
                     <ListChecks className="h-4 w-4 mr-2" />
                     Demandes

@@ -99,7 +99,7 @@ export const WishboardFilters: React.FC<WishboardFiltersProps> = ({
                             className="cursor-pointer"
                         >
                             <AnimatedBorderCard
-                                highlightColor="34 197 94"
+                                highlightColor="220 38 38"
                                 backgroundColor="20 20 20"
                                 className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg"
                             >
@@ -131,7 +131,7 @@ export const WishboardFilters: React.FC<WishboardFiltersProps> = ({
                             className="cursor-pointer"
                         >
                             <AnimatedBorderCard
-                                highlightColor="34 197 94"
+                                highlightColor="220 38 38"
                                 backgroundColor="20 20 20"
                                 className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg"
                             >
@@ -165,7 +165,7 @@ export const WishboardFilters: React.FC<WishboardFiltersProps> = ({
                             className="cursor-pointer"
                         >
                             <AnimatedBorderCard
-                                highlightColor="34 197 94"
+                                highlightColor="220 38 38"
                                 backgroundColor="20 20 20"
                                 className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg"
                             >

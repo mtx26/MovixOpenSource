@@ -258,7 +258,7 @@ const WishboardUserRequests: React.FC = () => {
                 <div className="container px-6 md:px-10">
                     <Link
                         to="/wishboard"
-                        className="inline-flex items-center gap-2 text-sm text-green-500 transition-colors hover:text-green-400 font-medium"
+                        className="inline-flex items-center gap-2 text-sm text-red-500 transition-colors hover:text-red-400 font-medium"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         {t('greenlight.returnToGreenlight')}
@@ -335,11 +335,11 @@ const WishboardUserRequests: React.FC = () => {
                         </p>
                         <Link to="/wishboard">
                             <AnimatedBorderCard
-                                highlightColor="34 197 94"
+                                highlightColor="220 38 38"
                                 backgroundColor="20 20 20"
                                 className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-lg cursor-pointer hover:scale-105 transition-transform"
                             >
-                                <Popcorn className="h-4 w-4 mr-2 text-green-400" />
+                                <Popcorn className="h-4 w-4 mr-2 text-red-400" />
                                 <span className="font-bold text-white">{t('greenlight.viewGreenlight')}</span>
                             </AnimatedBorderCard>
                         </Link>
