@@ -537,7 +537,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .party > .body { width: 1240px; margin-top: 20px; }
 .party .ent { display: flex; align-items: center; margin-top: 44px; }
 .party .ent .field { width: 480px; margin: 0 24px 0 0; }
-.party .ent .btn { height: 92px; border-radius: 46px; padding: 0 44px; }
+.party > h2 ~ .body { margin-top: 28px; }
 .party > .btn { display: inline-flex; margin-top: 28px; }
 .party > h2 { font: 700 34px/42px Bricolage, sans-serif; margin: 60px 0 0; }
 .party .grid { margin: 0 -96px 0 -24px; padding: 28px 24px 0; }

@@ -236,11 +236,11 @@ const WatchPartyCreate: React.FC = () => {
           }
         });
       } else {
-        setError(response.data.message || 'Failed to create watch party');
+        setError(response.data.message || 'Failed to create WatchParty');
       }
     } catch (err) {
       console.error('Error creating watch party:', err);
-      setError('An error occurred while creating watch party');
+      setError('An error occurred while creating WatchParty');
     } finally {
       setIsCreating(false);
     }

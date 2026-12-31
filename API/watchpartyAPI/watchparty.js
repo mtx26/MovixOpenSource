@@ -673,7 +673,7 @@ function removeParticipant(roomId, r, participantId, { announce = true } = {}) {
 
   // L'hôte parti choisir le prochain contenu garde sa place : pas d'annonce de départ.
   const choosing = participantId === r.hostId && r.hostAwayUntil > Date.now();
-  const leaveMessage = choosing || !announce ? null : systemMessage(r, `${leaving.nickname} a quitté la Watch Party.`);
+  const leaveMessage = choosing || !announce ? null : systemMessage(r, `${leaving.nickname} a quitté la WatchParty.`);
 
   // Reassign host if needed — tout de suite, sauf si l'hôte est parti choisir
   // le prochain contenu : on attend alors la fin du délai qu'il a demandé.
@@ -737,7 +737,7 @@ function promoteOldestParticipant(roomId, room) {
   const newHost = room.participants.filter((p) => !isAway(p)).sort((a, b) => a.joinedAt - b.joinedAt)[0];
   room.participants.forEach((p) => { p.isHost = false; });
   room.hostId = newHost.id; newHost.isHost = true;
-  emitSystemMessage(roomId, room, `${newHost.nickname} est maintenant l'hôte de la Watch Party.`);
+  emitSystemMessage(roomId, room, `${newHost.nickname} est maintenant l'hôte de la WatchParty.`);
   noteLosslessHostChange(roomId, room);
 }
 
@@ -1148,7 +1148,7 @@ watchpartyIO.on('connection', (socket) => {
   // La capacité n'était vérifiée que dans POST /join, donc contournable en se
   // connectant directement au socket.
   if (role !== 'host' && !backToFreeSeat && room.participants.length >= room.maxParticipants) {
-    socket.emit('error', { message: 'This watch party is full.' });
+    socket.emit('error', { message: 'This WatchParty is full.' });
     socket.disconnect();
     return;
   }
@@ -1213,8 +1213,8 @@ watchpartyIO.on('connection', (socket) => {
 
   // System join message. Hôte de retour avec le contenu choisi : sa place était
   // gardée, le salon n'a rien vu partir.
-  if (!backFromChoosing && !seat) emitSystemMessage(roomId, room, `${participant.nickname} a rejoint la Watch Party.`);
-  if (hostGone && role !== 'host') emitSystemMessage(roomId, room, `${participant.nickname} est maintenant l'hôte de la Watch Party.`);
+  if (!backFromChoosing && !seat) emitSystemMessage(roomId, room, `${participant.nickname} a rejoint la WatchParty.`);
+  if (hostGone && role !== 'host') emitSystemMessage(roomId, room, `${participant.nickname} est maintenant l'hôte de la WatchParty.`);
 
   // Send current playback state + chat history + pause timer
   socket.emit('room:playback', room.playbackState);
@@ -1923,13 +1923,13 @@ watchpartyIO.on('connection', (socket) => {
     if (s) {
       // Sans révocation du token, l'exclu se reconnectait immédiatement.
       if (s.data?.token && s.data.role !== 'host') delete r.accessTokens[s.data.token];
-      s.emit('room:kicked', { reason: 'You have been removed from the watch party by the host.' });
+      s.emit('room:kicked', { reason: 'You have been removed from the WatchParty by the host.' });
       s.disconnect(true);
     } else {
       delete r.accessTokens[tokenOf(participantId)];
       removeParticipant(roomId, r, participantId, { announce: false });
     }
-    const kickMessage = systemMessage(r, `${target.nickname} a été retiré de la Watch Party.`);
+    const kickMessage = systemMessage(r, `${target.nickname} a été retiré de la WatchParty.`);
     watchpartyIO.to(roomId).emit('room:chat', kickMessage);
   });
 
@@ -1995,7 +1995,7 @@ function countRoomsForIp(ip) {
 
 app.post(
   '/api/watchparty/create',
-  rateLimit({ windowMs: 60_000, max: 10, key: 'create', message: 'Too many watch parties created. Please wait a moment.' }),
+  rateLimit({ windowMs: 60_000, max: 10, key: 'create', message: 'Too many WatchParties created. Please wait a moment.' }),
   (req, res) => {
     try {
       const { nickname, maxParticipants, media, isPublic, syncMode } = req.body || {};
@@ -2011,7 +2011,7 @@ app.post(
         return res.status(503).json({ success: false, message: 'Server at capacity. Please try again later.' });
       }
       if (countRoomsForIp(getClientIp(req)) >= MAX_ROOMS_PER_IP) {
-        return res.status(429).json({ success: false, message: 'Too many active watch parties for this client.' });
+        return res.status(429).json({ success: false, message: 'Too many active WatchParties for this client.' });
       }
 
       // Le code est généré côté serveur : accepter celui du client permettait de
@@ -2077,12 +2077,12 @@ app.post(
       for (const [id, room] of watchpartyRooms.entries()) {
         if (room.code === cleanCode) { foundRoomId = id; foundRoom = room; break; }
       }
-      if (!foundRoomId) return res.status(404).json({ success: false, message: 'Watch party not found. Please check the room code and try again.' });
+      if (!foundRoomId) return res.status(404).json({ success: false, message: 'WatchParty not found. Please check the room code and try again.' });
       // Appli relancée : la personne retrouve la place que le salon lui garde.
       if (typeof previousToken === 'string' && foundRoom.participants.some((p) => awaySeats.get(p.id)?.token === previousToken)) {
         return res.status(200).json({ success: true, roomId: foundRoomId, roomCode: cleanCode, token: previousToken, nickname: cleanNickname });
       }
-      if (foundRoom.participants.length >= foundRoom.maxParticipants) return res.status(400).json({ success: false, message: 'This watch party is full.' });
+      if (foundRoom.participants.length >= foundRoom.maxParticipants) return res.status(400).json({ success: false, message: 'This WatchParty is full.' });
 
       const token = issueAccessToken(foundRoom, cleanNickname);
       res.status(200).json({ success: true, roomId: foundRoomId, roomCode: cleanCode, token, nickname: cleanNickname });
@@ -2126,7 +2126,7 @@ app.get('/api/watchparty/info/:code', rateLimit({ windowMs: 1000, max: 10, key: 
     const code = sanitizeString(req.params.code, 6).toUpperCase();
     let foundRoom = null;
     for (const room of watchpartyRooms.values()) { if (room.code === code) { foundRoom = room; break; } }
-    if (!foundRoom) return res.status(404).json({ success: false, message: 'Watch party not found' });
+    if (!foundRoom) return res.status(404).json({ success: false, message: 'WatchParty not found' });
     res.status(200).json({
       success: true, room: {
         title: foundRoom.media.title,
@@ -2213,7 +2213,7 @@ setInterval(() => {
     if (isExpired || isInactive) {
       expiredRooms.push(roomId);
       // Notify any remaining participants
-      watchpartyIO.to(roomId).emit('room:closed', 'The watch party has ended due to inactivity or expiration.');
+      watchpartyIO.to(roomId).emit('room:closed', 'The WatchParty has ended due to inactivity or expiration.');
     }
   }
 
