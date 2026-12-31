@@ -28,6 +28,7 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
     func playerViewController(_ playerViewController: AVPlayerViewController, willTransitionToVisibilityOfTransportBar visible: Bool,
                               with coordinator: any AVPlayerViewControllerAnimationCoordinator) {
         controller?.subtitles.controlsShown = visible
+        controller?.barVisible = visible
     }
 
     /// Menus de la barre de lecture : Épisodes, Sous-titres, Qualité d'image, Source, Regarder ensemble.

@@ -150,24 +150,10 @@ private struct SystemPlayer: UIViewControllerRepresentable {
         vc.contentOverlayView?.addSubview(overlay.view)
         overlay.didMove(toParent: vc)
         controller.attach(vc)
-        vc.delegate = context.coordinator
         return vc
     }
 
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(controller: controller) }
-
-    final class Coordinator: NSObject, AVPlayerViewControllerDelegate {
-        private let controller: PlayerController
-
-        init(controller: PlayerController) { self.controller = controller }
-
-        func playerViewController(_ playerViewController: AVPlayerViewController, willTransitionToVisibilityOfTransportBar visible: Bool,
-                                  with coordinator: any AVPlayerViewControllerAnimationCoordinator) {
-            controller.barVisible = visible
-        }
-    }
 }
 
 /// Message bref en haut de la vidéo : lecteur qui n'a pas pu être extrait, salon.

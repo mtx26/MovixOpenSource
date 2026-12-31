@@ -191,7 +191,7 @@ struct RequestScreen: View {
             .frame(maxWidth: 1200, alignment: .leading)
             .padding(.leading, 168)
             .padding(.vertical, 100)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .cornerBackdrop(item?.backdropPath)
             }
             .scrollClipDisabled()
         }

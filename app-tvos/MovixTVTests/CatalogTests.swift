@@ -286,6 +286,15 @@ struct CatalogLoadTests {
         }
     }
 
+    /// Sans ce jour, « Film à venir » et « Pas sorti » ne se montrent jamais.
+    @Test func detailsKeepTheReleaseDay() async throws {
+        StubTmdb.handler = { _ in (200, #"{"id": 1, "title": "A", "release_date": "2999-01-13"}"#) }
+        let catalog = Catalog(api: TmdbClient(session: StubTmdb.session(), keyProvider: { "k" }))
+        let film = try await catalog.details(type: .movie, id: 1).item
+        #expect(film.releasedOn == "2999-01-13")
+        #expect(ReleaseCalendar.releasing(film.releasedOn) != nil)
+    }
+
     @Test func refusedKeyIsNotAnOutage() async throws {
         let client = TmdbClient(session: StubTmdb.session(), keyProvider: { nil })
         StubTmdb.handler = { _ in (401, "{}") }

@@ -232,7 +232,8 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             overview: overview ?? "",
             rating: voteAverage.flatMap { $0 > 0 ? $0 : nil },
             year: TmdbItem.year(releaseDate ?? firstAirDate),
-            adult: adult ?? false
+            adult: adult ?? false,
+            releasedOn: releaseDate ?? firstAirDate
         )
         // Ni la saison 0 (« épisodes spéciaux »), ni une saison annoncée sans épisode : cas communs dans `tests/fixtures/saisons.json`.
         let shown = (seasons ?? []).filter { $0.seasonNumber > 0 && ($0.episodeCount ?? 0) > 0 }
