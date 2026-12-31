@@ -52,6 +52,8 @@ class SyncManagerTest {
     /** Réponse de `/api/sync` ; `null` : pas de réponse. */
     @Volatile private var syncStatus: Int? = 200
     @Volatile private var dataBody: String? = null
+    /** Réponse à la lecture du profil p1. */
+    @Volatile private var p1Status = 200
     /** Appelé pendant un tirage, une fois les données lues et avant la réponse. */
     @Volatile private var duringPull: (() -> Unit)? = null
     /** Appelé pendant un envoi, avant la réponse. */
@@ -76,7 +78,9 @@ class SyncManagerTest {
                     body.getValue("ops").jsonArray.forEach { apply(data, it.jsonObject) }
                     return MockResponse(body = "{}")
                 }
-                val data = profiles.getValue(path.split('/')[3])
+                val asked = path.split('/')[3]
+                if (asked == "p1" && p1Status != 200) return MockResponse(code = p1Status)
+                val data = profiles.getValue(asked)
                 val body = dataBody ?: buildJsonObject { put("data", JsonObject(data.mapValues { JsonPrimitive(it.value) })) }.toString()
                 duringPull?.also { duringPull = null }?.invoke()
                 return MockResponse(body = body)
@@ -302,6 +306,20 @@ class SyncManagerTest {
             assertEquals(name, dropped, sync.switchProfile(LinkedProfile("p2", "Autre", null)))
             assertEquals(name, if (dropped) "p2" else "p1", accounts.current?.profileId)
             if (!dropped) assertEquals(name, setOf(film), ids(store.read(LIST)))
+        }
+    }
+
+    @Test
+    fun `une liste perso en attente ne bloque pas la sortie d'un profil supprimé`() = runBlocking {
+        for ((status, left) in listOf(500 to false, 404 to true)) {
+            p1Status = 200
+            syncStatus = 200
+            link("p1")
+            store.set(Shelves.LISTS, """[{"id":"$status","name":"Soirée","items":${list(status)}}]""")
+            p1Status = status
+            syncStatus = status
+            assertEquals("$status", left, sync.switchProfile(LinkedProfile("p2", "Autre", null)))
+            assertEquals("$status", if (left) "p2" else "p1", accounts.current?.profileId)
         }
     }
 
