@@ -194,19 +194,18 @@ const AlertNotificationManager: React.FC = () => {
   }, []);
 
   const handleDismissNotification = (notificationId: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== notificationId));
+    setNotifications([]);
     // Dismiss the alert permanently (only when user explicitly clicks "Ignorer")
     AlertService.dismissAlert(notificationId);
   };
 
-  const handleRemindLater = (notificationId: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== notificationId));
-    // Reset notification status so it can be shown again later
-    AlertService.resetNotificationStatus(notificationId);
+  const handleRemindLater = () => {
+    // Déjà marquée comme montrée : elle revient dans 12 h, avec celles annoncées en même temps.
+    setNotifications([]);
   };
 
   const handleGoToShow = (showId: string, notificationId: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== notificationId));
+    setNotifications([]);
     // Mark as dismissed since user took action
     AlertService.dismissAlert(notificationId);
     // Navigation SPA : recharger la page entière pour aller voir une série
@@ -215,18 +214,18 @@ const AlertNotificationManager: React.FC = () => {
     navigate(`/tv/${showId}`);
   };
 
+  // Une seule à l'écran : la première sortie, et le nombre des autres.
+  const [notification, ...others] = notifications;
+  if (!notification) return null;
   return (
-    <>
-      {notifications.map(notification => (
-        <NotificationToast
-          key={notification.id}
-          notification={notification}
-          onDismiss={() => handleDismissNotification(notification.id)}
-          onGoToShow={() => handleGoToShow(notification.showId, notification.id)}
-          onRemindLater={() => handleRemindLater(notification.id)}
-        />
-      ))}
-    </>
+    <NotificationToast
+      key={notification.id}
+      notification={notification}
+      others={others.length}
+      onDismiss={() => handleDismissNotification(notification.id)}
+      onGoToShow={() => handleGoToShow(notification.showId, notification.id)}
+      onRemindLater={handleRemindLater}
+    />
   );
 };
 

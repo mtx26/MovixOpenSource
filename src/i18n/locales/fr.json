@@ -2815,6 +2815,9 @@
     "notConnected": "Non connecté",
     "connectAccount": "Connecter un compte",
     "connectedUser": "Utilisateur Connecté",
+    "deleteCurrent": "Le profil en cours d'utilisation ne peut pas être supprimé : passe d'abord sur un autre profil.",
+    "loadFailed": "Le serveur Movix ne répond pas. Vérifie la connexion.",
+    "serverSilent": "Le serveur Movix ne répond pas. Réessaie dans un instant.",
     "loadingProfiles": "Chargement des profils...",
     "deleteProfileConfirm": "Supprimer ce profil ?",
     "deleteProfileWarning": "Êtes-vous sûr de vouloir supprimer ce profil ? Cette action est irréversible.",
@@ -3878,6 +3881,8 @@
     "showLessOptions": "Voir moins d'options",
     "confirm": "Confirmer",
     "notification": {
+      "others_one": "Et une autre sortie.",
+      "others_other": "Et {{count}} autres sorties.",
       "episodeWithName": "L'épisode S{{season}}E{{episode}} \"{{episodeName}}\"",
       "episodeWithoutName": "L'épisode S{{season}}E{{episode}}",
       "airsToday": "{{episodeText}} de {{showName}} sort aujourd'hui !",

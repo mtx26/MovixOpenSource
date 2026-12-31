@@ -10,7 +10,7 @@ import { Edit, Crown, Plus, ShieldCheck, ChevronDown } from 'lucide-react';
 const ProfileManagement: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { profiles, updateProfile, deleteProfile, createProfile, isLoading } = useProfile();
+  const { profiles, currentProfile, updateProfile, deleteProfile, createProfile, isLoading } = useProfile();
 
   // Unified modal state
   const [showModal, setShowModal] = useState(false);
@@ -105,6 +105,10 @@ const ProfileManagement: React.FC = () => {
   };
 
   const handleDeleteProfile = (profileId: string) => {
+    if (profileId === currentProfile?.id) {
+      toast.error(t('profile.deleteCurrent'));
+      return;
+    }
     setShowDeleteConfirm(profileId);
   };
 

@@ -17,6 +17,7 @@ import {
   createLatestProfileHydrationGuard,
   createLatestProfileIntentGuard,
 } from '../utils/profileSelectionTransaction';
+import { toast } from 'sonner';
 import { replaceProfileStorage } from '../utils/profileStorage';
 import { getResolvedAccountContext } from '../utils/accountAuth';
 
@@ -346,6 +347,13 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
       }
     } catch (error) {
       console.error('Error loading profiles:', error);
+      // Un refus (session expirée…) n'est pas une panne du serveur.
+      if (axios.isAxiosError(error) && (error.response?.status ?? 500) >= 500) {
+        toast.error(i18n.t('profile.loadFailed'), {
+          id: 'profiles-load',
+          action: { label: i18n.t('common.retry'), onClick: () => void loadProfilesRef.current() },
+        });
+      }
     } finally {
       loadProfilesInFlightRef.current = false;
       setIsLoading(false);

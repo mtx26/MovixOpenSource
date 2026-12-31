@@ -2806,6 +2806,9 @@
     "notConnected": "Not connected",
     "connectAccount": "Connect Account",
     "connectedUser": "Connected User",
+    "deleteCurrent": "The profile in use can't be deleted: switch to another profile first.",
+    "loadFailed": "The Movix server isn't responding. Check the connection.",
+    "serverSilent": "The Movix server isn't responding. Try again in a moment.",
     "loadingProfiles": "Loading profiles...",
     "deleteProfileConfirm": "Delete this profile?",
     "deleteProfileWarning": "Are you sure you want to delete this profile? This action is irreversible.",
@@ -3869,6 +3872,8 @@
     "showLessOptions": "Show fewer options",
     "confirm": "Confirm",
     "notification": {
+      "others_one": "And one more.",
+      "others_other": "And {{count}} more.",
       "episodeWithName": "Episode S{{season}}E{{episode}} \"{{episodeName}}\"",
       "episodeWithoutName": "Episode S{{season}}E{{episode}}",
       "airsToday": "{{episodeText}} of {{showName}} airs today!",

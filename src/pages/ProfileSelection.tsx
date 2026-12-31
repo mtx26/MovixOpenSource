@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Settings, Crown, ShieldCheck, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -55,7 +56,10 @@ const ProfileSelection: React.FC = () => {
       } catch (error) {
         console.error('Profile selection failed:', error);
       } finally {
-        if (!navigated) setIsFading(false);
+        if (!navigated) {
+          setIsFading(false);
+          toast.error(t('profile.serverSilent'));
+        }
       }
     }, 500);
   };

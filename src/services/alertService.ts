@@ -203,6 +203,10 @@ export class AlertService {
       }
     });
 
+    // La première sortie d'abord, comme sur les télés.
+    alertsToShow.sort((a, b) => a.airDate.slice(0, 10).localeCompare(b.airDate.slice(0, 10))
+      || a.showName.localeCompare(b.showName) || a.season - b.season || a.episode - b.episode);
+
     debugAlertLog('Final result:', { alertsToShow, alertsToRemove });
     return { alertsToShow, alertsToRemove };
   }
@@ -353,25 +357,6 @@ export class AlertService {
       return false;
     } catch (error) {
       console.error('Error dismissing alert:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Reset alert notification status (for "remind me later")
-   */
-  static resetNotificationStatus(alertId: string): boolean {
-    try {
-      const alerts = this.getAllAlerts();
-      if (alerts[alertId]) {
-        delete alerts[alertId].lastNotified;
-        alerts[alertId].dismissed = false;
-        this.saveAlerts(alerts);
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error('Error resetting notification status:', error);
       return false;
     }
   }
