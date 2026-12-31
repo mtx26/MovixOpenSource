@@ -1,6 +1,6 @@
 import { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { KEY, onKeys } from '../lib/focus';
+import { focusDefault, KEY, onKeys, untouched } from '../lib/focus';
 import { t } from '../lib/i18n';
 import * as library from '../lib/library';
 import { hides } from '../lib/spoiler';
@@ -341,6 +341,14 @@ export function useLoad<T>(load: () => Promise<T>, deps: any[]): Loaded<T> {
     };
   }, deps.concat(again));
   return { ...state, retry: () => setAgain((n) => n + 1) };
+}
+
+/** Les cartes arrivent après le champ ou le bouton du haut : le focus les rejoint si personne n'a encore bougé. */
+export function useFirstCard(filled: boolean): void {
+  const opened = useRef(Date.now());
+  useEffect(() => {
+    if (filled && untouched(opened.current)) focusDefault();
+  }, [filled]);
 }
 
 export interface Action {

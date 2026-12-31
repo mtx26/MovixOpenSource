@@ -83,6 +83,7 @@ import com.movix.tv.data.anime.AnimeMode
 import com.movix.tv.data.anime.AnimeWork
 import com.movix.tv.data.explore.Explore
 import com.movix.tv.data.local.Library
+import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.explore.SagaRow
 import com.movix.tv.ui.explore.outOn
 import java.time.Instant
@@ -137,6 +138,8 @@ fun DetailsScreen(
     onPerson: (CastMember) -> Unit = {},
     /** « Voir la saga ». */
     onSaga: (Int) -> Unit = {},
+    /** Bouton « CinéGraph », avec le titre de la fiche. */
+    onCineGraph: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val container = context.container
@@ -157,14 +160,14 @@ fun DetailsScreen(
                 stringResource(R.string.action_retry),
             ) { reload++ }
         } else if (shown != null) {
-            DetailsContent(shown, onPlay, onOpen, onPerson, onSaga)
+            DetailsContent(shown, onPlay, onOpen, onPerson, onSaga, onCineGraph)
         }
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (MediaItem) -> Unit, onPerson: (CastMember) -> Unit, onSaga: (Int) -> Unit) {
+private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (MediaItem) -> Unit, onPerson: (CastMember) -> Unit, onSaga: (Int) -> Unit, onCineGraph: (String) -> Unit) {
     val context = LocalContext.current
     // Bande-annonce ou bonus lu par-dessus la fiche, dans l'appli.
     var video by remember { mutableStateOf<VideoClip?>(null) }
@@ -341,6 +344,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     { container.setMarked(item, !seen) },
                 )
                 IconPill(if (inCustomList) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(R.string.action_lists), { pickingList = true })
+                if (rememberAgeLimit() == 0) IconPill(MovixIcons.Graph, stringResource(R.string.cinegraph_title), { onCineGraph(item.title) })
                 d.trailerKey?.let { key ->
                     PillButton(stringResource(R.string.action_trailer), onClick = {
                         video = d.videos.firstOrNull { it.key == key } ?: VideoClip(key, item.title, "Trailer")

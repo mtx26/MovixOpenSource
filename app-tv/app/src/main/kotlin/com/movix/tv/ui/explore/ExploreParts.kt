@@ -2,6 +2,7 @@ package com.movix.tv.ui.explore
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,6 +54,7 @@ import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.person.requestFocusSoon
+import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import java.text.NumberFormat
@@ -169,4 +172,14 @@ internal suspend fun <T> AppContainer.asMember(load: suspend () -> T): T = try {
 } catch (e: SessionRevokedException) {
     accounts.logout(remote = false)
     throw e
+}
+
+/** Champ de recherche d'une page ; absent avant sa première réponse ([ready]), sinon il prendrait le focus de la première carte. */
+@Composable
+internal fun SearchField(value: String, onChange: (String) -> Unit, hint: Int, ready: Boolean, modifier: Modifier) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    if (ready) shown = true
+    Box(modifier.size(400.dp, 46.dp).focusGroup()) {
+        if (shown) NameField(value, onChange, stringResource(hint), KeyboardCapitalization.None)
+    }
 }

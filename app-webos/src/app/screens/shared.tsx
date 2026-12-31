@@ -6,7 +6,7 @@ import { codeIn, matching, SharedList, sharedList, sharedLists, titles } from '.
 import * as shelves from '../lib/shelves';
 import { allowed, image, keyOf } from '../lib/tmdb';
 import { Face } from '../ui/avatar';
-import { bgImage, Brackets, Button, F, Field, Icon, Message, Spinner, useLoad } from '../ui/parts';
+import { bgImage, Brackets, Button, F, Field, Icon, Message, Spinner, useFirstCard, useLoad } from '../ui/parts';
 import { TitlePoster } from './browse';
 
 const open = (list: SharedList) => nav.open('sharedlist', { list });
@@ -38,6 +38,7 @@ export function SharedListsScreen() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'' | 'opening' | 'unknown'>('');
   useEffect(() => setState(''), [query]);
+  useFirstCard(!!l.value);
   const shown = matching(l.value || [], query);
   const code = l.value && !shown.length ? codeIn(query) : null;
   const find = () => {
@@ -74,9 +75,10 @@ export function SharedListsScreen() {
 export function SharedListScreen({ list }: { list: SharedList }) {
   // La limite d'âge peut changer pendant que la liste est ouverte.
   const l = useLoad(() => allowed(titles(list)), [list.code, limit()]);
+  useFirstCard(!!l.value);
   const [copied, setCopied] = useState(false);
   return (
-    <div class="scroll sub" data-sy>
+    <div class="scroll sub lst" data-sy>
       <h1 class="tt cut">{list.name}</h1>
       <div class="by1 big" data-row>
         <Face id={list.author} name={list.author} avatar={list.avatar} />
