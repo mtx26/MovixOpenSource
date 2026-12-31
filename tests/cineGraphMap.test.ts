@@ -602,3 +602,12 @@ for (const c of shared.people) {
 for (const c of shared.keywords) {
   test(`cas partagé : ${c.name}`, () => assert.deepEqual([keywordLabel(c.word, c.lang), isMetaKeyword(c.word)], [c.label, c.meta]));
 }
+
+test('mots-clés exportés vers Android TV : à jour (app-tv/scripts/export-keywords.py)', () => {
+  const exported = JSON.parse(readFileSync(new URL('../app-tv/app/src/main/assets/cinegraph/keywords.json', import.meta.url), 'utf8'));
+  const source = readFileSync(new URL('../src/services/cineGraph/keywords.ts', import.meta.url), 'utf8');
+  for (const name of exported.ignored) assert.equal(isMetaKeyword(name), true, name);
+  for (const [name, label] of Object.entries(exported.fr)) assert.equal(keywordLabel(name, 'fr-FR'), label);
+  const labels = source.slice(source.indexOf('const FR_LABELS'), source.indexOf('const ROMAN'));
+  assert.equal(Object.keys(exported.fr).length, new Set(labels.match(/^ {2}\[(['"]).+?\1,/gm)).size);
+});

@@ -15,6 +15,7 @@
     {"name": "Avatar dont le nom a une apostrophe", "poster": null, "avatar": "/avatars/netflix/perdus_dans_l'espace/dans-l'espace_john.png", "keptPoster": null, "keptAvatar": "/avatars/netflix/perdus_dans_l'espace/dans-l'espace_john.png"},
     {"name": "Une adresse d'un autre site n'est jamais chargée", "poster": "https://exemple.invalid/a.jpg", "avatar": "https://exemple.invalid/a.png", "keptPoster": null, "keptAvatar": null},
     {"name": "Ni sortie du dossier, ni code dans une adresse", "poster": "/a.jpg\"),url(//exemple.invalid/b.jpg", "avatar": "/avatars/../api/x", "keptPoster": null, "keptAvatar": null},
+    {"name": "Caractère coupé en deux : l'écran ne doit pas se bloquer", "poster": null, "avatar": "/avatars/\ud800.png", "keptPoster": null, "keptAvatar": null},
     {"name": "Valeurs d'un autre type", "poster": 12, "avatar": {}, "keptPoster": null, "keptAvatar": null}
   ],
   "search": [
