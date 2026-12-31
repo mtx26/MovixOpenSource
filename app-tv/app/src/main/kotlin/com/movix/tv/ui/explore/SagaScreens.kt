@@ -168,7 +168,7 @@ fun SagaRow(saga: TmdbNamed, onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit)
     val values by LocalContext.current.container.store.values.collectAsStateWithLifecycle()
     val s = rememberLoad("saga", saga.id, rememberAgeLimit()) { saga(saga.id) }.value
     val watched = s?.progress(values)?.watched.orEmpty()
-    Row(Modifier.padding(start = ContentStart, end = 48.dp, top = 26.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.padding(start = ContentStart, end = 48.dp, top = 26.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(s?.name ?: saga.name, style = MovixType.Row, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (s != null) Text(stringResource(R.string.saga_watched, watched.size, s.films.size), style = MovixType.Meta)
     }

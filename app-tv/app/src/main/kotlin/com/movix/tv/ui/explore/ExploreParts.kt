@@ -130,13 +130,13 @@ internal fun PageTitle(text: String) =
 /** Rangée horizontale dont l'élément choisi vient au bord gauche du contenu ; [start] : ce qui reste caché sous le menu. */
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-internal fun Strip(gap: Dp, start: Dp = 0.dp, inset: Dp = ContentStart - start, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+internal fun Strip(gap: Dp, start: Dp = 0.dp, inset: Dp = ContentStart - start, modifier: Modifier = Modifier, vertical: Dp = 8.dp, content: LazyListScope.() -> Unit) {
     val density = LocalDensity.current
     val pivot = remember(density, inset) { PivotBringIntoViewSpec(with(density) { inset.toPx() }) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
         LazyRow(
             modifier.fillMaxWidth().padding(start = start).focusRestorer(),
-            contentPadding = PaddingValues(start = inset, end = 48.dp, top = 8.dp, bottom = 8.dp),
+            contentPadding = PaddingValues(start = inset, end = 48.dp, top = vertical, bottom = vertical),
             horizontalArrangement = Arrangement.spacedBy(gap),
             content = content,
         )

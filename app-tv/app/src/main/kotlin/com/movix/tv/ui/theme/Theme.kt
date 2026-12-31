@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -83,8 +84,11 @@ fun subtitleFontLabel(id: String): Int = when (id) {
  * 1080p (densité xhdpi), 1 px de maquette = 1 dp.
  */
 object MovixType {
+    /** Une ligne prend sa hauteur demandée, comme sur LG : sinon Compose garde celle de la police. */
+    val FullLine = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
     val Hero = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 42.sp, lineHeight = 44.sp, letterSpacing = (-0.02).em, color = MovixColors.Text)
-    val Title = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 42.sp, letterSpacing = (-0.02).em, color = MovixColors.Text)
+    val Title = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.ExtraBold, fontSize = 40.sp, lineHeight = 42.sp, lineHeightStyle = FullLine, letterSpacing = (-0.02).em, color = MovixColors.Text)
     val Panel = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MovixColors.Text)
     val Row = TextStyle(fontFamily = Bricolage, fontWeight = FontWeight.Bold, fontSize = 15.sp, letterSpacing = (-0.01).em, color = MovixColors.Text)
     val Body = TextStyle(fontFamily = Instrument, fontSize = 13.5.sp, lineHeight = 21.sp, color = MovixColors.Soft)

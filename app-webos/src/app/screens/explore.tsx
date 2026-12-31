@@ -4,14 +4,14 @@ import { MediaType } from '../../shared/types';
 import { account } from '../lib/account';
 import { limit } from '../lib/age';
 import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType } from '../lib/explore';
-import { t, tmdbLang } from '../lib/i18n';
+import { stars, t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { providers, Release, releases, Saga, saga, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
 import * as store from '../lib/store';
 import { image, Item, keyOf, list } from '../lib/tmdb';
 import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useLoad } from '../ui/parts';
-import { Badge, openItem, PosterGrid, stars, TitlePoster, usePages } from './browse';
+import { Badge, openItem, PosterGrid, TitlePoster, usePages } from './browse';
 
 const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
   ['cinegraph', 'graph'], ['shared', 'people'], ['year', 'chart'], ['requests', 'listplus']];

@@ -210,7 +210,7 @@ export function SearchScreen() {
                   {sagas.map((s) => (
                     <div class="nc" key={s.id}>
                       <Poster item={s} onOk={() => choose(() => nav.open('saga', { id: s.id }))} />
-                      <div class="ct clamp two">{s.name}</div>
+                      <div class="ct clamp three">{s.name}</div>
                       <div class="cs">
                         <Watched s={s} watched={sagaProgress(s.films).watched} />
                       </div>
