@@ -323,9 +323,11 @@ const Credits = ({ title, list, auto }: { title: string; list: Credit[]; auto: b
 export function PersonScreen({ id, name, photo }: { id: number; name: string; photo: string | null }) {
   const l = useLoad(() => person(id), [id, limit()]);
   const p = l.value;
-  const known = p && (p.movies[0] || p.series[0]);
+  const made = p && p.made.length > 0 && (p.madeFirst || !(p.movies.length || p.series.length));
+  const known = p && ((made && p.made[0]) || p.movies[0] || p.series[0]);
+  const crew = (auto: boolean) => p && p.made.length > 0 && <Credits title={t('person_made', p.made.length)} list={p.made} auto={auto} />;
   const life = p && p.born ? (p.died ? t('person_lifespan', p.born, p.died) : t('person_born', p.born)) : '';
-  const meta = [life, p && p.place].filter(Boolean).join(' · ');
+  const meta = [life, p && p.age ? t('person_age', p.age) : '', p && p.place].filter(Boolean).join(' · ');
   const face = (p && p.photo) || photo;
   const who = (p && p.name) || name;
   const say = (text: string, action: string, onOk: () => void) => (
@@ -357,8 +359,10 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
       )}
       {l.error && say(t('person_error'), t('action_retry'), l.retry)}
       {p && !known && say(t('person_empty', who), t('person_back'), () => nav.close())}
-      {p && p.movies.length > 0 && <Credits title={t('person_movies', p.movies.length)} list={p.movies} auto />}
-      {p && p.series.length > 0 && <Credits title={t('person_series', p.series.length)} list={p.series} auto={!p.movies.length} />}
+      {made && crew(true)}
+      {p && p.movies.length > 0 && <Credits title={t('person_movies', p.movies.length)} list={p.movies} auto={!made} />}
+      {p && p.series.length > 0 && <Credits title={t('person_series', p.series.length)} list={p.series} auto={!p.movies.length && !made} />}
+      {!made && crew(false)}
       <div style={{ height: '96px' }} />
     </div>
   );

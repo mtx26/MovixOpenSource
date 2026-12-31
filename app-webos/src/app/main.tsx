@@ -9,6 +9,7 @@ import { t } from './lib/i18n';
 import * as nav from './lib/nav';
 import { locked } from './lib/parental';
 import { acceptAddress, connect, onNewAddress, site } from './lib/service';
+import { checkIfDue, pending } from './lib/update';
 import { ACCENTS, get, prefs, set, useStore } from './lib/store';
 import { LivePlayerScreen } from './player/liveScreen';
 import { PlayerScreen } from './player/screen';
@@ -27,6 +28,7 @@ import { PLAYING, Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import { SharedListScreen, SharedListsScreen } from './screens/shared';
+import { UpdateScreen } from './screens/update';
 import { YearScreen } from './screens/year';
 import mark from './ui/mark.svg';
 import { Dialog, Icon, Message } from './ui/parts';
@@ -36,7 +38,7 @@ const SCREENS: { [name: string]: (props: any) => any } = {
   search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
   code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
   explore: ExploreScreen, topten: TopTenScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
-  cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen,
+  cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen, update: UpdateScreen,
 };
 /** Se posent sur l'écran qui les ouvre, visible derrière. */
 const OVER = ['titlemenu', 'ask', 'listname'];
@@ -110,6 +112,7 @@ function App() {
         setReady('yes');
         account.refreshVip().catch(() => {});
         account.sync().catch(() => {});
+        checkIfDue();
       },
       () => setReady('no'),
     );
@@ -131,6 +134,12 @@ function App() {
     setAsked(true);
     if (!nav.routes().some((r) => r.name === 'profiles')) nav.open('profiles');
   }, [gone, busy, asked]);
+  // Nouvelle version : dite sur une page du menu, jamais par-dessus autre chose.
+  const news = ready === 'yes' && !gone && nav.routes().length === 1 && pending();
+  useEffect(() => {
+    // Relu ici : fermer l'avis vient de le mettre de côté.
+    if (news && pending()) nav.open('update');
+  }, [!!news]);
   const accent = ACCENTS[prefs().accent] || ACCENTS.red;
   useEffect(() => document.documentElement.style.setProperty('--red', accent), [accent]);
   if (ready === 'no') return <Message title={t('service_title')} body={t('service_body')} action={t('action_retry')} onOk={start} />;
@@ -170,7 +179,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) account.push().catch(() => {});
   else
     connect(true)
-      .then(() => account.sync())
+      .then(() => Promise.all([account.sync(), checkIfDue()]))
       .catch(() => {});
 });
 // Ce qu'un autre appareil change pendant que la télé reste allumée.
