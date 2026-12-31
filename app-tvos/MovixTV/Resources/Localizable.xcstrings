@@ -1,26 +1,6 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "%@ S%lld É%lld et %lld autres sorties aujourd'hui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ S%2$lld E%3$lld and %4$lld more out today"
-          }
-        }
-      }
-    },
-    "%@ S%lld É%lld sort aujourd'hui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ S%2$lld E%3$lld is out today"
-          }
-        }
-      }
-    },
     "%@ demande les commandes" : {
       "localizations" : {
         "en" : {
@@ -77,6 +57,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
+    "%@ S%lld É%lld %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ S%2$lld E%3$lld %4$@"
+          }
+        }
+      }
+    },
+    "%@ S%lld É%lld %@, et une autre sortie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ S%2$lld E%3$lld %4$@, and one more"
+          }
+        }
+      }
+    },
+    "%@ S%lld É%lld %@, et %lld autres sorties" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ S%2$lld E%3$lld %4$@, and %5$lld more"
           }
         }
       }
@@ -444,6 +454,16 @@
         }
       }
     },
+    "Aucun résultat pour « %@ » avec la restriction d'âge de ce profil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results for “%@” within this profile's age limit."
+          }
+        }
+      }
+    },
     "Aucun résultat." : {
       "localizations" : {
         "en" : {
@@ -490,6 +510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No title on this page is rated for this profile's age."
+          }
+        }
+      }
+    },
+    "Aucun titre à montrer pour cette période." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to show for this period."
           }
         }
       }
@@ -3670,6 +3700,16 @@
         }
       }
     },
+    "Prochain épisode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode"
+          }
+        }
+      }
+    },
     "Profil %@" : {
       "localizations" : {
         "en" : {
@@ -4549,6 +4589,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Its history, resume points and My List will be erased for good, on the TV and on the site. This can't be undone."
+          }
+        }
+      }
+    },
+    "sort aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "out today"
+          }
+        }
+      }
+    },
+    "sort demain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "out tomorrow"
+          }
+        }
+      }
+    },
+    "sort le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "out %@"
           }
         }
       }

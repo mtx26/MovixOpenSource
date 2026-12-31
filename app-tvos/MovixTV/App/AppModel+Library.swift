@@ -7,9 +7,15 @@ extension AppModel {
     }
 
     func toggle(_ shelf: Shelf, _ item: MediaItem) {
-        store.setAll(Library.toggle(store.values, shelf, item))
-        // Série cochée : tous ses épisodes diffusés le sont aussi.
-        if shelf == .watched, item.type == .tv, isIn(.watched, item) { settle(item) }
+        guard shelf == .watched, item.type == .tv, !isIn(.watched, item) else {
+            return store.setAll(Library.toggle(store.values, shelf, item))
+        }
+        // Série cochée : tous ses épisodes diffusés le sont aussi. TMDB muet : rien n'est marqué, plutôt que la série seule.
+        Task {
+            guard let aired = try? await catalog.airedEpisodes(tvId: item.id), !isIn(.watched, item) else { return }
+            store.setAll(Library.toggle(store.values, .watched, item))
+            store.setAll(Library.settle(store.values, item, aired: aired))
+        }
     }
 
     /// Titres d'une étagère, le dernier ajouté d'abord.

@@ -96,6 +96,17 @@ struct SharedContinueTests {
         }
     }
 
+    @Test func newerLocalPositionReplacesTheServerOne() {
+        let values = ["progress_1": #"{"position":600,"duration":6000,"timestamp":"2026-12-10T10:00:00Z"}"#]
+        func position(_ timestamp: String) -> Double? {
+            var card = entry("progress_1")
+            card.progress.timestamp = timestamp
+            return Library.continueWatching(values, server: [card], readAt: "2026-12-11T00:00:00Z").first?.progress.position
+        }
+        #expect(position("2026-12-09T10:00:00.000Z") == 600)
+        #expect(position("2026-12-10T12:00:00.000Z") == 100)
+    }
+
     /// Carte du serveur, d'avant toutes les lectures des cas.
     private func entry(_ key: String) -> ContinueEntry {
         let numbers = key.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }

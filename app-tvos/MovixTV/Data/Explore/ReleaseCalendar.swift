@@ -33,13 +33,24 @@ nonisolated enum ReleaseCalendar {
         }
     }
 
-    /// Nom du jour montré : « mercredi 30 décembre ».
+    /// Nom du jour montré : « Mercredi 30 décembre ».
     static func label(_ day: String, locale: Locale) -> String {
+        date(day)?.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)).capitalizedFirst ?? day
+    }
+
+    /// « sort aujourd'hui », « sort demain », « sort le 12 janvier » : une alerte peut être montrée des jours avant.
+    static func outOn(_ day: String, now: Date = Date(), locale: Locale = L10n.locale, bundle: Bundle = L10n.bundle) -> String {
+        if day == RowSpec.isoDay(now) { return String(localized: "sort aujourd'hui", bundle: bundle) }
+        if day == RowSpec.isoDay(now.addingTimeInterval(86_400)) { return String(localized: "sort demain", bundle: bundle) }
+        let name = date(day)?.formatted(.dateTime.day().month(.wide).locale(locale)) ?? day
+        return String(localized: "sort le \(name)", bundle: bundle)
+    }
+
+    private static func date(_ day: String) -> Date? {
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.dateFormat = "yyyy-MM-dd"
-        guard let date = parser.date(from: day) else { return day }
-        return date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)).capitalizedFirst
+        return parser.date(from: day)
     }
 }
 

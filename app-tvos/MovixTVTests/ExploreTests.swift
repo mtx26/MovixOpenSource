@@ -5,7 +5,7 @@ import Testing
 /// Explorer : filtres, sagas, Top 10, calendrier, alertes et anti-spoiler.
 struct ExploreTests {
     private func movie(_ id: Int, year: String? = "2020") -> MediaItem {
-        MediaItem(id: id, type: .movie, title: "F\(id)", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: year)
+        MediaItem(id: id, type: .movie, title: "F\(id)", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: year, releasedOn: year.map { "\($0)-12-20" })
     }
 
     private func episode(_ number: Int, title: String = "Le Nom", airDate: String? = nil) -> Episode {
@@ -52,13 +52,16 @@ struct ExploreTests {
 
     @Test func sagaProgressSkipsUnreleasedFilms() {
         let films = [movie(1, year: "2001"), movie(2, year: "2002"), movie(3, year: "2030"), movie(4, year: nil)]
-        var progress = SagaProgress(films, values: ["watched_movie": #"[{"id":1}]"#], year: 2026)
+        var progress = SagaProgress(films, values: ["watched_movie": #"[{"id":1}]"#], today: "2026-05-01")
         #expect(progress.watched == [1])
         #expect(progress.next?.id == 2)
-        progress = SagaProgress(films, values: ["watched_movie": #"[{"id":1},{"id":2}]"#], year: 2026)
+        progress = SagaProgress(films, values: ["watched_movie": #"[{"id":1},{"id":2}]"#], today: "2026-05-01")
+        #expect(progress.next == nil)
+        // Sorti en décembre : pas proposé dès janvier de la même année.
+        progress = SagaProgress(films, values: ["watched_movie": #"[{"id":1},{"id":2}]"#], today: "2030-01-05")
         #expect(progress.next == nil)
         // « Vu » retiré d'un film regardé jusqu'au bout.
-        progress = SagaProgress(films, values: ["progress_1": #"{"position":100,"duration":100,"timestamp":"t"}"#], year: 2026)
+        progress = SagaProgress(films, values: ["progress_1": #"{"position":100,"duration":100,"timestamp":"t"}"#], today: "2026-05-01")
         #expect(progress.watched.isEmpty)
     }
 
@@ -140,5 +143,27 @@ struct ExploreTests {
         let partial = AntiSpoiler.read([AntiSpoiler.key: #"{"enabled":true,"episodeNames":true}"#])
         #expect(partial.masked(episode(1), watched: false).stillPath != nil)
         #expect(!on.toggled().enabled && on.toggled().episodeNames)
+    }
+
+    @Test func alertBannerSaysTheDay() throws {
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-05-01T12:00:00Z"))
+        func out(_ day: String) -> String { ReleaseCalendar.outOn(day, now: now, locale: Locale(identifier: "fr"), bundle: .main) }
+        #expect(Set([out("2026-05-01"), out("2026-05-02"), out("2026-05-04")]).count == 3)
+        #expect(out("2026-05-04").contains("4 mai"))
+    }
+
+    @Test func nextEpisodeSettingHidesNameAndImage() {
+        var rules = AntiSpoiler()
+        rules.enabled = true
+        rules.nextEpisodeInfo = true
+        let next = rules.maskedNext(episode(4), watched: false)
+        #expect(next.title.isEmpty && next.stillPath == nil)
+        #expect(rules.masked(episode(4), watched: false).title == "Le Nom")
+        #expect(rules.maskedNext(episode(4), watched: true).title == "Le Nom")
+    }
+
+    @Test func onlyClosingCreditsGiveWayToTheNextEpisode() {
+        let opening = MediaSegment(kind: .credits, start: 60, end: 120), closing = MediaSegment(kind: .credits, start: 1300, end: 1400)
+        #expect(!PlaybackRules.isClosing(opening, duration: 1440) && PlaybackRules.isClosing(closing, duration: 1440))
     }
 }

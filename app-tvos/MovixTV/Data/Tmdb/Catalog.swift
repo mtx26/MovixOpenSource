@@ -21,6 +21,8 @@ nonisolated enum Access: Sendable, Equatable {
 nonisolated struct SearchResults: Sendable, Equatable {
     var items: [MediaItem]
     var known: [MediaItem]
+    /// Titres trouvés mais masqués par la restriction d'âge du profil.
+    var hidden = 0
 }
 
 /// Point de passage des titres affichés. Port de `CatalogRepository.kt`. Avec un profil limité, chaque liste rendue ici est
@@ -71,7 +73,8 @@ actor Catalog {
 
     /// Restriction à appliquer. Sans moyen de vérifier les âges, une restriction
     /// ne laisse rien passer (rien plutôt que tout).
-    private func limitNow() async throws -> Int {
+    @discardableResult
+    func limitNow() async throws -> Int {
         guard let limit = await ageLimit() else { throw AgeLimitUnknown() }
         return limit
     }
@@ -292,7 +295,8 @@ actor Catalog {
         guard limit > 0 else { return merged }
         let items = await Catalog.allowed(merged.items, limit: limit, ages: ages)
         let kept = Set(items.map(\.key))
-        return SearchResults(items: items, known: merged.known.filter { kept.contains($0.key) })
+        return SearchResults(items: items, known: merged.known.filter { kept.contains($0.key) },
+                             hidden: merged.items.count - items.count)
     }
 
     /// Délai au-delà duquel la grille n'attend plus IMDb (IMDb puis /find : plus

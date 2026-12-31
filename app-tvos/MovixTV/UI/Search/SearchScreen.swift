@@ -15,6 +15,8 @@ struct SearchScreen: View {
     @State private var people: [CastMember] = []
     /// Titres connus des derniers résultats, d'où viennent les titres proposés.
     @State private var known: [MediaItem] = []
+    /// Résultats masqués par la restriction d'âge du profil.
+    @State private var hidden = 0
     /// Recherches récentes du profil qui regarde, la plus récente d'abord.
     @State private var recent: [String] = []
     @State private var status: Status = .idle
@@ -113,7 +115,7 @@ struct SearchScreen: View {
         switch status {
         case .idle: "Tape ou dicte un titre."
         case .searching: "Recherche…"
-        case .done: "Aucun résultat."
+        case .done: hidden > 0 ? "Aucun résultat pour « \(query) » avec la restriction d'âge de ce profil." : "Aucun résultat."
         case .missingKey: "Ajoute ta clé TMDB dans les réglages pour chercher."
         case .failed: "Recherche impossible. Vérifie la connexion."
         }
@@ -149,6 +151,7 @@ struct SearchScreen: View {
             guard !Task.isCancelled else { return }
             results = found.items
             known = found.known
+            hidden = found.hidden
             sagas = newSagas
             people = newPeople.map { CastMember(id: $0.id, name: $0.name ?? "", character: job($0), profilePath: $0.profilePath) }
             status = .done

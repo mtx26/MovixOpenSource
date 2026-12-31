@@ -341,7 +341,7 @@ final class PlayerController {
             return
         }
         let item = AVPlayerItem(asset: AVURLAsset(url: url))
-        item.externalMetadata = target.metadata
+        item.externalMetadata = target.metadata(libraryValues)
         imageLevels = []
         started = false
         launchedAt = .now

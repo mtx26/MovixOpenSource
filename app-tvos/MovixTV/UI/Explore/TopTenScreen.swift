@@ -30,6 +30,10 @@ struct TopTenScreen: View {
                     if failed {
                         MessageView(title: "Classement injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
                                     action: "Réessayer") { Task { await load() } }
+                    } else if items?.isEmpty == true {
+                        Text("Aucun titre à montrer pour cette période.")
+                            .font(Theme.body(30))
+                            .foregroundStyle(Theme.textMuted)
                     } else if let items {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 56) {
                             ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
@@ -58,6 +62,8 @@ struct TopTenScreen: View {
         failed = false
         items = nil
         do {
+            // Restriction illisible : une panne à dire, pas un classement vide.
+            try await model.catalog.limitNow()
             let found = try await model.movix.topTen(kind, period: period)
             let allowed = await model.catalog.allowedOnly(found) { TitleRef(type: $0.type, id: $0.id) }
             guard !Task.isCancelled else { return }

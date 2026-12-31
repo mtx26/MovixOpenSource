@@ -289,7 +289,7 @@ struct DetailsScreen: View {
                     if animeMode {
                         button
                     } else {
-                        button.episodeMenu(show: details.item, season: s, episode: episode, watched: seen, episodes: episodes)
+                        button.episodeMenu(show: details.item, season: s, episode: episode, watched: seen, episodes: episodes, ended: details.ended)
                     }
                 }
             }

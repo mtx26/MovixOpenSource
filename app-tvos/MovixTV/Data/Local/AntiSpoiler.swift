@@ -48,11 +48,23 @@ nonisolated struct AntiSpoiler: Codable, Equatable, Sendable {
         return next
     }
 
+    func hidesName(watched: Bool) -> Bool { enabled && episodeNames && !watched }
+
+    /// Annonce de l'épisode suivant : son réglage masque aussi le nom et l'image.
+    func maskedNext(_ episode: Episode, watched: Bool) -> Episode {
+        var rules = self
+        if nextEpisodeInfo {
+            rules.episodeNames = true
+            rules.episodeImages = true
+        }
+        return rules.masked(episode, watched: watched)
+    }
+
     /// Épisode tel qu'il est montré : sans ce que le réglage masque, s'il n'est pas vu.
     func masked(_ episode: Episode, watched: Bool) -> Episode {
         guard enabled, !watched else { return episode }
         var masked = episode
-        if episodeNames { masked.title = "" }
+        if hidesName(watched: watched) { masked.title = "" }
         if episodeImages { masked.stillPath = nil }
         if episodeOverviews { masked.overview = "" }
         return masked
