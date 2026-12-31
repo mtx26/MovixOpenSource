@@ -102,6 +102,7 @@ import com.movix.tv.ui.components.LandscapeCard
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.IconPill
 import com.movix.tv.ui.components.PillButton
+import com.movix.tv.ui.library.ConfirmDialog
 import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.TabPill
@@ -243,12 +244,24 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         val anime = if (item.type == MediaType.TV) animeMode else null
         onPlay(PlayTarget(PlayRequest(item.type, item.id, season, episode, d.imdbId, anime = anime), item.title, item.backdropPath))
     }
+    var asked by remember { mutableStateOf<Episode?>(null) }
+    /** Épisode [number] de la saison [of] ; pas encore sorti, on demande d'abord, comme sur le site. */
+    fun launch(of: Int, number: Int) {
+        val soon = episodes.takeIf { of == season }?.firstOrNull { it.number == number }?.takeIf { EpisodeDates.upcoming(it.airDate) != null }
+        if (soon == null) play(of, number) else asked = soon
+    }
+    asked?.let { ep ->
+        ConfirmDialog(
+            stringResource(R.string.upcoming_title), stringResource(R.string.upcoming_body, EpisodeDates.label(context, ep.airDate).orEmpty()),
+            stringResource(R.string.upcoming_continue), onClose = { asked = null },
+        ) { play(season, ep.number) }
+    }
     val playMain = {
         when {
             item.type != MediaType.TV -> play(null, null)
-            resume != null -> play(resume.first, resume.second)
-            animeMode -> play(1, AnimeMode.season(animeWork, 1)?.episodes?.firstOrNull()?.index ?: 1)
-            else -> play(d.seasonNumbers.firstOrNull() ?: 1, 1)
+            resume != null -> launch(resume.first, resume.second)
+            animeMode -> launch(1, AnimeMode.season(animeWork, 1)?.episodes?.firstOrNull()?.index ?: 1)
+            else -> launch(d.seasonNumbers.firstOrNull() ?: 1, 1)
         }
     }
 
@@ -399,7 +412,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                                 title = if (hide(spoiler.episodeNames)) context.getString(R.string.episode_n, ep.number) else ep.title.ifBlank { context.getString(R.string.episode_short, ep.number) },
                                 subtitle = sub,
                                 ratio = ratio,
-                                onClick = { play(season, ep.number) },
+                                onClick = { launch(season, ep.number) },
                                 onFocused = {},
                                 width = 196.dp,
                                 height = 110.dp,

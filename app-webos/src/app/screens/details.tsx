@@ -5,7 +5,7 @@ import { allows, certificationAge, limit } from '../lib/age';
 import * as anime from '../lib/anime';
 import { alertId, ALERTS, alerts, toggleAlert } from '../lib/explore';
 import { KEY, onKeys } from '../lib/focus';
-import { duration, seasonName, t } from '../lib/i18n';
+import { duration, scheduled, seasonName, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import { aired, isMarked, setEpisodes, setMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
@@ -90,6 +90,26 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const at = tv ? library.resume(id, inMode ? null : full) : null;
   const play = (s?: number, e?: number) =>
     nav.open('player', { target: { type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, animeMode: tv ? mode : undefined } });
+  /** Pas encore sorti : on demande d'abord, comme sur le site. */
+  const launch = (of: number, number: number) => {
+    const ep = of === season && (eps.value || []).find((e) => e.number === number);
+    const when = ep ? scheduled(ep.airDate) : '';
+    if (!when) return play(of, number);
+    nav.open('ask', {
+      title: t('upcoming_title'),
+      body: t('upcoming_body', when),
+      actions: [
+        { label: t('list_cancel'), onOk: () => nav.close() },
+        {
+          label: t('upcoming_continue'),
+          onOk: () => {
+            nav.close();
+            play(of, number);
+          },
+        },
+      ],
+    });
+  };
   const saved = tv ? null : library.progress(library.progressKey('movie', id));
   const from = at || { season: seasons[0] ? seasons[0].number : 1, episode: 1 };
   const listed = shelves.has('watchlist', d);
@@ -128,7 +148,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             auto
             icon="play"
             label={at ? t('resume_episode', at.season, at.episode) : t(saved ? 'action_resume' : 'action_play')}
-            onOk={() => (tv ? play(from.season, from.episode) : play())}
+            onOk={() => (tv ? launch(from.season, from.episode) : play())}
           />
           <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', d)} />
           <IconButton icon="heart" full={liked} label={t(liked ? 'action_favorite_remove' : 'action_favorite_add')} onOk={() => shelves.toggle('favorites', d)} />
@@ -162,7 +182,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {!inMode && <HoldHint />}
           <div class="strip" data-row data-pin data-sx="168" data-block data-off="284" key={`${mode}${season}`} style={{ marginTop: 0 }}>
             {(eps.value || []).map((e) => (
-              <EpisodeCard key={e.number} ep={e} tvId={id} season={season} fallback={d.backdrop} badge={!inMode} onOk={() => play(season, e.number)} onHold={inMode ? undefined : () => setHeld(e)} />
+              <EpisodeCard key={e.number} ep={e} tvId={id} season={season} fallback={d.backdrop} badge={!inMode} onOk={() => launch(season, e.number)} onHold={inMode ? undefined : () => setHeld(e)} />
             ))}
           </div>
         </div>
