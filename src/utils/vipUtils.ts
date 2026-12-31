@@ -87,6 +87,8 @@ async function _performCheck(accessKey: string): Promise<boolean> {
     }
 
     const data = await response.json();
+    // Seul un refus explicite du serveur efface la clé.
+    if (typeof data?.vip !== 'boolean') return readLocalStorage('is_vip') === 'true';
     // Clé retirée ou changée pendant la vérification : cette réponse ne la concerne plus.
     if (localStorage.getItem('access_code') !== accessKey) return readLocalStorage('is_vip') === 'true';
 
