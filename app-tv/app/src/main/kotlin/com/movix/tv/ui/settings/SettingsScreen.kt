@@ -276,6 +276,13 @@ private fun VipPane() {
 
     var vipInput by remember { mutableStateOf(vip.key.orEmpty()) }
     var vipMessage by remember { mutableStateOf<Int?>(null) }
+    var removingVip by remember { mutableStateOf(false) }
+    if (removingVip) {
+        ConfirmDialog(
+            stringResource(R.string.settings_vip_remove_title), stringResource(R.string.settings_vip_remove_body), stringResource(R.string.settings_vip_remove),
+            onClose = { removingVip = false },
+        ) { container.appScope.launch { container.accounts.removeVip() }; vipInput = ""; vipMessage = null }
+    }
     var vipBusy by remember { mutableStateOf(false) }
 
     fun saveVip() {
@@ -305,9 +312,7 @@ private fun VipPane() {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(stringResource(R.string.settings_vip_save), ::saveVip)
             if (vip.key != null) {
-                PillButton(stringResource(R.string.settings_vip_remove), {
-                    container.appScope.launch { container.accounts.removeVip() }; vipInput = ""; vipMessage = null
-                })
+                PillButton(stringResource(R.string.settings_vip_remove), { removingVip = true })
             }
         }
         Spacer(Modifier.height(10.dp))

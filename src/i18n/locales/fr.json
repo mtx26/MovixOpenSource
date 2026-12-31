@@ -2726,8 +2726,8 @@
   "parentalCode": {
     "title": "Code parental",
     "create": "Créer un code",
-    "change": "Changer",
-    "remove": "Retirer",
+    "change": "Changer le code",
+    "remove": "Retirer le code",
     "off": "Sans code, un enfant peut lever sa limite d'âge ou changer de profil. Le code vaut pour tous les appareils du compte.",
     "on": "Demandé sur tous les appareils du compte pour lever une limite d'âge, ajouter ou supprimer un profil, ou passer sur un profil moins limité.",
     "enter": "Entre le code parental pour continuer.",
