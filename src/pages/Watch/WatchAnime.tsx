@@ -1835,6 +1835,7 @@ const WatchAnime: React.FC = () => {
               priorityCategory="anime"
               autoFallbackGuard={autoFallbackGuard}
               src={hlsPlayerSrc}
+              vostfr={selectedSource?.language?.toLowerCase() === 'vostfr'}
               autoPlay={true}
               controls={true}
               // Le lecteur remplit déjà la fenêtre ici : le plein écran est

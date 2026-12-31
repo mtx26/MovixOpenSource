@@ -56,12 +56,21 @@ function sourceHeight(item: QualityItem): number {
     ?? (heightOf(item.quality) || heightOf(item.label));
 }
 
+const versionText = (item: QualityItem): string =>
+  [item.language, item.category, item.label].filter(Boolean).join(' ').toLowerCase();
+
+/** Version annoncée VOSTFR. MULTI n'en est pas une, même si son libellé cite les deux. */
+export function isVostfrSource(item: QualityItem): boolean {
+  const text = versionText(item);
+  return !/multi/.test(text) && (!!item.isVostfr || /vostfr/.test(text));
+}
+
 /** Rang de langue. MULTI ou langue inconnue : rien ne dit qu'elle ne convient pas, rang 0. */
 function languageRank(item: QualityItem, languages: readonly string[]): number {
-  const text = [item.language, item.category, item.label].filter(Boolean).join(' ').toLowerCase();
+  const text = versionText(item);
   if (/multi/.test(text)) return 0;
   let language: string | undefined;
-  if (item.isVostfr || /vostfr/.test(text)) language = 'vostfr';
+  if (isVostfrSource(item)) language = 'vostfr';
   else if (/\b(vf[fqi]?|(true)?french|fran[cç]ais)\b/.test(text)) language = 'vf';
   else language = /\b(vo|vj|va|vkr|vcn)\b/.exec(text)?.[1];
   // Langue non annoncée : après les langues voulues, avant celles qui sont éteintes.
