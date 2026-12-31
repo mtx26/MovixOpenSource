@@ -23,7 +23,7 @@ struct ProfileDraft: Equatable {
                      limit: AgeRules.profileLimit(profile.ageRestriction))
     }
 
-    /// Nouveau profil : un avatar que les autres n'ont pas, limite 7+ (on peut tout changer).
+    /// Nouveau profil : un avatar que les autres n'ont pas, sans limite d'âge (on peut tout changer).
     static func new(name: String, others: [LinkedProfile]) -> ProfileDraft {
         ProfileDraft(original: nil, name: name, avatar: ProfileRules.newProfileAvatar(taken: others.map(\.avatar)),
                      limit: ProfileRules.newProfileLimit)
@@ -101,8 +101,8 @@ struct ProfileEditorView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 label("Nom")
-                TextField(String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name)
-                    .frame(width: 720)
+                InputField(label: String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name)
+                    .frame(width: 720, height: 92)
                     .focused($focus, equals: .name)
                     .disabled(busy != nil)
                     .onChange(of: draft.name) { _, now in
@@ -117,7 +117,7 @@ struct ProfileEditorView: View {
                         Button { draft.limit = value } label: {
                             if value == 0 { Text("Aucune") } else { Text(verbatim: "\(value)+") }
                         }
-                        .buttonStyle(PillButtonStyle(selected: value == draft.limit))
+                        .buttonStyle(PillButtonStyle(selected: value == draft.limit, compact: true))
                         .focused($focus, equals: .limit(value))
                         .disabled(busy != nil)
                     }
@@ -249,7 +249,7 @@ struct ProfileDeleteConfirm: View {
     var body: some View {
         VStack(spacing: 40) {
             ProfileAvatar(profile: profile, siteHost: siteHost, size: 200)
-            Text("Son historique, sa reprise et Ma liste seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.")
+            Text("Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.")
                 .font(Theme.body(30))
                 .foregroundStyle(Theme.textMuted)
                 .multilineTextAlignment(.center)

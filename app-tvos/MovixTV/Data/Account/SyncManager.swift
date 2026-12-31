@@ -31,13 +31,16 @@ final class SyncManager {
     var onProfileVip: ((String?) -> Void)?
     /// Télé et serveur viennent de se parler : la rangée « Reprendre » du serveur a pu changer.
     var onSynced: (() -> Void)?
+    /// Compte quitté, bibliothèque déjà effacée.
+    var onSignedOut: (() -> Void)?
     /// Dernière opération en cours : fusion, envoi et changement de profil passent un par un.
     private var tail: Task<Void, Never>?
 
     static let pullThrottle: TimeInterval = 30
     static let flushDelay: Duration = .seconds(5)
     static let periodicPull: Duration = .seconds(300)
-    static let profilesRefresh: Duration = .seconds(900)
+    /// Un peu moins que `periodicPull` : une limite d'âge changée sur le site arrive à la synchro suivante.
+    static let profilesRefresh: Duration = .seconds(240)
 
     init(store: LocalStore, accounts: AccountManager) {
         self.store = store
@@ -45,6 +48,7 @@ final class SyncManager {
         outbox = Self.decodeOutbox(store[TvKeys.syncOutbox])
         base = store[TvKeys.syncBase].flatMap { try? JSONDecoder().decode([String: String].self, from: Data($0.utf8)) } ?? [:]
         store.onWrite = { [weak self] before in self?.markDirty(before) }
+        accounts.onSignedOut = { [weak self] in self?.forget() }
         // Télé reliée avant que le propriétaire ne soit gardé, ou cache vidé par tvOS.
         if accounts.account != nil { claimLibrary() }
     }
@@ -66,13 +70,18 @@ final class SyncManager {
             enqueue(local)
         }
         claimLibrary()
-        return Task { await pull(force: true) }
+        return Task {
+            // Code parental du compte : connu tout de suite, sinon un enfant pourrait se déconnecter sans lui.
+            async let known: Void = accounts.refreshProfiles(every: Self.profilesRefresh)
+            await pull(force: true)
+            await known
+        }
     }
 
     func onForeground() {
         guard accounts.account != nil else { return }
         Task { await pull(force: false) }
-        // Restriction d'âge changée sur le site : profils relus au plus tous les quarts d'heure.
+        // Restriction d'âge changée sur le site : profils relus à chaque synchro.
         Task { await accounts.refreshProfiles(every: Self.profilesRefresh) }
         periodicTask?.cancel()
         periodicTask = Task { [weak self] in
@@ -80,6 +89,7 @@ final class SyncManager {
                 try? await Task.sleep(for: Self.periodicPull)
                 guard !Task.isCancelled else { return }
                 await self?.pull(force: true)
+                await self?.accounts.refreshProfiles(every: Self.profilesRefresh)
             }
         }
     }
@@ -99,13 +109,21 @@ final class SyncManager {
     }
 
     /// « Se déconnecter » : les derniers changements partent, la session est
-    /// supprimée sur le serveur, la file est vidée ; la bibliothèque reste sur la télé.
+    /// supprimée sur le serveur et la télé oublie tout ce qui vient du compte (`forget`).
     func signOut() async {
         flushTask?.cancel()
         periodicTask?.cancel()
         await flush()
-        setOutbox([])
         await accounts.logout()
+    }
+
+    /// Compte quitté : bibliothèque effacée de la télé, jamais du compte ; les réglages restent.
+    private func forget() {
+        setOutbox([])
+        var erased: [String: String?] = [TvKeys.watchMeta: nil, TvKeys.libraryOwner: nil]
+        for key in store.values.keys where SyncMerge.isSynced(key) { erased[key] = .some(nil) }
+        store.setAll(erased, notify: false)
+        onSignedOut?()
     }
 
     // MARK: Envoi
@@ -129,15 +147,25 @@ final class SyncManager {
     func flush() async {
         await exclusive { [self] in
             guard let account = accounts.account, !outbox.isEmpty else { return }
-            let values = store.values
-            let sent = outbox
-            let ops = sent.flatMap { SyncMerge.ops(key: $0, value: values[$0], base: base[$0]) }
             do {
+                if outbox.contains(Library.customListsKey) { try await refreshCustomLists(account) }
+                // Autre compte ou profil relié pendant la lecture : sa bibliothèque ne part pas à l'ancien.
+                guard isCurrent(account) else { return }
+                let values = store.values
+                let sent = outbox
+                let ops = sent.flatMap { SyncMerge.ops(key: $0, value: values[$0], base: base[$0]) }
                 for start in stride(from: 0, to: ops.count, by: 100) {
                     let chunk = Array(ops[start..<min(start + 100, ops.count)])
-                    try await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
-                                                profileId: account.profileId, ops: chunk)
+                    do {
+                        try await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
+                                                    profileId: account.profileId, ops: chunk)
+                    } catch AccountError.http(let code) where SyncMerge.isRefused(code) {
+                        // Refus définitif (profil supprimé…) : gardé, ce lot bloquerait la file et le changement de profil.
+                        log.warning("envoi refusé, abandonné : \(code, privacy: .public)")
+                    }
                 }
+                // Déconnexion pendant l'envoi : la file est celle du compte suivant.
+                guard isCurrent(account) else { return }
                 flushCount += 1
                 // Une clé réécrite pendant l'envoi reste dans la file.
                 let now = store.values
@@ -146,12 +174,29 @@ final class SyncManager {
                 setOutbox(outbox.filter { !done.contains($0) })
                 onSynced?()
             } catch AccountError.sessionRevoked {
+                guard isCurrent(account) else { return }
                 setOutbox([])
                 accounts.signOutLocally()
             } catch {
                 log.warning("envoi reporté : \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+
+    private func isCurrent(_ account: Account) -> Bool {
+        accounts.account?.token == account.token && accounts.account?.profileId == account.profileId
+    }
+
+    /// Le serveur remplace une liste perso entière : elle est réunie à sa version
+    /// du moment juste avant l'envoi, sinon un titre ajouté ailleurs serait perdu.
+    private func refreshCustomLists(_ account: Account) async throws {
+        let key = Library.customListsKey
+        let remote = try await accounts.api.profileData(token: account.token, profileId: account.profileId)[key]
+        guard isCurrent(account) else { return }
+        let result = SyncMerge.merge(local: store.values.filter { $0.key == key }, remote: remote.map { [key: $0] } ?? [:],
+                                     pending: [key], base: base)
+        store.setAll(result.applyLocal, notify: false)
+        base[key] = remote
     }
 
     // MARK: Tirage
@@ -179,7 +224,7 @@ final class SyncManager {
             // Profil changé pendant le tirage : ces données sont celles de l'ancien.
             guard accounts.account?.profileId == account.profileId else { return false }
             let result = SyncMerge.merge(local: store.values, remote: remote, pending: Set(outbox), base: base)
-            store.setAll(result.applyLocal, notify: false)
+            store.setAll(result.applyLocal.merging(Library.dataCollection(in: remote)) { $1 }, notify: false)
             for key in result.push.union(outbox) { base[key] = remote[key] }
             enqueue(result.push.sorted())
             log.info("profil fusionné : \(result.applyLocal.count) reçue(s), \(result.push.count) à envoyer")
@@ -221,7 +266,7 @@ final class SyncManager {
             var changes: [String: String?] = [:]
             for key in store.values.keys where SyncMerge.isSynced(key) { changes[key] = .some(nil) }
             for (key, value) in remote where SyncMerge.isSynced(key) { changes[key] = value }
-            store.setAll(changes, notify: false)
+            store.setAll(changes.merging(Library.dataCollection(in: remote)) { $1 }, notify: false)
             accounts.use(profile)
             claimLibrary()
             lastPullAt = .now
@@ -280,10 +325,18 @@ final class SyncManager {
 }
 
 /// Délai demandé au système pour finir l'envoi ; rendu une seule fois.
-nonisolated private final class BackgroundTask: @unchecked Sendable {
+nonisolated final class BackgroundTask: @unchecked Sendable {
     private let lock = NSLock()
     private var ended = false
     var id = UIBackgroundTaskIdentifier.invalid
+
+    /// Garde l'appli éveillée le temps de `work`.
+    @MainActor static func hold<T>(_ name: String, _ work: () async -> T) async -> T {
+        let background = BackgroundTask()
+        background.id = UIApplication.shared.beginBackgroundTask(withName: name) { background.end() }
+        defer { background.end() }
+        return await work()
+    }
 
     func end() {
         let id: UIBackgroundTaskIdentifier? = lock.withLock {

@@ -56,7 +56,7 @@ struct AvatarPicker: View {
 
     private var platforms: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(groups.indices, id: \.self) { index in
                     Button { group = index } label: {
                         if groups[index].name == AvatarCatalog.classics {
@@ -65,7 +65,7 @@ struct AvatarPicker: View {
                             Text(verbatim: groups[index].name)
                         }
                     }
-                    .buttonStyle(PillButtonStyle(selected: index == group))
+                    .buttonStyle(PillButtonStyle(selected: index == group, compact: true))
                 }
             }
             .padding(.horizontal, 80)

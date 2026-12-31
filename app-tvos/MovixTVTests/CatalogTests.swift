@@ -19,7 +19,9 @@ struct RowRegistryTests {
             #expect(!ids.isEmpty)
             #expect(ids.allSatisfy { registry.all[$0] != nil }, "rangée inconnue dans \(page)")
         }
-        #expect(registry.rows(for: .home).count == registry.defaultVisibleRows)
+        #expect(registry.homeExtras.count == registry.homeExtraIds.count)
+        #expect(registry.all["animes-vf"]?.source == .animeCatalogue && registry.all["sagas"]?.source == .sagas)
+        #expect(registry.sagas.count >= Catalog.homeSagas)
         #expect(registry.rows(for: .movies).first?.id == "films-selection")
     }
 
@@ -154,6 +156,47 @@ struct DetailsDecodingTests {
         #expect(details.trailerKey == "trailer")
         #expect(details.similar.map(\.id) == [1399])
         #expect(details.cast.map(\.name) == ["A", "B"])
+    }
+
+    /// Cas communs : `tests/fixtures/saisons.json`.
+    @Test func seasonsShownAndCounted() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/saisons.json"))) as? [[String: Any]])
+        #expect(!cases.isEmpty)
+        for c in cases {
+            var show = try #require(c["show"] as? [String: Any])
+            show.merge(["id": 95396, "name": "Severance", "seasons": try #require(c["seasons"])]) { $1 }
+            let today = try #require(c["today"] as? String)
+            let details = try JSONDecoder().decode(TmdbDetails.self, from: JSONSerialization.data(withJSONObject: show)).toDetails(type: .tv, today: today)
+            #expect(details.seasonNumbers == c["tabs"] as? [Int], "\(c["name"] ?? "")")
+            #expect(details.startedSeasons.sorted() == c["counted"] as? [Int], "\(c["name"] ?? "")")
+        }
+    }
+
+    /// Cas communs : `tests/fixtures/episodes-sortis.json`.
+    @Test func airedEpisodesAreCounted() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/episodes-sortis.json"))) as? [[String: Any]])
+        #expect(!cases.isEmpty)
+        for c in cases {
+            var show = try #require(c["show"] as? [String: Any])
+            show.merge(["id": 37854, "name": "One Piece", "seasons": try #require(c["seasons"])]) { $1 }
+            let today = try #require(c["today"] as? String)
+            let details = try JSONDecoder().decode(TmdbDetails.self, from: JSONSerialization.data(withJSONObject: show)).toDetails(type: .tv, today: today)
+            #expect(details.airedCount == c["aired"] as? Int, "\(c["name"] ?? "")")
+        }
+    }
+
+    /// Cas communs : `tests/fixtures/episodes-a-venir.json`.
+    @Test func datesOfEpisodesNotOutYet() throws {
+        struct Case: Decodable { var name: String; var today: String; var airDate: String?; var fr: String?; var en: String? }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: root.appending(path: "tests/fixtures/episodes-a-venir.json")))
+        #expect(!cases.isEmpty)
+        for c in cases {
+            #expect(ReleaseCalendar.shortDate(c.airDate, after: c.today, locale: Locale(identifier: "fr")) == c.fr, "\(c.name)")
+            #expect(ReleaseCalendar.shortDate(c.airDate, after: c.today, locale: Locale(identifier: "en")) == c.en, "\(c.name)")
+        }
     }
 
     @Test func unreadableListEntryDoesNotDropThePage() throws {

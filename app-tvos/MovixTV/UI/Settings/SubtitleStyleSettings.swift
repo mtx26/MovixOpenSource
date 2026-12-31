@@ -11,11 +11,9 @@ struct SubtitleStyleSettingsView: View {
     private var style: SubtitleStyle { SubtitleStyle.decode(stored) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            Text("S'applique à toutes les vidéos.")
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
+        VStack(alignment: .leading, spacing: 8) {
             preview
+                .padding(.bottom, 12)
             row("Taille") {
                 ForEach(SubtitleStyle.sizes, id: \.self) { size in
                     pill(Text(verbatim: Self.percent(size)), selected: style.size == size) { update { $0.size = size } }
@@ -28,9 +26,7 @@ struct SubtitleStyleSettingsView: View {
             }
             row("Police") {
                 ForEach(SubtitleStyle.fonts, id: \.self) { font in
-                    // Chaque nom est écrit dans sa police.
-                    pill(Text(Self.fontName(font)).font(SubtitleStyle.font(font, size: 26)),
-                         selected: style.font == font) { update { $0.font = font } }
+                    pill(Text(Self.fontName(font)), selected: style.font == font) { update { $0.font = font } }
                 }
             }
             row("Fond") {
@@ -49,6 +45,7 @@ struct SubtitleStyleSettingsView: View {
             }
             Button { stored = nil } label: { Text("Rétablir le style par défaut") }
                 .buttonStyle(PillButtonStyle())
+                .padding(.top, 12)
         }
         .task(id: model.accounts.ageLimit) { await loadBackdrop() }
     }
@@ -59,17 +56,18 @@ struct SubtitleStyleSettingsView: View {
             LinearGradient(colors: [Color(hex: 0x3A4A5C), Color(hex: 0x1C232B), Color(hex: 0x2B2118)],
                            startPoint: .top, endPoint: .bottom)
             if let backdrop {
+                // Bornée : l'image, plus haute que l'aperçu, pousserait la réplique hors du cadre.
                 RemoteImage(url: backdrop, maxPixel: 1280, placeholder: .clear)
+                    .frame(width: SettingsLayout.width, height: 300)
             }
-            // L'aperçu fait un tiers de l'écran : le texte suit la même échelle.
             SubtitleLine(text: String(localized: "On se retrouve demain à l'aube.\nEt cette fois, ne sois pas en retard.",
                                       bundle: L10n.bundle),
-                         style: style, baseSize: 18)
+                         style: style, baseSize: 26)
                 .padding(.horizontal, 24)
-                .padding(.bottom, style.raised ? 90 : 24)
+                .padding(.bottom, style.raised ? 80 : 24)
         }
-        .frame(width: 640, height: 360)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
+        .frame(width: SettingsLayout.width, height: 300)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
         .animation(.easeOut(duration: 0.15), value: style)
     }
 
@@ -88,22 +86,11 @@ struct SubtitleStyleSettingsView: View {
     // MARK: Éléments
 
     private func row<Content: View>(_ name: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(name)
-                .font(Theme.body(30, weight: .semibold))
-                .foregroundStyle(Theme.text)
-            ScrollView(.horizontal) {
-                HStack(spacing: 16) { content() }
-                    .padding(.vertical, 12)
-            }
-            .scrollClipDisabled()
-            .focusSection()
-        }
+        SettingsChoiceRow(label: name, content: content)
     }
 
     private func pill(_ label: Text, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { label }
-            .buttonStyle(PillButtonStyle(selected: selected))
+        SettingsChoice(label: label, selected: selected, action: action)
     }
 
     static func percent(_ value: Int) -> String {
