@@ -11,7 +11,7 @@ export interface SeasonSummary {
 
 export interface SeasonShow {
   status?: string;
-  last_episode_to_air?: { season_number: number; episode_number: number } | null;
+  last_episode_to_air?: { season_number: number; episode_number: number; air_date?: string | null } | null;
   next_episode_to_air?: { season_number: number; episode_number: number; air_date?: string | null } | null;
 }
 
