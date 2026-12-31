@@ -20,7 +20,7 @@ struct YearScreen: View {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 48) {
-                    HStack(spacing: 48) {
+                    VStack(alignment: .leading, spacing: 32) {
                         ScreenTitle(text: Text("Mon année"))
                         HStack(spacing: 16) {
                             ForEach(years, id: \.self) { value in
@@ -61,7 +61,7 @@ struct YearScreen: View {
     private func notYet(_ percent: Int) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             Text("Pas encore de bilan").font(Theme.display(44)).foregroundStyle(Theme.text)
-            Text("Il faut avoir regardé un peu plus de titres sur le site cette année-là.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+            Text("Il faut avoir regardé un peu plus de titres cette année-là.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             ProgressBar(ratio: Double(percent) / 100, height: 10).frame(width: 600).accessibilityLabel(Text("Avancement"))
         }
         .padding(.top, 60)
@@ -200,7 +200,7 @@ struct YearScreen: View {
     }
 
     private func duration(_ minutes: Int) -> String {
-        let units: Set<Duration.UnitsFormatStyle.Unit> = minutes >= 60 ? [.hours] : [.minutes]
-        return Duration.seconds(minutes * 60).formatted(.units(allowed: units, width: .narrow).locale(locale))
+        if minutes < 60 { return "\(minutes) min" }
+        return "\(Int((Double(minutes) / 60).rounded()).formatted(.number.locale(locale))) h"
     }
 }

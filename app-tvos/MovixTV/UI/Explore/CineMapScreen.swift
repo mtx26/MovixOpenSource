@@ -39,8 +39,6 @@ private struct CineStartScreen: View {
     @State private var failed = false
     @State private var attempt = 0
 
-    private let columns = Array(repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 8)
-
     private var typed: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -77,7 +75,7 @@ private struct CineStartScreen: View {
     }
 
     private func grid(_ entities: [CineEntity]) -> some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+        LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
             ForEach(entities) { entity in
                 Button { router.path.append(.explore(.cineGraph(entity))) } label: {
                     CineCard(entity: entity, caption: entity.knownFor ?? entity.year ?? "", color: Theme.textMuted)

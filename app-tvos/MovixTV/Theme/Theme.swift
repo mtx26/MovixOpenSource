@@ -20,6 +20,10 @@ nonisolated enum Theme {
         static let pageLeading = railWidth + contentLeading
         static let rowSpacing: CGFloat = 28
         static let poster = CGSize(width: 184, height: 276)
+        /// Grilles d'affiches : sept par ligne, comme sur les autres télés.
+        static var posterColumns: [GridItem] {
+            Array(repeating: GridItem(.fixed(poster.width), spacing: rowSpacing, alignment: .top), count: 7)
+        }
         static let landscape = CGSize(width: 376, height: 204)
         static let still = CGSize(width: 392, height: 220)
         static let cornerRadius: CGFloat = 12

@@ -6,8 +6,6 @@ struct SagasScreen: View {
     @State private var sagas: [Saga]?
     @State private var failed = false
 
-    private let columns = Array(repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 8)
-
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
@@ -18,7 +16,7 @@ struct SagasScreen: View {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 48) {
                         ScreenTitle(text: Text("Sagas"))
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+                        LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
                             ForEach(sagas) { SagaButton(saga: $0) }
                         }
                         .focusSection()

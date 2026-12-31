@@ -11,18 +11,13 @@ struct PosterGrid<Header: View>: View {
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
 
-    private let columns = Array(
-        repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top),
-        count: 8
-    )
-
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 48) {
                 header()
                 // Vide, la grille garderait le focus venu du rail sans rien à qui le donner.
                 if !items.isEmpty {
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+                    LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
                         ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
                             Button { router.open(item) } label: { PosterCard(item: item) }
                             .buttonStyle(CardButtonStyle())
