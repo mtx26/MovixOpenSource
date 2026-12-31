@@ -2556,7 +2556,8 @@
     "placeholder": "Rechercher un film, une série, une personne...",
     "searchMoviesAndShows": "Rechercher des films et séries",
     "searchPlaceholder": "Rechercher un film ou une série...",
-    "results": "Résultats pour",
+    "resultsCount_one": "{{count}} résultat",
+    "resultsCount_other": "{{count}} résultats",
     "noResults": "Aucun résultat trouvé",
     "tryDifferentQuery": "Essayez avec d'autres termes",
     "modifyCriteria": "Essayez de modifier vos critères de recherche",
@@ -3881,14 +3882,14 @@
     "showLessOptions": "Voir moins d'options",
     "confirm": "Confirmer",
     "notification": {
-      "episodeWithName": "L'épisode S{{season}}E{{episode}} \"{{episodeName}}\"",
-      "episodeWithoutName": "L'épisode S{{season}}E{{episode}}",
+      "episodeWithName": "L'épisode S{{season}} É{{episode}} \"{{episodeName}}\"",
+      "episodeWithoutName": "L'épisode S{{season}} É{{episode}}",
       "airsToday": "{{episodeText}} de {{showName}} sort aujourd'hui !",
       "airsTomorrow": "{{episodeText}} de {{showName}} sort demain !",
       "airsInDays": "{{episodeText}} de {{showName}} sort dans {{count}} jours !",
-      "episodeToday": "L'épisode S{{season}}E{{episode}} \"{{episodeName}}\" de {{showName}} sort aujourd'hui !",
-      "episodeTomorrow": "L'épisode S{{season}}E{{episode}} \"{{episodeName}}\" de {{showName}} sort demain !",
-      "episodeInDays": "L'épisode S{{season}}E{{episode}} \"{{episodeName}}\" de {{showName}} sort dans {{count}} jours !"
+      "episodeToday": "L'épisode S{{season}} É{{episode}} \"{{episodeName}}\" de {{showName}} sort aujourd'hui !",
+      "episodeTomorrow": "L'épisode S{{season}} É{{episode}} \"{{episodeName}}\" de {{showName}} sort demain !",
+      "episodeInDays": "L'épisode S{{season}} É{{episode}} \"{{episodeName}}\" de {{showName}} sort dans {{count}} jours !"
     }
   },
   "introAnimation": {
