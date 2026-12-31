@@ -20,6 +20,12 @@ const HIDE_MS = 4000;
 const NEXT_SECONDS = 10;
 /** Une invitation oubliée ne reste pas sur l'image. */
 const INVITE_MS = 90000;
+/** Salon perdu : « Réessayer » reste proposé ce temps-là. */
+const RETRY_MS = 60000;
+interface Offer {
+  label: string;
+  run: () => void;
+}
 const COLORS: { [k: string]: string } = { intro: '#fbbf24', recap: '#38bdf8', outro: '#a78bfa', credits: '#e879f9', preview: '#34d399' };
 const SKIP: { [k: string]: string } = { intro: 'player_skip_intro', recap: 'player_skip_recap', preview: 'player_skip_preview' };
 
@@ -40,10 +46,14 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const [dismissed, setDismissed] = useState(false);
   const [still, setStill] = useState(false);
   const [count, setCount] = useState<number | null>(null);
+  /** En pause, Retour a caché les commandes : elles reviennent à la touche suivante. */
+  const [tucked, setTucked] = useState(false);
   const hide = useRef<any>(null);
   const hideBar = useRef<any>(null);
   const party = useRef<Party | null>(null);
   const [invited, setInvited] = useState(false);
+  /** Salon perdu avec le réseau, et le titre qu'il passait. */
+  const [lost, setLost] = useState<{ seat: Seat; title: string } | null>(null);
   const opening = useRef(false);
   const seeking = useRef<{ to: number; timer: any; n: number } | null>(null);
 
@@ -73,13 +83,17 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     };
   }, []);
 
+  function titleKey(): string {
+    const { type, id, season, episode } = player.current!.target;
+    return [type, id, season, episode].join('/');
+  }
   function leaveParty(): void {
     if (party.current) party.current.leave();
     party.current = null;
     setInvited(false);
   }
-  /** [leads] : salon ouvert ici, qui part de cette lecture. */
-  function sit({ ticket, room }: Seat, leads: boolean): Party {
+  /** [leads] : salon ouvert ici, qui part de cette lecture ; [stays] : la vidéo n'a pas quitté l'écran. */
+  function sit({ ticket, room }: Seat, leads: boolean, stays = false): Party {
     const made: Party = new Party(
       ticket, room, leads,
       () => {
@@ -87,12 +101,15 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
         if (made.status === 'ended') {
           leaveParty();
           player.current!.say(t(`party_${made.ending}`));
+          if (made.ending === 'dropped') setLost({ seat: { ticket: made.ticket, room: made.room }, title: titleKey() });
         }
         redraw((n) => n + 1);
       },
       () => player.current!.say(t('party_guided')),
+      stays,
     );
     party.current = made;
+    setLost(null);
     made.start(player.current!, video.current!);
     return made;
   }
@@ -131,20 +148,34 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     const timer = setTimeout(() => setInvited(false), INVITE_MS);
     return () => clearTimeout(timer);
   }, [invited]);
+  useEffect(() => {
+    if (!lost) return;
+    const timer = setTimeout(() => setLost(null), RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [lost]);
   // Profil limité depuis un autre appareil : il ne discute plus avec des inconnus.
   const limited = !!limit();
   useEffect(() => {
-    if (limited) leaveParty();
+    if (!limited || !party.current) return;
+    leaveParty();
+    player.current!.say(t('party_limited'));
   }, [limited]);
 
   const p = player.current;
   const playing = !!p && p.phase === 'playing';
+  const voting = playing && !!together && !!together.vote && !together.vote.voted && together.voteLeft > 0;
   const wake = () => {
+    setTucked(false);
     setShown(true);
     clearTimeout(hide.current);
     hide.current = setTimeout(() => setShown(false), HIDE_MS);
   };
   useEffect(wake, []);
+  useEffect(() => setTucked(false), [!!p && p.paused]);
+  // Un choix à faire : les boutons se montrent.
+  useEffect(() => {
+    if (voting || lost) wake();
+  }, [voting, lost]);
 
   /** Avance ou recule ; les appuis rapprochés sont réunis, par pas de plus en plus grands. */
   const nudge = (way: number, quiet = false) => {
@@ -166,23 +197,31 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     hideBar.current = setTimeout(() => setBarOnly(false), 1500);
   };
 
-  const segment = playing && !guided ? p!.segment : null;
+  const segment = playing && (!guided || together!.canControl) ? p!.segment : null;
   const ending = playing && !guided && (p!.nearEnd || (p!.ended && !!p!.next)) && !dismissed;
   const gap = playing && together ? together.gap : null;
   const skipped = playing && together ? together.skippable[0] : undefined;
-  const partyOffer = gap !== null
-    ? { label: t('party_rejoin'), run: together!.rejoin }
-    : skipped ? {
+  const canCancel = playing && !!together && together.canCancelPause;
+  const partyOffers: Offer[] = voting
+    ? [{ label: t('party_yes'), run: () => together!.castVote(true) }, { label: t('party_no'), run: () => together!.castVote(false) }]
+    : canCancel ? [{ label: t('party_cancel_pause'), run: together!.cancelPause }]
+    : gap !== null ? [{ label: t('party_rejoin'), run: together!.rejoin }]
+    : skipped ? [{
       label: together!.waitingFor.length > 1 ? t('party_stop_waiting_for', skipped.nickname) : t('party_stop_waiting'),
       run: () => together!.stopWaiting(skipped),
-    } : null;
+    }] : [];
   /** En pause, OK relance la vidéo : « Rejoindre » se choisit, sans prendre la sélection. */
-  const optional = gap !== null && p!.paused;
+  const optional = !voting && !canCancel && gap !== null && p!.paused;
   /** Bouton du coin : ce que propose le salon, sinon passer le passage en cours. */
-  const offer = partyOffer
-    ? partyOffer
-    : segment ? { label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip() } : null;
-  const visible = shown || !playing || p!.paused;
+  const retry = playing && !!lost && !together && !limited && lost.title === titleKey();
+  const offers: Offer[] = partyOffers.length
+    ? partyOffers
+    : segment ? [{ label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip(!guided) }]
+    : retry ? [{ label: t('party_retry'), run: () => sit(lost!.seat, false, true) }] : [];
+  /** Vote, fin de pause, nouvel essai : jamais sur un OK donné à la vidéo, il faut aller sur le bouton. */
+  const chosen = voting || canCancel || (retry && !segment);
+  const offer = chosen ? undefined : offers[0];
+  const visible = shown || !playing || ((p!.paused || voting) && !tucked);
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
   const back = () => {
@@ -190,7 +229,10 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     else if (wrongFormat) setFormatOk(p!.current!.id);
     else if (panel !== null) setPanel(panel === 'episodes' ? null : parentOf(panel));
     else if (ending) setDismissed(true);
-    else if (playing && shown && !p!.paused) setShown(false);
+    else if (playing && visible) {
+      setShown(false);
+      setTucked(p!.paused || voting);
+    }
     else nav.close();
     setTimeout(keepFocus, 0);
   };
@@ -221,7 +263,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       if (code === KEY.ok) p.toggle();
       else if (code !== KEY.up && code !== KEY.down) return false;
       // Ce que propose le salon est choisi d'abord.
-      setTimeout(() => focus(document.querySelector<HTMLElement>(partyOffer && !optional ? '.corner .btn' : '.cb.big')), 30);
+      setTimeout(() => focus(document.querySelector<HTMLElement>(partyOffers.length && !optional && !chosen ? '.corner .btn' : '.cb.big')), 30);
     } else {
       wake();
       if (!el || !el.classList.contains('prog') || !arrows[code]) return false;
@@ -391,9 +433,11 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
           <NextInfo player={p!} />
         </div>
       )}
-      {!ending && !peek && offer && controls && (
-        <div class="corner">
-          <Button auto={!optional} label={offer.label} onOk={offer.run} />
+      {!ending && !peek && offers.length > 0 && controls && (
+        <div class="corner" data-row>
+          {offers.map((o) => (
+            <Button key={o.label} auto={!optional && !chosen} label={o.label} onOk={o.run} />
+          ))}
         </div>
       )}
       {!ending && offer && !controls && playing && !barOnly && (

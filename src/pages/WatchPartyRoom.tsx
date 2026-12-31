@@ -11,8 +11,9 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import { useSafeRemarkGfm } from '../utils/markdownPlugins';
 import remarkEmoji from 'remark-emoji';
 import { useTranslation } from 'react-i18next';
+import { getTmdbLanguage } from '../i18n';
 import HLSPlayer, { HLSPlayerRef } from '../components/HLSPlayer';
-import { SocketState, ChatMessage, Participant, PlaybackState, WatchPartyRoom as RoomInfo, getShareLink, ControlRequest, ControlState, PauseTimer, ParticipantSyncStatus, ScheduledPlaybackEvent, SyncMode, SyncProbeResult, getRoomToken, storeRoomToken, clearRoomToken, getRoomSeat, saveRoomSeat } from '../utils/watchparty';
+import { SocketState, ChatMessage, Participant, PlaybackState, WatchPartyRoom as RoomInfo, getShareLink, ControlRequest, ControlState, PauseTimer, ParticipantSyncStatus, ScheduledPlaybackEvent, SyncMode, SyncProbeResult, getRoomToken, storeRoomToken, clearRoomToken, getRoomSeat, saveRoomSeat, partyProblem } from '../utils/watchparty';
 import { FloatingReactionsContainer, REACTION_EMOJIS, extractReactionEmojis } from '../components/FloatingReaction';
 import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import { WATCHPARTY_API } from '../config/runtime';
@@ -22,8 +23,8 @@ import { CLASSIC_HOST_INTERVAL_MS, CLOCK_SAMPLE_WINDOW, bufferedRangeStart, clas
 import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } from '../utils/playerFullscreenPersistence';
 import { copyText } from '../utils/clipboard';
 import { joinNames } from '../utils/joinNames';
-import { loadVodixSources, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
-import { FROM_ROOM_STATE_KEY, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
+import { loadVodixSources, isTitlePage, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
+import { FROM_ROOM_STATE_KEY, findNextAnimeEpisode, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
 
 const MAIN_API = WATCHPARTY_API;
 const SYNC_WORKER_STARTUP_TIMEOUT_MS = 5000;
@@ -237,7 +238,7 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
           )}
 
           <div className={`text-sm break-words ${message.type === 'system' ? 'italic' : ''}`}>
-            {message.type === 'system' ? message.text : (
+            {message.type === 'system' ? (getTmdbLanguage().startsWith('en') && message.textEn) || message.text : (
               <ReactMarkdown remarkPlugins={remarkPlugins} components={CHAT_MD_COMPONENTS}>
                 {message.text}
               </ReactMarkdown>
@@ -365,6 +366,8 @@ const WatchPartyRoom: React.FC = () => {
   const initialFetchDoneRef = useRef(false);
   const continuousSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const attemptReconnectRef = useRef<NodeJS.Timeout | null>(null);
+  // Sortie décidée par le serveur : la déconnexion qui suit n'en efface pas la raison.
+  const endedRef = useRef(false);
   // Connexion en cours : une connexion lancée avant un démontage ne doit plus s'ouvrir.
   const connectAttemptRef = useRef(0);
   const lastKnownMainMediaIdentity = useRef<string | null>(null); // Ref to track main media identity
@@ -442,7 +445,8 @@ const WatchPartyRoom: React.FC = () => {
   const roomMedia = roomInfo?.media;
   const needsVodix = Boolean(
     roomMedia?.mediaId && (
-      vodixCodeFromPartyRef(roomMedia.src) !== null
+      isTitlePage(roomMedia.src)
+      || vodixCodeFromPartyRef(roomMedia.src) !== null
       || (roomMedia.mp4Sources || []).some((source) => vodixCodeFromPartyRef(source.url) !== null)
     ),
   );
@@ -473,6 +477,10 @@ const WatchPartyRoom: React.FC = () => {
   const vodixReady = vodixState.key === vodixKey && !vodixState.loading;
 
   const mp4Sources = useMemo(() => {
+    // Aucun flux partagé : ce participant regarde les versions Vodix qu'il a ouvertes lui-même.
+    if (isTitlePage(roomInfo?.media?.src)) {
+      return vodixState.sources.map(({ url, label, language, quality, code }) => ({ url, label, language, quality, vodix: true, vodixCode: code }));
+    }
     const localVodix = new Map(vodixState.key === vodixKey ? vodixState.sources.map((source) => [source.code, source]) : []);
     return (roomInfo?.media?.mp4Sources || []).flatMap((source) => {
       const code = vodixCodeFromPartyRef(source.url);
@@ -485,7 +493,7 @@ const WatchPartyRoom: React.FC = () => {
       const label = source.label?.toLowerCase() || '';
       return !isBravoByUrl && !label.includes('bravo') ? [source] : [];
     });
-  }, [roomInfo?.media?.mp4Sources, bravoSources, vodixState, vodixKey]);
+  }, [roomInfo?.media?.src, roomInfo?.media?.mp4Sources, bravoSources, vodixState, vodixKey]);
 
   // SwiftFlux passe par un CDN qui redirige vers un autre domaine : en mode CORS
   // le navigateur refuse de suivre la 302. On ne retire `crossOrigin` que quand
@@ -496,7 +504,7 @@ const WatchPartyRoom: React.FC = () => {
   // puis la première autre source du salon.
   const playableMediaSrc = useMemo(() => {
     const code = vodixCodeFromPartyRef(currentMediaSrc);
-    if (code === null) return currentMediaSrc;
+    if (code === null && !isTitlePage(currentMediaSrc)) return currentMediaSrc;
     if (!vodixReady) return null;
     const local = vodixState.sources.find((source) => source.code === code) ?? vodixState.sources[0];
     if (local) return local.url;
@@ -511,7 +519,8 @@ const WatchPartyRoom: React.FC = () => {
   useEffect(() => {
     playerPlacedRef.current = false;
   }, [playableMediaSrc]);
-  const vodixUnavailable = vodixCodeFromPartyRef(currentMediaSrc) !== null && vodixReady && !playableMediaSrc;
+  const nothingShared = isTitlePage(currentMediaSrc);
+  const vodixUnavailable = (nothingShared || vodixCodeFromPartyRef(currentMediaSrc) !== null) && vodixReady && !playableMediaSrc;
 
   const activeSourceFollowsRedirect = useMemo(
     () => mp4Sources.some((source) => 'followsRedirect' in source && source.followsRedirect && source.url === playableMediaSrc),
@@ -708,7 +717,7 @@ const WatchPartyRoom: React.FC = () => {
       return;
     }
 
-    // Fluide : bandeau « Vous êtes à … du salon ».
+    // Fluide : bandeau « Tu es à … du salon ».
     if (payload.type === 'gap') {
       setFluidGap(payload.seconds);
       return;
@@ -1124,6 +1133,7 @@ const WatchPartyRoom: React.FC = () => {
     const mounted = true;
     initialFetchDoneRef.current = false;
     setError(null); // Clear previous errors on new connection attempt
+    endedRef.current = false;
     setSocketState(SocketState.CONNECTING);
 
     // Le serveur exige un token de room (délivré par /create ou /join) pour lire
@@ -1223,7 +1233,7 @@ const WatchPartyRoom: React.FC = () => {
       });
 
       socket.on('disconnect', (reason) => {
-        if (!mounted) return;
+        if (!mounted || endedRef.current) return;
         lostAt = Math.min(Date.now(), lastPingAt + pingGapMs);
         setSocketState(SocketState.DISCONNECTED);
         console.log('Socket disconnected:', reason);
@@ -1248,11 +1258,10 @@ const WatchPartyRoom: React.FC = () => {
       socket.on('error', (err) => { // Generic socket error
         if (!mounted) return;
         console.error('Generic socket error event:', err);
-        // Avoid overriding specific disconnect/connect_error messages unless it's a new error
-        if (!error) {
-          setError(err.message || t('watchParty.serverCommError'));
-          setSocketState(SocketState.ERROR);
-        }
+        // Salon disparu, jeton refusé ou salon plein : se reconnecter n'y changerait rien.
+        endedRef.current = true;
+        setError(t('watchParty.roomRefused'));
+        setSocketState(SocketState.ERROR);
       });
 
       socket.on('room:info', (updatedRoomInfo: RoomInfo) => {
@@ -1476,10 +1485,11 @@ const WatchPartyRoom: React.FC = () => {
         console.log('[WatchPartyRoom] Control revoked - user is no longer co-host');
       });
 
-      socket.on('room:closed', (reason: string) => {
+      socket.on('room:closed', () => {
         if (!mounted) return;
-        setError(t('watchParty.partyEnded', { reason }));
-        setSocketState(SocketState.DISCONNECTED);
+        endedRef.current = true;
+        setError(t('watchParty.roomClosed'));
+        setSocketState(SocketState.ERROR);
         if (socketRef.current) socketRef.current.disconnect();
         setTimeout(() => navigate('/'), 5000);
       });
@@ -1496,8 +1506,8 @@ const WatchPartyRoom: React.FC = () => {
         initialFetchDoneRef.current = true;
         return;
       }
-      const errorMessage = err instanceof Error ? err.message : t('watchParty.unableToJoinRoom');
-      setError(errorMessage);
+      endedRef.current = axios.isAxiosError(err) && err.response?.status === 404;
+      setError(t(endedRef.current ? 'watchParty.roomRefused' : partyProblem(err)));
       setSocketState(SocketState.ERROR);
       initialFetchDoneRef.current = true; // Mark fetch as done even if erroring to allow error display
     }
@@ -1924,6 +1934,7 @@ const WatchPartyRoom: React.FC = () => {
   useEffect(() => {
     if (socketRef.current) {
       socketRef.current.on('room:kicked', () => {
+        endedRef.current = true;
         setError(t('watchParty.kickedByHost'));
         setSocketState(SocketState.ERROR);
         // Le serveur a révoqué le token : inutile de le garder côté client.
@@ -2066,9 +2077,9 @@ const WatchPartyRoom: React.FC = () => {
   }, [roomId, isCurrentUserHost, socketState, navigate]);
 
   const handleNextEpisode = useCallback((seasonNumber: number, episodeNumber: number) => {
-    const mediaId = roomInfo?.media?.mediaId;
-    if (mediaId) handleChangeMedia({ mediaType: 'tv', mediaId, seasonNumber, episodeNumber });
-  }, [roomInfo?.media?.mediaId, handleChangeMedia]);
+    const { mediaId, isAnime } = roomInfo?.media ?? {};
+    if (mediaId) handleChangeMedia({ mediaType: 'tv', mediaId, seasonNumber, episodeNumber, isAnime });
+  }, [roomInfo?.media, handleChangeMedia]);
 
   // Retour de la page de lecture : l'hôte envoie à tous le contenu choisi. Seul
   // le serveur sait s'il est encore l'hôte (sa place a pu expirer) : s'il refuse,
@@ -2108,10 +2119,10 @@ const WatchPartyRoom: React.FC = () => {
   const currentMedia = roomInfo?.media;
   useEffect(() => {
     setNextEpisode(null);
-    if (!isCurrentUserHost || currentMedia?.mediaType !== 'tv' || currentMedia.isAnime || !currentMedia.mediaId
+    if (!isCurrentUserHost || currentMedia?.mediaType !== 'tv' || !currentMedia.mediaId
       || currentMedia.seasonNumber == null || !currentMedia.episodeNumber) return;
     let cancelled = false;
-    findNextEpisode(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
+    (currentMedia.isAnime ? findNextAnimeEpisode : findNextEpisode)(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
       .then((episode) => { if (!cancelled) setNextEpisode(episode); })
       .catch(() => undefined);
     return () => { cancelled = true; };
@@ -2316,9 +2327,7 @@ const WatchPartyRoom: React.FC = () => {
   }
 
   if (error && socketState === SocketState.ERROR) {
-    // Allow retry only if the error is not a room closure type error
-    const canRetry = !error.toLowerCase().includes("terminée") && !error.toLowerCase().includes("closed");
-    return <ErrorDisplay message={error} onRetry={canRetry ? connectSocket : undefined} />;
+    return <ErrorDisplay message={error} onRetry={endedRef.current ? undefined : connectSocket} />;
   }
 
   if (!roomInfo) { // Should ideally be covered by initialFetchDone or error state
@@ -2484,7 +2493,7 @@ const WatchPartyRoom: React.FC = () => {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-400">
-                  {vodixUnavailable ? t('watchParty.mediaSourceNotAvailable') :
+                  {vodixUnavailable ? t(nothingShared ? 'watchParty.sourceNotShared' : 'watchParty.mediaSourceNotAvailable') :
                     !playableMediaSrc ? t('watchParty.loadingMediaSource') :
                     !roomInfo?.media.src ? t('watchParty.mediaSourceNotAvailable') :
                       t('watchParty.waitingForPlaybackState')}
@@ -2556,7 +2565,8 @@ const WatchPartyRoom: React.FC = () => {
                   >
                     <div className="text-6xl md:text-8xl font-bold text-white mb-4">{pauseCountdown}</div>
                     <p className="text-xl text-gray-300 mb-4">⏸️ {t('watchParty.pauseInProgress')}</p>
-                    {canControlPlayback && (
+                    {/* Même en démocratique, le serveur ne l'accepte que d'eux. */}
+                    {(isCurrentUserHost || coHosts.includes(userId)) && (
                       <button
                         onClick={handleCancelPauseTimer}
                         className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg text-white"

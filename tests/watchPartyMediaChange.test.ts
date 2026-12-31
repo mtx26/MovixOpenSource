@@ -12,7 +12,7 @@ const PLAYER = 'src/components/HLSPlayer.tsx';
 
 // Charge le module transpilé avec un faux sessionStorage, un faux TMDB (épisodes
 // existants listés dans `tmdb`) et une éventuelle liste TVmaze.
-function load({ tmdb = [] as string[], tvmaze = null as Seasons | null, now = () => 1_000_000 } = {}) {
+function load({ tmdb = [] as string[], anime = [] as unknown[], tvmaze = null as Seasons | null, now = () => 1_000_000 } = {}) {
   const storage: Record<string, string> = {};
   const sessionStorage = {
     getItem: (key: string) => (key in storage ? storage[key] : null),
@@ -39,7 +39,9 @@ function load({ tmdb = [] as string[], tvmaze = null as Seasons | null, now = ()
     '../config/config': { TMDB_API_KEY: 'cle', TMDB_API_URL: 'https://tmdb.test/3' },
     '../i18n': { getTmdbLanguage: () => 'fr-FR' },
     '../services/tvmazeEpisodeList': { getTvmazeSeasonsOverride: async () => tvmaze },
+    '../services/animeSamaService': { fetchAnimeByTmdb: async () => anime },
     './idEncoder': { encodeId: (id: string) => String(id) },
+    './searchUtils': { getAnimeMatcherForId: () => null },
   };
   const require = (name: string) => {
     if (!(name in modules)) throw new Error(`module inattendu : ${name}`);
@@ -98,6 +100,16 @@ test('épisode suivant dans la saison, puis début de la saison suivante, puis f
   const nextSeason = await mod.findNextEpisode('200', 1, 3);
   assert.deepEqual([nextSeason?.seasonNumber, nextSeason?.episodeNumber], [2, 1]);
   assert.equal(await mod.findNextEpisode('200', 2, 1), null);
+});
+
+test('animé : épisode suivant de la page anime, et sa page de lecture', async () => {
+  const work = { seasons: [{ episodes: [{ name: 'A' }, { name: 'B' }] }, { episodes: [{ name: 'C' }] }] };
+  const { mod: api } = load({ anime: [work] });
+  assert.deepEqual(await api.findNextAnimeEpisode('200', 1, 1), { seasonNumber: 1, episodeNumber: 2, name: 'B' });
+  assert.deepEqual(await api.findNextAnimeEpisode('200', 1, 2), { seasonNumber: 2, episodeNumber: 1, name: 'C' });
+  assert.equal(await api.findNextAnimeEpisode('200', 2, 1), null);
+  assert.equal(await load().mod.findNextAnimeEpisode('200', 1, 1), null);
+  assert.equal(api.watchPathFor({ mediaType: 'tv', mediaId: '200', seasonNumber: 2, episodeNumber: 1, isAnime: true }), '/watch/anime/200/season/2/episode/1');
 });
 
 test('la liste TVmaze active remplace TMDB', async () => {
@@ -279,18 +291,22 @@ test('parcours complet : l’épisode suivant part du salon et revient avec ses 
   assert.equal(media.isAnime, false);
 });
 
-test('pas d’épisode suivant TMDB pour un invité ni pour un salon créé depuis la page anime', () => {
+test('épisode suivant : jamais pour un invité, dans la numérotation anime pour un animé', () => {
   const asked: unknown[][] = [];
-  const run = (currentMedia: Record<string, unknown>, isCurrentUserHost = true) => sourceEffect(ROOM, 'findNextEpisode(currentMedia.mediaId', {
+  const askedAnime: unknown[][] = [];
+  const run = (currentMedia: Record<string, unknown>, isCurrentUserHost = true) => sourceEffect(ROOM, 'findNextAnimeEpisode : findNextEpisode', {
     isCurrentUserHost,
     currentMedia,
     setNextEpisode: () => {},
     findNextEpisode: (...args: unknown[]) => { asked.push(args); return Promise.resolve(null); },
+    findNextAnimeEpisode: (...args: unknown[]) => { askedAnime.push(args); return Promise.resolve(null); },
   })();
   const episode = { mediaType: 'tv', mediaId: '200', seasonNumber: 2, episodeNumber: 5 };
   run({ ...episode, isAnime: true });
   run({ ...episode, isAnime: false }, false);
+  run({ ...episode, isAnime: true }, false);
   assert.deepEqual(asked, []);
+  assert.deepEqual(askedAnime, [['200', 2, 5]]);
   run({ ...episode, isAnime: false });
   assert.deepEqual(asked, [['200', 2, 5]]);
 });
