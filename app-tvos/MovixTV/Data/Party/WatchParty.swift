@@ -179,12 +179,12 @@ final class WatchParty {
             retries = 0
             status = .connected
             if let lostAt, Self.now - lostAt > Self.shortCut {
-                // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`).
+                // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`) ou s’il est en pause pour lui seul.
                 if mode == .fluid {
                     returning = true
                     // Coupé pendant son placement : ce saut-là ne vaut plus.
                     placing = 0
-                } else { placed = false }
+                } else if !apart { placed = false }
             }
             if apart { stepAside() }
             log.info("salon rejoint, mode \(self.mode.rawValue, privacy: .public)")
