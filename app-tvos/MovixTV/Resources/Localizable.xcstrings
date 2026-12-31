@@ -591,6 +591,16 @@
         }
       }
     },
+    "Code oublié ? Choisis-en un nouveau sur le site Movix, dans « Gérer les profils »." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forgot the code? Choose a new one on the Movix website, in “Manage profiles”."
+          }
+        }
+      }
+    },
     "Code parental" : {
       "localizations" : {
         "en" : {
@@ -2427,6 +2437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or sign out. Forgot the code? Reinstall the app."
+          }
+        }
+      }
+    },
+    "Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Il vaut pour tous les appareils du compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or sign out. It applies to every device on the account."
           }
         }
       }
