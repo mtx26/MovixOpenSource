@@ -8,7 +8,7 @@ import { writeLocalStorage } from '../utils/browserStorage';
  * affichage ([webPlayerVisible]) vaut lecture.
  */
 export function useEnterResume(
-  id: string | undefined,
+  id: string | null | undefined,
   webPlayerVisible: boolean,
   season?: number,
   episode?: number,

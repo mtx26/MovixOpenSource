@@ -1374,7 +1374,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const hlsRef = useRef<HlsType | null>(null);
-  const handleHlsErrorRef = useRef<(() => Promise<void>) | null>(null);
+  const handleHlsErrorRef = useRef<(() => boolean) | null>(null);
   const kisskhFallbackGenerationRef = useRef(0);
   const kisskhFallbackAbortRef = useRef<AbortController | null>(null);
   const consumedKisskhFallbackTokensRef = useRef(new Set<string>());
@@ -1658,7 +1658,7 @@ const [, setIsBuffering] = useState(false);
     if (performFallback) {
       performFallback();
     } else {
-      void handleHlsErrorRef.current?.();
+      handleHlsErrorRef.current?.();
     }
     return decision;
   }, [resolvedAutoFallbackGuard, src]);
