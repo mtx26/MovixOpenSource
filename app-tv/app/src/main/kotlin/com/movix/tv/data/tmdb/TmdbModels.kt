@@ -177,7 +177,6 @@ data class TmdbEpisode(
     val overview: String? = null,
     @SerialName("still_path") val stillPath: String? = null,
     val runtime: Int? = null,
-    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
