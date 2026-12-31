@@ -13012,7 +13012,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       </motion.button>
 
       {/* Next Episode Button */}
-      {nextEpisode && onNextEpisode && (
+      {/* Pas de suite à proposer : « précédent » et « Épisodes » restent, comme sur les télés. */}
+      {((nextEpisode && onNextEpisode) || onPreviousEpisode || onShowEpisodesMenu) && (
         <motion.div
           data-player-chrome=""
           className="absolute top-4 right-4 z-50 flex items-center gap-2"
@@ -13092,6 +13093,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           </motion.button>
           )}
 
+          {nextEpisode && onNextEpisode && (
           <motion.button
             onClick={(e) => {
               e.stopPropagation();
@@ -13108,6 +13110,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
             </svg>
           </motion.button>
+          )}
         </motion.div>
       )}
 
