@@ -74,6 +74,8 @@ interface EmblaCarouselProps {
   items: Media[] | ContinueWatching[];
   mediaType: string;
   isHistory?: boolean;
+  /** Titres déjà filtrés par la limite d'âge. */
+  ageChecked?: boolean;
   onRemoveItem?: (itemId: number, mediaType: string) => void;
   onRemoveAll?: () => void;
   showRanking?: boolean;
@@ -513,6 +515,7 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
   items,
   mediaType: _mediaType,
   isHistory = false,
+  ageChecked = false,
   onRemoveItem,
   onRemoveAll,
   showRanking = false,
@@ -545,7 +548,8 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
   });
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
-  const { items: allowedItems } = useAgeRestrictedContent<Media | ContinueWatching>(items);
+  const checked = useAgeRestrictedContent<Media | ContinueWatching>(ageChecked ? null : items);
+  const allowedItems: Array<Media | ContinueWatching> = ageChecked ? items : checked.items;
 
   // Retain only membership IDs, not a full copy of every watchlist per row.
   const starredItems = useMemo(() => {
