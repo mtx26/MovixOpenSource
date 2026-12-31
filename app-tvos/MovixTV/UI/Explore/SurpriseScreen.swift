@@ -34,7 +34,7 @@ struct SurpriseScreen: View {
     var body: some View {
         ZStack(alignment: .bottomLeading) {
             Theme.background.ignoresSafeArea()
-            HeroBackdrop(path: pick?.backdropPath)
+            FullBackdrop(path: pick?.backdropPath)
             VStack(alignment: .leading, spacing: 52) {
                 if let pick { HeroInfo(item: pick, details: nil) }
                 if failed {
@@ -42,9 +42,9 @@ struct SurpriseScreen: View {
                         .font(Theme.body(30))
                         .foregroundStyle(Theme.textMuted)
                 } else if pick == nil {
-                    ProgressView()
+                    Waiting()
                 }
-                HStack(spacing: 20) {
+                HStack(spacing: Theme.Layout.buttonSpacing) {
                     Button { Task { await draw() } } label: { Label("Relancer", systemImage: "dice") }
                         .buttonStyle(PillButtonStyle())
                         .focused($againFocused)

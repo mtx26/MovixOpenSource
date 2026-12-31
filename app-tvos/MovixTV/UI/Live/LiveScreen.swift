@@ -15,7 +15,7 @@ struct LiveScreen: View {
     /// Dernière liste ouverte sur cet appareil.
     @AppStorage("movix_tv_live_catalog") private var lastCatalog = ""
 
-    private let columns = Array(repeating: GridItem(.fixed(LiveCard.size.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 5)
+    private let columns = Array(repeating: GridItem(.fixed(LiveCard.size.width), spacing: Theme.Layout.gridSpacing, alignment: .top), count: 5)
 
     private struct LoadKey: Hashable {
         var catalog: LiveCatalog?
@@ -86,7 +86,7 @@ struct LiveScreen: View {
                 if failed {
                     LoadFailure("Chaînes injoignables") { attempt += 1 }
                 } else if channels == nil {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                    Waiting()
                 } else if shown.isEmpty {
                     Text(emptyMessage)
                         .font(Theme.body(30))
@@ -105,12 +105,13 @@ struct LiveScreen: View {
                 if !shown.isEmpty { grid(shown, in: shown) }
             }
             .padding(.leading, Theme.Layout.contentLeading)
-            .padding(.trailing, 80)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.top, 72)
             .padding(.bottom, 120)
         }
         .scrollClipDisabled()
         .claimRootFocus(on: catalogs.isEmpty)
+        .retriesOnTab(rootFocus, failed: failed, loaded: channels != nil)
         .task(id: "\(attempt)|\(model.vip.activeKey != nil)") { await loadCatalogs() }
         .task(id: LoadKey(catalog: catalog, attempt: attempt)) {
             repeat {
@@ -133,7 +134,7 @@ struct LiveScreen: View {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     Button { choose(index) } label: { entry.label }
                         .buttonStyle(PillButtonStyle(selected: entry.selected, compact: true))
-                        .prefersRootFocus(main && entry.selected, in: rootFocus)
+                        .tabRootFocus(main && entry.selected, in: rootFocus)
                 }
             }
             .padding(.vertical, 12)
@@ -228,7 +229,7 @@ private struct LiveCardButton: View {
 }
 
 struct LiveCard: View {
-    static let size = CGSize(width: 310, height: 174)
+    static let size = CGSize(width: 296, height: 166)
 
     let channel: LiveChannel
     var favorite = false

@@ -96,7 +96,7 @@ struct RailSettingsView: View {
             if refused {
                 Text("Il faut garder au moins une entrée.")
                     .font(Theme.body(24))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
             }
         }
     }

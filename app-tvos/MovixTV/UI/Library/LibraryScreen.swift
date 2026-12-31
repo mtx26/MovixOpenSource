@@ -15,8 +15,6 @@ struct LibraryScreen: View {
     /// Titres visibles pour un profil limité.
     @State private var allowed: [MediaItem]?
     @State private var allowedKey: LoadKey?
-    /// Première liste affichée : le focus lui est donné une fois, pas à chaque onglet.
-    @State private var ready = false
     @State private var creating = false
     @State private var renaming = false
     @State private var deleting = false
@@ -52,10 +50,10 @@ struct LibraryScreen: View {
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
         // Sans restriction : la liste telle quelle, sans attendre.
         let items = model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
-        PosterGrid(items: items ?? [], sagas: items == nil ? [] : sagas) {
-            header(empty: items?.isEmpty != false)
+        PosterGrid(items: items ?? [], sagas: items == nil ? [] : sagas, tabbed: true) {
+            header
             if items == nil {
-                ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                Waiting()
             } else if items?.isEmpty == true, sagas.isEmpty {
                 Text(all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
                     .font(Theme.body(30))
@@ -63,8 +61,7 @@ struct LibraryScreen: View {
                     .padding(.top, 40)
             }
         }
-        .claimRootFocus(on: ready)
-        .onChange(of: items == nil, initial: true) { if items != nil { ready = true } }
+        .claimRootFocus(on: 0)
         .task(id: key) {
             await fill(all)
             guard model.accounts.ageLimit != 0 else { return }
@@ -122,7 +119,7 @@ struct LibraryScreen: View {
 
     // MARK: En-tête
 
-    private func header(empty: Bool) -> some View {
+    private var header: some View {
         VStack(alignment: .leading, spacing: 16) {
             ScreenTitle(text: title(tab))
                 .lineLimit(1)
@@ -131,7 +128,6 @@ struct LibraryScreen: View {
                     ForEach(Shelf.allCases, id: \.self) { shelf in
                         pill(.shelf(shelf))
                             .focused($focusedShelf, equals: shelf)
-                            .prefersRootFocus(empty && tab == .shelf(shelf), in: rootFocus)
                     }
                     ForEach(model.customLists) { pill(.list($0.id)) }
                     Button { creating = true } label: { Label("Nouvelle liste", systemImage: "plus") }
@@ -142,7 +138,7 @@ struct LibraryScreen: View {
             .scrollClipDisabled()
             .focusSection()
             if list != nil {
-                HStack(spacing: 16) {
+                HStack(spacing: Theme.Layout.buttonSpacing) {
                     Button { renaming = true } label: { Label("Renommer", systemImage: "pencil") }
                     Button { deleting = true } label: { Label("Supprimer", systemImage: "trash") }
                 }
@@ -155,6 +151,7 @@ struct LibraryScreen: View {
     private func pill(_ value: Tab) -> some View {
         Button { tab = value } label: { title(value).lineLimit(1) }
             .buttonStyle(PillButtonStyle(selected: value == tab, compact: true))
+            .tabRootFocus(value == tab, in: rootFocus)
     }
 
     private func title(_ tab: Tab) -> Text {

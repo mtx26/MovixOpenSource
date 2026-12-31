@@ -166,11 +166,42 @@ private struct LiveSystemPlayer: UIViewControllerRepresentable {
     }
 }
 
+/// Chaînes proches de celle qui ne répond pas ; la sélection part d'elle.
+private struct ChannelChoice: View {
+    let channels: [LiveChannel]
+    let current: LiveChannel
+    let onChoose: (LiveChannel) -> Void
+    @FocusState private var focused: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            Text("Chaînes")
+                .font(Theme.display(44))
+                .foregroundStyle(Theme.text)
+            ScrollView(.vertical) {
+                VStack(spacing: 12) {
+                    ForEach(channels) { channel in
+                        Button { onChoose(channel) } label: {
+                            Text(verbatim: channel.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .focused($focused, equals: channel.id)
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
+                .padding(.vertical, 12)
+            }
+            .frame(height: 620)
+        }
+        .defaultFocus($focused, current.id)
+    }
+}
+
 /// Connexion à la chaîne, ou aucun serveur ne répond.
 private struct LiveWaiting: View {
     let controller: LiveController
     let onClose: () -> Void
     @FocusState private var focused: Bool
+    @State private var choosing = false
 
     var body: some View {
         // Deux vues distinctes : l'attente garderait le focus, et les boutons ne répondraient pas.
@@ -179,22 +210,20 @@ private struct LiveWaiting: View {
                 content {
                     Text(controller.unreadable ? "Cette chaîne n'envoie pas d'image lisible ici." : "Aucun serveur ne répond pour cette chaîne.")
                 } below: {
-                    HStack(spacing: 20) {
+                    HStack(spacing: Theme.Layout.buttonSpacing) {
                         Button { controller.start() } label: { Text("Réessayer") }
                             .focused($focused)
                         if controller.channels.count > 1 {
-                            Menu {
-                                ForEach(controller.nearby) { channel in
-                                    Button { controller.open(channel) } label: { Text(verbatim: channel.name) }
-                                }
-                            } label: { Label("Chaînes", systemImage: "list.bullet") }
-                                .menuStyle(.button)
+                            Button { choosing = true } label: { Label("Chaînes", systemImage: "list.bullet") }
                         }
                         Button(action: onClose) { Text("Retour") }
                     }
                     .buttonStyle(PillButtonStyle())
                 }
                 .onAppear { focused = true }
+                .dialogCover(isPresented: $choosing) { choose in
+                    ChannelChoice(channels: controller.nearby, current: controller.channel) { channel in choose { controller.open(channel) } }
+                }
             } else {
                 content { Text("Ouverture de la chaîne…") } below: { ProgressView() }
                     .focusable()

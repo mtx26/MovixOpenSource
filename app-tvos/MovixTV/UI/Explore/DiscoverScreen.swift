@@ -14,7 +14,7 @@ struct DiscoverScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScreenTitle(text: title)
                 ScrollView(.horizontal) {
-                    HStack(spacing: 16) { controls }
+                    HStack(spacing: Theme.Layout.buttonSpacing) { controls }
                         .padding(.vertical, 12)
                 }
                 .scrollClipDisabled()

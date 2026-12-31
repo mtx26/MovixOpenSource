@@ -189,6 +189,8 @@ final class Router {
 enum RootFocusTarget: Hashable {
     case rail(Section)
     case content
+    /// Un onglet qui n'est pas le choisi.
+    case otherTab
 }
 
 extension EnvironmentValues {
@@ -232,6 +234,13 @@ func holdFocus<Value: Hashable>(_ focus: FocusState<Value>.Binding, on target: V
 extension View {
     func claimRootFocus<T: Equatable>(on trigger: T) -> some View {
         modifier(ClaimRootFocus(trigger: trigger))
+    }
+
+    /// Onglet d'une page : le choisi est l'élément principal. Toujours la même vue : changer d'onglet
+    /// ne la refait pas, sinon la sélection posée dessus se perdrait.
+    @ViewBuilder
+    func tabRootFocus(_ chosen: Bool, in binding: FocusState<RootFocusTarget?>.Binding?) -> some View {
+        if let binding { focused(binding, equals: chosen ? .content : .otherTab) } else { self }
     }
 
     /// Élément principal de l'écran : il reçoit le focus à l'arrivée sur l'écran.

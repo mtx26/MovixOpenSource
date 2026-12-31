@@ -6,6 +6,7 @@ struct LoadFailure: View {
     let title: LocalizedStringKey
     let retry: () -> Void
     @Environment(\.rootFocus) private var rootFocus
+    @Environment(\.openingTab) private var openingTab
 
     init(_ title: LocalizedStringKey, retry: @escaping () -> Void) {
         self.title = title
@@ -20,9 +21,13 @@ struct LoadFailure: View {
             Text("Vérifie la connexion de la télé, puis réessaie.")
                 .font(Theme.body(27))
                 .foregroundStyle(Color(hex: 0xD2D2CE))
-            Button(action: retry) { Text("Réessayer") }
+            Button {
+                // Le bouton va disparaître : la sélection retourne d'abord à l'onglet choisi.
+                openingTab?.back()
+                retry()
+            } label: { Text("Réessayer") }
                 .buttonStyle(PillButtonStyle())
-                .prefersRootFocus(true, in: rootFocus)
+                .retryFocus(openingTab?.retry, root: rootFocus)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // Bas, depuis n'importe quel bouton au-dessus, atteint « Réessayer ».
@@ -30,7 +35,49 @@ struct LoadFailure: View {
     }
 }
 
+/// Attente : le rond, au centre de l'écran où que soit la page dans laquelle il est posé.
+struct Waiting: View {
+    var body: some View {
+        GeometryReader { place in
+            let frame = place.frame(in: .global)
+            ProgressView().position(x: 960 - frame.minX, y: 540 - frame.minY)
+        }
+        .frame(maxWidth: .infinity, minHeight: 400)
+    }
+}
+
+/// Sélection d'une page à onglets, pour le « Réessayer » de sa panne.
+struct OpeningTab {
+    let retry: FocusState<Bool>.Binding
+    /// Rend la sélection à l'onglet choisi.
+    let back: () -> Void
+}
+
+extension EnvironmentValues {
+    @Entry var openingTab: OpeningTab?
+}
+
+private extension View {
+    @ViewBuilder
+    func retryFocus(_ retry: FocusState<Bool>.Binding?, root: FocusState<RootFocusTarget?>.Binding?) -> some View {
+        if let retry { focused(retry) } else { prefersRootFocus(true, in: root) }
+    }
+}
+
 extension View {
+    /// Page à onglets : elle s'ouvre sur son onglet choisi (celui de la première ligne), même si les cartes arrivent
+    /// ensuite. Si la première réponse est une panne et que personne n'a bougé, « Réessayer » prend la sélection.
+    func opensOnTab<ID: Hashable>(_ tab: ID, _ focus: FocusState<ID?>.Binding, failed: Bool, loaded: Bool) -> some View {
+        modifier(OpensOnTab(tab: tab, claims: true, failed: failed, loaded: loaded,
+                            onTab: { focus.wrappedValue == tab }, focusTab: { focus.wrappedValue = tab }))
+    }
+
+    /// Même règle sur une page du menu, dont `claimRootFocus` fait déjà l'ouverture (onglets : `tabRootFocus`).
+    func retriesOnTab(_ root: FocusState<RootFocusTarget?>.Binding?, failed: Bool, loaded: Bool) -> some View {
+        modifier(OpensOnTab(tab: 0, claims: false, failed: failed, loaded: loaded,
+                            onTab: { [nil, .content].contains(root?.wrappedValue) }, focusTab: { root?.wrappedValue = .content }))
+    }
+
     /// À l'ouverture, le focus va sur la première carte, une seule fois : ensuite, il reste où la personne l'a mis.
     func opensOnCard<ID: Hashable>(_ first: ID?, _ focus: FocusState<ID?>.Binding) -> some View {
         modifier(OpensOnCard(first: first, focus: focus))
@@ -51,6 +98,41 @@ private struct OpensOnCard<ID: Hashable>: ViewModifier {
             claimed = true
             focus.wrappedValue = first
         }
+    }
+}
+
+private struct OpensOnTab<ID: Hashable>: ViewModifier {
+    let tab: ID
+    /// Prend la sélection à l'ouverture.
+    let claims: Bool
+    let failed: Bool
+    let loaded: Bool
+    let onTab: () -> Bool
+    let focusTab: () -> Void
+    @FocusState private var retry: Bool
+    /// Onglet de l'ouverture ; déjà là au retour d'une fiche, où tvOS rend la carte quittée.
+    @State private var opening: ID?
+    @State private var answered = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.openingTab, OpeningTab(retry: $retry, back: focusTab))
+            .task {
+                guard opening == nil else { return }
+                opening = tab
+                guard claims else { return }
+                // Un tour de boucle : l'onglet doit déjà être dans la hiérarchie.
+                await Task.yield()
+                focusTab()
+            }
+            .task(id: failed || loaded) {
+                guard failed || loaded, !answered else { return }
+                answered = true
+                guard failed else { return }
+                // Le temps que le bouton soit posé à l'écran.
+                try? await Task.sleep(for: .milliseconds(80))
+                if tab == opening, onTab() { retry = true }
+            }
     }
 }
 

@@ -8,9 +8,9 @@ struct TopTenScreen: View {
     @State private var period = TopTen.Period.week
     @State private var items: [MediaItem]?
     @State private var failed = false
-    @FocusState private var card: String?
+    @FocusState private var tab: TopTen.Kind?
 
-    private let columns = Array(repeating: GridItem(.fixed(314), spacing: 24, alignment: .bottomTrailing), count: 5)
+    private let columns = Array(repeating: GridItem(.fixed(314), spacing: 20, alignment: .bottomTrailing), count: 5)
 
     var body: some View {
         ZStack {
@@ -21,6 +21,7 @@ struct TopTenScreen: View {
                     HStack(spacing: Theme.Layout.choiceSpacing) {
                         ForEach(TopTen.Kind.allCases, id: \.self) { value in
                             Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind, compact: true))
+                                .focused($tab, equals: value)
                         }
                         Spacer().frame(width: 40)
                         ForEach(TopTen.Period.allCases, id: \.self) { value in
@@ -40,24 +41,23 @@ struct TopTenScreen: View {
                             ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
                                 Button { router.open(item) } label: { RankCard(item: item, rank: index + 1, size: 128, gap: 26) }
                                     .buttonStyle(CardButtonStyle())
-                                    .focused($card, equals: item.key)
                                     .titleMenu(item)
                             }
                         }
                         .focusSection()
                     } else {
-                        ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                        Waiting()
                     }
                 }
                 .padding(.leading, Theme.Layout.pageLeading)
-                .padding(.trailing, 80)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.vertical, 72)
             }
             .scrollClipDisabled()
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .opensOnCard(items?.first?.key, $card)
+        .opensOnTab(kind, $tab, failed: failed, loaded: items != nil)
         .task(id: "\(kind)|\(period)|\(model.catalogRevision)") { await load() }
     }
 

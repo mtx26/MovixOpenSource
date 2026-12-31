@@ -16,7 +16,7 @@ struct GenreBar: View {
                 }
             }
             .padding(.leading, Theme.Layout.contentLeading)
-            .padding(.trailing, 80)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.vertical, 12)
         }
         .scrollClipDisabled()

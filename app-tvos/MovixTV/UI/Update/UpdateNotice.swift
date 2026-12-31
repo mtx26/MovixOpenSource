@@ -72,7 +72,7 @@ struct UpdateSettingsRow: View {
                 if asked, checker.failed, !checker.checking {
                     Text("Le serveur de mise à jour ne répond pas. Vérifie la connexion.")
                         .font(Theme.body(26))
-                        .foregroundStyle(Theme.accent)
+                        .foregroundStyle(Theme.error)
                 } else if checker.upToDate {
                     Text("Movix est à jour.")
                         .font(Theme.body(26))

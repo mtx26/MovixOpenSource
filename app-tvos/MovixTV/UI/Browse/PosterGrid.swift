@@ -13,6 +13,8 @@ struct PosterGrid<Header: View>: View {
     var onReachEnd: (() -> Void)?
     /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
+    /// Page à onglets : elle s'ouvre sur son onglet, pas sur la première affiche.
+    var tabbed = false
     /// Affiche qui a le focus.
     var onFocus: ((MediaItem) -> Void)?
     @ViewBuilder var header: () -> Header
@@ -64,7 +66,7 @@ struct PosterGrid<Header: View>: View {
                             }
                             .buttonStyle(CardButtonStyle())
                             .focused($focused, equals: cell.id)
-                            .prefersRootFocus(cell.id == cells[0].id, in: rootFocus)
+                            .prefersRootFocus(!tabbed && cell.id == cells[0].id, in: rootFocus)
                         }
                     }
                     .focusSection()
@@ -83,7 +85,8 @@ struct PosterGrid<Header: View>: View {
                     .focusSection()
                 }
             }
-            .padding(.horizontal, Theme.Layout.contentLeading)
+            .padding(.leading, Theme.Layout.contentLeading)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.top, 72)
             .padding(.bottom, 120)
         }
@@ -166,7 +169,7 @@ struct PagedGrid<Header: View>: View {
                 header()
                 if items.isEmpty, !failed {
                     if loading || hasMore {
-                        ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                        Waiting()
                     } else if model.accounts.ageLimit != 0 {
                         NothingForProfile()
                     } else {

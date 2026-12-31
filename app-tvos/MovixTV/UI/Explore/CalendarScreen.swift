@@ -29,7 +29,7 @@ struct CalendarScreen: View {
     @State private var scope = Scope.all
     @State private var lists: [[CalendarEvent]] = []
     @State private var state = LoadState.loading
-    @FocusState private var card: String?
+    @FocusState private var tab: Scope?
 
     private enum LoadState { case loading, done, failed }
 
@@ -47,13 +47,14 @@ struct CalendarScreen: View {
                     HStack(spacing: Theme.Layout.choiceSpacing) {
                         ForEach(Scope.allCases, id: \.self) { value in
                             Button { scope = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == scope, compact: true))
+                                .focused($tab, equals: value)
                         }
                     }
                     .focusSection()
                     .padding(.bottom, 16)
                     if days.isEmpty {
                         switch state {
-                        case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                        case .loading: Waiting()
                         case .failed:
                             LoadFailure("Calendrier injoignable") { Task { await load() } }
                         case .done:
@@ -72,7 +73,6 @@ struct CalendarScreen: View {
                                     ForEach(events) { event in
                                         Button { router.open(event.item) } label: { CalendarCard(event: event) }
                                             .buttonStyle(CardButtonStyle())
-                                            .focused($card, equals: event.id)
                                             .titleMenu(event.item)
                                     }
                                 }
@@ -90,7 +90,7 @@ struct CalendarScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .opensOnCard(days.first?.events.first?.id, $card)
+        .opensOnTab(scope, $tab, failed: state == .failed, loaded: state == .done)
         .task(id: model.catalogRevision) { await load() }
     }
 

@@ -15,9 +15,6 @@ struct PersonScreen: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            // Image du titre le plus connu derrière l'en-tête, comme sur la fiche.
-            HeroBackdrop(path: backdrop)
-
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 48) {
                     header
@@ -25,8 +22,10 @@ struct PersonScreen: View {
                     content
                 }
                 .padding(.leading, 168)
-                .padding(.trailing, 80)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.bottom, 100)
+                // Image du titre le plus connu derrière l'en-tête, comme sur la fiche.
+                .cornerBackdrop(backdrop, wideText: true)
             }
             .scrollClipDisabled()
         }
@@ -54,7 +53,6 @@ struct PersonScreen: View {
                     .font(Theme.display(72))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.6)
                 if let meta {
                     Text(verbatim: meta)
                         .font(Theme.body(27, weight: .medium))
@@ -116,12 +114,7 @@ struct PersonScreen: View {
             state(message: Text("Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie."),
                   action: "Réessayer") { Task { await load() } }
         } else {
-            HStack(spacing: 20) {
-                ProgressView()
-                Text("Chargement de la filmographie…")
-                    .font(Theme.body(27))
-                    .foregroundStyle(Theme.textMuted)
-            }
+            Waiting()
         }
     }
 

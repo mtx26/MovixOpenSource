@@ -50,7 +50,7 @@ struct BrowseScreen: View {
         ZStack(alignment: .topLeading) {
             switch visibleState {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                Waiting()
             case .missingKey:
                 MessageView(
                     title: "Ajoute ta clé TMDB",
@@ -472,7 +472,6 @@ struct HeroInfo: View {
                     .tracking(-84 * 0.02)
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.6)
                     .frame(maxWidth: 1300, alignment: .leading)
                 MetaLine(item: details?.item ?? item, details: details)
                 Text(verbatim: overview ?? (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)

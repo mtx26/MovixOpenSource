@@ -41,11 +41,12 @@ private struct ParentalGate: ViewModifier {
     @State private var approval = ParentalApproval()
 
     func body(content: Content) -> some View {
-        content.sheet(item: $request, onDismiss: {
+        content.fullScreenCover(item: $request, onDismiss: {
             let action = approval.take()
             action?()
         }) { request in
             ParentalCodeSheet(request: request) { code in approval.grant(request, code: code, open: self.request) }
+                .dialogBox()
                 // La demande s'efface dès l'appui sur Retour, sans attendre la fin de l'animation.
                 .onExitCommand { self.request = nil }
         }
@@ -69,7 +70,7 @@ private struct ParentalCodeSheet: View {
     var body: some View {
         VStack(spacing: 36) {
             title
-                .font(Theme.display(84, extraBold: true))
+                .font(Theme.display(44))
                 .foregroundStyle(Theme.text)
                 .padding(.bottom, 6)
             HStack(spacing: 28) {
@@ -84,7 +85,7 @@ private struct ParentalCodeSheet: View {
             // Place gardée : le pavé ne bouge pas quand un message arrive.
             (problem.map { Text($0) } ?? Text(verbatim: " "))
                 .font(Theme.body(26))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.error)
             Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 ForEach([1, 4, 7], id: \.self) { start in
                     GridRow {
@@ -108,10 +109,7 @@ private struct ParentalCodeSheet: View {
                     .foregroundStyle(Theme.textMuted)
             }
         }
-        .padding(80)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // Ouverte par-dessus « Qui regarde ? », une feuille n'a pas de fond : les réglages se verraient derrière.
-        .background { Theme.background.ignoresSafeArea() }
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -187,7 +185,7 @@ private struct CodeKeyStyle: ButtonStyle {
                 .font(Theme.body(34, weight: .semibold))
                 .foregroundStyle(focused ? Theme.background : Theme.text)
                 .frame(width: 148, height: 88)
-                .background(RoundedRectangle(cornerRadius: 16).fill(focused ? Theme.text : Theme.surface))
+                .background(RoundedRectangle(cornerRadius: 16).fill(focused ? Theme.text : Theme.chip))
                 .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.04 : 1))
                 .animation(.spring(response: 0.25, dampingFraction: 0.7), value: focused)
         }

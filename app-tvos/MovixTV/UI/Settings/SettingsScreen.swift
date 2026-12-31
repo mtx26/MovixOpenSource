@@ -57,9 +57,8 @@ struct SettingsScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 4) {
                     ScreenTitle(text: Text("Paramètres"))
-                        // La colonne est étroite : le mot rétrécit un peu au lieu d'être coupé.
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                        // La colonne est étroite : le mot en dépasse un peu, sans rien toucher.
+                        .fixedSize()
                         .padding(.bottom, 36)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
@@ -68,6 +67,7 @@ struct SettingsScreen: View {
                 .padding(.top, 72)
                 .padding(.bottom, 60)
             }
+            .scrollClipDisabled()
             .frame(width: SettingsLayout.contentX - Theme.Layout.railWidth - 24)
             .focusSection()
 
@@ -88,11 +88,11 @@ struct SettingsScreen: View {
         }
         .onChange(of: focusedPane) { if let focusedPane { pane = focusedPane } }
         .claimRootFocus(on: 0)
-        .sheet(isPresented: $editingKey) {
-            TmdbKeySheet { keyAccepted = true }
+        .dialogCover(isPresented: $editingKey) { choose in
+            TmdbKeySheet { accepted in choose { if accepted { keyAccepted = true } } }
         }
-        .sheet(isPresented: $editingVip) {
-            VipKeySheet()
+        .dialogCover(isPresented: $editingVip) { choose in
+            VipKeySheet { choose {} }
         }
         .parentalGate($parentalRequest)
         .dialog("Supprimer la clé VIP ?",
@@ -187,7 +187,7 @@ struct SettingsScreen: View {
                     .font(Theme.body(28))
                     .foregroundStyle(Theme.textMuted)
             }
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.buttonSpacing) {
                 Button { editingVip = true } label: { Text("Changer de clé") }
                     .buttonStyle(PillButtonStyle())
                 Button { confirmingVipRemoval = true } label: { Text("Supprimer la clé") }
@@ -201,7 +201,7 @@ struct SettingsScreen: View {
             if model.vip.refused {
                 Text("Cette clé n'est pas VIP, ou elle a expiré.")
                     .font(Theme.body(26))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
             }
             Button { editingVip = true } label: { Text("Saisir une clé VIP") }
                 .buttonStyle(PillButtonStyle())
@@ -227,7 +227,7 @@ struct SettingsScreen: View {
             } else {
                 Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
                     .font(Theme.body(27))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
             }
             Text("Reprise, historique et « À voir » synchronisés avec le site.")
                 .font(Theme.body(27))
@@ -298,12 +298,12 @@ struct SettingsScreen: View {
             }
         }
         .font(Theme.body(28))
-        .foregroundStyle(kidResult.map { $0 != .ok } == true && !kidBusy ? Theme.accent : Theme.text)
+        .foregroundStyle(kidResult.map { $0 != .ok } == true && !kidBusy ? Theme.error : Theme.text)
         .frame(maxWidth: 1100, alignment: .leading)
         if let account = model.accounts.account {
             explanation("Ce réglage est celui du profil \(account.profileName). Il vaut aussi sur le site et sur tes autres appareils.")
             explanation("Pour un enfant, le mieux est un profil à lui : « Changer de profil », puis « Ajouter un profil ».")
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.buttonSpacing) {
                 // Le choix du profil demande le code lui-même, selon le profil choisi.
                 Button { router.overlay = .profiles } label: { Text("Changer de profil") }
                     .buttonStyle(PillButtonStyle())
@@ -334,7 +334,7 @@ struct SettingsScreen: View {
         } else {
             explanation("Sans code, un enfant peut lever la limite ou changer de profil.")
         }
-        HStack(spacing: 16) {
+        HStack(spacing: Theme.Layout.buttonSpacing) {
             // Le bouton qui a le focus ne disparaît jamais : il change de rôle, sinon le focus part ailleurs.
             ForEach(parental.hasCode ? [codeButton, 1 - codeButton] : [codeButton], id: \.self) { id in
                 Button {
@@ -352,7 +352,7 @@ struct SettingsScreen: View {
         if codeNotRemoved {
             Text("Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant.")
                 .font(Theme.body(26))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.error)
         }
     }
 
@@ -445,9 +445,9 @@ extension AppLanguage {
 
 /// Saisie de la clé TMDB, vérifiée auprès de TMDB avant d'être gardée.
 private struct TmdbKeySheet: View {
-    let onAccepted: () -> Void
+    /// Ferme la boîte ; `true` : nouvelle clé acceptée.
+    let onDone: (Bool) -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var key = ""
     @State private var checking = false
     @State private var refused = false
@@ -456,18 +456,18 @@ private struct TmdbKeySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             Text("Clé TMDB")
-                .font(Theme.display(56))
+                .font(Theme.display(44))
             Text("Crée une clé gratuite (API v3) sur themoviedb.org, dans les paramètres de ton compte, rubrique API.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
             InputField(label: String(localized: "Clé API v3", bundle: L10n.bundle), text: $key, capitals: .none)
-                .frame(width: 1000, height: 92)
+                .frame(height: 92)
             if refused || unreachable {
                 Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "TMDB ne répond pas. Vérifie la connexion.")
                     .font(Theme.body(26))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
             }
-            HStack(spacing: 24) {
+            HStack(spacing: Theme.Layout.buttonSpacing) {
                 Button {
                     Task { await save() }
                 } label: {
@@ -478,15 +478,12 @@ private struct TmdbKeySheet: View {
                 if model.tmdbKeySource == .user {
                     Button(removeLabel) {
                         model.saveTmdbKey("")
-                        dismiss()
+                        onDone(false)
                     }
                     .buttonStyle(PillButtonStyle())
                 }
             }
         }
-        .padding(80)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.background)
     }
 
     private var removeLabel: LocalizedStringKey {
@@ -503,8 +500,7 @@ private struct TmdbKeySheet: View {
         do {
             if try await model.api.validate(key: candidate) {
                 model.saveTmdbKey(candidate)
-                onAccepted()
-                dismiss()
+                onDone(true)
             } else {
                 refused = true
             }
@@ -516,8 +512,9 @@ private struct TmdbKeySheet: View {
 
 /// Saisie de la clé VIP, vérifiée par le serveur avant d'être gardée.
 struct VipKeySheet: View {
+    /// Clé acceptée : ferme la boîte.
+    let onDone: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @State private var key = ""
     @State private var checking = false
     @State private var result: VipSubmitResult?
@@ -525,16 +522,16 @@ struct VipKeySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             Text("Clé VIP")
-                .font(Theme.display(56))
+                .font(Theme.display(44))
             Text("La clé VIP de ton compte Movix, telle qu'elle apparaît sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
             InputField(label: String(localized: "Clé VIP", bundle: L10n.bundle), text: $key, capitals: .none)
-                .frame(width: 1000, height: 92)
+                .frame(height: 92)
             if let refusal {
                 Text(refusal)
                     .font(Theme.body(26))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
             }
             Button {
                 Task { await submit() }
@@ -544,7 +541,6 @@ struct VipKeySheet: View {
             .buttonStyle(PillButtonStyle())
             .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || checking)
         }
-        .padding(80)
     }
 
     private var refusal: LocalizedStringKey? {
@@ -563,6 +559,6 @@ struct VipKeySheet: View {
         defer { checking = false }
         let outcome = await model.submitVip(key)
         result = outcome
-        if outcome == .ok { dismiss() }
+        if outcome == .ok { onDone() }
     }
 }

@@ -781,7 +781,7 @@ final class PlayerController {
         menus.refreshContextualActions()
     }
 
-    /// Réponse « Continuer » à « Vous regardez toujours ? », ou bouton « Épisode suivant ».
+    /// Réponse « Continuer » à « Tu regardes toujours ? », ou bouton « Épisode suivant ».
     func continueToNext() {
         userActivity()
         playNext()

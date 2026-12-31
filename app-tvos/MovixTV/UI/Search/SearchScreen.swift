@@ -94,7 +94,7 @@ struct SearchScreen: View {
         guard SearchHistory.searchable(query) != nil else {
             guard !recent.isEmpty else { return [] }
             return recent.map { SearchSuggestion(id: "recent:\($0)", title: $0, icon: "clock.arrow.circlepath") }
-                + [SearchSuggestion(id: Self.clearHistory, title: String(localized: "Effacer l'historique", bundle: L10n.bundle),
+                + [SearchSuggestion(id: Self.clearHistory, title: String(localized: "Tout effacer", bundle: L10n.bundle),
                                     icon: "trash")]
         }
         guard status == .done else { return [] }

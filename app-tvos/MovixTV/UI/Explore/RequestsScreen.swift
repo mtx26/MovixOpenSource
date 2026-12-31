@@ -8,7 +8,10 @@ struct RequestsScreen: View {
     @State private var filter = RequestFilter()
     @State private var feed = RequestFeed()
     @State private var attempt = 0
-    @FocusState private var card: Int?
+    @FocusState private var tab: AnyHashable?
+
+    /// Sans compte, la première ligne est celle des tris.
+    private var chosenTab: AnyHashable { model.accounts.account == nil ? AnyHashable(filter.sort) : AnyHashable(scope) }
 
     private var query: RequestFeed.Query {
         RequestFeed.Query(scope: scope, filter: scope == .all ? filter : RequestFilter(), profile: model.accounts.account?.profileId, attempt: attempt)
@@ -42,7 +45,7 @@ struct RequestsScreen: View {
                     content.padding(.top, 16)
                 }
                 .padding(.leading, Theme.Layout.pageLeading)
-                .padding(.trailing, 80)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.vertical, 72)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -50,7 +53,7 @@ struct RequestsScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .opensOnCard(feed.items?.first?.id, $card)
+        .opensOnTab(chosenTab, $tab, failed: feed.failed, loaded: feed.items != nil)
         .onChange(of: model.accounts.account == nil) { scope = .all }
         .task(id: query) { await feed.load(query, from: model.accounts) }
     }
@@ -67,7 +70,6 @@ struct RequestsScreen: View {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
                         Button { router.path.append(.explore(.request(request))) } label: { RequestCard(request: request) }
                             .buttonStyle(CardButtonStyle())
-                            .focused($card, equals: request.id)
                             .onAppear { if index >= requests.count - 8 { Task { await feed.more(from: model.accounts) } } }
                     }
                 }
@@ -75,14 +77,15 @@ struct RequestsScreen: View {
                 if feed.hasMore { ProgressView().frame(maxWidth: .infinity) }
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+            Waiting()
         }
     }
 
     private func pills<Value: Hashable>(_ values: [Value], _ selection: Binding<Value>, label: @escaping (Value) -> Text) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.Layout.choiceSpacing) {
             ForEach(values, id: \.self) { value in
                 Button { selection.wrappedValue = value } label: { label(value) }.buttonStyle(PillButtonStyle(selected: value == selection.wrappedValue, compact: true))
+                    .focused($tab, equals: AnyHashable(value))
             }
         }
     }
@@ -129,7 +132,6 @@ struct RequestScreen: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            HeroBackdrop(path: item?.backdropPath)
             ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 28) {
                 StatusBadge(status: request.status, size: 30)
@@ -137,7 +139,6 @@ struct RequestScreen: View {
                     .font(Theme.display(84, extraBold: true))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.6)
                 HStack(spacing: 28) {
                     Text(target)
                     HStack(spacing: 10) { Image(systemName: request.voted ? "hand.thumbsup.fill" : "hand.thumbsup"); Text(request.votes, format: .number) }

@@ -60,11 +60,11 @@ private struct CineStartScreen: View {
                 } else if let shown = typed.count < 2 ? (trending.isEmpty ? nil : trending) : found {
                     if shown.isEmpty { Text("Aucun résultat.").font(Theme.body(28)).foregroundStyle(Theme.textMuted) } else { grid(shown) }
                 } else {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: 300)
+                    Waiting()
                 }
             }
             .padding(.leading, Theme.Layout.pageLeading)
-            .padding(.trailing, 80)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.vertical, 72)
         }
         .scrollClipDisabled()
@@ -133,7 +133,6 @@ private struct CineMapScreen: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            HeroBackdrop(path: map?.root.backdrop ?? center.backdrop)
             if let map {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 56) {
@@ -146,8 +145,9 @@ private struct CineMapScreen: View {
                         }
                     }
                     .padding(.leading, 168)
-                    .padding(.trailing, 80)
+                    .padding(.trailing, Theme.Layout.pageTrailing)
                     .padding(.bottom, 100)
+                    .cornerBackdrop(map.root.backdrop)
                 }
                 .scrollClipDisabled()
             } else if failed {
@@ -187,7 +187,6 @@ private struct CineMapScreen: View {
                     .font(Theme.display(72, extraBold: true))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
-                    .minimumScaleFactor(0.6)
                 CineMeta(entity: map.root, genres: map.genres)
                 Button { open(map.root) } label: { map.root.kind == .person ? Text("Voir le profil") : Text("Voir la fiche") }
                     .buttonStyle(PillButtonStyle())
@@ -350,7 +349,7 @@ private struct CineWhyScreen: View {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Pourquoi c'est là ?").font(Theme.body(27, weight: .semibold)).foregroundStyle(item.zone.color)
                             Text(verbatim: item.entity.title)
-                                .font(Theme.display(80, extraBold: true)).foregroundStyle(Theme.text).lineLimit(2).minimumScaleFactor(0.6)
+                                .font(Theme.display(80, extraBold: true)).foregroundStyle(Theme.text).lineLimit(2)
                             CineMeta(entity: item.entity)
                         }
                         link(item)
@@ -362,7 +361,7 @@ private struct CineWhyScreen: View {
                                 }
                             }
                         }
-                        HStack(spacing: 24) {
+                        HStack(spacing: Theme.Layout.buttonSpacing) {
                             Button { explore(item.entity) } label: { Label("Explorer d'ici", systemImage: "point.3.connected.trianglepath.dotted") }
                                 .buttonStyle(PillButtonStyle())
                                 .focused($onExplore)
@@ -374,7 +373,7 @@ private struct CineWhyScreen: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.leading, Theme.Layout.pageLeading)
-                    .padding(.trailing, 96)
+                    .padding(.trailing, Theme.Layout.pageTrailing)
                     .padding(.vertical, 96)
                 }
                 .scrollClipDisabled()

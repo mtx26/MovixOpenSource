@@ -182,7 +182,11 @@ struct SeeAllCard: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "arrow.right")
-                .font(.system(size: 40, weight: .semibold))
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundStyle(state.focused ? Theme.background : Theme.text)
+                .frame(width: 68, height: 68)
+                .background(Circle().fill(state.focused ? Theme.text : .clear))
+                .overlay(Circle().strokeBorder(state.focused ? .clear : Theme.text.opacity(0.3), lineWidth: 2))
             Text("Voir tout")
                 .font(Theme.body(26, weight: .semibold))
         }

@@ -19,7 +19,7 @@ struct DetailsScreen: View {
     @State private var anime: AnimeWork?
     /// Œuvre encore demandée : ni saisons TMDB ni saisons anime, pour ne pas les voir basculer.
     @State private var animePending = false
-    /// Choix fait avec le bouton « Mode anime » ; `nil` : celui du site par défaut.
+    /// Choix fait avec le bouton « Mode animés » ; `nil` : celui du site par défaut.
     @State private var animeChoice: Bool?
     /// Vidéos YouTube de la fiche (TMDB), bande-annonce d'abord.
     @State private var clips: [VideoClip] = []
@@ -29,24 +29,21 @@ struct DetailsScreen: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            // Sous une limite d'âge, rien du titre avant sa vérification.
-            if blocked == nil, details != nil || model.accounts.ageLimit == 0 {
-                HeroBackdrop(path: details?.item.backdropPath ?? item.backdropPath)
-            }
-
             if case .blocked(let age, let limit)? = blocked {
                 MessageView(title: "Contenu restreint", message: .blocked(age: age, limit: limit), action: "Retour") {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
                 .padding(.leading, 120)
-            } else if let details {
-                content(details)
             } else if failed {
                 MessageView(title: "Impossible de charger le catalogue", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { Task { await load() } }
                     .padding(.leading, 120)
+            } else if details != nil || model.accounts.ageLimit == 0 {
+                // En attendant la suite, ce que la carte savait déjà.
+                content
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Sous une limite d'âge, rien du titre avant sa vérification.
+                Waiting()
             }
         }
         .ignoresSafeArea()
@@ -68,74 +65,79 @@ struct DetailsScreen: View {
         VideoClips.trailer(in: clips) ?? details.trailerKey.map { VideoClip(key: $0, name: "", type: "Trailer") }
     }
 
-    private func content(_ details: Details) -> some View {
+    private var content: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 32) {
-                header(details)
+                header(details?.item ?? item)
                     .padding(.top, 100)
-                buttons(details)
-                if item.type == .tv, !animePending, !seasonNumbers(details).isEmpty {
-                    seasonPicker(details)
-                    episodeRow(details)
-                }
-                if let saga = details.saga {
-                    SagaRow(saga: saga)
-                }
-                if !clips.isEmpty {
-                    ClipsRow(clips: clips) { trailer = $0 }
-                }
-                if !details.similar.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
-                        RowTitle(text: Text("Titres similaires"))
-                            .padding(.leading, -Theme.Layout.contentLeading)
-                        ScrollView(.horizontal) {
-                            LazyHStack(spacing: Theme.Layout.rowSpacing) {
-                                ForEach(details.similar, id: \.key) { similar in
-                                    Button { router.open(similar) } label: { PosterCard(item: similar) }
-                                        .buttonStyle(CardButtonStyle())
-                                        .titleMenu(similar)
-                                }
-                            }
-                            .padding(.vertical, 20)
-                        }
-                        .scrollClipDisabled()
-                    }
-                    .focusSection()
-                }
-                if !details.cast.isEmpty {
-                    CastRow(cast: details.cast)
-                }
+                if let details { sections(details) }
             }
-            .padding(.leading, 168)
-            .padding(.trailing, 80)
+            .padding(.leading, Theme.Layout.pageLeading)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.bottom, 100)
+            .cornerBackdrop(details?.item.backdropPath ?? item.backdropPath)
         }
         .scrollClipDisabled()
     }
 
+    @ViewBuilder
+    private func sections(_ details: Details) -> some View {
+        buttons(details)
+        if item.type == .tv, !animePending, !seasonNumbers(details).isEmpty {
+            seasonPicker(details)
+            episodeRow(details)
+        }
+        if let saga = details.saga {
+            SagaRow(saga: saga)
+        }
+        if !details.cast.isEmpty {
+            CastRow(cast: details.cast)
+        }
+        if !clips.isEmpty {
+            ClipsRow(clips: clips) { trailer = $0 }
+        }
+        if !details.similar.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
+                RowTitle(text: Text("Titres similaires"))
+                    .padding(.leading, -Theme.Layout.contentLeading)
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: Theme.Layout.rowSpacing) {
+                        ForEach(details.similar, id: \.key) { similar in
+                            Button { router.open(similar) } label: { PosterCard(item: similar) }
+                                .buttonStyle(CardButtonStyle())
+                                .titleMenu(similar)
+                        }
+                    }
+                    .padding(.vertical, 20)
+                }
+                .scrollClipDisabled()
+            }
+            .focusSection()
+        }
+    }
+
     // MARK: En-tête
 
-    private func header(_ details: Details) -> some View {
+    private func header(_ shown: MediaItem) -> some View {
         VStack(alignment: .leading, spacing: 22) {
             HStack(spacing: 20) {
                 Badge(text: item.type == .tv ? "Série" : "Film")
-                if let studio = details.studio {
+                if let studio = details?.studio {
                     Text(verbatim: studio)
                         .font(Theme.body(27, weight: .medium))
                         .foregroundStyle(Theme.textMuted)
                 }
             }
-            Text(verbatim: details.item.title)
+            Text(verbatim: shown.title)
                 .font(Theme.display(84, extraBold: true))
                 .tracking(-84 * 0.02)
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
-                .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
-            MetaLine(item: details.item, details: details, full: true,
+            MetaLine(item: shown, details: details, full: true,
                      episodes: animeMode ? anime?.seasons.reduce(0) { $0 + $1.episodes.count } : nil)
-            if !details.item.overview.isEmpty {
-                (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: details.item.overview))
+            if !shown.overview.isEmpty {
+                (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: shown.overview))
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(3)
@@ -161,12 +163,19 @@ struct DetailsScreen: View {
 
     private func buttons(_ details: Details) -> some View {
         let inList = model.isInWatchlist(details.item)
-        return HStack(spacing: 24) {
+        return HStack(spacing: Theme.Layout.buttonSpacing) {
             Button { playMain(details) } label: {
                 Label { playLabel } icon: { Image(systemName: "play.fill") }
             }
             .buttonStyle(PillButtonStyle())
             .focused($focusedPlay)
+
+            if let clip = trailerClip(details) {
+                Button { trailer = clip } label: {
+                    Label("Bande-annonce", systemImage: "film")
+                }
+                .buttonStyle(PillButtonStyle())
+            }
 
             Button { model.toggleWatchlist(details.item) } label: {
                 Label(inList ? "Dans « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
@@ -176,17 +185,10 @@ struct DetailsScreen: View {
             TitleActions(item: details.item)
             CineGraphButton(entity: CineEntity(details.item))
 
-            if let clip = trailerClip(details) {
-                Button { trailer = clip } label: {
-                    Label("Bande-annonce", systemImage: "film")
-                }
-                .buttonStyle(PillButtonStyle())
-            }
-
             // Comme le site : revenir aux saisons TMDB si des épisodes manquent.
             if anime != nil {
                 Button { switchAnimeMode(details) } label: {
-                    Label("Mode anime", systemImage: animeMode ? "checkmark" : "sparkles")
+                    Label("Mode animés", systemImage: animeMode ? "checkmark" : "sparkles")
                 }
                 .buttonStyle(PillButtonStyle(selected: animeMode))
             }
@@ -328,7 +330,10 @@ struct DetailsScreen: View {
             let loaded = try await model.catalog.details(type: item.type, id: item.id)
             let asksAnime = item.type == .tv && loaded.animation && AnimeMode.allowed(item.id) && anime == nil
             animePending = asksAnime
+            let first = details == nil
             details = loaded
+            // Les boutons arrivent sur une page déjà affichée : la sélection leur est donnée.
+            if first { Task { @MainActor in focusedPlay = true } }
             // Série cochée avant la sortie d'un épisode : la marque est revue.
             if model.isIn(.watched, item) { model.settle(loaded.item) }
             if asksAnime {

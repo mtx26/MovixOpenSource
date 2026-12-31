@@ -70,24 +70,21 @@ struct PartyOverlay: View {
     }
 
     private func notices(_ party: WatchParty) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if party.status == .reconnecting { pill(Text("Connexion au salon perdue, nouvel essai…")) }
-            if party.awaiting { pill(Text("En attente du salon")) }
+        PlayerNotices {
+            if let notice = controller.notice { PlayerNotice(Text(verbatim: notice)) }
+            if party.status == .reconnecting { PlayerNotice(Text("Connexion au salon perdue, nouvel essai…")) }
+            if party.awaiting { PlayerNotice(Text("En attente du salon")) }
             if let gap = party.gap {
                 let text = PartySync.gapText(Double(gap))
-                pill(gap > 0 ? Text("Vous êtes à \(text) du salon (en retard)") : Text("Vous êtes à \(text) du salon (en avance)"))
+                PlayerNotice(gap > 0 ? Text("Vous êtes à \(text) du salon (en retard)") : Text("Vous êtes à \(text) du salon (en avance)"))
             }
-            if !party.waitingFor.isEmpty { pill(Text("Le salon attend \(party.waitingFor.map(\.nickname).formatted(.list(type: .and).locale(model.language.locale)))")) }
-            if let reaction = party.reaction { pill(Text(verbatim: "\(reaction.emoji)  \(reaction.nickname)")) }
-            if party.isHost, let request = party.requests.first { pill(Text("\(request.nickname) demande les commandes")) }
+            if !party.waitingFor.isEmpty { PlayerNotice(Text("Le salon attend \(party.waitingFor.map(\.nickname).formatted(.list(type: .and).locale(model.language.locale)))")) }
+            if let reaction = party.reaction { PlayerNotice(Text(verbatim: "\(reaction.emoji)  \(reaction.nickname)")) }
+            if party.isHost, let request = party.requests.first { PlayerNotice(Text("\(request.nickname) demande les commandes")) }
             ForEach(recent) { message in
-                pill(Text(line(message)))
+                PlayerNotice(Text(line(message)))
             }
         }
-        .frame(maxWidth: 900, alignment: .leading)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.leading, 80)
-        .padding(.top, 60)
     }
 
     private func line(_ message: PartyMessage) -> AttributedString {
@@ -95,16 +92,6 @@ struct PartyOverlay: View {
         text.foregroundColor = message.isSystem ? Theme.textMuted : Theme.text
         name.foregroundColor = Theme.accent
         return message.isSystem ? text : name + text
-    }
-
-    private func pill(_ text: Text) -> some View {
-        text.font(Theme.body(26, weight: .medium))
-            .foregroundStyle(Theme.text)
-            .lineLimit(3)
-            .padding(.horizontal, 28)
-            .padding(.vertical, 16)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 28))
-            .transition(.opacity)
     }
 }
 

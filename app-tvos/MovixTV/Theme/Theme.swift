@@ -5,6 +5,10 @@ nonisolated enum Theme {
     static let background = Color(hex: 0x0A0A0A)
     static let text = Color(hex: 0xF4F4F0)
     static let textMuted = Color(hex: 0xA1A1A1)
+    /// Icônes du menu fermé, sauf la page en cours.
+    static let railIdle = Color(hex: 0x6B6B6B)
+    /// Erreur écrite : la couleur choisie dans les réglages ne la change pas.
+    static let error = Color(hex: 0xF87171)
     /// Couleur d'accent choisie dans les réglages (rouge Movix par défaut).
     @MainActor static var accent: Color { Appearance.shared.accent.color }
     /// Fond des cartes avant leur image, des pastilles et des boutons au repos.
@@ -18,6 +22,10 @@ nonisolated enum Theme {
         static let contentLeading: CGFloat = 48
         /// Même bord sur une page sans rail.
         static let pageLeading = railWidth + contentLeading
+        /// Bord droit du contenu, sur toutes les pages.
+        static let pageTrailing: CGFloat = 96
+        /// Écart entre deux boutons.
+        static let buttonSpacing: CGFloat = 20
         /// Coin d'un message plein écran, le même sur toutes les télés (page de style, « Places »).
         static let message = CGPoint(x: 280, y: 300)
         static let rowSpacing: CGFloat = 36

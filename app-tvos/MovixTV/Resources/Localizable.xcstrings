@@ -201,16 +201,6 @@
         }
       }
     },
-    "%@. Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. Players may be unavailable. You can still try starting playback."
-          }
-        }
-      }
-    },
     "%lld / %lld vus" : {
       "localizations" : {
         "en" : {
@@ -1495,16 +1485,6 @@
         }
       }
     },
-    "Chargement de la filmographie…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loading filmography…"
-          }
-        }
-      }
-    },
     "Chargement de la vidéo…" : {
       "localizations" : {
         "en" : {
@@ -2277,16 +2257,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Effacer"
-          }
-        }
-      }
-    },
-    "Effacer l'historique" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear history"
           }
         }
       }
@@ -3359,16 +3329,6 @@
         }
       }
     },
-    "Le profil qui regarde ne peut pas être supprimé : passe d'abord sur un autre profil." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The profile in use can't be deleted: switch to another profile first."
-          }
-        }
-      }
-    },
     "Le salon a fermé. La vidéo continue pour toi." : {
       "localizations" : {
         "en" : {
@@ -3995,16 +3955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode"
-          }
-        }
-      }
-    },
-    "Mode anime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anime mode"
           }
         }
       }
@@ -6904,16 +6854,6 @@
         }
       }
     },
-    "Vous regardez toujours ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Are you still watching?"
-          }
-        }
-      }
-    },
     "Vous êtes à %@ du salon (en avance)" : {
       "localizations" : {
         "en" : {
@@ -7764,6 +7704,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Episodes"
+          }
+        }
+      }
+    },
+    "%@. Les lecteurs peuvent être indisponibles. Tu peux quand même essayer de lancer la lecture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Players may be unavailable. You can still try starting playback."
+          }
+        }
+      }
+    },
+    "Tout effacer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all"
+          }
+        }
+      }
+    },
+    "Mode animés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anime mode"
+          }
+        }
+      }
+    },
+    "Tu regardes toujours ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you still watching?"
+          }
+        }
+      }
+    },
+    "Le profil en cours d'utilisation ne peut pas être supprimé : passe d'abord sur un autre profil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profile in use can't be deleted: switch to another profile first."
           }
         }
       }

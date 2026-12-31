@@ -20,8 +20,9 @@ struct PlayerScreen: View {
                     .ignoresSafeArea()
                 overlay(controller)
                 if controller.phase == .playing { PartyOverlay(controller: controller) }
-                if controller.phase == .playing || controller.phase == .loading, let notice = controller.notice {
-                    PlayerNotice(text: notice)
+                // Dans un salon, la même colonne porte aussi ses messages.
+                if controller.phase == .loading || controller.phase == .playing && model.party == nil, let notice = controller.notice {
+                    PlayerNotices { PlayerNotice(Text(verbatim: notice)) }
                 }
                 if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
                     NextCard(controller: controller, seconds: controller.nextUp.countdown)
@@ -153,22 +154,35 @@ private struct SystemPlayer: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {}
 }
 
-/// Message bref en haut de la vidéo (lecteur qui n'a pas pu être extrait).
-private struct PlayerNotice: View {
-    let text: String
+/// Message bref en haut de la vidéo : lecteur qui n'a pas pu être extrait, salon.
+struct PlayerNotice: View {
+    let text: Text
+
+    init(_ text: Text) { self.text = text }
 
     var body: some View {
-        Text(verbatim: text)
-            .font(Theme.body(26))
+        text.font(Theme.body(26, weight: .medium))
             .foregroundStyle(Theme.text)
-            .padding(.horizontal, 32)
-            .padding(.vertical, 18)
-            .background(.black.opacity(0.75), in: Capsule())
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.top, 60)
-            .padding(.leading, 80)
-            .allowsHitTesting(false)
+            .lineLimit(3)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
+            .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 28))
             .transition(.opacity)
+    }
+}
+
+/// Colonne des messages, en haut à gauche de la vidéo.
+struct PlayerNotices<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) { content() }
+            .frame(maxWidth: 900, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(.leading, 96)
+            .padding(.top, 56)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
     }
 }
 
@@ -221,7 +235,7 @@ private struct StillWatching: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Vous regardez toujours ?")
+            Text("Tu regardes toujours ?")
                 .font(Theme.display(80, extraBold: true))
                 .tracking(-80 * 0.02)
                 .foregroundStyle(Theme.text)
@@ -231,7 +245,7 @@ private struct StillWatching: View {
                 .frame(maxWidth: 900, alignment: .leading)
                 .padding(.top, 24)
             NextInfo(controller: controller).padding(.top, 44)
-            HStack(spacing: 24) {
+            HStack(spacing: Theme.Layout.buttonSpacing) {
                 Button(action: controller.continueToNext) { Label("Continuer", systemImage: "play.fill") }
                     .focused($focused)
                 Button(action: onClose) { Text("Arrêter") }
@@ -313,7 +327,7 @@ private struct NextCard: View {
         .padding(20)
         .background(Theme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 24))
         // Au-dessus des boutons et de la barre de lecture du système.
-        .padding(.trailing, 80)
+        .padding(.trailing, Theme.Layout.pageTrailing)
         .padding(.bottom, 248)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
         .ignoresSafeArea()

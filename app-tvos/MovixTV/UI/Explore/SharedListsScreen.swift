@@ -11,7 +11,7 @@ struct SharedListsScreen: View {
     @State private var unknown = false
     @FocusState private var card: String?
 
-    private let columns = Array(repeating: GridItem(.fixed(536), spacing: 32, alignment: .top), count: 3)
+    private let columns = Array(repeating: GridItem(.fixed(536), spacing: 24, alignment: .top), count: 3)
 
     private var shown: [SharedList] {
         let wanted = LiveTv.key(query)
@@ -35,12 +35,12 @@ struct SharedListsScreen: View {
                     }
                     .focusSection()
                     if unknown {
-                        Text("Elle n'est plus partagée, ou son lien est incomplet.").font(Theme.body(26)).foregroundStyle(Theme.accent)
+                        Text("Elle n'est plus partagée, ou son lien est incomplet.").font(Theme.body(26)).foregroundStyle(Theme.error)
                     }
                     content
                 }
                 .padding(.leading, Theme.Layout.pageLeading)
-                .padding(.trailing, 80)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.vertical, 72)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -58,7 +58,7 @@ struct SharedListsScreen: View {
         if failed {
             LoadFailure("Listes injoignables") { Task { await load() } }
         } else if lists == nil {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+            Waiting()
         } else if shown.isEmpty {
             Text("Aucune liste").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
         } else {
@@ -137,7 +137,7 @@ struct SharedListScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             PosterGrid(items: titles ?? []) {
-                ScreenTitle(text: Text(verbatim: list.name)).lineLimit(2).minimumScaleFactor(0.6)
+                ScreenTitle(text: Text(verbatim: list.name)).lineLimit(2)
                 HStack(spacing: 24) {
                     ProfileAvatar(profile: LinkedProfile(id: list.author, name: list.author, avatar: list.avatar), siteHost: model.accounts.siteHost, size: 56)
                     Text("Par \(list.author)").font(Theme.body(28, weight: .medium)).foregroundStyle(Theme.textMuted)
@@ -150,7 +150,7 @@ struct SharedListScreen: View {
                 }
                 .focusSection()
                 if titles == nil {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                    Waiting()
                 } else if !list.sagas.isEmpty, model.accounts.ageLimit == 0 {
                     ScrollView(.horizontal) {
                         LazyHStack(spacing: Theme.Layout.rowSpacing) { ForEach(list.sagas) { SagaButton(saga: $0) } }

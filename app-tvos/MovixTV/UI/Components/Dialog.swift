@@ -22,6 +22,16 @@ extension View {
                                 @ViewBuilder box: @escaping (@escaping (@escaping () -> Void) -> Void) -> Box) -> some View {
         modifier(DialogCover(isPresented: isPresented, dismissible: dismissible, box: box))
     }
+
+    /// L'aspect de la boîte, pour le contenu d'un `fullScreenCover`.
+    func dialogBox() -> some View {
+        padding(56)
+            .frame(width: 1040, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 28).fill(Theme.surface))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea()
+            .presentationBackground(Theme.background.opacity(0.8))
+    }
 }
 
 private struct DialogCover<Box: View>: ViewModifier {
@@ -41,13 +51,8 @@ private struct DialogCover<Box: View>: ViewModifier {
                 chosen = action
                 isPresented = false
             }
-            .padding(56)
-            .frame(width: 1040, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 28).fill(Theme.surface))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .ignoresSafeArea()
+            .dialogBox()
             .onExitCommand { if dismissible { isPresented = false } }
-            .presentationBackground(Theme.background.opacity(0.8))
         }
     }
 }
@@ -69,7 +74,7 @@ private struct DialogQuestion: View {
                 .lineSpacing(8)
                 .foregroundStyle(Color(hex: 0xD2D2CE))
                 .padding(.top, 32)
-            HStack(spacing: 20) {
+            HStack(spacing: Theme.Layout.buttonSpacing) {
                 ForEach(actions.indices, id: \.self) { index in
                     Button { onChoose(actions[index].action) } label: { Text(actions[index].label) }
                         .buttonStyle(PillButtonStyle())

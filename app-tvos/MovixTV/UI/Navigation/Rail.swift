@@ -85,7 +85,7 @@ private struct RailLabel: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(state.focused ? Theme.background : (expanded || current ? Theme.text : Theme.textMuted))
+        .foregroundStyle(state.focused ? Theme.background : (expanded || current ? Theme.text : Theme.railIdle))
         .padding(.leading, 12)
         .frame(width: expanded ? 360 : 68, height: 68, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 20).fill(state.focused ? Theme.text : .clear))

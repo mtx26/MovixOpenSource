@@ -98,7 +98,7 @@ struct RootView: View {
             .followsReducedMotion()
         }
         .dialog(router.upcoming?.target.request.isTv == false ? "Film à venir" : "Épisode à venir",
-                message: "\(router.upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.",
+                message: "\(router.upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Tu peux quand même essayer de lancer la lecture.",
                 isPresented: $router.askingUpcoming,
                 actions: [DialogAction(label: "Annuler"), DialogAction(label: "Continuer quand même") {
                     if let upcoming = router.upcoming { router.play(upcoming.target) }

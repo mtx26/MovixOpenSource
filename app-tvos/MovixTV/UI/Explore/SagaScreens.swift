@@ -29,7 +29,7 @@ struct SagasScreen: View {
                 }
                 .scrollClipDisabled()
             } else {
-                ProgressView()
+                Waiting()
             }
         }
         .ignoresSafeArea()
@@ -92,7 +92,6 @@ struct SagaScreen: View {
         let shown = loaded ?? saga
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            HeroBackdrop(path: shown.backdropPath)
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 40) {
                     let progress = SagaProgress(shown.films, values: model.store.values)
@@ -107,8 +106,9 @@ struct SagaScreen: View {
                     }
                 }
                 .padding(.leading, 168)
-                .padding(.trailing, 80)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.bottom, 100)
+                .cornerBackdrop(shown.backdropPath)
             }
             .scrollClipDisabled()
         }
@@ -155,7 +155,6 @@ struct SagaScreen: View {
                 .tracking(-84 * 0.02)
                 .foregroundStyle(Theme.text)
                 .lineLimit(2)
-                .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
             if !saga.films.isEmpty {
                 facts(saga)
@@ -177,7 +176,7 @@ struct SagaScreen: View {
     private func buttons(_ saga: Saga, _ progress: SagaProgress) -> some View {
         let listed = Library.sagas(model.store.values, .watchlist).contains { $0.id == saga.id }
         let favorite = Library.sagas(model.store.values, .favorites).contains { $0.id == saga.id }
-        return HStack(spacing: 24) {
+        return HStack(spacing: Theme.Layout.buttonSpacing) {
             if let next = progress.next {
                 Button {
                     router.play(PlayTarget(request: PlayRequest(type: .movie, tmdbId: next.id), title: next.title, backdropPath: next.backdropPath))

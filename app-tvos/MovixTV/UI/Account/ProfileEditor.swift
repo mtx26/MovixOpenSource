@@ -112,7 +112,7 @@ struct ProfileEditorView: View {
 
                 label("Limite d'âge")
                     .padding(.top, 12)
-                HStack(spacing: 16) {
+                HStack(spacing: Theme.Layout.choiceSpacing) {
                     ForEach(draft.choices, id: \.self) { value in
                         Button { draft.limit = value } label: {
                             if value == 0 { Text("Aucune") } else { Text(verbatim: "\(value)+") }
@@ -132,7 +132,7 @@ struct ProfileEditorView: View {
                 .font(Theme.body(26))
                 .foregroundStyle(Theme.textMuted)
 
-                HStack(spacing: 16) {
+                HStack(spacing: Theme.Layout.buttonSpacing) {
                     Button(action: onSave) {
                         if creating { Text("Créer le profil") } else { Text("Enregistrer") }
                     }
@@ -156,7 +156,7 @@ struct ProfileEditorView: View {
                     Group {
                         switch deleteBlock {
                         case .current:
-                            Text("Le profil qui regarde ne peut pas être supprimé : passe d'abord sur un autre profil.")
+                            Text("Le profil en cours d'utilisation ne peut pas être supprimé : passe d'abord sur un autre profil.")
                         case .last:
                             Text("Le dernier profil du compte ne peut pas être supprimé.")
                         }
@@ -224,7 +224,7 @@ struct ProfileStatusLine: View {
             if let busy {
                 Text(busy.text).foregroundStyle(Theme.textMuted)
             } else if let failure {
-                Text(failure.text).foregroundStyle(Theme.accent)
+                Text(failure.text).foregroundStyle(Theme.error)
             }
         }
         .font(Theme.body(26))
@@ -254,7 +254,7 @@ struct ProfileDeleteConfirm: View {
                 .foregroundStyle(Theme.textMuted)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 1100)
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.buttonSpacing) {
                 Button(action: onKeep) { Text("Garder le profil") }
                     .buttonStyle(PillButtonStyle())
                     .focused($focus, equals: .keep)

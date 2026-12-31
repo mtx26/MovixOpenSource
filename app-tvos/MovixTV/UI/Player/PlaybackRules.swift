@@ -54,7 +54,7 @@ nonisolated enum VideoEnd: String, Sendable {
     init(hasNext: Bool, autoplay: Bool) { self = !hasNext ? .close : autoplay ? .advance : .card }
 }
 
-/// Suite automatique : décompte au générique, puis « Vous regardez toujours ? »
+/// Suite automatique : décompte au générique, puis « Tu regardes toujours ? »
 /// après plusieurs épisodes sans toucher la télécommande.
 nonisolated struct NextUp: Equatable, Sendable {
     static let countdownSeconds = 10

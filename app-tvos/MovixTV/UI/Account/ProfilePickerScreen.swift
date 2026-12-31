@@ -198,13 +198,12 @@ struct ProfilePickerScreen: View {
     @ViewBuilder
     private var list: some View {
         if profiles.isEmpty && loading {
-            ProgressView()
-                .frame(height: 300)
+            Waiting()
         } else if profiles.isEmpty {
             VStack(spacing: 40) {
                 Text("Impossible de charger les profils. Vérifie la connexion de la télé.")
                     .font(Theme.body(30))
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
                     .multilineTextAlignment(.center)
                 Button { attempt += 1 } label: { Text("Réessayer") }
                     .buttonStyle(PillButtonStyle())
@@ -238,7 +237,7 @@ struct ProfilePickerScreen: View {
                 switchStatus
                     .frame(height: 40)
 
-                HStack(spacing: 20) {
+                HStack(spacing: Theme.Layout.buttonSpacing) {
                     Button { managing ? setManaging(false) : ifUnlocked { setManaging(true) } } label: {
                         Text(managing ? "Terminé" : "Gérer les profils")
                     }
@@ -273,7 +272,7 @@ struct ProfilePickerScreen: View {
         } else if switchFailed {
             Text("Le serveur Movix ne répond pas. Réessaie dans un instant.")
                 .font(Theme.body(28))
-                .foregroundStyle(Theme.accent)
+                .foregroundStyle(Theme.error)
         }
     }
 

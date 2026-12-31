@@ -67,7 +67,8 @@ struct MediaRow: View {
                             .buttonStyle(CardButtonStyle())
                     }
                 }
-                .padding(.horizontal, Theme.Layout.contentLeading)
+                .padding(.leading, Theme.Layout.contentLeading)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.vertical, 20)
             }
             .scrollClipDisabled()
@@ -99,7 +100,8 @@ struct ProviderRow: View {
                         .prefersRootFocus(firstFocus && index == 0, in: rootFocus)
                     }
                 }
-                .padding(.horizontal, Theme.Layout.contentLeading)
+                .padding(.leading, Theme.Layout.contentLeading)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.vertical, 20)
             }
             .scrollClipDisabled()
@@ -129,7 +131,8 @@ struct HomeSagaRow: View {
                                 SagaButton(saga: saga).focused(focus, equals: "\(spec.id)|\(saga.id)")
                             }
                         }
-                        .padding(.horizontal, Theme.Layout.contentLeading)
+                        .padding(.leading, Theme.Layout.contentLeading)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                         .padding(.vertical, 20)
                     }
                     .scrollClipDisabled()
@@ -170,7 +173,8 @@ struct ContinueRow: View {
                             .prefersRootFocus(firstFocus && index == 0, in: rootFocus)
                     }
                 }
-                .padding(.horizontal, Theme.Layout.contentLeading)
+                .padding(.leading, Theme.Layout.contentLeading)
+                .padding(.trailing, Theme.Layout.pageTrailing)
                 .padding(.vertical, 20)
             }
             .scrollClipDisabled()
