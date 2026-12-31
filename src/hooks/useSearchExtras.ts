@@ -3,7 +3,7 @@ import { fetchTmdb } from '@/components/profile/storage';
 import type { SagaSummary } from '@/components/sagas/types';
 import { useProfile } from '@/context/ProfileContext';
 import { filterContentByAge } from '@/utils/contentAgeFilter';
-import { isSagaShown, matchingPeople, matchingSagaIds, type FoundPerson } from '@/utils/searchExtras';
+import { hasAdultFilm, isSagaShown, matchingPeople, matchingSagaIds, type FoundPerson } from '@/utils/searchExtras';
 
 export interface SearchExtrasResult {
   sagas: SagaSummary[];
@@ -27,8 +27,9 @@ async function findSagas(query: string, ageRestriction: number): Promise<SagaSum
   const ids = matchingSagaIds(await find<{ id: number; poster_path?: string | null }>('collection', query));
   const sagas = await Promise.all(ids.map(async (id) => {
     const saga = await fetchTmdb<SagaSummary>(`/collection/${id}`);
-    const films = (saga?.parts ?? []).map((film) => ({ ...film, media_type: 'movie' as const }));
-    return saga && isSagaShown(await filterContentByAge(films, ageRestriction)) ? saga : null;
+    if (!saga || hasAdultFilm(saga.parts)) return null;
+    const films = (saga.parts ?? []).map((film) => ({ ...film, media_type: 'movie' as const }));
+    return isSagaShown(await filterContentByAge(films, ageRestriction)) ? saga : null;
   }));
   return sagas.filter((saga): saga is SagaSummary => saga !== null);
 }
