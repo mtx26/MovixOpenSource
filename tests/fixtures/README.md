@@ -207,6 +207,6 @@ Liste unique : `src/data/rows.json`, lue par toutes les applis. Une rangée ajou
 - `params` : demande TMDB. Une valeur comme `-120` est la date d'il y a 120 jours.
 - `rank` : Top 10, dix titres numérotés. `anime` : catalogue des animés, par le serveur.
 - `month` : la rangée n'existe que ce mois-là.
-- `kind` : rangée qui ne vient pas d'une demande TMDB. `providers` : plateformes. `sagas` : la liste `sagas`. `because`, `genres` et `also` : recommandations du profil, données par le serveur ; `each` est le titre de chaque groupe.
+- `kind` : rangée qui ne vient pas d'une demande TMDB. `providers` : plateformes de la liste `providers` (identifiants TMDB). `sagas` : les vingt premières de la liste `sagas`. `because`, `genres` et `also` : recommandations du profil, données par le serveur ; `each` est le titre de chaque groupe.
 - Une rangée sans données ne s'affiche pas. La limite d'âge s'applique à toutes.
 - `homeExtras` : rangées qu'une télé peut ajouter à son accueil.

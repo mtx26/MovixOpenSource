@@ -71,6 +71,11 @@ val curlImpersonateArchives = mapOf(
 )
 val curlImpersonateDir = layout.buildDirectory.dir("curl-impersonate/$curlImpersonateVersion")
 
+val sharedRows by tasks.registering(Sync::class) {
+    from("../../src/data/rows.json")
+    into(layout.buildDirectory.dir("shared-rows"))
+}
+
 android {
     namespace = "com.movix.tv"
     // Compose 1.12 exige de compiler contre l'API 37 ; la cible reste 36.
@@ -154,6 +159,9 @@ android {
         // « API instable » : l'usage est voulu, la version est épinglée.
         disable += "UnsafeOptInUsageError"
     }
+
+    // Rangées communes à toutes les applis (RowRegistry).
+    sourceSets.getByName("main").resources.srcDir(sharedRows)
 
     testOptions {
         unitTests.isReturnDefaultValues = true

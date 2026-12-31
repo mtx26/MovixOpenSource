@@ -2,6 +2,7 @@ import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
 import { CALENDAR_DAYS, Event, followedShows, sagaOrder } from './explore';
 import { api } from './service';
+import { PROVIDERS, SAGAS } from './rows';
 import * as shelves from './shelves';
 import { allowed, Item, keyOf, tmdb, toItem } from './tmdb';
 
@@ -15,10 +16,6 @@ export interface Saga {
   /** Dans l'ordre de sortie. */
   films: Item[];
 }
-/** Sagas toujours proposées, celles du site. */
-const SAGAS = [
-  10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359, 2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710,
-];
 /** TMDB ne marque que les films, pas la saga : un seul film pour adultes suffit à l'écarter, quel que soit le profil. */
 export const sagaAdult = (films: Array<{ adult?: boolean }>) => films.some((f) => f.adult === true);
 export async function saga(id: number): Promise<Saga> {
@@ -33,8 +30,8 @@ async function each<A, B>(all: A[], size: number, work: (a: A) => Promise<B>): P
   for (let i = 0; i < all.length; i += size) out = out.concat(await Promise.all(all.slice(i, i + size).map((a) => work(a).catch(() => null))));
   return out;
 }
-export async function sagas(): Promise<Saga[]> {
-  const found = (await each(SAGAS, 8, saga)).filter(Boolean) as Saga[];
+export async function sagas(count = SAGAS.length): Promise<Saga[]> {
+  const found = (await each(SAGAS.slice(0, count), 8, saga)).filter(Boolean) as Saga[];
   if (!found.length) throw new Error('sagas');
   return found.filter((s) => s.films.length);
 }
@@ -45,10 +42,16 @@ export interface Provider {
   logo: string;
 }
 /** Plateformes proposées en France, les plus connues d'abord. */
-export async function providers(type: MediaType = 'movie'): Promise<Provider[]> {
+async function allProviders(type: MediaType): Promise<Provider[]> {
   const r = await tmdb(`/watch/providers/${type}`, { watch_region: 'FR' });
   const rank = (x: any) => (typeof x.display_priority === 'number' ? x.display_priority : 999);
-  return ((r.results || []) as any[]).slice().sort((a, b) => rank(a) - rank(b)).slice(0, 24).map((x) => ({ id: x.provider_id, name: x.provider_name, logo: x.logo_path }));
+  return ((r.results || []) as any[]).slice().sort((a, b) => rank(a) - rank(b)).map((x) => ({ id: x.provider_id, name: x.provider_name, logo: x.logo_path }));
+}
+export const providers = async (type: MediaType = 'movie') => (await allProviders(type)).slice(0, 24);
+/** Plateformes de l'accueil, dans l'ordre de la liste commune. */
+export async function homeProviders(): Promise<Provider[]> {
+  const all = await allProviders('movie');
+  return PROVIDERS.map((id) => all.filter((p) => p.id === id)[0]).filter(Boolean);
 }
 
 export const TOP_KINDS = ['movies', 'tv', 'anime'];

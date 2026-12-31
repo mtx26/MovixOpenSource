@@ -82,5 +82,6 @@
     "anime": ["animes-en-cours", "animes-vf", "animes-top10", "animes-nouveaux", "animes-films", "animes-catalogue", "animes-action", "animes-comedies", "animes-sf-fantastique", "animes-drames", "animes-classiques", "animes-mystere", "animes-populaires", "animes-mieux-notes", "animes-jeunesse", "animes-policier", "animes-annees-2010", "animes-termines", "animes-films-recents", "animes-films-cultes"]
   },
   "homeExtras": ["films-top10", "series-top10", "k-series", "nollywood", "action-inde", "action-asie", "thrillers", "horreur", "science-fiction", "romance", "documentaires", "films-francais", "series-francaises", "ghibli"],
+  "providers": [8, 119, 531, 337, 1899, 350],
   "sagas": [10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359, 2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710]
 }
