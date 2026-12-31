@@ -175,6 +175,10 @@ class PlayerController(
     var formatIssue by mutableStateOf<FormatIssue?>(null); private set
 
     var isPlaying by mutableStateOf(false); private set
+    /** Vidéo arrivée au bout, sans que la suite soit partie. */
+    var ended by mutableStateOf(false); private set
+    /** Liste des épisodes ouverte : on en choisit un, la suite ne part pas toute seule. */
+    var choosingEpisode = false
     var buffering by mutableStateOf(true); private set
     var positionMs by mutableLongStateOf(0L); private set
     var durationMs by mutableLongStateOf(0L); private set
@@ -302,6 +306,7 @@ class PlayerController(
 
         override fun onPlaybackStateChanged(state: Int) {
             buffering = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
+            ended = state == Player.STATE_ENDED
             if (state == Player.STATE_READY) {
                 startWatch?.cancel()
                 durationMs = player.duration.coerceAtLeast(0)
@@ -309,7 +314,7 @@ class PlayerController(
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
-                if (next != null && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
+                if (next != null && !choosingEpisode && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
             }
         }
 

@@ -138,12 +138,13 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit) {
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
     val segment = c.activeSegment?.takeUnless { (c.isClosing(it) && c.next != null) || it == dismissedSegment }
     var creditsKept by remember(c.target.request) { mutableStateOf(false) }
-    val nextCard = c.nearEnd && !creditsKept && !c.stillWatching
+    val nextCard = (c.nearEnd || (c.ended && c.next != null)) && !creditsKept && !c.stillWatching
     val autoplay = UiPrefs.flag(values, UiKeys.AUTOPLAY_NEXT)
     var countdown by remember { mutableIntStateOf(NEXT_COUNTDOWN_S) }
-    LaunchedEffect(nextCard, c.isPlaying, autoplay, episodesOpen) {
+    LaunchedEffect(episodesOpen) { c.choosingEpisode = episodesOpen }
+    LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen) {
         if (!nextCard || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
-        if (!c.isPlaying) return@LaunchedEffect
+        if (!c.isPlaying && !c.ended) return@LaunchedEffect
         while (countdown > 0) { delay(1_000); countdown-- }
         c.autoAdvance()
     }
