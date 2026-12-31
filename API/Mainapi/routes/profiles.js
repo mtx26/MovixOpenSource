@@ -257,6 +257,8 @@ router.get('/:profileId/data', async (req, res) => {
       sync.endOperation();
     }
   } catch (error) {
+    // Profil supprimé : les télés abandonnent un envoi refusé (4xx), mais gardent et refont un envoi en panne (500).
+    if (error instanceof SyncPolicyError) return res.status(error.status).json({ error: error.message, code: error.code });
     console.error('Error getting profile data:', error);
     res.status(500).json({ error: 'Failed to get profile data' });
   }
