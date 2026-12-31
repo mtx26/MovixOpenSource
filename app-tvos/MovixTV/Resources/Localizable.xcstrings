@@ -1,6 +1,106 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "Ne propose que les films et séries classés pour l'âge choisi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only shows movies and series rated for the chosen age."
+          }
+        }
+      }
+    },
+    "Désactivé : tout le catalogue est proposé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off: the whole catalog is shown."
+          }
+        }
+      }
+    },
+    "18+ : tout le catalogue est proposé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "18+: the whole catalog is shown."
+          }
+        }
+      }
+    },
+    "Activé : seuls les titres classés %lld+ ou moins sont proposés. Ceux sans classification d'âge sont masqués." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On: only titles rated %lld+ or under are shown. Titles with no age rating are hidden."
+          }
+        }
+      }
+    },
+    "Ce réglage est celui du profil %@. Il vaut aussi sur le site et sur tes autres appareils." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting belongs to the profile %@. It also applies on the website and your other devices."
+          }
+        }
+      }
+    },
+    "Pour un enfant, le mieux est un profil à lui : « Changer de profil », puis « Ajouter un profil »." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For a child, a profile of their own works best: “Switch profile”, then “Add profile”."
+          }
+        }
+      }
+    },
+    "Ce réglage reste sur cette télé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This setting stays on this TV."
+          }
+        }
+      }
+    },
+    "Le serveur a refusé ce réglage. Rien n'a changé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The server refused this setting. Nothing changed."
+          }
+        }
+      }
+    },
+    "Le serveur Movix ne répond pas. Le réglage n'a pas changé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding. The setting hasn't changed."
+          }
+        }
+      }
+    },
+    "La télé n'est plus reliée au compte. Reconnecte-la dans « Compte »." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The TV is no longer linked to the account. Link it again in “Account”."
+          }
+        }
+      }
+    },
     "%@ demande les commandes" : {
       "localizations" : {
         "en" : {
@@ -3199,16 +3299,6 @@
         }
       }
     },
-    "La télé n'est plus reliée au compte : la session a été supprimée sur le site." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The TV is no longer linked: its session was removed on the website."
-          }
-        }
-      }
-    },
     "La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres." : {
       "localizations" : {
         "en" : {
@@ -3335,16 +3425,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server refused this profile: name not accepted, or already five profiles."
-          }
-        }
-      }
-    },
-    "Le serveur a refusé ce réglage." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The server refused this setting."
           }
         }
       }
@@ -5176,16 +5256,6 @@
         }
       }
     },
-    "Restriction du profil %@, la même que sur le site." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Limit of the %@ profile, the same as on the website."
-          }
-        }
-      }
-    },
     "Retarder le son" : {
       "localizations" : {
         "en" : {
@@ -5363,16 +5433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again"
-          }
-        }
-      }
-    },
-    "Réglage gardé sur cette télé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saved on this TV."
           }
         }
       }
