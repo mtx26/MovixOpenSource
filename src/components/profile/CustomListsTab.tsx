@@ -52,7 +52,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/buttonClass';
 import NewListModal from '@/components/NewListModal';
 import AgeRestrictedMedia from '@/components/AgeRestrictedMedia';
 import TurnstileWidget from '@/components/TurnstileWidget';
