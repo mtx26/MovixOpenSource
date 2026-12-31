@@ -79,11 +79,15 @@ export const isQualityActive = (sort: QualitySort): boolean => sort !== 'manual'
 
 export const isItemOverLimit = (item: QualityItem): boolean => isOverLimit(sourceHeight(item), getMaxQuality());
 
-/** En « Auto », seuls reculent les sources au-dessus de la limite et les liens illisibles. */
+/**
+ * En « Auto », seules reculent les sources sous 720p, au-dessus de la limite ou illisibles.
+ * Le site n'y mesure rien : une hauteur non annoncée n'est pas un défaut, la source garde sa place.
+ */
 export function compareHeights(a: QualityItem, b: QualityItem, sort: QualitySort): number {
-  if (!isQualityActive(sort)) return 0;
-  const [[rankA, valueA], [rankB, valueB]] = [a, b].map((item) => (
-    qualityKey(sourceHeight(item), measuredHeights.get(item.url ?? '') === 0, sort, getMaxQuality())
-  ));
+  const [[rankA, valueA], [rankB, valueB]] = [a, b].map((item) => {
+    const dead = measuredHeights.get(item.url ?? '') === 0;
+    if (sort === 'manual' && !dead && !sourceHeight(item)) return [0, 0];
+    return qualityKey(sourceHeight(item), dead, sort, getMaxQuality());
+  });
   return rankA - rankB || valueA - valueB;
 }

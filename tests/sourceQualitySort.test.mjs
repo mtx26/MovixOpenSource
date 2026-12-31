@@ -52,10 +52,21 @@ const sortNexus = (items) => mod.sortHostersByPriority(
 
 beforeEach(() => store.clear());
 
-test('« Auto » par défaut : la qualité ne change rien', () => {
+test('« Auto » par défaut : 720p ou plus d’abord, puis l’ordre enregistré', () => {
   assert.equal(currentSort(), 'manual');
   assert.equal(mod.pickAutoSelectedSource(available), 'nexus_hls');
-  assert.deepEqual(sortNexus([{ url: 'a', label: '480p' }, { url: 'b', label: '1080p' }]), ['a', 'b']);
+  assert.deepEqual(sortNexus([
+    { url: 'a', label: '480p' }, { url: 'b', label: '720p' }, { url: 'c', label: '1080p' }, { url: 'x' },
+  ]), ['b', 'c', 'x', 'a']);
+  const pick = (...items) => mod.pickAutoSelectedSource(items);
+  const low = source('nexus_hls', { language: 'VF', label: '480p' });
+  assert.equal(pick(low, source('darkino', { language: 'VF', quality: '1080p' })), 'darkino');
+  assert.equal(pick(low, source('darkino', { language: 'VOSTFR', quality: '1080p' })), 'nexus_hls');
+  assert.equal(pick(source('nexus_hls', { language: 'VOSTFR', label: '1080p' }), source('darkino', { language: 'VF', quality: '720p' })), 'darkino');
+  // Rien d’annoncé : la première source garde sa place.
+  assert.equal(pick(source('vodix', { url: 'v' }), source('darkino', { language: 'VF', quality: '1080p' })), 'vodix');
+  mod.pinSource('nexus_hls');
+  assert.equal(pick(low, source('darkino', { language: 'VF', quality: '1080p' })), 'nexus_hls');
 });
 
 test('la meilleure ou la plus basse est lancée, une qualité inconnue passe après', () => {

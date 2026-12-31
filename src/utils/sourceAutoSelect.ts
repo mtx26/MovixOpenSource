@@ -25,7 +25,8 @@ const enabledIds = (order: Array<{ id: string; enabled: boolean }>): string[] =>
  * ET qu'un dernier lecteur est sauvé ET qu'il est disponible dans la liste,
  * il l'emporte sur le tri user. Fallback sur l'ordre user sinon.
  *
- * Tri par qualité : langue préférée, puis hauteur ; l'ordre user départage.
+ * Ensuite : langue préférée, puis hauteur (en « Auto », 720p ou plus d'abord) ;
+ * l'ordre user départage.
  *
  * La qualité maximale passe avant tout le reste sauf la langue, même en ordre
  * user et pour le dernier lecteur : l'appareil peut ne pas savoir lire plus.
@@ -36,7 +37,7 @@ export function pickAutoSelectedSource(
   // Fix N2 — Map pour O(1) lookup au lieu de array.find() O(n) par itération.
   const availMap = new Map(availability.map((a) => [a.id, a.hasData]));
 
-  const { sourceOrder, qualitySort, languageOrder } = getSourcePriorityPrefs().categories.moviesTv;
+  const { sourceOrder, qualitySort, languageOrder, pinnedSource } = getSourcePriorityPrefs().categories.moviesTv;
   const languages = enabledIds(languageOrder);
   const compare = (a: QualityItem, b: QualityItem) =>
     compareLanguages(a, b, languages) || compareHeights(a, b, qualitySort);
@@ -52,11 +53,14 @@ export function pickAutoSelectedSource(
     .filter(({ id, enabled }) => enabled && availMap.get(id))
     .map(({ id }) => ({ id, top: topOf(id) }));
   if (candidates.length === 0) return null;
-  if (qualitySort !== 'manual') return candidates.sort((a, b) => compare(a.top, b.top))[0].id;
-  // Ordre user : la première source, sauf si la limite la recule derrière une autre d'aussi bonne langue.
-  return candidates
-    .filter(({ top }) => compareLanguages(top, candidates[0].top, languages) <= 0)
-    .sort((a, b) => compareHeights(a.top, b.top, 'manual'))[0].id;
+  const [first] = candidates;
+  if (qualitySort === 'manual') {
+    // Une source épinglée est un choix explicite : seule la limite la recule.
+    if (first.id === pinnedSource?.id && !isItemOverLimit(first.top)) return first.id;
+    // Beaucoup de lecteurs directs n'annoncent pas leur langue : sans défaut connu, la première reste première.
+    if (compare(first.top, {}) === 0) return first.id;
+  }
+  return candidates.sort((a, b) => compare(a.top, b.top))[0].id;
 }
 
 /**
