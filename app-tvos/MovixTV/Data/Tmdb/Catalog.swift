@@ -21,6 +21,8 @@ nonisolated enum Access: Sendable, Equatable {
 nonisolated struct SearchResults: Sendable, Equatable {
     var items: [MediaItem]
     var known: [MediaItem]
+    /// Titres trouvés mais masqués par la restriction d'âge du profil.
+    var hidden = 0
 }
 
 /// Point de passage des titres affichés. Port de `CatalogRepository.kt`. Avec un profil limité, chaque liste rendue ici est
@@ -31,6 +33,8 @@ actor Catalog {
     static let hideBelow = 6
 
     private let api: TmdbClient
+    /// Client TMDB, pour les listes de `Data/Explore`.
+    var client: TmdbClient { api }
     private let ages: ContentAges?
     /// Rangées d'anime-sama (Main API) ; sans lui, elles restent vides.
     private let anime: AnimeCatalogue?
@@ -69,7 +73,8 @@ actor Catalog {
 
     /// Restriction à appliquer. Sans moyen de vérifier les âges, une restriction
     /// ne laisse rien passer (rien plutôt que tout).
-    private func limitNow() async throws -> Int {
+    @discardableResult
+    func limitNow() async throws -> Int {
         guard let limit = await ageLimit() else { throw AgeLimitUnknown() }
         return limit
     }
@@ -247,8 +252,29 @@ actor Catalog {
                 title: $0.name.flatMap { $0.isEmpty ? nil : $0 } ?? "",
                 overview: $0.overview ?? "",
                 stillPath: $0.stillPath,
-                runtime: $0.runtime
+                runtime: $0.runtime,
+                airDate: $0.airDate.flatMap { $0.isEmpty ? nil : $0 }
             )
+        }
+    }
+
+    /// Épisodes déjà diffusés, sans la saison 0. Une saison illisible fait échouer la liste.
+    func airedEpisodes(tvId: Int, today: String = RowSpec.isoDay(Date())) async throws -> [AiredEpisode] {
+        let details = try await rawDetails(type: .tv, id: tvId)
+        let seasons = details.seasonNumbers.filter { details.episodeCounts[$0] != 0 }
+        return try await withThrowingTaskGroup(of: [AiredEpisode].self) { group in
+            for season in seasons {
+                group.addTask {
+                    try await self.episodes(tvId: tvId, season: season).map {
+                        AiredEpisode(season: season, episode: $0.number, airedOn: $0.airDate)
+                    }
+                }
+            }
+            var all: [AiredEpisode] = []
+            for try await season in group { all += season }
+            return all
+                .filter { $0.airedOn.map { $0 <= today.prefix(10) } ?? details.ended }
+                .sorted { ($0.season, $0.episode) < ($1.season, $1.episode) }
         }
     }
 
@@ -269,7 +295,8 @@ actor Catalog {
         guard limit > 0 else { return merged }
         let items = await Catalog.allowed(merged.items, limit: limit, ages: ages)
         let kept = Set(items.map(\.key))
-        return SearchResults(items: items, known: merged.known.filter { kept.contains($0.key) })
+        return SearchResults(items: items, known: merged.known.filter { kept.contains($0.key) },
+                             hidden: merged.items.count - items.count)
     }
 
     /// Délai au-delà duquel la grille n'attend plus IMDb (IMDb puis /find : plus
@@ -277,19 +304,24 @@ actor Catalog {
     static let imdbTimeout: Duration = .seconds(3)
     static let imdbPause: TimeInterval = 10 * 60
 
-    /// Titres d'IMDb ; rien s'il échoue ou dépasse `imdbTimeout`.
-    private func popularOrEmpty(_ query: String) async -> [TmdbItem] {
-        guard imdb != nil, Date() >= imdbPausedUntil else { return [] }
-        let items: [TmdbItem]? = await withTaskGroup(of: [TmdbItem]?.self) { group in
-            group.addTask { try? await self.popular(query) }
+    /// Réponse de `work` ; `nil` s'il échoue ou dépasse `limit`.
+    static func within<T: Sendable>(_ limit: Duration, _ work: @escaping @Sendable () async throws -> T) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { try? await work() }
             group.addTask {
-                try? await Task.sleep(for: Catalog.imdbTimeout)
+                try? await Task.sleep(for: limit)
                 return nil
             }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
         }
+    }
+
+    /// Titres d'IMDb ; rien s'il échoue ou dépasse `imdbTimeout`.
+    private func popularOrEmpty(_ query: String) async -> [TmdbItem] {
+        guard imdb != nil, Date() >= imdbPausedUntil else { return [] }
+        let items = await Catalog.within(Catalog.imdbTimeout) { try await self.popular(query) }
         guard !Task.isCancelled else { return items ?? [] }
         if let items {
             imdbMisses = 0

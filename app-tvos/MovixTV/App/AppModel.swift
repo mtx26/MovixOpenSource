@@ -30,10 +30,22 @@ nonisolated enum Settings {
     static let tmdbKeyName = "movix_tv_tmdb_key"
     static let languageName = "movix_tv_language"
     static let profilePromptName = "movix_tv_profile_prompt"
+    static let liveSoundDelaysName = "movix_tv_live_sound_delays"
 
     /// « Qui regarde ? » au lancement quand le compte a plusieurs profils (oui par défaut).
     static var profilePrompt: Bool {
         UserDefaults.standard.object(forKey: profilePromptName) as? Bool ?? true
+    }
+
+    /// Décalage du son réglé pour un serveur de chaîne, en secondes ; positif : le son arrive plus tard.
+    static func liveSoundDelay(_ server: String) -> Double {
+        UserDefaults.standard.dictionary(forKey: liveSoundDelaysName)?[server] as? Double ?? 0
+    }
+
+    static func setLiveSoundDelay(_ seconds: Double, _ server: String) {
+        var all = UserDefaults.standard.dictionary(forKey: liveSoundDelaysName) ?? [:]
+        all[server] = seconds == 0 ? nil : seconds
+        UserDefaults.standard.set(all, forKey: liveSoundDelaysName)
     }
 
     static var userTmdbKey: String? {
@@ -75,16 +87,21 @@ final class AppModel {
     let registry: RowRegistry
     let api: TmdbClient
     let catalog: Catalog
+    let cineGraph: CineGraphLoader
     let accounts: AccountManager
     let sync: SyncManager
     let movix: MovixApi
     let vip: VipManager
     let sources: SourceRepository
+    let anime: AnimeSources
     let voltaflux: VoltaFluxClient
     let swiftflux: SwiftFluxClient
     /// Session réseau de l'appli (sous-titres, extraction).
     let session: URLSession
     let updates = UpdateChecker()
+    /// Salon en cours (« Regarder ensemble »), et son invitation à l'écran.
+    var party: WatchParty?
+    var partyPanel = false
     /// Version montrée par l'avis (`Overlay.update`).
     var updateShown: TvUpdateManifest?
 
@@ -97,6 +114,7 @@ final class AppModel {
         self.store = store
         self.registry = registry
         api = TmdbClient(session: session, keyProvider: { Settings.tmdbKey }, languageProvider: { Settings.language.tmdbCode })
+        cineGraph = CineGraphLoader(api: api) { Settings.language.tmdbCode }
         #if DEBUG
         // Tests d'interface : part d'une télé sans code parental ni limite.
         if ProcessInfo.processInfo.environment["MOVIX_PARENTAL_RESET"] == "1" {
@@ -123,15 +141,15 @@ final class AppModel {
         lastAgeLimit = accounts.ageLimit
         vip = VipManager(api: movix)
         let vodix = VodixSources(api: movix, session: session)
-        let anime = AnimeSources(api: movix) { try await catalog.details(type: $0, id: $1) }
-        sources = SourceRepository(api: movix, vodix: { await vodix.load($0) }, anime: { await anime.load($0) })
+        anime = AnimeSources(api: movix) { try await catalog.details(type: $0, id: $1) }
+        sources = SourceRepository(api: movix, vodix: { await vodix.load($0) }, anime: { [anime] in await anime.load($0) })
         voltaflux = VoltaFluxClient(api: movix)
         swiftflux = SwiftFluxClient(api: movix)
         self.session = session
         sync.onSynced = { [weak self] in self?.refreshContinue() }
         sync.onProfileVip = { [weak self] raw in self?.syncProfileVip(raw) }
         // La clé VIP appartient au compte : gardée, elle serait recopiée dans le suivant.
-        accounts.onSignedOut = { [weak self] in self?.vip.clear() }
+        sync.onSignedOut = { [weak self] in self?.vip.clear() }
         vip.start()
         let proposals = accounts.api.hosts.proposals
         Task { [weak self] in
@@ -263,6 +281,8 @@ final class AppModel {
         let limit = accounts.ageLimit
         guard limit != lastAgeLimit else { return }
         lastAgeLimit = limit
+        // Un profil limité ne reste pas dans un salon avec des inconnus.
+        if limit != 0 { leaveParty() }
         catalogRevision += 1
     }
 
@@ -276,8 +296,10 @@ final class AppModel {
 
     // MARK: Bibliothèque locale
 
+    @ObservationIgnored let shelfIndex = ShelfIndex()
+
     func isInWatchlist(_ item: MediaItem) -> Bool {
-        Library.isInWatchlist(store.values, item)
+        isIn(.watchlist, item)
     }
 
     func toggleWatchlist(_ item: MediaItem) {

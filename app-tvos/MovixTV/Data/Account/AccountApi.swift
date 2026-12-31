@@ -24,26 +24,39 @@ nonisolated struct AccountApi: Sendable {
     }
 
     /// Profils du compte (`GET /api/profiles`, le même appel que « Qui regarde ? » du site).
-    func profiles(token: String) async throws -> [LinkedProfile] {
+    func profiles(token: String) async throws -> AccountProfiles {
         let data = try await send("GET", "api/profiles", body: nil, token: token)
-        return try decode(ProfilesResponse.self, data).profiles.filter { !$0.id.isEmpty }
+        return try decode(AccountProfiles.self, data)
+    }
+
+    /// Code parental du compte : `code` à créer ou à la place de l'actuel
+    /// (`PUT`), `current` à retirer (`DELETE`) ou à essayer (`POST`).
+    func parental(_ method: String, token: String, current: String?, code: String?) async throws {
+        var body: [String: Any] = [:]
+        body["code"] = code
+        body["parentalCode"] = current
+        _ = try await send(method, "api/profiles/parental" + (method == "POST" ? "/check" : ""), body: body, token: token)
     }
 
     /// Restriction d'âge d'un profil (mode enfant) ; rend le profil tel que le serveur l'a gardé.
-    func updateProfileAge(token: String, profileId: String, age: Int) async throws -> LinkedProfile {
-        try await updateProfile(token: token, profileId: profileId, edit: ProfileEdit(ageRestriction: age))
+    func updateProfileAge(token: String, profileId: String, age: Int, parentalCode: String? = nil) async throws -> LinkedProfile {
+        try await updateProfile(token: token, profileId: profileId, edit: ProfileEdit(ageRestriction: age), parentalCode: parentalCode)
     }
 
     /// Nouveau profil (`POST /api/profiles`) ; 400 si le nom est refusé ou s'il y a déjà cinq profils.
-    func createProfile(token: String, name: String, avatar: String, age: Int) async throws -> LinkedProfile {
-        let data = try await send("POST", "api/profiles", body: ["name": name, "avatar": avatar, "ageRestriction": age], token: token)
+    func createProfile(token: String, name: String, avatar: String, age: Int, parentalCode: String? = nil) async throws -> LinkedProfile {
+        var body: [String: Any] = ["name": name, "avatar": avatar, "ageRestriction": age]
+        body["parentalCode"] = parentalCode
+        let data = try await send("POST", "api/profiles", body: body, token: token)
         return try savedProfile(data)
     }
 
     /// Modifie les champs de `edit` (`PUT /api/profiles/{id}`) ; 404 si le profil n'existe plus.
-    func updateProfile(token: String, profileId: String, edit: ProfileEdit) async throws -> LinkedProfile {
+    func updateProfile(token: String, profileId: String, edit: ProfileEdit, parentalCode: String? = nil) async throws -> LinkedProfile {
         guard !edit.isEmpty else { throw AccountError.http(400) }
-        let data = try await send("PUT", "api/profiles/\(Self.segment(profileId))", body: edit.body, token: token)
+        var body = edit.body
+        body["parentalCode"] = parentalCode
+        let data = try await send("PUT", "api/profiles/\(Self.segment(profileId))", body: body, token: token)
         return try savedProfile(data)
     }
 
@@ -62,8 +75,8 @@ nonisolated struct AccountApi: Sendable {
     }
 
     /// Supprime le profil, son historique et ses données (`DELETE /api/profiles/{id}`).
-    func deleteProfile(token: String, profileId: String) async throws {
-        _ = try await send("DELETE", "api/profiles/\(Self.segment(profileId))", body: nil, token: token)
+    func deleteProfile(token: String, profileId: String, parentalCode: String? = nil) async throws {
+        _ = try await send("DELETE", "api/profiles/\(Self.segment(profileId))", body: parentalCode.map { ["parentalCode": $0] }, token: token)
     }
 
     private func savedProfile(_ data: Data) throws -> LinkedProfile {
@@ -97,17 +110,24 @@ nonisolated struct AccountApi: Sendable {
 
     // MARK: Transport
 
-    private func send(_ method: String, _ path: String, body: [String: Any]?, token: String?) async throws -> Data {
+    /// `service` : autre service du site, sur son propre sous-domaine.
+    func send(_ method: String, _ path: String, body: [String: Any]?, token: String?, service: String? = nil) async throws -> Data {
         let payload = try body.map { try JSONSerialization.data(withJSONObject: $0) }
         let host = await hosts.current()
         do {
-            return try await perform(method, path, payload: payload, token: token, host: host)
+            return try await perform(method, path, payload: payload, token: token, host: Self.sibling(of: host, service: service))
         } catch let error as URLError where Self.isUnreachable(error) {
             // Domaine bloqué ou disparu : un autre domaine, un seul essai de plus.
             let next = await hosts.refresh(failed: host)
             guard next != host else { throw error }
-            return try await perform(method, path, payload: payload, token: token, host: next)
+            return try await perform(method, path, payload: payload, token: token, host: Self.sibling(of: next, service: service))
         }
+    }
+
+    /// « api.exemple.org » donne « service.exemple.org ».
+    static func sibling(of host: String, service: String?) -> String {
+        guard let service, host.hasPrefix("api.") else { return host }
+        return service + host.dropFirst("api".count)
     }
 
     private func perform(_ method: String, _ path: String, payload: Data?, token: String?, host: String) async throws -> Data {
@@ -122,11 +142,18 @@ nonisolated struct AccountApi: Sendable {
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let (data, code) = try await SameHostRedirects.data(for: request, session: session)
         if code == 401 && token != nil { throw AccountError.sessionRevoked }
-        guard (200..<300).contains(code) else { throw AccountError.http(code) }
+        guard (200..<300).contains(code) else { throw Self.refusal(data, status: code) }
         return data
     }
 
-    private func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
+    /// Le serveur explique ses refus au sujet du code parental.
+    private static func refusal(_ data: Data, status: Int) -> AccountError {
+        let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        guard let reason = root?["code"] as? String, reason.hasPrefix("PARENTAL_CODE_") else { return .http(status) }
+        return .parental(reason)
+    }
+
+    func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
         do {
             return try JSONDecoder().decode(type, from: data)
         } catch {
@@ -148,7 +175,7 @@ nonisolated struct AccountApi: Sendable {
     }
 
     /// Identifiant de profil sûr dans un chemin.
-    private static func segment(_ raw: String) -> String {
+    static func segment(_ raw: String) -> String {
         raw.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))) ?? raw
     }
 
@@ -170,16 +197,19 @@ nonisolated struct AccountApi: Sendable {
     }
 }
 
-nonisolated private struct ProfilesResponse: Decodable {
+/// Réponse de `GET /api/profiles` ; `parentalCode` : le compte a un code parental.
+nonisolated struct AccountProfiles: Decodable, Sendable {
     let profiles: [LinkedProfile]
+    let parentalCode: Bool
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // Un profil illisible n'empêche pas de lire les autres.
-        profiles = (try? c.decodeIfPresent([Lenient<LinkedProfile>].self, forKey: .profiles))?.compactMap(\.value) ?? []
+        profiles = (try? c.decodeIfPresent([Lenient<LinkedProfile>].self, forKey: .profiles))?.compactMap(\.value).filter { !$0.id.isEmpty } ?? []
+        parentalCode = (try? c.decodeIfPresent(Bool.self, forKey: .parentalCode)) ?? false
     }
 
-    private enum CodingKeys: String, CodingKey { case profiles }
+    private enum CodingKeys: String, CodingKey { case profiles, parentalCode }
 }
 
 private nonisolated struct ProfileResponse: Decodable {

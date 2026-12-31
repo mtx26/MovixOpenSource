@@ -1,0 +1,77 @@
+name: captures
+on:
+  push:
+    branches: ['wip/captures-**']
+permissions:
+  contents: read
+jobs:
+  captures:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env: { MOVIX_TMDB_KEY: fictive, LANGUE: fr-FR }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: '22' }
+      - name: Préparer
+        run: |
+          mkdir -p sortie/images "$RUNNER_TEMP/deps"; echo "IMAGES=$PWD/sortie/images" >> "$GITHUB_ENV"; echo "DEPS=$RUNNER_TEMP/deps" >> "$GITHUB_ENV"
+          mkdir -p ~/.config/fontconfig; sudo apt-get install -y -qq fonts-roboto >/dev/null 2>&1 || true
+          echo '<fontconfig><alias binding="same"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias><alias binding="same"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          echo '{}' > "$RUNNER_TEMP/deps/package.json"; npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/deps" express@4.22.3 playwright-core@1.66.0 >/dev/null
+      - name: Construire l'appli
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -n 1)/Contents/Developer"
+          xcrun simctl list runtimes available | grep -q tvOS || xcodebuild -downloadPlatform tvOS
+          DEVICE="$(xcrun simctl list devices available | grep -m1 -E '^\s+Apple TV' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+          [ -n "$DEVICE" ] || DEVICE="$(xcrun simctl create TV com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$(xcrun simctl list runtimes available | grep tvOS | tail -n 1 | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.tvOS-[0-9-]+).*/\1/')")"
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"; cd app-tvos
+          grep -rlE 'https://(api.themoviedb.org/3/|image.tmdb.org/t/p/)' MovixTV --include='*.swift' | xargs sed -i '' -E 's#https://(api.themoviedb.org|image.tmdb.org)/#http://127.0.0.1:8099/#g'
+          # Un tour qui passe par le banc (MOVIX_API_HOST = 127.0.0.1:8099) : l'API en http, comme TMDB.
+          if grep -q MOVIX_API_HOST MovixTVUITests/CaptureTour.swift; then
+            sed -i '' 's#"https://\\(host)/#"http://\\(host)/#' MovixTV/Data/Movix/MovixApi.swift MovixTV/Data/Account/AccountApi.swift
+            grep -qF '"http://\(host)/' MovixTV/Data/Movix/MovixApi.swift
+          fi
+          xcodebuild build-for-testing -quiet -project MovixTV.xcodeproj -scheme MovixTVUITests -destination "platform=tvOS Simulator,id=$DEVICE" -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      # Les tests peuvent tourner pendant que l'écran montre encore le logo d'Apple : les photos seraient noires.
+      - name: Attendre l'écran d'accueil
+        run: |
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          for i in $(seq 60); do
+            xcrun simctl io "$DEVICE" screenshot "$RUNNER_TEMP/ecran.png" >/dev/null 2>&1; o=$(stat -f %z "$RUNNER_TEMP/ecran.png" 2>/dev/null || echo 0)
+            echo "essai $i : $o octets"; [ "$o" -gt 200000 ] && exit 0; sleep 5
+          done
+          echo "le simulateur montre encore son démarrage"; exit 1
+      - name: Démarrer les données
+        env: { TMDB_KEY: '${{ secrets.TMDB_KEY }}' }
+        run: |
+          cle=; if [ -n "$TMDB_KEY" ]; then cle=$(umask 077; mktemp "$RUNNER_TEMP/cle.XXXXXX"); printf %s "$TMDB_KEY" > "$cle"; export MOCK_TMDB_KEY_FILE=$cle; echo "vraies fiches TMDB" > sortie/catalogue.txt
+          else echo "catalogue inventé : le secret TMDB_KEY n'existe pas" > sortie/catalogue.txt; fi
+          unset TMDB_KEY; export MOCK_TMDB_CACHE=$RUNNER_TEMP/cache-tmdb; mkdir -p "$MOCK_TMDB_CACHE"; cp .github/captures/listes/*.json "$MOCK_TMDB_CACHE/" 2>/dev/null || true
+          nohup node tools/mock/server.mjs 8098 > "$RUNNER_TEMP/mock.log" 2>&1 &
+          ok=; for i in $(seq 90); do curl -so /dev/null http://localhost:8098/ && { ok=1; break; }; sleep 1; done
+          [ -z "$cle" ] || rm -f "$cle"
+          [ -n "$ok" ] || { echo "le mock ne démarre pas"; exit 1; }
+      - name: Démarrer le banc
+        run: |
+          NODE_PATH=$DEPS/node_modules nohup node .github/captures/banc.cjs > "$RUNNER_TEMP/banc.log" 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8099/etat/p1 >/dev/null && exit 0; sleep 1; done; cat "$RUNNER_TEMP/banc.log"; exit 1
+      - name: Tour
+        run: |
+          set +e; mkdir -p /tmp/movix-photos; bash .github/captures/photos-mac.sh > sortie/photos.txt 2>&1 & photos=$!; trap "kill $photos" EXIT; { (cd app-tvos && xcodebuild test-without-building -quiet -project MovixTV.xcodeproj -scheme MovixTVUITests -destination "platform=tvOS Simulator,id=$DEVICE" -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/r.xcresult" -only-testing:MovixTVUITests/CaptureTour); c=$?; xcrun xcresulttool export attachments --path "$RUNNER_TEMP/r.xcresult" --output-path "$RUNNER_TEMP/att" && python3 -c 'import json,os,shutil,re;d=os.environ["RUNNER_TEMP"]+"/att/";[shutil.copy(d+a["exportedFileName"],os.environ["IMAGES"]+"/"+re.sub(r"_\d+_[0-9A-F-]{36}","",a["suggestedHumanReadableName"])) for t in json.load(open(d+"manifest.json")) for a in t["attachments"] if a["suggestedHumanReadableName"].endswith(".png")]'; xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/r.xcresult" | grep -E '"name" : ".*swift:[0-9]+:'; [ $c = 0 ]; } > sortie/tour.txt 2>&1; c=$?; cat sortie/tour.txt; echo $c > sortie/code.txt; exit $c
+      - if: failure()
+        run: tail -20 "$RUNNER_TEMP/emu.log" 2>/dev/null | tee -a sortie/tour.txt; true
+      # Rendues : les seules listes de TMDB nouvelles (réponses publiques, sans la clé), pour les figer partout.
+      - if: always()
+        run: |
+          curl -s http://127.0.0.1:8099/bilan > "$RUNNER_TEMP/bilan.json" && jq -c .listes "$RUNNER_TEMP/bilan.json" > sortie/listes.json && jq -e '.rates==0' "$RUNNER_TEMP/bilan.json" >/dev/null || { [ -s "$RUNNER_TEMP/bilan.json" ] && jq -r '"\(.rates) images ratées"' "$RUNNER_TEMP/bilan.json" >> sortie/incomplet.txt; } || true
+          grep -v '^GET /t/p/' "$RUNNER_TEMP/banc.log" > sortie/banc.txt 2>/dev/null || true
+          mkdir -p sortie/listes; for f in "$RUNNER_TEMP"/cache-tmdb/*.json; do [ -e ".github/captures/listes/${f##*/}" ] || { jq -r .body "$f" | base64 -d | jq -e 'has("page") and has("results")' >/dev/null 2>&1 && cp "$f" sortie/listes/; }; done; true
+      - if: always()
+        run: grep -h 'non simulé' "$RUNNER_TEMP/mock.log" 2>/dev/null | sort -u | head -30 | tee sortie/non-simule.txt || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: captures, path: sortie, retention-days: 1 }

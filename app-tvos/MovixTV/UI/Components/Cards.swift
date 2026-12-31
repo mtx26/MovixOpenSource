@@ -4,14 +4,17 @@ import SwiftUI
 struct PosterCard: View {
     let item: MediaItem
     var size: CGSize = Theme.Layout.poster
+    /// Coche « Vu » dans un coin (films d'une saga).
+    var watched = false
     @Environment(\.cardState) private var state
 
     var body: some View {
         RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 420)
             .frame(width: size.width, height: size.height)
+            .overlay(alignment: .topTrailing) { if watched { WatchedBadge().padding(12) } }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
             .cardFocusEffect(state)
-            .accessibilityLabel(Text(verbatim: item.title))
+            .accessibilityLabel(watched ? Text("\(item.title), vu") : Text(verbatim: item.title))
     }
 }
 
@@ -25,7 +28,10 @@ struct RankCard: View {
         HStack(alignment: .bottom, spacing: -18) {
             Text(verbatim: "\(rank)")
                 .font(Theme.display(170, extraBold: true))
-                .foregroundStyle(state.focused ? Theme.text : Color(hex: 0x3A3A3A))
+                .kerning(rank > 9 ? -20 : 0)
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(Color(hex: 0x2A2A2A))
                 .padding(.bottom, -28)
                 .zIndex(-1)
                 .animation(.easeOut(duration: 0.15), value: state.focused)
@@ -76,29 +82,27 @@ struct EpisodeCard: View {
     let episode: Episode
     let watched: Bool
     let ratio: Double?
+    /// Image de la série en mode anime : anime-sama n'en a pas par épisode, et son nom est déjà un numéro.
+    var animeBackdrop: URL?
+    var anime = false
     @Environment(\.cardState) private var state
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ZStack {
-                RemoteImage(url: TmdbImage.still(episode.stillPath), maxPixel: 800)
+                RemoteImage(url: anime ? animeBackdrop : TmdbImage.still(episode.stillPath), maxPixel: 800)
                 VStack {
                     HStack(alignment: .top) {
-                        Text("É\(episode.number)")
-                            .font(Theme.body(24, weight: .bold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.65)))
-                        Spacer()
-                        if watched {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 20, weight: .bold))
+                        if !anime {
+                            Text("É\(episode.number)")
+                                .font(Theme.body(24, weight: .bold))
                                 .foregroundStyle(Theme.text)
-                                .frame(width: 38, height: 38)
-                                .background(Circle().fill(.black.opacity(0.65)))
-                                .accessibilityLabel(Text("Vu"))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.65)))
                         }
+                        Spacer()
+                        if watched { WatchedBadge() }
                     }
                     Spacer()
                 }
@@ -126,8 +130,20 @@ struct EpisodeCard: View {
     }
 }
 
+private struct WatchedBadge: View {
+    var body: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 20, weight: .bold))
+            .foregroundStyle(Theme.text)
+            .frame(width: 38, height: 38)
+            .background(Circle().fill(.black.opacity(0.65)))
+            .accessibilityLabel(Text("Vu"))
+    }
+}
+
 struct ProgressBar: View {
     let ratio: Double
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { geo in
@@ -136,7 +152,7 @@ struct ProgressBar: View {
                 Rectangle().fill(Theme.accent).frame(width: geo.size.width * min(max(ratio, 0), 1))
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
     }
 }
 

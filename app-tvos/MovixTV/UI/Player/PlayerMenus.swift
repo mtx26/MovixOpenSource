@@ -1,32 +1,40 @@
 import AVKit
 import UIKit
+// `state` ne se change que depuis cet en-tête.
+import UIKit.UIGestureRecognizerSubclass
 
 /// Ce que l'appli ajoute au lecteur du système : menus Épisodes, Sous-titres et
 /// Source, et boutons « Passer » et « Épisode suivant ».
 final class PlayerMenus {
     weak var controller: PlayerController?
-    private weak var viewController: AVPlayerViewController?
+    private(set) weak var viewController: AVPlayerViewController?
     /// Contenu des menus en place : un menu ouvert n'est reconstruit que s'il change.
     private var menuSignature: String?
     private var shownAction: String?
 
     func attach(_ viewController: AVPlayerViewController) {
         self.viewController = viewController
+        // Sans elle, un bouton non choisi (« Générique ») prend la couleur d'accent, illisible sur l'image.
+        viewController.view.tintColor = .white
+        viewController.view.addGestureRecognizer(RemoteActivity { [weak self] in self?.controller?.userActivity() })
         // Vitesse : réglage du système, gardé d'une source et d'un épisode à l'autre (`defaultRate`).
         viewController.speeds = PlayerMenuRules.speeds.map {
-            AVPlaybackSpeed(rate: $0, localizedName: PlayerMenuRules.speedLabel($0, locale: L10n.locale))
+            NamedSpeed(rate: $0, localizedName: PlayerMenuRules.speedLabel($0, locale: L10n.locale))
         }
         menuSignature = nil
         refresh()
     }
 
-    /// Menus de la barre de lecture : Épisodes, Sous-titres, Source.
+    /// Menus de la barre de lecture : Épisodes, Sous-titres, Qualité d'image, Source, Regarder ensemble.
     func refresh() {
         guard let vc = viewController, let controller else { return }
         var menus: [UIMenuElement] = []
-        if let episodes = episodesMenu(controller) { menus.append(episodes) }
+        // Dans un salon conduit par un autre, le titre vient de lui.
+        if !controller.guided, let episodes = episodesMenu(controller) { menus.append(episodes) }
         if let subtitleMenu = controller.subtitles.menu() { menus.append(subtitleMenu) }
+        if let image = imageMenu(controller) { menus.append(image) }
         if let source = sourceMenu(controller) { menus.append(source) }
+        if let party = partyMenu(controller) { menus.append(party) }
         // Même contenu : un menu ouvert n'est pas refait sous le focus.
         let signature = Self.signature(menus)
         if signature != menuSignature {
@@ -34,6 +42,19 @@ final class PlayerMenus {
             vc.transportBarCustomMenuItems = menus
         }
         refreshContextualActions()
+    }
+
+    /// Menu Qualité d'image : automatique, ou une définition à ne pas dépasser.
+    private func imageMenu(_ controller: PlayerController) -> UIMenu? {
+        guard !controller.imageLevels.isEmpty else { return nil }
+        let chosen = controller.imageLevel
+        let auto = UIAction(title: String(localized: "Automatique", bundle: L10n.bundle), state: chosen == nil ? .on : .off) { [weak controller] _ in
+            controller?.chooseImage(nil)
+        }
+        return UIMenu(title: String(localized: "Qualité d'image", bundle: L10n.bundle), image: UIImage(systemName: "rectangle.badge.checkmark"),
+                      children: [auto] + controller.imageLevels.map { level in
+                          UIAction(title: level.label, state: level == chosen ? .on : .off) { [weak controller] _ in controller?.chooseImage(level) }
+                      })
     }
 
     /// Menu Source : « Vérifier la qualité », sources du serveur, puis
@@ -80,25 +101,30 @@ final class PlayerMenus {
     /// Menu Épisodes : la saison en cours, puis les autres en sous-menus.
     private func episodesMenu(_ controller: PlayerController) -> UIMenu? {
         let r = controller.target.request
-        guard r.isTv, !r.isAnimeMode, let season = r.season, controller.seasonEpisodes[season]?.isEmpty == false else { return nil }
+        guard r.isTv, let season = r.season, controller.seasonEpisodes[season]?.isEmpty == false else { return nil }
         let watched = Library.watchedEpisodes(controller.libraryValues, r.tmdbId)
         let seen = String(localized: "Vu", bundle: L10n.bundle)
+        let spoiler = AntiSpoiler.read(controller.libraryValues)
         func actions(_ s: Int) -> [UIMenuElement] {
             (controller.seasonEpisodes[s] ?? []).map { e in
-                UIAction(title: PlayerMenuRules.episodeTitle(e),
+                UIAction(title: r.isAnimeMode ? e.title : PlayerMenuRules.episodeTitle(spoiler.masked(e, watched: watched.contains("S\(s)E\(e.number)"))),
                          subtitle: watched.contains("S\(s)E\(e.number)") ? seen : nil,
                          state: s == season && e.number == r.episode ? .on : .off) { [weak controller] _ in
+                    controller?.userActivity()
                     controller?.playEpisode(season: s, episode: e.number)
                 }
             }
         }
+        func name(_ s: Int) -> String {
+            controller.target.seasonNames[s] ?? String(localized: "Saison \(s)", bundle: L10n.bundle)
+        }
         var children: [UIMenuElement] = [
-            UIMenu(title: String(localized: "Saison \(season)", bundle: L10n.bundle), options: .displayInline, children: actions(season)),
+            UIMenu(title: name(season), options: .displayInline, children: actions(season)),
         ]
         let others = controller.target.seasons.filter { $0 != season && controller.seasonEpisodes[$0]?.isEmpty == false }
         if !others.isEmpty {
             children.append(UIMenu(options: .displayInline, children: others.map {
-                UIMenu(title: String(localized: "Saison \($0)", bundle: L10n.bundle), children: actions($0))
+                UIMenu(title: name($0), children: actions($0))
             }))
         }
         return UIMenu(title: String(localized: "Épisodes", bundle: L10n.bundle), image: UIImage(systemName: "list.bullet.rectangle"), children: children)
@@ -117,26 +143,67 @@ final class PlayerMenus {
     func refreshContextualActions() {
         guard let vc = viewController, let controller else { return }
         var id: String?
-        var action: UIAction?
-        if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil) {
+        var actions: [UIAction] = []
+        if let party = controller.model.party, party.gap != nil {
+            id = "rejoin"
+            actions = [UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }]
+        } else if let party = controller.model.party, !party.skippable.isEmpty {
+            id = "stop-waiting"
+            actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting() }]
+        } else if controller.guided {
+            // Rien à passer : la lecture est celle du salon.
+        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),
+                  controller.skipSettings.offers(s, at: controller.position) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
-            action = UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }
-        } else if controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
-            id = "next"
-            action = UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle),
-                              image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.playNext() }
+            actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
+        } else if controller.next != nil,
+                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
+            // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
+            let counting = controller.nextUp.countdown != nil
+            id = counting ? "next-counting" : "next"
+            actions = [UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle)) { [weak controller] _ in controller?.continueToNext() }]
+            if counting {
+                // tvOS choisit d'office le dernier bouton : « Épisode suivant », comme sur les autres télés.
+                actions.insert(UIAction(title: String(localized: "Générique", bundle: L10n.bundle)) { [weak controller] _ in
+                    controller?.keepCredits()
+                }, at: 0)
+            }
         }
         guard id != shownAction else { return }
         shownAction = id
-        vc.contextualActions = action.map { [$0] } ?? []
+        vc.contextualActions = actions
     }
 
     private static func skipLabel(_ kind: SegmentKind) -> String {
         switch kind {
         case .intro: String(localized: "Passer l'intro", bundle: L10n.bundle)
-        case .recap: String(localized: "Passer le récap", bundle: L10n.bundle)
+        case .recap: String(localized: "Passer le résumé", bundle: L10n.bundle)
         case .preview: String(localized: "Passer l'aperçu", bundle: L10n.bundle)
         case .outro, .credits: String(localized: "Passer le générique", bundle: L10n.bundle)
         }
     }
+}
+
+/// Voit passer chaque appui et chaque toucher de la télécommande, sans rien prendre au lecteur du système.
+private final class RemoteActivity: UIGestureRecognizer {
+    private let onActivity: () -> Void
+
+    init(_ onActivity: @escaping () -> Void) {
+        self.onActivity = onActivity
+        super.init(target: nil, action: nil)
+        cancelsTouchesInView = false
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { seen() }
+    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) { seen() }
+
+    private func seen() {
+        onActivity()
+        state = .failed
+    }
+}
+
+/// Le menu Vitesse du système écrit le nom chiffré (« 0,25× »), pas `localizedName` : les deux disent la même chose ici.
+private final class NamedSpeed: AVPlaybackSpeed {
+    override var localizedNumericName: String { localizedName }
 }

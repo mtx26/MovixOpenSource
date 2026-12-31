@@ -27,7 +27,7 @@ struct Rail: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 // Entrées cachées dans les réglages : Réglages reste toujours.
-                ForEach(Section.hideable.filter { !model.railHidden.contains($0) }, id: \.self) { entry in
+                ForEach(Section.hideable.filter(isShown), id: \.self) { entry in
                     item(entry)
                 }
             }
@@ -50,6 +50,11 @@ struct Rail: View {
         }
         .animation(.easeOut(duration: 0.2), value: expanded)
         .focusSection()
+    }
+
+    /// La TV en direct n'a pas de restriction d'âge : absente pour un profil limité.
+    private func isShown(_ entry: Section) -> Bool {
+        !model.railHidden.contains(entry) && (entry != .live || model.accounts.ageLimit == 0)
     }
 
     private func item(_ entry: Section) -> some View {
@@ -81,7 +86,7 @@ private struct RailLabel: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(state.focused ? Color.black : (current ? Theme.text : Theme.textMuted))
+        .foregroundStyle(state.focused ? Theme.background : (current ? Theme.text : Theme.textMuted))
         .padding(.leading, 22)
         .padding(.trailing, expanded ? 32 : 22)
         .frame(height: 72)

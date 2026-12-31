@@ -49,15 +49,18 @@ struct ProfileAvatar: View {
     }
 
     private static let palette: [Color] = [
-        Color(hex: 0xB91C1C), Color(hex: 0x1D4ED8), Color(hex: 0x047857), Color(hex: 0x7C3AED),
-        Color(hex: 0xC2410C), Color(hex: 0x0E7490), Color(hex: 0xA21CAF), Color(hex: 0x4D7C0F),
+        Color(hex: 0xDC2626), Color(hex: 0x2563EB), Color(hex: 0x16A34A), Color(hex: 0x9333EA),
+        Color(hex: 0xEA580C), Color(hex: 0xDB2777), Color(hex: 0x0891B2),
     ]
 
-    /// Couleur stable : `hashValue` change à chaque lancement, d'où ce petit hachage (djb2).
-    static func color(for id: String) -> Color {
-        var hash: UInt32 = 5381
-        for byte in id.utf8 { hash = (hash &* 33) &+ UInt32(byte) }
-        return palette[Int(hash % UInt32(palette.count))]
+    static func color(for id: String) -> Color { palette[colorIndex(for: id, count: palette.count)] }
+
+    /// Même calcul que `initialColor` (Android TV) et `tint` (LG) : un profil a la même couleur partout.
+    nonisolated static func colorIndex(for id: String, count: Int = 7) -> Int {
+        var hash: Int32 = 0
+        for unit in id.utf16 { hash = (hash &* 31) &+ Int32(unit) }
+        let rest = Int(hash) % count
+        return rest < 0 ? rest + count : rest
     }
 }
 

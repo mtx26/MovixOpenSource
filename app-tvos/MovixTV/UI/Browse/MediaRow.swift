@@ -23,7 +23,7 @@ struct MediaRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            RowTitle(text: Text(verbatim: row.spec.title))
+            RowTitle(text: row.spec.name)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .bottom, spacing: row.spec.layout == .rank ? 40 : Theme.Layout.rowSpacing) {
                     ForEach(Array(row.items.enumerated()), id: \.element.key) { index, item in

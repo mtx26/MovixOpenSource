@@ -6,6 +6,7 @@ struct PlaybackSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var autoplay = PlaybackSettings.autoplayNext()
     @State private var prefs = PlaybackPrefs()
+    @State private var maxQuality = PlaybackSettings.maxQuality()
 
     private var scope: String? { PlaybackSettings.scope(model.accounts.account) }
 
@@ -17,6 +18,7 @@ struct PlaybackSettingsView: View {
                     PlaybackSettings.setAutoplayNext(on)
                 }
             }
+            SpoilerSettings()
             if let account = model.accounts.account {
                 note("Préférences ci-dessous propres au profil \(account.profileName) sur cette télé.")
             } else {
@@ -30,6 +32,19 @@ struct PlaybackSettingsView: View {
             block("Version préférée", "Pour choisir la source au lancement d'un film ou d'un épisode.") {
                 ForEach([Lang.vf, .vostfr, .vo], id: \.self) { version in
                     pill(Text(verbatim: version.rawValue), selected: prefs.preferredVersion == version) { save(prefs.with(version: version)) }
+                }
+            }
+            block("Choix de la source au lancement", "Meilleure et Plus basse mesurent d'abord les sources de la version préférée.") {
+                pill(Text("Auto"), selected: prefs.quality == .auto) { save(prefs.with(quality: .auto)) }
+                pill(Text("Meilleure qualité"), selected: prefs.quality == .best) { save(prefs.with(quality: .best)) }
+                pill(Text("Plus basse qualité"), selected: prefs.quality == .lowest) { save(prefs.with(quality: .lowest)) }
+            }
+            block("Qualité maximale", "Sur cette télé, pour tous les profils. Une image plus grande n'est lancée que s'il n'y a rien d'autre dans la version préférée.") {
+                ForEach(PlaybackSettings.maxQualities, id: \.self) { height in
+                    pill(height == 0 ? Text("Sans limite") : Text(verbatim: "\(height)p"), selected: maxQuality == height) {
+                        maxQuality = height
+                        PlaybackSettings.setMaxQuality(height)
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: 16) {
@@ -47,6 +62,9 @@ struct PlaybackSettingsView: View {
             }
             Button { save(PlaybackPrefs()) } label: { Text("Rétablir les préférences par défaut") }
                 .buttonStyle(PillButtonStyle())
+            block("DNS chiffré 1.1.1.1", EncryptedDns.shared.summary) {
+                yesNo(EncryptedDns.shared.wanted) { EncryptedDns.shared.setWanted($0) }
+            }
         }
         .onAppear { prefs = PlaybackSettings.prefs(scope: scope) }
         // Autre profil choisi : ses préférences.

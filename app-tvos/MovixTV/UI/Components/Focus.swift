@@ -132,15 +132,15 @@ struct PillButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(Theme.body(28, weight: .semibold))
-                .foregroundStyle(focused ? Color.black : (selected == false ? Theme.textMuted : Theme.text))
-                .padding(.horizontal, 36)
+                .font(Theme.body(27, weight: .semibold))
+                .foregroundStyle(focused ? Theme.background : (selected == false ? Theme.textMuted : Theme.text))
+                .padding(.horizontal, 32)
                 .frame(minHeight: 72)
                 .background(
                     Capsule().fill(focused ? Theme.text : (selected == false ? .clear : Theme.chip))
                 )
                 .accessibilityAddTraits(selected == true ? .isSelected : [])
-                .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.04 : 1))
+                .scaleEffect(configuration.isPressed ? 0.93 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.7), value: focused)
                 .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
         }

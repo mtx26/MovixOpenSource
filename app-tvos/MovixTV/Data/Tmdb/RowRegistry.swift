@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 nonisolated enum RowLayout: String, Decodable, Sendable {
     case poster, still, rank
@@ -58,6 +59,9 @@ nonisolated struct RowSpec: Decodable, Sendable, Identifiable, Hashable {
         source = try c.decodeIfPresent(RowSource.self, forKey: .source) ?? .tmdb
     }
 
+    /// Titre dans la langue de l'appli : `title` est la clé du catalogue de textes.
+    var name: Text { Text(LocalizedStringKey(title)) }
+
     /// Paramètres prêts à envoyer : les dates glissantes sont recalculées à chaque appel.
     func resolvedParams(now: Date = Date()) -> [String: String] {
         params.mapValues { value in
@@ -69,9 +73,10 @@ nonisolated struct RowSpec: Decodable, Sendable, Identifiable, Hashable {
         }
     }
 
-    static func isoDay(_ date: Date) -> String {
+    /// Jour de la date, à l'heure de l'appareil : en UTC, la soirée serait déjà demain en Amérique.
+    static func isoDay(_ date: Date, in zone: TimeZone = .current) -> String {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.timeZone = zone
         let c = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
     }

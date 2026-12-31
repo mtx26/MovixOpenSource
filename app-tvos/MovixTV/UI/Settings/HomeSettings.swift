@@ -46,7 +46,7 @@ struct HomeRowsSettingsView: View {
     var body: some View {
         let order = order
         let visible = visible
-        let titles = Dictionary(registry.homeChoices.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
+        let titles = Dictionary(registry.homeChoices.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         // Paresseuse : dessinées d'un coup, les rangées figent l'écran et ↓ saute une section.
         LazyVStack(alignment: .leading, spacing: 12) {
             Text("OK affiche ou cache une rangée ; les flèches changent sa place.")
@@ -65,7 +65,7 @@ struct HomeRowsSettingsView: View {
                         HStack(spacing: 18) {
                             Image(systemName: shown ? "eye" : "eye.slash")
                                 .frame(width: 40)
-                            Text(verbatim: titles[id] ?? id)
+                            (titles[id] ?? Text(verbatim: id))
                                 .lineLimit(1)
                             Spacer(minLength: 24)
                             if !shown {
@@ -122,7 +122,7 @@ struct RailSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Cache les entrées dont tu ne te sers pas. Réglages reste toujours là.")
+            Text("Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là.")
                 .font(Theme.body(24))
                 .foregroundStyle(Theme.textMuted)
             VStack(alignment: .leading, spacing: 12) {

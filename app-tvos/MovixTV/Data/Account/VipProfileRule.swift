@@ -6,7 +6,7 @@ import Foundation
 /// - télé VIP (clé confirmée par le serveur), profil sans clé : le profil
 ///   reçoit celle de la télé ;
 /// - deux clés différentes : personne n'écrase l'autre ;
-/// - compte délié : la télé oublie la clé (`AccountManager.onSignedOut`),
+/// - compte délié : la télé oublie la clé (`SyncManager.onSignedOut`),
 ///   sinon elle serait recopiée dans le compte suivant.
 nonisolated enum VipProfileRule {
     enum Action: Equatable { case none, importKey, share }

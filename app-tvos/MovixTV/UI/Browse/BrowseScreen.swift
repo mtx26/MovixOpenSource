@@ -16,11 +16,17 @@ struct BrowseScreen: View {
     /// `catalogRevision` pour laquelle `state` a été chargé.
     @State private var loadedRevision: Int?
     @State private var heroKey: String?
+    /// Genre choisi en haut de la page ; `nil` : les rangées.
+    @State private var genre: Int?
     @State private var heroDetails: Details?
     /// « Reprendre » filtré pour un profil limité.
     @State private var allowedContinue: [ContinueEntry] = []
     @State private var allowedRevision: Int?
     @FocusState private var focusedCard: String?
+    /// Dans chaque rangée plutôt qu'en tête de liste : amenée en haut par `scrollTo`, elle garde son titre sous le fondu.
+    private static let rowTop: CGFloat = 36
+    /// La personne a déjà bougé sur la page : plus rien ne déplace son choix.
+    @State private var moved = false
 
     /// Autre profil, clé ou langue : rien de l'ancien chargement ne se montre en attendant le nouveau.
     private var visibleState: LoadState {
@@ -35,8 +41,8 @@ struct BrowseScreen: View {
             case .missingKey:
                 MessageView(
                     title: "Ajoute ta clé TMDB",
-                    message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages.",
-                    action: "Ouvrir les réglages"
+                    message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres.",
+                    action: "Ouvrir les paramètres"
                 ) { router.show(.settings) }
             case .failed:
                 MessageView(
@@ -56,7 +62,17 @@ struct BrowseScreen: View {
                     message: "Aucun titre de cette page n'est classé pour l'âge de ce profil."
                 )
             case .loaded(let rows):
-                loaded(rows)
+                if let genre {
+                    PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
+                        .padding(.top, 80)
+                        // Les affiches passées s'effacent sous les pastilles.
+                        .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
+                        // Autre profil : la grille ne garde rien de l'ancien.
+                        .id(model.catalogRevision)
+                } else {
+                    loaded(rows)
+                }
+                if page != .home { GenreBar(page: page, genre: $genre) }
             }
         }
         .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil)) { await load() }
@@ -69,7 +85,9 @@ struct BrowseScreen: View {
             allowedRevision = revision
         }
         .claimRootFocus(on: stateTag)
-        .onChange(of: focusedCard) { _, key in
+        .onChange(of: focusedCard) { old, key in
+            // « Qui regarde ? » ou un avis passé par-dessus la page n'est pas un geste sur elle.
+            if old != nil, case .loaded = visibleState, router.overlay?.returnsToCard != false { moved = true }
             guard let key else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
         }
@@ -99,7 +117,7 @@ struct BrowseScreen: View {
     /// Bande-annonce du titre mis en avant : coupée dès qu'une fiche ou un lecteur
     /// passe par-dessus, ou si le réglage est désactivé.
     private var bannerVideo: String? {
-        guard BannerTrailerSetting.enabled(), router.overlay == nil, router.path.isEmpty else { return nil }
+        guard BannerTrailerSetting.enabled(), genre == nil, router.overlay == nil, router.path.isEmpty else { return nil }
         return heroDetails?.trailerKey
     }
 
@@ -124,18 +142,34 @@ struct BrowseScreen: View {
                     .frame(height: 470, alignment: .bottomLeading)
                     .padding(.leading, Theme.Layout.contentLeading)
 
-                ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: 56) {
-                        if !continueEntries.isEmpty {
-                            ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
+                ScrollViewReader { scroll in
+                    ScrollView(.vertical) {
+                        LazyVStack(alignment: .leading, spacing: 56 - Self.rowTop) {
+                            if !continueEntries.isEmpty {
+                                ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
+                                    .padding(.top, Self.rowTop)
+                                    .id(ContinueRow.rowID)
+                            }
+                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                                MediaRow(row: row, focus: $focusedCard,
+                                         firstFocus: index == 0 && continueEntries.isEmpty)
+                                    .padding(.top, Self.rowTop)
+                            }
                         }
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                            MediaRow(row: row, focus: $focusedCard,
-                                     firstFocus: index == 0 && continueEntries.isEmpty)
-                        }
+                        .padding(.bottom, 120)
                     }
-                    .padding(.top, 36)
-                    .padding(.bottom, 120)
+                    // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
+                    .onChange(of: continueEntries.isEmpty) { _, empty in
+                        guard !empty, let focusedCard, let first = continueEntries.first else { return }
+                        guard !moved else {
+                            // Sinon la rangée choisie reste à sa place : la nouvelle la pousserait hors de l'écran.
+                            if let row = focusedCard.split(separator: "|").first { scroll.scrollTo(String(row), anchor: .top) }
+                            return
+                        }
+                        scroll.scrollTo(ContinueRow.rowID, anchor: .top)
+                        // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
+                        Task { @MainActor in self.focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
+                    }
                 }
                 // Sur les côtés, la carte qui a le focus déborde librement ; en
                 // haut, les rangées passées s'effacent sous la bannière au lieu
@@ -185,6 +219,7 @@ struct BrowseScreen: View {
 
     private func load() async {
         if case .loaded = visibleState {} else { state = .loading }
+        if loadedRevision != model.catalogRevision { moved = false }
         loadedRevision = model.catalogRevision
         // Accueil : rangées choisies dans les réglages.
         let specs = page == .home ? model.registry.homeRows(model.homeRows) : model.registry.rows(for: page)
@@ -362,14 +397,15 @@ struct MetaLine: View {
 
 struct Badge: View {
     let text: LocalizedStringKey
+    var size: CGFloat = 26
 
     var body: some View {
         Text(text)
-            .font(Theme.body(26, weight: .bold))
+            .font(Theme.body(size, weight: .bold))
             .foregroundStyle(Theme.text)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.chip))
+            .padding(.horizontal, size * 0.6)
+            .padding(.vertical, size * 0.23)
+            .background(RoundedRectangle(cornerRadius: size * 0.4).fill(Theme.chip))
     }
 }
 

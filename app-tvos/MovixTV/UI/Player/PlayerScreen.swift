@@ -19,9 +19,14 @@ struct PlayerScreen: View {
                 SystemPlayer(controller: controller)
                     .ignoresSafeArea()
                 overlay(controller)
+                if controller.phase == .playing { PartyOverlay(controller: controller) }
                 if controller.phase == .playing, let notice = controller.notice {
                     PlayerNotice(text: notice)
                 }
+                if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
+                    NextCard(controller: controller, seconds: controller.nextUp.countdown)
+                }
+                if controller.nextUp.stillWatching { StillWatching(controller: controller, onClose: close) }
             }
         }
         .animation(.easeInOut(duration: 0.25), value: controller?.notice)
@@ -40,9 +45,16 @@ struct PlayerScreen: View {
         .task {
             let made = PlayerController(target: target, model: model, onFinish: close)
             controller = made
+            if let party = model.party {
+                party.attach(made)
+                party.start()
+            }
             await made.start()
         }
-        .onDisappear { controller?.stop() }
+        .onDisappear {
+            controller?.stop()
+            model.leaveParty()
+        }
     }
 
     private func close() {
@@ -180,6 +192,134 @@ private struct PlayerWaiting: View {
         .ignoresSafeArea()
         .focusable()
         .onExitCommand(perform: onClose)
+    }
+}
+
+/// Question posée après plusieurs épisodes enchaînés sans toucher la télécommande.
+private struct StillWatching: View {
+    let controller: PlayerController
+    let onClose: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Vous regardez toujours ?")
+                .font(Theme.display(64))
+                .foregroundStyle(Theme.text)
+            Text("La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande.")
+                .font(Theme.body(30))
+                .foregroundStyle(Theme.textMuted)
+                .frame(maxWidth: 900, alignment: .leading)
+                .padding(.top, 24)
+            NextInfo(controller: controller).padding(.top, 44)
+            HStack(spacing: 24) {
+                Button(action: controller.continueToNext) { Label("Continuer", systemImage: "play.fill") }
+                    .focused($focused)
+                Button(action: onClose) { Text("Arrêter") }
+            }
+            .buttonStyle(PillButtonStyle())
+            .padding(.top, 52)
+        }
+        .padding(120)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(Theme.background.opacity(0.86))
+        .ignoresSafeArea()
+        .onExitCommand(perform: onClose)
+        .task {
+            await Task.yield()
+            focused = true
+        }
+    }
+}
+
+/// Épisode suivant : image, numéro, titre.
+private struct NextInfo: View {
+    let controller: PlayerController
+
+    var body: some View {
+        if let next = controller.next {
+            let episode = shown(next)
+            HStack(spacing: 28) {
+                if let still = episode?.stillPath {
+                    RemoteImage(url: TmdbImage.still(still), maxPixel: 512)
+                        .frame(width: 256, height: 144)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Group {
+                        if let name = controller.target.seasonNames[next.season] {
+                            Text(verbatim: String(localized: "Épisode suivant", bundle: L10n.bundle) + " · " + name)
+                        } else {
+                            Text("Épisode suivant · S\(next.season) É\(next.episode)")
+                        }
+                    }
+                        .font(Theme.body(24))
+                        .foregroundStyle(Theme.textMuted)
+                    if let title = episode?.title, !title.isEmpty {
+                        Text(verbatim: title)
+                            .font(Theme.body(32, weight: .semibold))
+                            .foregroundStyle(Theme.text)
+                            .lineLimit(2)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Épisode suivant, sans ce que l'anti-spoil masque.
+    private func shown(_ next: (season: Int, episode: Int)) -> Episode? {
+        let request = controller.target.request
+        let watched = Library.watchedEpisodes(controller.libraryValues, request.tmdbId)
+        return controller.seasonEpisodes[next.season]?.first { $0.number == next.episode }.map {
+            // Le nom d'anime-sama (« Episode 62 ») ne dévoile rien.
+            request.isAnimeMode ? $0 : AntiSpoiler.read(controller.libraryValues).maskedNext($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
+        }
+    }
+}
+
+/// Carte de fin d'épisode, comme sur LG et Android TV : l'épisode suivant et le décompte qui se remplit,
+/// sans décompte si la suite automatique est coupée.
+/// Montrée seulement : les boutons du système, dessous, gardent la télécommande.
+private struct NextCard: View {
+    let controller: PlayerController
+    let seconds: Int?
+
+    private static let inner: CGFloat = 680
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            NextInfo(controller: controller).frame(width: Self.inner, alignment: .leading)
+            if let seconds { countdown(seconds) }
+        }
+        .padding(20)
+        .background(Theme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 24))
+        // Au-dessus des boutons et de la barre de lecture du système.
+        .padding(.trailing, 80)
+        .padding(.bottom, 248)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+
+    private func countdown(_ seconds: Int) -> some View {
+        let filled = 1 - CGFloat(seconds) / CGFloat(NextUp.countdownSeconds)
+        return ZStack(alignment: .leading) {
+            Color.white.opacity(0.25)
+            label(seconds).foregroundStyle(Theme.text)
+            // Le même texte en sombre, découvert avec la partie pleine : lisible des deux côtés.
+            label(seconds).foregroundStyle(Theme.background)
+                .background(Theme.text)
+                .mask(alignment: .leading) { Rectangle().frame(width: Self.inner * filled) }
+        }
+        .frame(width: Self.inner, height: 80)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .animation(.linear(duration: 1), value: seconds)
+    }
+
+    private func label(_ seconds: Int) -> some View {
+        Label("Épisode suivant dans \(seconds) s", systemImage: "forward.end.fill")
+            .font(Theme.body(27, weight: .semibold))
+            .frame(width: Self.inner, height: 80)
     }
 }
 

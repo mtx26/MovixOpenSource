@@ -308,7 +308,7 @@ struct AccountApiTests {
         StubMainApi.reset { _ in
             (200, #"{"profiles":[{"id":"p1","name":"A"},{"id":"","name":"vide"},{"name":"sans id"},{"id":7,"name":"nombre"}]}"#)
         }
-        let profiles = try await StubMainApi.api().profiles(token: "t")
+        let profiles = try await StubMainApi.api().profiles(token: "t").profiles
         #expect(profiles.map(\.id) == ["p1", "7"])
     }
 }

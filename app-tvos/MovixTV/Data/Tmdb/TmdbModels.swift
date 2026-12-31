@@ -80,7 +80,8 @@ nonisolated struct TmdbItem: Decodable, Sendable {
             overview: overview ?? "",
             rating: voteAverage.flatMap { $0 > 0 ? $0 : nil },
             year: Self.year(releaseDate ?? firstAirDate),
-            adult: adult ?? false
+            adult: adult ?? false,
+            releasedOn: releaseDate ?? firstAirDate
         )
     }
 
@@ -103,6 +104,16 @@ nonisolated struct TmdbSeasonSummary: Decodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case seasonNumber = "season_number"
         case episodeCount = "episode_count"
+    }
+}
+
+nonisolated struct TmdbLastEpisode: Decodable, Sendable {
+    var seasonNumber: Int
+    var episodeNumber: Int
+
+    enum CodingKeys: String, CodingKey {
+        case seasonNumber = "season_number"
+        case episodeNumber = "episode_number"
     }
 }
 
@@ -166,12 +177,15 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var voteAverage: Double?
     var releaseDate: String?
     var firstAirDate: String?
+    var status: String?
+    var collection: TmdbSaga?
     var runtime: Int?
     var episodeRunTime: [Int]?
     var genres: [TmdbNamed]?
     var networks: [TmdbNamed]?
     var companies: [TmdbNamed]?
     var seasons: [TmdbSeasonSummary]?
+    var lastEpisode: TmdbLastEpisode?
     var videos: TmdbResults<TmdbVideo>?
     var contentRatings: TmdbResults<TmdbRating>?
     var releaseDates: TmdbResults<TmdbReleaseCountry>?
@@ -183,7 +197,8 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var externalIds: TmdbExternalIds?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, adult, runtime, genres, networks, seasons, videos, credits, recommendations, similar
+        case id, title, name, overview, adult, status, runtime, genres, networks, seasons, videos, credits, recommendations, similar
+        case lastEpisode = "last_episode_to_air"
         case imdbId = "imdb_id"
         case externalIds = "external_ids"
         case posterPath = "poster_path"
@@ -193,6 +208,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
         case firstAirDate = "first_air_date"
         case episodeRunTime = "episode_run_time"
         case companies = "production_companies"
+        case collection = "belongs_to_collection"
         case contentRatings = "content_ratings"
         case releaseDates = "release_dates"
     }
@@ -243,7 +259,10 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             age: age(type: type),
             imdbId: [imdbId, externalIds?.imdbId].compactMap { $0 }.first { !$0.isEmpty },
             animation: (genres ?? []).contains { $0.id == 16 },
-            episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first })
+            episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
+            lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
+            ended: status == "Ended" || status == "Canceled",
+            saga: collection?.saga
         )
     }
 }
@@ -271,9 +290,11 @@ nonisolated struct TmdbEpisode: Decodable, Sendable {
     var overview: String?
     var stillPath: String?
     var runtime: Int?
+    var airDate: String?
 
     enum CodingKeys: String, CodingKey {
         case name, overview, runtime
+        case airDate = "air_date"
         case episodeNumber = "episode_number"
         case stillPath = "still_path"
     }
@@ -295,6 +316,8 @@ nonisolated struct MediaItem: Hashable, Sendable, Identifiable {
     var rating: Double?
     var year: String?
     var adult: Bool = false
+    /// Jour de sortie (`AAAA-MM-JJ`), quand TMDB le donne avec la liste.
+    var releasedOn: String?
 
     /// Clé stable des listes : un film et une série peuvent partager un id TMDB.
     var key: String { "\(type.path):\(id)" }
@@ -306,6 +329,8 @@ nonisolated struct Episode: Hashable, Sendable, Identifiable {
     var overview: String
     var stillPath: String?
     var runtime: Int?
+    /// Jour de diffusion (`AAAA-MM-JJ`).
+    var airDate: String?
 
     var id: Int { number }
 }
@@ -335,6 +360,12 @@ nonisolated struct Details: Sendable {
     var animation = false
     /// Épisodes de chaque saison TMDB, pour retrouver l'épisode d'anime-sama.
     var episodeCounts: [Int: Int] = [:]
+    /// Dernier épisode diffusé, hors épisodes spéciaux ; `nil` : inconnu.
+    var lastAired: (season: Int, episode: Int)?
+    /// Série terminée ou annulée : aucun épisode à venir.
+    var ended = false
+    /// Saga du film, sans la liste de ses films.
+    var saga: Saga?
 }
 
 nonisolated struct TmdbExternalIds: Decodable, Sendable {
