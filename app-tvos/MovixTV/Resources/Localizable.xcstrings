@@ -4479,6 +4479,16 @@
         }
       }
     },
+    "Ouverture de la chaîne…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening the channel…"
+          }
+        }
+      }
+    },
     "Page d'installation" : {
       "localizations" : {
         "en" : {

@@ -170,31 +170,49 @@ private struct LiveWaiting: View {
         // Deux vues distinctes : l'attente garderait le focus, et les boutons ne répondraient pas.
         Group {
             if controller.phase == .failed {
-                VStack(spacing: 28) {
-                    LiveCard(channel: controller.channel)
+                content {
                     Text(controller.unreadable ? "Cette chaîne n'envoie pas d'image lisible ici." : "Aucun serveur ne répond pour cette chaîne.")
-                        .font(Theme.body(30))
-                        .foregroundStyle(Theme.textMuted)
-                    HStack(spacing: 24) {
+                } below: {
+                    HStack(spacing: 20) {
                         Button { controller.start() } label: { Text("Réessayer") }
-                            .buttonStyle(PillButtonStyle())
                             .focused($focused)
-                        Button(action: onClose) { Text("Fermer") }.buttonStyle(PillButtonStyle())
+                        if controller.channels.count > 1 {
+                            Menu {
+                                ForEach(controller.nearby) { channel in
+                                    Button { controller.open(channel) } label: { Text(verbatim: channel.name) }
+                                }
+                            } label: { Label("Chaînes", systemImage: "list.bullet") }
+                                .menuStyle(.button)
+                        }
+                        Button(action: onClose) { Text("Retour") }
                     }
+                    .buttonStyle(PillButtonStyle())
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .onAppear { focused = true }
             } else {
-                VStack(spacing: 28) {
-                    LiveCard(channel: controller.channel)
-                    ProgressView()
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .focusable()
+                content { Text("Ouverture de la chaîne…") } below: { ProgressView() }
+                    .focusable()
             }
         }
-        .background(.black)
+        .background(Theme.background)
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
+    }
+
+    /// À gauche, comme sur Android TV et LG : nom de la chaîne, ce qui se passe, puis la suite.
+    private func content(_ message: () -> Text, @ViewBuilder below: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 28) {
+            Text(verbatim: controller.channel.name)
+                .font(Theme.display(64))
+                .foregroundStyle(Theme.text)
+                .lineLimit(2)
+            message()
+                .font(Theme.body(30))
+                .foregroundStyle(Theme.textMuted)
+            below().padding(.top, 8)
+        }
+        .frame(maxWidth: 1120, alignment: .leading)
+        .padding(.leading, 168)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }

@@ -24,12 +24,7 @@ struct PosterGrid<Header: View>: View {
                 if !items.isEmpty {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
                         ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
-                            Button { router.open(item) } label: {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    PosterCard(item: item)
-                                    GridCaption(title: item.title)
-                                }
-                            }
+                            Button { router.open(item) } label: { PosterCard(item: item) }
                             .buttonStyle(CardButtonStyle())
                             .titleMenu(item)
                             .prefersRootFocus(index == 0, in: rootFocus)
@@ -57,22 +52,6 @@ struct PosterGrid<Header: View>: View {
             .padding(.bottom, 120)
         }
         .scrollClipDisabled()
-    }
-}
-
-/// Titre sous une affiche de grille ; il s'écarte des crochets au focus.
-private struct GridCaption: View {
-    let title: String
-    @Environment(\.cardState) private var state
-
-    var body: some View {
-        Text(verbatim: title)
-            .font(Theme.body(22, weight: .medium))
-            .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
-            .lineLimit(2, reservesSpace: true)
-            .frame(width: Theme.Layout.poster.width, alignment: .leading)
-            .offset(y: state.focused ? 14 : 0)
-            .animation(.easeOut(duration: 0.15), value: state.focused)
     }
 }
 
