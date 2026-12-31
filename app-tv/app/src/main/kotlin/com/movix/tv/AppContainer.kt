@@ -197,7 +197,7 @@ class AppContainer(context: Context) {
             sync.start()
             sync.onForeground()
         }
-        // En arrière-plan, au plus une fois toutes les 12 h.
+        // En arrière-plan, au plus une fois par jour.
         updates.start()
     }
     /** Bloqueur du lecteur web (moteur adblock-rust, chargé à la première ouverture). */
