@@ -10,7 +10,10 @@ import os
 @Observable
 final class WatchParty {
     enum Status: Equatable { case connecting, connected, reconnecting, ended(Ending) }
-    enum Ending { case removed, closed, refused, limited }
+    /// `dropped` : réseau perdu trop longtemps ; le salon existe peut-être encore.
+    enum Ending { case removed, closed, refused, limited, dropped }
+    /// Pause demandée par un invité.
+    struct Vote: Equatable { let nickname: String, seconds: Int, endTime: Double; var voted = false }
     struct Reaction: Equatable, Identifiable { let id: String, emoji: String, nickname: String }
 
     static let emojis = ["😂", "❤️", "🔥", "👏", "😍", "🥳"]
@@ -32,6 +35,12 @@ final class WatchParty {
     private(set) var asked = false
     /// Retard en secondes, quand la personne peut choisir de rejoindre le salon ; négatif : avance.
     private(set) var gap: Int?
+    private(set) var vote: Vote?
+    /// Secondes restantes pour voter, puis avant la fin de la pause minutée ; 0 : rien à montrer.
+    private(set) var voteLeft = 0
+    private(set) var pauseLeft = 0
+    /// Synchro : ce lecteur, en avance, repart dans tant de secondes.
+    private(set) var resumeIn = 0
     /// Le panneau est ouvert : les messages sont lus.
     var reading = false { didSet { if reading { unread = 0 } } }
 
@@ -71,6 +80,7 @@ final class WatchParty {
     @ObservationIgnored private var returning = false
     /// Synchro : quelqu'un a choisi de ne plus attendre ce lecteur, qui suit alors comme en Fluide.
     private var skipped = false
+    @ObservationIgnored private var pauseEnd = 0.0
     @ObservationIgnored private var savedAt = 0.0
     /// Coupure trop courte pour être une absence, en millisecondes (même délai que le serveur).
     private static let shortCut = 5000.0
@@ -109,7 +119,16 @@ final class WatchParty {
     /// Ceux que le salon attend, et que cette personne peut choisir de ne plus attendre.
     var skippable: [PartyMember] { canControl ? waitingFor.filter { $0.id != me } : [] }
     var isHost: Bool { me != nil && room.hostId == me }
-    var canControl: Bool { isHost || room.controlMode == "democratic" || (me.map { room.coHosts?.contains($0) == true } ?? false) }
+    var canControl: Bool { isHost || room.controlMode == "democratic" || inControl(me) }
+    func inControl(_ id: String?) -> Bool { id.map { room.coHosts?.contains($0) == true } ?? false }
+    /// Le salon attend la vidéo de ce lecteur.
+    var waitedFor: Bool { waitingFor.contains { $0.id == me } }
+    /// Vote ouvert, auquel cette personne n'a pas répondu.
+    var voting: Bool { vote?.voted == false && voteLeft > 0 }
+    /// Le serveur ne laisse annuler une pause qu'à l'hôte et aux co-hôtes.
+    var canCancelPause: Bool { pauseLeft > 0 && (isHost || inControl(me)) }
+    /// Les autres personnes du salon.
+    var others: [PartyMember] { members.filter { !isMe($0) } }
     var canChat: Bool { room.chatEnabled != false || isHost }
     func isMine(_ message: PartyMessage) -> Bool { message.senderId == me }
     func isMe(_ member: PartyMember) -> Bool { member.id == me }
@@ -124,6 +143,7 @@ final class WatchParty {
                 try? await Task.sleep(for: .milliseconds(250))
                 guard let self else { return }
                 self.tick()
+                self.count()
             }
         })
         loops.append(Task { [weak self] in
@@ -179,6 +199,9 @@ final class WatchParty {
             me = id
             retries = 0
             status = .connected
+            // Finis pendant la coupure, ils resteraient ; le serveur renvoie la pause en cours.
+            vote = nil
+            pauseEnd = 0
             if let lostAt, Self.now - lostAt > Self.shortCut {
                 // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`) ou s’il est en pause pour lui seul.
                 if mode == .fluid {
@@ -201,7 +224,7 @@ final class WatchParty {
             seen = nil
             retries += 1
             // Le serveur garde un salon vide cinq minutes.
-            guard retries <= 20 else { return finish(.closed) }
+            guard retries <= 20 else { return finish(.dropped) }
             let wait = min(15, 1 << min(retries - 1, 4))
             connection = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(wait))
@@ -279,6 +302,21 @@ final class WatchParty {
                 try? await Task.sleep(for: .seconds(2.5))
                 if self?.reaction == next { self?.reaction = nil }
             }
+        case "vote:started":
+            struct Asked: Decodable { let requestedByNickname: String, requestedDuration: Double, endTime: Double }
+            guard let asked = read(Asked.self) else { return }
+            vote = .init(nickname: asked.requestedByNickname, seconds: Int(asked.requestedDuration), endTime: asked.endTime)
+            count()
+        case "vote:ended":
+            vote = nil
+            count()
+        case "pause:timerStarted":
+            struct Pause: Decodable { let endTime: Double }
+            pauseEnd = read(Pause.self)?.endTime ?? 0
+            count()
+        case "pause:timerCancelled":
+            pauseEnd = 0
+            count()
         case "room:kicked": finish(.removed)
         case "room:closed": finish(.closed)
         // Salon disparu, jeton refusé ou salon plein : se reconnecter n'y changerait rien.
@@ -302,6 +340,13 @@ final class WatchParty {
     func setChat(_ on: Bool) { socket?.emit("room:toggleChat", ["enabled": on]) }
     func share(control: Bool) { socket?.emit("control:setMode", ["mode": control ? "democratic" : "host-only"]) }
     func stopWaiting(for member: PartyMember) { socket?.emit("lossless:skip", ["participantId": member.id]) }
+    func castVote(_ yes: Bool) {
+        guard vote?.voted == false else { return }
+        socket?.emit("vote:cast", ["vote": yes])
+        vote?.voted = true
+    }
+    func cancelPause() { socket?.emit("pause:cancel") }
+    func takeBack(from member: PartyMember) { socket?.emit("control:revoke", ["participantId": member.id]) }
     func askControl() { socket?.emit("control:request") }
     func answer(_ request: PartyControl.Request, yes: Bool) {
         socket?.emit(yes ? "control:approve" : "control:deny", ["participantId": request.participantId])
@@ -414,9 +459,24 @@ final class WatchParty {
         if gap != next { gap = next }
     }
 
+    /// Comptes à rebours affichés. Écrire la même valeur redessinerait l'écran à chaque passage.
+    private func count() {
+        // L'heure du serveur n'est pas encore connue.
+        guard clock.trip != nil else { return }
+        let forVote = vote.map { PartySync.secondsLeft(until: $0.endTime, now: serverNow) } ?? 0
+        let forPause = PartySync.secondsLeft(until: pauseEnd, now: serverNow)
+        if voteLeft != forVote { voteLeft = forVote }
+        if pauseLeft != forPause { pauseLeft = forPause }
+    }
+
+    private func setResumeIn(_ seconds: Int) {
+        if resumeIn != seconds { resumeIn = seconds }
+    }
+
     private func tick() {
         guard status == .connected, let controller, !controller.suspended else {
             setGap(nil)
+            setResumeIn(0)
             // En veille, le salon l'attend (Synchro) comme tout lecteur en retard.
             if status == .connected, let controller = self.controller, controller.suspended, placed, !apart, let playback, playback.isPlaying {
                 let position = controller.player.currentTime().seconds
@@ -431,6 +491,7 @@ final class WatchParty {
         let player = controller.player
         guard controller.phase == .playing, controller.started, let current = player.currentItem else {
             setGap(nil)
+            setResumeIn(0)
             seen = nil
             return
         }
@@ -468,6 +529,7 @@ final class WatchParty {
         save(position, now)
         if let gesture = PartySync.gesture(before, at: now, position: position, rate: Double(player.rate)) {
             note(player, now)
+            setResumeIn(0)
             if gesture == .play { wakeLoading(player) }
             done(gesture, player, controller)
         } else {
@@ -476,6 +538,7 @@ final class WatchParty {
                 keepUp(with: playback, player)
             } else {
                 // Saut ou pause pour soi : la personne voit où est le salon, et peut le rejoindre.
+                setResumeIn(0)
                 let gap = playback.map { $0.position(at: serverNow) - position }
                 setGap(gap.map { abs($0) >= 0.5 } == true ? gap : nil)
             }
@@ -636,6 +699,9 @@ final class WatchParty {
         var asks = false
         if case .ask = move { asks = placing == 0 }
         setGap(asks ? drift : nil)
+        // Synchro : en avance, le lecteur attend que le salon le rejoigne.
+        let holds = mode == .synchro && state.isPlaying && player.rate == 0 && drift < -0.1 && placing == 0
+        setResumeIn(holds ? PartySync.secondsLeft(until: -drift / state.rate * 1000, now: 0) : 0)
         guard state.isPlaying else {
             setPlaying(false, player)
             report(player, position)
@@ -644,8 +710,7 @@ final class WatchParty {
             return
         }
         guard player.rate != 0 else {
-            // Synchro : en avance, le lecteur attend que le salon le rejoigne.
-            if mode == .synchro, drift < -0.1, placing == 0 { return report(player, position) }
+            if holds { return report(player, position) }
             if atEnd(player) { return }
             if placing > 0 || mode == .classic { align(to: state, exactly: false) } else { setPlaying(true, player) }
             return

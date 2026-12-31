@@ -13,6 +13,7 @@ struct PartyOverlay: View {
         var party: ObjectIdentifier?
         var room: [String] = []
         var guided = false
+        var lost = false
     }
 
     var body: some View {
@@ -36,8 +37,20 @@ struct PartyOverlay: View {
         .onChange(of: model.party?.status) { _, status in
             guard case .ended(let ending) = status else { return }
             controller.show(ending.text)
+            let dropped = ending == .dropped ? model.party : nil
             model.leaveParty()
+            model.partyLost = dropped
         }
+        .task(id: model.partyLost.map { ObjectIdentifier($0) }) {
+            guard model.partyLost != nil else { return }
+            try? await Task.sleep(for: .seconds(60))
+            if !Task.isCancelled { model.partyLost = nil }
+        }
+        // Le salon perdu passait un autre titre.
+        .onChange(of: controller.target.request) { old, new in
+            if !old.sameTitle(as: new) { model.partyLost = nil }
+        }
+        .onDisappear { model.partyLost = nil }
         // Une invitation oubliée ne reste pas sur l'image.
         .task(id: model.partyPanel) {
             guard model.partyPanel else { return }
@@ -47,11 +60,11 @@ struct PartyOverlay: View {
     }
 
     private var menuState: MenuState {
-        guard let party = model.party else { return MenuState() }
+        guard let party = model.party else { return MenuState(lost: model.partyLost != nil) }
         return MenuState(party: ObjectIdentifier(party),
                          room: [party.room.syncMode, party.room.controlMode, "\(party.room.isPublic == true)\(party.room.chatEnabled != false)",
-                                "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)\(party.skippable.first?.id ?? "")\(party.waitingFor.count > 1)"].map { $0 ?? "" }
-                             + party.members.map(\.id) + party.requests.map(\.id),
+                                "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)\(party.skippable.first?.id ?? "")\(party.waitingFor.count > 1)\(party.voting)\(party.canCancelPause)"].map { $0 ?? "" }
+                             + party.members.map(\.id) + (party.room.coHosts ?? []) + party.requests.map(\.id),
                          guided: controller.guided)
     }
 
@@ -78,7 +91,12 @@ struct PartyOverlay: View {
                 let text = PartySync.gapText(Double(gap))
                 pill(gap > 0 ? Text("Tu es à \(text) du salon (en retard)") : Text("Tu es à \(text) du salon (en avance)"))
             }
-            if !party.waitingFor.isEmpty { pill(Text("Le salon attend \(L10n.names(party.waitingFor.map(\.nickname), in: model.language.resolved))")) }
+            if let vote = party.vote, party.voteLeft > 0 {
+                pill(Text("\(vote.nickname) demande une pause de \(PartySync.lengthText(vote.seconds)) · encore \(party.voteLeft) s"))
+            }
+            if party.pauseLeft > 0 { pill(Text("Pause : reprise dans \(PartySync.lengthText(party.pauseLeft))")) }
+            if party.resumeIn > 0 { pill(Text("Reprise dans \(party.resumeIn) s")) }
+            if party.waitedFor { pill(Text("Le salon attend que ta vidéo charge…")) } else if !party.waitingFor.isEmpty { pill(Text("Le salon attend \(L10n.names(party.waitingFor.map(\.nickname), in: model.language.resolved))")) }
             if let reaction = party.reaction { pill(Text(verbatim: "\(reaction.emoji)  \(reaction.nickname)")) }
             if party.isHost, let request = party.requests.first { pill(Text("\(request.nickname) demande les commandes")) }
             ForEach(recent) { message in
@@ -94,7 +112,7 @@ struct PartyOverlay: View {
 
     /// Qui « Ne plus attendre » vise, quand le salon attend plusieurs personnes. tvOS cache ce bouton sous sa barre de lecture : le nom aussi.
     private func named(_ party: WatchParty) -> PartyMember? {
-        party.waitingFor.count > 1 && party.gap == nil && !controller.barVisible ? party.skippable.first : nil
+        party.waitingFor.count > 1 && !party.voting && !party.canCancelPause && party.gap == nil && !controller.barVisible ? party.skippable.first : nil
     }
 
     /// Juste au-dessus du bouton du lecteur, en bas à droite.

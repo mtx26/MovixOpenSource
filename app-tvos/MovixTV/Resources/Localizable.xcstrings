@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "%@ demande une pause de %@ · encore %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ asks for a %2$@ break · %3$lld s left"
+          }
+        }
+      }
+    },
     "%@ S%lld É%lld et %lld autres sorties aujourd'hui" : {
       "localizations" : {
         "en" : {
@@ -47,6 +57,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ plays %@"
+          }
+        }
+      }
+    },
+    "%@ · a les commandes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · has the controls"
           }
         }
       }
@@ -377,6 +397,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Annuler la pause" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel the break"
           }
         }
       }
@@ -1477,6 +1507,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Room connection lost, retrying…"
+          }
+        }
+      }
+    },
+    "Connexion au salon perdue. La vidéo continue pour toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room connection lost. The video keeps playing for you."
           }
         }
       }
@@ -2681,6 +2721,16 @@
         }
       }
     },
+    "Le salon attend que ta vidéo charge…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The room is waiting for your video to load…"
+          }
+        }
+      }
+    },
     "Le salon est complet ou n'existe plus. La vidéo continue pour toi." : {
       "localizations" : {
         "en" : {
@@ -3811,6 +3861,26 @@
         }
       }
     },
+    "Pause : reprise dans %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Break: resuming in %@"
+          }
+        }
+      }
+    },
+    "Personnes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
     "Piste choisie d'office quand la source en propose plusieurs." : {
       "localizations" : {
         "en" : {
@@ -4271,6 +4341,16 @@
         }
       }
     },
+    "Reprendre les commandes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take back the controls"
+          }
+        }
+      }
+    },
     "Reprendre S%lld É%lld" : {
       "localizations" : {
         "en" : {
@@ -4287,6 +4367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume season %lld, episode %lld"
+          }
+        }
+      }
+    },
+    "Reprise dans %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuming in %lld s"
           }
         }
       }
@@ -4361,6 +4451,16 @@
         }
       }
     },
+    "Retirer %@ du salon ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@ from the room?"
+          }
+        }
+      }
+    },
     "Retirer de ma liste" : {
       "localizations" : {
         "en" : {
@@ -4397,6 +4497,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from favorites"
+          }
+        }
+      }
+    },
+    "Retirer du salon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from the room"
           }
         }
       }

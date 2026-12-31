@@ -119,13 +119,14 @@ struct SharedPartyTests {
         struct Move: Decodable { let name: String, mode: String, action: String, drift: Double, roomRate: Double, rate: Double }
         struct Jump: Decodable { let name: String, before: PartyPlayback?, after: PartyPlayback, jump: Bool }
         struct Gap: Decodable { let name: String, seconds: Double, text: String }
+        struct Left: Decodable { let name: String, end: Double, now: Double, seconds: Int }
         struct Gesture: Decodable {
             struct Seen: Decodable { let at: Double, position: Double, playing: Bool, rate: Double }
             struct Expected: Decodable { let kind: String, rate: Double? }
             let name: String, seen: Seen, now: Double, position: Double, playing: Bool, rate: Double, gesture: Expected?
         }
         struct Code: Decodable { let name: String, typed: String, code: String? }
-        let move: [Move], roomJump: [Jump], gap: [Gap], gesture: [Gesture], code: [Code]
+        let move: [Move], roomJump: [Jump], gap: [Gap], length: [Gap], left: [Left], gesture: [Gesture], code: [Code]
     }
 
     private let cases: Cases
@@ -183,6 +184,8 @@ struct SharedPartyTests {
 
     @Test func jumpsAndGaps() {
         for c in cases.roomJump { #expect(PartySync.roomJump(from: c.before, to: c.after) == c.jump, "\(c.name)") }
+        for c in cases.length { #expect(PartySync.lengthText(Int(c.seconds)) == c.text, "\(c.name)") }
+        for c in cases.left { #expect(PartySync.secondsLeft(until: c.end, now: c.now) == c.seconds, "\(c.name)") }
         for c in cases.gap { #expect(PartySync.gapText(c.seconds) == c.text, "\(c.name)") }
         #expect(PartySync.wholeGap(1e300) == 359_999 && PartySync.wholeGap(-.infinity) == -359_999 && PartySync.wholeGap(.nan) == nil)
         for c in cases.code { #expect(PartyTicket.code(in: c.typed) == c.code, "\(c.name)") }

@@ -35,6 +35,15 @@ extension AppModel {
         }
     }
 
+    /// Salon perdu avec le réseau : y retourner, s'il existe encore.
+    func retryParty(_ controller: PlayerController) {
+        guard let lost = partyLost else { return }
+        let made = WatchParty(ticket: lost.ticket, room: lost.room, leads: false, api: accounts.api, session: session)
+        enter(made, name: lost.ticket.nickname)
+        made.attach(controller)
+        made.start()
+    }
+
     func leaveParty() {
         party?.leave()
         party = nil
@@ -43,6 +52,7 @@ extension AppModel {
 
     private func enter(_ next: WatchParty, name: String) {
         party?.leave()
+        partyLost = nil
         next.siteHost = accounts.siteHost
         party = next
         UserDefaults.standard.set(name, forKey: Self.partyNameKey)
@@ -70,6 +80,7 @@ extension WatchParty.Ending {
         case .removed: String(localized: "L'hôte t'a retiré du salon. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .refused: String(localized: "Le salon est complet ou n'existe plus. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .limited: String(localized: "Pas pour ce profil : tu as quitté le salon. La vidéo continue pour toi.", bundle: L10n.bundle)
+        case .dropped: String(localized: "Connexion au salon perdue. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .closed: String(localized: "Le salon a fermé. La vidéo continue pour toi.", bundle: L10n.bundle)
         }
     }

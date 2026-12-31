@@ -101,6 +101,8 @@ final class AppModel {
     /// Salon en cours (« Regarder ensemble »), et son invitation à l'écran.
     var party: WatchParty?
     var partyPanel = false
+    /// Dernier salon, perdu avec le réseau : « Réessayer » le propose un moment.
+    var partyLost: WatchParty?
     /// Version montrée par l'avis (`Overlay.update`).
     var updateShown: TvUpdateManifest?
 

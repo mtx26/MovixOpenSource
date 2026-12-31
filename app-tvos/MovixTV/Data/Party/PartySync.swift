@@ -76,6 +76,17 @@ nonisolated enum PartySync {
         return minutes < 60 ? "\(minutes) min \(two(total % 60))" : "\(minutes / 60) h \(two(minutes % 60))"
     }
 
+    /// Durée ronde écrite sans ses secondes : « 2 min ».
+    static func lengthText(_ seconds: Int) -> String {
+        let text = gapText(Double(seconds))
+        return text.hasSuffix(" 00") ? String(text.dropLast(3)) : text
+    }
+
+    /// Secondes restantes avant `end`, à l'heure du serveur `now`, en millisecondes.
+    static func secondsLeft(until end: Double, now: Double) -> Int {
+        max(0, Int(min(359_999, ((end - now) / 1000).rounded(.up))))
+    }
+
     enum Gesture: Equatable, Sendable { case play, pause, seek, speed(Double) }
 
     /// Ce que le lecteur montrait au dernier passage, et ce que l'appli lui avait demandé.

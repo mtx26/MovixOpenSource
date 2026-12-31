@@ -134,27 +134,39 @@ final class PlayerMenus {
     func refreshContextualActions() {
         guard let vc = viewController, let controller else { return }
         var id: String?
-        var action: UIAction?
-        if let party = controller.model.party, party.gap != nil {
+        var actions: [UIAction] = []
+        if let party = controller.model.party, party.voting {
+            id = "vote"
+            actions = [
+                UIAction(title: String(localized: "Non", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(false) },
+                UIAction(title: String(localized: "Oui", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(true) },
+            ]
+        } else if let party = controller.model.party, party.canCancelPause {
+            id = "cancel-pause"
+            actions = [UIAction(title: String(localized: "Annuler la pause", bundle: L10n.bundle)) { [weak party] _ in party?.cancelPause() }]
+        } else if let party = controller.model.party, party.gap != nil {
             id = "rejoin"
-            action = UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }
+            actions = [UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }]
         } else if let party = controller.model.party, let member = party.skippable.first {
             // tvOS limite la largeur du bouton : à plusieurs absents, `PartyOverlay` écrit le nom au-dessus.
             id = "stop-waiting-\(member.id)"
-            action = UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }
+            actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
         } else if controller.guided, controller.model.party?.canControl != true {
             // Rien à passer : la lecture est celle du salon.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), controller.guided || !(s.kind.isEnd && controller.next != nil) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
-            action = UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }
+            actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
         } else if !controller.guided, controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
             id = "next"
-            action = UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle),
-                              image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.playNext() }
+            actions = [UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle),
+                                image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.playNext() }]
+        } else if controller.model.partyLost != nil {
+            id = "retry-party"
+            actions = [UIAction(title: String(localized: "Réessayer", bundle: L10n.bundle)) { [weak controller] _ in controller.map { $0.model.retryParty($0) } }]
         }
         guard id != shownAction else { return }
         shownAction = id
-        vc.contextualActions = action.map { [$0] } ?? []
+        vc.contextualActions = actions
     }
 
     private static func skipLabel(_ kind: SegmentKind) -> String {
