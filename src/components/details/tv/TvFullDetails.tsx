@@ -46,6 +46,8 @@ export interface TvFullDetailsProps {
   statusLabel?: string | null;
   lastEpisode?: TvFullDetailsEpisode | null;
   nextEpisode?: TvFullDetailsEpisode | null;
+  /** Épisodes sortis. */
+  episodeCount: number;
   /** Saisons du tableau « Par saison » ; `episodeCount` vaut `null` si la saison n'est pas chargée. */
   seasons: Array<{ number: number; name: string; episodeCount: number | null }>;
   financialStatsMode: 'simple' | 'advanced';
@@ -101,7 +103,7 @@ function Stat({ label, children, className }: { label: string; children: ReactNo
  * avancé, avec les tableaux par saison et par épisode) et diffuseurs.
  */
 export function TvFullDetails({
-  show, firstAirDate, averageRuntime, statusLabel, lastEpisode, nextEpisode, seasons,
+  show, firstAirDate, averageRuntime, statusLabel, lastEpisode, nextEpisode, episodeCount, seasons,
   financialStatsMode, onFinancialStatsModeChange, className,
 }: TvFullDetailsProps) {
   const { t, i18n } = useTranslation();
@@ -180,7 +182,7 @@ export function TvFullDetails({
       <Block icon={BarChart3} title={t('details.statisticsTitle')}>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {seasonCount > 0 && <Stat label={t('details.numberOfSeasons')}>{seasonCount}</Stat>}
-          <Stat label={t('details.numberOfEpisodes')}>{show.number_of_episodes || t('details.notAvailableData')}</Stat>
+          {episodeCount > 0 && <Stat label={t('details.numberOfEpisodes')}>{episodeCount}</Stat>}
           {Boolean(show.popularity) && <Stat label={t('details.popularityLabel')}>{count(Math.round(show.popularity ?? 0))}</Stat>}
           {averageRuntime && <Stat label={t('details.averageDuration')}>{averageRuntime}</Stat>}
           {statusLabel && <Stat label={t('details.statusLabel')} className="md:col-span-2">{statusLabel}</Stat>}
