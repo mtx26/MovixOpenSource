@@ -8,7 +8,7 @@ import { prefs, useStore } from '../lib/store';
 import { image } from '../lib/tmdb';
 import { Blocked } from '../screens/details';
 import { subStyle } from '../screens/settings';
-import { bgImage, Button, Dialog, F, Icon, Spinner } from '../ui/parts';
+import { bgImage, Button, Dialog, F, Icon, Message, Spinner } from '../ui/parts';
 import { Player, Target } from './controller';
 import { Episodes, NextCard, NextInfo, Panel, parentOf } from './panels';
 
@@ -213,6 +213,7 @@ export function PlayerScreen({ target }: { target: Target }) {
     return image_ && sound ? t('player_format_both', image_, sound) : image_ ? t('player_format_video', image_) : t('player_format_audio', sound);
   };
   if (p && p.phase === 'blocked') return <Blocked age={p.age} />;
+  if (p && p.phase === 'unchecked') return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={() => p.open(p.target)} />;
 
   return (
     <div class="scroll player">

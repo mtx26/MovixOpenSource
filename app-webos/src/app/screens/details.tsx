@@ -9,7 +9,7 @@ import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
 import { useStore } from '../lib/store';
 import { Credit, Details, details, episodes, image, Item, keyOf, person } from '../lib/tmdb';
-import { bgImage, Button, CastCard, Chip, EpisodeCard, Landscape, Message, Poster, Strip, useLoad } from '../ui/parts';
+import { bgImage, Button, CastCard, Chip, EpisodeCard, Landscape, Message, Poster, Spinner, Strip, useLoad } from '../ui/parts';
 import { Badge, openItem, stars } from './browse';
 
 const VIDEO_TYPES: { [type: string]: string } = {
@@ -75,7 +75,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   // Sous une limite d'âge, rien n'est montré avant de connaître celle du titre.
   const d = full || (preview && !limit() ? stub(preview) : null);
   if (l.error && !d) return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />;
-  if (!d) return null;
+  if (!d) return <Spinner />;
   if (full && !allows(limit(), full.age)) return <Blocked age={full.age} />;
 
   const at = tv ? library.resume(id) : null;

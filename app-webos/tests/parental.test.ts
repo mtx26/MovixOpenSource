@@ -170,10 +170,28 @@ test('limite reçue pendant une vidéo : arrêtée seulement si le titre n’est
   const allowed = opened(12);
   allowed.limitChanged();
   eq(allowed.phase, 'playing');
+  // Fiche jamais reçue : le titre est rouvert, donc revérifié, au lieu de continuer.
+  const unknown: any = Object.assign(opened(12), { info: null, target: { id: 7 }, reopened: 0, open() { unknown.reopened++; } });
+  unknown.limitChanged();
+  eq(unknown.reopened, 1);
   for (const age of [16, null]) {
     const refused = opened(age);
     refused.limitChanged();
     eq(refused.phase, 'blocked');
     eq(refused.stopped, 1);
   }
+});
+
+test('fiche injoignable sous une limite : « Catalogue injoignable », jamais « pas de classification »', () => {
+  const p: any = Object.assign(Object.create(Player.prototype), { changed() {} });
+  link(12);
+  p.info = null;
+  eq(p.refused(), 'unchecked');
+  p.info = { age: null };
+  eq(p.refused(), 'blocked');
+  p.info = { age: 12 };
+  eq(p.refused(), null);
+  link(0);
+  p.info = null;
+  eq(p.refused(), null);
 });

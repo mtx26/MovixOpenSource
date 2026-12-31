@@ -39,7 +39,8 @@ const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 export const isGone = (error: string | null) => /\b(404|410)\b|not found|no m3u8|no_stream|deleted|removed/i.test(error || '');
 
 export class Player {
-  phase: 'loading' | 'playing' | 'none' | 'blocked' = 'loading';
+  /** `unchecked` : fiche injoignable, la limite d'âge n'a pas pu être vérifiée. */
+  phase: 'loading' | 'playing' | 'none' | 'blocked' | 'unchecked' = 'loading';
   /** Codecs que la télé ne sait pas lire dans la source lancée. */
   unsupported: string[] = [];
   qualities: { [id: string]: Quality } = {};
@@ -155,19 +156,23 @@ export class Player {
 
   // ---------- limite d'âge ----------
 
-  private block(): void {
-    this.phase = 'blocked';
-    this.changed();
+  /** Pourquoi le titre ne peut pas être montré sous la limite en vigueur ; `null` : il peut. */
+  private refused(): 'blocked' | 'unchecked' | null {
+    if (!limit()) return null;
+    return !this.info ? 'unchecked' : allows(limit(), this.info.age) ? null : 'blocked';
   }
   /** Limite changée pendant la lecture : la vidéo laisse place à « Contenu restreint » si le titre n'est plus permis. */
   limitChanged(): void {
-    // Sans fiche, l'ouverture est encore en cours : elle vérifie elle-même.
-    if (this.phase === 'blocked' || !this.info || allows(limit(), this.info.age)) return;
+    const refused = this.refused();
+    if (!refused || this.phase === 'blocked' || this.phase === 'unchecked') return;
     this.save();
+    // Pas de fiche : l'ouverture la redemande et vérifie.
+    if (refused === 'unchecked') return void this.open(this.target);
     this.run++;
     this.playing++;
     this.stop();
-    this.block();
+    this.phase = refused;
+    this.changed();
   }
 
   // ---------- ouverture ----------
@@ -190,8 +195,10 @@ export class Player {
     if (!alive()) return;
     if (this.info) this.target = { ...this.target, title: this.target.title || this.info.title, backdrop: this.target.backdrop || this.info.backdrop };
     // L'épisode suivant est de la même série : la vérification vaut pour lui aussi.
-    if (!allows(limit(), this.info ? this.info.age : null)) {
-      return this.block();
+    const refused = this.refused();
+    if (refused) {
+      this.phase = refused;
+      return this.changed();
     }
     const isAnime = !!this.info && this.info.animation;
     this.work = tv && isAnime ? await Promise.race([anime.series(target.id), pause(15000).then(() => null)]) : null;
