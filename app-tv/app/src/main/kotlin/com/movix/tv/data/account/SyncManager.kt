@@ -207,7 +207,7 @@ class SyncManager(
             accounts.useProfile(profile)
             lastPullAt = System.currentTimeMillis()
         }
-        accounts.syncProfileVip(remote["access_code"])
+        accounts.syncProfileVip(account, remote["access_code"])
         Log.i("MovixSync", "profil changé : ${remote.count { SyncMerge.isSynced(it.key) }} clé(s) reçue(s)")
         return true
     }
@@ -250,7 +250,7 @@ class SyncManager(
         }
         if (stale) return pull(force = true)
         // Clé VIP posée sur le site après la liaison (ou profil sans clé) : voir VipProfileRule.
-        accounts.syncProfileVip(remote["access_code"])
+        accounts.syncProfileVip(account, remote["access_code"])
         flush()
     }
 

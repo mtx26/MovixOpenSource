@@ -359,13 +359,13 @@ class AccountManager(
      * tirage ([VipProfileRule]) : la télé sans VIP la prend (revérifiée par le
      * serveur) ; un profil sans clé reçoit celle de la télé.
      */
-    internal suspend fun syncProfileVip(raw: String?) {
+    internal suspend fun syncProfileVip(account: Account, raw: String?) {
+        // Déconnecté ou relié à un autre compte depuis la lecture du profil.
+        fun same() = current?.token == account.token
+        if (!same()) return
         val key = VipProfileRule.profileKey(raw)
         when (VipProfileRule.action(vip.state.value, key)) {
-            VipProfileRule.Action.IMPORT -> {
-                val token = current?.token
-                runCatching { vip.submit(key!!) { current?.token == token } }
-            }
+            VipProfileRule.Action.IMPORT -> runCatching { vip.submit(key!!, ::same) }
             VipProfileRule.Action.SHARE -> shareVip()
             VipProfileRule.Action.NONE -> Unit
         }

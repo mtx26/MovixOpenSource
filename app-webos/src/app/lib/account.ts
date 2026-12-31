@@ -44,7 +44,7 @@ const ageLimit = (raw: any) => {
 };
 
 /** `wanted` : relu après la réponse, pour ne pas ranger la clé d'un compte déconnecté entre-temps. */
-export async function checkVip(key: string, wanted: () => boolean = () => true): Promise<boolean> {
+async function checkVip(key: string, wanted: () => boolean): Promise<boolean> {
   const r = await api('api/check-vip', { headers: { 'x-access-key': key } });
   if (r.vip === true && wanted()) store.setJson('tv_vip', { key, active: true, expiresAt: r.expiresAt || null });
   return r.vip === true;
