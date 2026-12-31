@@ -2,39 +2,40 @@ import Foundation
 import Testing
 @testable import MovixTV
 
+/// Cas communs à toutes les applis : `tests/fixtures/parental.json`.
+private struct ParentalCases: Decodable {
+    struct Valid: Decodable { let name: String; let code: String; let valid: Bool }
+    struct Loosens: Decodable { let name: String; let current: Int?; let target: Int; let loosens: Bool }
+    struct SignOut: Decodable { let name: String; let profile: Int?; let local: Int; let limit: Int }
+    struct Answer: Decodable { let name: String; let status: Int; let code: String?; let outcome: String }
+    struct Attempts: Decodable {
+        struct Try: Decodable { let at: Double; let right: Bool; let outcome: String }
+        let name: String
+        let tries: [Try]
+    }
+    let valid: [Valid]
+    let loosens: [Loosens]
+    let limitAfterSignOut: [SignOut]
+    let answers: [Answer]
+    let attempts: [Attempts]
+
+    static func load() throws -> ParentalCases {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        return try JSONDecoder().decode(ParentalCases.self, from: Data(contentsOf: root.appendingPathComponent("tests/fixtures/parental.json")))
+    }
+}
+
 struct ParentalRulesTests {
-    @Test func onlyLooserLimitsNeedTheCode() {
-        #expect(ParentalRules.loosens(from: 12, to: 0))
-        #expect(ParentalRules.loosens(from: 12, to: 16))
-        #expect(!ParentalRules.loosens(from: 12, to: 12))
-        #expect(!ParentalRules.loosens(from: 12, to: 7))
-        #expect(!ParentalRules.loosens(from: 0, to: 7))
-        #expect(!ParentalRules.loosens(from: 0, to: 0))
-        // Limite pas encore connue : le code est demandé.
-        #expect(ParentalRules.loosens(from: nil, to: 7))
-    }
-
-    @Test func codesAreFourPlainDigits() {
-        #expect(ParentalRules.isValid("0420"))
-        for bad in ["", "123", "12345", "12a4", "١٢٣٤"] { #expect(!ParentalRules.isValid(bad)) }
-    }
-
-    @Test func serverAnswers() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("tests/fixtures/parental.json")
-        struct Case: Decodable { let name: String; let status: Int; let code: String?; let outcome: String }
-        struct Cases: Decodable { let answers: [Case] }
-        for c in try JSONDecoder().decode(Cases.self, from: Data(contentsOf: url)).answers where c.status != 200 {
+    @Test func sharedRules() throws {
+        let cases = try ParentalCases.load()
+        for c in cases.valid { #expect(ParentalRules.isValid(c.code) == c.valid, "\(c.name)") }
+        for c in cases.loosens { #expect(ParentalRules.loosens(from: c.current, to: c.target) == c.loosens, "\(c.name)") }
+        for c in cases.limitAfterSignOut {
+            #expect(ParentalRules.limitAfterSignOut(profile: c.profile, local: c.local) == c.limit, "\(c.name)")
+        }
+        for c in cases.answers where c.status != 200 {
             #expect(ParentalRules.outcome(refusal: c.code).rawValue == c.outcome, "\(c.name)")
         }
-    }
-
-    @Test func strictestLimitStaysAfterSignOut() {
-        #expect(ParentalRules.limitAfterSignOut(profile: 12, local: 0) == 12)
-        #expect(ParentalRules.limitAfterSignOut(profile: 12, local: 7) == 7)
-        #expect(ParentalRules.limitAfterSignOut(profile: 0, local: 7) == 7)
-        #expect(ParentalRules.limitAfterSignOut(profile: 0, local: 0) == 0)
-        #expect(ParentalRules.limitAfterSignOut(profile: nil, local: 0) == AgeRules.unreadableLimit)
     }
 }
 
@@ -63,19 +64,16 @@ struct ParentalLockTests {
         #expect(!ParentalLock(defaults: defaults).hasCode)
     }
 
-    @Test func repeatedErrorsWaitEvenAfterRestart() async {
-        var clock = Date(timeIntervalSince1970: 1_000_000)
-        let lock = ParentalLock(defaults: defaults, now: { clock })
-        await lock.set("4821")
-        for _ in 1..<ParentalLock.maxFailures { #expect(await lock.check("0000") == .wrong) }
-        #expect(await lock.check("0000") == .wait)
-        // Même le bon code attend, appli relancée comprise.
-        #expect(await ParentalLock(defaults: defaults, now: { clock }).check("4821") == .wait)
-        clock += ParentalLock.pause + 1
-        #expect(await lock.check("0000") == .wait)
-        clock += ParentalLock.pause + 1
-        #expect(await lock.check("4821") == .ok)
-        #expect(await lock.check("0000") == .wrong)
+    /// Essais ratés et pause, appli relancée à chaque essai.
+    @Test func sharedAttempts() async throws {
+        for c in try ParentalCases.load().attempts {
+            await ParentalLock(defaults: defaults).set("4821")
+            for t in c.tries {
+                let lock = ParentalLock(defaults: defaults, now: { Date(timeIntervalSince1970: 1_000_000 + t.at) })
+                let outcome = await lock.check(t.right ? "4821" : "0000")
+                #expect(outcome.rawValue == t.outcome, "\(c.name), à \(t.at) s")
+            }
+        }
     }
 
     /// Code du compte : le serveur répond, la télé suit.
