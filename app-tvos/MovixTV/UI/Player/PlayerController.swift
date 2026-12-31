@@ -402,7 +402,7 @@ final class PlayerController {
                         self.started = true
                     }
                     self.refreshControls()
-                    Task { await self.audioSelectionChanged(item, byUser: false) }
+                    Task { await self.autoAudio(item, source: source) }
                     Task { await self.loadImageLevels(item) }
                 case .failed:
                     // Le journal d'AVPlayer dit souvent mieux que l'erreur ce qui a cassé.
@@ -592,13 +592,34 @@ final class PlayerController {
 
     // MARK: Préférences de lecture
 
+    /// Source prête : le lecteur a déjà pris la langue réglée, reste le son
+    /// d'origine d'une version originale sous-titrée.
+    private func autoAudio(_ item: AVPlayerItem, source: PlaybackSource) async {
+        if let group = try? await item.asset.loadMediaSelectionGroup(for: .audible), player.currentItem === item {
+            let languages = group.options.map(Self.language)
+            let original = prefs.preferredVersion != .vf || source.language == .vostfr
+            let playing = Self.language(item.currentMediaSelection.selectedMediaOption(in: group))
+            // Bonne langue déjà lue : l'audiodescription choisie par le système reste.
+            if let index = SubtitleAuto.audio(languages, wanted: prefs.audio, original: original), languages[index] != playing {
+                item.select(group.options[index], in: group)
+                // Retenue tout de suite : le changement annoncé ensuite par le lecteur ne passe pas pour un choix de l'utilisateur.
+                audioLanguage = languages[index]
+                subtitles.audioChanged(audioLanguage)
+            }
+        }
+        await audioSelectionChanged(item, byUser: false)
+    }
+
+    private static func language(_ option: AVMediaSelectionOption?) -> String? {
+        SubtitleAuto.langOf(option?.extendedLanguageTag ?? option?.locale?.language.languageCode?.identifier)
+    }
+
     /// Langue du son lu : donnée aux sous-titres (leur préférence dépend de la
     /// version), et retenue si l'utilisateur l'a changée.
     private func audioSelectionChanged(_ item: AVPlayerItem, byUser: Bool) async {
         guard let group = try? await item.asset.loadMediaSelectionGroup(for: .audible),
               player.currentItem === item else { return }
-        let option = item.currentMediaSelection.selectedMediaOption(in: group)
-        let lang = SubtitleAuto.langOf(option?.extendedLanguageTag ?? option?.locale?.language.languageCode?.identifier)
+        let lang = Self.language(item.currentMediaSelection.selectedMediaOption(in: group))
         guard lang != audioLanguage else { return }
         let known = audioLanguage
         audioLanguage = lang

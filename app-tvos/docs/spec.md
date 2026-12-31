@@ -163,6 +163,8 @@ l'export est à jour.
   de dialogues dans le menu audio.
 - Préférences par profil relié, au format d'Android : langue audio, version
   préférée, sous-titres selon la version, épisode suivant automatique.
+- Son et sous-titres d'office : règle commune (`src/utils/autoTracks.ts`). Les
+  sous-titres intégrés au flux restent au menu du système et n'y entrent pas.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
   source, trois à la fois, et affiche la qualité réelle. La même mesure,
   bornée à 4 s, choisit la source lancée, comme Android.
