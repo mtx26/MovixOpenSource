@@ -333,7 +333,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         </p>
       </div>
 
-      <div className="bg-gray-800/50 border border-gray-700 rounded-xl p-4">
+      <div className="bg-white/5 border border-white/10 rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
           <span className="text-sm text-gray-400">{t('auth.bip39.yourPhrase12')}</span>
           <button
@@ -347,7 +347,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         <div className="bg-black/30 rounded-lg p-4 mb-4">
           <div className="grid grid-cols-3 gap-2 text-sm">
             {(showMnemonic ? mnemonic.split(' ') : Array(12).fill('•••••')).map((word, index) => (
-              <div key={index} className="bg-gray-700/50 rounded px-2 py-1 text-center">
+              <div key={index} className="bg-white/10 rounded px-2 py-1 text-center">
                 <span className="text-gray-400 text-xs">{index + 1}.</span>
                 <span className="text-white ml-1">{word}</span>
               </div>
@@ -577,7 +577,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         </div>
 
         {/* Step Content */}
-        <div className="bg-gray-900/50 border border-gray-800 rounded-2xl p-6 backdrop-blur-sm">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-white mb-2">
               {steps[currentStep - 1]?.title}

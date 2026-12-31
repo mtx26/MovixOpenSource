@@ -886,7 +886,7 @@ const StreamingLinksManager: React.FC = () => {
                     <h3 className="text-lg font-semibold text-white mb-3">{t('streamingLinks.currentLinks')}</h3>
                     <div className="space-y-2">
                       {currentLinks.map((link, index) => (
-                        <div key={index} className="flex items-center justify-between bg-gray-800 p-3 rounded-lg">
+                        <div key={index} className="flex items-center justify-between bg-white/5 p-3 rounded-lg">
                           <span className="text-gray-300 text-sm flex-1 break-all">{typeof link === 'string' ? link : link.url}</span>
                           {canDeleteStreamingLink(link) && (
                             <button
@@ -1014,7 +1014,7 @@ const StreamingLinksManager: React.FC = () => {
                 ) : (
                   <ul className="space-y-2">
                     {downloadLinks.map((l, i) => (
-                      <li key={i} className="flex items-center justify-between bg-gray-800 p-3 rounded">
+                      <li key={i} className="flex items-center justify-between bg-white/5 p-3 rounded">
                         <div className="flex items-center gap-3">
                           <img src={resolveHostIcon(l.host)} alt={l.host} className="w-6 h-6" />
                           <div>

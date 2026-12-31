@@ -123,7 +123,7 @@ const AlertsPage: React.FC = () => {
         <div className="flex items-center gap-4 mb-8">
           <Link 
             to="/"
-            className="p-2 hover:bg-gray-800 rounded-lg transition-colors"
+            className="p-2 hover:bg-white/10 rounded-lg transition-colors"
           >
             <ArrowLeft className="w-6 h-6" />
           </Link>
@@ -176,7 +176,7 @@ const AlertsPage: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
                     transition={{ delay: index * 0.1 }}
-                    className="bg-gray-900/50 border border-gray-700 rounded-2xl p-6 hover:border-gray-600 transition-colors"
+                    className="bg-white/5 border border-white/10 rounded-2xl p-6 hover:border-gray-600 transition-colors"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -250,7 +250,7 @@ const AlertsPage: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <motion.button
                             onClick={() => handleEditAlert(alert.id, alert.notifyBeforeDays)}
-                            className="p-2 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 hover:text-yellow-500"
+                            className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-yellow-500"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
                             title={t('alerts.editAlert')}
@@ -259,7 +259,7 @@ const AlertsPage: React.FC = () => {
                           </motion.button>
                           <motion.button
                             onClick={() => handleDeleteAlert(alert.id)}
-                            className="p-2 hover:bg-gray-800 rounded-lg transition-colors text-gray-400 hover:text-red-500"
+                            className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-red-500"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
                             title={t('alerts.deleteAlertTooltip')}

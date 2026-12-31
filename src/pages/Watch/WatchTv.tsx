@@ -3832,9 +3832,9 @@ const WatchTv: React.FC = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.2 }}
-                className="fixed top-16 right-4 md:right-4 left-4 md:left-auto z-[11000] bg-black border border-gray-800 rounded-lg shadow-2xl md:w-96 w-auto max-h-[80vh] overflow-hidden flex flex-col"
+                className="fixed top-16 right-4 md:right-4 left-4 md:left-auto z-[11000] bg-gray-800 border border-white/10 rounded-lg shadow-2xl md:w-96 w-auto max-h-[80vh] overflow-hidden flex flex-col"
               >
-                <div className="p-4 border-b border-gray-800 flex justify-between items-center">
+                <div className="p-4 border-b border-white/10 flex justify-between items-center">
                   <h3 className="text-lg font-semibold text-white">{showTitle}</h3>
                   <button
                     onClick={() => setShowEpisodesMenu(false)}
@@ -3847,12 +3847,12 @@ const WatchTv: React.FC = () => {
                 </div>
 
                 {/* Saison actuelle (Menu déroulant personnalisé) */}
-                <div className="p-4 border-b border-gray-800/50">
+                <div className="p-4 border-b border-white/10">
                   <h4 className="text-sm text-gray-400 mb-2">{t('watch.seasonLabel')}</h4>
                   <div className="relative w-full">
                     <button
                       onClick={() => setShowSeasonDropdown(!showSeasonDropdown)}
-                      className="w-full flex items-center justify-between bg-gray-800/50 hover:bg-gray-700/50 rounded-lg p-3 text-white transition-colors duration-200"
+                      className="w-full flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-lg p-3 text-white transition-colors duration-200"
                     >
                       <span className="font-medium">{t('watch.seasonN', { n: selectedSeasonNumber })}</span>
                       <motion.div
@@ -3873,7 +3873,7 @@ const WatchTv: React.FC = () => {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
                           transition={{ duration: 0.2, ease: "easeInOut" }}
-                          className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto z-20 custom-scrollbar"
+                          className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-lg shadow-xl max-h-60 overflow-y-auto z-20 custom-scrollbar"
                         >
                           {seasons.map((season) => (
                             <button
@@ -3884,7 +3884,7 @@ const WatchTv: React.FC = () => {
                               }}
                               className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${selectedSeasonNumber === season.season_number
                                 ? 'bg-red-600 text-white font-semibold'
-                                : 'text-gray-200 hover:bg-gray-700/50'
+                                : 'text-gray-200 hover:bg-white/10'
                                 }`}
                             >
                               {t('watch.seasonN', { n: season.season_number })}
@@ -3899,7 +3899,7 @@ const WatchTv: React.FC = () => {
 
                 {/* Episode actuel */}
                 {currentEpisodeInfo && (
-                  <div className="p-4 border-b border-gray-800/50 flex gap-3">
+                  <div className="p-4 border-b border-white/10 flex gap-3">
                     {currentEpisodeInfo.still_path && (
                       shouldHide('episodeImages', isSeen(seasonNumber, episodeNumber)) ? (
                         <div className="w-24 h-auto rounded object-cover bg-gray-800 flex items-center justify-center min-h-[60px]">
@@ -3943,7 +3943,7 @@ const WatchTv: React.FC = () => {
                         }}
                         className={`flex items-start gap-3 p-2 rounded-lg transition-colors ${episodeNumber === episode.episode_number && seasonNumber === selectedSeasonNumber
                           ? 'bg-red-600 border border-red-600'
-                          : 'hover:bg-gray-800/50'
+                          : 'hover:bg-white/10'
                           }`}
                       >
                         {episode.still_path ? (

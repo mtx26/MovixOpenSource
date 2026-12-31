@@ -13233,7 +13233,7 @@ const [, setIsBuffering] = useState(false);
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: 10 }}
-                      className="absolute bottom-full right-0 mb-2 bg-black border border-gray-700 rounded-lg shadow-xl p-3 min-w-[250px] z-50 cast-menu"
+                      className="absolute bottom-full right-0 mb-2 bg-gray-800 border border-white/10 rounded-lg shadow-xl p-3 min-w-[250px] z-50 cast-menu"
                     >
                       <div className="text-white text-sm font-medium mb-2">
                         {canRequestAirPlay && !castAvailable ? t('watch.airplayTo') :
@@ -13703,10 +13703,10 @@ const [, setIsBuffering] = useState(false);
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
-            className="absolute top-16 right-4 left-4 md:left-auto z-[12000] bg-black border border-gray-800 rounded-lg shadow-2xl md:w-96 w-auto max-h-[80vh] flex flex-col"
+            className="absolute top-16 right-4 left-4 md:left-auto z-[12000] bg-gray-800 border border-white/10 rounded-lg shadow-2xl md:w-96 w-auto max-h-[80vh] flex flex-col"
             data-lenis-prevent
           >
-            <div className="p-4 border-b border-gray-800 flex justify-between items-center">
+            <div className="p-4 border-b border-white/10 flex justify-between items-center">
               <h3 className="text-lg font-semibold text-white">{showTitle || tvShow?.name || t('watch.episodes')}</h3>
               <button
                 onClick={() => setShowInternalEpisodesMenu(false)}
@@ -13720,12 +13720,12 @@ const [, setIsBuffering] = useState(false);
 
             {/* Season Selection */}
             {seasons && seasons.length > 1 && (
-              <div className="p-4 border-b border-gray-800/50 overflow-visible">
+              <div className="p-4 border-b border-white/10 overflow-visible">
                 <h4 className="text-sm text-gray-400 mb-2">{t('watch.season')}</h4>
                 <div className="relative w-full overflow-visible">
                   <button
                     onClick={() => setShowSeasonDropdown(!showSeasonDropdown)}
-                    className="w-full flex items-center justify-between bg-gray-800/50 hover:bg-gray-700/50 rounded-lg p-3 text-white transition-colors duration-200"
+                    className="w-full flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-lg p-3 text-white transition-colors duration-200"
                   >
                     <span className="font-medium">{t('watch.seasonN', { n: selectedSeasonNumber })}</span>
                     <motion.div
@@ -13745,7 +13745,7 @@ const [, setIsBuffering] = useState(false);
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto z-[13000]"
+                        className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-lg shadow-xl max-h-60 overflow-y-auto z-[13000]"
                       >
                         {seasons.map((season) => (
                           <button
@@ -13760,7 +13760,7 @@ const [, setIsBuffering] = useState(false);
                             }}
                             className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${selectedSeasonNumber === season.season_number
                               ? 'bg-red-600 text-white font-semibold'
-                              : 'text-gray-200 hover:bg-gray-700/50'
+                              : 'text-gray-200 hover:bg-white/10'
                               }`}
                           >
                             {t('watch.seasonDropdown', { n: season.season_number })}
@@ -13776,7 +13776,7 @@ const [, setIsBuffering] = useState(false);
 
             {/* Current Episode Info */}
             {currentEpisodeInfo && (
-              <div className="p-4 border-b border-gray-800/50 flex gap-3">
+              <div className="p-4 border-b border-white/10 flex gap-3">
                 {currentEpisodeInfo.still_path && (
                   shouldHide('episodeImages', isSeen(seasonNumber, episodeNumber)) ? (
                     <div className="w-24 h-auto rounded object-cover bg-gray-800 flex items-center justify-center min-h-[60px]">
@@ -13828,7 +13828,7 @@ const [, setIsBuffering] = useState(false);
                       }}
                       className={`flex items-start gap-3 p-2 rounded-lg transition-colors ${episodeNumber === episode.episode_number && seasonNumber === selectedSeasonNumber
                         ? 'bg-red-600 border border-red-600'
-                        : 'hover:bg-gray-800/50'
+                        : 'hover:bg-white/10'
                         }`}
                     >
                       {episode.still_path ? (

@@ -743,7 +743,7 @@ const Search: React.FC = () => {
                                                 initial={{ opacity: 0, y: -10 }}
                                                 animate={{ opacity: 1, y: 0 }}
                                                 exit={{ opacity: 0, y: -10 }}
-                                                className="absolute z-50 left-0 right-0 top-full bg-black/90 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl overflow-hidden mt-2 overflow-y-auto min-h-[200px] max-h-[400px] custom-scrollbar"
+                                                className="absolute z-50 left-0 right-0 top-full bg-gray-800 border border-white/10 rounded-2xl shadow-2xl overflow-hidden mt-2 overflow-y-auto min-h-[200px] max-h-[400px] custom-scrollbar"
                                                 style={{ width: searchInputRef.current?.offsetWidth }}
                                             >
                                                 {loadingAutocomplete ? (
@@ -1030,7 +1030,7 @@ const Search: React.FC = () => {
                                                             initial={{ opacity: 0, y: -10 }}
                                                             animate={{ opacity: 1, y: 0 }}
                                                             exit={{ opacity: 0, y: -10 }}
-                                                            className="absolute z-50 left-0 right-0 mt-1 bg-black/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
+                                                            className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
                                                         >
                                                             {loadingKeywordSuggestions ? (
                                                                 <div className="flex items-center justify-center p-4">
@@ -1118,7 +1118,7 @@ const Search: React.FC = () => {
                                                                 initial={{ opacity: 0, y: -10 }}
                                                                 animate={{ opacity: 1, y: 0 }}
                                                                 exit={{ opacity: 0, y: -10 }}
-                                                                className="absolute z-50 left-0 right-0 mt-1 bg-black/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
+                                                                className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
                                                             >
                                                                 {loadingSuggestions ? (
                                                                     <div className="flex items-center justify-center p-4">
@@ -1196,7 +1196,7 @@ const Search: React.FC = () => {
                                                                 initial={{ opacity: 0, y: -10 }}
                                                                 animate={{ opacity: 1, y: 0 }}
                                                                 exit={{ opacity: 0, y: -10 }}
-                                                                className="absolute z-50 left-0 right-0 mt-1 bg-black/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
+                                                                className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
                                                             >
                                                                 {loadingSuggestions ? (
                                                                     <div className="flex items-center justify-center p-4">

@@ -767,11 +767,11 @@ const Home: React.FC = () => {
             style={{
               backgroundImage: `linear-gradient(
                 to right,
-                rgba(15, 23, 42, 0.92) 0%,
-                rgba(15, 23, 42, 0.58) 28%,
-                rgba(15, 23, 42, 0.10) 56%,
-                rgba(15, 23, 42, 0.40) 78%,
-                rgba(15, 23, 42, 0.84) 100%
+                rgba(0, 0, 0, 0.92) 0%,
+                rgba(0, 0, 0, 0.58) 28%,
+                rgba(0, 0, 0, 0.10) 56%,
+                rgba(0, 0, 0, 0.40) 78%,
+                rgba(0, 0, 0, 0.84) 100%
               )`,
             }}
           ></div>

@@ -131,7 +131,7 @@ const TutoFeedback: React.FC<TutoFeedbackProps> = ({ slug }) => {
                 type="button"
                 onClick={submit}
                 disabled={!pendingVote || !turnstileToken || submitting}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 disabled:bg-zinc-700 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-[14px] bg-red-600 hover:bg-red-700 disabled:bg-white/10 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors"
               >
                 {submitting && (
                   <Loader2

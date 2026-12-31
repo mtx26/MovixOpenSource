@@ -208,7 +208,7 @@ const PatternRow: React.FC<PatternRowProps> = ({ pattern, canDelete, onSave, onD
 
   return (
     <div className="flex items-center justify-between gap-2 text-sm group/row">
-      <code className="text-xs bg-neutral-800 text-white/80 px-1.5 py-0.5 rounded break-all flex-1">
+      <code className="text-xs bg-white/5 text-white/80 px-1.5 py-0.5 rounded break-all flex-1">
         {pattern}
       </code>
       <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity">

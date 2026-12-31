@@ -1070,7 +1070,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
             </SortableContext>
             <DragOverlay dropAnimation={{ duration: 200, easing: 'ease' }}>
               {draggedList ? (
-                <div className="rounded-xl bg-gray-800 p-5 ring-2 ring-red-600">
+                <div className="rounded-xl bg-white/5 p-5 ring-2 ring-red-600">
                   <p className="truncate text-lg font-semibold text-white">{draggedList.name}</p>
                   <p className="mt-1 text-sm text-white/55">
                     {t('profilePage.customLists.itemCount', { count: countListItems(draggedList) })}

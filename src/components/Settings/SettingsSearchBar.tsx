@@ -172,7 +172,7 @@ export const SettingsSearchBar = ({ contentRootRef, onNavigate }: SettingsSearch
           <div
             id="settings-search-results"
             role="listbox"
-            className="absolute left-1/2 top-full mt-2 max-h-[min(70vh,42rem)] w-[min(1120px,calc(100vw-2rem))] -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/10 bg-[#0d0d13]/98 p-4 shadow-2xl backdrop-blur-xl"
+            className="absolute left-1/2 top-full mt-2 max-h-[min(70vh,42rem)] w-[min(1120px,calc(100vw-2rem))] -translate-x-1/2 overflow-y-auto rounded-2xl border border-white/10 bg-gray-800 p-4 shadow-2xl"
           >
             {results.length ? (
               <>

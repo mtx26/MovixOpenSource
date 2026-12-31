@@ -532,9 +532,9 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
         bottom: 0,
         maxWidth: '90vw'
       }}
-      className="bg-black z-[10002] flex flex-col border-l border-gray-800 shadow-xl"
+      className="bg-gray-800 z-[10002] flex flex-col border-l border-white/10 shadow-xl"
     >
-            <div className="flex flex-col border-b border-gray-800 mb-4">
+            <div className="flex flex-col border-b border-white/10 mb-4">
               <div className="flex justify-between items-center mb-3 px-4 pt-4">
                 <h3 className="text-white font-medium text-lg">{t('watch.settingsTitle')}</h3>
                 <button
@@ -1751,7 +1751,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                     )}
 
                     {/* External subtitles section */}
-                    <div className="mt-4 border-t border-gray-800 pt-3">
+                    <div className="mt-4 border-t border-white/10 pt-3">
                       <h4 className="text-gray-400 text-xs uppercase tracking-wider mb-2 px-2">{t('watch.externalSubtitles')}</h4>
                       <div className="px-2">
                         {/* Show info about what type of content is supported */}
@@ -1969,7 +1969,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                     </div>
 
                     {translatedSubtitleHistory.length > 0 && (
-                      <div className="mb-4 border-t border-gray-800 pt-3">
+                      <div className="mb-4 border-t border-white/10 pt-3">
                         <h4 className="text-gray-400 text-xs uppercase tracking-wider mb-2 px-2">
                           {t('watch.translatedSubtitles')}
                         </h4>
@@ -2809,7 +2809,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
 
                     {/* Salle 3D : la vidéo passe sur l'écran d'une vraie salle de ciné en 3D */}
                     {handleCinemaRoomChange && (
-                      <div className="pt-4 mt-2 border-t border-gray-800">
+                      <div className="pt-4 mt-2 border-t border-white/10">
                         <h3 className="text-base font-semibold text-white mb-1">{t('watch.cinemaRoom.title')}</h3>
                         <p className="text-xs text-gray-400 mb-3">{t('watch.cinemaRoom.desc')}</p>
                         <div className="grid grid-cols-2 gap-2">

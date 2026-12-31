@@ -11,7 +11,7 @@ const INTERSTELLAR_ID = '157336';
 const Poster: React.FC<{ src: string | null }> = ({ src }) => (
   src
     ? <img src={src} alt="" width={48} height={72} loading="lazy" decoding="async" className="h-[72px] w-12 rounded object-cover" />
-    : <span className="block h-[72px] w-12 rounded bg-[#0b1020]" />
+    : <span className="block h-[72px] w-12 rounded bg-gray-800" />
 );
 
 const Row: React.FC<{ poster: string | null; children: React.ReactNode; action: React.ReactNode }> = ({ poster, children, action }) => (

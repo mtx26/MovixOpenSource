@@ -517,7 +517,7 @@ const SubmitLinkPage: React.FC = () => {
                             href="https://uqload.vc/"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-red-500/10 to-red-500/10 border border-red-500/20 hover:border-red-500/40 transition-all group"
+                            className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 hover:border-red-500/40 transition-all group"
                         >
                             <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
                                 <Sparkles className="w-5 h-5 text-red-400" />

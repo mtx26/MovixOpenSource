@@ -440,7 +440,7 @@ const SegmentStudio: React.FC<SegmentStudioProps> = ({
       // Largeur en pourcentage du LECTEUR, pas du navigateur : `92vw` débordait
       // dès que le lecteur était plus étroit que la fenêtre (page de détail,
       // fenêtre large, lecteur en colonne).
-      className="absolute inset-x-0 bottom-24 z-50 mx-auto max-h-[70%] w-[min(92%,30rem)] max-w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-gray-950/95 p-3 shadow-2xl backdrop-blur-sm"
+      className="absolute inset-x-0 bottom-24 z-50 mx-auto max-h-[70%] w-[min(92%,30rem)] max-w-[calc(100%-1.5rem)] overflow-y-auto overscroll-contain rounded-xl border border-white/10 bg-gray-800 p-3 shadow-2xl"
     >
       {/* Poignée de déplacement. Collante : elle reste attrapable une fois le
           contenu défilé. Les marges négatives compensent le `p-3` du panneau

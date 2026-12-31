@@ -2418,7 +2418,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.97, y: 12 }}
                             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                            className="flex w-full max-w-3xl flex-col items-center gap-4 rounded-3xl border border-white/10 bg-neutral-950/85 px-6 py-7 shadow-2xl"
+                            className="flex w-full max-w-3xl flex-col items-center gap-4 rounded-2xl border border-white/10 bg-gray-800 px-6 py-7 shadow-2xl"
                         >
                     <p className="text-white text-lg text-center px-4 max-w-lg">{error}</p>
                     <div className="flex flex-wrap justify-center gap-3">
@@ -2675,7 +2675,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                         aria-label={t('liveTV.channels')}
                         onClick={(e) => e.stopPropagation()}
                         onKeyDown={(e) => { if (e.key !== 'Escape') e.stopPropagation(); }}
-                        className="absolute inset-y-0 right-0 z-[10002] flex w-80 max-w-[90vw] flex-col border-l border-white/10 bg-neutral-950"
+                        className="absolute inset-y-0 right-0 z-[10002] flex w-80 max-w-[90vw] flex-col border-l border-white/10 bg-gray-800"
                     >
                         <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                             <h3 className="text-sm font-medium text-white">{t('liveTV.channels')}</h3>
@@ -2722,7 +2722,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                         role="region"
                         aria-label={hasStreamedChoices ? t('liveTV.streamedServers') : t('liveTV.server')}
                         onKeyDown={event => { if (event.key !== 'Escape') event.stopPropagation(); }}
-                        className={`absolute inset-y-0 right-0 z-[10002] flex max-w-[90vw] flex-col border-l border-gray-800 ${hasStreamedChoices ? 'w-80 bg-neutral-950' : 'w-[280px] bg-black'}`}
+                        className={`absolute inset-y-0 right-0 z-[10002] flex max-w-[90vw] flex-col border-l border-white/10 bg-gray-800 ${hasStreamedChoices ? 'w-80' : 'w-[280px]'}`}
                     >
                         {/* Header */}
                         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-800">

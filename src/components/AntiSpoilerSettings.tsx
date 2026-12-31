@@ -182,7 +182,7 @@ const AntiSpoilerSettingsModal: React.FC<AntiSpoilerSettingsProps> = ({
   return (
     <ReusableModal isOpen={isOpen} onClose={onClose} title={t('antiSpoiler.title')}>
       {/* Master Toggle */}
-      <div className="mb-6 p-4 bg-gradient-to-r from-red-900/20 to-orange-900/20 border border-red-500/30 rounded-xl">
+      <div className="mb-6 p-4 bg-white/5 border border-white/10 rounded-xl">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Shield className="w-5 h-5 text-red-400" />

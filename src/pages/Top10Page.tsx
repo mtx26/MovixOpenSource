@@ -787,7 +787,7 @@ const Top10Page: React.FC = () => {
                       </div>
                       <p className="text-xs text-white/50">{t('top10.loggedInUsersDesc')}</p>
                     </div>
-                    <div className="p-3 rounded-lg bg-red-500/[0.05] border border-red-500/10">
+                    <div className="p-3 rounded-lg bg-white/5 border border-white/10">
                       <div className="flex items-center gap-2 mb-1">
                         <div className="w-2 h-2 rounded-full bg-red-500/70" />
                         <span className="text-red-400/80 font-medium">{t('top10.guestsAnonymous')}</span>

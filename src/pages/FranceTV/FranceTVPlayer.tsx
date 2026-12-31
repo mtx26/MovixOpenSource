@@ -780,7 +780,7 @@ const FranceTVPlayer: React.FC = () => {
 
   if (!isVip) {
     return (
-      <div className="fixed inset-0 bg-[#0a0a0f] flex items-center justify-center px-4 z-50">
+      <div className="fixed inset-0 bg-black flex items-center justify-center px-4 z-50">
         <div className="text-center max-w-md">
           <Crown className="w-16 h-16 text-amber-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">{t('francetv.vipRequiredTitle')}</h2>

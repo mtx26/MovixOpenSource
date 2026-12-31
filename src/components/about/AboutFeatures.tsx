@@ -68,7 +68,7 @@ const AboutFeatures: React.FC<{ backdropUrl: string | null }> = ({ backdropUrl }
     <div className="w-full max-w-[400px] overflow-hidden rounded-2xl bg-black text-sm text-white">
       {backdropUrl
         ? <img src={backdropUrl} alt="" width={780} height={439} loading="lazy" decoding="async" className="aspect-[16/6] w-full object-cover md:aspect-video" />
-        : <div className="aspect-[16/6] w-full bg-[#0b1020] md:aspect-video" />}
+        : <div className="aspect-[16/6] w-full bg-gray-800 md:aspect-video" />}
       <div className="p-4">
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-[22px] font-bold tracking-tight">Interstellar</h3>

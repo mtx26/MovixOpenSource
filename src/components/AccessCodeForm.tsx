@@ -115,7 +115,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               <li>{t('vip.noAds')}</li>
               <li>{t('vip.prioritySupport')}</li>
             </ul>
-            <p className="text-center py-3 px-4 bg-gray-700/60 rounded-xl text-gray-200">
+            <p className="text-center py-3 px-4 bg-white/10 rounded-xl text-gray-200">
               {t('vip.donateForKey')}
             </p>
             <Link
@@ -208,7 +208,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               <li>{t('vip.multiLangSubtitles')}</li>
               <li>{t('vip.multipleLanguages')}</li>
             </ul>
-            <p className="text-center py-3 px-4 bg-gray-700/60 rounded-xl text-gray-200">
+            <p className="text-center py-3 px-4 bg-white/10 rounded-xl text-gray-200">
               {t('vip.donateForKey')}
             </p>
             <Link

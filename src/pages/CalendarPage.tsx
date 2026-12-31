@@ -403,7 +403,7 @@ const CalendarPage: React.FC = () => {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div className="flex items-center gap-3">
-              <div className="rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-600/25 to-red-500/5 p-3">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
                 <CalendarDays className="h-7 w-7 text-red-400" />
               </div>
               <div>
@@ -694,7 +694,7 @@ const CalendarPage: React.FC = () => {
                       onClick={() => setSelectedDay(isSelected ? null : key)}
                       className={`group relative min-h-[104px] border-b border-r border-white/[0.06] p-2 text-left align-top transition-colors [&:nth-child(7n)]:border-r-0 ${
                         isSelected ? '' : outside ? 'bg-black/20' : 'hover:bg-white/[0.04]'
-                      } ${isHit && !isSelected ? 'bg-red-500/[0.06] ring-1 ring-inset ring-red-500/25' : ''} ${
+                      } ${isHit && !isSelected ? 'bg-white/10 ring-1 ring-inset ring-white/20' : ''} ${
                         isMiss ? 'opacity-40' : ''
                       } ${isSelected ? 'bg-red-600' : ''}`}
                     >

@@ -149,7 +149,7 @@ const FranceTVBrowse: React.FC = () => {
   const totalResults = results ? results.programs.length + results.videos.length : 0;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] pt-24 pb-16 px-4">
+    <div className="min-h-screen bg-black pt-24 pb-16 px-4">
       <div className="max-w-6xl mx-auto">
 
         {/* Header */}

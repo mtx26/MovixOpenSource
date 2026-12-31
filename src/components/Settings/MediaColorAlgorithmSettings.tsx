@@ -311,7 +311,7 @@ export function MediaColorAlgorithmSettings({
           <SettingsDisclosure
             title={t('settings.mediaColors.compareAlgorithms')}
             className="mt-2 min-w-0"
-            triggerClassName="px-2 text-white hover:bg-gray-700/30"
+            triggerClassName="px-2 text-white hover:bg-white/10"
             open={compareOpen}
             onOpenChange={setCompareOpen}
             onClosed={() => setCustomImageOpen(false)}
@@ -324,7 +324,7 @@ export function MediaColorAlgorithmSettings({
               <SettingsDisclosure
                 title={t('settings.mediaColors.testCustomImage')}
                 className="mt-3 min-w-0 rounded-xl border border-gray-700/40 bg-gray-800/30"
-                triggerClassName="rounded-xl px-3 py-2 text-white hover:bg-gray-700/30"
+                triggerClassName="rounded-xl px-3 py-2 text-white hover:bg-white/10"
                 open={customImageOpen}
                 onOpenChange={setCustomImageOpen}
               >

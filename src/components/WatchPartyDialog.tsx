@@ -50,7 +50,7 @@ const WatchPartyDialog: React.FC<WatchPartyDialogProps> = ({ open, onClose, onSt
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50">
-      <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
+      <div className="bg-gray-800 border border-white/10 rounded-2xl p-6 w-full max-w-md">
         <h2 className="text-xl font-bold mb-4 text-white">{isHost ? t('watchParty.create') : t('watchParty.joinParty')}</h2>
         <label className="block text-white mb-2">{t('watchParty.pseudo')}</label>
         <Input

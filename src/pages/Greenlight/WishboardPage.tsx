@@ -459,7 +459,7 @@ const WishboardPage: React.FC = () => {
                                     />
 
                                     {/* VIP Widget for mobile */}
-                                    <div className="p-6 rounded-2xl bg-gradient-to-br from-red-500/10 to-red-600/5 border border-red-500/10 relative overflow-hidden">
+                                    <div className="p-6 rounded-2xl bg-white/5 border border-white/10 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 p-4 opacity-20">
                                             <Zap className="h-24 w-24 text-red-500 -mr-6 -mt-6" />
                                         </div>
@@ -496,7 +496,7 @@ const WishboardPage: React.FC = () => {
                             />
 
                             {/* Additional Widget */}
-                            <div className="mt-6 p-6 rounded-2xl bg-gradient-to-br from-red-500/10 to-red-600/5 border border-red-500/10 relative overflow-hidden">
+                            <div className="mt-6 p-6 rounded-2xl bg-white/5 border border-white/10 relative overflow-hidden">
                                 <div className="absolute top-0 right-0 p-4 opacity-20">
                                     <Zap className="h-24 w-24 text-red-500 -mr-6 -mt-6" />
                                 </div>
@@ -574,7 +574,7 @@ const WishboardPage: React.FC = () => {
                         </div>
                     </div>
 
-                    <div className="bg-gradient-to-r from-red-500/10 to-red-500/10 border border-red-500/20 rounded-xl p-4">
+                    <div className="bg-white/5 border border-white/10 rounded-xl p-4">
                         <p className="text-sm text-red-200">
                             💡 <strong>{t('greenlight.tipLabel')}</strong> {t('greenlight.tipText')}
                         </p>

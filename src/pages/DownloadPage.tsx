@@ -606,7 +606,7 @@ const LinkSelector: React.FC<{
       <div>
         {/* Zone d'affichage du lien décodé */}
         {selectedLink && (
-           <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-gray-800/50 rounded-xl border border-gray-700/50">
+           <div className="mt-4 sm:mt-6 p-3 sm:p-4 bg-white/5 rounded-xl border border-white/10">
             <h3 className="text-base sm:text-lg font-semibold text-white mb-3 sm:mb-4">
               {t('download.decodedLinkTitle', { provider: selectedLink.provider })}
             </h3>
@@ -645,7 +645,7 @@ const LinkSelector: React.FC<{
             ) : decodedLink ? (
               <div className="space-y-3 sm:space-y-4">
                 
-                 <div className="bg-gray-900/50 p-2 sm:p-3 rounded-xl border border-gray-700/50">
+                 <div className="bg-white/5 p-2 sm:p-3 rounded-xl border border-white/10">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs sm:text-sm text-gray-400">{t('download.downloadLink')}</span>
                     <div className="flex items-center gap-1 sm:gap-2">
@@ -1430,7 +1430,7 @@ const DownloadPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">
             {/* Informations du contenu */}
             <div className="lg:col-span-1">
-              <div className="bg-gray-800/50 rounded-xl p-4 sm:p-6 border border-gray-700/50">
+              <div className="bg-white/5 rounded-xl p-4 sm:p-6 border border-white/10">
                 <img
                   src={`https://image.tmdb.org/t/p/w500${tmdbDetails.poster_path}`}
                   alt={tmdbDetails.name || tmdbDetails.title}
@@ -1459,7 +1459,7 @@ const DownloadPage: React.FC = () => {
 
             {/* Sélection et liens */}
             <div className="lg:col-span-2">
-              <div className="bg-gray-800/50 rounded-xl p-4 sm:p-6 border border-gray-700/50">
+              <div className="bg-white/5 rounded-xl p-4 sm:p-6 border border-white/10">
                 {type === 'tv' ? (
                   <div className="space-y-4 sm:space-y-6">
                     {/* Sélection de saison */}
@@ -1554,7 +1554,7 @@ const DownloadPage: React.FC = () => {
                         <button
                           onClick={handleDirectEpisodeSelect}
                           disabled={loadingLinks}
-                          className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-[14px] text-white text-sm transition-colors"
+                          className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-white/10 disabled:cursor-not-allowed rounded-[14px] text-white text-sm transition-colors"
                         >
                           {loadingLinks ? t('download.loadingMore') : t('download.goBtn')}
                         </button>
@@ -1596,7 +1596,7 @@ const DownloadPage: React.FC = () => {
                   <button
                     onClick={handleGetLinks}
                     disabled={loadingLinks}
-                    className="w-full flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 rounded-[14px] transition-colors text-sm sm:text-base"
+                    className="w-full flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-white/10 rounded-[14px] transition-colors text-sm sm:text-base"
                   >
                     {loadingLinks ? (
                       <Loader className="w-5 h-5 animate-spin" />
@@ -1622,7 +1622,7 @@ const DownloadPage: React.FC = () => {
                       {sortDownloadLinks(downloadLinks).map((link) => (
                         <div
                           key={link.id}
-                          className="p-3 sm:p-4 bg-gray-800/50 rounded-xl border border-gray-700/50 cursor-pointer hover:border-red-500/50 transition-colors duration-200"
+                          className="p-3 sm:p-4 bg-white/5 rounded-xl border border-white/10 cursor-pointer hover:border-red-500/50 transition-colors duration-200"
                           onClick={() => handleLinkSelect(link)}
                         >
                           <div className="flex items-center justify-between mb-2">

@@ -261,7 +261,7 @@ const VipKeysManager: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Add New Key Section */}
-      <div className="bg-gray-800 rounded-lg p-6">
+      <div className="bg-white/5 rounded-lg p-6">
         <h2 className="text-xl font-semibold text-white mb-4">{t('admin.newVipKey')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <div>
@@ -366,11 +366,11 @@ const VipKeysManager: React.FC = () => {
               return (
                 <div
                   key={key.key_value}
-                  className="bg-gray-800 rounded-lg p-6 hover:bg-gray-750 transition-colors"
+                  className="bg-white/5 rounded-lg p-6 hover:bg-gray-750 transition-colors"
                 >
                   <div className="flex justify-between items-start">
                     <div className="flex-1">
-                      <div className="font-mono text-xl text-white mb-3 bg-gray-700 px-4 py-2 rounded-lg inline-block">
+                      <div className="font-mono text-xl text-white mb-3 bg-white/10 px-4 py-2 rounded-lg inline-block">
                         {key.key_value}
                       </div>
                       {key.source === 'referral' && (
