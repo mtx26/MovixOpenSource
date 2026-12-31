@@ -343,6 +343,15 @@ struct SyncManagerTests {
         #expect(store["movix_tv_language"] == "fr")
     }
 
+    @Test func aFreshlyLinkedTvKnowsTheAccountCode() async {
+        await sync.signOut()
+        SyncStubServer.reset(["/api/profiles": .init(body: #"{"profiles":[{"id":"p1","name":"A"}],"parentalCode":true}"#)])
+        #expect(!accounts.parental.hasCode)
+        _ = accounts.onLinked(LinkPoll(status: "approved", token: "a.b.c", userType: "oauth", userId: "42", profileId: "p1"))
+        await sync.onLinked().value
+        #expect(accounts.parental.hasCode)
+    }
+
     @Test func linkingQueuesWholeLocalLibrary() async {
         // Télé jamais reliée : la bibliothèque n'est à personne.
         store.setAll([TvKeys.libraryOwner: nil], notify: false)
