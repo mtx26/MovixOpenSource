@@ -8,8 +8,13 @@ object Seasons {
     fun shown(show: TmdbDetails): List<TmdbSeasonSummary> =
         show.seasons.filter { it.seasonNumber > 0 && it.episodeCount > 0 }.distinctBy { it.seasonNumber }.sortedBy { it.seasonNumber }
 
-    /** Premier épisode sorti ? Sans date de saison, le dernier épisode diffusé, puis une série terminée, le disent aussi. */
+    /**
+     * Premier épisode sorti ? La date de la saison peut précéder celle de cet épisode, et manque sur de vieilles séries :
+     * le prochain épisode, le dernier diffusé, puis une série terminée, le disent aussi.
+     */
     fun started(season: TmdbSeasonSummary, show: TmdbDetails, today: String = LocalDate.now().toString()): Boolean {
+        val next = show.nextEpisode
+        if (next?.seasonNumber == season.seasonNumber && next.episodeNumber == 1 && next.airDate.orEmpty() > today) return false
         val date = season.airDate?.takeIf { it.isNotBlank() }
         if (date != null && date <= today) return true
         if (show.lastEpisode != null && season.seasonNumber <= show.lastEpisode.seasonNumber) return true

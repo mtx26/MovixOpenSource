@@ -51,6 +51,7 @@ data class TmdbSeasonSummary(
 data class TmdbLastEpisode(
     @SerialName("season_number") val seasonNumber: Int = 0,
     @SerialName("episode_number") val episodeNumber: Int = 0,
+    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
@@ -120,6 +121,7 @@ data class TmdbDetails(
     val seasons: List<TmdbSeasonSummary> = emptyList(),
     val status: String? = null,
     @SerialName("last_episode_to_air") val lastEpisode: TmdbLastEpisode? = null,
+    @SerialName("next_episode_to_air") val nextEpisode: TmdbLastEpisode? = null,
     val videos: TmdbVideos? = null,
     @SerialName("content_ratings") val contentRatings: TmdbRatings? = null,
     @SerialName("release_dates") val releaseDates: TmdbReleaseDates? = null,
