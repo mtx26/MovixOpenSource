@@ -1,5 +1,7 @@
 const LINE_LENGTH = 16;
 const MAX_LINES = 5;
+/** Au tiers de la case : le bas des cartes porte déjà leur texte sur téléphone. */
+const TITLE_Y = 240;
 
 /** Un SVG ne va pas à la ligne tout seul. */
 function wrapTitle(title: string): string[] {
@@ -22,7 +24,7 @@ const escapeXml = (text: string): string =>
 export function posterFallback(title?: string | null): string {
   const lines = wrapTitle(title || 'MOVIX');
   const spans = lines
-    .map((line, i) => `<tspan x="50%" y="${375 + (i - (lines.length - 1) / 2) * 60}">${escapeXml(line)}</tspan>`)
+    .map((line, i) => `<tspan x="50%" y="${TITLE_Y + (i - (lines.length - 1) / 2) * 60}">${escapeXml(line)}</tspan>`)
     .join('');
   return `data:image/svg+xml,${encodeURIComponent(`<svg width="500" height="750" viewBox="0 0 500 750" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#1a1a1a"/><text fill="#d4d4d4" font-size="46" font-weight="600" font-family="sans-serif" text-anchor="middle" dominant-baseline="middle">${spans}</text></svg>`)}`;
 }
