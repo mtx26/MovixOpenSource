@@ -177,6 +177,10 @@ class PlayerController(
     var formatIssue by mutableStateOf<FormatIssue?>(null); private set
 
     var isPlaying by mutableStateOf(false); private set
+    /** Vidéo arrivée au bout, sans que la suite soit partie. */
+    var ended by mutableStateOf(false); private set
+    /** Liste des épisodes ouverte : on en choisit un, la suite ne part pas toute seule. */
+    var choosingEpisode = false
     var buffering by mutableStateOf(true); private set
     var positionMs by mutableLongStateOf(0L); private set
     var durationMs by mutableLongStateOf(0L); private set
@@ -311,6 +315,7 @@ class PlayerController(
 
         override fun onPlaybackStateChanged(state: Int) {
             buffering = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
+            ended = state == Player.STATE_ENDED
             if (state == Player.STATE_READY) {
                 startWatch?.cancel()
                 durationMs = player.duration.coerceAtLeast(0)
@@ -318,7 +323,8 @@ class PlayerController(
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
-                if (next != null && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
+                val autoplay = UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)
+                if (!choosingEpisode && EndOfVideo.of(next != null, autoplay) == EndOfVideo.SUITE) autoAdvance()
             }
         }
 
@@ -583,17 +589,22 @@ class PlayerController(
         val episodes = episodesOf(s)
         episodeTitle = episodes.firstOrNull { it.number == e }?.title?.takeIf { it.isNotBlank() }
         val hasNextHere = episodes.any { it.number == e + 1 }
-        if (hasNextHere) next = s to e + 1
+        val show = if (req.isAnimeMode) null else runCatching { container.catalog.info(MediaType.TV, req.tmdbId) }.getOrNull()
         if (seasonNumbers.isEmpty()) {
             seasonNumbers = if (req.isAnimeMode) {
                 val seasons = animeWork()?.seasons.orEmpty()
                 seasonLabels = seasons.withIndex().mapNotNull { (i, s) -> s.name.takeIf { it.isNotBlank() }?.let { i + 1 to it } }.toMap()
                 seasons.indices.map { it + 1 }
             } else {
-                runCatching { container.catalog.info(MediaType.TV, req.tmdbId).seasonNumbers }.getOrDefault(emptyList())
+                show?.seasonNumbers.orEmpty()
             }
         }
-        if (!hasNextHere) next = seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
+        next = when {
+            show != null -> Library.nextEpisode(show.episodeCounts, show.lastAired, s, e)
+            !req.isAnimeMode -> Library.nextUnread(episodes.associate { it.number to it.airDate }, s, e)
+            hasNextHere -> s to e + 1
+            else -> seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
+        }
         nextEpisode = next?.let { (ns, ne) -> episodesOf(ns).firstOrNull { it.number == ne } }
     }
 
@@ -1096,11 +1107,6 @@ class PlayerController(
         stillWatching = false
         autoChained = 0
         playNext()
-    }
-
-    /** Retour sur « Vous regardez toujours ? » : on reste en pause sur cet épisode. */
-    fun dismissStillWatching() {
-        stillWatching = false
     }
 
     /** Écrit le style des sous-titres choisi dans le panneau (appliqué en direct). */

@@ -1,5 +1,6 @@
 package com.movix.tv.ui.home
 
+import android.os.SystemClock
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.HoldMenu
 import com.movix.tv.ui.components.HoldAction
@@ -46,6 +47,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -228,14 +230,23 @@ fun BrowseScreen(
     // Titre et image d'une entrée « Reprendre » arrivés après le focus (fiche demandée à TMDB) : le bandeau suit.
     LaunchedEffect(continueRow) {
         val k = lastKey ?: return@LaunchedEffect
-        continueRow.firstOrNull { "continue|${it.key}" == k }?.let { e ->
+        continueRow.firstOrNull { it.card == k }?.let { e ->
             val fresh = continueHero(e, context)
             if (fresh != focusedHero) focusedHero = fresh
         }
     }
+    // Carte « Reprendre » disparue (film fini, titre retiré) : la première de la rangée, sinon la première affiche.
+    val gone = lastKey?.startsWith(CONTINUE_PREFIX) == true && continueRow.none { it.card == lastKey }
+    val restoreKey = if (!gone) lastKey else continueRow.firstOrNull()?.card
+        ?: state.rows.firstOrNull()?.let { r -> r.items.firstOrNull()?.let { "${r.spec.id}|${it.key}" } }
     val restore = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         if (focusedOnce && lastKey != null) { delay(48); runCatching { restore.requestFocus() } }
+    }
+    // Elle disparaît sous la sélection : sans cela, le focus tombe sur le menu. Déjà ailleurs : il n'est pas repris.
+    var focusLostAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(gone) {
+        if (gone && (contentFocused || SystemClock.uptimeMillis() - focusLostAt < 500)) { delay(48); runCatching { restore.requestFocus() } }
     }
 
     // Position des rangées (ou de la grille) gardée au retour d'une fiche.
@@ -275,7 +286,7 @@ fun BrowseScreen(
         }
     }
 
-    Box(modifier.onFocusChanged { contentFocused = it.hasFocus }.background(MovixColors.Ink)) {
+    Box(modifier.onFocusChanged { if (contentFocused && !it.hasFocus) focusLostAt = SystemClock.uptimeMillis(); contentFocused = it.hasFocus }.background(MovixColors.Ink)) {
         when (state.status) {
             BrowseStatus.NoKey -> Message(
                 title = stringResource(R.string.no_key_title),
@@ -336,9 +347,9 @@ fun BrowseScreen(
                                     ContinueRow(
                                         entries = continueRow,
                                         firstRequester = if (!focusedOnce) firstCard else null,
-                                        restoreKey = lastKey,
+                                        restoreKey = restoreKey,
                                         restoreRequester = restore,
-                                        onFocus = { key, h -> focusedHero = h; heroPaused = false; lastKey = key },
+                                        onFocus = { e, h -> focusedHero = h; heroPaused = false; lastKey = e.card },
                                         // « Reprendre » relance directement la lecture.
                                         onOpen = onResume,
                                         onDetails = onOpen,
@@ -353,7 +364,7 @@ fun BrowseScreen(
                                     items = row.items,
                                     layout = row.spec.layout,
                                     firstRequester = if (index == 0 && continueRow.isEmpty() && !focusedOnce) firstCard else null,
-                                    restoreKey = lastKey?.removePrefix("${row.spec.id}|")?.takeIf { lastKey?.startsWith("${row.spec.id}|") == true },
+                                    restoreKey = restoreKey?.takeIf { it.startsWith("${row.spec.id}|") }?.removePrefix("${row.spec.id}|"),
                                     restoreRequester = restore,
                                     onFocus = { focusedHero = it.hero(); heroPaused = false; lastKey = "${row.spec.id}|${it.key}" },
                                     onOpen = onOpen,
@@ -506,7 +517,7 @@ private fun ContinueRow(
     firstRequester: FocusRequester?,
     restoreKey: String?,
     restoreRequester: FocusRequester,
-    onFocus: (String, HeroInfo) -> Unit,
+    onFocus: (ContinueEntry, HeroInfo) -> Unit,
     onOpen: (ContinueEntry) -> Unit,
     onDetails: (MediaItem) -> Unit,
 ) {
@@ -521,7 +532,7 @@ private fun ContinueRow(
             contentPadding = PaddingValues(start = RowInset + 12.dp, end = 48.dp, top = 10.dp, bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            items(entries, key = { it.key }, contentType = { "continue" }) { e ->
+            items(entries, key = { it.card }, contentType = { "continue" }) { e ->
                 val title = e.meta?.title ?: ""
                 val named = !hides(e, context) { it.episodeNames }
                 val remaining = e.remainingSeconds / 60
@@ -541,16 +552,21 @@ private fun ContinueRow(
                     subtitle = sub,
                     ratio = e.ratio,
                     onClick = { onOpen(e) },
-                    onFocused = { onFocus("continue|${e.key}", continueHero(e, context)) },
+                    onFocused = { onFocus(e, continueHero(e, context)) },
                     onHold = { held = e },
                     modifier = Modifier
                         .then(if (e == entries.first() && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier)
-                        .then(if ("continue|${e.key}" == restoreKey) Modifier.focusRequester(restoreRequester) else Modifier),
+                        .then(if (e.card == restoreKey) Modifier.focusRequester(restoreRequester) else Modifier),
                 )
             }
         }
     }
 }
+
+private const val CONTINUE_PREFIX = "continue|"
+
+/** Une carte par titre : elle reste la même quand l'épisode avance. */
+private val ContinueEntry.card: String get() = "$CONTINUE_PREFIX${type.path}|$id"
 
 /** Titres d'épisode génériques que TMDB met quand il n'en a pas de vrai (« Épisode 3 », « Episode 3 »). */
 private val PLACEHOLDER_EPISODE = Regex("""^[ÉéEe]pisode\s*\d+$""")

@@ -11,6 +11,8 @@ import SkipTransitionOverlay, { SKIP_FADE_IN_MS, SKIP_FADE_OUT_MS } from './Skip
 import SegmentStudio, { type KnownRange } from './SegmentStudio';
 import SegmentVotePrompt from './SegmentVotePrompt';
 import UpNextPanel from './UpNextPanel';
+import StillWatchingPrompt from './StillWatchingPrompt';
+import { chainEpisode, resetChainedEpisodes } from '../utils/stillWatching';
 import type { UpNextSpoiler } from './UpNextPanel';
 import {
   NEXT_CONTENT_PREFS_CHANGE_EVENT,
@@ -985,18 +987,6 @@ const handle429Error = (
   }, 5000); // Attendre 5 secondes pour éviter les 429 répétés
 };
 
-// Type for next content threshold configuration
-type NextContentThreshold =
-  | number // Percentage mode (0-100), e.g., 95 for 95%
-  | {
-    mode: 'percentage';
-    value: number; // 0-100
-  }
-  | {
-    mode: 'timeBeforeEnd';
-    value: number; // seconds before end, e.g., 120 for 2 minutes
-  };
-
 interface HLSPlayerProps {
   src: string;
   controls?: boolean;
@@ -1125,12 +1115,6 @@ interface HLSPlayerProps {
    */
   fullscreenTarget?: 'player' | 'page';
 
-  // Threshold configuration for when to show next episode/movie popup
-  // Examples:
-  //   - 95 (simple number = percentage mode)
-  //   - { mode: 'percentage', value: 90 }
-  //   - { mode: 'timeBeforeEnd', value: 120 } (120 seconds = 2 minutes before end)
-  nextContentThreshold?: NextContentThreshold; // Default: 95 (percentage)
   onShowSources?: () => void; // Callback to show sources menu
   autoFallbackGuard?: HlsAutoFallbackGuard;
 
@@ -1367,7 +1351,6 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   currentEpisodeInfo,
   onEpisodeSelect,
   fullscreenTarget = 'player',
-  nextContentThreshold = 95, // Default to 95%
   // WatchPartyRoom integration props
   onPlayerPlay,
   onPlayerPause,
@@ -1999,6 +1982,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   const [nextMovieInfo, setNextMovieInfo] = useState<MovieInfo | null>(null);
   const [showNextEpisodeOverlay, setShowNextEpisodeOverlay] = useState(false);
   const [hasDeclinedNextEpisode, setHasDeclinedNextEpisode] = useState(false);
+  const [stillWatching, setStillWatching] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
   const [hasLoadedProgress, setHasLoadedProgress] = useState(false);
   const progressSaveInterval = useRef<NodeJS.Timeout>();
@@ -5054,6 +5038,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     });
   }, [isEpisodicPlayer, src, fullscreenTarget]);
 
+  // Lancement sans action (décompte, fin de la vidéo), défini plus bas.
+  const advanceEpisodeRef = useRef<() => void>(() => {});
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -5092,7 +5079,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         setShowNextMovie(true);
       }
       if (nextEpisode && onNextEpisode && autoNextEpisodeEnabled && !studioOpenRef.current) {
-        onNextEpisode(nextEpisode.seasonNumber, nextEpisode.episodeNumber);
+        advanceEpisodeRef.current();
       }
     };
 
@@ -8006,23 +7993,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   }, [saveProgressEnabled]);
 
   // Réglages de la proposition « À suivre » (déclencheur, forme, décompte).
-  // Le prop `nextContentThreshold` ne sert plus que de valeur initiale, et
-  // seulement tant que l'utilisateur n'a rien réglé lui-même : ses préférences
-  // sont synchronisées entre appareils, elles ne doivent pas être écrasées par
-  // le défaut d'une page.
-  const [nextPrefs, setNextPrefs] = useState<NextContentPrefs>(() => {
-    const stored = getNextContentPrefs();
-    if (hasStoredNextContentPrefs()) return stored;
-    if (typeof nextContentThreshold === 'number') {
-      return { ...stored, trigger: 'threshold', thresholdMode: 'percentage', percentage: nextContentThreshold };
-    }
-    if (nextContentThreshold && typeof nextContentThreshold === 'object') {
-      return nextContentThreshold.mode === 'timeBeforeEnd'
-        ? { ...stored, trigger: 'threshold', thresholdMode: 'timeBeforeEnd', timeBeforeEnd: nextContentThreshold.value }
-        : { ...stored, trigger: 'threshold', thresholdMode: 'percentage', percentage: nextContentThreshold.value };
-    }
-    return stored;
-  });
+  const [nextPrefs, setNextPrefs] = useState<NextContentPrefs>(getNextContentPrefs);
 
   // Le panneau de réglages écrit directement dans localStorage : on se recale
   // sur l'événement plutôt que de faire redescendre un setter par props.
@@ -8229,6 +8200,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       } else if (nextEpisode && !showNextEpisodeOverlay && !hasDeclinedNextEpisode && autoNextEpisodeEnabled) {
         setShowNextEpisodeOverlay(true);
       }
+    } else if (showNextEpisodeOverlay) {
+      // Retour en arrière avant le générique : le décompte ne doit pas continuer.
+      setShowNextEpisodeOverlay(false);
     }
   };
 
@@ -8874,7 +8848,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // qui décide si elles s'affichent.
   // ==========================================================================
   const nextEpisodePromptVisible = Boolean(
-    showNextEpisodeOverlay && nextEpisode && !hasDeclinedNextEpisode && onNextEpisode && !studioOpen,
+    showNextEpisodeOverlay && nextEpisode && !hasDeclinedNextEpisode && onNextEpisode && !studioOpen && !stillWatching,
   );
 
   // Fin de film : proposition de relance, puis suggestion du film suivant.
@@ -8883,7 +8857,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     showNextMovieOverlay && nextMovie && nextMovieInfo && !showNextMovie && !hasIgnored && !studioOpen,
   );
 
-  const upNextVisible = nextEpisodePromptVisible || nextMovieEndedVisible || nextMoviePromptVisible;
+  const upNextVisible = stillWatching || nextEpisodePromptVisible || nextMovieEndedVisible || nextMoviePromptVisible;
 
   /**
    * Bouton « Passer le générique » : masqué tant que « À suivre » est affiché.
@@ -9385,6 +9359,31 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // ==========================================================================
   const playNextEpisode = useCallback(() => { triggerNextEpisode(); }, [triggerNextEpisode]);
 
+  /** Épisode suivant lancé sans action : après plusieurs d'affilée, on demande d'abord. */
+  const advanceEpisode = useCallback(() => {
+    if (chainEpisode()) {
+      triggerNextEpisode();
+      return;
+    }
+    videoRef.current?.pause();
+    setStillWatching(true);
+  }, [triggerNextEpisode]);
+  useEffect(() => { advanceEpisodeRef.current = advanceEpisode; }, [advanceEpisode]);
+
+  useEffect(() => {
+    window.addEventListener('pointerdown', resetChainedEpisodes, true);
+    window.addEventListener('keydown', resetChainedEpisodes, true);
+    return () => {
+      window.removeEventListener('pointerdown', resetChainedEpisodes, true);
+      window.removeEventListener('keydown', resetChainedEpisodes, true);
+    };
+  }, []);
+
+  const dismissStillWatching = () => {
+    setStillWatching(false);
+    handleIgnore();
+  };
+
   const nextEpisodeImageUrl = useMemo(() => {
     if (nextEpisode?.still_path) return `https://image.tmdb.org/t/p/w500${nextEpisode.still_path}`;
     // Repli sur le fond de la série : moins juste, mais mieux qu'un trou.
@@ -9404,6 +9403,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   const nextEpisodeMeta = useMemo(() => (
     nextEpisode?.vote_average ? `${nextEpisode.vote_average.toFixed(1)}/10` : null
   ), [nextEpisode?.vote_average]);
+
+  // Les 10 s par défaut valent pour les épisodes ; un film attend un clic, sauf réglage choisi.
+  const movieAutoplaySeconds = hasStoredNextContentPrefs() ? nextPrefs.autoplaySeconds : 0;
 
   const playNextMovie = useCallback(() => {
     if (onNextMovie && nextMovie) onNextMovie(nextMovie.id);
@@ -12925,7 +12927,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       </motion.button>
 
       {/* Next Episode Button */}
-      {nextEpisode && onNextEpisode && (
+      {/* Pas de suite à proposer : « précédent » et « Épisodes » restent, comme sur les télés. */}
+      {((nextEpisode && onNextEpisode) || onPreviousEpisode || onShowEpisodesMenu) && (
         <motion.div
           data-player-chrome=""
           className="absolute top-4 right-4 z-50 flex items-center gap-2"
@@ -13005,6 +13008,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           </motion.button>
           )}
 
+          {nextEpisode && onNextEpisode && (
           <motion.button
             onClick={(e) => {
               e.stopPropagation();
@@ -13021,6 +13025,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
             </svg>
           </motion.button>
+          )}
         </motion.div>
       )}
 
@@ -13784,6 +13789,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           visible
           display={nextPrefs.display}
           autoplaySeconds={nextPrefs.autoplaySeconds}
+          paused={!isPlaying}
           showKeyboardHint={!isMobile}
           eyebrow={nextEpisodeEyebrow}
           title={nextEpisode.name || ''}
@@ -13796,8 +13802,20 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           primaryLabel={t('watch.playback')}
           secondaryLabel={t('watch.later')}
           onPrimary={playNextEpisode}
+          onCountdownEnd={advanceEpisode}
           onSecondary={handleIgnore}
           onDismiss={handleIgnore}
+        />
+      )}
+
+      {stillWatching && nextEpisode && (
+        <StillWatchingPrompt
+          eyebrow={nextEpisodeEyebrow}
+          title={(nextEpisodeSpoiler?.hideTitle && nextEpisodeSpoiler.maskedTitle) || nextEpisode.name || ''}
+          imageUrl={nextEpisodeSpoiler?.hideImage || nextEpisodeSpoiler?.hideAll ? null : nextEpisodeImageUrl}
+          onContinue={playNextEpisode}
+          onStop={() => { if (tvShowId) navigate(`/tv/${encodeId(tvShowId)}`); else dismissStillWatching(); }}
+          onDismiss={dismissStillWatching}
         />
       )}
 
@@ -13805,7 +13823,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         <UpNextPanel
           visible
           display={nextPrefs.display}
-          autoplaySeconds={nextPrefs.autoplaySeconds}
+          autoplaySeconds={movieAutoplaySeconds}
           showKeyboardHint={!isMobile}
           eyebrow={nextMovie.release_date ? nextMovie.release_date.split('-')[0] : null}
           title={nextMovie.title}
@@ -13829,7 +13847,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         <UpNextPanel
           visible
           display={nextPrefs.display}
-          autoplaySeconds={nextPrefs.autoplaySeconds}
+          autoplaySeconds={movieAutoplaySeconds}
           showKeyboardHint={!isMobile}
           eyebrow={nextMovieInfo.releaseDate ? nextMovieInfo.releaseDate.split('-')[0] : null}
           title={nextMovie.title}

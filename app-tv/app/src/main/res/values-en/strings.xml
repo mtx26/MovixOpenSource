@@ -123,6 +123,7 @@
     <string name="player_skip_preview">Skip preview</string>
     <string name="player_next_in">Next episode in %d s</string>
     <string name="player_next_keys">OK: play · Back: watch credits</string>
+    <string name="player_next_keys_end">OK: play · Back: exit</string>
     <string name="player_episode_title">S%1$d E%2$d, %3$s</string>
     <string name="player_episode_short">S%1$d E%2$d</string>
     <string name="player_settings">Settings</string>

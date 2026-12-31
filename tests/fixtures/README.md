@@ -27,6 +27,18 @@ Cas partagés : `vu.json`. Code du site et de LG : `src/utils/watchProgress.ts`.
 - « Reprendre » montre la rangée du serveur, avec seulement ce que l'appareil a changé depuis : un titre retiré ailleurs ne revient pas. Historique désactivé : rien, même sans réseau (`reprendre.json`).
 - La fiche d'une série propose le dernier épisode regardé. S'il est fini, elle propose le suivant, saison suivante comprise, seulement s'il est déjà diffusé.
 
+## Épisode suivant
+
+Cas partagés : `next` de `vu.json`.
+
+- Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
+- Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
+- Après « Regarder le générique », l'épisode suivant part à la fin du générique, si l'enchaînement est actif.
+- Télés, vidéo au bout (`fin-video.json`) : l'enchaînement coupé, la carte de l'épisode suivant reste et rien ne part tout seul ; sans épisode suivant, la vidéo se ferme.
+- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ». Sur les télés, Retour ferme alors la vidéo et garde la place.
+- Un épisode pas encore diffusé n'est ni proposé ni lancé.
+- Fiche de la série illisible : l'épisode suivant de la même saison, seulement si sa date est connue et passée (`nextUnread` de `vu.json` ; `airDate` absent du cas : pas d'épisode suivant dans la liste).
+
 ## « Vu » à la main, « Reprendre » et anti-spoil
 
 Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profile/watchMarks.ts`.

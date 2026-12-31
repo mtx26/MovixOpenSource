@@ -12,6 +12,9 @@ import AdWaitingScreen from '@/components/AdWaitingScreen';
 import { getAdPopupMode } from '../../utils/adPopupMode';
 import { openInNewTab } from '../../utils/openInNewTab';
 import { safeEmbedUrl } from '../../utils/safeEmbedUrl';
+import { resolveEpisodeAiring } from '../../utils/tvAiring';
+import { followingEpisode, isAired } from '../../utils/nextEpisode';
+import { fetchTmdb } from '../../components/profile/storage';
 import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvidM3u8, registerServerResolvedSources, type M3u8Result } from '../../utils/extractM3u8';
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
@@ -95,6 +98,7 @@ interface NextEpisodeType {
   air_date: string;
   vote_average: number;
   still_path?: string | null;
+  aired: boolean;
   show_id: number;
   show_name: string;
 }
@@ -1011,48 +1015,19 @@ const WatchTv: React.FC = () => {
     setLoadingNextEpisode(true);
 
     try {
-      // Check if there's a next episode in the current season
-      const nextEpisodeInCurrentSeason = await isNextEpisodeAvailable(id, seasonNumber, episodeNumber + 1);
-
-      if (nextEpisodeInCurrentSeason) {
-        setNextEpisodeData({
-          season_number: seasonNumber,
-          episode_number: episodeNumber + 1,
-          name: nextEpisodeInCurrentSeason.name,
-          overview: nextEpisodeInCurrentSeason.overview,
-          air_date: nextEpisodeInCurrentSeason.air_date,
-          vote_average: nextEpisodeInCurrentSeason.vote_average,
-          still_path: nextEpisodeInCurrentSeason.still_path,
-          show_id: parseInt(id),
-          show_name: showTitle
-        });
-      } else {
-        // Check if there's a next season
-        const nextSeason = await isNextSeasonAvailable(id, seasonNumber + 1);
-
-        if (nextSeason) {
-          // Check if the first episode of next season is available
-          const firstEpisodeOfNextSeason = await isNextEpisodeAvailable(id, seasonNumber + 1, 1);
-
-          if (firstEpisodeOfNextSeason) {
-            setNextEpisodeData({
-              season_number: seasonNumber + 1,
-              episode_number: 1,
-              name: firstEpisodeOfNextSeason.name,
-              overview: firstEpisodeOfNextSeason.overview,
-              air_date: firstEpisodeOfNextSeason.air_date,
-              vote_average: firstEpisodeOfNextSeason.vote_average,
-              still_path: firstEpisodeOfNextSeason.still_path,
-              show_id: parseInt(id),
-              show_name: showTitle
-            });
-          } else {
-            setNextEpisodeData(null);
-          }
-        } else {
-          setNextEpisodeData(null);
-        }
-      }
+      const found = await findNextEpisode(id, seasonNumber, episodeNumber);
+      setNextEpisodeData(found && {
+        season_number: found.season,
+        episode_number: found.episode,
+        name: found.details.name,
+        overview: found.details.overview,
+        air_date: found.details.air_date,
+        vote_average: found.details.vote_average,
+        still_path: found.details.still_path,
+        aired: found.aired,
+        show_id: parseInt(id),
+        show_name: showTitle
+      });
     } catch (error) {
       console.error('Error checking next episode:', error);
       setNextEpisodeData(null);
@@ -1080,20 +1055,35 @@ const WatchTv: React.FC = () => {
     }
   };
 
-  // Helper function to check if next season exists
-  const isNextSeasonAvailable = async (showId: string, season: number) => {
-    const tvmazeSeasons = await getTvmazeSeasonsOverride(showId);
-    if (tvmazeSeasons) return tvmazeSeasons[season] ? { season_number: season } : null;
-    try {
-      const response = await axios.get(
-        `https://api.themoviedb.org/3/tv/${showId}/season/${season}`,
-        { params: { api_key: TMDB_API_KEY, language: getTmdbLanguage() } }
-      );
-
-      return response.data;
-    } catch (error) {
-      return null;
+  // L'épisode suivant, et s'il est déjà diffusé (le lecteur n'enchaîne que ceux-là).
+  const findNextEpisode = async (showId: string, season: number, episode: number) => {
+    const listed = await getTvmazeSeasonsOverride(showId);
+    if (listed) {
+      // Autre découpage que TMDB (une partie peut aller de 11 à 21) : seules ses propres dates valent.
+      const later = Object.keys(listed).map(Number).filter((n) => n > season && listed[n].length > 0);
+      const details = listed[season]?.find((item) => item.episode_number === episode + 1)
+        ?? (later.length ? listed[Math.min(...later)][0] : null);
+      return details && {
+        season: details.season_number, episode: details.episode_number, details,
+        aired: resolveEpisodeAiring(details, null).kind === 'aired',
+      };
     }
+    const show = await fetchTmdb<{
+      seasons?: Array<{ season_number: number; episode_count: number }>;
+      last_episode_to_air?: { season_number: number; episode_number: number } | null;
+    }>(`/tv/${showId}`);
+    const target = show?.seasons
+      ? followingEpisode(show.seasons.map((s) => ({ season: s.season_number, episodes: s.episode_count })), { season, episode })
+      : { season, episode: episode + 1 };
+    const details = target && await isNextEpisodeAvailable(showId, target.season, target.episode);
+    if (!target || !details) return null;
+    const last = show?.last_episode_to_air;
+    return {
+      ...target, details,
+      aired: last
+        ? isAired(target, { season: last.season_number, episode: last.episode_number })
+        : resolveEpisodeAiring(details, null).kind === 'aired',
+    };
   };
 
   // Check loading states to finish overall loading
@@ -3883,7 +3873,8 @@ const WatchTv: React.FC = () => {
   }), [showTitle, backdropPath]);
 
   const hlsNextEpisodeProp = useMemo(() => (
-    nextEpisodeData ? {
+    // Pas encore sorti : le lecteur ne le propose pas et n'enchaîne pas.
+    nextEpisodeData?.aired ? {
       seasonNumber: nextEpisodeData.season_number,
       episodeNumber: nextEpisodeData.episode_number,
       name: nextEpisodeData.name,

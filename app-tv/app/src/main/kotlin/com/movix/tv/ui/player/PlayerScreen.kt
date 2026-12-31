@@ -138,12 +138,19 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit) {
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
     val segment = c.activeSegment?.takeUnless { (c.isClosing(it) && c.next != null) || it == dismissedSegment }
     var creditsKept by remember(c.target.request) { mutableStateOf(false) }
-    val nextCard = c.nearEnd && !creditsKept && !c.stillWatching
+    // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
+    val nextCard = ((c.nearEnd && !creditsKept) || (c.ended && c.next != null)) && !c.stillWatching
     val autoplay = UiPrefs.flag(values, UiKeys.AUTOPLAY_NEXT)
     var countdown by remember { mutableIntStateOf(NEXT_COUNTDOWN_S) }
-    LaunchedEffect(nextCard, c.isPlaying, autoplay, episodesOpen) {
+    LaunchedEffect(episodesOpen) { c.choosingEpisode = episodesOpen }
+    // Vidéo finie : les commandes ne se cachent plus seules et masqueraient le compte à rebours.
+    LaunchedEffect(c.ended, episodesOpen) { if (c.ended && !episodesOpen && nextCard) controls = false }
+    // Film ou dernier épisode au bout : rien à proposer, la vidéo se ferme.
+    val finished = c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay) == EndOfVideo.FERME
+    LaunchedEffect(finished, episodesOpen) { if (finished && !episodesOpen) onExit() }
+    LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen) {
         if (!nextCard || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
-        if (!c.isPlaying) return@LaunchedEffect
+        if (!c.isPlaying && !c.ended) return@LaunchedEffect
         while (countdown > 0) { delay(1_000); countdown-- }
         c.autoAdvance()
     }
@@ -152,11 +159,11 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit) {
     fun back() {
         when {
             c.webSource != null -> c.closeWeb()
-            c.stillWatching -> { c.dismissStillWatching(); controls = true }
+            c.stillWatching -> onExit()
             episodesOpen -> episodesOpen = false
             panel != null -> panel = panel?.parent
             c.formatIssue != null -> c.dismissFormatIssue()
-            nextCard -> creditsKept = true
+            nextCard -> if (c.ended) onExit() else creditsKept = true
             controls && c.phase == PlayerPhase.PLAYING -> controls = false
             segment != null -> dismissedSegment = segment
             else -> onExit()
@@ -188,8 +195,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit) {
         // « Vous regardez toujours ? » gardent le focus.
         if (panel == null && c.formatIssue == null && !overlay) runCatching { if (controls && c.phase == PlayerPhase.PLAYING) playRequester.requestFocus() else rootRequester.requestFocus() }
     }
-    // En pause, les contrôles restent visibles.
-    LaunchedEffect(c.isPlaying) { if (!c.isPlaying && c.phase == PlayerPhase.PLAYING && !c.buffering) controls = true }
+    // En pause, les contrôles restent visibles ; à la fin, ils laissent la place à la carte « Épisode suivant ».
+    LaunchedEffect(c.isPlaying) { if (!c.isPlaying && c.phase == PlayerPhase.PLAYING && !c.buffering && !(c.ended && nextCard)) controls = true }
 
     Box(
         Modifier
@@ -674,14 +681,14 @@ private fun NextEpisodeCard(c: PlayerController, seconds: Int?, modifier: Modifi
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(context.getString(R.string.player_next_keys), style = MovixType.Meta.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.End))
+        Text(context.getString(if (c.ended) R.string.player_next_keys_end else R.string.player_next_keys), style = MovixType.Meta.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.End))
     }
 }
 
 /**
  * « Vous regardez toujours ? » après plusieurs épisodes enchaînés sans
  * touche : la lecture est en pause ; Continuer lance l'épisode suivant,
- * Arrêter quitte le lecteur.
+ * Arrêter ou Retour quitte le lecteur.
  */
 @Composable
 private fun StillWatching(c: PlayerController, onContinue: () -> Unit, onStop: () -> Unit) {

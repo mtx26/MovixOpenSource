@@ -9,6 +9,8 @@ import cases from '../../tests/fixtures/sources.json';
 import { playedHeight } from '../../src/utils/qualityRule';
 import { byQuality, declaredHeight, extractFirst, pick, playable, Rating, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
+import { endOfVideo } from '../src/app/player/end';
+import fin from '../../tests/fixtures/fin-video.json';
 import reprendre from '../../tests/fixtures/reprendre.json';
 import vu from '../../tests/fixtures/vu.json';
 import manuel from '../../tests/fixtures/vu-manuel.json';
@@ -88,6 +90,9 @@ test('« Reprendre » : retiré à la main, caché dans la rangée du serveur, d
   eq(library.continueSince([card('progress_901')], '2026-12-03T00:00:00Z').some((x) => x.id === 901), true);
   store.set('progress_901', null);
 });
+test('fin de vidéo : cas communs', () => {
+  for (const c of fin) eq(endOfVideo(c.next, c.autoplay), c.expected, c.name);
+});
 // Règles communes à toutes les plateformes : tests/fixtures/vu.json, à la racine du dépôt.
 test('vu et reprise : cas communs', () => {
   for (const c of vu.save) eq(positionToSave(c.position, c.duration, c.ended, c.creditsStart), c.saved, c.name);
@@ -114,6 +119,10 @@ test('vu et reprise : cas communs', () => {
     eq(library.watched(3000 + i, 1, 1), c.shown, c.name);
   });
   for (const c of vu.over) eq(library.over(p(c.position, c.duration), c.marked), c.over, c.name);
+  for (const c of vu.nextUnread) {
+    const list = 'airDate' in c ? [{ number: 3 }, { number: 4, airDate: c.airDate }] : [{ number: 3 }];
+    eq(library.nextUnread(list, 3, c.today), c.offered, c.name);
+  }
   for (const c of vu.next) {
     const show = { seasons: c.seasons.map((x) => ({ number: x.season, count: x.episodes })), lastAired: c.lastAired };
     same(library.nextEpisode(show, c.season, c.episode), c.next, c.name);
