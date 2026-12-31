@@ -2048,6 +2048,7 @@
     "seekStreamingNumber": "SeekStreaming {{number}}",
     "serverNumber": "Serveur {{number}}",
     "seekSourceFallback": "Serveur indisponible, essai du serveur suivant",
+    "sourceFailedNext": "Cette source ne marche pas, essai de la suivante…",
     "embedPlayers": "Lecteurs Embed",
     "voVostfrPlayer": "Lecteur VO/VOSTFR {{n}}",
     "voVostfrPlayers": "Lecteurs VO/VOSTFR",

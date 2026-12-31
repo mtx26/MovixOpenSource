@@ -2039,6 +2039,7 @@
     "seekStreamingNumber": "SeekStreaming {{number}}",
     "serverNumber": "Server {{number}}",
     "seekSourceFallback": "Server unavailable, trying the next server",
+    "sourceFailedNext": "This source doesn't work, trying the next one…",
     "embedPlayers": "Embed Players",
     "voVostfrPlayer": "VO/VOSTFR Player {{n}}",
     "voVostfrPlayers": "VO/VOSTFR Players",
