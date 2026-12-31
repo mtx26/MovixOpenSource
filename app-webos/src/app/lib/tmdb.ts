@@ -1,6 +1,6 @@
 import { MediaType } from '../../shared/types';
 import * as age from './age';
-import { tmdbLang } from './i18n';
+import { known, tmdbLang } from './i18n';
 import { api, getJson, HttpError } from './service';
 import { prefs } from './store';
 
@@ -174,7 +174,7 @@ export async function details(type: MediaType, id: number, related = true): Prom
   return {
     ...item,
     runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || 0,
-    genres: (d.genres || []).map((g: any) => g.name),
+    genres: (d.genres || []).map((g: any) => known(`genre_${g.id}`, g.name)),
     animation: (d.genres || []).some((g: any) => g.id === 16),
     imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null,
     seasons: (d.seasons || []).filter((s: any) => s.season_number > 0 && s.episode_count > 0).map((s: any) => ({ number: s.season_number, name: s.name, count: s.episode_count })),

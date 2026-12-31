@@ -110,6 +110,7 @@ import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.home.Message
+import com.movix.tv.ui.home.genreNames
 import com.movix.tv.ui.person.requestFocusSoon
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.theme.MovixColors
@@ -306,7 +307,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     }
                     Text(label, style = MovixType.Meta, maxLines = 1)
                 }
-                if (d.genres.isNotEmpty()) Text(genresText(d.genres), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (item.overview.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))

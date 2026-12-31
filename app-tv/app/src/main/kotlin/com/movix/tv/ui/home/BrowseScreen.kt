@@ -444,7 +444,7 @@ private fun Hero(info: HeroInfo?, details: Details?, trailer: BannerTrailer) {
                     h.year?.let { Text(it, style = MovixType.Meta) }
                     details?.takeIf { it.item.type == h.type && it.item.id == h.id }?.let { d ->
                         lengthText(context, h.type, d.seasonNumbers.size, d.runtime)?.let { Text(it, style = MovixType.Meta) }
-                        if (d.genres.isNotEmpty()) Text(genresText(d.genres), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
