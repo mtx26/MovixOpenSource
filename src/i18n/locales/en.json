@@ -3910,6 +3910,11 @@
   },
   "ageBlocked": {
     "title": "Not for this profile",
+    "unknownTitle": "Unknown age limit",
+    "unknown": "The Movix server isn't responding: this profile's age limit can't be checked, so nothing is shown.",
+    "uncheckedTitle": "Catalog unavailable",
+    "unchecked": "This title's age rating couldn't be checked. Check your connection, then try again.",
+    "retry": "Try again",
     "watchParty": "WatchParty brings strangers together, so it's hidden for restricted profiles.",
     "liveTV": "Live TV has no age ratings, so it's hidden for restricted profiles.",
     "franceTV": "France TV has no age ratings, so it's hidden for restricted profiles.",

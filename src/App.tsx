@@ -10,6 +10,7 @@ import WatchPartyMediaChangeNotice from './components/WatchPartyMediaChangeNotic
 import { AgeBlocked } from './components/AgeBlocked';
 import { WatchAgeGate } from './routing/WatchAgeGate';
 import { useAgeUnrestricted } from './hooks/useAgeUnrestricted';
+import { isAgeFreePath } from './utils/ageLimit';
 import { AdFreePopupProvider } from './context/AdFreePopupContext';
 import { SearchProvider } from './context/SearchContext';
 import { AuthProvider } from './context/AuthContext';
@@ -1629,7 +1630,7 @@ const DefaultProfileNudge: React.FC = () => {
 
 // Profile Gate Component - checks if user needs to select a profile
 const ProfileGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentProfile, profiles, isLoading } = useProfile();
+  const { currentProfile, ageLimit, profiles, isLoading, reloadProfiles } = useProfile();
   const location = useLocation();
   const [loadingTimedOut, setLoadingTimedOut] = React.useState(false);
 
@@ -1682,6 +1683,13 @@ const ProfileGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       }
     };
   }, [isLoading, profiles.length, isAuthenticated, loadingTimedOut]);
+
+  // Lecteurs et VIP n'attendent pas les profils : sans limite connue, ils passeraient outre.
+  if (ageLimit === null && !isAgeFreePath(location.pathname)) {
+    return loadingTimedOut
+      ? <AgeBlocked title={i18n.t('ageBlocked.unknownTitle')} description={i18n.t('ageBlocked.unknown')} onRetry={reloadProfiles} />
+      : <RouteProgressBar />;
+  }
 
   // La démonstration Wrapped utilise exclusivement des fixtures, sans profil.
   if (!isAuthenticated || isVipUser || isVipAuth || isWatchRoute || isBip39LinkRoute || isOauthAuthorizeRoute || isWrappedTestRoute(location.pathname, location.search)) {

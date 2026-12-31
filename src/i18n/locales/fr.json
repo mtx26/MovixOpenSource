@@ -3919,6 +3919,11 @@
   },
   "ageBlocked": {
     "title": "Pas pour ce profil",
+    "unknownTitle": "Restriction d'âge inconnue",
+    "unknown": "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+    "uncheckedTitle": "Catalogue injoignable",
+    "unchecked": "La restriction d'âge de ce titre n'a pas pu être vérifiée. Vérifie ta connexion, puis réessaie.",
+    "retry": "Réessayer",
     "watchParty": "WatchParty réunit des inconnus : elle est masquée pour les profils limités.",
     "liveTV": "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
     "franceTV": "France TV n'a pas de restriction d'âge : elle est masquée pour les profils limités.",

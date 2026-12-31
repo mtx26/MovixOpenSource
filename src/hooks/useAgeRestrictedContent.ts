@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useProfile } from '../context/ProfileContext';
+import { useAgeLimit } from './useAgeUnrestricted';
 import {
   AgeClassifiableContent,
   filterContentByAge,
@@ -32,9 +32,8 @@ export function useAgeRestrictedContent<T>(
   content: readonly T[] | undefined | null,
   classify: (item: T) => AgeClassifiableContent = asContent,
 ): AgeRestrictedContentResult<T> {
-  const { currentProfile } = useProfile();
   const items = content ?? EMPTY_CONTENT;
-  const ageRestriction = currentProfile?.ageRestriction || 0;
+  const ageRestriction = useAgeLimit();
   const contentKey = useMemo(
     () => items.map((item) => getContentAgeKey(classify(item))).join('|'),
     [items, classify],

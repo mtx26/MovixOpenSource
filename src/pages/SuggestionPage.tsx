@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { useProfile } from '../context/ProfileContext';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { filterContentByAge } from '../utils/contentAgeFilter';
 import { encodeId } from '../utils/idEncoder';
@@ -103,7 +103,7 @@ const SuggestionPage: React.FC = () => {
   const [mode, setMode] = useState<'initial' | 'random' | 'questionnaire'>('initial');
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<Record<string, any>>({});
-  const ageRestriction = useProfile().currentProfile?.ageRestriction ?? 0;
+  const ageRestriction = useAgeLimit();
   const [picked, setSuggestion] = useState<any>(null);
   // Revérifié si la limite du profil change, page ouverte.
   const pickedList = useMemo(() => (picked ? [picked] : []), [picked]);

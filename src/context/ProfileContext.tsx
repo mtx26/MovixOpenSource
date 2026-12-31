@@ -22,6 +22,7 @@ import {
 import { replaceProfileStorage } from '../utils/profileStorage';
 import { getResolvedAccountContext } from '../utils/accountAuth';
 import { loosens } from '../utils/parentalCode';
+import { AGE_LIMIT_STORAGE_KEY, resolveAgeLimit } from '../utils/ageLimit';
 import { useParentalCode } from './ParentalCodeContext';
 import { setAdultAdsProfileLimit } from '../utils/adAdultMode';
 import { createProfileRefresh, refreshedProfile } from '../utils/profileRefresh';
@@ -814,9 +815,21 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
     };
   }, []);
 
+  const ageLimit = resolveAgeLimit({
+    profile: currentProfile,
+    hasAccount: Boolean(localStorage.getItem('auth_token')),
+    selectedId: localStorage.getItem('selected_profile_id'),
+    remembered: localStorage.getItem(AGE_LIMIT_STORAGE_KEY),
+  });
   useEffect(() => {
-    setAdultAdsProfileLimit(currentProfile ? currentProfile.ageRestriction ?? 0 : null);
+    if (!currentProfile) return;
+    try {
+      localStorage.setItem(AGE_LIMIT_STORAGE_KEY, JSON.stringify({ id: currentProfile.id, limit: currentProfile.ageRestriction ?? 0 }));
+    } catch { /* mémoire pleine : la limite sera relue au prochain chargement */ }
   }, [currentProfile]);
+  useEffect(() => {
+    setAdultAdsProfileLimit(ageLimit);
+  }, [ageLimit]);
 
   // Listen for auth changes to reload profiles — montage unique (perf)
   useEffect(() => {
@@ -845,14 +858,16 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
   // because its loadProfiles effect depends on `isWatchRoute`. — perf
   const value = useMemo<ProfileContextType>(() => ({
     currentProfile,
+    ageLimit,
     profiles,
     selectProfile,
     createProfile,
     updateProfile,
     deleteProfile,
-    isLoading
+    isLoading,
+    reloadProfiles: () => { void loadProfilesRef.current(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [currentProfile, profiles, isLoading, hasCode]);
+  }), [currentProfile, ageLimit, profiles, isLoading, hasCode]);
 
   return (
     <ProfileContext.Provider value={value}>
