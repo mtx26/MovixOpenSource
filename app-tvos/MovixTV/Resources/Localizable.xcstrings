@@ -1786,6 +1786,16 @@
         }
       }
     },
+    "Contenu restreint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restricted content"
+          }
+        }
+      }
+    },
     "Continuer" : {
       "localizations" : {
         "en" : {
