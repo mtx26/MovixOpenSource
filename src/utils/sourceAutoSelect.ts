@@ -2,7 +2,8 @@
 import { getSourcePriorityPrefs } from './sourcePriorityPrefs';
 import { getRememberLastPlayer, getLastPlayer, getLastHoster } from './lastPlayerPref';
 import { detectHoster } from './hosterRegistry';
-import { compareHeights, compareLanguages, type QualityItem } from './sourceQuality';
+import { compareHeights, compareLanguages, type QualityItem, sourceLanguage } from './sourceQuality';
+import { isLanguageMissing } from './missingLanguage';
 import type {
   TopLevelSourceId, HosterId, LanguageId, PriorityCategory,
 } from '../types/sourcePriority';
@@ -57,6 +58,31 @@ export function pickAutoSelectedSource(
     if (availMap.get(id)) return id;
   }
   return null;
+}
+
+/** Langue voulue et langue lancée, à dire à la personne. */
+export interface MissingLanguage { wanted: string; launched: string }
+
+/**
+ * Rien dans la première langue voulue : de quoi le dire, sinon `null`.
+ * [launched] : la source lancée, ou `null` pour le lecteur VO de dernier recours.
+ */
+export function findMissingLanguage(
+  launched: TopLevelSourceId | null,
+  availability: SourceAvailability[],
+): MissingLanguage | null {
+  const { languageOrder } = getSourcePriorityPrefs().categories.moviesTv;
+  const languages = enabledIds(languageOrder);
+  if (!languages.length) return null;
+  const nameOf = (item: QualityItem) => sourceLanguage(item)?.toUpperCase() ?? 'UNKNOWN';
+  const itemsOf = (source: SourceAvailability): QualityItem[] => (source.items?.length ? source.items : [{}]);
+  const found = availability.filter((source) => source.hasData);
+  const source = found.find(({ id }) => id === launched);
+  const lang = source
+    ? nameOf([...itemsOf(source)].sort((a, b) => compareLanguages(a, b, languages))[0])
+    : 'VO';
+  const wanted = languages[0].toUpperCase();
+  return isLanguageMissing(wanted, lang, found.flatMap((s) => itemsOf(s).map(nameOf))) ? { wanted, launched: lang } : null;
 }
 
 /**

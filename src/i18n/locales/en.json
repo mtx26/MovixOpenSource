@@ -2415,15 +2415,6 @@
       "launchSub_other": "{{count}} ready, no need to wait",
       "launchWaiting": "as soon as a player is ready",
       "preparingEpisode": "Getting the episode ready",
-      "notFound": {
-        "kicker": "Search finished",
-        "title": "No French version yet",
-        "movieDesc": "We couldn’t find this movie in any of our French sources. Original-language (VO / VOSTFR) players are still available.",
-        "episodeDesc": "We couldn’t find this episode in any of our French sources. Original-language (VO / VOSTFR) players are still available.",
-        "warning": "Subtitles aren’t guaranteed, and a VO player may sometimes show the wrong title or not work properly.",
-        "cta": "See VO players",
-        "ctaSub": "VO · VOSTFR"
-      },
       "notReleased": {
         "kicker": "Not out yet",
         "title": "This episode isn’t out yet",
@@ -2437,6 +2428,7 @@
     "optimizingConnection": "Greasing the pipes for a smooth stream…",
     "pleaseWait": "Good things buffer slowly… (unless the server dozed off again).",
     "changeSource": "Change source",
+    "languageMissing": "No {{wanted}}, playing in {{launched}}.",
     "loadingVostfrSources": "Loading VO/VOSTFR sources...",
     "openInNewPage": "Open in a new page",
     "loadingTmdb": "Loading TMDB...",
