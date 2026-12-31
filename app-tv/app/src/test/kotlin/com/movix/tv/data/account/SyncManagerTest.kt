@@ -308,6 +308,19 @@ class SyncManagerTest {
     private fun shared(name: String) =
         json.parseToJsonElement(generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/fixtures/$name") }.first { it.exists() }.readText()).jsonObject
 
+    @Test
+    fun `un titre ajouté ailleurs dans une liste perso juste avant l'envoi n'est pas perdu`() = runBlocking {
+        fun lists(vararg ids: Int) = """[{"id":"100","name":"Soirée","items":${list(*ids)}}]"""
+        fun items(raw: String?) = ids(json.parseToJsonElement(raw!!).jsonArray.single().jsonObject.getValue("items").toString())
+        p1["custom_lists"] = lists(1)
+        link("p1")
+        p1["custom_lists"] = lists(2, 1)
+        store.set("custom_lists", lists(3, 1))
+        sync.flush()
+        assertEquals(setOf(1, 2, 3), items(p1["custom_lists"]))
+        assertEquals(setOf(1, 2, 3), items(store.read("custom_lists")))
+    }
+
     private companion object {
         const val LIST = "watchlist_movie"
         const val PROGRESS = "progress_1"

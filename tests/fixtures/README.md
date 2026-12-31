@@ -57,3 +57,22 @@ Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.t
 - « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
 - En « Auto », le site suit l'ordre des sources choisi ; les télés prennent d'abord une source en 720p ou plus.
 - La qualité maximale (sans limite, 1080p, 720p, 480p) est propre à l'appareil et n'est jamais synchronisée. Elle borne aussi l'image d'un flux à plusieurs définitions. Un choix fait dans le lecteur l'emporte.
+
+## Favoris et listes
+
+Cas partagés : `listes.json`.
+
+- Mêmes clés que le site : favoris, « Ma liste », « Déjà vus » et listes perso suivent le profil.
+- Le dernier ajouté est en tête. Un titre déjà présent est retiré.
+- Une liste perso modifiée sur deux appareils garde les titres des deux.
+- Un nom vide ne crée pas et ne renomme pas de liste.
+- Une saga ouvre sa collection. Elle n'a pas d'âge : elle est masquée pour un profil limité.
+
+## TV en direct
+
+Cas partagés : `tv-direct.json`. Code du site et de LG : `src/utils/vavooChannelGroups.ts`.
+
+- Les serveurs d'une même chaîne sont réunis en une seule carte. Les chaînes avec un logo sont en tête.
+- Les rencontres demandent une clé VIP.
+- Un serveur sans image laisse la place au suivant.
+- Les chaînes n'ont pas d'âge : la page est masquée pour un profil limité.

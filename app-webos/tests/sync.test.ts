@@ -40,7 +40,7 @@ let during: (() => void) | null = null;
 (globalThis as any).fetch = async (_: string, o: any) => {
   if (down) throw new Error('réseau coupé');
   const { url, body } = JSON.parse(o.body);
-  if (status !== 200 && url.endsWith('api/sync')) return { ok: true, json: async () => ({ status, body: '{}' }) };
+  if (status !== 200 && /api\/sync$|\/a\/data$/.test(url)) return { ok: true, json: async () => ({ status, body: '{}' }) };
   let out: any = {};
   if (url.endsWith('/data')) out = { data: raw(server[url.split('/').slice(-2)[0]]) };
   else if (url.endsWith('api/sync')) {
@@ -112,6 +112,17 @@ test('synchro : changer de profil sans réseau ne change ni n’efface rien', as
   same(ids(server.b.watchlist_movie), [50]);
   same(mine(), [50]);
 });
+test('synchro : un titre ajouté ailleurs dans une liste perso juste avant l’envoi n’est pas perdu', async () => {
+  await link([]);
+  const list = (...items: number[]) => [{ id: '100', name: 'Soirée', items: items.map(film) }];
+  server.a.custom_lists = list(1);
+  await account.sync();
+  server.a.custom_lists = list(2, 1);
+  store.setJson('custom_lists', list(3, 1));
+  await account.push();
+  same(ids(server.a.custom_lists[0].items), [1, 2, 3]);
+  same(ids(store.json<any[]>('custom_lists', [])[0].items), [1, 2, 3]);
+});
 test('synchro : la file d’une ancienne version de l’appli est encore envoyée', async () => {
   await link([1]);
   write(1, 3);
@@ -140,6 +151,7 @@ for (const c of refus.refus)
     if (!c.status || c.status === 401) return eq(isRefused(c.status), c.dropped);
     await link([1]);
     write(1, 3);
+    store.setJson('custom_lists', [{ id: '100', name: 'Soirée', items: [film(1)] }]);
     status = c.status;
     const change = account.switchProfile({ id: 'b', name: 'B', avatar: null });
     await (c.dropped ? change : rejects(change));
