@@ -42,6 +42,8 @@ class SyncManagerTest {
     /** Données de chaque profil sur le serveur. */
     private val profiles = mutableMapOf("p1" to mutableMapOf<String, String>(), "p2" to mutableMapOf())
     @Volatile private var offline = false
+    /** Restriction d'âge du profil p1 sur le serveur. */
+    @Volatile private var limit = 0
     @Volatile private var dataBody: String? = null
     /** Appelé pendant un tirage, une fois les données lues et avant la réponse. */
     @Volatile private var duringPull: (() -> Unit)? = null
@@ -62,7 +64,7 @@ class SyncManagerTest {
                     body.getValue("ops").jsonArray.forEach { apply(data, it.jsonObject) }
                     return MockResponse(body = "{}")
                 }
-                if (path == "/api/profiles") return MockResponse(body = """{"profiles":[{"id":"p1","name":"A"},{"id":"p2","name":"B"}],"parentalCode":true}""")
+                if (path == "/api/profiles") return MockResponse(body = """{"profiles":[{"id":"p1","name":"A","ageRestriction":$limit},{"id":"p2","name":"B"}],"parentalCode":true}""")
                 val data = profiles.getValue(path.split('/')[3])
                 val body = dataBody ?: buildJsonObject { put("data", JsonObject(data.mapValues { JsonPrimitive(it.value) })) }.toString()
                 duringPull?.also { duringPull = null }?.invoke()
@@ -123,6 +125,15 @@ class SyncManagerTest {
     fun `une télé tout juste reliée sait que le compte a un code parental`() = runBlocking {
         link("p1")
         assertEquals(true, accounts.parental.hasCode.value)
+    }
+
+    @Test
+    fun `une restriction changée ailleurs s'applique sans quitter l'appli`() = runBlocking {
+        link("p1")
+        assertEquals(0, accounts.current?.ageRestriction)
+        limit = 12
+        sync.refresh()
+        assertEquals(12, accounts.current?.ageRestriction)
     }
 
     @Test

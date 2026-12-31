@@ -91,15 +91,21 @@ class SyncManager(
         if (accounts.current == null) return
         scope.launch { pull(force = false) }
         // Restriction d'âge changée sur le site par un parent : liste des profils
-        // relue au lancement puis au plus tous les quarts d'heure (une petite requête).
+        // relue au lancement et au retour, puis avec chaque synchro (une petite requête).
         scope.launch { accounts.refreshProfiles(PROFILES_REFRESH_MS) }
         periodicJob?.cancel()
         periodicJob = scope.launch {
             while (isActive) {
                 delay(5 * 60_000L)
-                pull(force = true)
+                refresh()
             }
         }
+    }
+
+    /** Toutes les cinq minutes, appli ouverte : bibliothèque, restriction d'âge et code parental. */
+    internal suspend fun refresh() {
+        pull(force = true)
+        accounts.refreshProfiles(0)
     }
 
     fun onBackground() {
@@ -230,6 +236,6 @@ class SyncManager(
     }
 
     private companion object {
-        const val PROFILES_REFRESH_MS = 15 * 60_000L
+        const val PROFILES_REFRESH_MS = 60_000L
     }
 }
