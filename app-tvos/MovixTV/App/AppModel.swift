@@ -217,7 +217,7 @@ final class AppModel {
     /// Date de sortie à annoncer avant de lancer un titre pas encore sorti ; `nil` : sorti, ou date inconnue.
     func unreleased(_ request: PlayRequest) async -> String? {
         // La question ne doit jamais retenir la lecture longtemps.
-        await SourceRepository.withTimeout(.seconds(3)) { [catalog = self.catalog, anime = self.anime] () -> String? in
+        await SourceRepository.withTimeout(.seconds(4)) { [catalog = self.catalog, anime = self.anime] () -> String? in
             guard request.isTv else {
                 return await ReleaseCalendar.releasing(try? catalog.details(type: .movie, id: request.tmdbId).item.releasedOn)
             }
@@ -225,7 +225,14 @@ final class AppModel {
             if request.isAnimeMode { return nil }
             if request.anime == nil, await anime.startsInAnimeMode(request) { return nil }
             let list = try? await catalog.episodes(tvId: request.tmdbId, season: request.season ?? 1)
-            return await ReleaseCalendar.scheduled(list?.first { $0.number == request.episode ?? 1 }?.airDate)
+            let day = list?.first { $0.number == request.episode ?? 1 }?.airDate
+            if let day, Airing.matters(day), let imdb = try? await catalog.details(type: .tv, id: request.tmdbId).imdbId,
+               let instant = await SourceRepository.withTimeout(.seconds(2), {
+                   await Airing.instant(imdb: imdb, season: request.season ?? 1, episode: request.episode ?? 1, day: day)
+               }) ?? nil {
+                return await Airing.upcoming(instant)
+            }
+            return await ReleaseCalendar.scheduled(day)
         } ?? nil
     }
 

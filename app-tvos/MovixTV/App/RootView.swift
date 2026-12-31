@@ -5,8 +5,9 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var router = Router()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focus: RootFocusTarget?
+    /// Dernier élément choisi hors du menu, pour y revenir.
+    @State private var lastCard = FocusMemory()
     @State private var started = false
     /// Lien du Top Shelf arrivé pendant un écran plein (liaison, profils) : ouvert après.
     @State private var pendingLink: DeepLink?
@@ -33,9 +34,17 @@ struct RootView: View {
                     .onExitCommand { focus = .rail(router.section) }
 
                 Rail(section: $router.section, focus: $focus) { section in
+                    let reopened = section == router.section
                     router.show(section)
-                    // Choisie dans le rail, la recherche y laisserait le focus.
-                    if section == .search { router.focusSearch() }
+                    // Exception de tvOS : le clavier du système n'est pas à droite du menu, la flèche ne l'atteindrait pas.
+                    if section == .search {
+                        router.focusSearch()
+                    } else if reopened {
+                        returnToContent()
+                    } else {
+                        lastCard.forget()
+                        router.keepsRail = true
+                    }
                 }
                 // Recherche choisie : le rail est recréé hors d'atteinte un instant, son
                 // entrée perd le focus et le système le donne au clavier (aucune API ne
@@ -46,16 +55,19 @@ struct RootView: View {
             .ignoresSafeArea()
             .environment(\.rootFocus, $focus)
             .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .details(let item):
-                    DetailsScreen(item: item)
-                case .collection(let spec):
-                    CollectionScreen(spec: spec)
-                case .person(let person):
-                    PersonScreen(person: person)
-                case .explore(let page):
-                    ExploreDestination(page: page)
+                Group {
+                    switch route {
+                    case .details(let item):
+                        DetailsScreen(item: item)
+                    case .collection(let spec):
+                        CollectionScreen(spec: spec)
+                    case .person(let person):
+                        PersonScreen(person: person)
+                    case .explore(let page):
+                        ExploreDestination(page: page)
+                    }
                 }
+                .followsReducedMotion()
             }
         }
         .fullScreenCover(item: $router.overlay) { overlay in
@@ -80,7 +92,7 @@ struct RootView: View {
             .environment(model)
             .environment(router)
             .environment(\.locale, model.language.locale)
-            .transaction { if reduceMotion { $0.disablesAnimations = true } }
+            .followsReducedMotion()
         }
         .dialog(router.upcoming?.target.request.isTv == false ? "Film à venir" : "Épisode à venir",
                 message: "\(router.upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.",
@@ -92,8 +104,15 @@ struct RootView: View {
         .modifier(AlertBanner(active: router.overlay == nil))
         .environment(router)
         .environment(\.locale, model.language.locale)
-        // « Réduire les animations » de l'Apple TV.
-        .transaction { if reduceMotion { $0.disablesAnimations = true } }
+        .followsReducedMotion()
+        .onReceive(NotificationCenter.default.publisher(for: UIFocusSystem.didUpdateNotification)) { lastCard.moved($0) }
+        .onChange(of: focus) { old, new in
+            if case .rail = new {
+                if case .rail = old {} else { lastCard.keep() }
+            } else {
+                router.keepsRail = false
+            }
+        }
         .id(model.language)
         .task { await start() }
         // Autre restriction d'âge (profil changé, compte relié ou délié, réglage
@@ -140,6 +159,15 @@ struct RootView: View {
             default:
                 open(link)
             }
+        }
+    }
+
+    /// OK sur la page déjà ouverte : le menu se ferme, la dernière carte reprend le focus ; sans elle, l'élément principal.
+    private func returnToContent() {
+        guard lastCard.restore() else { return focus = .content }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            if case .rail = focus { focus = .content }
         }
     }
 

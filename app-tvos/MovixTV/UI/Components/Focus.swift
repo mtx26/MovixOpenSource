@@ -70,6 +70,24 @@ extension View {
     }
 }
 
+/// « Réduire les animations » de l'Apple TV : tout change d'un coup, cartes et réglages compris.
+private struct ReducedMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    func body(content: Content) -> some View {
+        content.transaction {
+            guard reduced else { return }
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
+    }
+}
+
+extension View {
+    /// À poser sur chaque écran plein ou poussé : une présentation ne reçoit pas la règle de l'écran d'en dessous.
+    func followsReducedMotion() -> some View { modifier(ReducedMotion()) }
+}
+
 /// Focus et appui d'une carte, transmis au contenu : seule l'image porte les
 /// crochets et le zoom, pas le titre dessous.
 struct CardState: Equatable {

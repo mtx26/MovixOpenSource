@@ -121,6 +121,36 @@
         }
       }
     },
+    "À venir · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · %@"
+          }
+        }
+      }
+    },
+    "À venir · aujourd'hui à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · today at %@"
+          }
+        }
+      }
+    },
+    "À venir · demain à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · tomorrow at %@"
+          }
+        }
+      }
+    },
     "À voir" : {
       "localizations" : {
         "en" : {
@@ -1222,6 +1252,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "These subtitles won't load."
+          }
+        }
+      }
+    },
+    "Cet appareil ne sait pas lire cette source, essai de la suivante…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can't play this source, trying the next one…"
           }
         }
       }

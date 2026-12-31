@@ -134,7 +134,7 @@ struct DetailsScreen: View {
                 .frame(maxWidth: 1300, alignment: .leading)
             MetaLine(item: details.item, details: details, full: true)
             if !details.item.overview.isEmpty {
-                Text(verbatim: details.item.overview)
+                (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: details.item.overview))
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(3)
@@ -247,7 +247,7 @@ struct DetailsScreen: View {
     }
 
     private func seasonLabel(_ number: Int, _ details: Details) -> Text {
-        if animeMode, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
+        if animeMode, !AntiSpoiler.read(model.store.values).hidesSeasonNames, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
         return !animeMode && details.upcomingSeasons.contains(number) ? Text("Saison \(number) · À venir") : Text("Saison \(number)")
     }
 

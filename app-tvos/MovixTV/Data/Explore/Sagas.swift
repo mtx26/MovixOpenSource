@@ -88,7 +88,9 @@ extension Catalog {
     func runtime(of saga: Saga) async -> Int {
         await withTaskGroup(of: Int.self) { group in
             for film in saga.films { group.addTask { (try? await self.details(type: .movie, id: film.id))?.runtime ?? 0 } }
-            return await group.reduce(0, +)
+            var total = 0
+            for await minutes in group { total += minutes }
+            return total
         }
     }
 

@@ -177,7 +177,9 @@ extension Catalog {
                         return (place, found)
                     }
                 }
-                return await group.reduce(into: [Int: [CalendarEvent]]()) { $0[$1.0] = $1.1 }
+                var byPlace: [Int: [CalendarEvent]] = [:]
+                for await (place, events) in group { byPlace[place] = events }
+                return byPlace
             }
             // L'ordre des séries suivies, pas celui des réponses, qui change d'une ouverture à l'autre.
             for place in found.keys.sorted() { events += found[place] ?? [] }

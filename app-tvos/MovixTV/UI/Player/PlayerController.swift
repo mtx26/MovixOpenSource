@@ -110,6 +110,15 @@ final class PlayerController {
     /// Pistes de sous-titres de la vidéo ouverte, et celle allumée.
     @ObservationIgnored private var legible: AVMediaSelectionGroup?
     @ObservationIgnored private var legibleIndex: Int?
+    /// Réponses des routes de sources pour le titre en cours.
+    @ObservationIgnored private var arrived: [SourceRepository.Part] = []
+    @ObservationIgnored private var arriving: Task<Void, Never>?
+    /// Toutes les routes ont répondu.
+    @ObservationIgnored private var gathered = false
+    /// La liste des sources est faite : les suivantes s'ajoutent à la fin.
+    @ObservationIgnored private var listed = false
+    /// Vérifie qu'une source lancée montre bien une image.
+    @ObservationIgnored private var imageWatch: Task<Void, Never>?
     @ObservationIgnored private var deviceTask: Task<Void, Never>?
     @ObservationIgnored var backgroundExtract: Task<Void, Never>?
     @ObservationIgnored private var episodesTask: Task<Void, Never>?
@@ -217,7 +226,7 @@ final class PlayerController {
         if request.isAnimeMode, let work = await model.anime.series(request.tmdbId), request == target.request {
             let season = request.season ?? 1
             target.seasons = AnimeMode.ranks(work)
-            target.seasonNames = AnimeMode.names(work)
+            target.seasonNames = AntiSpoiler.read(libraryValues).hidesSeasonNames ? [:] : AnimeMode.names(work)
             seasonEpisodes = Dictionary(uniqueKeysWithValues: target.seasons.map { ($0, AnimeMode.episodes(work, season: $0)) })
             target.episodeTitle = seasonEpisodes[season]?.first { $0.number == request.episode }?.title
         }
@@ -240,11 +249,14 @@ final class PlayerController {
                 try? await catalog.details(type: request.type, id: request.tmdbId).imdbId
             } ?? nil
         }
-        let all = await model.sources.load(lookup, vipKey: model.vip.activeKey) { index in
+        let parts = model.sources.parts(lookup, vipKey: model.vip.activeKey) { index in
             await client.resolve(tmdbId: request.tmdbId, season: season, episode: episode, index: index)
                 .map { (url: $0.url, quality: $0.quality) }
         }
+        await gather(parts, for: request, prefer: prefer)
         guard !Task.isCancelled, request == target.request else { return }
+        let taken = arrived.count
+        let all = SourceRepository.joined(arrived)
         // Le serveur n'annonce souvent que « HD » : les playlists disent la vraie
         // qualité et les codecs. L'ordre obtenu sert aussi aux bascules en cas de panne.
         let ranked = SourceSelector.playable(all, prefer: prefer)
@@ -253,18 +265,13 @@ final class PlayerController {
         guard !Task.isCancelled, request == target.request else { return }
         sources = SourceSelector.deferringUHD(SourceSelector.byQuality(ranked, ratings: ratings, prefer: prefer),
                                               hdr: AVPlayer.eligibleForHDRPlayback, prefer: prefer)
-        // Seuls les liens que le userscript sait extraire sont gardés, sous
-        // l'hébergeur qu'il reconnaît ; sans moteur, la liste telle quelle.
-        let device = SourceSelector.deviceOnly(all, prefer: prefer)
-        let types = await extractions.embedTypes(device.compactMap(\.embedUrl)) ?? [:]
+        let device = await recognized(SourceSelector.deviceOnly(all, prefer: prefer))
         guard !Task.isCancelled, request == target.request else { return }
-        deviceSources = types.isEmpty ? device : device.compactMap { s in
-            guard let embed = s.embedUrl, let type = types[embed] else { return nil }
-            var known = s
-            known.host = type
-            known.label = SourceParsers.extractedLabel(host: type, lang: s.language, tag: s.langTag)
-            return known
-        }
+        deviceSources = device
+        listed = true
+        // Arrivées pendant les mesures de qualité.
+        let missed = arrived.dropFirst(taken).flatMap(\.sources)
+        if !missed.isEmpty { Task { await addLate(missed, for: request) } }
         #if DEBUG
         // Développement : `MOVIX_SOURCE=swiftflux` essaie d'abord ce fournisseur ;
         // `MOVIX_SOURCE=device` ignore les flux du serveur (extraction sur la télé).
@@ -296,6 +303,54 @@ final class PlayerController {
         announceLanguage(wanted: prefer)
         extractAllInBackground()
         await findNext()
+    }
+
+    /// Reçoit les sources, et rend la main dès qu'une bonne source est là après
+    /// `SourceSelector.launchDelay`, ou quand toutes les routes ont répondu.
+    private func gather(_ parts: AsyncStream<SourceRepository.Part>, for request: PlayRequest, prefer: Lang) async {
+        arriving?.cancel()
+        (arrived, gathered, listed) = ([], false, false)
+        arriving = Task { [weak self] in
+            for await part in parts {
+                guard let self, !Task.isCancelled, request == self.target.request else { return }
+                self.arrived.append(part)
+                if self.listed { await self.addLate(part.sources, for: request) }
+            }
+            guard let self, !Task.isCancelled, request == self.target.request else { return }
+            self.gathered = true
+            // Lecteurs arrivés après le lancement : extraits à leur tour.
+            if self.listed, self.phase == .playing { self.extractAllInBackground() }
+        }
+        let clock = ContinuousClock()
+        let earliest = clock.now + SourceSelector.launchDelay
+        while !gathered, !Task.isCancelled, request == target.request {
+            if clock.now >= earliest, SourceSelector.ready(arrived.flatMap(\.sources), prefer: prefer, isTv: request.isTv) { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// Sources arrivées après le lancement : à la fin de la liste, sans toucher à celle qui joue.
+    private func addLate(_ list: [PlaybackSource], for request: PlayRequest) async {
+        let prefer = prefs.preferredVersion
+        sources += SourceSelector.playable(list, prefer: prefer).filter { s in !sources.contains { $0.id == s.id } }
+        let device = await recognized(SourceSelector.deviceOnly(list, prefer: prefer))
+        guard !Task.isCancelled, request == target.request else { return }
+        let resolved = Set(sources.compactMap(\.embedUrl))
+        deviceSources += device.filter { s in !resolved.contains(s.embedUrl ?? "") && !deviceSources.contains { $0.id == s.id } }
+        refreshControls()
+    }
+
+    /// Lecteurs que le userscript sait extraire, sous l'hébergeur qu'il reconnaît ; sans moteur, la liste telle quelle.
+    private func recognized(_ device: [PlaybackSource]) async -> [PlaybackSource] {
+        guard !device.isEmpty else { return [] }
+        let types = await extractions.embedTypes(device.compactMap(\.embedUrl)) ?? [:]
+        return types.isEmpty ? device : device.compactMap { s in
+            guard let embed = s.embedUrl, let type = types[embed] else { return nil }
+            var known = s
+            known.host = type
+            known.label = SourceParsers.extractedLabel(host: type, lang: s.language, tag: s.langTag)
+            return known
+        }
     }
 
     /// Rien n'existe dans la langue voulue : la suivante est lancée, et c'est dit. Une source en panne ne compte pas.
@@ -427,6 +482,7 @@ final class PlayerController {
                     self.staysPaused = false
                     let delay = Date.now.timeIntervalSince(self.launchedAt)
                     self.log.info("\(source.provider.label, privacy: .public) démarrée en \(delay, format: .fixed(precision: 1)) s")
+                    self.watchImage(item, source: source)
                 case .waitingToPlayAtSpecifiedRate where self.started:
                     let reason = self.player.reasonForWaitingToPlay?.rawValue ?? "?"
                     self.log.info("lecture en attente : \(reason, privacy: .public)")
@@ -530,8 +586,27 @@ final class PlayerController {
         playTask = Task { await play(source, at: at) }
     }
 
+    /// Le son joue mais aucune image n'arrive en 4 s, comme sur le site : l'Apple TV ne sait pas lire ce format.
+    private func watchImage(_ item: AVPlayerItem, source: PlaybackSource) {
+        imageWatch?.cancel()
+        imageWatch = Task { [weak self, weak item] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled, let self, let item, self.player.currentItem === item, self.player.timeControlStatus == .playing,
+                  !self.player.isExternalPlaybackActive, item.presentationSize == .zero else { return }
+            await self.fail(source, item: item, reason: "aucune image", renew: false, unreadable: true)
+        }
+    }
+
+    /// Erreurs d'AVFoundation pour un format illisible : décodeur absent, format inconnu, vidéo incompatible.
+    private static let unreadableCodes: Set<Int> = [-11833, -11828, -11848]
+
+    private static func isUnreadable(_ error: (any Error)?) -> Bool {
+        guard let error = error as NSError? else { return false }
+        return error.domain == AVFoundationErrorDomain && unreadableCodes.contains(error.code)
+    }
+
     /// Source cassée : la suivante, une seule fois chacune, depuis la même position.
-    private func fail(_ source: PlaybackSource, item: AVPlayerItem? = nil, reason: String, renew: Bool = true) async {
+    private func fail(_ source: PlaybackSource, item: AVPlayerItem? = nil, reason: String, renew: Bool = true, unreadable: Bool = false) async {
         // En arrière-plan, la panne vient de la suspension : la source repartira au retour.
         guard suspendedAt == nil else {
             lostInBackground = source.id == current?.id
@@ -556,7 +631,9 @@ final class PlayerController {
         }
         failedIds.insert(source.id)
         if let next = sources.first(where: { !failedIds.contains($0.id) }) {
-            show(String(localized: "Cette source ne marche pas, essai de la suivante…", bundle: L10n.bundle))
+            show(unreadable || Self.isUnreadable(item?.error)
+                ? String(localized: "Cet appareil ne sait pas lire cette source, essai de la suivante…", bundle: L10n.bundle)
+                : String(localized: "Cette source ne marche pas, essai de la suivante…", bundle: L10n.bundle))
             await play(next, at: position)
             return
         }
@@ -567,6 +644,15 @@ final class PlayerController {
         let request = target.request
         deviceTask = Task {
             defer { deviceTask = nil }
+            guard !(await playFromDevice(at: position)) else { return }
+            // Des routes lentes peuvent encore donner une source.
+            await arriving?.value
+            guard request == target.request, !Task.isCancelled else { return }
+            if let late = sources.first(where: { !failedIds.contains($0.id) }) {
+                playTask?.cancel()
+                playTask = Task { await play(late, at: position) }
+                return
+            }
             guard !(await playFromDevice(at: position)), request == target.request, !Task.isCancelled else { return }
             phase = .failed
             refreshControls()
@@ -817,6 +903,8 @@ final class PlayerController {
         saveProgress()
         playTask?.cancel()
         startWatch?.cancel()
+        imageWatch?.cancel()
+        arriving?.cancel()
         deviceTask?.cancel()
         backgroundExtract?.cancel()
         quality.cancel()
