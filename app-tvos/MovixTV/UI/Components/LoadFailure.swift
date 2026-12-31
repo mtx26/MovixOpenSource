@@ -96,7 +96,12 @@ private struct OpensOnCard<ID: Hashable>: ViewModifier {
             try? await Task.sleep(for: .milliseconds(80))
             guard !Task.isCancelled else { return }
             claimed = true
-            focus.wrappedValue = first
+            // Demandée trop tôt, la sélection reste sur le champ du haut : redemandée, une seconde au plus.
+            for _ in 0..<8 {
+                focus.wrappedValue = first
+                try? await Task.sleep(for: .milliseconds(120))
+                if focus.wrappedValue != nil || Task.isCancelled { return }
+            }
         }
     }
 }
