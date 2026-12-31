@@ -36,6 +36,7 @@ import { useLightMode } from '../context/LightModeContext';
 import { useMediaSegments } from '../hooks/useMediaSegments';
 import { useWatchHeatCurve } from '../hooks/useWatchHeatCurve';
 import { heatTopRange, noteHeatPlayback } from '../utils/watchHeat';
+import { followPlayback } from '../utils/playerActivity';
 import type { MediaSegment } from '../services/mediaSegmentsService';
 import { pickVotableSubmission } from '../utils/segmentConsensus';
 import * as skipSegmentPrefs from '../utils/skipSegmentPrefs';
@@ -5272,6 +5273,12 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       video.removeEventListener('timeupdate', handleTimeUpdate);
     };
   }, [isDragging, isCasting]);
+
+  // Temps regardé : ni pause, ni chargement.
+  useEffect(
+    () => followPlayback(videoRef.current, isCasting ? castStatus.state === 'playing' : undefined),
+    [isCasting, castStatus.state],
+  );
 
   // Reset persisted position when the actual episode/movie changes (not on
   // a mere source switch for the same episode).

@@ -392,7 +392,7 @@ class PlayerController(
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         scope.launch { tick() }
-        scope.launch { sendWrapped() }
+        scope.launch { wrapped.run() }
         load()
     }
 
@@ -949,17 +949,6 @@ class PlayerController(
         WrappedView.of(target.request)?.let(wrapped::setTarget)
         wrapped.setActive((phase == PlayerPhase.PLAYING && isPlaying) || webSource != null)
         wrapped.setVisible(container.inForeground)
-    }
-
-    /** Envoi toutes les 30 s ; un envoi raté est retenté une fois, 4 s après. */
-    private suspend fun sendWrapped() {
-        while (scope.isActive) {
-            delay(WrappedTracker.SEND_INTERVAL_MS)
-            if (wrapped.tick()) {
-                delay(WrappedTracker.RETRY_DELAY_MS)
-                wrapped.tick()
-            }
-        }
     }
 
     fun saveProgress(ended: Boolean = false) {

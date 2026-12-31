@@ -1,6 +1,8 @@
 import Hls from 'hls.js';
 import { Channel, loadStreams, Server } from '../lib/live';
 import { openMedia } from '../lib/service';
+import { watchedTime } from '../lib/watched';
+import { startWrappedSending } from '../../../../src/utils/wrappedTrackerCore';
 
 /** Sans image au bout de ce délai, le serveur laisse la place au suivant. */
 const PATIENCE_MS = 12000;
@@ -20,8 +22,10 @@ export class LivePlayer {
   private run = 0;
   private limit: any = null;
   private blind: any = null;
+  private readonly watched = watchedTime();
+  private readonly stopSending = startWrappedSending(this.watched);
 
-  constructor(private video: HTMLVideoElement, readonly channels: Channel[], public channel: Channel, private changed: () => void) {
+  constructor(private video: HTMLVideoElement, readonly channels: Channel[], public channel: Channel, private readonly redraw: () => void) {
     ['playing', 'timeupdate'].forEach((name) => video.addEventListener(name, this.progress));
     ['pause', 'waiting'].forEach((name) => video.addEventListener(name, this.state));
     video.addEventListener('error', this.error);
@@ -37,6 +41,7 @@ export class LivePlayer {
 
   open(channel: Channel): void {
     this.channel = channel;
+    this.watched.setTarget({ contentType: 'live-tv', contentId: channel.id, contentTitle: channel.name });
     this.servers = channel.servers;
     this.server = null;
     this.tried.clear();
@@ -61,19 +66,28 @@ export class LivePlayer {
   }
   /** Écran éteint ou autre appli : la chaîne est coupée, puis rouverte au retour. */
   suspend(): void {
+    this.watched.setVisible(false);
     this.stop();
   }
   resume(): void {
+    this.watched.setVisible(true);
     if (this.server && this.phase !== 'failed') this.choose(this.server);
     else if (this.phase !== 'failed') this.next();
   }
   close(): void {
     this.stop();
+    this.stopSending();
+    this.watched.setTarget(null);
     ['playing', 'timeupdate'].forEach((name) => this.video.removeEventListener(name, this.progress));
     ['pause', 'waiting'].forEach((name) => this.video.removeEventListener(name, this.state));
     this.video.removeEventListener('error', this.error);
   }
 
+  /** Temps regardé : ni chargement, ni pause, ni coupure. */
+  private changed(): void {
+    this.watched.setActive(this.phase === 'playing' && !this.paused && !this.waiting);
+    this.redraw();
+  }
   private stop(): void {
     this.run++;
     clearTimeout(this.limit);
