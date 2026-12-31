@@ -73,6 +73,7 @@ Cas partagés : `recherche.json`.
 - Sagas puis personnes au-dessus des films, seulement s'il y en a. En panne ou après 3 s, la grille s'affiche sans elles.
 - Une personne a une photo, un titre connu, et chaque mot tapé commence un mot de son nom. Six au plus.
 - Une saga a une affiche et au moins deux films avec affiche permis au profil. Quatre au plus.
+- Recherches récentes : une liste par profil, gardée sur la télé. Sans compte relié, celle de la télé.
 
 ## Explorer
 

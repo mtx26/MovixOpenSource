@@ -61,7 +61,7 @@ import com.movix.tv.data.explore.Extras
 import com.movix.tv.data.explore.Found
 import com.movix.tv.data.explore.Job
 import com.movix.tv.data.explore.Saga
-import com.movix.tv.data.local.TvKeys
+import com.movix.tv.data.local.UiPrefs
 import com.movix.tv.data.tmdb.CastMember
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.TmdbImage
@@ -193,11 +193,13 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
     }
 
     val values by container.store.values.collectAsStateWithLifecycle()
-    val recent = remember(values[TvKeys.SEARCH_RECENT]) { SearchInput.decodeRecent(values[TvKeys.SEARCH_RECENT]) }
+    val account by container.accounts.state.collectAsStateWithLifecycle()
+    val recentKey = SearchInput.recentKey(UiPrefs.playbackScope(account?.userId, account?.profileId))
+    val recent = remember(values[recentKey]) { SearchInput.decodeRecent(values[recentKey]) }
     // Portée de l'appli : ouvrir un résultat quitte l'écran, l'écriture doit finir.
     // writeAll et non set : clé propre à la télé, la synchro n'a pas à la voir.
     val saveRecent = { list: List<String> ->
-        container.appScope.launch { container.store.writeAll(mapOf(TvKeys.SEARCH_RECENT to SearchInput.encodeRecent(list))) }
+        container.appScope.launch { container.store.writeAll(mapOf(recentKey to SearchInput.encodeRecent(list))) }
         Unit
     }
 

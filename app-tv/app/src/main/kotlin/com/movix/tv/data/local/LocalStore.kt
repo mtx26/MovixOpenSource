@@ -94,7 +94,7 @@ object TvKeys {
     const val LINK_PROMPTED = "movix_tv_link_prompted"
     /** Mode enfant de la télé sans compte relié : limite d'âge (« 7 », « 12 », « 16 »), absente = désactivé. */
     const val KID_LIMIT = "movix_tv_kid_limit"
-    /** Recherches récentes (liste JSON, la plus récente d'abord). Restent sur la télé. */
+    /** Recherches récentes (liste JSON, la plus récente d'abord), sans compte relié ; par profil : `SearchInput.recentKey`. Restent sur la télé. */
     const val SEARCH_RECENT = "movix_tv_search_recent"
     /** TV en direct : dernière liste ouverte. */
     const val LIVE_CATALOG = "movix_tv_live_catalog"

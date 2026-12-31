@@ -17,7 +17,6 @@ const PAGES: Array<[string, string]> = [
   ['àéç', "àâäáãåéèêëíìîïóòôöõúùûüÿçñœæßø'-:.,&"],
   ['123 &?', '1234567890.,\'-:!?&()/+=%"«»;_*@#€$°~`'],
 ];
-const RECENT = 'tv_searches';
 const MAX = 80;
 
 /** Titres qui complètent le texte tapé : chaque mot commence un mot du titre, dans l'ordre. */
@@ -49,7 +48,7 @@ export function SearchScreen() {
   const keys = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const run = useRef(0);
-  const recent = store.json<string[]>(RECENT, []);
+  const recent = store.recent();
   const useful = collapse(query).length >= 2 ? collapse(query) : '';
 
   const type = (c: string) => setQuery((q) => (q.length >= MAX || (c === ' ' && (!q || q.endsWith(' '))) ? q : q + c));
@@ -119,7 +118,7 @@ export function SearchScreen() {
 
   const choose = (open: () => void) => {
     const key = fold(useful);
-    store.setJson(RECENT, [useful].concat(recent.filter((r) => fold(r) !== key)).slice(0, 8));
+    store.setRecent([useful].concat(recent.filter((r) => fold(r) !== key)).slice(0, 8));
     open();
   };
   const lines: string[][] = [];
@@ -187,7 +186,7 @@ export function SearchScreen() {
                 label={t('search_recent_clear')}
                 onOk={() => {
                   firstKey();
-                  store.set(RECENT, null);
+                  store.setRecent([]);
                 }}
               />
             )}
