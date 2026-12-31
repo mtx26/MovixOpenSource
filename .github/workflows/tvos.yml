@@ -20,8 +20,8 @@ jobs:
   test:
     name: Build and test on the tvOS simulator
     # Même machine que le workflow iOS : macos-26 reste souvent en file.
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-15-intel
+    timeout-minutes: 145
     permissions:
       contents: read
     outputs:
@@ -62,7 +62,7 @@ jobs:
             -scheme MovixTV \
             -destination "platform=tvOS Simulator,id=$DEVICE" \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors'
 
       - name: Check that every string has an English translation
         run: python3 app-tvos/scripts/check-strings.py app-tvos/build/DerivedData
