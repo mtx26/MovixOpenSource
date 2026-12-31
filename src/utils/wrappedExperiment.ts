@@ -1,6 +1,6 @@
 import type { WrappedVersion } from '@/types/wrapped';
 
-export { defaultWrappedYear } from './wrappedYear';
+export { defaultWrappedYear } from './wrappedYear.ts';
 
 /** Sélection explicite par URL ; aucune affectation aléatoire ni persistance. */
 export function getWrappedExperiment(search: string): { test: boolean; version: WrappedVersion } {
