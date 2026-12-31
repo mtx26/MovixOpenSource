@@ -132,7 +132,8 @@ struct DetailsScreen: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
-            MetaLine(item: details.item, details: details, full: true)
+            MetaLine(item: details.item, details: details, full: true,
+                     episodes: animeMode ? anime?.seasons.reduce(0) { $0 + $1.episodes.count } : nil)
             if !details.item.overview.isEmpty {
                 (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: details.item.overview))
                     .font(Theme.body(27))

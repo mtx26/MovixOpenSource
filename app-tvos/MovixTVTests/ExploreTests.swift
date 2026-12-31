@@ -75,6 +75,14 @@ struct ExploreTests {
         #expect(Library.toggleSaga(values, .watchlist, saga)["watchlist_collections"] == "[]")
     }
 
+    @Test func sagasKeepTheirDateTheLastAddedFirst() throws {
+        let first = try #require(Library.toggleSaga([:], .watchlist, Saga(id: 10, name: "A", posterPath: nil), now: "2026-01-01")["watchlist_collections"] ?? nil)
+        let both = try #require(Library.toggleSaga(["watchlist_collections": first], .watchlist, Saga(id: 11, name: "B", posterPath: nil), now: "2026-02-01")["watchlist_collections"] ?? nil)
+        let dated = Library.datedSagas(["watchlist_collections": both], .watchlist)
+        #expect(dated.map(\.saga.id) == [11, 10])
+        #expect(dated.map(\.added) == ["2026-02-01", "2026-01-01"])
+    }
+
     // MARK: Top 10
 
     @Test func topTenIgnoresUnreadableEntries() throws {

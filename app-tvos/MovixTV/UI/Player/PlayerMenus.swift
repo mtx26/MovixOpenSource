@@ -3,7 +3,7 @@ import UIKit
 
 /// Ce que l'appli ajoute au lecteur du système : menus Épisodes, Sous-titres et
 /// Source, et boutons « Passer » et « Épisode suivant ».
-final class PlayerMenus {
+final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
     weak var controller: PlayerController?
     private(set) weak var viewController: AVPlayerViewController?
     /// Contenu des menus en place : un menu ouvert n'est reconstruit que s'il change.
@@ -12,6 +12,7 @@ final class PlayerMenus {
 
     func attach(_ viewController: AVPlayerViewController) {
         self.viewController = viewController
+        viewController.delegate = self
         // Sans elle, un bouton non choisi (« Générique ») prend la couleur d'accent, illisible sur l'image.
         viewController.view.tintColor = .white
         viewController.view.addGestureRecognizer(RemoteActivity { [weak self] in self?.controller?.userActivity() })
@@ -21,6 +22,12 @@ final class PlayerMenus {
         }
         menuSignature = nil
         refresh()
+    }
+
+    /// Les commandes du système couvriraient les sous-titres : ils montent avec elles, comme sur Android TV et LG.
+    func playerViewController(_ playerViewController: AVPlayerViewController, willTransitionToVisibilityOfTransportBar visible: Bool,
+                              with coordinator: any AVPlayerViewControllerAnimationCoordinator) {
+        controller?.subtitles.controlsShown = visible
     }
 
     /// Menus de la barre de lecture : Épisodes, Sous-titres, Qualité d'image, Source, Regarder ensemble.

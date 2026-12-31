@@ -60,12 +60,11 @@ struct SubtitleStyleSettingsView: View {
                 RemoteImage(url: backdrop, maxPixel: 1280, placeholder: .clear)
                     .frame(width: SettingsLayout.width, height: 300)
             }
-            // L'aperçu fait un tiers de l'écran : le texte suit la même échelle.
             SubtitleLine(text: String(localized: "On se retrouve demain à l'aube.\nEt cette fois, ne sois pas en retard.",
                                       bundle: L10n.bundle),
-                         style: style, baseSize: 18)
+                         style: style, baseSize: 26)
                 .padding(.horizontal, 24)
-                .padding(.bottom, style.raised ? 90 : 24)
+                .padding(.bottom, style.raised ? 80 : 24)
         }
         .frame(width: SettingsLayout.width, height: 300)
         .clipShape(RoundedRectangle(cornerRadius: 20))

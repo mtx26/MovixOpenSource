@@ -7,6 +7,7 @@ struct DiscoverScreen: View {
     @Environment(AppModel.self) private var model
     @State private var providers: [StreamingProvider] = []
     @State private var opened: DiscoverPart?
+    @FocusState private var onType: Bool
 
     var body: some View {
         PagedGrid(spec: filter.spec) {
@@ -40,6 +41,7 @@ struct DiscoverScreen: View {
             Label(filter.type == .movie ? "Films" : "Séries", systemImage: "arrow.left.arrow.right")
         }
         .buttonStyle(PillButtonStyle())
+        .focused($onType)
         ForEach(DiscoverPart.allCases, id: \.self) { part in
             Button { opened = opened == part ? nil : part } label: {
                 HStack(spacing: 12) {
@@ -52,7 +54,11 @@ struct DiscoverScreen: View {
             .accessibilityLabel(Text(part.label))
         }
         if filter != DiscoverFilter(type: filter.type) {
-            Button { filter = DiscoverFilter(type: filter.type) } label: { Label("Effacer (filtres)", systemImage: "xmark") }
+            // « Effacer » disparaît : le premier bouton prend le focus.
+            Button {
+                onType = true
+                filter = DiscoverFilter(type: filter.type)
+            } label: { Label("Effacer (filtres)", systemImage: "xmark") }
                 .buttonStyle(PillButtonStyle())
         }
     }

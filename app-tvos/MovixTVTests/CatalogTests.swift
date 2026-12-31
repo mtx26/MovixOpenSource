@@ -167,8 +167,21 @@ struct DetailsDecodingTests {
             let today = try #require(c["today"] as? String)
             let details = try JSONDecoder().decode(TmdbDetails.self, from: JSONSerialization.data(withJSONObject: show)).toDetails(type: .tv, today: today)
             #expect(details.seasonNumbers == c["tabs"] as? [Int], "\(c["name"] ?? "")")
-            #expect(details.airedCount <= details.episodeCounts.values.reduce(0, +), "\(c["name"] ?? "")")
             #expect(details.startedSeasons.sorted() == c["counted"] as? [Int], "\(c["name"] ?? "")")
+        }
+    }
+
+    /// Cas communs : `tests/fixtures/episodes-sortis.json`.
+    @Test func airedEpisodesAreCounted() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/episodes-sortis.json"))) as? [[String: Any]])
+        #expect(!cases.isEmpty)
+        for c in cases {
+            var show = try #require(c["show"] as? [String: Any])
+            show.merge(["id": 37854, "name": "One Piece", "seasons": try #require(c["seasons"])]) { $1 }
+            let today = try #require(c["today"] as? String)
+            let details = try JSONDecoder().decode(TmdbDetails.self, from: JSONSerialization.data(withJSONObject: show)).toDetails(type: .tv, today: today)
+            #expect(details.airedCount == c["aired"] as? Int, "\(c["name"] ?? "")")
         }
     }
 

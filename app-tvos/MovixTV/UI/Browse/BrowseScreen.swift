@@ -373,6 +373,8 @@ struct MetaLine: View {
     let details: Details?
     /// Fiche : l'ordre et les infos du site, avec l'âge, les épisodes sortis et le statut.
     var full = false
+    /// Mode anime : ses propres épisodes, à la place de ceux de TMDB.
+    var episodes: Int?
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -388,14 +390,18 @@ struct MetaLine: View {
             if let details {
                 if item.type == .tv, !details.startedSeasons.isEmpty {
                     Text("^[\(details.startedSeasons.count) saison](inflect: true)")
-                    if full, details.airedCount > 0 { Text("^[\(details.airedCount) épisode](inflect: true)") }
+                    let count = episodes ?? details.airedCount
+                    if full, count > 0 { Text("^[\(count) épisode](inflect: true)") }
                 } else if item.type == .movie, let runtime = details.runtime, runtime > 0 {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
                 if !details.genres.isEmpty {
                     Text(verbatim: Self.genres(details.genres))
                 }
-                if full, let status = Self.status(details.status) { Text(status) }
+                if full, let status = details.status, !status.isEmpty {
+                    // Un statut inconnu s'écrit tel quel, comme partout.
+                    Self.status(status).map { Text($0) } ?? Text(verbatim: status)
+                }
                 if full, item.type == .movie, let day = ReleaseCalendar.shortDate(details.item.releasedOn, after: RowSpec.isoDay(Date()), locale: locale) {
                     Text("Pas sorti · \(day)")
                 }

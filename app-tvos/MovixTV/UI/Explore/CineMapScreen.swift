@@ -120,6 +120,7 @@ private struct CineMapScreen: View {
     @State private var failed = false
     @State private var selected: Selection?
     @State private var attempt = 0
+    @FocusState private var sheet: Bool?
 
     private struct Selection: Identifiable { var id: String }
 
@@ -161,6 +162,7 @@ private struct CineMapScreen: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .opensOnCard(map == nil ? nil : true, $sheet)
         .task(id: "\(attempt)|\(model.catalogRevision)") {
             failed = false
             do { map = try await model.cineGraph.map(center) } catch { if !Task.isCancelled { failed = true } }
@@ -189,6 +191,7 @@ private struct CineMapScreen: View {
                 CineMeta(entity: map.root, genres: map.genres)
                 Button { open(map.root) } label: { map.root.kind == .person ? Text("Voir le profil") : Text("Voir la fiche") }
                     .buttonStyle(PillButtonStyle())
+                    .focused($sheet, equals: true)
                     .padding(.top, 10)
             }
             .frame(maxWidth: 1200, alignment: .leading)

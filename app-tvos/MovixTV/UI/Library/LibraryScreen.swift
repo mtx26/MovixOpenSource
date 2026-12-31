@@ -51,7 +51,7 @@ struct LibraryScreen: View {
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
         // Sans restriction : la liste telle quelle, sans attendre.
         let items = model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
-        PosterGrid(items: items ?? []) {
+        PosterGrid(items: items ?? [], sagas: items == nil ? [] : sagas) {
             header(empty: items?.isEmpty != false)
             if items == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 400)
@@ -93,13 +93,27 @@ struct LibraryScreen: View {
                 ])
     }
 
-    /// Sagas rangées dans la liste ouverte ; leurs films sont filtrés à l'ouverture.
-    private var sagas: [Saga] {
+    /// Sagas rangées dans la liste ouverte, à leur place dans l'ordre d'ajout ; leurs films sont filtrés à l'ouverture.
+    private var sagas: [PlacedSaga] {
         guard model.accounts.ageLimit == 0 else { return [] }
-        return switch tab {
-        case .shelf(.watched): []
-        case .shelf(let shelf): Library.sagas(model.store.values, shelf)
-        case .list: (list?.items ?? []).filter { $0.type == "collection" }.map { Saga(id: $0.id, name: $0.title, posterPath: $0.posterPath) }
+        switch tab {
+        case .shelf(.watched):
+            return []
+        case .shelf(let shelf):
+            let dates = model.entries(shelf).filter { MediaType(rawValue: $0.type) != nil }.map(\.addedAt)
+            return Library.datedSagas(model.store.values, shelf).map { saga, added in
+                PlacedSaga(before: dates.firstIndex { $0 < added } ?? dates.count, saga: saga)
+            }
+        case .list:
+            var titles = 0, placed: [PlacedSaga] = []
+            for item in list?.items ?? [] {
+                if item.type == "collection" {
+                    placed.append(PlacedSaga(before: titles, saga: Saga(id: item.id, name: item.title, posterPath: item.posterPath)))
+                } else if MediaType(rawValue: item.type) != nil {
+                    titles += 1
+                }
+            }
+            return placed
         }
     }
 
@@ -122,16 +136,6 @@ struct LibraryScreen: View {
             }
             .scrollClipDisabled()
             .focusSection()
-            if !sagas.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: Theme.Layout.rowSpacing) {
-                        ForEach(sagas) { SagaButton(saga: $0) }
-                    }
-                    .padding(.vertical, 20)
-                }
-                .scrollClipDisabled()
-                .focusSection()
-            }
             if list != nil {
                 HStack(spacing: 16) {
                     Button { renaming = true } label: { Label("Renommer", systemImage: "pencil") }
@@ -159,7 +163,7 @@ struct LibraryScreen: View {
 
     private var emptyMessage: LocalizedStringKey {
         switch tab {
-        case .shelf(.watchlist): "Ajoute un film ou une série depuis sa fiche avec le bouton « À voir »."
+        case .shelf(.watchlist): "Ta liste est vide. Ajoute un film ou une série depuis sa fiche."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
         case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."

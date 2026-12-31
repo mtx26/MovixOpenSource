@@ -10,10 +10,7 @@ struct UpdateNotice: View {
     var body: some View {
         HStack(alignment: .center, spacing: 120) {
             VStack(alignment: .leading, spacing: 28) {
-                Text("Nouvelle version")
-                    .font(Theme.body(28, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                Text("Movix \(manifest.versionName)")
+                Text("Mise à jour \(manifest.versionName) disponible")
                     .font(Theme.display(64))
                     .foregroundStyle(Theme.text)
                 Text(verbatim: manifest.notes(english: L10n.language == .en))
@@ -62,11 +59,11 @@ struct UpdateSettingsRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Version \(Self.installedVersion)")
+            Text("Version installée : \(Self.installedVersion)")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.text)
             if let available = checker.available {
-                Text("Movix \(available.versionName) est disponible.")
+                Text("Version \(available.versionName) disponible")
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.accent)
                 Button { onShow(available) } label: { Text("Voir la nouvelle version") }
@@ -86,7 +83,7 @@ struct UpdateSettingsRow: View {
                     Task { await checker.check() }
                 } label: {
                     if checker.checking {
-                        Text("Recherche en cours…")
+                        Text("Recherche… (mise à jour)")
                     } else {
                         Text("Rechercher une mise à jour")
                     }

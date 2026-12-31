@@ -52,8 +52,7 @@ struct SagaButton: View {
     var body: some View {
         Button { router.path.append(.explore(.saga(saga))) } label: {
             VStack(alignment: .leading, spacing: 12) {
-                PosterCard(item: MediaItem(id: saga.id, type: .movie, title: saga.title, posterPath: saga.posterPath, backdropPath: nil,
-                                           overview: "", rating: nil, year: nil))
+                PosterCard(item: saga.poster)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(verbatim: saga.title).font(Theme.body(24, weight: .semibold)).lineLimit(2)
                     if !saga.films.isEmpty {
@@ -70,6 +69,13 @@ struct SagaButton: View {
     }
 }
 
+extension Saga {
+    /// Son affiche, dessinée comme celle d'un titre.
+    var poster: MediaItem {
+        MediaItem(id: id, type: .movie, title: title, posterPath: posterPath, backdropPath: nil, overview: "", rating: nil, year: nil)
+    }
+}
+
 /// Une saga : avancement, prochain film à voir, listes, et ses films.
 struct SagaScreen: View {
     let saga: Saga
@@ -78,6 +84,8 @@ struct SagaScreen: View {
     @Environment(Router.self) private var router
     @State private var loaded: Saga?
     @State private var runtime = 0
+    private enum Choice { case play, list }
+    @FocusState private var button: Choice?
     @State private var failed = false
 
     var body: some View {
@@ -106,6 +114,8 @@ struct SagaScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        // « Regarder », sinon « À voir ».
+        .opensOnCard(loaded.map { SagaProgress($0.films, values: model.store.values).next == nil ? Choice.list : .play }, $button)
         .task(id: model.catalogRevision) { await load() }
     }
 
@@ -175,11 +185,13 @@ struct SagaScreen: View {
                     Label { Text("Regarder \(next.title)").lineLimit(1) } icon: { Image(systemName: "play.fill") }
                 }
                 .buttonStyle(PillButtonStyle())
+                .focused($button, equals: .play)
             }
             Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: {
                 Label(listed ? "Dans « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
+            .focused($button, equals: .list)
             IconAction(title: favorite ? "Retirer des favoris" : "Favori", icon: favorite ? "heart.fill" : "heart") {
                 model.store.setAll(Library.toggleSaga(model.store.values, .favorites, saga))
             }

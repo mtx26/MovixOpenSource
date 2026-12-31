@@ -40,6 +40,7 @@ struct SettingsScreen: View {
     @State private var pane = SettingsPane.account
     @FocusState private var focusedPane: SettingsPane?
     @State private var editingKey = false
+    @State private var keyAccepted = false
     @State private var confirmingLogout = false
     @State private var editingVip = false
     @State private var kidBusy = false
@@ -84,7 +85,7 @@ struct SettingsScreen: View {
         .onChange(of: focusedPane) { if let focusedPane { pane = focusedPane } }
         .claimRootFocus(on: 0)
         .sheet(isPresented: $editingKey) {
-            TmdbKeySheet()
+            TmdbKeySheet { keyAccepted = true }
         }
         .sheet(isPresented: $editingVip) {
             VipKeySheet()
@@ -127,10 +128,13 @@ struct SettingsScreen: View {
         case .playback: PlaybackSettingsView()
         case .vip: vipSection
         case .tmdb:
-            Text(keyStatus)
+            Text(keyAccepted ? "Clé acceptée." : keyStatus)
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
-            Button { editingKey = true } label: {
+            Button {
+                keyAccepted = false
+                editingKey = true
+            } label: {
                 Text(keyAction)
             }
             .buttonStyle(PillButtonStyle())
@@ -150,7 +154,7 @@ struct SettingsScreen: View {
             }
         case .about:
             Group {
-                Text("Movix pour Apple TV, version \(Self.version).")
+                Text("Version \(UpdateSettingsRow.installedVersion)")
                 Text("Ce produit utilise l'API de TMDB sans être approuvé ni certifié par TMDB.")
                 Text("Code ouvert sous licence CC BY-NC 4.0.")
             }
@@ -383,16 +387,12 @@ struct SettingsScreen: View {
         }
     }
 
-    static var version: String {
-        let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
-    }
 }
 
 extension AppLanguage {
     var label: LocalizedStringKey {
         switch self {
-        case .system: "Celle de l'Apple TV"
+        case .system: "Langue de la télé"
         case .fr: "Français"
         case .en: "English"
         }
@@ -401,6 +401,7 @@ extension AppLanguage {
 
 /// Saisie de la clé TMDB, vérifiée auprès de TMDB avant d'être gardée.
 private struct TmdbKeySheet: View {
+    let onAccepted: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
@@ -418,7 +419,7 @@ private struct TmdbKeySheet: View {
             InputField(label: String(localized: "Clé API v3", bundle: L10n.bundle), text: $key, capitals: .none)
                 .frame(width: 1000, height: 92)
             if refused || unreachable {
-                Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "Vérifie la connexion de la télé, puis réessaie.")
+                Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "TMDB ne répond pas. Vérifie la connexion.")
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.accent)
             }
@@ -426,7 +427,7 @@ private struct TmdbKeySheet: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    if checking { ProgressView() } else { Text("Vérifier et enregistrer") }
+                    if checking { ProgressView() } else { Text("Tester et enregistrer") }
                 }
                 .buttonStyle(PillButtonStyle())
                 .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || checking)
@@ -458,6 +459,7 @@ private struct TmdbKeySheet: View {
         do {
             if try await model.api.validate(key: candidate) {
                 model.saveTmdbKey(candidate)
+                onAccepted()
                 dismiss()
             } else {
                 refused = true

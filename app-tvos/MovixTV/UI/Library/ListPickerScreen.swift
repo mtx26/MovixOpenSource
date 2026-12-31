@@ -93,6 +93,7 @@ private struct ListNameForm: View {
                 .focused($focused, equals: .name)
             HStack(spacing: 20) {
                 Button { onChoose { [name] in onSave(name) } } label: { Text("Enregistrer") }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .focused($focused, equals: .save)
                 Button { onChoose {} } label: { Text("Annuler") }
             }
@@ -102,5 +103,6 @@ private struct ListNameForm: View {
             .defaultFocus($focused, .save, priority: .userInitiated)
         }
         .defaultFocus($focused, .name)
+        .onChange(of: name) { if name.count > CustomList.nameLimit { name = String(name.prefix(CustomList.nameLimit)) } }
     }
 }

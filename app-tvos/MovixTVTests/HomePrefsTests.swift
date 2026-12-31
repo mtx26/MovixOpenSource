@@ -70,6 +70,10 @@ struct HomePrefsTests {
         #expect(d.object(forKey: HomePrefs.railHiddenKey) == nil)
         #expect(Section.firstVisible(hidden: [.search]) == .home)
         #expect(Section.firstVisible(hidden: [.search, .home]) == .movies)
+        // La recherche en dernier choix.
+        #expect(Section.firstVisible(hidden: [.home]) == .movies)
+        #expect(Section.firstVisible(hidden: Set(Section.hideable).subtracting([.search])) == .search)
+        #expect(Section.firstVisible(hidden: Set(Section.hideable)) == .settings)
     }
 
     @Test func accentReadsAndroidIdsAndForgetsRed() {
