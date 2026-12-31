@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Écran d'un acteur, ouvert depuis la distribution d'une fiche : photo, nom,
-/// biographie, puis ses films et ses séries, les plus connus d'abord (filtrés
+/// biographie, puis ses films, ses séries et ce qu'il a réalisé ou écrit, les plus connus d'abord (filtrés
 /// pour un profil limité). Nom et photo de la fiche s'affichent tout de suite,
 /// pendant le chargement.
 struct PersonScreen: View {
@@ -37,7 +37,7 @@ struct PersonScreen: View {
     }
 
     private var backdrop: String? {
-        page.flatMap { ($0.movies.first ?? $0.series.first ?? $0.directed.first ?? $0.written.first)?.item.backdropPath }
+        page.flatMap { (($0.madeFirst ? $0.made.first : nil) ?? $0.movies.first ?? $0.series.first)?.item.backdropPath }
     }
 
     private var name: String {
@@ -103,20 +103,14 @@ struct PersonScreen: View {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
             } else {
+                if page.madeFirst { made(page) }
                 if !page.movies.isEmpty {
-                    CreditRow(title: Text("Films · \(page.movies.count)"), credits: page.movies, first: true)
+                    CreditRow(title: Text("Films · \(page.movies.count)"), credits: page.movies, first: !page.madeFirst)
                 }
                 if !page.series.isEmpty {
-                    CreditRow(title: Text("Séries · \(page.series.count)"), credits: page.series, first: page.movies.isEmpty)
+                    CreditRow(title: Text("Séries · \(page.series.count)"), credits: page.series, first: page.movies.isEmpty && !page.madeFirst)
                 }
-                if !page.directed.isEmpty {
-                    CreditRow(title: Text("Réalisation · \(page.directed.count)"), credits: page.directed,
-                              first: page.movies.isEmpty && page.series.isEmpty)
-                }
-                if !page.written.isEmpty {
-                    CreditRow(title: Text("Scénario · \(page.written.count)"), credits: page.written,
-                              first: page.movies.isEmpty && page.series.isEmpty && page.directed.isEmpty)
-                }
+                if !page.madeFirst, !page.made.isEmpty { made(page) }
             }
         } else if failed {
             state(message: Text("Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie."),
@@ -129,6 +123,10 @@ struct PersonScreen: View {
                     .foregroundStyle(Theme.textMuted)
             }
         }
+    }
+
+    private func made(_ page: PersonPage) -> some View {
+        CreditRow(title: Text("Réalisation et scénario · \(page.made.count)"), credits: page.made, first: page.madeFirst)
     }
 
     /// Chargement raté ou filmographie vide : un message et un bouton qui prend le focus.

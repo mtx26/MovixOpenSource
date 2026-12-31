@@ -5514,12 +5514,12 @@
         }
       }
     },
-    "Réalisation · %lld" : {
+    "Réalisation et scénario · %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Directing · %lld"
+            "value" : "Directing and writing · %lld"
           }
         }
       }
@@ -5842,16 +5842,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sci-fi and fantasy"
-          }
-        }
-      }
-    },
-    "Scénario · %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Writing · %lld"
           }
         }
       }
