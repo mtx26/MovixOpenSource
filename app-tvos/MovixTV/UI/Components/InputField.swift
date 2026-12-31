@@ -1,84 +1,95 @@
 import SwiftUI
 import UIKit
 
-/// Champ de texte des trois télés : contour, et « OK pour modifier » quand il est
-/// choisi. Le champ d'Apple ne sert que pour la recherche.
-struct InputField: UIViewRepresentable {
+/// Champ de texte des trois télés : le cadre prend le focus et dit « OK pour
+/// modifier », OK ouvre le clavier d'Apple. Le champ d'Apple, lui, ne sert que
+/// pour la recherche.
+struct InputField: View {
     let label: String
     @Binding var text: String
     var capitals: UITextAutocapitalizationType = .sentences
+    @State private var editing = false
 
-    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+    var body: some View {
+        Button { editing = true } label: {
+            Text(verbatim: text.isEmpty ? label : text)
+                .foregroundStyle(text.isEmpty ? Theme.textMuted : Theme.text)
+                .lineLimit(1)
+        }
+        .buttonStyle(FieldStyle())
+        .background { Keyboard(label: label, text: $text, capitals: capitals, editing: $editing).opacity(0.01).accessibilityHidden(true) }
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: text))
+    }
+
+    private struct FieldStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View { Frame(label: configuration.label) }
+
+        private struct Frame: View {
+            let label: ButtonStyleConfiguration.Label
+            @Environment(\.isFocused) private var focused
+
+            var body: some View {
+                HStack(spacing: 16) {
+                    label.frame(maxWidth: .infinity, alignment: .leading)
+                    if focused {
+                        Text("OK pour modifier")
+                            .font(Theme.body(25, weight: .medium))
+                            .foregroundStyle(Theme.textMuted)
+                            .fixedSize()
+                    }
+                }
+                .font(Theme.body(30, weight: .semibold))
+                .padding(.horizontal, 32)
+                .frame(height: 92)
+                .background(Color(hex: 0x151515), in: RoundedRectangle(cornerRadius: 20))
+                .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(focused ? Theme.text : Color(hex: 0x2A2A2A), lineWidth: 4) }
+            }
+        }
+    }
+}
+
+/// Clavier d'Apple ouvert à la demande par un champ invisible, jamais choisi à la télécommande.
+private struct Keyboard: UIViewRepresentable {
+    let label: String
+    @Binding var text: String
+    let capitals: UITextAutocapitalizationType
+    @Binding var editing: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextField {
-        let field = Field()
-        field.font = UIFont(name: Theme.FontName.bodySemiBold, size: 30)
-        field.attributedPlaceholder = NSAttributedString(string: label, attributes: [.foregroundColor: UIColor(Theme.textMuted)])
-        field.accessibilityLabel = label
+        let field = Hidden()
+        field.placeholder = label
         field.autocapitalizationType = capitals
         field.autocorrectionType = .no
-        field.textColor = UIColor(Theme.text)
-        field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: [.editingChanged, .editingDidEnd])
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: .editingChanged)
+        field.addTarget(context.coordinator, action: #selector(Coordinator.ended), for: .editingDidEnd)
         return field
     }
 
     func updateUIView(_ field: UITextField, context: Context) {
-        context.coordinator.text = $text
+        context.coordinator.parent = self
         if field.text != text { field.text = text }
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 520, height: 92)
+        guard editing, !field.isFirstResponder else { return }
+        // Pas pendant la mise à jour de la vue : ouvrir le clavier change le focus.
+        Task { @MainActor in
+            if !field.becomeFirstResponder() { editing = false }
+        }
     }
 
     @MainActor
     final class Coordinator: NSObject {
-        var text: Binding<String>
-        init(text: Binding<String>) { self.text = text }
-        @objc func changed(_ field: UITextField) { text.wrappedValue = field.text ?? "" }
+        var parent: Keyboard
+        init(_ parent: Keyboard) { self.parent = parent }
+        @objc func changed(_ field: UITextField) { parent.text = field.text ?? "" }
+        @objc func ended(_ field: UITextField) {
+            parent.text = field.text ?? ""
+            parent.editing = false
+        }
     }
 
-    private final class Field: UITextField {
-        private static let line = UIColor(Color(hex: 0x2A2A2A))
-        private let hint = UILabel()
-
-        override init(frame: CGRect) {
-            super.init(frame: frame)
-            borderStyle = .none
-            backgroundColor = UIColor(Color(hex: 0x151515))
-            layer.cornerRadius = 20
-            layer.borderWidth = 4
-            layer.borderColor = Self.line.cgColor
-            hint.text = String(localized: "OK pour modifier", bundle: L10n.bundle)
-            hint.font = UIFont(name: Theme.FontName.bodyMedium, size: 25)
-            hint.textColor = UIColor(Theme.textMuted)
-            hint.isAccessibilityElement = false
-            rightView = hint
-            rightViewMode = .never
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("init(coder:)") }
-
-        override func textRect(forBounds bounds: CGRect) -> CGRect { inside(bounds) }
-        override func editingRect(forBounds bounds: CGRect) -> CGRect { inside(bounds) }
-        override func placeholderRect(forBounds bounds: CGRect) -> CGRect { inside(bounds) }
-
-        override func rightViewRect(forBounds bounds: CGRect) -> CGRect {
-            let size = hint.intrinsicContentSize
-            return CGRect(x: bounds.maxX - 28 - size.width, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
-        }
-
-        private func inside(_ bounds: CGRect) -> CGRect {
-            var rect = bounds.insetBy(dx: 28, dy: 4)
-            if rightViewMode == .always { rect.size.width -= hint.intrinsicContentSize.width + 16 }
-            return rect
-        }
-
-        override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
-            super.didUpdateFocus(in: context, with: coordinator)
-            layer.borderColor = (isFocused ? UIColor(Theme.text) : Self.line).cgColor
-            rightViewMode = isFocused ? .always : .never
-        }
+    private final class Hidden: UITextField {
+        override var canBecomeFocused: Bool { false }
     }
 }
