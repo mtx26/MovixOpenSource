@@ -62,9 +62,9 @@ struct PartiesScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 24) {
                 InputField(label: String(localized: "Code du salon", bundle: L10n.bundle), text: $code, capitals: .allCharacters, first: true)
-                    .frame(width: 480, height: 92)
+                    .frame(width: 560, height: 92)
                 InputField(label: String(localized: "Ton nom", bundle: L10n.bundle), text: $name)
-                    .frame(width: 480, height: 92)
+                    .frame(width: 560, height: 92)
                 Button { join(PartyTicket.code(in: code)) } label: {
                     if joining != nil, joining == PartyTicket.code(in: code) { ProgressView() } else { Text("Rejoindre") }
                 }
