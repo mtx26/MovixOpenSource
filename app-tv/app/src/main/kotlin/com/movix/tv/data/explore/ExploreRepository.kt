@@ -35,8 +35,8 @@ data class Saga(val id: Int, val name: String, val overview: String, val poster:
     fun progress(values: Map<String, String>) = Explore.sagaProgress(films.map { it.id to it.date }, values, Explore.day(Instant.now()))
 }
 
-/** Sorties de [from] à [to], à fondre avec [Explore.calendar] ; [titles] : par `MediaItem.key`. */
-class Releases(val from: String, val to: String, val lists: List<List<CalendarEvent>>, val titles: Map<String, MediaItem>)
+/** Sorties de [from] à [to], à fondre avec [Explore.calendar] ; [titles] : par `MediaItem.key` ; [partial] : une source n'a pas répondu. */
+class Releases(val from: String, val to: String, val lists: List<List<CalendarEvent>>, val titles: Map<String, MediaItem>, val partial: Boolean)
 
 /** Épisodes retenus par saison. */
 private const val MAX_EPISODES = 12
@@ -130,7 +130,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         val from = Explore.day(now)
         val to = Explore.day(now + Duration.ofDays(Explore.CALENDAR_DAYS))
         val movies = mapOf("region" to "FR", "release_date.gte" to from, "release_date.lte" to to)
-        // Ces deux sources complètent : en panne, il manque seulement leurs lignes.
+        // Une source en panne ne retire que ses lignes ; la page le dit.
         val airing = async { extra { upcoming(airing(from, to), from, to, mine = false) } }
         val anime = async { extra { animes(from, to, now) } }
         val mine = async { upcoming(Explore.followedShows(values, hidden), from, to, mine = true) + alerted(Explore.alertEvents(values).filter { it.day in from..to }) }
@@ -148,12 +148,12 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         } catch (e: Exception) {
             // Les épisodes suivis suffisent ; sans eux non plus, la page le dit.
             if (mine.await().isEmpty()) throw e
-            emptyList()
+            null
         }
         val followed = Shelves.entries(values, Shelf.WATCHLIST).mapTo(HashSet()) { it.key }
-        val lists = listOf(mine.await()) + (all + listOf(airing.await(), anime.await())).map { l -> l.map { (e, item) -> e.copy(mine = item.key in followed) to item } }
+        val lists = listOf(mine.await()) + (all.orEmpty() + listOf(airing.await().orEmpty(), anime.await().orEmpty())).map { l -> l.map { (e, item) -> e.copy(mine = item.key in followed) to item } }
         val ok = allowed(lists.flatten().map { it.second }.distinctBy { it.key }).associateBy { it.key }
-        Releases(from, to, lists.map { l -> l.filter { it.second.key in ok }.map { it.first } }, ok)
+        Releases(from, to, lists.map { l -> l.filter { it.second.key in ok }.map { it.first } }, ok, partial = all == null || airing.await() == null || anime.await() == null)
     }
 
     /** Prochains épisodes de [shows] ; une série illisible est ignorée. */
@@ -169,13 +169,13 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
             .map { (n, e) -> CalendarEvent(e.airDate!!, MediaType.TV, show.item.id, Kind.EPISODE, mine, n, e.episodeNumber) to show.item }
     }.flatten()
 
-    private suspend fun <T> extra(work: suspend () -> List<T>): List<T> = try {
+    private suspend fun <T> extra(work: suspend () -> List<T>): List<T>? = try {
         work()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         android.util.Log.w("MovixExplore", "calendrier : $e")
-        emptyList()
+        null
     }
 
     /** Séries du moment, même non suivies : TMDB ne cherche que les séries, pas leurs épisodes. */

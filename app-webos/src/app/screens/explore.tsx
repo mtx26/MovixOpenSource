@@ -4,7 +4,7 @@ import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/ut
 import { MediaType } from '../../shared/types';
 import { account } from '../lib/account';
 import { limit } from '../lib/age';
-import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType } from '../lib/explore';
+import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType, lucky } from '../lib/explore';
 import { current, focus } from '../lib/focus';
 import { duration, stars, t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
@@ -247,6 +247,7 @@ export function CalendarScreen() {
       </div>
       {!r && !l.error && <Spinner />}
       {l.error && <Failed title="calendar_error" onOk={l.retry} />}
+      {r && r.partial && <p class="body none">{t('calendar_partial')}</p>}
       {r && !days.length && <p class="body none">{t(scope === 'all' ? 'calendar_empty' : 'calendar_empty_filter')}</p>}
       {days.map(({ day, events }) => {
         const name = day === r!.from ? t('calendar_today') : dayName(day, 'long');
@@ -288,28 +289,31 @@ const shuffled = <T,>(all: T[]): T[] => all.map((x) => ({ x, at: Math.random() }
 export function SurpriseScreen() {
   const [kind, setKind] = useState('movie');
   const [pick, setPick] = useState<Item | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'down' | 'none' | null>(null);
   const pool = useRef<{ [from: string]: Item[] }>({});
   const run = useRef(0);
   // Une réserve par limite d'âge : la changer efface le titre affiché et en tire un autre.
   const from = `${kind}:${limit()}`;
   const draw = async () => {
     const mine = ++run.current;
-    setFailed(false);
+    setFailed(null);
+    let error: typeof failed = null;
     if (!(pool.current[from] || []).length) {
       const spec = discover(LUCKY[kind][1]);
-      let found: Item[] = [];
+      const found: Array<Item[] | null> = [];
       // Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours.
       for (const page of shuffled(Array.from({ length: 19 }, (_x, n) => n + 2)).slice(0, 2).concat(1)) {
-        found = found.concat(await list(spec, page).then((p) => p.items, () => []));
+        found.push(await list(spec, page).then((p) => p.items, () => null));
         if (mine !== run.current) return;
-        if (found.length >= 30) break;
+        if (lucky(found).pool.length >= 30) break;
       }
-      pool.current[from] = shuffled(found.filter((i) => i.overview && i.backdrop));
+      const got = lucky(found);
+      error = got.error;
+      pool.current[from] = shuffled(got.pool);
     }
     const next = pool.current[from].pop();
     if (next) setPick(next);
-    else setFailed(true);
+    else setFailed(error);
   };
   useEffect(() => {
     setPick(null);
@@ -322,7 +326,7 @@ export function SurpriseScreen() {
     <div class="surp">
       {pick && (
         <div class="bg">
-          <div class="pic fade" key={pick.id} style={bgImage(image(pick.backdrop, 'w1280'))} />
+          {pick.backdrop ? <div class="pic fade" key={pick.id} style={bgImage(image(pick.backdrop, 'w1280'))} /> : <div class="pst fade" key={pick.id} style={bgImage(image(pick.poster, 'w500'))} />}
         </div>
       )}
       {!pick && !failed && <Spinner />}
@@ -340,7 +344,7 @@ export function SurpriseScreen() {
             <p class="body clamp two">{pick.overview}</p>
           </div>
         )}
-        {failed && <p class="body">{t('surprise_error')}</p>}
+        {failed && <p class="body">{t(failed === 'down' ? 'surprise_error' : 'age_grid_empty')}</p>}
       </div>
       <div class="btns" data-row>
         <Button auto icon="dice" label={t('surprise_again')} onOk={draw} />

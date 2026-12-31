@@ -75,6 +75,13 @@
     {"name": "Alerte incomplète ou liste d'une ancienne API : rien", "values": {"episodeReleaseAlerts": "[{\"showId\":\"9\"}]"}, "events": []},
     {"name": "Alerte sans date : rien", "values": {"episodeReleaseAlerts": "{\"9_s2_e3\":{\"showId\":\"9\",\"season\":2,\"episode\":3}}"}, "events": []}
   ],
+  "lucky": [
+    {"name": "Au hasard : tout est en panne", "pages": [null, null], "ids": [], "error": "down"},
+    {"name": "Au hasard : une page en panne, l'autre vide", "pages": [[], null], "ids": [], "error": "down"},
+    {"name": "Au hasard : une page en panne n'empêche pas de tirer", "pages": [null, [{"id": 1, "overview": "Résumé"}]], "ids": [1], "error": null},
+    {"name": "Au hasard : tout a répondu, rien pour ce profil", "pages": [[], []], "ids": [], "error": "none"},
+    {"name": "Au hasard : ni titre sans résumé, ni titre en double", "pages": [[{"id": 1, "overview": "Résumé"}, {"id": 2, "overview": " "}], [{"id": 1, "overview": "Résumé"}]], "ids": [1], "error": null}
+  ],
   "pages": [
     {"name": "Compte relié, sans limite d'âge : toutes les pages", "age": 0, "linked": true, "pages": ["topten", "sagas", "calendar", "surprise", "cinegraph", "shared", "year", "requests"]},
     {"name": "Sans compte : pas de bilan de l'année", "age": 0, "linked": false, "pages": ["topten", "sagas", "calendar", "surprise", "cinegraph", "shared", "requests"]},

@@ -21,8 +21,10 @@ const Votes = ({ r }: { r: Request }) => (
   </span>
 );
 /** Le serveur ne rend que l'identifiant : l'affiche et le titre viennent de TMDB. */
-const useTitle = (r: Request): Item =>
-  useLoad(() => details(r.type, r.tmdbId), [r.type, r.tmdbId]).value || { id: r.tmdbId, type: r.type, title: '', poster: null, backdrop: null, overview: '', year: '', rating: 0 };
+const useTitle = (r: Request): Item => {
+  const l = useLoad(() => details(r.type, r.tmdbId), [r.type, r.tmdbId]);
+  return l.value || { id: r.tmdbId, type: r.type, title: l.error ? t('title_unknown') : '', poster: null, backdrop: null, overview: '', year: '', rating: 0 };
+};
 
 const Card = ({ r, onFocus }: { r: Request; onFocus: () => void }) => {
   const item = useTitle(r);

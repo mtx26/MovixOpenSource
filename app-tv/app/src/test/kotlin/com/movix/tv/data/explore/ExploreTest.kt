@@ -45,6 +45,14 @@ class ExploreTest {
     }
 
     @Test
+    fun `tirage au hasard`() = cases.each("lucky") { c ->
+        val pages = c.list("pages").map { p -> (p as? JsonArray)?.map { card(it.jsonObject.str("id")!!.toInt(), MediaType.MOVIE).copy(overview = it.jsonObject.str("overview")!!) } }
+        val (pool, error) = Explore.lucky(pages)
+        assertEquals(ints(c["ids"]), pool.map { it.id })
+        assertEquals(c.str("error"), error?.name?.lowercase())
+    }
+
+    @Test
     fun `films d'une saga dans l'ordre`() = cases.each("sagaOrder") { c ->
         assertEquals(ints(c["ids"]), Explore.sagaOrder(c.list("parts").map { it.jsonObject }) { it.str("release_date") }.map { it.str("id")!!.toInt() })
     }

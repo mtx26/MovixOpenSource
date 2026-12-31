@@ -7,6 +7,7 @@ import com.movix.tv.data.local.Shelves
 import com.movix.tv.data.local.iso
 import com.movix.tv.data.tmdb.GenrePage
 import com.movix.tv.data.tmdb.Genres
+import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.RowSpec
 import com.movix.tv.data.tmdb.TmdbItem
@@ -151,6 +152,14 @@ object Explore {
     fun sagaProgress(films: List<Pair<Int, String?>>, values: Map<String, String>, today: String): SagaProgress {
         val watched = films.map { it.first }.filter { Shelves.has(values, Shelf.WATCHED, ShelfEntry(it, "movie", "", null)) }
         return SagaProgress(watched, films.firstOrNull { (id, date) -> id !in watched && !date.isNullOrEmpty() && date <= today }?.first)
+    }
+
+    enum class LuckyError { DOWN, NONE }
+
+    /** Titres à tirer « Au hasard » ; une page en panne vaut `null`. Sans titre : la panne d'abord, sinon rien n'est permis à ce profil. */
+    fun lucky(pages: List<List<MediaItem>?>): Pair<List<MediaItem>, LuckyError?> {
+        val pool = pages.filterNotNull().flatten().filter { it.overview.isNotBlank() }.distinctBy { it.key }
+        return pool to if (pool.isNotEmpty()) null else if (null in pages) LuckyError.DOWN else LuckyError.NONE
     }
 
     /** Séries dont les prochains épisodes intéressent, comme sur le site : « À voir » et « Reprendre », cent au plus de chaque. */

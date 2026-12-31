@@ -69,6 +69,14 @@ export function withType(f: Filter, type: MediaType): Filter {
   return { ...f, type, genres };
 }
 
+/** Titres à tirer « Au hasard » ; une page en panne vaut `null`. Sans titre : la panne d'abord, sinon rien n'est permis à ce profil. */
+export function lucky<T extends { type: string; id: number; overview: string }>(pages: Array<T[] | null>): { pool: T[]; error: 'down' | 'none' | null } {
+  const seen = new Set<string>();
+  const all = pages.reduce<T[]>((l, p) => l.concat(p || []), []);
+  const pool = all.filter((i) => i.overview.trim() && !seen.has(`${i.type}:${i.id}`) && seen.add(`${i.type}:${i.id}`));
+  return { pool, error: pool.length ? null : pages.some((p) => !p) ? 'down' : 'none' };
+}
+
 /** Films marqués « Vu », et le prochain à voir parmi ceux qui sont sortis. */
 export function sagaProgress(films: Array<{ id: number; date?: string }>, now = new Date()): { watched: number[]; next: number | null } {
   const watched = films.map((f) => f.id).filter((id) => shelves.has('watched', { type: 'movie', id }));

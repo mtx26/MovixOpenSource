@@ -204,8 +204,9 @@ const tmdbGet = async <T>(
       params: { api_key: TMDB_API_KEY, language: getTmdbLanguage(), ...params },
     });
     return response.data;
-  } catch {
-    networkFailures += 1;
+  } catch (error) {
+    // Une fiche retirée de TMDB n'est pas une panne : réessayer n'y changerait rien.
+    if (!axios.isAxiosError(error) || error.response?.status !== 404) networkFailures += 1;
     return null;
   }
 };
@@ -694,6 +695,12 @@ export interface BuildCalendarOptions {
   sources: CalendarSource[];
 }
 
+export interface CalendarBuild {
+  occurrences: CalendarOccurrence[];
+  /** Une requête a échoué : il manque peut-être des sorties. */
+  partial: boolean;
+}
+
 /** Clé de cache de la fenêtre, langue comprise : les titres en dépendent. */
 const windowKey = ({ fromKey, toKey, sources }: BuildCalendarOptions): string =>
   calendarCacheKey(fromKey, toKey, sources, getTmdbLanguage());
@@ -717,11 +724,11 @@ export const readCachedCalendarOccurrences = (
  */
 export const buildCalendarOccurrences = async (
   options: BuildCalendarOptions,
-): Promise<CalendarOccurrence[]> => {
+): Promise<CalendarBuild> => {
   const { fromKey, toKey, sources } = options;
   const cacheKey = windowKey(options);
   const cached = readCalendarWindow(cacheKey);
-  if (cached?.fresh) return cached.occurrences;
+  if (cached?.fresh) return { occurrences: cached.occurrences, partial: false };
 
   const failuresBefore = networkFailures;
   const wanted = new Set(sources);
@@ -851,10 +858,11 @@ export const buildCalendarOccurrences = async (
   // Seule une construction complète est figée. Sans clé TMDB, ou dès qu'une
   // requête a échoué, le résultat est lacunaire : le garder une demi-heure
   // afficherait un mois troué alors que le réseau est revenu.
-  if (TMDB_API_KEY && networkFailures === failuresBefore) {
+  const partial = networkFailures !== failuresBefore;
+  if (TMDB_API_KEY && !partial) {
     writeCalendarWindow(cacheKey, occurrences);
   }
-  return occurrences;
+  return { occurrences, partial };
 };
 
 /** Fenêtre couvrant le mois affiché, débords compris, pour la grille. */

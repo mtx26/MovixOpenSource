@@ -50,6 +50,7 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.explore.DiscoverFilter
+import com.movix.tv.data.explore.Explore
 import com.movix.tv.data.explore.DiscoverOrigin
 import com.movix.tv.data.explore.TopKind
 import com.movix.tv.data.explore.TopPeriod
@@ -243,7 +244,7 @@ private class SurpriseViewModel(private val catalog: CatalogRepository) : ViewMo
         private set
     var pick by mutableStateOf<MediaItem?>(null)
         private set
-    var failed by mutableStateOf(false)
+    var failed by mutableStateOf<Explore.LuckyError?>(null)
         private set
     private val pools = HashMap<Lucky, List<MediaItem>>()
     private var session: String? = null
@@ -264,28 +265,29 @@ private class SurpriseViewModel(private val catalog: CatalogRepository) : ViewMo
 
     fun draw() {
         job?.cancel()
-        failed = false
+        failed = null
         job = viewModelScope.launch {
-            val pool = pools[kind].orEmpty().ifEmpty { fill(kind.filter) }
+            val (pool, error) = pools[kind]?.takeIf { it.isNotEmpty() }?.let { it to null } ?: fill(kind.filter)
             pools[kind] = pool.drop(1)
-            if (pool.isEmpty()) failed = true else pick = pool.first()
+            if (pool.isEmpty()) failed = error else pick = pool.first()
         }
     }
 
     /** Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours. */
-    private suspend fun fill(filter: DiscoverFilter): List<MediaItem> {
-        val found = ArrayList<MediaItem>()
+    private suspend fun fill(filter: DiscoverFilter): Pair<List<MediaItem>, Explore.LuckyError?> {
+        val found = ArrayList<List<MediaItem>?>()
         for (page in (2..20).shuffled().take(2) + 1) {
             try {
-                found += catalog.page(filter.spec(), page).items
+                found.add(catalog.page(filter.spec(), page).items)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("MovixExplore", "tirage, page $page : $e")
+                found.add(null)
             }
-            if (found.size >= 30) break
+            if (Explore.lucky(found).first.size >= 30) break
         }
-        return found.filter { it.overview.isNotBlank() && it.backdropPath != null }.shuffled()
+        return Explore.lucky(found).let { (pool, error) -> pool.shuffled() to error }
     }
 }
 
@@ -300,12 +302,13 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
     Box(modifier) {
         Crossfade(pick, animationSpec = tween(if (LocalLowRam.current) 0 else 220), label = "surprise") { m ->
             if (m != null) Box(Modifier.fillMaxSize()) {
-                TmdbImage(TmdbImage.backdrop(m.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
+                if (m.backdropPath != null) TmdbImage(TmdbImage.backdrop(m.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.04f to MovixColors.Ink, 0.30f to MovixColors.Ink.copy(alpha = 0.85f), 0.66f to MovixColors.Ink.copy(alpha = 0.10f))))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to MovixColors.Ink.copy(alpha = 0f), 1f to MovixColors.Ink)))
+                if (m.backdropPath == null) TmdbImage(TmdbImage.poster(m.posterPath), 240.dp, 360.dp, Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 84.dp).size(240.dp, 360.dp).clip(RoundedCornerShape(7.dp)))
             }
         }
-        if (pick == null && !vm.failed) Spinner(Modifier.align(Alignment.Center))
+        if (pick == null && vm.failed == null) Spinner(Modifier.align(Alignment.Center))
         Column(Modifier.align(Alignment.BottomStart).padding(start = ContentStart, bottom = 68.dp)) {
             if (pick != null) {
                 Badge(stringResource(if (pick.type == MediaType.TV) R.string.badge_tv else R.string.badge_movie))
@@ -316,7 +319,7 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
                 }
                 Text(pick.overview, style = MovixType.Body, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(380.dp))
             }
-            if (vm.failed) Text(stringResource(R.string.surprise_error), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp))
+            vm.failed?.let { Text(stringResource(if (it == Explore.LuckyError.DOWN) R.string.surprise_error else R.string.age_grid_empty), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp)) }
             Spacer(Modifier.height(26.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.surprise_again), vm::draw, focus.at("again", default = true), icon = MovixIcons.Dice)

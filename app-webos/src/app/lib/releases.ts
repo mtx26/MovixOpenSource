@@ -140,12 +140,13 @@ async function released(path: string, params: { [k: string]: string }, kind: Eve
   return permitted(out);
 }
 /** Trente prochains jours : épisodes suivis, cinéma, plateformes, nouvelles séries, épisodes du moment, animés. Listes à fondre avec `calendar`. */
-export async function releases(now = new Date()): Promise<{ from: string; to: string; lists: Release[][] }> {
+export async function releases(now = new Date()): Promise<{ from: string; to: string; lists: Release[][]; partial: boolean }> {
   const from = toDateKey(now);
   const to = toDateKey(new Date(now.getTime() + CALENDAR_DAYS * 86400000));
   const movies = { region: 'FR', 'release_date.gte': from, 'release_date.lte': to };
-  // Les deux dernières sources complètent : en panne, il manque seulement leurs lignes.
-  const extra = (work: Promise<Release[]>) => work.catch(() => [] as Release[]);
+  // Une source en panne ne retire que ses lignes ; la page le dit.
+  let partial = false;
+  const extra = (work: Promise<Release[]>) => work.catch(() => ((partial = true), [] as Release[]));
   const [mine, all, more] = await Promise.all([
     upcoming(from, to),
     Promise.all([
@@ -153,10 +154,10 @@ export async function releases(now = new Date()): Promise<{ from: string; to: st
       released('/discover/movie', { ...movies, with_release_type: '4|5' }, 'digital', 2),
       // Sans les journaux, talk-shows et feuilletons quotidiens.
       released('/discover/tv', { 'first_air_date.gte': from, 'first_air_date.lte': to, without_genres: '10763,10766,10767' }, 'series', 2),
-    ]).catch(() => null),
+    ]).catch(() => ((partial = true), null)),
     Promise.all([extra(airing(from, to)), extra(animes(from, to, now))]),
   ]);
   if (!all && !mine.length) throw new Error('calendrier');
   const followed = new Set(shelves.entries('watchlist').map(keyOf));
-  return { from, to, lists: [mine].concat((all || ([] as Release[][])).concat(more).map((l) => l.map((e) => ({ ...e, mine: followed.has(keyOf(e)) })))) };
+  return { from, to, partial, lists: [mine].concat((all || ([] as Release[][])).concat(more).map((l) => l.map((e) => ({ ...e, mine: followed.has(keyOf(e)) })))) };
 }

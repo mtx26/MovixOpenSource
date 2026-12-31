@@ -19,7 +19,9 @@ for (const c of cases.images)
     const l = shared.toShared({ shareCode: 'abcd', avatar: c.avatar, items: [{ id: 1, type: 'movie', poster_path: c.poster }] });
     same([l.items[0].poster, l.avatar], [c.keptPoster, c.keptAvatar]);
   });
+for (const c of cases.copy) test(c.name, () => same(!!shelves.createList(c.list, []), c.copied));
 test('Copier une liste garde tous ses titres, dans l’ordre', () => {
+  shelves.lists().forEach((x) => shelves.deleteList(x.id));
   const l = shared.toShared(cases.read[0].list);
   shelves.createList(l.name, l.items);
   same(shelves.lists().map((x) => [x.name, x.items.map(keyOf)]), [['Soirée', l.items.map(keyOf)]]);

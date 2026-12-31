@@ -123,6 +123,7 @@ private fun Votes(r: TitleRequest, style: TextStyle) = Row(horizontalArrangement
 @Composable
 private fun rememberTitle(r: TitleRequest): MediaItem {
     val catalog = LocalContext.current.container.catalog
+    val unknown = stringResource(R.string.title_unknown)
     return produceState(card(r.tmdbId, r.type), r.type, r.tmdbId) {
         try {
             value = catalog.info(r.type, r.tmdbId).item
@@ -130,6 +131,7 @@ private fun rememberTitle(r: TitleRequest): MediaItem {
             throw e
         } catch (e: Exception) {
             android.util.Log.w("MovixExplore", "titre ${r.type.path} ${r.tmdbId} : $e")
+            value = card(r.tmdbId, r.type, unknown)
         }
     }.value
 }

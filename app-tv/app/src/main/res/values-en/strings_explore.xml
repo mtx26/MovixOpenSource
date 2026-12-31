@@ -71,6 +71,7 @@
     <string name="calendar_empty">Nothing scheduled in the next thirty days.</string>
     <string name="calendar_empty_filter">Nothing to show with these filters.</string>
     <string name="calendar_error">Calendar unavailable</string>
+    <string name="calendar_partial">Some releases couldn\'t be loaded.</string>
     <string name="alert_add">Notify me when it\'s out</string>
     <string name="alert_remove">Stop notifying me</string>
     <string name="alert_tomorrow">out tomorrow</string>

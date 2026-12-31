@@ -45,6 +45,10 @@ const checks: { [rule: string]: (c: any) => void } = {
     same(explore.alertEvents().map(({ day, id, season, episode }) => ({ day, id, season, episode })), c.events);
   },
   pages: (c) => same(['topten', 'sagas', 'calendar', 'surprise', 'cinegraph', 'shared', 'year', 'requests'].filter((p) => explore.shows(p, c.age, c.linked)), c.pages),
+  lucky: (c) => {
+    const r = explore.lucky<any>(c.pages.map((p: any) => p && p.map((i: any) => ({ ...i, type: 'movie' }))));
+    same([r.pool.map((i) => i.id), r.error], [c.ids, c.error]);
+  },
   airingShows: (c) => same(airingShows(c.today, c.week, c.airing, c.known), c.ids),
   readableTitle: (c) => same(hasLatinTitle(c.title), c.readable),
   animeReleases: (c) =>

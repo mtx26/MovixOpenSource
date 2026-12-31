@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { account } from '../lib/account';
 import { duration, known, t, tmdbLang, uiLang } from '../lib/i18n';
-import { amount, axis, defaultYear, review, Review, years } from '../lib/members';
+import { amount, axis, collectionOn, defaultYear, review, Review, years } from '../lib/members';
 import { Chip, F, Message, Poster, Spinner, useLoad } from '../ui/parts';
 import { openItem } from './browse';
 
@@ -130,7 +130,13 @@ export function YearScreen() {
       {a && !r && !l.error && <Spinner />}
       {l.error && <Message title={t('year_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />}
       {r && r.review && <Content r={r.review} year={year} />}
-      {r && !r.review && (
+      {r && !r.review && !collectionOn() && (
+        <div class="yno">
+          <h2>{t('year_off')}</h2>
+          <p class="body">{t('year_off_body')}</p>
+        </div>
+      )}
+      {r && !r.review && collectionOn() && (
         <div class="yno">
           <h2>{t('year_empty')}</h2>
           <p class="body">{t('year_empty_body')}</p>

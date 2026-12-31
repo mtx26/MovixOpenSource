@@ -18,6 +18,10 @@
     {"name": "Caractère coupé en deux : l'écran ne doit pas se bloquer", "poster": null, "avatar": "/avatars/\ud800.png", "keptPoster": null, "keptAvatar": null},
     {"name": "Valeurs d'un autre type", "poster": 12, "avatar": {}, "keptPoster": null, "keptAvatar": null}
   ],
+  "copy": [
+    {"name": "Copie faite", "list": "Soirée", "copied": true},
+    {"name": "Liste sans nom : rien n'est copié, et la page le dit", "list": "  ", "copied": false}
+  ],
   "search": [
     {"name": "Par nom, sans les accents", "query": "soiree", "codes": ["a"]},
     {"name": "Par membre", "query": "NOÉ", "codes": ["b"]},

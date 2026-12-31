@@ -10,5 +10,6 @@
     <string name="shared_by">By %s</string>
     <string name="shared_copy">Copy to my lists</string>
     <string name="shared_copied">Added</string>
+    <string name="shared_copy_failed">Couldn\'t copy the list.</string>
     <string name="shared_no_titles">No titles to show.</string>
 </resources>

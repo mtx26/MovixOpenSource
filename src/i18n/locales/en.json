@@ -788,6 +788,8 @@
     },
     "moreCount_one": "+{{count}} more",
     "moreCount_other": "+{{count}} more",
+    "unreachable": "Calendar unavailable",
+    "partial": "Some releases couldn't be loaded.",
     "emptyDay": "Nothing on this day.",
     "emptyMonth": "No releases this month. Add shows and movies to your watchlist, or create your own dates.",
     "emptyFiltered": "Nothing to show with these filters.",

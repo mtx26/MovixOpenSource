@@ -38,21 +38,15 @@ export function SharedListsScreen() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'' | 'opening' | 'unknown'>('');
   useEffect(() => setState(''), [query]);
-  useFirstCard(!!l.value);
+  useFirstCard(!!l.value || l.error);
   const shown = matching(l.value || [], query);
-  const code = l.value && !shown.length ? codeIn(query) : null;
+  // Un code reçu s'ouvre même quand le catalogue est en panne.
+  const code = (l.value || l.error) && !shown.length ? codeIn(query) : null;
   const find = () => {
     if (state === 'opening') return;
     setState('opening');
     sharedList(code!).then((x) => (setQuery(''), open(x)), () => setState('unknown'));
   };
-  if (l.error)
-    return (
-      <div class="scroll sub">
-        <h1 class="tt">{t('shared_title')}</h1>
-        <Message title={t('shared_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />
-      </div>
-    );
   return (
     <div class="scroll sub" data-sy>
       <h1 class="tt">{t('shared_title')}</h1>
@@ -61,7 +55,8 @@ export function SharedListsScreen() {
         {code && <Button label={t('shared_open')} onOk={find} />}
       </div>
       {state === 'unknown' && <p class="body none err">{t('shared_unknown')}</p>}
-      {!l.value && <Spinner />}
+      {!l.value && !l.error && <Spinner />}
+      {l.error && <Message title={t('shared_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />}
       {l.value && !shown.length && state !== 'unknown' && <p class="body none">{t('shared_empty')}</p>}
       <div class="shg">
         {shown.map((x, n) => (
@@ -81,7 +76,7 @@ export function SharedListScreen({ list }: { list: SharedList }) {
     return all.filter((i) => ok.has(keyOf(i)));
   }, [list.code, limit()]);
   useFirstCard(!!l.value);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<boolean | null>(null);
   return (
     <div class="scroll sub lst" data-sy>
       <h1 class="tt cut">{list.name}</h1>
@@ -92,10 +87,11 @@ export function SharedListScreen({ list }: { list: SharedList }) {
           icon={copied ? 'check' : 'plus'}
           label={t(copied ? 'shared_copied' : 'shared_copy')}
           onOk={() => {
-            if (!copied && shelves.createList(list.name, list.items)) setCopied(true);
+            if (!copied) setCopied(!!shelves.createList(list.name, list.items));
           }}
         />
       </div>
+      {copied === false && <p class="body none err">{t('shared_copy_failed')}</p>}
       {!l.value && <Spinner />}
       {l.value && !l.value.length && <p class="body none">{t('shared_no_titles')}</p>}
       <div class="grid">

@@ -67,7 +67,8 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
     var query by rememberSaveable { mutableStateOf("") }
     var finding by remember(query) { mutableStateOf(Finding.NONE) }
     val shown = remember(all, query) { SharedList.matching(all.orEmpty(), query) }
-    val code = if (all != null && shown.isEmpty()) SharedList.codeIn(query) else null
+    // Un code reçu s'ouvre même quand le catalogue est en panne.
+    val code = if ((all != null || load.failed) && shown.isEmpty()) SharedList.codeIn(query) else null
     fun find(code: String) {
         if (finding == Finding.OPENING) return
         finding = Finding.OPENING
@@ -94,17 +95,17 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 40.dp)) {
                 Text(stringResource(R.string.shared_title), style = MovixType.Title, modifier = Modifier.padding(bottom = 14.dp).titleLine())
-                if (load.failed) Failed(R.string.shared_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 8.dp)
-                else Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SearchField(query, { query = it }, R.string.shared_search, ready = all != null, focus.at("field", default = all?.isEmpty() == true))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SearchField(query, { query = it }, R.string.shared_search, ready = all != null || load.failed, focus.at("field", default = all?.isEmpty() == true))
                     if (code != null) PillButton(stringResource(R.string.shared_open), { find(code) }, focus.at("open"))
                 }
                 when {
-                    load.failed -> Unit
                     finding == Finding.UNKNOWN -> Text(stringResource(R.string.shared_unknown), style = MovixType.Body.copy(color = MovixColors.Error), modifier = Modifier.padding(top = 24.dp))
+                    load.failed -> Unit
                     all == null -> Loading()
                     shown.isEmpty() -> Text(stringResource(R.string.shared_empty), style = MovixType.Body, modifier = Modifier.padding(top = 24.dp))
                 }
+                if (load.failed) Failed(R.string.shared_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 22.dp)
             }
         }
         items(shown, key = { it.code }) { l ->
@@ -136,7 +137,8 @@ fun SharedListScreen(list: SharedList, onOpen: (MediaItem) -> Unit, onOpenSaga: 
     val titles = remember(list) { list.titles }
     val focus = rememberReturnFocus()
     val menu = LocalTitleMenu.current
-    var copied by rememberSaveable { mutableStateOf(false) }
+    /** `null` : pas encore demandée. */
+    var copied by rememberSaveable { mutableStateOf<Boolean?>(null) }
     LazyVerticalGrid(
         GridCells.FixedSize(92.dp),
         modifier,
@@ -150,18 +152,29 @@ fun SharedListScreen(list: SharedList, onOpen: (MediaItem) -> Unit, onOpenSaga: 
                     AvatarFace(avatarUrl(list.avatar, rememberSiteHost()), list.author, list.author, 28.dp)
                     Text(stringResource(R.string.shared_by, list.author), style = MovixType.Meta.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp).padding(end = 6.dp))
                     PillButton(
-                        stringResource(if (copied) R.string.shared_copied else R.string.shared_copy),
+                        stringResource(if (copied == true) R.string.shared_copied else R.string.shared_copy),
                         {
-                            if (!copied && list.name.isNotBlank()) {
+                            if (list.name.isBlank()) copied = false
+                            else if (copied != true) {
                                 copied = true
                                 // Portée de l'appli : la copie finit même si la page se ferme.
-                                container.appScope.launch { container.store.update(Shelves.LISTS) { Shelves.createList(it, list.name, list.items) } }
+                                container.appScope.launch {
+                                    try {
+                                        container.store.update(Shelves.LISTS) { Shelves.createList(it, list.name, list.items) }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        android.util.Log.w("MovixExplore", "copie d'une liste : $e")
+                                        copied = false
+                                    }
+                                }
                             }
                         },
                         focus.at("copy", default = titles.isEmpty()),
-                        icon = if (copied) MovixIcons.Check else MovixIcons.Plus,
+                        icon = if (copied == true) MovixIcons.Check else MovixIcons.Plus,
                     )
                 }
+                if (copied == false) Text(stringResource(R.string.shared_copy_failed), style = MovixType.Body.copy(color = MovixColors.Error), modifier = Modifier.padding(top = 16.dp))
                 if (titles.isEmpty()) Text(stringResource(R.string.shared_no_titles), style = MovixType.Body, modifier = Modifier.padding(top = 24.dp))
             }
         }

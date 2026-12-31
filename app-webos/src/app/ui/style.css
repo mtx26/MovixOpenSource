@@ -639,6 +639,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .sbar i { display: block; height: 100%; background: var(--red); }
 .sagr .btns { padding: 12px 0 0 168px; }
 .surp .bg { height: 1080px; }
+.surp .pst { position: absolute; right: 168px; top: 168px; width: 480px; height: 720px; border-radius: 14px; background-size: cover; }
 .sub > .body { margin: -8px 0 0 168px; width: 1500px; }
 .sub > .field { width: 800px; margin: 28px 0 0 168px; }
 .sub > h2 { font: 700 30px/36px Bricolage, sans-serif; margin: 40px 0 -4px 168px; }
