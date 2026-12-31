@@ -6,10 +6,10 @@ import SwiftUI
 nonisolated enum AppLanguage: String, CaseIterable, Sendable {
     case system, fr, en
 
-    /// Langue effective : celle de la télé si elle est anglaise, sinon le français.
+    /// Langue effective : le français si la télé est en français, sinon l'anglais, comme le site.
     var resolved: AppLanguage {
         guard self == .system else { return self }
-        return Locale.preferredLanguages.first?.hasPrefix("en") == true ? .en : .fr
+        return Locale.preferredLanguages.first?.hasPrefix("fr") == true ? .fr : .en
     }
 
     var tmdbCode: String { resolved == .en ? "en-US" : "fr-FR" }
@@ -391,9 +391,7 @@ final class AppModel {
         } else {
             Library.continueWatching(store.values)
         }
-        return Array(all.lazy
-            .filter { !ContinueHidden.isHidden($0, in: hidden) }
-            .prefix(20))
+        return all.filter { !ContinueHidden.isHidden($0, in: hidden) }
     }
 
     /// Retire le titre de « Reprendre » sur la télé, et sur le site pour un compte relié.

@@ -57,6 +57,8 @@ struct UpdateSettingsRow: View {
     let checker: UpdateChecker
     /// Montre l'avis (même après « Plus tard »).
     let onShow: (TvUpdateManifest) -> Void
+    /// L'échec d'une vérification automatique ne se dit pas.
+    @State private var asked = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -70,12 +72,17 @@ struct UpdateSettingsRow: View {
                 Button { onShow(available) } label: { Text("Voir la nouvelle version") }
                     .buttonStyle(PillButtonStyle())
             } else {
-                if checker.upToDate {
+                if asked, checker.failed, !checker.checking {
+                    Text("Le serveur de mise à jour ne répond pas. Vérifie la connexion.")
+                        .font(Theme.body(26))
+                        .foregroundStyle(Theme.accent)
+                } else if checker.upToDate {
                     Text("Movix est à jour.")
                         .font(Theme.body(26))
                         .foregroundStyle(Theme.textMuted)
                 }
                 Button {
+                    asked = true
                     Task { await checker.check() }
                 } label: {
                     if checker.checking {

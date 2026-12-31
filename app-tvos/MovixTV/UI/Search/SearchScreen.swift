@@ -29,7 +29,9 @@ struct SearchScreen: View {
                      suggestions: suggestions, onSuggestion: pick) {
             // Hébergés par UIKit : l'environnement ne traverse pas, on le redonne.
             PosterGrid(items: results) {
-                if status != .done || (results.isEmpty && !hasRows) {
+                if status == .failed {
+                    LoadFailure("Recherche impossible") { Task { await search() } }
+                } else if status != .done || (results.isEmpty && !hasRows) {
                     Text(message)
                         .font(Theme.body(30))
                         .foregroundStyle(Theme.textMuted)
@@ -117,7 +119,7 @@ struct SearchScreen: View {
         case .searching: "Recherche…"
         case .done: hidden > 0 ? "Aucun résultat pour « \(query) » avec la restriction d'âge de ce profil." : "Aucun résultat pour « \(query) »."
         case .missingKey: "Ajoute ta clé TMDB dans les paramètres pour chercher."
-        case .failed: "Recherche impossible. Vérifie la connexion."
+        case .failed: "Recherche impossible"
         }
     }
 

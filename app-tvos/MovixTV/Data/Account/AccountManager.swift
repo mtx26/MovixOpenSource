@@ -283,6 +283,11 @@ final class AccountManager {
         }
     }
 
+    /// Session supprimée depuis le site, vue par une page : compte délié tout de suite, elle demande de le relier.
+    func leaveIfRevoked(_ error: Error, token: String) {
+        if case AccountError.sessionRevoked = error, account?.token == token { signOutLocally() }
+    }
+
     /// Erreur d'un réglage de profil : session supprimée (déconnexion), refus
     /// du serveur (4xx sauf 429) ou serveur injoignable.
     private func change(after error: Error) -> ProfileChange {

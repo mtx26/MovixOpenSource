@@ -66,7 +66,7 @@ struct ContinueRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
-            RowTitle(text: Text("Reprendre"))
+            RowTitle(text: Text("Reprendre (rangée)"))
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 48) {
                     ForEach(Array(entries.enumerated()), id: \.element.mediaKey) { index, entry in

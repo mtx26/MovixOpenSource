@@ -278,13 +278,20 @@ struct DetailsScreen: View {
                 ForEach(seasonNumbers(details), id: \.self) { number in
                     Button { season = number } label: { seasonLabel(number, details) }
                         .buttonStyle(PillButtonStyle(selected: number == season, compact: true))
+                        .focused($focusedSeason, equals: number)
+                        // Depuis une autre rangée, on n'arrive que sur la saison ouverte : passer ne la change pas.
+                        .disabled(focusedSeason == nil && number != season)
                 }
             }
             .padding(.vertical, 12)
         }
         .scrollClipDisabled()
         .focusSection()
+        .onChange(of: focusedSeason) { if let focusedSeason { season = focusedSeason } }
     }
+
+    /// La saison s'ouvre dès que sa pastille est choisie, comme sur Android TV et LG.
+    @FocusState private var focusedSeason: Int?
 
     private func episodeRow(_ details: Details) -> some View {
         let watched = Library.watchedEpisodes(model.store.values, item.id)
@@ -364,7 +371,9 @@ struct DetailsScreen: View {
             episodesSeason = key
             return
         }
-        guard let found = try? await model.catalog.episodes(tvId: item.id, season: season), !Task.isCancelled else { return }
+        // Passer vite d'une saison à l'autre ne lit que la dernière.
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled, let found = try? await model.catalog.episodes(tvId: item.id, season: season), !Task.isCancelled else { return }
         episodes = found
         episodesSeason = key
     }

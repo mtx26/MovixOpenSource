@@ -13,7 +13,9 @@ struct SagasScreen: View {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 28) {
                         ScreenTitle(text: Text("Sagas"))
-                        if let sagas {
+                        if let sagas, sagas.isEmpty {
+                            NothingForProfile()
+                        } else if let sagas {
                             LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridSpacing) {
                                 ForEach(sagas) { SagaButton(saga: $0) }
                             }
@@ -92,6 +94,8 @@ struct SagaScreen: View {
                         SagaFilms(films: shown.films, watched: progress.watched)
                     } else if failed {
                         LoadFailure("Fiche injoignable") { Task { await load() } }
+                    } else if loaded != nil {
+                        NothingForProfile()
                     }
                 }
                 .padding(.leading, 168)

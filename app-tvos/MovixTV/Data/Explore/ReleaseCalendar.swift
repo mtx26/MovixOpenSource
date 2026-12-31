@@ -98,24 +98,26 @@ extension Catalog {
     func upcomingEpisodes(_ shows: [Int], from: String, to: String) async -> [CalendarEvent] {
         var events: [CalendarEvent] = []
         for start in stride(from: 0, to: shows.count, by: 6) {
-            await withTaskGroup(of: [CalendarEvent].self) { group in
-                for id in shows[start..<min(start + 6, shows.count)] {
+            let found = await withTaskGroup(of: (Int, [CalendarEvent]).self) { group in
+                for (place, id) in shows[start..<min(start + 6, shows.count)].enumerated() {
                     group.addTask {
-                        guard let details = try? await self.details(type: .tv, id: id), !details.ended, let last = details.seasonNumbers.last else { return [] }
+                        guard let details = try? await self.details(type: .tv, id: id), !details.ended, let last = details.seasonNumbers.last else { return (place, []) }
                         var found: [CalendarEvent] = []
                         // La prochaine saison existe souvent sans épisode daté : l'avant-dernière peut être en cours.
-                        for season in Set([last, max(1, last - 1)]) {
+                        for season in Set([last, max(1, last - 1)]).sorted() {
                             for e in (try? await self.episodes(tvId: id, season: season)) ?? [] {
                                 guard let day = e.airDate, day >= from, day <= to else { continue }
                                 found.append(CalendarEvent(day: day, item: details.item,
                                                            kind: .episode(season: season, number: e.number, name: e.title), mine: true))
                             }
                         }
-                        return found
+                        return (place, found)
                     }
                 }
-                for await list in group { events += list }
+                return await group.reduce(into: [Int: [CalendarEvent]]()) { $0[$1.0] = $1.1 }
             }
+            // L'ordre des séries suivies, pas celui des réponses, qui change d'une ouverture à l'autre.
+            for place in found.keys.sorted() { events += found[place] ?? [] }
         }
         return await allowedOnly(events) { TitleRef(type: .tv, id: $0.item.id, adult: $0.item.adult) }
     }

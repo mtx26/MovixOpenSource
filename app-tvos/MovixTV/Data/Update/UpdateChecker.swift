@@ -90,6 +90,8 @@ final class UpdateChecker {
     private(set) var checking = false
     /// La dernière vérification a réussi sans rien trouver (réglages).
     private(set) var upToDate = false
+    /// La dernière vérification a échoué (réglages, après un appui sur le bouton).
+    private(set) var failed = false
 
     /// Avis à montrer : version plus récente que l'utilisateur n'a pas mise de côté.
     var prompt: TvUpdateManifest? {
@@ -140,11 +142,13 @@ final class UpdateChecker {
         let log = Logger(subsystem: "com.movix.tvos", category: "update")
         guard let data = try? await fetch(), let manifest = UpdateRules.parse(data) else {
             log.warning("manifeste injoignable ou invalide")
+            failed = true
             return available
         }
         defaults.set(now(), forKey: Self.lastCheckKey)
         available = UpdateRules.isUpdate(manifest, currentBuild: currentBuild, system: system) ? manifest : nil
         upToDate = available == nil
+        failed = false
         return available
     }
 

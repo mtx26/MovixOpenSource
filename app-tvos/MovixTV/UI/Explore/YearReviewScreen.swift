@@ -54,7 +54,11 @@ struct YearScreen: View {
             do {
                 let found = try await model.accounts.api.yearReview(year, token: account.token, profileId: account.profileId)
                 if !Task.isCancelled { answer = found }
-            } catch { if !Task.isCancelled { failed = true } }
+            } catch {
+                guard !Task.isCancelled else { return }
+                model.accounts.leaveIfRevoked(error, token: account.token)
+                failed = true
+            }
         }
     }
 
@@ -116,7 +120,6 @@ struct YearScreen: View {
             }
             .focusable()
         }
-        Text("Compte ce que tu as regardé sur le site, pas dans l'appli.").font(Theme.body(24)).foregroundStyle(Theme.textMuted)
     }
 
     private func number(_ value: Int, _ label: LocalizedStringKey, suffix: String = "") -> some View {

@@ -56,7 +56,7 @@ struct LibraryScreen: View {
             if items == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 400)
             } else if items?.isEmpty == true, sagas.isEmpty {
-                Text(emptyMessage)
+                Text(all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
                     .font(Theme.body(30))
                     .foregroundStyle(Theme.textMuted)
                     .padding(.top, 40)

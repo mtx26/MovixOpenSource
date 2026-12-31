@@ -4,7 +4,7 @@ import SwiftUI
 struct PosterGrid<Header: View>: View {
     let items: [MediaItem]
     var onReachEnd: (() -> Void)?
-    /// Suite en échec : bouton « Réessayer » sous la grille.
+    /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
     @ViewBuilder var header: () -> Header
 
@@ -30,9 +30,11 @@ struct PosterGrid<Header: View>: View {
                     }
                     .focusSection()
                 }
-                if let onRetry {
+                if let onRetry, items.isEmpty {
+                    LoadFailure("Liste injoignable", retry: onRetry)
+                } else if let onRetry {
                     HStack(spacing: 28) {
-                        Text("Liste injoignable")
+                        Text("La suite n'a pas pu être chargée.")
                             .font(Theme.body(30))
                             .foregroundStyle(Theme.textMuted)
                         Button(action: onRetry) { Text("Réessayer") }
@@ -96,6 +98,8 @@ struct PagedGrid<Header: View>: View {
                 if items.isEmpty, !failed {
                     if loading || hasMore {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                    } else if model.accounts.ageLimit != 0 {
+                        NothingForProfile()
                     } else {
                         Text("Aucun titre ici pour l'instant.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
                     }
@@ -116,6 +120,9 @@ struct PagedGrid<Header: View>: View {
         }
     }
 
+    /// TMDB ne sert pas de page au-delà.
+    private static var lastPage: Int { 500 }
+
     private func loadMore() async {
         guard hasMore, !loading else { return }
         loading = true
@@ -135,7 +142,7 @@ struct PagedGrid<Header: View>: View {
                 added += fresh.count
                 page += 1
                 tries += 1
-                hasMore = next.hasMore && page < 50
+                hasMore = next.hasMore && page < Self.lastPage
             } while added == 0 && hasMore && tries < 5
             failed = false
         } catch {

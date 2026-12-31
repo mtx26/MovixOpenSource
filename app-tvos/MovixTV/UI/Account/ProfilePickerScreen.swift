@@ -200,7 +200,7 @@ struct ProfilePickerScreen: View {
             VStack(spacing: 40) {
                 Text("Impossible de charger les profils. Vérifie la connexion de la télé.")
                     .font(Theme.body(30))
-                    .foregroundStyle(Theme.textMuted)
+                    .foregroundStyle(Theme.accent)
                     .multilineTextAlignment(.center)
                 Button { attempt += 1 } label: { Text("Réessayer") }
                     .buttonStyle(PillButtonStyle())

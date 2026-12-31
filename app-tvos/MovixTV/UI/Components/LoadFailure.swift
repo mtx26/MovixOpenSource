@@ -29,3 +29,10 @@ struct LoadFailure: View {
         .focusSection()
     }
 }
+
+/// Page dont l'âge du profil cache tous les titres.
+struct NothingForProfile: View {
+    var body: some View {
+        Text("Rien pour ce profil ici.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
+    }
+}

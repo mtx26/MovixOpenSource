@@ -48,13 +48,18 @@ struct DiscoverScreen: View {
                 }
             }
             // Filtre déjà réglé : gris plus clair, comme sur Android TV.
-            .buttonStyle(PillButtonStyle(selected: value(part) != nil ? true : nil, idle: value(part) == nil ? Theme.chip : Theme.text.opacity(0.28)))
+            .buttonStyle(PillButtonStyle(selected: isSet(part) ? true : nil, idle: isSet(part) ? Theme.text.opacity(0.28) : Theme.chip))
             .accessibilityLabel(Text(part.label))
         }
         if filter != DiscoverFilter(type: filter.type) {
-            Button { filter = DiscoverFilter(type: filter.type) } label: { Label("Effacer", systemImage: "xmark") }
+            Button { filter = DiscoverFilter(type: filter.type) } label: { Label("Effacer (filtres)", systemImage: "xmark") }
                 .buttonStyle(PillButtonStyle())
         }
+    }
+
+    /// Une plateforme absente de l'autre type n'a plus de nom à montrer, mais filtre toujours.
+    private func isSet(_ part: DiscoverPart) -> Bool {
+        value(part) != nil || (part == .provider && filter.provider != nil)
     }
 
     /// Valeur choisie pour une partie du filtre ; `nil` quand elle ne filtre rien.

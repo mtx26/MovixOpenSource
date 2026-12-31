@@ -7,6 +7,8 @@ struct PlaybackSettingsView: View {
     @State private var autoplay = PlaybackSettings.autoplayNext()
     @State private var prefs = PlaybackPrefs()
 
+    @State private var confirmingReset = false
+
     private var scope: String? { PlaybackSettings.scope(model.accounts.account) }
 
     var body: some View {
@@ -44,12 +46,19 @@ struct PlaybackSettingsView: View {
                 next.remember.toggle()
                 save(next)
             }
-            Button { save(PlaybackPrefs()) } label: { Text("Rétablir les préférences par défaut") }
+            Button { confirmingReset = true } label: { Text("Rétablir les préférences par défaut") }
                 .buttonStyle(PillButtonStyle())
             SettingsToggle(title: Text("DNS chiffré 1.1.1.1"), detail: EncryptedDns.shared.summary, isOn: EncryptedDns.shared.wanted) {
                 EncryptedDns.shared.setWanted(!EncryptedDns.shared.wanted)
             }
         }
+        .dialog("Rétablir les préférences de lecture ?",
+                message: "Langue audio, version et sous-titres reviennent aux choix de départ.",
+                isPresented: $confirmingReset,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Rétablir") { save(PlaybackPrefs()) },
+                ])
         .onAppear { prefs = PlaybackSettings.prefs(scope: scope) }
         // Autre profil choisi : ses préférences.
         .onChange(of: scope) { prefs = PlaybackSettings.prefs(scope: scope) }

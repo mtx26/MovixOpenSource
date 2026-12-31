@@ -35,13 +35,12 @@ struct SurpriseScreen: View {
             Theme.background.ignoresSafeArea()
             HeroBackdrop(path: pick?.backdropPath)
             VStack(alignment: .leading, spacing: 52) {
-                if let pick {
-                    HeroInfo(item: pick, details: nil)
-                } else if failed {
+                if let pick { HeroInfo(item: pick, details: nil) }
+                if failed {
                     Text("Tirage impossible. Vérifie la connexion.")
                         .font(Theme.body(30))
                         .foregroundStyle(Theme.textMuted)
-                } else {
+                } else if pick == nil {
                     ProgressView()
                 }
                 HStack(spacing: 20) {
@@ -54,7 +53,10 @@ struct SurpriseScreen: View {
                     }
                     HStack(spacing: Theme.Layout.choiceSpacing) {
                         ForEach(Kind.allCases, id: \.self) { value in
-                            Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind, compact: true))
+                            Button {
+                                guard value != kind else { return }
+                                (kind, pick) = (value, nil)
+                            } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind, compact: true))
                         }
                     }
                     .padding(.leading, 40)
@@ -83,7 +85,7 @@ struct SurpriseScreen: View {
             guard !Task.isCancelled else { return }
             pool[kind] = found.filter { !$0.overview.isEmpty && $0.backdropPath != nil }.shuffled()
         }
-        guard let next = pool[kind]?.popLast() else { failed = pick == nil; return }
+        guard let next = pool[kind]?.popLast() else { return failed = true }
         withAnimation(.easeOut(duration: 0.25)) { pick = next }
     }
 }

@@ -1646,16 +1646,6 @@
         }
       }
     },
-    "Compte ce que tu as regardé sur le site, pas dans l'appli." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counts what you watched on the website, not in the app."
-          }
-        }
-      }
-    },
     "Comédie" : {
       "localizations" : {
         "en" : {
@@ -2137,6 +2127,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete"
+          }
+        }
+      }
+    },
+    "Effacer (filtres)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effacer"
           }
         }
       }
@@ -3244,6 +3250,16 @@
         }
       }
     },
+    "La suite n'a pas pu être chargée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The rest couldn't be loaded."
+          }
+        }
+      }
+    },
     "La télé n'est plus reliée au compte : la session a été supprimée sur le site." : {
       "localizations" : {
         "en" : {
@@ -3290,6 +3306,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Audio language"
+          }
+        }
+      }
+    },
+    "Langue audio, version et sous-titres reviennent aux choix de départ." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio language, version and subtitles go back to their defaults."
           }
         }
       }
@@ -3450,6 +3476,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server refused the deletion. Nothing changed."
+          }
+        }
+      }
+    },
+    "Le serveur de mise à jour ne répond pas. Vérifie la connexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The update server isn't responding. Check the connection."
           }
         }
       }
@@ -3658,6 +3694,16 @@
         }
       }
     },
+    "Les titres de ta liste ne sont pas disponibles pour ce profil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The titles in your list aren't available for this profile."
+          }
+        }
+      }
+    },
     "Lexend" : {
       "localizations" : {
         "en" : {
@@ -3684,6 +3730,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Age limit"
+          }
+        }
+      }
+    },
+    "Recherche impossible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search unavailable"
           }
         }
       }
@@ -4975,16 +5031,6 @@
         }
       }
     },
-    "Recherche impossible. Vérifie la connexion." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Search failed. Check the connection."
-          }
-        }
-      }
-    },
     "Rechercher une mise à jour" : {
       "localizations" : {
         "en" : {
@@ -5111,6 +5157,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume"
+          }
+        }
+      }
+    },
+    "Reprendre (rangée)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue watching"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reprendre"
           }
         }
       }
@@ -5295,6 +5357,16 @@
         }
       }
     },
+    "Rien pour ce profil ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing for this profile here."
+          }
+        }
+      }
+    },
     "Romance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5416,6 +5488,16 @@
         }
       }
     },
+    "Rétablir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "Rétablir l'ordre par défaut" : {
       "localizations" : {
         "en" : {
@@ -5432,6 +5514,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reset to default style"
+          }
+        }
+      }
+    },
+    "Rétablir les préférences de lecture ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset playback preferences?"
           }
         }
       }
