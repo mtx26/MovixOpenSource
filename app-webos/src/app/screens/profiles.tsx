@@ -5,7 +5,7 @@ import { t } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import * as store from '../lib/store';
 import { AgeMark, Face, groups, locate, Tile } from '../ui/avatar';
-import { Button, Chip, F, Field, Icon } from '../ui/parts';
+import { Brackets, Button, Chip, F, Field, Icon } from '../ui/parts';
 import { ageChoices, ageState, Choice } from './settings';
 
 interface Draft {
@@ -233,7 +233,8 @@ export function ProfilesScreen({ from, manage }: { from?: string; manage?: boole
           <div class="tiles" data-row>
             {list.map((p) => (
               <F class={managing ? 'tile man' : 'tile'} key={p.id} auto={p.id === aim} current={p.id === me.profileId} onOk={() => choose(p)}>
-                <div class="ring">
+                <div class="ring fw">
+                  <Brackets />
                   <Face id={p.id} name={p.name} avatar={p.avatar}>
                     {managing && (
                       <div class="over">
@@ -252,7 +253,8 @@ export function ProfilesScreen({ from, manage }: { from?: string; manage?: boole
             ))}
             {list.length < account.MAX_PROFILES && (
               <F class="tile" auto={aim === 'add'} onOk={add}>
-                <div class="ring">
+                <div class="ring fw">
+                  <Brackets />
                   <div class="face">
                     <Icon name="plus" />
                   </div>

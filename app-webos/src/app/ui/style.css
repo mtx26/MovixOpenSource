@@ -306,7 +306,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .tiles { display: flex; }
 .tile { width: 240px; margin: 0 28px; display: flex; flex-direction: column; align-items: center; }
 .ring { position: relative; width: 224px; height: 224px; border-radius: 50%; border: 6px solid transparent; padding: 8px; margin-bottom: 20px; transition: transform .2s cubic-bezier(.3,1.5,.6,1); }
-.tile:focus .ring { border-color: var(--red); transform: scale(1.1); }
+.tile:focus > .ring { transform: scale(1.06); }
 .face { position: relative; width: 196px; height: 196px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--chip); font: 800 67px/1 Bricolage, sans-serif; color: #fff; }
 .face img, .face .thumb { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .face .over { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10,10,10,.55); display: flex; align-items: center; justify-content: center; }
@@ -421,9 +421,9 @@ svg.fill { fill: currentColor; stroke: none; }
 .nx .keysh { margin-top: 12px; text-align: right; font-size: 22px; line-height: 28px; }
 .pv { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); z-index: 10; }
 .side { position: absolute; top: 0; bottom: 0; z-index: 11; }
-.side.m { right: 0; width: 600px; padding: 56px 44px; background: rgba(18,18,18,.97); }
+.side.m { right: 0; width: 600px; padding: 56px 44px; background: rgba(21,21,21,.97); }
 .side.m .pt { margin-bottom: 32px; }
-.side.s { right: 600px; width: 640px; background: rgba(14,14,14,.97); }
+.side.s { right: 600px; width: 640px; background: rgba(21,21,21,.97); }
 .side.s .pt { padding: 56px 44px 0; }
 .side.s .list { position: absolute; left: 0; right: 0; top: 130px; bottom: 0; overflow: hidden; padding: 0 44px 56px; }
 .orow { display: flex; align-items: center; height: 88px; padding: 0 24px; border-radius: 20px; }
@@ -440,8 +440,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .opt small { font: 400 23px/30px Instrument, sans-serif; color: var(--muted); }
 .opt .tag { flex: none; margin-right: 12px; padding: 2px 12px; border-radius: 8px; font: 700 20px/26px Instrument, sans-serif; background: var(--red); color: #fff; }
 .orow:focus, .opt:focus { background: var(--text); color: var(--ink); }
-.orow:focus .v, .orow:focus svg.i { color: #444; }
-.opt:focus small { color: #555; }
+.orow:focus .v, .orow:focus svg.i { color: rgba(10,10,10,.7); }
+.opt:focus small { color: rgba(10,10,10,.7); }
 .lost { opacity: .45; }
 .grp { padding: 28px 24px 12px; font: 600 23px/30px Instrument, sans-serif; color: var(--dim); }
 .side .chips { padding: 0 0 12px 12px; }
