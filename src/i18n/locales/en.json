@@ -4184,6 +4184,23 @@
     "flags": "Flags"
   },
   "liveTV": {
+    "noFavorites": "No favorite channels.",
+    "onScreen": "On screen",
+    "previousChannel": "Previous channel",
+    "nextChannel": "Next channel",
+    "checkConnection": "Check your connection, then try again.",
+    "genres": {
+      "all": "All",
+      "sport": "Sports",
+      "general": "General",
+      "movies": "Movies",
+      "kids": "Kids",
+      "entertainment": "Entertainment",
+      "documentary": "Documentary",
+      "music": "Music",
+      "news": "News",
+      "lifestyle": "Lifestyle"
+    },
     "title": "Live TV",
     "channels": "Channels",
     "allChannels": "All Channels",
