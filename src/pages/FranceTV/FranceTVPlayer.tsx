@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowLeft, AlertCircle, Crown, Settings, Volume2, VolumeX, Volume1, Play, Pause, Maximize, Minimize, Rewind, FastForward, PictureInPicture, X } from 'lucide-react';
 import { SmoothRange } from '@/components/ui/SmoothRange';
+import { Tabs } from '@/components/ui/Tabs';
 import { formatVolumePercent } from '@/utils/playerVolume';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -1045,46 +1046,18 @@ const FranceTVPlayer: React.FC = () => {
               </button>
             </div>
 
-            {/* Tabs with red underline (layoutId) */}
-            <div className="flex border-b border-gray-800 px-2">
-              {qualities.length > 1 && (
-                <motion.button
-                  onClick={() => setSettingsTab('quality')}
-                  className={`relative py-2 px-3 text-sm font-medium transition-colors cursor-pointer ${settingsTab === 'quality' ? 'text-white' : 'text-gray-400 hover:text-gray-200'}`}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  {t('francetv.qualityTab')}
-                  {settingsTab === 'quality' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                </motion.button>
-              )}
-              {audioTracks.length > 1 && (
-                <motion.button
-                  onClick={() => setSettingsTab('audio')}
-                  className={`relative py-2 px-3 text-sm font-medium transition-colors cursor-pointer ${settingsTab === 'audio' ? 'text-white' : 'text-gray-400 hover:text-gray-200'}`}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  Audio
-                  {settingsTab === 'audio' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                </motion.button>
-              )}
-              {subtitles.length > 1 && (
-                <motion.button
-                  onClick={() => setSettingsTab('subtitles')}
-                  className={`relative py-2 px-3 text-sm font-medium transition-colors cursor-pointer ${settingsTab === 'subtitles' ? 'text-white' : 'text-gray-400 hover:text-gray-200'}`}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  {t('francetv.subtitlesTab')}
-                  {settingsTab === 'subtitles' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                </motion.button>
-              )}
-              <motion.button
-                onClick={() => setSettingsTab('speed')}
-                className={`relative py-2 px-3 text-sm font-medium transition-colors cursor-pointer ${settingsTab === 'speed' ? 'text-white' : 'text-gray-400 hover:text-gray-200'}`}
-                whileTap={{ scale: 0.97 }}
-              >
-                {t('watch.speedTab', 'Vitesse')}
-                {settingsTab === 'speed' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-              </motion.button>
+            <div className="border-b border-gray-800 px-2">
+              <Tabs
+                label={t('watch.settingsTitle')}
+                active={settingsTab}
+                onChange={setSettingsTab}
+                tabs={[
+                  ...(qualities.length > 1 ? [{ id: 'quality' as const, label: t('francetv.qualityTab') }] : []),
+                  ...(audioTracks.length > 1 ? [{ id: 'audio' as const, label: 'Audio' }] : []),
+                  ...(subtitles.length > 1 ? [{ id: 'subtitles' as const, label: t('francetv.subtitlesTab') }] : []),
+                  { id: 'speed', label: t('watch.speedTab', 'Vitesse') },
+                ]}
+              />
             </div>
 
             {/* Options list */}

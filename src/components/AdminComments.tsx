@@ -4,13 +4,14 @@ import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
     Search, Trash2, Loader2, Film, Tv, RefreshCw, MessageSquare, AlertCircle, Sparkles,
-    Ban, Shield, Copy, UserX, Clock, CheckCircle, MoreHorizontal, Bot
+    Ban, Shield, Copy, UserX, Clock, CheckCircle, MoreHorizontal
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { Checkbox } from './ui/checkbox';
+import { Tabs } from './ui/Tabs';
 import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
 import { useConfirm } from '../hooks/useConfirm';
@@ -981,61 +982,17 @@ const AdminComments: React.FC = () => {
             </div>
 
             {/* Tabs */}
-            <div className="flex flex-wrap items-center gap-1 sm:gap-4 bg-white/5 p-1 rounded-lg w-fit max-w-full border border-white/10">
-                <button
-                    onClick={() => setActiveTab('live')}
-                    className={`group/icon px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'live'
-                        ? 'bg-blue-600 text-white shadow-lg'
-                        : 'text-white/60 hover:text-white hover:bg-white/5'
-                        }`}
-                >
-                    <div className="flex items-center gap-2">
-                        <MessageSquare className={`h-4 w-4 transition-[color,opacity] ${(activeTab === 'live' ? "text-white opacity-100" : "text-white opacity-60 group-hover/icon:opacity-100")}`} />
-                        Commentaires
-                    </div>
-                </button>
-                <button
-                    onClick={() => setActiveTab('moderated')}
-                    className={`group/icon px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'moderated'
-                        ? 'bg-amber-600 text-white shadow-lg'
-                        : 'text-white/60 hover:text-white hover:bg-white/5'
-                        }`}
-                >
-                    <div className="flex items-center gap-2">
-                        <Sparkles className={`h-4 w-4 transition-[color,opacity] ${(activeTab === 'moderated' ? "text-white opacity-100" : "text-white opacity-60 group-hover/icon:opacity-100")}`} />
-                        {t('admin.geminiModeration')}
-                        {(stats?.moderated ?? 0) > 0 && (
-                            <span className="bg-white/20 text-white px-1.5 py-0.5 rounded-full text-[10px]">
-                                {stats.moderated}
-                            </span>
-                        )}
-                    </div>
-                </button>
-                <button
-                    onClick={() => setActiveTab('bans')}
-                    className={`group/icon px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'bans'
-                        ? 'bg-red-600 text-white shadow-lg'
-                        : 'text-white/60 hover:text-white hover:bg-white/5'
-                        }`}
-                >
-                    <div className="flex items-center gap-2">
-                        <Ban className={`h-4 w-4 transition-[color,opacity] ${(activeTab === 'bans' ? "text-white opacity-100" : "text-white opacity-60 group-hover/icon:opacity-100")}`} />
-                        {t('admin.bans')}
-                    </div>
-                </button>
-                <button
-                    onClick={() => setActiveTab('ai')}
-                    className={`group/icon px-4 py-2 rounded-md text-sm font-medium transition-all ${activeTab === 'ai'
-                        ? 'bg-violet-600 text-white shadow-lg'
-                        : 'text-white/60 hover:text-white hover:bg-white/5'
-                        }`}
-                >
-                    <div className="flex items-center gap-2">
-                        <Bot className={`h-4 w-4 transition-[color,opacity] ${(activeTab === 'ai' ? "text-white opacity-100" : "text-white opacity-60 group-hover/icon:opacity-100")}`} />
-                        {t('comments.aiAdmin.tab')}
-                    </div>
-                </button>
-            </div>
+            <Tabs
+                label={t('admin.manageComments')}
+                active={activeTab}
+                onChange={setActiveTab}
+                tabs={[
+                    { id: 'live', label: 'Commentaires' },
+                    { id: 'moderated', label: t('admin.geminiModeration'), count: stats?.moderated || undefined },
+                    { id: 'bans', label: t('admin.bans') },
+                    { id: 'ai', label: t('comments.aiAdmin.tab') },
+                ]}
+            />
 
             {activeTab === 'ai' && <AdminCommentsAiSettings />}
 

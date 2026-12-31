@@ -4,7 +4,7 @@ import i18n from '../i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import {
-  ArrowLeft, Trophy, Film, Tv, Sparkles, Users, Clock, Eye,
+  ArrowLeft, Trophy, Film, Tv, Users, Clock, Eye,
   BarChart3, ChevronDown, TrendingUp, Timer, Star, Hash,
   Activity, Flame, CalendarDays
 } from 'lucide-react';
@@ -13,6 +13,7 @@ import BlurText from '../components/ui/blur-text';
 import ShinyText from '../components/ui/shiny-text';
 import AnimatedBorderCard from '../components/ui/animated-border-card';
 import { Skeleton } from '../components/ui/Skeleton';
+import { Tabs } from '../components/ui/Tabs';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
 const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p';
@@ -78,10 +79,10 @@ interface Top10OverviewResponse {
   updatedAt: string | null;
 }
 
-const tabs: { id: TabType; labelKey: string; icon: React.ReactNode; color: string }[] = [
-  { id: 'movies', labelKey: 'top10.movies', icon: <Film className="w-4 h-4" />, color: '#f59e0b' },
-  { id: 'tv', labelKey: 'top10.tvShows', icon: <Tv className="w-4 h-4" />, color: '#ef4444' },
-  { id: 'anime', labelKey: 'top10.anime', icon: <Sparkles className="w-4 h-4" />, color: '#ec4899' },
+const tabs: { id: TabType; labelKey: string; color: string }[] = [
+  { id: 'movies', labelKey: 'top10.movies', color: '#f59e0b' },
+  { id: 'tv', labelKey: 'top10.tvShows', color: '#ef4444' },
+  { id: 'anime', labelKey: 'top10.anime', color: '#ec4899' },
 ];
 
 type PeriodType = 'day' | 'week' | 'month' | 'year' | 'all';
@@ -456,35 +457,13 @@ const Top10Page: React.FC = () => {
           transition={{ delay: 0.5 }}
           className="max-w-4xl mx-auto mb-8"
         >
-          <div className="flex items-center justify-center gap-2 p-1.5 rounded-xl bg-white/[0.04] border border-white/[0.08] w-fit mx-auto">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className="relative flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-medium transition-all duration-300"
-                style={{
-                  color: activeTab === tab.id ? tab.color : 'rgba(255,255,255,0.5)',
-                  backgroundColor: activeTab === tab.id ? `${tab.color}15` : 'transparent',
-                }}
-              >
-                {activeTab === tab.id && (
-                  <motion.div
-                    layoutId="activeTabBg"
-                    className="absolute inset-0 rounded-lg border"
-                    style={{ borderColor: `${tab.color}30` }}
-                    transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-2">
-                  {/* Couleur pleine + opacité : évite les croisements plus clairs du rgba hérité */}
-                  <span className={`flex transition-opacity duration-300 ${activeTab === tab.id ? 'opacity-100' : 'text-white opacity-50'}`}>
-                    {tab.icon}
-                  </span>
-                  {t(tab.labelKey)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <Tabs
+            className="mx-auto w-fit"
+            label={t('top10.title')}
+            active={activeTab}
+            onChange={setActiveTab}
+            tabs={tabs.map((tab) => ({ id: tab.id, label: t(tab.labelKey) }))}
+          />
         </motion.div>
 
         {/* Filters: period + ranking algorithm */}

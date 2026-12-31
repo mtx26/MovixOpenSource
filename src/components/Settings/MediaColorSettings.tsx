@@ -8,6 +8,7 @@ import { useHeroHidden } from '@/hooks/useHeroVisibility';
 import { createMediaColorFilePreview, releaseMediaColorFilePreview, type MediaColorPreviewImage } from '@/services/mediaColorService';
 import { BgColorPickerPanel } from './BgColorPickerPanel';
 import { Switch } from '../ui/switch';
+import { Tabs } from '../ui/Tabs';
 import { MediaColorAlgorithmSettings } from './MediaColorAlgorithmSettings';
 import { SettingsDisclosure } from './SettingsDisclosure';
 import {
@@ -40,7 +41,6 @@ export function MediaColorSettings() {
   // Keep a test image across tabs without saving it as a catalogue preference.
   const [previewImage, setPreviewImage] = useState<MediaColorPreviewImage | null>(null);
   const localPreviewUrl = useRef<string | null>(null);
-  const tabs = useRef<Record<MediaColorTarget, HTMLButtonElement | null>>({ hero: null, cards: null });
   const positions = useRef<Partial<Record<HeroGradientPosition, HTMLButtonElement | null>>>({});
   const sharedFixedColor = useRef(settings.sharedFixedColor);
   sharedFixedColor.current = settings.sharedFixedColor;
@@ -73,17 +73,6 @@ export function MediaColorSettings() {
       : { cardsMode: mode, sharedFixedColor: false });
   };
 
-  const navigateTabs = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next: MediaColorTarget;
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') next = TARGETS[1 - index];
-    else if (event.key === 'Home') next = 'hero';
-    else if (event.key === 'End') next = 'cards';
-    else return;
-    event.preventDefault();
-    setActiveTarget(next);
-    tabs.current[next]?.focus();
-  };
-
   const navigatePositions = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let nextIndex: number;
     if (event.key === 'Home') nextIndex = 0;
@@ -109,28 +98,18 @@ export function MediaColorSettings() {
       <h4 className="text-sm font-medium text-white">{t('settings.mediaColors.title')}</h4>
       <p className="mt-1 max-w-prose text-sm leading-relaxed text-gray-300">{t('settings.mediaColors.description')}</p>
 
-      <div role="tablist" aria-label={t('settings.mediaColors.tabsLabel')} className="mt-5 grid max-w-md grid-cols-2 gap-1 rounded-lg bg-white/5 p-1">
-        {TARGETS.map((target, index) => (
-          <button
-            key={target}
-            ref={(element) => { tabs.current[target] = element; }}
-            type="button"
-            role="tab"
-            id={`media-color-${target}-tab`}
-            aria-selected={activeTarget === target}
-            aria-controls={`media-color-${target}-panel`}
-            tabIndex={activeTarget === target ? 0 : -1}
-            onClick={() => setActiveTarget(target)}
-            onKeyDown={(event) => navigateTabs(event, index)}
-            className={`min-h-11 min-w-0 rounded-md px-3 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none ${activeTarget === target ? 'bg-gray-700 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}
-          >
-            <span className="block text-sm font-medium">{t(`settings.mediaColors.${target}Tab`)}</span>
-            <span className="mt-0.5 block text-xs text-gray-300">
-              {t(`settings.mediaColors.modes.${target === 'hero' ? settings.heroMode : settings.cardsMode}`)}
-            </span>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        id="media-color"
+        className="mt-3"
+        label={t('settings.mediaColors.tabsLabel')}
+        active={activeTarget}
+        onChange={setActiveTarget}
+        tabs={TARGETS.map((target) => ({
+          id: target,
+          label: t(`settings.mediaColors.${target}Tab`),
+          count: t(`settings.mediaColors.modes.${target === 'hero' ? settings.heroMode : settings.cardsMode}`),
+        }))}
+      />
 
       {TARGETS.map((target) => {
         const mode = target === 'hero' ? settings.heroMode : settings.cardsMode;

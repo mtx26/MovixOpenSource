@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useLightMode } from '../context/LightModeContext';
 import { ChevronRight, ExternalLink, Gauge, Loader2 } from 'lucide-react';
 import { SmoothRange } from '@/components/ui/SmoothRange';
+import { Tabs } from '@/components/ui/Tabs';
 import ReactCountryFlag from 'react-country-flag';
 import { isPlainLanguageLabel, resolveLanguageCode } from '../utils/languageAliases';
 import { Select } from '@/components/ui/select';
@@ -551,112 +552,27 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                   {t('watch.swipeForMore')}
                 </div>
 
-                {/* Scrollable Tabs Container */}
-                <div
-                  ref={tabsContainerRef}
-                  className="flex items-center px-2 space-x-1 overflow-x-auto scrollbar-hide scroll-smooth"
-                  style={{
-                    scrollbarWidth: 'none',
-                    msOverflowStyle: 'none'
-                  }}
-                >
-                  {/* Left Scroll Indicator */}
+                {/* `tabsContainerRef` : la largeur du panneau se calcule sur les onglets. */}
+                <div ref={tabsContainerRef} className="px-2">
                   <div className="absolute left-0 top-0 bottom-0 w-4 bg-gradient-to-r from-gray-900 to-transparent pointer-events-none z-10 md:hidden" />
-
-                  {/* Right Scroll Indicator */}
                   <div className="absolute right-0 top-0 bottom-0 w-4 bg-gradient-to-l from-gray-900 to-transparent pointer-events-none z-10 md:hidden" />
-                  {/* Only show Quality tab if not in anime HLS mode */}
-                  {!(isAnime && tvShowId && src.includes('.m3u8')) && (
-                    <motion.button
-                      onClick={() => setSettingsTab('quality')}
-                      className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'quality' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                        }`}
-                      whileTap={tapProp({ scale: 0.97 })}
-                    >
-                      {t('watch.qualityTab')}
-                      {settingsTab === 'quality' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                    </motion.button>
-                  )}
-                  <motion.button
-                    onClick={() => setSettingsTab('format')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'format' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.formatTab')}
-                    {settingsTab === 'format' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
-                  <motion.button
-                    onClick={() => setSettingsTab('speed')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'speed' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.speedTab')}
-                    {settingsTab === 'speed' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
-                  {/* Conditional rendering for HLS-specific tabs */}
-                  {audioTracks.length > 0 && (
-                    <motion.button
-                      onClick={() => setSettingsTab('audio')}
-                      className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'audio' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                        }`}
-                      whileTap={tapProp({ scale: 0.97 })}
-                    >
-                      {t('watch.audioTab')}
-                      {settingsTab === 'audio' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                    </motion.button>
-                  )}
-                  {/* Show subtitles tab for all content - it provides external subtitle search and style options */}
-                  <motion.button
-                    onClick={() => setSettingsTab('subtitles')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'subtitles' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.subtitlesTab')}
-                    {settingsTab === 'subtitles' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
-                  {/* Style tab for subtitle appearance - always visible as it can be useful for future subtitles */}
-                  <motion.button
-                    onClick={() => setSettingsTab('style')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'style' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.styleST')}
-                    {settingsTab === 'style' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
-                  {/* Add the Progression Tab button */}
-                  <motion.button
-                    onClick={() => setSettingsTab('progression')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'progression' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.progressionTab')}
-                    {settingsTab === 'progression' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
-                  {/* Audio Enhancer Tab */}
-                  <motion.button
-                    onClick={() => setSettingsTab('enhancer')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'enhancer' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.audioPlusTab')}
-                    {settingsTab === 'enhancer' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
-                  {/* Video OLED Tab */}
-                  <motion.button
-                    onClick={() => setSettingsTab('oled')}
-                    className={`relative py-2 px-3 text-sm font-medium rounded-t-md transition-colors duration-200 ease-out flex-shrink-0 min-w-max ${settingsTab === 'oled' ? 'text-white' : 'text-gray-400 hover:text-gray-200'
-                      }`}
-                    whileTap={tapProp({ scale: 0.97 })}
-                  >
-                    {t('watch.oledTab')}
-                    {settingsTab === 'oled' && <motion.div layoutId="activeSettingsTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-red-600" />}
-                  </motion.button>
+                  <Tabs
+                    label={t('watch.settingsTitle')}
+                    active={settingsTab}
+                    onChange={setSettingsTab}
+                    tabs={[
+                      // Pas de qualité à choisir pour un anime en HLS.
+                      ...(isAnime && tvShowId && src.includes('.m3u8') ? [] : [{ id: 'quality' as const, label: t('watch.qualityTab') }]),
+                      { id: 'format', label: t('watch.formatTab') },
+                      { id: 'speed', label: t('watch.speedTab') },
+                      ...(audioTracks.length > 0 ? [{ id: 'audio' as const, label: t('watch.audioTab') }] : []),
+                      { id: 'subtitles', label: t('watch.subtitlesTab') },
+                      { id: 'style', label: t('watch.styleST') },
+                      { id: 'progression', label: t('watch.progressionTab') },
+                      { id: 'enhancer', label: t('watch.audioPlusTab') },
+                      { id: 'oled', label: t('watch.oledTab') },
+                    ]}
+                  />
                 </div>
               </div>
             </div>

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
+import { Tabs } from '../../components/ui/Tabs';
 import Counter from '../../components/ui/counter';
 import WishboardDetailsModal, { WishboardRequest } from '../../components/Greenlight/WishboardDetailsModal';
 import BlurText from '../../components/ui/blur-text';
@@ -297,79 +298,16 @@ const WishboardUserRequests: React.FC = () => {
 
             {/* Tabs */}
             <div className="container px-6 md:px-10 py-6 relative z-10">
-                <div className="flex items-center gap-2 mb-6">
-                    {/* Mes projets tab */}
-                    {activeTab === 'mine' ? (
-                        <motion.div
-                            layout
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.2 }}
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => setActiveTab('mine')}
-                            className="cursor-pointer"
-                        >
-                            <AnimatedBorderCard
-                                highlightColor="34 197 94"
-                                backgroundColor="20 20 20"
-                                className="flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white rounded-lg"
-                            >
-                                <Film className="h-4 w-4" />
-                                {t('greenlight.myProjectsTab')}
-                                <Badge variant="default" className="ml-1">{myRequests.length}</Badge>
-                            </AnimatedBorderCard>
-                        </motion.div>
-                    ) : (
-                        <motion.button
-                            layout
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => setActiveTab('mine')}
-                            className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon"
-                        >
-                            <Film className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" />
-                            {t('greenlight.myProjectsTab')}
-                            <Badge variant="default" className="ml-1">{myRequests.length}</Badge>
-                        </motion.button>
-                    )}
-
-                    {/* Projets soutenus tab */}
-                    {activeTab === 'upvoted' ? (
-                        <motion.div
-                            layout
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.2 }}
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => setActiveTab('upvoted')}
-                            className="cursor-pointer"
-                        >
-                            <AnimatedBorderCard
-                                highlightColor="34 197 94"
-                                backgroundColor="20 20 20"
-                                className="flex items-center gap-1.5 px-4 py-2 text-sm font-bold text-white rounded-lg"
-                            >
-                                <ArrowBigUp className="h-4 w-4" />
-                                {t('greenlight.supportedProjects')}
-                                <Badge variant="default" className="ml-1">{upvotedRequests.length}</Badge>
-                            </AnimatedBorderCard>
-                        </motion.div>
-                    ) : (
-                        <motion.button
-                            layout
-                            whileHover={{ scale: 1.02 }}
-                            whileTap={{ scale: 0.98 }}
-                            onClick={() => setActiveTab('upvoted')}
-                            className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon"
-                        >
-                            <ArrowBigUp className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" />
-                            {t('greenlight.supportedProjects')}
-                            <Badge variant="default" className="ml-1">{upvotedRequests.length}</Badge>
-                        </motion.button>
-                    )}
-                </div>
+                <Tabs
+                    className="mb-6"
+                    label={t('greenlight.myProjectsTab')}
+                    active={activeTab}
+                    onChange={setActiveTab}
+                    tabs={[
+                        { id: 'mine', label: t('greenlight.myProjectsTab'), count: myRequests.length },
+                        { id: 'upvoted', label: t('greenlight.supportedProjects'), count: upvotedRequests.length },
+                    ]}
+                />
 
                 {/* Content */}
                 {loading ? (
