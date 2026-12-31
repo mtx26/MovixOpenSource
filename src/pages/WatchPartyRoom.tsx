@@ -2930,7 +2930,7 @@ const WatchPartyRoom: React.FC = () => {
       <ReusableModal
         isOpen={showPauseTimerModal}
         onClose={() => setShowPauseTimerModal(false)}
-        title={<><Clock size={20} /> {canControlPlayback ? t('watchParty.pauseTimerTitle') : t('watchParty.requestPause')}</>}
+        title={<span className="flex items-center gap-2"><Clock size={20} /> {canControlPlayback ? t('watchParty.pauseTimerTitle') : t('watchParty.requestPause')}</span>}
         className="max-w-sm"
       >
         <p className="text-gray-400 text-sm mb-4">
@@ -3004,7 +3004,7 @@ const WatchPartyRoom: React.FC = () => {
         <ReusableModal
           isOpen={showSettingsPanel}
           onClose={() => setShowSettingsPanel(false)}
-          title={<><Settings size={20} /> {t('watchParty.settings')}</>}
+          title={<span className="flex items-center gap-2"><Settings size={20} /> {t('watchParty.settings')}</span>}
           className="max-w-md"
         >
           <div className="space-y-4">
