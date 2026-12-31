@@ -314,7 +314,8 @@ class PlayerController(
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
-                if (next != null && !choosingEpisode && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
+                val autoplay = UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)
+                if (!choosingEpisode && EndOfVideo.of(next != null, autoplay) == EndOfVideo.SUITE) autoAdvance()
             }
         }
 
@@ -1071,11 +1072,6 @@ class PlayerController(
         stillWatching = false
         autoChained = 0
         playNext()
-    }
-
-    /** Retour sur « Vous regardez toujours ? » : on reste en pause sur cet épisode. */
-    fun dismissStillWatching() {
-        stillWatching = false
     }
 
     /** Écrit le style des sous-titres choisi dans le panneau (appliqué en direct). */

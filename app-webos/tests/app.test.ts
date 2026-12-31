@@ -7,6 +7,8 @@ import * as library from '../src/app/lib/library';
 import * as store from '../src/app/lib/store';
 import { declaredHeight, pick, playable, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
+import { endOfVideo } from '../src/app/player/end';
+import fin from '../../tests/fixtures/fin-video.json';
 import reprendre from '../../tests/fixtures/reprendre.json';
 import vu from '../../tests/fixtures/vu.json';
 import manuel from '../../tests/fixtures/vu-manuel.json';
@@ -74,6 +76,9 @@ test('« Reprendre » : retiré à la main, caché dans la rangée du serveur, d
   store.setJson('progress_901', at('2026-12-02T12:00:00Z'));
   eq(library.continueSince([card('progress_901')], '2026-12-03T00:00:00Z').some((x) => x.id === 901), true);
   store.set('progress_901', null);
+});
+test('fin de vidéo : cas communs', () => {
+  for (const c of fin) eq(endOfVideo(c.next, c.autoplay), c.expected, c.name);
 });
 // Règles communes à toutes les plateformes : tests/fixtures/vu.json, à la racine du dépôt.
 test('vu et reprise : cas communs', () => {

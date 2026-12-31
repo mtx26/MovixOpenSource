@@ -33,7 +33,9 @@ Cas partagés : `next` de `vu.json`.
 
 - Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
 - Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
-- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
+- Après « Regarder le générique », l'épisode suivant part à la fin du générique, si l'enchaînement est actif.
+- Télés, vidéo au bout (`fin-video.json`) : l'enchaînement coupé, la carte de l'épisode suivant reste et rien ne part tout seul ; sans épisode suivant, la vidéo se ferme.
+- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ». Sur les télés, Retour ferme alors la vidéo et garde la place.
 - Un épisode pas encore diffusé n'est ni proposé ni lancé.
 
 ## « Vu » à la main, « Reprendre » et anti-spoil
