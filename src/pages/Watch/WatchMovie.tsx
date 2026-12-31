@@ -14,6 +14,7 @@ import AdWaitingScreen from '@/components/AdWaitingScreen';
 import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvidM3u8, extractDoodStreamFile, isDoodStreamExtractionEnabled, registerServerResolvedSources, type M3u8Result } from '../../utils/extractM3u8';
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
+import { useEnterResume } from '../../hooks/useEnterResume';
 import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
 import { sortByQuality, sortSourcesByQuality } from '../../utils/sourceQualitySort';
 import { findMissingLanguage, pickAutoSelectedSource, sortHostersByPriority, hosterKeyOf, type MissingLanguage, type SourceAvailability } from '../../utils/sourceAutoSelect';
@@ -52,7 +53,7 @@ import {
   resolveRenderedWatchSource,
   syncHlsActiveSource,
 } from '../../utils/hlsAutoFallbackGuard';
-import { readLocalStorage, writeLocalStorage } from '../../utils/browserStorage';
+import { readLocalStorage } from '../../utils/browserStorage';
 import WatchLoadingScreen from '@/components/watch/loading/WatchLoadingScreen';
 import { useSourceRadar } from '@/components/watch/loading/useSourceRadar';
 import type { RadarLinkInput } from '@/components/watch/loading/sourceRadar';
@@ -745,6 +746,7 @@ const WatchMovie: React.FC = () => {
     missingLanguage,
     !isLoading && !loadingScreenOpen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
   );
+  useEnterResume(id, Boolean(embedUrl) && !isLoading && !loadingScreenOpen);
 
   // Movix Wrapped 2026 - Track movie viewing time
   useWrappedTracker({
@@ -968,46 +970,6 @@ const WatchMovie: React.FC = () => {
         } catch (e) {
           console.log('Could not fetch certifications for age check');
         }
-      }
-
-      // Add movie to continueWatching (if history is enabled)
-      try {
-        const storage = window.localStorage;
-        if (storage.getItem('settings_disable_history') !== 'true') {
-          const continueWatching = JSON.parse(storage.getItem('continueWatching') ?? '{"movies": [], "tv": []}');
-          if (!continueWatching || typeof continueWatching !== 'object' || Array.isArray(continueWatching)) {
-            throw new Error('Invalid continueWatching data');
-          }
-
-          // Ensure structure exists
-          if (continueWatching.movies === undefined) continueWatching.movies = [];
-          else if (!Array.isArray(continueWatching.movies)) throw new Error('Invalid continueWatching movies');
-          if (continueWatching.tv === undefined) continueWatching.tv = [];
-          else if (!Array.isArray(continueWatching.tv)) throw new Error('Invalid continueWatching tv');
-
-          const movieIdInt = parseInt(id);
-
-          // Check if movie already exists (handle both old and new format)
-          const existingIndex = continueWatching.movies.findIndex((item: any) => {
-            const itemId = typeof item === 'number' ? item : item?.id;
-            return itemId === movieIdInt;
-          });
-
-          if (existingIndex !== -1) {
-            // Remove existing entry to move it to the front
-            continueWatching.movies.splice(existingIndex, 1);
-          }
-
-          // Add movie with timestamp at the beginning (no limit)
-          continueWatching.movies.unshift({
-            id: movieIdInt,
-            lastAccessed: new Date().toISOString()
-          });
-
-          writeLocalStorage('continueWatching', JSON.stringify(continueWatching));
-        }
-      } catch {
-        // Un historique invalide ou indisponible ne doit pas bloquer la lecture.
       }
 
       // Initialize loading states for individual sources

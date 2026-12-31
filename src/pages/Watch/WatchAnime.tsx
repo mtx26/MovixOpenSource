@@ -35,7 +35,7 @@ import {
   syncHlsActiveSource,
 } from '../../utils/hlsAutoFallbackGuard';
 import { markEpisodeHandoff } from '../../utils/playerFullscreenPersistence';
-import { writeLocalStorage } from '../../utils/browserStorage';
+import { useEnterResume } from '../../hooks/useEnterResume';
 import { safeEmbedUrl } from '../../utils/safeEmbedUrl';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -140,22 +140,6 @@ interface VideoSource {
    */
   hosterId?: string;
 }
-
-interface ContinueWatchingTvEntry {
-  id: number;
-  currentEpisode?: {
-    season: number;
-    episode: number;
-  };
-  lastAccessed?: string;
-  [key: string]: unknown;
-}
-
-interface ContinueWatchingStore {
-  movies: unknown[];
-  tv: ContinueWatchingTvEntry[];
-}
-
 
 /**
  * Calculates similarity between two titles to avoid false positives in anime matching
@@ -354,46 +338,7 @@ const WatchAnime: React.FC = () => {
   const settledEpisodeLinksRef = useRef<Set<string>>(new Set());
   const [episodeLinksVersion, setEpisodeLinksVersion] = useState(0);
 
-  const updateAnimeContinueWatching = useCallback(() => {
-    const showIdInt = id ? parseInt(id) : NaN;
-    const seasonNumber = Number(season);
-    const episodeNumber = Number(episode);
-
-    if (!Number.isFinite(showIdInt) || !Number.isFinite(seasonNumber) || !Number.isFinite(episodeNumber)) {
-      return;
-    }
-
-    try {
-      const storage = window.localStorage;
-      if (storage.getItem('settings_disable_history') === 'true') return;
-
-      const continueWatching = JSON.parse(storage.getItem('continueWatching') ?? '{"movies": [], "tv": []}') as ContinueWatchingStore;
-      if (!continueWatching || typeof continueWatching !== 'object' || Array.isArray(continueWatching)) return;
-      if (continueWatching.movies === undefined) continueWatching.movies = [];
-      else if (!Array.isArray(continueWatching.movies)) return;
-      if (continueWatching.tv === undefined) continueWatching.tv = [];
-      else if (!Array.isArray(continueWatching.tv)) return;
-
-      const existingShow = continueWatching.tv.find((tvShow) => tvShow?.id === showIdInt);
-      const updatedShow = {
-        ...(existingShow || {}),
-        id: showIdInt,
-        currentEpisode: {
-          season: seasonNumber,
-          episode: episodeNumber
-        },
-        lastAccessed: new Date().toISOString()
-      };
-
-      continueWatching.tv = continueWatching.tv.filter((tvShow) => tvShow?.id !== showIdInt);
-      continueWatching.tv.unshift(updatedShow);
-      // Pas de limite, comme les pages film et série : couper la liste ici
-      // retirait les autres séries de « Reprendre » (et les masquait côté serveur).
-      writeLocalStorage('continueWatching', JSON.stringify(continueWatching));
-    } catch {
-      // L'opt-out inconnu ou un historique illisible interdit toute réécriture.
-    }
-  }, [id, season, episode]);
+  useEnterResume(id, Boolean(embedUrl) && !showHLSPlayer && !loading, Number(season), Number(episode));
 
   // Movix Wrapped 2026 - Track anime viewing time
   useWrappedTracker({
@@ -454,10 +399,6 @@ const WatchAnime: React.FC = () => {
       fetchShowDetails();
     }
   }, [id]);
-
-  useEffect(() => {
-    updateAnimeContinueWatching();
-  }, [updateAnimeContinueWatching]);
 
   // Pas de fetch TMDB pour les détails d'épisode anime - le numérotage ne correspond pas
 

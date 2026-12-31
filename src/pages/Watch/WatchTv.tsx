@@ -15,6 +15,7 @@ import { safeEmbedUrl } from '../../utils/safeEmbedUrl';
 import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvidM3u8, registerServerResolvedSources, type M3u8Result } from '../../utils/extractM3u8';
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
+import { useEnterResume } from '../../hooks/useEnterResume';
 import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
 import { sortByQuality, sortSourcesByQuality } from '../../utils/sourceQualitySort';
 import { findMissingLanguage, pickAutoSelectedSource, sortHostersByPriority, hosterKeyOf, type MissingLanguage, type SourceAvailability } from '../../utils/sourceAutoSelect';
@@ -58,7 +59,7 @@ import {
 import { isHevcPlayable } from '../../utils/videoCodecSupport';
 import type { KisskhSource, KisskhSubtitleTrack } from '../../types/kisskh';
 import { markEpisodeHandoff } from '../../utils/playerFullscreenPersistence';
-import { readLocalStorage, writeLocalStorage } from '../../utils/browserStorage';
+import { readLocalStorage } from '../../utils/browserStorage';
 import { getEpisodeListOverride, getTvmazeSeasonsOverride } from '../../services/tvmazeEpisodeList';
 const MAIN_API = import.meta.env.VITE_MAIN_API;
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
@@ -923,6 +924,7 @@ const WatchTv: React.FC = () => {
     missingLanguage,
     !isLoading && !loadingScreenOpen && !showUnreleasedScreen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
   );
+  useEnterResume(id, Boolean(embedUrl) && !isLoading && !loadingScreenOpen && !showUnreleasedScreen, seasonNumber, episodeNumber);
 
   // Movix Wrapped 2026 - Track TV viewing time
   useWrappedTracker({
@@ -1340,56 +1342,6 @@ const WatchTv: React.FC = () => {
           air_date: episode.air_date,
           vote_average: episode.vote_average
         });
-
-        // Add TV show episode to continueWatching (if history is enabled)
-        try {
-          const storage = window.localStorage;
-          if (storage.getItem('settings_disable_history') !== 'true') {
-            const continueWatching = JSON.parse(storage.getItem('continueWatching') ?? '{"movies": [], "tv": []}');
-            if (!continueWatching || typeof continueWatching !== 'object' || Array.isArray(continueWatching)) {
-              throw new Error('Invalid continueWatching data');
-            }
-
-            // Ensure structure exists
-            if (continueWatching.movies === undefined) continueWatching.movies = [];
-            else if (!Array.isArray(continueWatching.movies)) throw new Error('Invalid continueWatching movies');
-            if (continueWatching.tv === undefined) continueWatching.tv = [];
-            else if (!Array.isArray(continueWatching.tv)) throw new Error('Invalid continueWatching tv');
-
-            // Find existing TV show entry or create new one
-            const showIdInt = parseInt(id!);
-            const existingShow = continueWatching.tv.find((tvShow: any) => tvShow?.id === showIdInt);
-
-            if (existingShow) {
-              // Update existing show with current episode and timestamp
-              existingShow.currentEpisode = {
-                season: seasonNumber,
-                episode: episodeNumber
-              };
-              existingShow.lastAccessed = new Date().toISOString();
-              // Move to front of array
-              continueWatching.tv = continueWatching.tv.filter((tvShow: any) => tvShow?.id !== showIdInt);
-              continueWatching.tv.unshift(existingShow);
-            } else {
-              // Create new TV show entry
-              const newTvEntry = {
-                id: showIdInt,
-                currentEpisode: {
-                  season: seasonNumber,
-                  episode: episodeNumber
-                },
-                lastAccessed: new Date().toISOString()
-              };
-              continueWatching.tv.unshift(newTvEntry);
-            }
-
-            // Keep only last 20 TV shows
-            // continueWatching.tv = continueWatching.tv.slice(0, 20); // Removed limit
-            writeLocalStorage('continueWatching', JSON.stringify(continueWatching));
-          }
-        } catch {
-          // Un historique invalide ou indisponible ne doit pas bloquer la lecture.
-        }
 
         // Get seasons information for episode navigation
         await fetchSeasons();
