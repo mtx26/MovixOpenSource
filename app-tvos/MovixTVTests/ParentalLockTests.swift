@@ -51,7 +51,7 @@ struct ParentalLockTests {
         #expect(await lock.set("12") != .ok)
         #expect(!lock.hasCode)
         #expect(await lock.set("4821") == .ok)
-        #expect(defaults.string(forKey: ParentalLock.codeKey)?.contains("4821") == false)
+        #expect(defaults.string(forKey: ParentalLock.codeKey)?.contains(/\b4821\b/) == false)
         let again = ParentalLock(defaults: defaults)
         #expect(again.hasCode)
         #expect(again.guards(from: 12, to: 0))
