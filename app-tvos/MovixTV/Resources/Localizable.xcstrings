@@ -2100,6 +2100,16 @@
         }
       }
     },
+    "En attente du salon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting for the room"
+          }
+        }
+      }
+    },
     "En bas" : {
       "localizations" : {
         "en" : {
@@ -4086,6 +4096,16 @@
         }
       }
     },
+    "Ne plus attendre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop waiting"
+          }
+        }
+      }
+    },
     "Ne plus me prévenir" : {
       "localizations" : {
         "en" : {
@@ -4405,6 +4425,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frequent co-stars"
+          }
+        }
+      }
+    },
+    "party.rejoin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoin"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rejoindre"
           }
         }
       }
@@ -6658,6 +6694,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Are you still watching?"
+          }
+        }
+      }
+    },
+    "Vous êtes à %@ du salon (en avance)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are %@ ahead of the room"
+          }
+        }
+      }
+    },
+    "Vous êtes à %@ du salon (en retard)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are %@ behind the room"
           }
         }
       }
