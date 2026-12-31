@@ -79,6 +79,8 @@ const WatchPartyTutorialModal: React.FC<WatchPartyTutorialModalProps> = ({ isOpe
     }, [emblaApi, onSelect]);
 
     const handleClose = () => {
+        // Échap ferme d'abord l'image agrandie, posée par-dessus.
+        if (zoomedImage) { setZoomedImage(null); return; }
         onClose();
         setCurrentSlide(0);
     };

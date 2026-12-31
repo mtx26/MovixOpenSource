@@ -556,7 +556,6 @@ const LinkSelector: React.FC<{
     return url.toLowerCase().includes('1fichier');
   };
 
-  // Disable body scroll when modal is open
   const copyToClipboard = (text: string) => {
     if (!text) return;
     void copyText(text).then((copied) => {
