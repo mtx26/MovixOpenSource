@@ -227,7 +227,7 @@ final class PlayerController {
         let access = try? await model.catalog.access(type: request.type, id: request.tmdbId)
         guard access == .allowed else {
             guard request == target.request, !Task.isCancelled else { return }
-            if case .blocked(let age, let limit)? = access { phase = .blocked(age: age, limit: limit) } else { phase = .unchecked }
+            phase = Self.refusal(access)
             return
         }
         if request.isAnimeMode, let work = await model.anime.series(request.tmdbId), request == target.request {
@@ -928,6 +928,17 @@ final class PlayerController {
             return
         }
         player.seek(to: CMTime(seconds: s.end, preferredTimescale: 600))
+    }
+
+    private static func refusal(_ access: Access?) -> Phase {
+        if case .blocked(let age, let limit)? = access { return .blocked(age: age, limit: limit) }
+        return .unchecked
+    }
+
+    /// Limite d'âge changée pendant la lecture : la vidéo s'arrête et l'écran dit pourquoi.
+    func refuse(_ access: Access?) {
+        stop()
+        phase = Self.refusal(access)
     }
 
     func stop() {

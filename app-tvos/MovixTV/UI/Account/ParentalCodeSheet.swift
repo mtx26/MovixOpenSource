@@ -14,6 +14,22 @@ struct ParentalRequest: Identifiable {
     let action: (String) -> Void
 }
 
+/// Accord donné par le pavé : l'action part à sa fermeture.
+struct ParentalApproval {
+    private var action: (() -> Void)?
+
+    /// `open` : la demande encore à l'écran. Une réponse pour une autre, ou pour aucune, ne compte pas.
+    mutating func grant(_ request: ParentalRequest, code: String, open: ParentalRequest?) {
+        guard open?.id == request.id else { return }
+        action = { request.action(code) }
+    }
+
+    mutating func take() -> (() -> Void)? {
+        defer { action = nil }
+        return action
+    }
+}
+
 extension View {
     func parentalGate(_ request: Binding<ParentalRequest?>) -> some View {
         modifier(ParentalGate(request: request))
@@ -22,15 +38,16 @@ extension View {
 
 private struct ParentalGate: ViewModifier {
     @Binding var request: ParentalRequest?
-    @State private var approved: (() -> Void)?
+    @State private var approval = ParentalApproval()
 
     func body(content: Content) -> some View {
         content.sheet(item: $request, onDismiss: {
-            let action = approved
-            approved = nil
+            let action = approval.take()
             action?()
         }) { request in
-            ParentalCodeSheet(request: request) { code in approved = { request.action(code) } }
+            ParentalCodeSheet(request: request) { code in approval.grant(request, code: code, open: self.request) }
+                // La demande s'efface dès l'appui sur Retour, sans attendre la fin de l'animation.
+                .onExitCommand { self.request = nil }
         }
     }
 }
@@ -54,6 +71,7 @@ private struct ParentalCodeSheet: View {
             title
                 .font(Theme.display(84, extraBold: true))
                 .foregroundStyle(Theme.text)
+                .padding(.bottom, 6)
             HStack(spacing: 28) {
                 ForEach(0..<ParentalRules.length, id: \.self) { index in
                     Circle()
@@ -76,7 +94,7 @@ private struct ParentalCodeSheet: View {
                 GridRow {
                     Color.clear.frame(width: 1, height: 1)
                     digit(0)
-                    Button { typed = String(typed.dropLast()) } label: {
+                    Button { if typed.count < ParentalRules.length { typed = String(typed.dropLast()) } } label: {
                         Image(systemName: "delete.left")
                     }
                     .buttonStyle(CodeKeyStyle())
@@ -118,8 +136,9 @@ private struct ParentalCodeSheet: View {
         Task { @MainActor in
             // Le dernier point se voit avant la réponse.
             try? await Task.sleep(for: .milliseconds(150))
-            typed = ""
+            // Points pleins jusqu'à la réponse : un second code ne part pas pendant la vérification.
             await submit(code)
+            typed = ""
         }
     }
 

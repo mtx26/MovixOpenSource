@@ -63,7 +63,7 @@ struct PlayerScreen: View {
         onClose()
     }
 
-    /// Limite d'âge changée pendant la lecture : la vidéo se ferme si le profil n'y a plus droit.
+    /// Limite d'âge changée pendant la lecture : la vidéo laisse place à l'explication si le profil n'y a plus droit.
     private func recheckAccess() async {
         guard let controller else { return }
         var request: PlayRequest
@@ -73,7 +73,9 @@ struct PlayerScreen: View {
             request = controller.target.request
             access = try? await model.catalog.access(type: request.type, id: request.tmdbId)
         } while request != controller.target.request
-        if access != .allowed { close() }
+        guard access != .allowed else { return }
+        model.leaveParty()
+        controller.refuse(access)
     }
 
     @ViewBuilder

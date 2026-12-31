@@ -328,7 +328,7 @@ struct SettingsScreen: View {
             .foregroundStyle(Theme.text)
             .padding(.top, 24)
         if parental.ofAccount {
-            explanation("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Il vaut pour tous les appareils du compte.")
+            explanation("Le code est demandé pour lever une limite d'âge, ajouter ou supprimer un profil. Sous une limite, il l'est aussi pour passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Il vaut pour tous les appareils du compte.")
         } else if parental.hasCode {
             explanation("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Code oublié : réinstalle l'appli.")
         } else {
