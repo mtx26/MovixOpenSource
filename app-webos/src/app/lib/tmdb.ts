@@ -1,3 +1,4 @@
+import { SeasonSummary, seasonStarted, shownSeasons } from '../../../../src/utils/tvSeasons';
 import { MediaType } from '../../shared/types';
 import * as age from './age';
 import { tmdbLang } from './i18n';
@@ -14,6 +15,8 @@ export interface Item {
   year: string;
   rating: number;
   adult?: boolean;
+  /** Sortie, `AAAA-MM-JJ`. */
+  date?: string;
 }
 export interface RowSpec {
   id: string;
@@ -52,7 +55,7 @@ export function toItem(r: any, fallback?: MediaType): Item | null {
   const date = r.release_date || r.first_air_date || '';
   return {
     id: r.id, type, title: r.title || r.name || r.original_title || r.original_name || '', overview: r.overview || '',
-    poster: r.poster_path || null, backdrop: r.backdrop_path || null, year: date.slice(0, 4), rating: r.vote_average || 0, adult: r.adult === true,
+    poster: r.poster_path || null, backdrop: r.backdrop_path || null, year: date.slice(0, 4), rating: r.vote_average || 0, adult: r.adult === true, date,
   };
 }
 export const keyOf = (i: { type: string; id: number }) => `${i.type}:${i.id}`;
@@ -141,9 +144,12 @@ export interface Details extends Item {
   genres: string[];
   animation: boolean;
   imdb: string | null;
-  seasons: Array<{ number: number; name: string; count: number }>;
+  /** `upcoming` : premier épisode pas sorti ; montrée, pas comptée. */
+  seasons: Array<{ number: number; name: string; count: number; upcoming: boolean }>;
   /** Dernier épisode diffusé, hors épisodes spéciaux ; `null` : inconnu. */
   lastAired: { season: number; episode: number } | null;
+  /** Saga d'un film. */
+  saga: { id: number; name: string } | null;
   cast: Array<{ id: number; name: string; role: string; photo: string | null }>;
   videos: Array<{ key: string; name: string; type: string }>;
   similar: Item[];
@@ -172,8 +178,9 @@ export async function details(type: MediaType, id: number): Promise<Details> {
     genres: (d.genres || []).map((g: any) => g.name),
     animation: (d.genres || []).some((g: any) => g.id === 16),
     imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null,
-    seasons: (d.seasons || []).filter((s: any) => s.season_number > 0 && s.episode_count > 0).map((s: any) => ({ number: s.season_number, name: s.name, count: s.episode_count })),
+    seasons: shownSeasons<SeasonSummary & { name?: string }>(d.seasons).map((s) => ({ number: s.season_number, name: s.name || '', count: s.episode_count || 0, upcoming: !seasonStarted(s, d) })),
     lastAired: last && last.season_number > 0 ? { season: last.season_number, episode: last.episode_number } : null,
+    saga: d.belongs_to_collection ? { id: d.belongs_to_collection.id, name: d.belongs_to_collection.name || '' } : null,
     cast: ((d.credits && d.credits.cast) || [])
       .filter((c: any) => c.name && !credited.has(c.name + c.character) && credited.add(c.name + c.character))
       .slice(0, 20)

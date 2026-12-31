@@ -1,18 +1,16 @@
 import strings from 'virtual:strings';
+import { formatDay, upcomingDay } from '../../../../src/utils/episodeDates';
+import { localDay } from '../../../../src/utils/tvSeasons';
 import { prefs } from './store';
 
 /** Textes propres à cette version ; les autres viennent de l'appli Android TV. */
 const OWN: { [lang: string]: { [k: string]: string } } = {
   fr: {
-    settings_language: 'Langue',
     service_title: 'Movix ne démarre pas', service_body: 'Le service de l’appli ne répond pas. Réessaie, ou éteins puis rallume la télé.',
-    lang_auto: 'Langue de la télé',
     source_gone: 'vidéo introuvable',
   },
   en: {
-    settings_language: 'Language',
     service_title: 'Movix can’t start', service_body: 'The app’s service isn’t responding. Try again, or turn the TV off and on.',
-    lang_auto: 'TV language',
     source_gone: 'video not found',
   },
 };
@@ -39,6 +37,14 @@ const LANGUAGES: { [ui: string]: { [code: string]: string } } = {
 /** Langues proposées pour traduire des sous-titres. */
 export const LANGUAGE_CODES = Object.keys(LANGUAGES.fr);
 export const langName = (code: string) => LANGUAGES[uiLang()][code] || code.toUpperCase();
+
+/** Nom d'une saison ; « À venir » tant que son premier épisode n'est pas sorti. */
+export const seasonName = (number: number, upcoming: boolean): string => upcoming ? t('season_upcoming', t('season_n', number)) : t('season_n', number);
+/** « Diffusion prévue le 13 janv. 2027 » ; vide pour un épisode sorti ou sans date. */
+export function scheduled(airDate?: string): string {
+  const day = upcomingDay(airDate, localDay());
+  return day ? t('scheduled_date', formatDay(day, tmdbLang())) : '';
+}
 
 export function duration(minutes: number): string {
   return minutes < 60 ? t('duration_min', minutes) : t('duration_hm', Math.floor(minutes / 60), minutes % 60);

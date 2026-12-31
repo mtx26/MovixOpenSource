@@ -117,3 +117,23 @@ Cas partagés : `watchparty-tv.json` (télés) et `watchpartySyncPolicy.json` (s
 - Un flux qui demande des en-têtes, ou lié à l'appareil, n'est pas proposé aux autres.
 - Un salon réunit des inconnus : les télés masquent la WatchParty pour un profil limité, et quittent le salon si la limite arrive en cours de route.
 - Restent sur le site : exclure quelqu'un, reprendre les commandes, le minuteur et le vote de pause.
+
+## Recherche d'une saga ou d'une personne
+
+Cas partagés : `recherche.json`.
+
+- Sagas puis personnes au-dessus des films, seulement s'il y en a. En panne ou après 3 s, la grille s'affiche sans elles.
+- Une personne a une photo, un titre connu, et chaque mot tapé commence un mot de son nom. Six au plus.
+- Une saga a une affiche et au moins deux films avec affiche permis au profil. Quatre au plus.
+- Recherches récentes : une liste par profil, gardée sur la télé. Sans compte relié, celle de la télé.
+
+## Explorer
+
+Cas partagés : `explorer.json`.
+
+- Grille filtrée : les notes demandent assez de votes, et « Plus récents » s'arrête à aujourd'hui.
+- Passer des films aux séries garde les filtres. Un genre sans équivalent est retiré.
+- Saga : films dans l'ordre de sortie. Seule la marque « Vu » compte. Le prochain à voir est le premier film sorti et pas encore vu.
+- Calendrier : 30 jours, un titre une seule fois, les titres suivis en tête de chaque jour.
+- Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
+- Toutes les pages suivent la limite d'âge du profil.
