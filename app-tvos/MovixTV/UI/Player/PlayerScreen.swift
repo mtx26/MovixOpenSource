@@ -300,8 +300,9 @@ private struct PlayerMessage: View {
                 }
             }
         }
-        .padding(120)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.leading, Theme.Layout.pageLeading)
+        .padding(.trailing, 120)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(Theme.background)
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)

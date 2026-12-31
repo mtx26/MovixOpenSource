@@ -3,6 +3,7 @@ import SwiftUI
 /// TV en direct : une liste par pays (et par sport avec une clé VIP), genres, recherche et chaînes favorites.
 struct LiveScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
     @State private var catalogs: [LiveCatalog] = []
     @State private var catalog: LiveCatalog?
@@ -23,7 +24,8 @@ struct LiveScreen: View {
 
     var body: some View {
         if model.accounts.ageLimit != 0 {
-            MessageView(title: "Pas pour ce profil", message: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.")
+            MessageView(title: "Pas pour ce profil", message: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
+                        action: "Retour", leading: Theme.Layout.contentLeading) { router.show(.home) }
         } else {
             layout
         }

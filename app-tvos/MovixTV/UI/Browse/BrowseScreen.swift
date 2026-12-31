@@ -40,21 +40,30 @@ struct BrowseScreen: View {
                 MessageView(
                     title: "Ajoute ta clé TMDB",
                     message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages.",
-                    action: "Ouvrir les réglages"
+                    action: "Ouvrir les réglages",
+                    leading: Theme.Layout.contentLeading
                 ) { router.show(.settings) }
             case .failed:
-                LoadFailure("Impossible de charger le catalogue") { Task { await load() } }.alone(leading: Theme.Layout.contentLeading)
+                MessageView(
+                    title: "Impossible de charger le catalogue",
+                    message: "Vérifie la connexion de la télé, puis réessaie.",
+                    action: "Réessayer",
+                    leading: Theme.Layout.contentLeading
+                ) { Task { await load() } }
             case .ageUnknown:
                 MessageView(
                     title: "Restriction d'âge inconnue",
                     message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
-                    action: "Réessayer"
+                    action: "Réessayer",
+                    leading: Theme.Layout.contentLeading
                 ) { Task { await load() } }
             case .emptyForProfile:
                 MessageView(
                     title: "Rien pour ce profil ici",
-                    message: "Aucun titre de cette page n'est classé pour l'âge de ce profil."
-                )
+                    message: "Aucun titre de cette page n'est classé pour l'âge de ce profil.",
+                    action: "Réessayer",
+                    leading: Theme.Layout.contentLeading
+                ) { Task { await load() } }
             case .loaded(let rows):
                 if let genre {
                     PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
@@ -403,28 +412,34 @@ struct Badge: View {
 struct MessageView: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
+    /// Sans bouton, le focus reste sur le menu de gauche, qui s'élargit sur le message : en donner un sur une page avec menu.
     var action: LocalizedStringKey?
+    /// Même marge que les autres pages ; `contentLeading` quand le menu de gauche a déjà sa place à côté.
+    var leading: CGFloat = Theme.Layout.pageLeading
     var perform: () -> Void = {}
     @Environment(\.rootFocus) private var rootFocus
 
     var body: some View {
-        // Centré : sans bouton, le focus reste sur le rail, qui s'élargit sur la gauche du contenu.
-        VStack(spacing: 28) {
+        VStack(alignment: .leading, spacing: 28) {
             Text(title)
-                .font(Theme.display(56))
+                .font(Theme.display(64, extraBold: true))
                 .foregroundStyle(Theme.text)
             Text(message)
-                .font(Theme.body(30))
-                .foregroundStyle(Theme.textMuted)
-                .frame(maxWidth: 1000)
+                .font(Theme.body(27))
+                .lineSpacing(8)
+                .foregroundStyle(Color(hex: 0xD2D2CE))
             if let action {
                 Button(action: perform) { Text(action) }
                     .buttonStyle(PillButtonStyle())
                     .prefersRootFocus(true, in: rootFocus)
-                    .padding(.top, 12)
+                    .padding(.top, 16)
             }
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: 1040, alignment: .leading)
+        .padding(.leading, leading)
+        .padding(.top, 300)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Bas, depuis les genres rangés au-dessus, atteint le bouton.
+        .focusSection()
     }
 }

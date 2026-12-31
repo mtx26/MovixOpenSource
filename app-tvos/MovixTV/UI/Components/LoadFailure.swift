@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Page injoignable : le même petit message à gauche, partout et sur toutes les télés.
+/// Page injoignable, sous son titre et ses boutons : le même petit message partout et sur toutes les télés.
+/// Sans rien au-dessus, c'est `MessageView`.
 struct LoadFailure: View {
     let title: LocalizedStringKey
     let retry: () -> Void
@@ -26,12 +27,5 @@ struct LoadFailure: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Bas, depuis n'importe quel bouton au-dessus, atteint « Réessayer ».
         .focusSection()
-    }
-
-    /// Seul sur la page, sans titre ni boutons au-dessus.
-    func alone(leading: CGFloat) -> some View {
-        padding(.leading, leading)
-            .padding(.top, 300)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
