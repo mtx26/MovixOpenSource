@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
 import { Camera, Check, Crown, Pencil, Repeat, Settings, X } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/buttonClass';
 
 export interface MemberCardProps {
   name: string;
