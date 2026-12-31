@@ -4291,6 +4291,16 @@
         }
       }
     },
+    "Résumé caché" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overview hidden"
+          }
+        }
+      }
+    },
     "Résumés" : {
       "localizations" : {
         "en" : {

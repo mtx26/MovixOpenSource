@@ -19,6 +19,8 @@ struct BrowseScreen: View {
     /// Genre choisi en haut de la page ; `nil` : les rangées.
     @State private var genre: Int?
     @State private var heroDetails: Details?
+    /// Épisode à reprendre de la bannière.
+    @State private var heroEpisode: Episode?
     /// « Reprendre » filtré pour un profil limité.
     @State private var allowedContinue: [ContinueEntry] = []
     @State private var allowedRevision: Int?
@@ -85,14 +87,22 @@ struct BrowseScreen: View {
             guard let key else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
         }
-        .task(id: heroItem?.item.key) {
+        .task(id: heroItem.map { $0.resume?.key ?? $0.item.key }) {
             // Infos de la bannière (genres, saisons) un court instant après le focus :
             // défiler vite ne lance pas une requête par carte.
             heroDetails = nil
-            guard let item = heroItem?.item else { return }
+            heroEpisode = nil
+            guard let hero = heroItem else { return }
+            let item = hero.item
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            heroDetails = try? await model.catalog.details(type: item.type, id: item.id)
+            async let episode = resumedEpisode(hero.resume)
+            let details = try? await model.catalog.details(type: item.type, id: item.id)
+            let found = await episode
+            guard !Task.isCancelled else { return }
+            // Ensemble : le résumé de la série ne passe pas avant celui de l'épisode.
+            heroEpisode = found
+            heroDetails = details
         }
     }
 
@@ -132,7 +142,8 @@ struct BrowseScreen: View {
                 .frame(width: 1920 - Theme.Layout.railWidth, alignment: .trailing)
 
             VStack(alignment: .leading, spacing: 0) {
-                HeroInfo(item: heroItem?.item, details: heroDetails, resume: heroItem?.resume)
+                HeroInfo(item: heroItem?.item, details: heroDetails, resume: heroItem?.resume,
+                         overview: heroItem?.resume?.bannerOverview(episode: heroEpisode, show: heroDetails?.item.overview, values: model.store.values))
                     .frame(height: 470, alignment: .bottomLeading)
                     .padding(.leading, Theme.Layout.contentLeading)
 
@@ -169,6 +180,11 @@ struct BrowseScreen: View {
     }
 
     // MARK: Bannière
+
+    private func resumedEpisode(_ entry: ContinueEntry?) async -> Episode? {
+        guard let entry, let season = entry.season else { return nil }
+        return try? await model.catalog.episodes(tvId: entry.id, season: season).first { $0.number == entry.episode }
+    }
 
     private struct HeroItem {
         var item: MediaItem
@@ -289,6 +305,8 @@ struct HeroInfo: View {
     let item: MediaItem?
     let details: Details?
     var resume: ContinueEntry?
+    /// Remplace le résumé du titre (épisode à reprendre).
+    var overview: String?
 
     var body: some View {
         if let item {
@@ -309,7 +327,7 @@ struct HeroInfo: View {
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: 1300, alignment: .leading)
                 MetaLine(item: details?.item ?? item, details: details)
-                Text(verbatim: (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)
+                Text(verbatim: overview ?? (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(2, reservesSpace: true)
