@@ -12,6 +12,8 @@ struct PartyOverlay: View {
     private struct MenuState: Equatable {
         var party: ObjectIdentifier?
         var room: [String] = []
+        var coHosts: [String] = []
+        var requests: [String] = []
         var guided = false
         var lost = false
     }
@@ -64,7 +66,9 @@ struct PartyOverlay: View {
         return MenuState(party: ObjectIdentifier(party),
                          room: [party.room.syncMode, party.room.controlMode, "\(party.room.isPublic == true)\(party.room.chatEnabled != false)",
                                 "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)\(party.skippable.first?.id ?? "")\(party.waitingFor.count > 1)\(party.voting)\(party.canCancelPause)"].map { $0 ?? "" }
-                             + party.members.map(\.id) + (party.room.coHosts ?? []) + party.requests.map(\.id),
+                             + party.members.map(\.id),
+                         // À part : une demande acceptée passe d'une liste à l'autre.
+                         coHosts: party.room.coHosts ?? [], requests: party.requests.map(\.id),
                          guided: controller.guided)
     }
 

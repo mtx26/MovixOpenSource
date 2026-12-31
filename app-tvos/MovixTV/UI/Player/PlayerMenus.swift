@@ -39,16 +39,6 @@ final class PlayerMenus {
         refreshContextualActions()
     }
 
-    /// Referme la barre après un choix qui change le menu : tvOS garde l'ancien tant qu'elle est à l'écran.
-    func closeBar() {
-        guard let vc = viewController else { return }
-        vc.showsPlaybackControls = false
-        Task { @MainActor [weak vc] in
-            try? await Task.sleep(for: .milliseconds(1500))
-            vc?.showsPlaybackControls = true
-        }
-    }
-
     /// Menu Qualité d'image : automatique, ou une définition à ne pas dépasser.
     private func imageMenu(_ controller: PlayerController) -> UIMenu? {
         guard !controller.imageLevels.isEmpty else { return nil }
