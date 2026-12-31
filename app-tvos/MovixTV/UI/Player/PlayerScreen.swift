@@ -51,6 +51,7 @@ struct PlayerScreen: View {
             }
             await made.start()
         }
+        .onChange(of: model.accounts.ageLimit) { Task { await recheckAccess() } }
         .onDisappear {
             controller?.stop()
             model.leaveParty()
@@ -60,6 +61,19 @@ struct PlayerScreen: View {
     private func close() {
         controller?.stop()
         onClose()
+    }
+
+    /// Limite d'âge changée pendant la lecture : la vidéo se ferme si le profil n'y a plus droit.
+    private func recheckAccess() async {
+        guard let controller else { return }
+        var request: PlayRequest
+        var access: Access?
+        // Un salon peut changer de titre pendant l'attente : seul celui à l'écran compte.
+        repeat {
+            request = controller.target.request
+            access = try? await model.catalog.access(type: request.type, id: request.tmdbId)
+        } while request != controller.target.request
+        if access != .allowed { close() }
     }
 
     @ViewBuilder
