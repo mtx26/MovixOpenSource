@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bell, Calendar, Clock, Pencil, Trash2 } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import CustomDropdown from '@/components/CustomDropdown';
+import { Select } from '@/components/ui/select-menu';
 import { AlertService } from '@/services/alertService';
 import type { EpisodeAlert, NotifyBeforeDays } from '@/types/alerts';
 import { Button, EmptyState, IconButton } from './ui';
@@ -156,12 +156,11 @@ export default function AlertsTab({ onCountChange }: AlertsTabProps) {
                   <span>{t('profilePage.alerts.alertLabelSpaced', 'Alerte :')}</span>
                   {isEditing ? (
                     <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-                      <CustomDropdown
+                      <Select
                         options={notifyOptions}
                         value={String(selectedDays)}
                         onChange={(value) => setSelectedDays(Number(value) as NotifyBeforeDays)}
                         className="min-w-[160px]"
-                        position="bottom"
                       />
                       <Button variant="primary" size="sm" onClick={() => saveEdit(alert)}>
                         {t('profilePage.alerts.save')}

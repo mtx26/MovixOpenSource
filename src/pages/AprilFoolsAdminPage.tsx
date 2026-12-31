@@ -14,7 +14,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import CustomDropdown from '../components/CustomDropdown';
+import { Select } from '@/components/ui/select-menu';
 import AnimatedBorderCard from '../components/ui/animated-border-card';
 import ShinyText from '../components/ui/shiny-text';
 import { SquareBackground } from '../components/ui/square-background';
@@ -335,12 +335,12 @@ const AprilFoolsAdminPage: React.FC = () => {
                   <p className="text-sm font-semibold text-white">{t('aprilAdmin.links.formTitle')}</p>
                   <div className="space-y-2">
                     <p className="text-xs uppercase tracking-[0.18em] text-white/35">{t('aprilAdmin.links.fields.mediaType')}</p>
-                    <CustomDropdown
+                    <Select
                       options={mediaTypeOptions}
                       value={linkForm.mediaType}
                       onChange={(value) => setLinkForm((prev) => ({ ...prev, mediaType: value as LinkMediaType }))}
                       placeholder={t('aprilAdmin.links.fields.mediaType')}
-                      searchable={false}
+                     
                     />
                   </div>
                   <input
@@ -426,12 +426,12 @@ const AprilFoolsAdminPage: React.FC = () => {
                   />
                   <div className="space-y-2">
                     <p className="text-xs uppercase tracking-[0.18em] text-white/35">{t('aprilAdmin.vipKeys.fields.duration')}</p>
-                    <CustomDropdown
+                    <Select
                       options={vipDurationOptions}
                       value={vipForm.duration}
                       onChange={(value) => setVipForm((prev) => ({ ...prev, duration: value }))}
                       placeholder={t('aprilAdmin.vipKeys.fields.duration')}
-                      searchable={false}
+                     
                     />
                   </div>
                   <button

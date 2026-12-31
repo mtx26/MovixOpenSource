@@ -1,13 +1,13 @@
 import React, {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
+import { SwitchMark } from '@/components/ui/switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLightMode } from '../context/LightModeContext';
 import { ChevronRight, ExternalLink, Gauge, Loader2 } from 'lucide-react';
 import ReactCountryFlag from 'react-country-flag';
 import { isPlainLanguageLabel, resolveLanguageCode } from '../utils/languageAliases';
 import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
-import CustomDropdown from './CustomDropdown';
 import { computeFacets, filterTracks } from '../services/subtitles/index.ts';
 import type { SubtitleFilters, SubtitleTrack } from '../services/subtitles/index.ts';
 import { SubtitleDelayControl } from './subtitles/SubtitleDelayControl';
@@ -1703,9 +1703,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                           <span className="block text-white">{t('watch.pauseGrayscale')}</span>
                           <span className="block mt-1 text-xs text-gray-400">{t('watch.pauseGrayscaleDesc')}</span>
                         </span>
-                        <span aria-hidden="true" className={`relative w-10 h-5 shrink-0 rounded-full transition-colors ${pauseGrayscaleEnabled ? 'bg-red-600' : 'bg-white/20'}`}>
-                          <span className={`absolute top-0.5 left-0.5 h-4 w-4 bg-white rounded-full transition-transform ${pauseGrayscaleEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </span>
+                        <SwitchMark checked={pauseGrayscaleEnabled} size="sm" />
                       </button>
                     </div>
 

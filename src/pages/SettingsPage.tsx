@@ -77,7 +77,7 @@ import {
 import { PerformanceSettings } from '@/components/Settings/PerformanceSettings';
 import { HeroSliderSettings } from '@/components/Settings/HeroSliderSettings';
 import { MediaColorSettings } from '@/components/Settings/MediaColorSettings';
-import { SettingsToggle } from '@/components/Settings/SettingsToggle';
+import { Switch } from '@/components/ui/switch';
 import { setDetailsPageStyle, useDetailsPageStyle } from '@/utils/detailsPageStyle';
 import {
   AMBIENT_EFFECTS, AMBIENT_INTENSITIES, AMBIENT_MIN_OPACITY, AMBIENT_SETTLES, clearAmbient, readAmbientActive,
@@ -1673,7 +1673,7 @@ const SettingsPage: React.FC = () => {
   // ─── Render helpers ──────────────────────────────────────────────────────
 
   const renderToggle = (value: boolean, onToggle: () => void) => (
-    <SettingsToggle checked={value} onToggle={onToggle} />
+    <Switch className="ml-4" checked={value} onCheckedChange={onToggle} />
   );
 
   const getDeviceIcon = (deviceType: SessionDeviceType) => {
@@ -1901,17 +1901,13 @@ const SettingsPage: React.FC = () => {
                       {t('settings.movieReleaseWarningsDesc')}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={movieReleaseWarningsEnabled}
+                  <Switch
+                    className="ml-4"
+                    checked={movieReleaseWarningsEnabled}
                     aria-labelledby="movie-release-warnings-title"
                     aria-describedby="movie-release-warnings-description"
-                    onClick={() => setMovieReleaseWarningsEnabled(!movieReleaseWarningsEnabled)}
-                    className={`relative ml-4 w-14 h-8 rounded-full shrink-0 transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${movieReleaseWarningsEnabled ? 'bg-red-600' : 'bg-white/20'}`}
-                  >
-                    <span aria-hidden="true" className={`absolute top-1 left-1 w-6 h-6 bg-white rounded-full transition-transform motion-reduce:transition-none ${movieReleaseWarningsEnabled ? 'translate-x-6' : 'translate-x-0'}`} />
-                  </button>
+                    onCheckedChange={setMovieReleaseWarningsEnabled}
+                  />
                 </div>
 
                 {/* Liste d'épisodes par défaut des séries (TVmaze / TMDB) */}

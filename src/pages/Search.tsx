@@ -7,7 +7,7 @@ import { hasUsefulContent, isReleased } from '../utils/searchResultFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
-import CustomDropdown from '../components/CustomDropdown';
+import { Select } from '@/components/ui/select-menu';
 import CustomCheckbox from '../components/CustomCheckbox';
 import SearchResultsSkeleton from '../components/skeletons/SearchResultsSkeleton';
 import GenreSkeleton from '../components/skeletons/GenreSkeleton';
@@ -790,12 +790,12 @@ const Search: React.FC = () => {
                                                     <Film className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.type')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={typeOptions}
                                                     value={selectedType}
                                                     onChange={(value) => setSelectedType(value as 'all' | 'movie' | 'tv')}
                                                     placeholder={t('search.selectType')}
-                                                    searchable={false}
+                                                   
                                                 />
                                             </motion.div>
 
@@ -828,7 +828,7 @@ const Search: React.FC = () => {
                                                     <Globe className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.language')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={languageOptions}
                                                     value={selectedLanguage}
                                                     onChange={(value) => setSelectedLanguage(value)}
@@ -841,7 +841,7 @@ const Search: React.FC = () => {
                                                     <Globe className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.country')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={countryOptions}
                                                     value={selectedCountry}
                                                     onChange={(value) => setSelectedCountry(value)}
@@ -854,12 +854,12 @@ const Search: React.FC = () => {
                                                     <ArrowUpDown className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.sortBy')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={sortOptions.map(o => ({ value: o.value, label: o.label }))}
                                                     value={sortBy}
                                                     onChange={(value) => setSortBy(value as SortByOption)}
                                                     placeholder={t('search.sortBy')}
-                                                    searchable={false}
+                                                   
                                                 />
                                             </motion.div>
                                         </div>
@@ -1387,11 +1387,11 @@ const Search: React.FC = () => {
 
                                             {/* Grid size select */}
                                             {viewType === 'grid' && (
-                                                <CustomDropdown
+                                                <Select
                                                     options={gridOptions.map(o => ({ value: String(o.value), label: o.label }))}
                                                     value={String(effectivePerRow)}
                                                     onChange={(v) => setResultsPerRow(Number(v))}
-                                                    searchable={false}
+                                                   
                                                     className="w-[140px]"
                                                 />
                                             )}

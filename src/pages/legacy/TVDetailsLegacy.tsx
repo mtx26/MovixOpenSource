@@ -9,7 +9,7 @@ import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import AddToListMenu from '@/components/AddToListMenu';
 import DetailsSkeleton from './DetailsSkeletonLegacy';
 
-import CustomDropdown from '@/components/CustomDropdown';
+import { Select } from '@/components/ui/select-menu';
 import ShareButtons from '@/components/ShareButtons';
 import { useAdFreePopup } from '@/context/AdFreePopupContext';
 import AlertButton from '@/components/AlertButton';
@@ -2849,12 +2849,12 @@ const TVDetails: React.FC = () => {
                 <label className="block text-sm font-medium text-gray-400 mb-2">
                   {t('details.selectEpisode')}
                 </label>
-                <CustomDropdown
+                <Select
                   options={dropdownOptions}
                   value={selectedEpisode ? selectedEpisode.toString() : ""}
                   onChange={handleDropdownChange}
                   placeholder={t('details.chooseEpisode')}
-                  searchable={false}
+                 
                   className="w-full"
                 />
               </div>

@@ -17,7 +17,7 @@ const loadConfetti = async (): Promise<typeof confettiType> => {
 import SEO from '../components/SEO';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
-import CustomDropdown from '../components/CustomDropdown';
+import { Select } from '@/components/ui/select-menu';
 import CustomSlider from '../components/CustomSlider';
 import { SearchGridCard } from '../components/SearchCard';
 import { encodeId } from '../utils/idEncoder';
@@ -1043,12 +1043,12 @@ const RoulettePage: React.FC = () => {
                   {/* Genres — multi-select */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.genre')}</label>
-                    <CustomDropdown
+                    <Select
                       options={genreOptions.filter(o => !selectedGenres.includes(o.value))}
                       value=""
                       onChange={(val) => { if (val) toggleMulti(selectedGenres, val, setSelectedGenres); }}
                       placeholder={selectedGenres.length ? `${selectedGenres.length} ${t('roulette.selected')}` : t('roulette.allGenres')}
-                      searchable={false}
+                     
                     />
                     {selectedGenres.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1080,7 +1080,7 @@ const RoulettePage: React.FC = () => {
                   {/* Languages — multi-select */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.language')}</label>
-                    <CustomDropdown
+                    <Select
                       options={languageOptions.filter(o => !selectedLangs.includes(o.value))}
                       value=""
                       onChange={(val) => { if (val) toggleMulti(selectedLangs, val, setSelectedLangs); }}
@@ -1102,24 +1102,24 @@ const RoulettePage: React.FC = () => {
                   {/* Year min */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.yearMin')}</label>
-                    <CustomDropdown options={yearOptions} value={yearMin} onChange={setYearMin} searchable={false} />
+                    <Select options={yearOptions} value={yearMin} onChange={setYearMin} />
                   </motion.div>
 
                   {/* Year max */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.yearMax')}</label>
-                    <CustomDropdown options={yearOptions} value={yearMax} onChange={setYearMax} searchable={false} />
+                    <Select options={yearOptions} value={yearMax} onChange={setYearMax} />
                   </motion.div>
 
                   {/* Providers — multi-select */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.provider')}</label>
-                    <CustomDropdown
+                    <Select
                       options={providerOptions.filter(o => !selectedProviders.includes(o.value))}
                       value=""
                       onChange={(val) => { if (val) toggleMulti(selectedProviders, val, setSelectedProviders); }}
                       placeholder={selectedProviders.length ? `${selectedProviders.length} ${t('roulette.selected')}` : t('roulette.allProviders')}
-                      searchable={false}
+                     
                     />
                     {selectedProviders.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2">
