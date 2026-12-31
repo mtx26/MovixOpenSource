@@ -35,7 +35,7 @@ nonisolated enum Subtitles {
             guard parts.count == 2, let start = parseTime(parts[0]),
                   let end = parseTime(parts[1].trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "") else { continue }
             let body = lines[(index + 1)...]
-                .map { unescaped($0.replacing(#/<[^>]+>|\{\\[^}]*\}/#, with: "")).trimmingCharacters(in: .whitespaces) }
+                .map { unescaped(String($0.replacing(#/<[^>]+>|\{\\[^}]*\}/#, with: ""))).trimmingCharacters(in: .whitespaces) }
                 .joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
             if !body.isEmpty, end > start { cues.append(SubtitleCue(start: start, end: end, text: body)) }
         }
