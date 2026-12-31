@@ -15,4 +15,7 @@ test('le titre est écrit dans la case, à la ligne et sans balise', () => {
   const long = linesOf('Anticonstitutionnellement '.repeat(9));
   assert.equal(long.length, 5);
   assert.ok(long.every((line) => line.length <= 17));
+  // Emoji à cheval sur la coupe, puis moitié d'emoji seule.
+  assert.deepEqual(linesOf(`${'a'.repeat(15)}😀bcdef`), [`${'a'.repeat(15)}😀…`]);
+  assert.deepEqual(linesOf('Titre \ud83d'), ['Titre ']);
 });

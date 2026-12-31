@@ -11,11 +11,12 @@ function wrapTitle(title: string): string[] {
   }
   const shown = lines.slice(0, MAX_LINES);
   if (lines.length > MAX_LINES) shown[MAX_LINES - 1] += '…';
-  return shown.map((line) => (line.length > LINE_LENGTH + 2 ? `${line.slice(0, LINE_LENGTH)}…` : line));
+  // Array.from : ne pas couper un emoji en deux, encodeURIComponent lèverait une erreur.
+  return shown.map((line) => (line.length > LINE_LENGTH + 2 ? `${Array.from(line).slice(0, LINE_LENGTH).join('')}…` : line));
 }
 
 const escapeXml = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  text.replace(/\p{Surrogate}/gu, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Affiche absente : le titre est écrit dans la case, comme sur les télés. */
 export function posterFallback(title?: string | null): string {
