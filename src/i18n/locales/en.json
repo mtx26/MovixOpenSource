@@ -8945,7 +8945,7 @@
         },
         "unlink": {
           "q": "How do I disconnect a TV?",
-          "a": "On the website, remove it from your sessions in Settings. On the TV, go to Settings › Account › Sign out."
+          "a": "On the website, remove it from your sessions in Settings. On the TV, go to Settings › Account › Log out."
         }
       }
     }
