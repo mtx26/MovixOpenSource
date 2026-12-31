@@ -3919,6 +3919,7 @@
   },
   "ageBlocked": {
     "title": "Pas pour ce profil",
+    "library": "Les titres de ta liste ne sont pas disponibles pour ce profil.",
     "unknownTitle": "Restriction d'âge inconnue",
     "unknown": "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
     "uncheckedTitle": "Catalogue injoignable",

@@ -61,6 +61,7 @@ import { TURNSTILE_SITE_KEY } from '@/utils/turnstileKeys';
 import { copyText } from '@/utils/clipboard';
 import { fetchTmdb, getWatchItemTitle, posterUrl } from './storage';
 import type { CustomList, CustomListItem, SharedListStatus } from './types';
+import { useAgeUnrestricted } from '@/hooks/useAgeUnrestricted';
 import {
   Button,
   EmptyState,

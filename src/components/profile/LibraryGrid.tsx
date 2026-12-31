@@ -50,12 +50,14 @@ export default function LibraryGrid({ items, listType, onRemove }: LibraryGridPr
   // Filtre d'âge du profil. Listes partagées et chaînes n'ont pas d'âge : masquées sous une limite.
   const ageUnrestricted = useAgeUnrestricted();
   const tmdbItems = useMemo(() => items.filter(isTmdbWatchItem), [items]);
-  const { items: allowedTmdb } = useAgeRestrictedContent(tmdbItems);
+  const { items: allowedTmdb, isFiltering } = useAgeRestrictedContent(tmdbItems);
   const allowedKeys = useMemo(() => new Set(allowedTmdb.map(getWatchItemKey)), [allowedTmdb]);
   const visible = useMemo(
     () => items.filter((item) => (isTmdbWatchItem(item) ? allowedKeys.has(getWatchItemKey(item)) : ageUnrestricted)),
     [items, allowedKeys, ageUnrestricted],
   );
+
+  const hiddenByAge = items.length > 0 && visible.length === 0 && !isFiltering;
 
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' }), [i18n.language]);
 
@@ -83,6 +85,8 @@ export default function LibraryGrid({ items, listType, onRemove }: LibraryGridPr
     if (!Number.isFinite(time) || time < 86_400_000) return null;
     return dateFormat.format(time);
   };
+
+  if (hiddenByAge) return <p className="py-12 text-[15px] text-white/60">{t('ageBlocked.library')}</p>;
 
   return (
     <div className="grid grid-flow-row-dense grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
