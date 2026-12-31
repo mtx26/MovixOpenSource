@@ -58,6 +58,7 @@ import com.movix.tv.ui.person.requestFocusSoon
 import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
+import com.movix.tv.ui.theme.titleLine
 import java.text.NumberFormat
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -132,7 +133,7 @@ internal fun TextStyle.exactLines() = copy(lineHeightStyle = MovixType.FullLine)
 
 @Composable
 internal fun PageTitle(text: String) =
-    Text(text, style = MovixType.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, top = 40.dp, bottom = 6.dp))
+    Text(text, style = MovixType.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, top = 40.dp, bottom = 6.dp).titleLine())
 
 /** Page à onglets en panne dès l'ouverture : « Réessayer » prend la sélection au premier onglet [opening], comme sur une page sans onglets. */
 @Composable
@@ -163,11 +164,12 @@ internal fun Strip(gap: Dp, start: Dp = 0.dp, inset: Dp = ContentStart - start, 
 @Composable
 internal fun Note(text: String) = Text(text, style = MovixType.Body, modifier = Modifier.padding(start = ContentStart, top = 24.dp))
 
+/** [top] : complète l'écart déjà laissé par l'élément du dessus jusqu'à 44 px. */
 @Composable
-internal fun Failed(title: Int, onRetry: () -> Unit, modifier: Modifier = Modifier, start: Dp = ContentStart) {
-    Column(Modifier.padding(start = start, top = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+internal fun Failed(title: Int, onRetry: () -> Unit, modifier: Modifier = Modifier, start: Dp = ContentStart, top: Dp = 14.dp) {
+    Column(Modifier.padding(start = start, top = top), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(title), style = MovixType.Panel)
-        Text(stringResource(R.string.error_body), style = MovixType.Body)
+        Text(stringResource(R.string.error_body), style = MovixType.Body.exactLines())
         PillButton(stringResource(R.string.action_retry), onRetry, modifier)
     }
 }

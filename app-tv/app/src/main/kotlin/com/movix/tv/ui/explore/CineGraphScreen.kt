@@ -88,6 +88,7 @@ import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
+import com.movix.tv.ui.theme.titleLine
 import kotlinx.coroutines.delay
 
 /** Hauteur où se cale la vignette choisie : le titre et la raison de sa rangée restent visibles au-dessus. */
@@ -188,14 +189,14 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
         ) {
             item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(top = 40.dp, bottom = if (typed.isEmpty()) 18.dp else 22.dp)) {
-                    Text(stringResource(R.string.cinegraph_title), style = MovixType.Title)
+                    Text(stringResource(R.string.cinegraph_title), style = MovixType.Title, modifier = Modifier.titleLine())
                     Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body.exactLines(), modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
                     SearchField(query, { query = it }, R.string.cinegraph_search, ready = hits != null || load.failed, focus.at("field", default = hits?.isEmpty() == true))
                     if (typed.isEmpty()) Text(stringResource(R.string.cinegraph_trending), style = MovixType.Row, modifier = Modifier.padding(top = 20.dp))
                 }
             }
             when {
-                load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.error_title, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp) }
+                load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.error_title, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 0.dp) }
                 hits == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
                 hits.isEmpty() -> item(key = "none", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.cinegraph_none), style = MovixType.Body) }
                 else -> items(hits.distinctBy { it.key }, key = { it.key }) { e ->
@@ -251,7 +252,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
     val focus = rememberReturnFocus(ready = load.value != null || load.failed)
     Box(modifier) {
         val map = load.value
-        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.cinegraph_error, focus.again(load.retry), focus.at("retry", default = true)) }
+        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.cinegraph_error, focus.again(load.retry), focus.at("retry", default = true), top = 0.dp) }
         else if (map == null) Text(stringResource(R.string.cinegraph_loading), style = MovixType.Meta, modifier = Modifier.align(Alignment.Center))
         if (map == null) return@Box
         val text = rememberCineText(map)
@@ -264,7 +265,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
                         if (trail.size > 1) trail.joinToString("  ›  ") else stringResource(R.string.cinegraph_title),
                         style = MovixType.Kicker.copy(color = MovixColors.Red), maxLines = 1, overflow = TextOverflow.StartEllipsis,
                     )
-                    Text(map.root.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
+                    Text(map.root.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp).titleLine())
                     Meta(map.root, text.genres)
                     PillButton(stringResource(openLabel(map.root)), { onOpen(map.root) }, focus.at("open", default = true).padding(top = 14.dp))
                 }
@@ -320,7 +321,7 @@ fun CineWhyScreen(map: CineMap, start: String, onExplore: (CineEntity) -> Unit, 
             PivotColumn(header = {
                 Column(Modifier.padding(start = ContentStart, end = 48.dp)) {
                     Text(stringResource(R.string.cinegraph_why_title), style = MovixType.Kicker.copy(color = color))
-                    Text(e.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
+                    Text(e.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp).titleLine())
                     Meta(e)
                     Row(Modifier.padding(top = 24.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                         Picture(map.root, 75.dp, 75.dp)

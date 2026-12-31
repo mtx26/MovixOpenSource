@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.Font
@@ -99,6 +102,17 @@ object MovixType {
     val CardTitle = TextStyle(fontFamily = Instrument, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = MovixColors.Text)
     val CardSub = TextStyle(fontFamily = Instrument, fontSize = 11.sp, lineHeight = 15.sp, color = MovixColors.Muted)
     val Badge = TextStyle(fontFamily = Instrument, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = MovixColors.Text)
+}
+
+/**
+ * Retire autour d'un texte [MovixType.Title] les 6 points que Compose garde pour la hauteur naturelle de la police
+ * (48 au lieu de 42, même avec [MovixType.FullLine]) : le titre et la suite tombent à la même hauteur que sur LG.
+ * À poser après les marges.
+ */
+fun Modifier.titleLine(): Modifier = layout { measurable, constraints ->
+    val text = measurable.measure(constraints)
+    val extra = 6.dp.roundToPx()
+    layout(text.width, text.height - extra) { text.place(0, -extra / 2) }
 }
 
 /**

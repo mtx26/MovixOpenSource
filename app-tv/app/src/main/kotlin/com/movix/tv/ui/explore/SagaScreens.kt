@@ -58,6 +58,7 @@ import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.theme.MovixType
+import com.movix.tv.ui.theme.titleLine
 import kotlinx.coroutines.launch
 
 @Composable
@@ -72,11 +73,11 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.sagas_title), style = MovixType.Title, modifier = Modifier.padding(top = 40.dp, bottom = 14.dp))
+            Text(stringResource(R.string.sagas_title), style = MovixType.Title, modifier = Modifier.padding(top = 40.dp, bottom = 14.dp).titleLine())
         }
         val sagas = load.value
         when {
-            load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp) }
+            load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 8.dp) }
             sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
             else -> items(sagas, key = { it.id }) { s ->
                 Box(Modifier.padding(bottom = 22.dp)) { SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first())) }
@@ -133,7 +134,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
     var listing by remember { mutableStateOf(false) }
     Box(modifier) {
         val s = load.value
-        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.saga_error, focus.again(load.retry), focus.at("retry", default = true)) }
+        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.saga_error, focus.again(load.retry), focus.at("retry", default = true), top = 0.dp) }
         if (s == null) return@Box
         val (watched, next) = s.progress(values)
         val film = s.films.firstOrNull { it.id == next }
@@ -143,10 +144,10 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
         fun toggle(shelf: Shelf) = container.appScope.launch { container.store.update(shelf.key(s.entry.type)!!) { Shelves.toggle(it, s.entry) } }
         if (listing) ListPicker(s.entry) { listing = false }
         CornerBackdrop(s.backdrop)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 52.dp, bottom = 40.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 52.dp, bottom = 24.dp)) {
             Column(Modifier.padding(start = ContentStart).width(460.dp)) {
                 Badge(stringResource(R.string.saga_badge))
-                Text(Explore.sagaName(s.name), style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, bottom = 13.dp))
+                Text(Explore.sagaName(s.name), style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, bottom = 13.dp).titleLine())
                 if (s.films.isNotEmpty()) {
                     SagaFacts(s)
                     Text(stringResource(R.string.saga_watched, watched.size, s.films.size), style = MovixType.Meta, modifier = Modifier.padding(top = 6.dp, bottom = 9.dp))
