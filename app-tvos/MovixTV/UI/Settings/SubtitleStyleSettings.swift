@@ -61,7 +61,9 @@ struct SubtitleStyleSettingsView: View {
             LinearGradient(colors: [Color(hex: 0x3A4A5C), Color(hex: 0x1C232B), Color(hex: 0x2B2118)],
                            startPoint: .top, endPoint: .bottom)
             if let backdrop {
+                // Bornée : l'image, plus haute que l'aperçu, pousserait la réplique hors du cadre.
                 RemoteImage(url: backdrop, maxPixel: 1280, placeholder: .clear)
+                    .frame(width: SettingsLayout.width, height: 300)
             }
             // L'aperçu fait un tiers de l'écran : le texte suit la même échelle.
             SubtitleLine(text: String(localized: "On se retrouve demain à l'aube.\nEt cette fois, ne sois pas en retard.",
