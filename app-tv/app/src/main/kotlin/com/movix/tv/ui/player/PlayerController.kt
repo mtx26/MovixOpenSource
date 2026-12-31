@@ -471,23 +471,29 @@ class PlayerController(
                 val e = if (req.isTv) req.episode ?: 1 else null
                 { index -> client.resolve(req.tmdbId, s, e, index)?.let { it.url to it.quality } }
             }
-            val all = container.sources.load(req, container.vip.activeKey, swiftflux = swiftflux)
+            val quality = prefs().quality
+            val limit = maxQuality
+            // Une route lente ne retarde pas le départ : ses sources rejoignent la liste ensuite.
+            val all = ArrayList<PlaybackSource>()
+            var listed = false
+            val loading = launch {
+                container.sources.load(req, container.vip.activeKey, swiftflux = swiftflux) { found ->
+                    all += found
+                    // Avant, tout est classé d'un coup.
+                    if (listed) sources = sources + SourceSelector.playable(found, prefer).filter { s -> sources.none { it.id == s.id } }
+                }
+            }
+            LaunchWait.await(loading, byQuality = quality != "manual" || limit > 0) { LaunchWait.ready(all, prefer) }
+            val early = all.size
             val ranked = SourceSelector.playable(all, prefer)
             // Seuls les liens que le userscript sait extraire sont proposés sur
             // la télé (les autres échouaient en « Unknown embed type ») ; leur
             // hébergeur est celui qu'il reconnaît. Le reste passe au lecteur web.
-            val device = SourceSelector.deviceOnly(all, prefer)
-            val types = runCatching { container.extractor.embedTypes(device.mapNotNull { it.embedUrl }) }.getOrDefault(emptyMap())
-            deviceSources = if (types.isEmpty()) device else device.mapNotNull { s ->
-                types[s.embedUrl]?.let { type -> s.copy(host = type, label = com.movix.tv.data.movix.SourceParsers.extractedLabel(type, s.language, s.langTag)) }
-            }
-            webSources = SourceSelector.webCandidates(all, prefer)
+            setExtractable(all.toList(), prefer)
             // Le serveur n'annonce souvent que « HD » : on lit les playlists
             // pour ne pas démarrer en 360p quand une source 720p+ existe.
             // L'ordre obtenu sert aussi aux bascules en cas de panne.
             // Les codecs aussi : H.265 ou son Dolby/DTS sans décodeur passent en dernier.
-            val quality = prefs().quality
-            val limit = maxQuality
             val candidates = SourceSelector.probeCandidates(ranked, req.isTv)
             ratings = if (quality == "manual" && limit == 0) {
                 val variants = container.streamProbe.variants(candidates)
@@ -497,7 +503,10 @@ class PlayerController(
             } else {
                 probeAll(candidates, limit)
             }
-            sources = SourceSelector.byQuality(ranked, ratings, prefer, quality, limit)
+            // Arrivées pendant la mesure : à la fin de la liste.
+            val during = SourceSelector.playable(all.toList(), prefer).filter { s -> ranked.none { it.id == s.id } }
+            sources = SourceSelector.byQuality(ranked, ratings, prefer, quality, limit) + during
+            listed = true
             val first = SourceSelector.pick(sources, req.isTv)
             Log.i("MovixPlayer", "sources lues ${ratings.size} : " + sources.take(8).joinToString { s ->
                 val r = ratings[s.id]
@@ -509,11 +518,7 @@ class PlayerController(
                 // Rien de jouable côté serveur : extraction sur la télé.
                 val ok = playFromDevice(start)
                 extractAllInBackground()
-                if (ok) {
-                    sayMissingLanguage(all)
-                    return@launch
-                }
-                phase = PlayerPhase.NO_SOURCE
+                if (ok) sayMissingLanguage(all) else phase = PlayerPhase.NO_SOURCE
                 return@launch
             }
             // Langue préférée absente du serveur, ou seulement au-dessus de la
@@ -525,15 +530,35 @@ class PlayerController(
                 // Le serveur a de quoi lire : pas d'attente des lecteurs lents ici.
                 if (playFromDevice(start, only = fromDevice, maxBatches = 1, waitSlow = false)) {
                     extractAllInBackground()
+                    loading.join()
+                    if (all.size > early) addExtractable(all, prefer)
                     return@launch
                 }
                 loadingText = com.movix.tv.R.string.player_loading
             }
             phase = PlayerPhase.PLAYING
             play(first, start)
-            sayMissingLanguage(all)
             extractAllInBackground()
+            // Une route lente peut encore apporter la langue voulue, et d'autres lecteurs à extraire.
+            loading.join()
+            sayMissingLanguage(all)
+            if (all.size > early) addExtractable(all, prefer)
         }
+    }
+
+    /** Lecteurs que la télé sait extraire, et ceux du lecteur web. */
+    private suspend fun setExtractable(all: List<PlaybackSource>, prefer: Lang) {
+        val device = SourceSelector.deviceOnly(all, prefer)
+        val types = runCatching { container.extractor.embedTypes(device.mapNotNull { it.embedUrl }) }.getOrDefault(emptyMap())
+        deviceSources = if (types.isEmpty()) device else device.mapNotNull { s ->
+            types[s.embedUrl]?.let { type -> s.copy(host = type, label = com.movix.tv.data.movix.SourceParsers.extractedLabel(type, s.language, s.langTag)) }
+        }
+        webSources = SourceSelector.webCandidates(all, prefer)
+    }
+
+    private suspend fun addExtractable(all: List<PlaybackSource>, prefer: Lang) {
+        setExtractable(all, prefer)
+        extractAllInBackground()
     }
 
     /** Rien dans la langue voulue : la suivante est lancée, et on le dit. [found] : toutes les sources trouvées. */
