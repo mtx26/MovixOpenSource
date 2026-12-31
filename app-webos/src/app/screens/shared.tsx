@@ -76,7 +76,7 @@ export function SharedListScreen({ list }: { list: SharedList }) {
   const l = useLoad(() => allowed(titles(list)), [list.code, limit()]);
   const [copied, setCopied] = useState(false);
   return (
-    <div class="scroll sub" data-sy>
+    <div class="scroll sub lst" data-sy>
       <h1 class="tt cut">{list.name}</h1>
       <div class="by1 big" data-row>
         <Face id={list.author} name={list.author} avatar={list.avatar} />
