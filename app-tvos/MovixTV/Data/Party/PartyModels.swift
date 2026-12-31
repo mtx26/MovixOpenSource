@@ -24,7 +24,7 @@ nonisolated struct PartyMedia: Decodable, Equatable, Sendable {
     var request: PlayRequest? {
         guard let id = mediaId.flatMap(Int.init) else { return nil }
         guard mediaType == "tv" else { return PlayRequest(type: .movie, tmdbId: id) }
-        return PlayRequest(type: .tv, tmdbId: id, season: seasonNumber ?? 1, episode: episodeNumber ?? 1, anime: isAnime == true ? true : nil)
+        return PlayRequest(type: .tv, tmdbId: id, season: seasonNumber ?? 1, episode: episodeNumber ?? 1, anime: isAnime == true)
     }
 }
 

@@ -56,7 +56,7 @@ extension PlayerMenus {
 
     private func settings(_ party: WatchParty) -> UIMenu {
         let modes = PartyMode.allCases.map { mode in
-            UIAction(title: mode.label, subtitle: mode.hint, state: mode == party.mode ? .on : .off) { [weak party] _ in party?.set(mode) }
+            UIAction(title: mode.label, subtitle: mode.hint, state: mode == party.room.mode ? .on : .off) { [weak party] _ in party?.set(mode) }
         }
         let shared = party.room.controlMode == "democratic", isPublic = party.room.isPublic == true, chat = party.room.chatEnabled != false
         return UIMenu(title: String(localized: "Réglages du salon", bundle: L10n.bundle), image: UIImage(systemName: "slider.horizontal.3"), children: [

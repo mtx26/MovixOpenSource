@@ -60,9 +60,9 @@ struct PartyOverlay: View {
         guard party.members.count > 1 else { return }
         let known = Set(old.map(\.id))
         // L'historique du salon arrive d'un coup : seul ce qui vient d'être dit s'affiche.
-        let fresh = new.filter { !known.contains($0.id) && !party.isMine($0) && Date.now.timeIntervalSince1970 - $0.timestamp / 1000 < 20 }
+        let fresh = new.filter { !known.contains($0.id) && !party.isMine($0) && party.serverNow - $0.timestamp < 20_000 }
         guard !fresh.isEmpty else { return }
-        recent = Array((recent + fresh).suffix(4))
+        recent = Array((recent + fresh).sorted { $0.timestamp < $1.timestamp }.suffix(4))
         Task {
             try? await Task.sleep(for: .seconds(8))
             recent.removeAll { message in fresh.contains { $0.id == message.id } }
