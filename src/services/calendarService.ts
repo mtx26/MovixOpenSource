@@ -418,36 +418,6 @@ const episodesOf = async (
 };
 
 /**
- * Le seul prochain épisode d'une série, sans requête supplémentaire. Utilisé
- * pour « Reprendre la lecture », où l'on veut seulement savoir quand reprendre :
- * la saison entière relève de la watchlist.
- */
-const nextEpisodeOf = (
-  show: TmdbShow,
-  fromKey: string,
-  toKey: string,
-  source: CalendarSource,
-): CalendarOccurrence[] => {
-  const next = show.next_episode_to_air;
-  if (!next?.air_date || typeof next.season_number !== 'number') return [];
-  if (typeof next.episode_number !== 'number') return [];
-  if (next.air_date < fromKey || next.air_date > toKey) return [];
-
-  const label = episodeLabel(next.season_number, next.episode_number);
-  return [{
-    key: `${source}:tv:${show.id}:${next.season_number}:${next.episode_number}`,
-    source,
-    category: 'tv',
-    date: next.air_date,
-    title: show.name ?? '',
-    subtitle: next.name ? `${label} · ${next.name}` : label,
-    posterPath: show.poster_path ?? undefined,
-    href: `/tv/${encodeId(show.id)}`,
-    popularity: show.popularity,
-  }];
-};
-
-/**
  * Catégorie d'une sortie, déduite de ses genres. Sans ça tout tomberait dans
  * « Film » ou « Série », et le filtre par catégorie n'aurait rien à filtrer.
  */
@@ -873,15 +843,13 @@ export const buildCalendarOccurrences = async (
     for (const list of perShow) collected.push(...list);
   }
 
-  // ── Séries en cours : uniquement le prochain épisode ───────────────────────
-  // La saison entière relève de la watchlist ; ici on veut juste savoir quand
-  // reprendre.
+  // ── Séries en cours : tous les épisodes à venir, comme les applis télé ─────
   if (wanted.has('continueWatching')) {
     const history = readContinueWatchingShows().slice(0, MAX_ITEMS_PER_SOURCE);
     const perShow = await mapLimited(history, async (item) => {
       const show = await getShow(showCache, item.id);
       if (!show) return null;
-      return nextEpisodeOf(show, fromKey, toKey, 'continueWatching');
+      return episodesOf(show, fromKey, toKey, 'continueWatching');
     });
     for (const list of perShow) collected.push(...list);
   }

@@ -34,12 +34,8 @@
     {"name": "Sort aujourd'hui : à voir", "now": "2026-05-01T12:00:00Z", "films": [{"id": 1, "date": "2026-05-01"}], "values": {}, "watched": [], "next": 1}
   ],
   "calendar": [
-    {"name": "Un titre une fois, titres suivis d'abord", "from": "2026-01-01", "to": "2026-01-31",
-      "lists": [[{"day": "2026-01-02", "type": "movie", "id": 1, "kind": "cinema", "mine": false}, {"day": "2026-01-01", "type": "movie", "id": 2, "kind": "cinema", "mine": false}, {"day": "2026-03-01", "type": "movie", "id": 9, "kind": "cinema", "mine": false}], [{"day": "2026-01-05", "type": "movie", "id": 1, "kind": "digital", "mine": false}, {"day": "2026-01-02", "type": "movie", "id": 3, "kind": "digital", "mine": true}]],
-      "days": [{"day": "2026-01-01", "ids": [2]}, {"day": "2026-01-02", "ids": [3, 1]}]},
-    {"name": "Deux épisodes d'une série le même jour", "from": "2026-01-01", "to": "2026-01-31",
-      "lists": [[{"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 1, "mine": true}, {"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 2, "mine": true}]],
-      "days": [{"day": "2026-01-02", "ids": [7, 7]}]}
+    {"name": "Un titre une fois, titres suivis d'abord", "from": "2026-01-01", "to": "2026-01-31", "lists": [[{"day": "2026-01-02", "type": "movie", "id": 1, "kind": "cinema", "mine": false}, {"day": "2026-01-01", "type": "movie", "id": 2, "kind": "cinema", "mine": false}, {"day": "2026-03-01", "type": "movie", "id": 9, "kind": "cinema", "mine": false}], [{"day": "2026-01-05", "type": "movie", "id": 1, "kind": "digital", "mine": false}, {"day": "2026-01-02", "type": "movie", "id": 3, "kind": "digital", "mine": true}]], "days": [{"day": "2026-01-01", "ids": [2]}, {"day": "2026-01-02", "ids": [3, 1]}]},
+    {"name": "Épisodes d'une saison le même jour : une seule carte", "from": "2026-01-01", "to": "2026-01-31", "lists": [[{"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 2, "mine": true}, {"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 1, "mine": true}, {"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 3, "mine": true}, {"day": "2026-01-09", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 4, "mine": true}, {"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 2, "episode": 1, "mine": true}], [{"day": "2026-01-02", "type": "tv", "id": 7, "kind": "episode", "season": 1, "episode": 3, "mine": true}]], "days": [{"day": "2026-01-02", "ids": [7, 7], "episodes": [[1, 3], [1]]}, {"day": "2026-01-09", "ids": [7], "episodes": [[4]]}]}
   ],
   "toggleAlert": [
     {"name": "Alerte posée, au format du site", "now": "2026-04-01T12:00:00.000Z", "before": {}, "show": {"id": 7, "title": "A"}, "season": 2, "episode": {"number": 3, "title": "Le Nom"}, "airDate": "2026-05-01",
@@ -53,8 +49,12 @@
     {"name": "Fermée pour de bon sur le site", "now": "2026-05-01T12:00:00.000Z", "alerts": {"7_s1_e1": {"airDate": "2026-05-01", "dismissed": true}}, "due": [], "kept": ["7_s1_e1"]}
   ],
   "followedShows": [
-    {"name": "Listes et alertes, une seule fois ; ni film, ni saga", "values": {"watchlist_tv": "[{\"id\":7}]", "watchlist_movie": "[{\"id\":1}]", "watchlist_collections": "[{\"id\":2}]", "favorites_tv": "[{\"id\":7},{\"id\":8}]", "episodeReleaseAlerts": "{\"9_s1_e1\":{\"showId\":\"9\"}}"}, "ids": [7, 8, 9]},
-    {"name": "Une liste laissée par une ancienne API vaut aucune alerte", "values": {"episodeReleaseAlerts": "[{\"showId\":\"9\"}]"}, "ids": []}
+    {"name": "« À voir » seulement ; ni favori, ni alerte, ni film, ni saga", "values": {"watchlist_tv": "[{\"id\":7}]", "watchlist_movie": "[{\"id\":1}]", "watchlist_collections": "[{\"id\":2}]", "favorites_tv": "[{\"id\":7},{\"id\":8}]", "episodeReleaseAlerts": "{\"9_s1_e1\":{\"showId\":\"9\"}}"}, "ids": [7]}
+  ],
+  "alertEvents": [
+    {"name": "Une alerte vaut pour son épisode", "values": {"episodeReleaseAlerts": "{\"9_s2_e3\":{\"showId\":\"9\",\"season\":2,\"episode\":3,\"airDate\":\"2026-05-01T00:00:00Z\"}}"}, "events": [{"day": "2026-05-01", "id": 9, "season": 2, "episode": 3}]},
+    {"name": "Alerte incomplète ou liste d'une ancienne API : rien", "values": {"episodeReleaseAlerts": "[{\"showId\":\"9\"}]"}, "events": []},
+    {"name": "Alerte sans date : rien", "values": {"episodeReleaseAlerts": "{\"9_s2_e3\":{\"showId\":\"9\",\"season\":2,\"episode\":3}}"}, "events": []}
   ],
   "pages": [
     {"name": "Compte relié, sans limite d'âge : toutes les pages", "age": 0, "linked": true, "pages": ["topten", "sagas", "calendar", "surprise", "cinegraph", "shared", "year", "requests"]},

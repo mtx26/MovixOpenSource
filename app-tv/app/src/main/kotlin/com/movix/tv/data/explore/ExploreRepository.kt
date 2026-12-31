@@ -90,7 +90,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         val from = Explore.day(now)
         val to = Explore.day(now + Duration.ofDays(Explore.CALENDAR_DAYS))
         val movies = mapOf("region" to "FR", "release_date.gte" to from, "release_date.lte" to to)
-        val mine = async { upcoming(Explore.followedShows(values, hidden), from, to) }
+        val mine = async { upcoming(Explore.followedShows(values, hidden), from, to) + alerted(Explore.alertEvents(values).filter { it.day in from..to }) }
         val all = try {
             coroutineScope {
                 listOf(
@@ -107,7 +107,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
             if (mine.await().isEmpty()) throw e
             emptyList()
         }
-        val followed = listOf(Shelf.WATCHLIST, Shelf.FAVORITES).flatMap { Shelves.entries(values, it) }.mapTo(HashSet()) { it.key }
+        val followed = Shelves.entries(values, Shelf.WATCHLIST).mapTo(HashSet()) { it.key }
         val lists = listOf(mine.await()) + all.map { l -> l.map { (e, item) -> e.copy(mine = item.key in followed) to item } }
         val ok = allowed(lists.flatten().map { it.second }.distinctBy { it.key }).associateBy { it.key }
         Releases(from, to, lists.map { l -> l.filter { it.second.key in ok }.map { it.first } }, ok)
@@ -123,6 +123,8 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
             .filter { (_, e) -> e.airDate != null && e.airDate in from..to }
             .map { (n, e) -> CalendarEvent(e.airDate!!, MediaType.TV, show.item.id, Kind.EPISODE, true, n, e.episodeNumber) to show.item }
     }.flatten()
+
+    private suspend fun alerted(events: List<CalendarEvent>): List<Pair<CalendarEvent, MediaItem>> = each(events, 6) { it to catalog.info(MediaType.TV, it.id).item }
 
     private suspend fun released(type: MediaType, params: Map<String, String>, kind: Kind, pages: Int): List<Pair<CalendarEvent, MediaItem>> {
         val out = ArrayList<Pair<CalendarEvent, MediaItem>>()

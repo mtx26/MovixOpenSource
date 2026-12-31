@@ -251,7 +251,7 @@ export function CalendarScreen() {
       </div>
       {!r && !l.error && <Spinner />}
       {l.error && <Failed title="calendar_error" onOk={l.retry} />}
-      {r && !days.length && <p class="body none">{t('calendar_empty')}</p>}
+      {r && !days.length && <p class="body none">{t(scope === 'all' ? 'calendar_empty' : 'calendar_empty_filter')}</p>}
       {days.map(({ day, events }) => {
         const name = day === r!.from ? t('calendar_today') : dayName(day, 'long');
         return (
@@ -270,7 +270,7 @@ export function CalendarScreen() {
                     )}
                   </TitlePoster>
                   <div class="ct cut">{e.item.title}</div>
-                  <div class="cs cut">{e.kind === 'episode' ? t('player_episode_short', e.season!, e.episode!) : t(`calendar_${e.kind}`)}</div>
+                  <div class="cs cut">{e.kind === 'episode' ? t('player_episode_short', e.season!, e.episode!) + (e.last ? `–${t('episode_short', e.last)}` : '') : t(`calendar_${e.kind}`)}</div>
                 </div>
               ))}
             </div>

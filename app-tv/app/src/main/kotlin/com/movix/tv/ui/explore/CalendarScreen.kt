@@ -102,7 +102,7 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
         when {
             load.failed -> item(key = "failed") { Failed(R.string.calendar_error, load.retry, retry) }
             r == null || days == null -> item(key = "loading") { Note(stringResource(R.string.grid_loading)) }
-            days.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.calendar_empty)) }
+            days.isEmpty() -> item(key = "empty") { Note(stringResource(if (scope == Scope.ALL) R.string.calendar_empty else R.string.calendar_empty_filter)) }
             else -> items(days, key = { it.first }) { (day, events) ->
                 Text(
                     if (day == r.from) stringResource(R.string.calendar_today) else dayName(context, day, weekday = true).replaceFirstChar { it.uppercase() },
@@ -122,7 +122,7 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
                             Text(item.title, style = MovixType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
                             Text(
                                 when (e.kind) {
-                                    CalendarEvent.Kind.EPISODE -> stringResource(R.string.player_episode_short, e.season!!, e.episode!!)
+                                    CalendarEvent.Kind.EPISODE -> stringResource(R.string.player_episode_short, e.season!!, e.episode!!) + (e.last?.let { "–" + stringResource(R.string.episode_short, it) } ?: "")
                                     CalendarEvent.Kind.CINEMA -> stringResource(R.string.calendar_cinema)
                                     CalendarEvent.Kind.DIGITAL -> stringResource(R.string.calendar_digital)
                                     CalendarEvent.Kind.SERIES -> stringResource(R.string.calendar_series)

@@ -79,12 +79,25 @@ class ExploreTest {
             }
         }
         val expected = c.list("days").map { it.jsonObject }.map { it.str("day") to ints(it["ids"]) }
-        assertEquals(expected, Explore.calendar(lists, c.str("from")!!, c.str("to")!!).map { (day, events) -> day to events.map { it.id } })
+        val days = Explore.calendar(lists, c.str("from")!!, c.str("to")!!)
+        assertEquals(expected, days.map { (day, events) -> day to events.map { it.id } })
+        c.list("days").map { it.jsonObject }.zip(days).filter { "episodes" in it.first }.forEach { (want, got) ->
+            assertEquals(want.list("episodes").map(::ints), got.second.map { listOfNotNull(it.episode, it.last) })
+        }
     }
 
     @Test
     fun `séries suivies`() = cases.each("followedShows") { c ->
         assertEquals(ints(c["ids"]), Explore.followedShows(c.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content }))
+    }
+
+    @Test
+    fun `une alerte vaut pour son épisode`() = cases.each("alertEvents") { c ->
+        val found = Explore.alertEvents(c.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content })
+        assertEquals(
+            c.list("events").map { it.jsonObject }.map { e -> listOf(e.str("day"), e.str("id"), e.str("season"), e.str("episode")) },
+            found.map { listOf(it.day, "${it.id}", "${it.season}", "${it.episode}") },
+        )
     }
 
     @Test

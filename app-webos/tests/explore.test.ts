@@ -26,10 +26,22 @@ const checks: { [rule: string]: (c: any) => void } = {
     fill(c.values);
     same(explore.sagaProgress(c.films, new Date(c.now)), { watched: c.watched, next: c.next });
   },
-  calendar: (c) => same(explore.calendar<any>(c.lists, c.from, c.to).map((d) => ({ day: d.day, ids: d.events.map((e) => e.id) })), c.days),
+  calendar: (c) =>
+    same(
+      explore.calendar<any>(c.lists, c.from, c.to).map((d) => ({
+        day: d.day,
+        ids: d.events.map((e) => e.id),
+        ...(d.events.some((e) => e.episode) && { episodes: d.events.map((e) => [e.episode, e.last].filter(Boolean)) }),
+      })),
+      c.days,
+    ),
   followedShows: (c) => {
     fill(c.values);
     same(explore.followedShows(), c.ids);
+  },
+  alertEvents: (c) => {
+    fill(c.values);
+    same(explore.alertEvents().map(({ day, id, season, episode }) => ({ day, id, season, episode })), c.events);
   },
   pages: (c) => same(['topten', 'sagas', 'calendar', 'surprise', 'cinegraph', 'shared', 'year', 'requests'].filter((p) => explore.shows(p, c.age, c.linked)), c.pages),
   toggleAlert: (c) => same(explore.toggleAlert(c.before, c.show, c.season, c.episode, c.airDate, new Date(c.now)), c.after),

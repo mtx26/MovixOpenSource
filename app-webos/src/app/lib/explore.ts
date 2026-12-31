@@ -72,11 +72,13 @@ export interface Event {
   kind: 'cinema' | 'digital' | 'series' | 'episode';
   season?: number;
   episode?: number;
-  /** Titre suivi : « Ma liste », favoris, alertes ou « Reprendre ». */
+  /** Dernier épisode, quand plusieurs d'une même saison sortent le même jour. */
+  last?: number;
+  /** Titre suivi : « À voir », alertes ou « Reprendre ». */
   mine: boolean;
 }
 export const CALENDAR_DAYS = 30;
-/** Un titre une seule fois (la première liste l'emporte), par jour, titres suivis d'abord. */
+/** Un titre une seule fois (la première liste l'emporte), une carte par saison et par jour, titres suivis d'abord. */
 export function calendar<T extends Event>(lists: T[][], from: string, to: string): Array<{ day: string; events: T[] }> {
   const seen = new Set<string>();
   const days: { [day: string]: T[] } = {};
@@ -85,7 +87,11 @@ export function calendar<T extends Event>(lists: T[][], from: string, to: string
       const key = [e.type, e.id].concat(e.kind === 'episode' ? [e.season!, e.episode!] : []).join(':');
       if (e.day < from || e.day > to || seen.has(key)) return;
       seen.add(key);
-      (days[e.day] = days[e.day] || []).push(e);
+      const day = (days[e.day] = days[e.day] || []);
+      const n = e.kind === 'episode' ? day.findIndex((x) => x.kind === 'episode' && x.id === e.id && x.season === e.season) : -1;
+      if (n < 0) return void day.push(e);
+      const all = [day[n].episode!, day[n].last || day[n].episode!, e.episode!];
+      day[n] = { ...day[n], episode: Math.min(...all), last: Math.max(...all) };
     }),
   );
   return Object.keys(days).sort().map((day) => ({ day, events: days[day].filter((e) => e.mine).concat(days[day].filter((e) => !e.mine)) }));
@@ -112,11 +118,18 @@ export function alerts(): Alerts {
   const raw = store.json<any>(ALERTS, {});
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
 }
-/** Séries dont les prochains épisodes intéressent : reprise, listes et alertes. */
+/** Séries dont les prochains épisodes intéressent, comme sur le site : « À voir » et « Reprendre », cent au plus de chaque. */
 export function followedShows(): number[] {
+  const tv = (list: Array<{ type: string; id: number }>) => list.filter((x) => x.type === 'tv').slice(0, 100).map((x) => x.id);
+  return Array.from(new Set(tv(library.continueWatching()).concat(tv(shelves.entries('watchlist')))));
+}
+/** Une alerte vaut pour son épisode, pas pour toute la série. */
+export function alertEvents(): Event[] {
   const all = alerts();
-  const ids = library.continueWatching().concat(shelves.entries('watchlist') as any, shelves.entries('favorites') as any).filter((x) => x.type === 'tv').map((x) => x.id);
-  return Array.from(new Set(ids.concat(Object.keys(all).map((k) => Number(all[k] && all[k].showId)).filter(Boolean)))).slice(0, 60);
+  return Object.keys(all)
+    .map((k) => all[k])
+    .filter((a) => a && Number(a.showId) && a.season && a.episode && typeof a.airDate === 'string')
+    .map((a) => ({ day: a.airDate.slice(0, 10), type: 'tv' as const, id: Number(a.showId), kind: 'episode' as const, season: a.season, episode: a.episode, mine: true }));
 }
 export const alertId = (show: number, season: number, episode: number) => `${show}_s${season}_e${episode}`;
 export function toggleAlert(all: Alerts, show: { id: number; title: string }, season: number, episode: { number: number; title: string }, airDate: string, now = new Date()): Alerts {

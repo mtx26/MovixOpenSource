@@ -92,8 +92,14 @@ data class DiscoverFilter(
 
 data class SagaProgress(val watched: List<Int>, val next: Int?)
 
-/** Sortie d'un jour (`AAAA-MM-JJ`) ; [mine] : titre de « Ma liste », des favoris, des alertes ou de « Reprendre ». */
-data class CalendarEvent(val day: String, val type: MediaType, val id: Int, val kind: Kind, val mine: Boolean, val season: Int? = null, val episode: Int? = null) {
+/**
+ * Sortie d'un jour (`AAAA-MM-JJ`) ; [mine] : titre d'« À voir », des alertes ou de « Reprendre » ;
+ * [last] : dernier épisode, quand plusieurs d'une même saison sortent le même jour.
+ */
+data class CalendarEvent(
+    val day: String, val type: MediaType, val id: Int, val kind: Kind, val mine: Boolean,
+    val season: Int? = null, val episode: Int? = null, val last: Int? = null,
+) {
     enum class Kind { CINEMA, DIGITAL, SERIES, EPISODE }
 
     val key: String get() = "${type.path}:$id" + if (kind == Kind.EPISODE) ":$season:$episode" else ""
@@ -132,17 +138,32 @@ object Explore {
         return SagaProgress(watched, films.firstOrNull { (id, date) -> id !in watched && !date.isNullOrEmpty() && date <= today }?.first)
     }
 
-    /** Séries dont les prochains épisodes intéressent : reprise, listes et alertes. */
+    /** Séries dont les prochains épisodes intéressent, comme sur le site : « À voir » et « Reprendre », cent au plus de chaque. */
     fun followedShows(values: Map<String, String>, hidden: Map<String, String> = emptyMap()): List<Int> {
-        val listed = listOf(Shelf.WATCHLIST, Shelf.FAVORITES).flatMap { Shelves.entries(values, it) }.filter { it.type == MediaType.TV.path }.map { it.id }
-        val alerted = alerts(values[ALERTS]).values.mapNotNull { (it as? JsonObject)?.text("showId")?.toIntOrNull() }
-        return (Library.continueWatching(values, hidden).filter { it.type == MediaType.TV }.map { it.id } + listed + alerted).distinct().take(60)
+        val resumed = Library.continueWatching(values, hidden).filter { it.type == MediaType.TV }.map { it.id }
+        val listed = Shelves.entries(values, Shelf.WATCHLIST).filter { it.type == MediaType.TV.path }.map { it.id }
+        return (resumed.take(100) + listed.take(100)).distinct()
     }
 
-    /** Un titre une seule fois (la première liste l'emporte), par jour, titres suivis d'abord. */
+    /** Une alerte vaut pour son épisode, pas pour toute la série. */
+    fun alertEvents(values: Map<String, String>): List<CalendarEvent> = alerts(values[ALERTS]).values.mapNotNull { raw ->
+        val alert = raw as? JsonObject ?: return@mapNotNull null
+        CalendarEvent(
+            alert.text("airDate")?.take(10) ?: return@mapNotNull null, MediaType.TV, alert.text("showId")?.toIntOrNull() ?: return@mapNotNull null,
+            CalendarEvent.Kind.EPISODE, true, alert.text("season")?.toIntOrNull() ?: return@mapNotNull null, alert.text("episode")?.toIntOrNull() ?: return@mapNotNull null,
+        )
+    }
+
+    /** Un titre une seule fois (la première liste l'emporte), une carte par saison et par jour, titres suivis d'abord. */
     fun calendar(lists: List<List<CalendarEvent>>, from: String, to: String): List<Pair<String, List<CalendarEvent>>> =
         lists.flatten().filter { it.day in from..to }.distinctBy { it.key }
-            .groupBy { it.day }.toSortedMap().map { (day, events) -> day to events.sortedByDescending { it.mine } }
+            .groupBy { it.day }.toSortedMap().map { (day, events) -> day to oneBySeason(events).sortedByDescending { it.mine } }
+
+    private fun oneBySeason(events: List<CalendarEvent>): List<CalendarEvent> =
+        events.groupBy { if (it.kind == CalendarEvent.Kind.EPISODE) "${it.id}:${it.season}" else it.key }.values.map { same ->
+            val numbers = same.mapNotNull { it.episode }
+            if (same.size == 1) same[0] else same[0].copy(episode = numbers.min(), last = numbers.max())
+        }
 
     fun alertId(show: Int, season: Int, episode: Int) = "${show}_s${season}_e$episode"
 

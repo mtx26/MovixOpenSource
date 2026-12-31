@@ -1,7 +1,7 @@
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
 import { SAGA_IDS, sagaOrder } from '../../../../src/utils/sagaInfo';
-import { CALENDAR_DAYS, Event, followedShows } from './explore';
+import { alertEvents, CALENDAR_DAYS, Event, followedShows } from './explore';
 import { api } from './service';
 import * as shelves from './shelves';
 import { allowed, Item, keyOf, tmdb, toItem } from './tmdb';
@@ -65,7 +65,7 @@ async function permitted(list: Release[]): Promise<Release[]> {
   const ok = new Set((await allowed(list.map((e) => e.item))).map(keyOf));
   return list.filter((e) => ok.has(keyOf(e.item)));
 }
-/** Prochains épisodes des séries suivies ; une série illisible est ignorée. */
+/** Prochains épisodes des séries suivies, et ceux qui ont une alerte ; une série illisible est ignorée. */
 async function upcoming(from: string, to: string): Promise<Release[]> {
   const found = await each(followedShows(), 6, async (id) => {
     const d = await tmdb(`/tv/${id}`);
@@ -82,7 +82,11 @@ async function upcoming(from: string, to: string): Promise<Release[]> {
     );
     return out;
   });
-  return permitted(found.reduce<Release[]>((all, l) => all.concat(l || []), []));
+  const alerted = await each(alertEvents().filter((e) => e.day >= from && e.day <= to), 6, async (e) => {
+    const item = toItem(await tmdb(`/tv/${e.id}`), 'tv');
+    return item ? [{ ...e, item }] : [];
+  });
+  return permitted(found.concat(alerted).reduce<Release[]>((all, l) => all.concat(l || []), []));
 }
 async function released(path: string, params: { [k: string]: string }, kind: Event['kind'], pages: number): Promise<Release[]> {
   const out: Release[] = [];
@@ -112,6 +116,6 @@ export async function releases(now = new Date()): Promise<{ from: string; to: st
     ]).catch(() => null),
   ]);
   if (!all && !mine.length) throw new Error('calendrier');
-  const followed = new Set(shelves.entries('watchlist').concat(shelves.entries('favorites')).map(keyOf));
+  const followed = new Set(shelves.entries('watchlist').map(keyOf));
   return { from, to, lists: [mine].concat((all || []).map((l) => l.map((e) => ({ ...e, mine: followed.has(keyOf(e)) })))) };
 }
