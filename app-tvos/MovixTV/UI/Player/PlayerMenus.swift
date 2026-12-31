@@ -14,6 +14,8 @@ final class PlayerMenus {
 
     func attach(_ viewController: AVPlayerViewController) {
         self.viewController = viewController
+        // Sans elle, un bouton non choisi (« Générique ») prend la couleur d'accent, illisible sur l'image.
+        viewController.view.tintColor = .white
         viewController.view.addGestureRecognizer(RemoteActivity { [weak self] in self?.controller?.userActivity() })
         // Vitesse : réglage du système, gardé d'une source et d'un épisode à l'autre (`defaultRate`).
         viewController.speeds = PlayerMenuRules.speeds.map {
