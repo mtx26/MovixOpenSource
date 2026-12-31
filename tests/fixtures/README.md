@@ -38,7 +38,7 @@ Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profil
 
 Cas partagés : `listes.json`.
 
-- Mêmes clés que le site : favoris, « Ma liste », « Déjà vus » et listes perso suivent le profil.
+- Mêmes clés que le site : favoris, « À voir », « Déjà vus » et listes perso suivent le profil.
 - Le dernier ajouté est en tête. Un titre déjà présent est retiré.
 - Une liste perso modifiée sur deux appareils garde les titres des deux.
 - Un nom vide ne crée pas et ne renomme pas de liste.

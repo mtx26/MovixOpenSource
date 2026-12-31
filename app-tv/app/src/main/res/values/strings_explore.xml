@@ -36,7 +36,7 @@
     <string name="filter_any">Toutes</string>
     <string name="filter_clear">Effacer</string>
     <string name="filter_decade">Années %d</string>
-    <string name="period_day">Aujourd’hui</string>
+    <string name="period_day">Jour</string>
     <string name="period_week">Semaine</string>
     <string name="period_month">Mois</string>
     <string name="period_year">Année</string>
@@ -68,6 +68,6 @@
     <string name="alert_due_one">%1$s S%2$d É%3$d %4$s, et une autre sortie</string>
     <string name="alert_due_more">%1$s S%2$d É%3$d %4$s, et %5$d autres sorties</string>
     <string name="menu_play">Regarder</string>
-    <string name="menu_watchlist_add">Ajouter à ma liste</string>
+    <string name="menu_watchlist_add">Ajouter à « À voir »</string>
     <string name="menu_favorite_add">Ajouter aux favoris</string>
 </resources>

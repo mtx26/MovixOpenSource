@@ -3,7 +3,7 @@
 <resources>
     <!-- Qui regarde ? -->
     <string name="profiles_title">Qui regarde ?</string>
-    <string name="profiles_body">Reprise, historique et Ma liste suivent le profil choisi.</string>
+    <string name="profiles_body">Reprise, historique et « À voir » suivent le profil choisi.</string>
     <string name="profiles_current">Profil actuel</string>
     <string name="profiles_loading">Chargement des profils…</string>
     <string name="profiles_switching">Changement de profil…</string>
