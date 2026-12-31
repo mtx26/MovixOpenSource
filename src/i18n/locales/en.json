@@ -2547,7 +2547,8 @@
     "placeholder": "Search for a movie, TV show, person...",
     "searchMoviesAndShows": "Search movies and TV shows",
     "searchPlaceholder": "Search for a movie or TV show...",
-    "results": "Results for",
+    "resultsCount_one": "{{count}} result",
+    "resultsCount_other": "{{count}} results",
     "noResults": "No results found",
     "tryDifferentQuery": "Try different search terms",
     "modifyCriteria": "Try modifying your search criteria",
@@ -3872,14 +3873,14 @@
     "showLessOptions": "Show fewer options",
     "confirm": "Confirm",
     "notification": {
-      "episodeWithName": "Episode S{{season}}E{{episode}} \"{{episodeName}}\"",
-      "episodeWithoutName": "Episode S{{season}}E{{episode}}",
+      "episodeWithName": "Episode S{{season}} E{{episode}} \"{{episodeName}}\"",
+      "episodeWithoutName": "Episode S{{season}} E{{episode}}",
       "airsToday": "{{episodeText}} of {{showName}} airs today!",
       "airsTomorrow": "{{episodeText}} of {{showName}} airs tomorrow!",
       "airsInDays": "{{episodeText}} of {{showName}} airs in {{count}} days!",
-      "episodeToday": "Episode S{{season}}E{{episode}} \"{{episodeName}}\" of {{showName}} airs today!",
-      "episodeTomorrow": "Episode S{{season}}E{{episode}} \"{{episodeName}}\" of {{showName}} airs tomorrow!",
-      "episodeInDays": "Episode S{{season}}E{{episode}} \"{{episodeName}}\" of {{showName}} airs in {{count}} days!"
+      "episodeToday": "Episode S{{season}} E{{episode}} \"{{episodeName}}\" of {{showName}} airs today!",
+      "episodeTomorrow": "Episode S{{season}} E{{episode}} \"{{episodeName}}\" of {{showName}} airs tomorrow!",
+      "episodeInDays": "Episode S{{season}} E{{episode}} \"{{episodeName}}\" of {{showName}} airs in {{count}} days!"
     }
   },
   "introAnimation": {

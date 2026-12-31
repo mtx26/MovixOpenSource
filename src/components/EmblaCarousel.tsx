@@ -345,7 +345,7 @@ export const CarouselCard = React.memo<{
         {/* Episode badge for history TV items */}
         {isHistory && 'currentEpisode' in item && item.currentEpisode && item.media_type === 'tv' && (
           <span data-card-episode-badge className="absolute top-9 left-2 z-10 px-2 py-1 rounded-lg bg-red-600 text-[10px] font-semibold tracking-wider text-white">
-            S{item.currentEpisode.season}:E{item.currentEpisode.episode}
+            {t('watch.seasonEpisodeShort', { season: item.currentEpisode.season, episode: item.currentEpisode.episode })}
           </span>
         )}
 
