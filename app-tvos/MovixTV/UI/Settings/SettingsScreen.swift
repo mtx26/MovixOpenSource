@@ -79,7 +79,7 @@ struct SettingsScreen: View {
         }
         .parentalGate($parentalRequest)
         .dialog("Se déconnecter ?",
-                message: "La reprise et Ma liste restent sur cette Apple TV, mais ne suivent plus le site. La clé VIP est retirée de la télé.",
+                message: "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé.",
                 isPresented: $confirmingLogout,
                 actions: [
                     DialogAction(label: "Annuler"),

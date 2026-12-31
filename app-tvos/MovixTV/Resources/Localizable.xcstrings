@@ -2269,6 +2269,16 @@
         }
       }
     },
+    "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History and lists will be erased from this TV, not from your account. The VIP key is removed from the TV."
+          }
+        }
+      }
+    },
     "L'hôte t'a retiré du salon. La vidéo continue pour toi." : {
       "localizations" : {
         "en" : {
@@ -2335,16 +2345,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Quality shows up on each source"
-          }
-        }
-      }
-    },
-    "La reprise et Ma liste restent sur cette Apple TV, mais ne suivent plus le site. La clé VIP est retirée de la télé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume and My List stay on this Apple TV, but no longer follow the website. The VIP key is removed from the TV."
           }
         }
       }
