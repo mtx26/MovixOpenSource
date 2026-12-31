@@ -27,6 +27,9 @@
     <string name="season_n">Saison %d</string>
     <string name="season_upcoming">%s · À venir</string>
     <string name="scheduled_date">Diffusion prévue le %s</string>
+    <string name="airing_today">À venir · aujourd’hui à %s</string>
+    <string name="airing_tomorrow">À venir · demain à %s</string>
+    <string name="airing_at">À venir · %1$s à %2$s</string>
     <string name="upcoming_title">Épisode à venir</string>
     <string name="upcoming_movie_title">Film à venir</string>
     <string name="release_date">Sortie prévue le %s</string>

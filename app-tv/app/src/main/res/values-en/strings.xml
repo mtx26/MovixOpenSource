@@ -25,6 +25,9 @@
     <string name="season_n">Season %d</string>
     <string name="season_upcoming">%s · Upcoming</string>
     <string name="scheduled_date">Scheduled for %s</string>
+    <string name="airing_today">Upcoming · today at %s</string>
+    <string name="airing_tomorrow">Upcoming · tomorrow at %s</string>
+    <string name="airing_at">Upcoming · %1$s at %2$s</string>
     <string name="upcoming_title">Upcoming episode</string>
     <string name="upcoming_movie_title">Upcoming movie</string>
     <string name="release_date">Release scheduled for %s</string>
