@@ -93,6 +93,7 @@ struct PlayerScreen: View {
                 title: "Catalogue injoignable",
                 message: "Vérifie la connexion de la télé, puis réessaie.",
                 siteURL: nil,
+                onRetry: { Task { await controller.start() } },
                 onClose: close
             )
         case .failed:
@@ -330,6 +331,7 @@ private struct PlayerMessage: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
     let siteURL: String?
+    var onRetry: (() -> Void)?
     let onClose: () -> Void
     @FocusState private var focused: Bool
 
@@ -343,10 +345,18 @@ private struct PlayerMessage: View {
                     .font(Theme.body(30))
                     .foregroundStyle(Theme.textMuted)
                     .frame(maxWidth: 900, alignment: .leading)
-                Button(action: onClose) { Text("Fermer") }
-                    .buttonStyle(PillButtonStyle())
-                    .focused($focused)
-                    .padding(.top, 12)
+                HStack(spacing: 24) {
+                    if let onRetry {
+                        Button(action: onRetry) { Text("Réessayer") }
+                            .focused($focused)
+                        Button(action: onClose) { Text("Fermer") }
+                    } else {
+                        Button(action: onClose) { Text("Fermer") }
+                            .focused($focused)
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
+                .padding(.top, 12)
             }
             if let siteURL {
                 VStack(spacing: 24) {

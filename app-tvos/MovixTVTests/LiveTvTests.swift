@@ -59,13 +59,9 @@ struct LiveTvTests {
         #expect(LiveTv.search(channels, " ").count == 4)
     }
 
-    /// Le coup d'envoi passé suffit, sans attendre la prochaine lecture de la liste.
-    @Test func eventsGoLiveWithTheClock() {
-        let start = Date(timeIntervalSince1970: 1_000)
-        let event = LiveChannel.Event(start: start, competition: nil, live: false, servers: 1)
-        #expect(!event.isLive(at: start.addingTimeInterval(-1)) && event.isLive(at: start))
-        #expect(LiveChannel.Event(start: nil, competition: nil, live: true, servers: 1).isLive(at: start))
-        #expect(!LiveChannel.Event(start: nil, competition: nil, live: false, servers: 1).isLive(at: start))
+    @Test func lateOnlyBeyondTheUsualGap() {
+        #expect(!LiveEdge.isLate(gap: 20, usual: 12) && LiveEdge.isLate(gap: 40, usual: 12))
+        #expect(LiveEdge.isKept(100, from: 90) && !LiveEdge.isKept(80, from: 90))
     }
 
     @Test func favoritesCoverEveryServer() throws {

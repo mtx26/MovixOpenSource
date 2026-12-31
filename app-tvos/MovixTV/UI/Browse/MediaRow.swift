@@ -12,6 +12,29 @@ struct RowTitle: View {
     }
 }
 
+extension View {
+    /// Une rangée s'ouvre sur sa dernière carte choisie, sinon sur la première, comme sur Android TV et LG :
+    /// tvOS prendrait la carte la plus proche. `cards` : valeurs de focus des cartes, dans l'ordre.
+    func rowFocus(_ focus: FocusState<String?>.Binding, _ cards: [String]) -> some View {
+        modifier(RowFocus(focus: focus, cards: cards))
+    }
+}
+
+private struct RowFocus: ViewModifier {
+    var focus: FocusState<String?>.Binding
+    let cards: [String]
+    @State private var last: String?
+
+    func body(content: Content) -> some View {
+        content
+            .focusSection()
+            .defaultFocus(focus, last.flatMap { cards.contains($0) ? $0 : nil } ?? cards.first, priority: .userInitiated)
+            .onChange(of: focus.wrappedValue) { _, now in
+                if let now, cards.contains(now) { last = now }
+            }
+    }
+}
+
 /// Rangée de titres : affiches (ou classement), et « Voir tout » au bout quand il y a une suite.
 struct MediaRow: View {
     let row: CatalogRow
@@ -49,7 +72,7 @@ struct MediaRow: View {
             }
             .scrollClipDisabled()
         }
-        .focusSection()
+        .rowFocus(focus, row.items.map { "\(row.id)|\($0.key)" })
     }
 }
 
@@ -81,7 +104,7 @@ struct ProviderRow: View {
             }
             .scrollClipDisabled()
         }
-        .focusSection()
+        .rowFocus(focus, row.providers.map { "\(row.id)|\($0.id)" })
     }
 }
 
@@ -112,7 +135,7 @@ struct HomeSagaRow: View {
                     .scrollClipDisabled()
                     .frame(minHeight: Theme.Layout.poster.height + 40, alignment: .top)
                 }
-                .focusSection()
+                .rowFocus(focus, (sagas ?? []).map { "\(spec.id)|\($0.id)" })
             }
         }
         .task(id: model.catalogRevision) {
@@ -152,7 +175,7 @@ struct ContinueRow: View {
             }
             .scrollClipDisabled()
         }
-        .focusSection()
+        .rowFocus(focus, entries.map { "\(Self.rowID)|\($0.mediaKey)" })
     }
 }
 

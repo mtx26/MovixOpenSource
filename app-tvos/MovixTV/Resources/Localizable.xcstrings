@@ -4140,12 +4140,12 @@
         }
       }
     },
-    "OK choisit l'avatar, Retour garde celui d'avant." : {
+    "OK choisit l'avatar, Retour garde celui d'avant. Haut et Bas changent de série." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK picks the avatar, Back keeps the previous one."
+            "value" : "OK picks the avatar, Back keeps the previous one. Up and Down switch series."
           }
         }
       }
@@ -7538,6 +7538,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le passionné d’anime"
+          }
+        }
+      }
+    },
+    "Revenir au direct" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to live"
+          }
+        }
+      }
+    },
+    "Supprimer la clé VIP ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the VIP key?"
+          }
+        }
+      }
+    },
+    "Elle est retirée de cette télé et de ton profil. Garde-la si tu veux la saisir de nouveau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It is removed from this TV and from your profile. Keep a copy if you want to enter it again."
           }
         }
       }

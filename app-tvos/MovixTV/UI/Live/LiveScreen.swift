@@ -23,7 +23,11 @@ struct LiveScreen: View {
     }
 
     var body: some View {
-        if model.accounts.ageLimit != 0 {
+        if model.accounts.ageLimit == nil {
+            MessageView(title: "Restriction d'âge inconnue",
+                        message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+                        action: "Réessayer") { Task { _ = await model.accounts.resolveAgeLimit() } }
+        } else if model.accounts.ageLimit != 0 {
             MessageView(title: "Pas pour ce profil", message: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
                         action: "Retour") { router.show(.home) }
         } else {
@@ -292,12 +296,8 @@ private struct EventLine: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        TimelineView(.everyMinute) { context in line(at: context.date) }
-    }
-
-    private func line(at now: Date) -> some View {
         HStack(spacing: 10) {
-            if event.isLive(at: now) {
+            if event.live {
                 Text("En direct").foregroundStyle(Theme.accent)
                 if let score = event.score { Text(verbatim: score).foregroundStyle(Theme.accent) }
             } else if let start = event.start {

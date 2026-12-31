@@ -42,6 +42,7 @@ struct SettingsScreen: View {
     @State private var editingKey = false
     @State private var keyAccepted = false
     @State private var confirmingLogout = false
+    @State private var confirmingVipRemoval = false
     @State private var editingVip = false
     @State private var kidBusy = false
     @State private var kidResult: AccountManager.ProfileChange?
@@ -91,6 +92,13 @@ struct SettingsScreen: View {
             VipKeySheet()
         }
         .parentalGate($parentalRequest)
+        .dialog("Supprimer la clé VIP ?",
+                message: "Elle est retirée de cette télé et de ton profil. Garde-la si tu veux la saisir de nouveau.",
+                isPresented: $confirmingVipRemoval,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Supprimer la clé") { Task { await model.removeVip() } },
+                ])
         .dialog("Se déconnecter ?",
                 message: "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé.",
                 isPresented: $confirmingLogout,
@@ -179,7 +187,7 @@ struct SettingsScreen: View {
             HStack(spacing: 16) {
                 Button { editingVip = true } label: { Text("Changer de clé") }
                     .buttonStyle(PillButtonStyle())
-                Button { Task { await model.removeVip() } } label: { Text("Supprimer la clé") }
+                Button { confirmingVipRemoval = true } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
             }
         } else {
