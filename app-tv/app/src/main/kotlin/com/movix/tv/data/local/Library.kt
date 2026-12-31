@@ -59,6 +59,10 @@ data class ContinueEntry(
 object Library {
     const val MIN_SECONDS = 30.0
     const val FINISHED_RATIO = 0.95
+    /** Fin d'un épisode : rien n'est enregistré dans les 30 dernières secondes (comme le site). */
+    private const val END_SECONDS = 35.0
+    /** Réglage « désactiver l'historique » du site. */
+    const val HISTORY_DISABLED_KEY = "settings_disable_history"
     /** Plus court : pas un film ni un épisode (vidéo d'erreur d'une source). Même seuil que le serveur. */
     private const val MIN_MARKED_SECONDS = 60.0
 
@@ -75,28 +79,24 @@ object Library {
     fun progress(values: Map<String, String>, key: String): Progress? =
         values[key]?.let { runCatching { json.decodeFromString<Progress>(it) }.getOrNull() }
 
-    /**
-     * Valeur à écrire pour une position donnée, ou `null` pour ne rien écrire :
-     * rien avant 30 s de lecture ni dans les 30 dernières secondes (même règle que le site).
-     */
-    fun encodeProgress(position: Double, duration: Double, now: Instant = Instant.now()): String? {
-        if (position < MIN_SECONDS || duration <= 0 || duration - position < MIN_SECONDS) return null
-        return json.encodeToString(Progress.serializer(), Progress(position, duration, now.toString()))
-    }
-
     fun isFinished(p: Progress) = p.duration > 0 && p.position / p.duration >= FINISHED_RATIO
 
     /**
-     * Valeur à écrire quand la lecture s'arrête à [position] : la progression
-     * normale, ou un titre « fini » (position = durée) passé 95 %, pour que la
-     * fiche propose l'épisode suivant. `null` : rien à écrire (moins de 30 s vues).
+     * Position à enregistrer, ou `null` : la durée dès que la lecture est finie
+     * (fin, générique de fin ou 95 %). Même règle que `positionToSave` du site.
      */
-    fun progressOnStop(position: Double, duration: Double, now: Instant = Instant.now()): String? {
-        if (duration > 0 && position / duration >= FINISHED_RATIO) {
-            return json.encodeToString(Progress.serializer(), Progress(duration, duration, now.toString()))
-        }
-        return encodeProgress(position, duration, now)
+    fun positionToSave(position: Double, duration: Double, ended: Boolean = false, creditsStart: Double? = null): Double? = when {
+        duration < MIN_MARKED_SECONDS -> null
+        ended || (creditsStart != null && position >= creditsStart) || position / duration >= FINISHED_RATIO -> duration
+        position < MIN_SECONDS || duration - position < MIN_SECONDS -> null
+        else -> position
     }
+
+    /** Valeur à écrire pour une position donnée par [positionToSave]. */
+    fun encodeProgress(position: Double, duration: Double, now: Instant = Instant.now()): String =
+        json.encodeToString(Progress.serializer(), Progress(position, duration, now.toString()))
+
+    fun historyDisabled(values: Map<String, String>) = values[HISTORY_DISABLED_KEY] == "true"
 
     /** Nouvelle valeur de `watched_episodes_tv_<id>` avec l'épisode marqué vu. */
     fun markWatched(values: Map<String, String>, tvId: Int, season: Int, episode: Int): String {
@@ -106,10 +106,11 @@ object Library {
     /**
      * Comme [markWatched], mais seulement quand la lecture passe 95 % : `null`
      * si [values] la disait déjà finie, sinon chaque sauvegarde du générique
-     * remettrait un « Vu » retiré entre-temps sur un autre appareil.
+     * remettrait un « Vu » retiré entre-temps sur un autre appareil. Rien non plus
+     * si l'historique est désactivé.
      */
     fun markOnFinish(values: Map<String, String>, tvId: Int, season: Int, episode: Int, position: Double, duration: Double): String? {
-        if (duration < MIN_MARKED_SECONDS || position / duration < FINISHED_RATIO) return null
+        if (historyDisabled(values) || duration < MIN_MARKED_SECONDS || position / duration < FINISHED_RATIO) return null
         if (progress(values, episodeProgressKey(tvId, season, episode))?.let(::isFinished) == true) return null
         return markWatched(values, tvId, season, episode)
     }
@@ -179,9 +180,11 @@ object Library {
      * progressions, sans durée minimum ni limite. Un seul épisode par série,
      * la plus récente d'abord (dernier accès ou dernière position). Film fini
      * (≥ 95 %) : absent. Épisode fini : l'entrée passe à l'épisode suivant de
-     * la même saison (le serveur gère le changement de saison).
+     * la même saison (le serveur gère le changement de saison). Historique
+     * désactivé : rien, comme sur le site.
      */
     fun continueWatching(values: Map<String, String>): List<ContinueEntry> {
+        if (historyDisabled(values)) return emptyList()
         val meta = watchMeta(values)
         val best = LinkedHashMap<String, Pair<ContinueEntry, String>>()
         fun offer(e: ContinueEntry, recency: String) {
@@ -231,20 +234,24 @@ object Library {
     }
 
     /**
-     * Rangée du serveur corrigée par les positions locales : juste après une
-     * lecture, la télé connaît la position avant que la synchro ne l'ait
-     * envoyée et que la rangée ne soit relue (jusqu'à 30 s). Une progression
-     * locale plus récente que celle du serveur remplace la sienne ; un film que
-     * la télé sait fini (≥ 95 %) est retiré. Ordre et fiches du serveur gardés.
+     * Rangée du serveur, lue à [readAt], avec seulement ce que la télé a changé
+     * depuis : un titre commencé ou repris passe en tête, un titre fini laisse
+     * la place à l'épisode suivant (rien pour un film). Un titre que le serveur
+     * ne donne plus a été retiré, il ne revient pas. Une progression locale plus
+     * récente que celle du serveur remplace la sienne.
      */
-    fun overlayLocal(server: List<ContinueEntry>, values: Map<String, String>): List<ContinueEntry> =
-        server.mapNotNull { e ->
-            val local = progress(values, e.key) ?: return@mapNotNull e
-            val localAt = instantOrNull(local.timestamp) ?: return@mapNotNull e
+    fun overlayLocal(server: List<ContinueEntry>, values: Map<String, String>, readAt: Instant): List<ContinueEntry> {
+        val local = continueWatching(values)
+        fun same(a: ContinueEntry, b: ContinueEntry) = a.type == b.type && a.id == b.id
+        val newer = local.filter { instantOrNull(it.progress.timestamp)?.isAfter(readAt) == true }
+        return newer + server.filter { e -> newer.none { same(it, e) } }.mapNotNull { e ->
+            val mine = progress(values, e.key) ?: return@mapNotNull e
+            val mineAt = instantOrNull(mine.timestamp) ?: return@mapNotNull e
             val serverAt = instantOrNull(e.progress.timestamp)
-            if (serverAt != null && !localAt.isAfter(serverAt)) return@mapNotNull e
-            if (e.type == MediaType.MOVIE && isFinished(local)) null else e.copy(progress = local)
+            if (serverAt != null && !mineAt.isAfter(serverAt)) return@mapNotNull e
+            if (isFinished(mine)) local.firstOrNull { same(it, e) } else e.copy(progress = mine)
         }
+    }
 
     // Le serveur écrit des millisecondes (`.000Z`), la télé non : comparer des instants, pas des chaînes.
     private fun instantOrNull(s: String): Instant? = runCatching { Instant.parse(s) }.getOrNull()
@@ -321,20 +328,45 @@ object Library {
     }
 
     fun watchedEpisodes(values: Map<String, String>, tvId: Int): Set<String> =
-        rawWatched(values, tvId).filterValues { it != JsonPrimitive(false) }.keys
+        // En majuscules : d'anciennes versions du site écrivaient « s1e3 ».
+        rawWatched(values, tvId).filterValues { it != JsonPrimitive(false) }.keys.mapTo(HashSet()) { it.uppercase() }
+
+    /** Épisode terminé : sa position décide ; sans position (lecteur web du site), sa marque « Vu ». */
+    fun isOver(p: Progress?, marked: Boolean) =
+        if (p == null) marked else isFinished(p) || (p.duration > 0 && p.duration - p.position <= END_SECONDS)
 
     /**
-     * Épisode à proposer sur la fiche d'une série : le plus récent commencé s'il
-     * n'est pas fini, le suivant s'il l'est, sinon `null` (on propose le début).
+     * Épisode après [season]/[episode], saison suivante comprise ; `null` s'il
+     * n'y en a pas ou s'il n'est pas encore diffusé. [counts] : épisodes de
+     * chaque saison ; [lastAired] : dernier épisode diffusé, `null` si inconnu.
      */
-    fun resumeEpisode(values: Map<String, String>, tvId: Int): Pair<Int, Int>? {
-        val prefix = "progress_tv_${tvId}_"
-        val last = values.keys.filter { it.startsWith(prefix) }
-            .mapNotNull { key -> tvKey.matchEntire(key)?.let { m -> m to progress(values, key) } }
-            .filter { it.second != null }
-            .maxByOrNull { it.second!!.timestamp } ?: return null
-        val (_, s, e) = last.first.destructured
-        val p = last.second!!
-        return if (isFinished(p)) s.toInt() to e.toInt() + 1 else s.toInt() to e.toInt()
+    fun nextEpisode(counts: Map<Int, Int>, lastAired: Pair<Int, Int>?, season: Int, episode: Int): Pair<Int, Int>? {
+        val next = if (episode < (counts[season] ?: 0)) season to episode + 1
+        else (counts.filter { it.key > season && it.value > 0 }.keys.minOrNull() ?: return null) to 1
+        val aired = lastAired == null || next.first < lastAired.first || (next.first == lastAired.first && next.second <= lastAired.second)
+        return next.takeIf { aired }
+    }
+
+    /**
+     * Épisode à proposer sur la fiche d'une série : le dernier regardé ou ouvert,
+     * le suivant s'il est terminé (au dernier diffusé, on y reste), sinon `null`
+     * (on propose le début). [counts] vide (fiche pas encore lue, mode anime) :
+     * le numéro suivant.
+     */
+    fun resumeEpisode(values: Map<String, String>, tvId: Int, counts: Map<Int, Int> = emptyMap(), lastAired: Pair<Int, Int>? = null): Pair<Int, Int>? {
+        val watched = values.keys.mapNotNull { key ->
+            val (id, s, e) = tvKey.matchEntire(key)?.destructured ?: return@mapNotNull null
+            if (id.toInt() != tvId) return@mapNotNull null
+            progress(values, key)?.let { Triple(s.toInt() to e.toInt(), it, it.timestamp) }
+        }
+        val opened = siteList(values).firstOrNull { it.type == MediaType.TV && it.id == tvId }?.let {
+            val at = (it.season ?: 1) to (it.episode ?: 1)
+            val p = progress(values, episodeProgressKey(tvId, at.first, at.second))
+            Triple(at, p, maxOf(it.lastAccessed, p?.timestamp.orEmpty()))
+        }
+        val (at, p) = (watched + listOfNotNull(opened)).maxByOrNull { it.third } ?: return null
+        val (s, e) = at
+        if (!isOver(p, "S${s}E$e" in watchedEpisodes(values, tvId))) return at
+        return if (counts.isEmpty()) s to e + 1 else nextEpisode(counts, lastAired, s, e) ?: at
     }
 }

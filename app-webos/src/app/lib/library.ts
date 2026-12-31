@@ -1,3 +1,5 @@
+import { nextPointer, returningEpisode } from '../../../../API/Mainapi/utils/historyRules';
+import { positionToSave } from '../../../../src/utils/watchProgress';
 import { MediaType } from '../../shared/types';
 import * as store from './store';
 import { Item } from './tmdb';
@@ -23,6 +25,8 @@ export interface Continue {
   meta: Meta | null;
 }
 const FINISHED = 0.95;
+/** Fin d'un épisode : rien n'est enregistré dans les 30 dernières secondes (comme le site). */
+const END = 35;
 const CONTINUE = 'continueWatching';
 const META = 'tv_watch_meta';
 
@@ -31,23 +35,35 @@ export const progress = (key: string) => store.json<Progress | null>(key, null);
 export const finished = (p: Progress | null) => !!p && p.duration > 0 && p.position / p.duration >= FINISHED;
 export const ratio = (p: Progress | null) => (p && p.duration > 0 ? Math.min(1, p.position / p.duration) : 0);
 
-export function saveProgress(type: MediaType, id: number, s: number | undefined, e: number | undefined, position: number, duration: number): void {
-  if (!(duration > 0)) return;
-  const done = position / duration >= FINISHED;
-  if (!done && (position < 30 || duration - position < 30)) return;
-  store.setJson(progressKey(type, id, s, e), { position: done ? duration : position, duration, timestamp: new Date().toISOString() });
-  if (done && type === 'tv') store.setJson(`watched_episodes_tv_${id}`, { ...store.json(`watched_episodes_tv_${id}`, {}), [`S${s}E${e}`]: true });
+/** Réglage « désactiver l'historique » du site. */
+const historyDisabled = () => store.get('settings_disable_history') === 'true';
+
+export function saveProgress(type: MediaType, id: number, s: number | undefined, e: number | undefined, position: number, duration: number, ended = false, creditsStart: number | null = null): void {
+  const at = positionToSave(position, duration, ended, creditsStart);
+  if (at === null) return;
+  const key = progressKey(type, id, s, e);
+  const p = { position: at, duration, timestamp: new Date().toISOString() };
+  // Au passage du seuil seulement : un « Vu » retiré pendant le générique ne revient pas.
+  const crossed = finished(p) && !finished(progress(key));
+  store.setJson(key, p);
+  if (crossed && type === 'tv' && !historyDisabled()) store.setJson(`watched_episodes_tv_${id}`, { ...store.json(`watched_episodes_tv_${id}`, {}), [`S${s}E${e}`]: true });
 }
-export const watched = (id: number, s: number, e: number) => store.json<any>(`watched_episodes_tv_${id}`, {})[`S${s}E${e}`] === true;
+/** Sans tenir compte de la casse : d'anciennes versions du site écrivaient « s1e3 ». */
+export function watched(id: number, s: number, e: number): boolean {
+  const marks = store.json<any>(`watched_episodes_tv_${id}`, {});
+  return Object.keys(marks).some((k) => k.toUpperCase() === `S${s}E${e}` && marks[k] !== false);
+}
 
 export function touch(type: MediaType, id: number, season: number | undefined, episode: number | undefined, meta: Meta): void {
-  const root = store.json<any>(CONTINUE, {});
-  const field = type === 'tv' ? 'tv' : 'movies';
-  const idOf = (x: any) => Number(x && typeof x === 'object' ? x.id : x);
-  const entry: any = { id, lastAccessed: new Date().toISOString() };
-  if (type === 'tv') entry.currentEpisode = { season, episode };
-  const list = Array.isArray(root[field]) ? root[field] : [];
-  store.setJson(CONTINUE, { movies: [], tv: [], ...root, [field]: [entry].concat(list.filter((x: any) => idOf(x) !== id)) });
+  if (!historyDisabled()) {
+    const root = store.json<any>(CONTINUE, {});
+    const field = type === 'tv' ? 'tv' : 'movies';
+    const idOf = (x: any) => Number(x && typeof x === 'object' ? x.id : x);
+    const entry: any = { id, lastAccessed: new Date().toISOString() };
+    if (type === 'tv') entry.currentEpisode = { season, episode };
+    const list = Array.isArray(root[field]) ? root[field] : [];
+    store.setJson(CONTINUE, { movies: [], tv: [], ...root, [field]: [entry].concat(list.filter((x: any) => idOf(x) !== id)) });
+  }
   const all = store.json<{ [k: string]: Meta }>(META, {});
   const key = progressKey(type, id, season, episode);
   delete all[key];
@@ -56,19 +72,20 @@ export function touch(type: MediaType, id: number, season: number | undefined, e
   store.setJson(META, all);
 }
 
-/** Titres commencés, un par film ou série, du plus récent au plus ancien. */
-export function continueWatching(): Continue[] {
-  const metas = store.json<{ [k: string]: Meta }>(META, {});
-  const best = new Map<string, { e: Continue; at: string }>();
+interface Last {
+  type: MediaType;
+  id: number;
+  s?: number;
+  e?: number;
+  p: Progress | null;
+  at: string;
+}
+/** Dernière activité de chaque film ou série, de la plus récente à la plus ancienne. */
+function latest(): Last[] {
+  const best = new Map<string, Last>();
   const offer = (type: MediaType, id: number, s: number | undefined, e: number | undefined, p: Progress | null, at: string) => {
-    if (finished(p)) {
-      if (type === 'movie') return;
-      e = e! + 1;
-      p = progress(progressKey(type, id, s, e));
-    }
-    const key = progressKey(type, id, s, e);
     const cur = best.get(`${type}:${id}`);
-    if (!cur || at > cur.at) best.set(`${type}:${id}`, { at, e: { key, id, type, season: s, episode: e, progress: p || { position: 0, duration: 0, timestamp: at }, meta: metas[key] || null } });
+    if (!cur || at > cur.at) best.set(`${type}:${id}`, { type, id, s, e, p, at });
   };
   for (const key of Object.keys(store.all())) {
     const m = /^progress_(?:tv_(\d+)_s(\d+)_e(\d+)|(\d+))$/.exec(key);
@@ -92,12 +109,62 @@ export function continueWatching(): Continue[] {
     const p = progress(progressKey('tv', Number(x.id), s, e));
     offer('tv', Number(x.id), s, e, p, later(x.lastAccessed || '', p ? p.timestamp : ''));
   }
-  return Array.from(best.values()).sort((a, b) => (a.at < b.at ? 1 : -1)).map((x) => x.e);
+  return Array.from(best.values()).sort((a, b) => (a.at < b.at ? 1 : -1));
 }
-/** Dernier épisode regardé d'une série, ou le suivant s'il est fini. */
-export function resume(id: number): { season: number; episode: number } | null {
-  const c = continueWatching().filter((x) => x.type === 'tv' && x.id === id)[0];
-  return c ? { season: c.season!, episode: c.episode! } : null;
+/** Titres commencés, un par film ou série, du plus récent au plus ancien. Historique désactivé : rien, comme sur le site. */
+export function continueWatching(): Continue[] {
+  if (historyDisabled()) return [];
+  const metas = store.json<{ [k: string]: Meta }>(META, {});
+  return latest()
+    .filter((x) => x.type === 'tv' || !finished(x.p))
+    .map(({ type, id, s, e, p, at }) => {
+      if (finished(p)) p = progress(progressKey(type, id, s, ++e!));
+      const key = progressKey(type, id, s, e);
+      return { key, id, type, season: s, episode: e, progress: p || { position: 0, duration: 0, timestamp: at }, meta: metas[key] || null };
+    });
+}
+const time = (p: Progress) => Date.parse(p.timestamp) || 0;
+/**
+ * Rangée « Reprendre » du serveur, avec seulement ce que la télé a changé après [knownAt] : le reste, le serveur le connaît
+ * déjà, et un titre qu'il ne donne pas a été retiré. Même règle qu'Android TV et Apple TV.
+ */
+export function continueSince(server: Continue[], knownAt: string): Continue[] {
+  const local = continueWatching();
+  const same = (a: Continue) => (b: Continue) => a.type === b.type && a.id === b.id;
+  const newer = local.filter((l) => time(l.progress) > (Date.parse(knownAt) || 0));
+  const row = newer.slice();
+  server.forEach((s) => {
+    if (newer.some(same(s))) return;
+    const mine = progress(s.key);
+    if (!mine || time(mine) <= time(s.progress)) row.push(s);
+    // Fini depuis : l'épisode suivant, ou rien pour un film.
+    else if (finished(mine)) row.push(...local.filter(same(s)));
+    else row.push({ ...s, progress: mine });
+  });
+  return row;
+}
+/** Épisode terminé : sa position décide ; sans position (lecteur web du site), sa marque « Vu ». */
+export const over = (p: Progress | null, marked: boolean) => (p ? finished(p) || (p.duration > 0 && p.duration - p.position <= END) : marked);
+
+export interface Aired {
+  seasons: Array<{ number: number; count: number }>;
+  /** Dernier épisode diffusé ; `null` : inconnu. */
+  lastAired: { season: number; episode: number } | null;
+}
+/** Épisode après S[s]E[e], saison suivante comprise ; `null` s'il n'y en a pas ou s'il n'est pas encore diffusé. */
+export function nextEpisode({ seasons, lastAired }: Aired, s: number, e: number): { season: number; episode: number } | null {
+  const known = seasons.map((x) => ({ season: x.number, episodes: x.count }));
+  if (lastAired) return returningEpisode({ season: s, episode: e, seasons: known, lastAired });
+  const next = nextPointer({ mediaType: 'tv', season: s, episode: e, finished: true, seasons: known });
+  return next.finished ? null : { season: next.season, episode: next.episode };
+}
+/** Dernier épisode regardé d'une série, ou le suivant s'il est fini. Sans [show] (fiche pas encore lue, mode anime) : le numéro suivant. */
+export function resume(id: number, show?: Aired | null): { season: number; episode: number } | null {
+  const last = latest().filter((x) => x.type === 'tv' && x.id === id)[0];
+  if (!last) return null;
+  const at = { season: last.s!, episode: last.e! };
+  if (!over(last.p, watched(id, at.season, at.episode))) return at;
+  return show ? nextEpisode(show, at.season, at.episode) || at : { ...at, episode: at.episode + 1 };
 }
 
 export const watchlist = (type: MediaType): any[] => {
