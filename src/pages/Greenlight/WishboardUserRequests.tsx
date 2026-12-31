@@ -251,7 +251,7 @@ const WishboardUserRequests: React.FC = () => {
     const displayedRequests = activeTab === 'mine' ? myRequests : upvotedRequests;
 
     return (
-        <SquareBackground squareSize={48} borderColor="rgba(34, 197, 94, 0.10)" className="min-h-screen bg-black text-white">
+        <SquareBackground squareSize={48} borderColor="rgba(220, 38, 38, 0.10)" className="min-h-screen bg-black text-white">
 
             {/* Back link */}
             <div className="w-full absolute top-24 z-20">
@@ -270,19 +270,19 @@ const WishboardUserRequests: React.FC = () => {
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="pt-32 relative z-10 border-b border-white/10 bg-gradient-to-b from-green-900/10 to-transparent"
+                className="pt-32 relative z-10 border-b border-white/10 bg-gradient-to-b from-red-900/10 to-transparent"
             >
                 <div className="container px-6 pb-8 md:px-10">
                     <div className="relative inline-block">
                         {/* radial-gradient au lieu de blur-[60px] */}
                         <div
                             className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[250px] max-w-[90vw] rounded-full -z-10 pointer-events-none"
-                            style={{ background: 'radial-gradient(circle, rgba(34, 197, 94, 0.20) 0%, transparent 70%)' }}
+                            style={{ background: 'radial-gradient(circle, rgba(220, 38, 38, 0.20) 0%, transparent 70%)' }}
                         />
                         <div className="relative flex items-center gap-3">
-                            <Popcorn className="h-8 w-8 text-green-500" />
+                            <Popcorn className="h-8 w-8 text-red-500" />
                             <h1 className="text-3xl md:text-4xl font-black tracking-tight">
-                                <ShinyText text={t('greenlight.myProjectsTab')} speed={3} color="#ffffff" shineColor="#4ade80" className="" />
+                                <ShinyText text={t('greenlight.myProjectsTab')} speed={3} color="#ffffff" shineColor="#ef4444" className="" />
                             </h1>
                         </div>
                     </div>
@@ -312,7 +312,7 @@ const WishboardUserRequests: React.FC = () => {
                 {/* Content */}
                 {loading ? (
                     <div className="flex items-center justify-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-green-500" />
+                        <Loader2 className="h-8 w-8 animate-spin text-red-500" />
                     </div>
                 ) : displayedRequests.length === 0 ? (
                     <motion.div
@@ -320,7 +320,7 @@ const WishboardUserRequests: React.FC = () => {
                         animate={{ opacity: 1 }}
                         className="bg-white/5 rounded-lg p-12 text-center border border-white/10"
                     >
-                        <Popcorn className="h-12 w-12 text-green-500 opacity-30 mx-auto mb-4" />
+                        <Popcorn className="h-12 w-12 text-red-500 opacity-30 mx-auto mb-4" />
                         <p className="text-lg font-medium">
                             {activeTab === 'mine'
                                 ? t('greenlight.noProjectProposed')

@@ -486,7 +486,7 @@ const SubmitLinkPage: React.FC = () => {
     };
 
     return (
-        <SquareBackground squareSize={48} borderColor="rgba(34, 197, 94, 0.10)" className="min-h-screen bg-black text-white">
+        <SquareBackground squareSize={48} borderColor="rgba(220, 38, 38, 0.10)" className="min-h-screen bg-black text-white">
             <div ref={topRef} />
             <div className="max-w-3xl mx-auto px-4 py-8 sm:py-12">
                 {/* Header */}
@@ -516,20 +516,20 @@ const SubmitLinkPage: React.FC = () => {
                             href="https://uqload.vc/"
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 hover:border-emerald-500/40 transition-all group"
+                            className="flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r from-red-500/10 to-red-500/10 border border-red-500/20 hover:border-red-500/40 transition-all group"
                         >
-                            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center">
-                                <Sparkles className="w-5 h-5 text-emerald-400" />
+                            <div className="flex-shrink-0 w-10 h-10 rounded-lg bg-red-500/20 flex items-center justify-center">
+                                <Sparkles className="w-5 h-5 text-red-400" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="text-sm font-semibold text-emerald-400">
+                                <p className="text-sm font-semibold text-red-400">
                                     <ShinyText text={t('greenlight.uqloadTip')} speed={3} color="#34d399" shineColor="#6ee7b7" className="inline-block" />
                                 </p>
                                 <p className="text-xs text-white/40 mt-0.5">
                                     {t('greenlight.uqloadDesc')}
                                 </p>
                             </div>
-                            <ExternalLink className="w-4 h-4 text-white opacity-30 group-hover:text-emerald-400 group-hover:opacity-100 transition-all flex-shrink-0" />
+                            <ExternalLink className="w-4 h-4 text-white opacity-30 group-hover:text-red-400 group-hover:opacity-100 transition-all flex-shrink-0" />
                         </a>
                     </div>
 
@@ -711,7 +711,7 @@ const SubmitLinkPage: React.FC = () => {
                                             {selectedSeason !== null && (
                                                 <div className="mb-6">
                                                     <div className="flex items-center justify-between mb-2">
-                                                        <label className="text-sm text-white/60">{t('greenlight.episodesLabel')} <span className="text-green-400">({t('greenlight.episodesSelected', { count: selectedEpisodes.size })})</span></label>
+                                                        <label className="text-sm text-white/60">{t('greenlight.episodesLabel')} <span className="text-red-400">({t('greenlight.episodesSelected', { count: selectedEpisodes.size })})</span></label>
                                                         {episodes.length > 0 && (
                                                             <button
                                                                 onClick={() => {
@@ -729,7 +729,7 @@ const SubmitLinkPage: React.FC = () => {
                                                     </div>
                                                     {loadingEpisodes ? (
                                                         <div className="flex justify-center py-4">
-                                                            <Loader2 className="w-5 h-5 animate-spin text-green-400" />
+                                                            <Loader2 className="w-5 h-5 animate-spin text-red-400" />
                                                         </div>
                                                     ) : (
                                                         <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-48 overflow-y-auto" data-lenis-prevent>
@@ -813,14 +813,14 @@ const SubmitLinkPage: React.FC = () => {
                                             <h2 className="text-xl font-bold">{contentTitle}</h2>
                                             <p className="text-white/40 text-sm">
                                                 {contentYear}
-                                                <span className="ml-2 text-green-400 font-medium">• S{selectedSeason} — {selectedEpisodes.size} épisode{selectedEpisodes.size > 1 ? 's' : ''}</span>
+                                                <span className="ml-2 text-red-400 font-medium">• S{selectedSeason} — {selectedEpisodes.size} épisode{selectedEpisodes.size > 1 ? 's' : ''}</span>
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center justify-between mb-4">
                                         <h3 className="text-lg font-semibold flex items-center gap-2">
-                                            <LinkIcon className="w-5 h-5 text-green-400" />
+                                            <LinkIcon className="w-5 h-5 text-red-400" />
                                             {t('greenlight.oneLinkPerEpisode')}
                                         </h3>
                                         <div className="flex items-center bg-white/5 rounded-lg p-0.5 border border-white/10">
@@ -873,7 +873,7 @@ const SubmitLinkPage: React.FC = () => {
                                                     const epName = episodes.find(e => e.episode_number === epNum)?.name;
                                                     return (
                                                         <div key={epNum} className="flex items-center gap-2">
-                                                            <span className="text-xs font-bold text-green-400 w-10 flex-shrink-0 text-right">E{epNum}</span>
+                                                            <span className="text-xs font-bold text-red-400 w-10 flex-shrink-0 text-right">E{epNum}</span>
                                                             <div className="flex-1 relative">
                                                                 <input
                                                                     type="url"
@@ -937,14 +937,14 @@ const SubmitLinkPage: React.FC = () => {
                                             <p className="text-xs text-white/40 mb-2">
                                                 {t('greenlight.textAreaHint', { first: Array.from(selectedEpisodes).sort((a, b) => a - b)[0], second: Array.from(selectedEpisodes).sort((a, b) => a - b)[1] || '...' })}
                                             </p>
-                                            <div className="relative mb-4 overflow-hidden rounded-lg border border-white/10 bg-white/5 focus-within:ring-1 focus-within:ring-green-500/50 focus-within:border-green-500/50">
+                                            <div className="relative mb-4 overflow-hidden rounded-lg border border-white/10 bg-white/5 focus-within:ring-1 focus-within:ring-red-500/50 focus-within:border-red-500/50">
                                                 <div
                                                     className="absolute left-0 top-0 w-8 flex flex-col pt-[9px] text-right pr-1 pointer-events-none select-none"
                                                     style={{ lineHeight: '1.625rem', transform: `translateY(-${(() => { const ta = document.getElementById('bulk-textarea'); return ta ? ta.scrollTop : 0; })()}px)` }}
                                                     id="bulk-textarea-labels"
                                                 >
                                                     {Array.from(selectedEpisodes).sort((a, b) => a - b).map((ep) => (
-                                                        <span key={ep} className="text-[10px] font-bold text-green-400/60">E{ep}</span>
+                                                        <span key={ep} className="text-[10px] font-bold text-red-400/60">E{ep}</span>
                                                     ))}
                                                 </div>
                                                 <textarea
@@ -1124,7 +1124,7 @@ const SubmitLinkPage: React.FC = () => {
                                         className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                                         autoFocus
                                     />
-                                    {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-green-400" />}
+                                    {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-red-400" />}
                                 </div>
 
                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" data-lenis-prevent>
@@ -1139,7 +1139,7 @@ const SubmitLinkPage: React.FC = () => {
                                                 whileHover={{ scale: 1.03 }}
                                                 whileTap={{ scale: 0.97 }}
                                                 onClick={() => handleSelectContent(item)}
-                                                className="text-left bg-white/5 border border-white/10 rounded-lg overflow-hidden hover:border-green-500/40 transition-all"
+                                                className="text-left bg-white/5 border border-white/10 rounded-lg overflow-hidden hover:border-red-500/40 transition-all"
                                             >
                                                 {item.poster_path ? (
                                                     <img
@@ -1182,7 +1182,7 @@ const SubmitLinkPage: React.FC = () => {
                                         className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                                         autoFocus
                                     />
-                                    {loadingWishboard && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-green-400" />}
+                                    {loadingWishboard && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-red-400" />}
                                 </div>
 
                                 {!loadingWishboard && wishboardRequests.length === 0 ? (
@@ -1201,7 +1201,7 @@ const SubmitLinkPage: React.FC = () => {
                                                     whileHover={{ scale: 1.03 }}
                                                     whileTap={{ scale: 0.97 }}
                                                     onClick={() => handleSelectWishboard(req)}
-                                                    className="text-left bg-white/5 border border-white/10 rounded-lg overflow-hidden hover:border-green-500/40 transition-all relative"
+                                                    className="text-left bg-white/5 border border-white/10 rounded-lg overflow-hidden hover:border-red-500/40 transition-all relative"
                                                 >
                                                     {req.poster_path ? (
                                                         <img
@@ -1216,7 +1216,7 @@ const SubmitLinkPage: React.FC = () => {
                                                         </div>
                                                     )}
                                                     {/* Vote count badge */}
-                                                    <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-medium text-green-400 flex items-center gap-0.5">
+                                                    <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[10px] font-medium text-red-400 flex items-center gap-0.5">
                                                         <Vote className="w-2.5 h-2.5" /> {req.vote_count}
                                                     </div>
                                                     <div className="p-2">
@@ -1292,13 +1292,13 @@ const LinkInputForm: React.FC<LinkInputFormProps> = ({
                     <h2 className="text-xl font-bold">{contentTitle}</h2>
                     <p className="text-white/40 text-sm">
                         {contentYear}
-                        {seasonLabel && <span className="ml-2 text-green-400 font-medium">• {seasonLabel}</span>}
+                        {seasonLabel && <span className="ml-2 text-red-400 font-medium">• {seasonLabel}</span>}
                     </p>
                 </div>
             </div>
 
             <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <LinkIcon className="w-5 h-5 text-green-400" />
+                <LinkIcon className="w-5 h-5 text-red-400" />
                 {t('greenlight.pasteYourLink')}
             </h3>
 

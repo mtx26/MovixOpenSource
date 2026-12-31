@@ -54,7 +54,7 @@ export const WishboardFilters: React.FC<WishboardFiltersProps> = ({
             {/* Header */}
             <div className="flex items-center justify-between">
                 <h3 className="flex items-center gap-2 text-lg font-semibold text-white">
-                    <Filter className="h-5 w-5 text-green-500" />
+                    <Filter className="h-5 w-5 text-red-500" />
                     {t('greenlight.search')}
                 </h3>
             </div>

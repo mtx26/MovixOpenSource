@@ -217,7 +217,7 @@ export const WishboardCard: React.FC<WishboardCardProps> = ({
 
             {/* Info */}
             <div className="mt-2 flex flex-col gap-0.5">
-                <p className="line-clamp-2 text-sm font-semibold leading-tight text-white group-hover:text-green-400 transition-colors">
+                <p className="line-clamp-2 text-sm font-semibold leading-tight text-white group-hover:text-red-400 transition-colors">
                     {title}
                 </p>
                 <p className="text-xs text-white/50">{year}</p>
@@ -226,7 +226,7 @@ export const WishboardCard: React.FC<WishboardCardProps> = ({
             {/* Public Notes (Admin feedback) */}
             {notes && notes.length > 0 && (
                 <div className="mt-2 bg-white/10 rounded-md p-2 text-xs text-white/80 border border-white/5">
-                    <p className="font-semibold text-green-400 mb-1 flex items-center gap-1">
+                    <p className="font-semibold text-red-400 mb-1 flex items-center gap-1">
                         <MessageSquare className="w-3 h-3" /> {t('greenlight.teamNote')}
                     </p>
                     <p className="line-clamp-2 italic">"{notes[0].note}"</p>

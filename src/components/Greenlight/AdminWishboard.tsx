@@ -231,8 +231,8 @@ const AdminWishboard: React.FC = () => {
     const getSortIcon = (key: string) => {
         if (!sortConfig || sortConfig.key !== key) return <ArrowUpDown className="h-3 w-3 ml-1 text-white opacity-30" />;
         return sortConfig.direction === 'asc'
-            ? <ArrowUp className="h-3 w-3 ml-1 text-green-400" />
-            : <ArrowDown className="h-3 w-3 ml-1 text-green-400" />;
+            ? <ArrowUp className="h-3 w-3 ml-1 text-red-400" />
+            : <ArrowDown className="h-3 w-3 ml-1 text-red-400" />;
     };
 
     const sortedRequests = useMemo(() => {
@@ -1305,7 +1305,7 @@ const AdminWishboard: React.FC = () => {
 
                                         {/* Count */}
                                         <div className="flex-shrink-0 text-right">
-                                            <div className={`text-2xl font-bold ${isTop3 ? 'text-green-400' : 'text-green-400/70'}`}>
+                                            <div className={`text-2xl font-bold ${isTop3 ? 'text-red-400' : 'text-red-400/70'}`}>
                                                 <Counter
                                                     value={entry.greenlight_count ?? 0}
                                                     fontSize={24}
@@ -1432,7 +1432,7 @@ const AdminWishboard: React.FC = () => {
             >
                 {loading ? (
                     <div className="flex items-center justify-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-green-500" />
+                        <Loader2 className="h-8 w-8 animate-spin text-red-500" />
                     </div>
                 ) : requests.length === 0 ? (
                     <div className="text-center py-20">
@@ -1495,7 +1495,7 @@ const AdminWishboard: React.FC = () => {
                                                         </div>
                                                     )}
                                                     <div>
-                                                        <Link to={`/${request.media_type}/${encodeId(request.tmdb_id)}`} className="hover:underline hover:text-green-400 transition-colors">
+                                                        <Link to={`/${request.media_type}/${encodeId(request.tmdb_id)}`} className="hover:underline hover:text-red-400 transition-colors">
                                                             <p className="font-medium text-white">{request.title}</p>
                                                         </Link>
                                                         <p className="text-xs text-white/50">
@@ -1591,10 +1591,10 @@ const AdminWishboard: React.FC = () => {
                                                         whileHover={{ scale: 1.1 }}
                                                         whileTap={{ scale: 0.9 }}
                                                         onClick={() => handleCheckSources(request)}
-                                                        className="p-2 rounded-lg bg-green-500/10 hover:bg-green-500/20 transition-colors"
+                                                        className="p-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 transition-colors"
                                                         title={t('admin.checkSources')}
                                                     >
-                                                        <Play className="h-4 w-4 text-green-400" />
+                                                        <Play className="h-4 w-4 text-red-400" />
                                                     </motion.button>
                                                     <motion.button
                                                         whileHover={{ scale: 1.1 }}
@@ -1872,7 +1872,7 @@ const AdminWishboard: React.FC = () => {
                 <div className="space-y-4">
                     {checkingSources ? (
                         <div className="flex flex-col items-center justify-center py-10">
-                            <Loader2 className="h-8 w-8 animate-spin text-green-500 mb-4" />
+                            <Loader2 className="h-8 w-8 animate-spin text-red-500 mb-4" />
                             <p className="text-white/70">{t('admin.checkingSourcesInProgress')}</p>
                             <p className="text-white/50 text-sm mt-2">{t('admin.mayTakeFewSeconds')}</p>
                         </div>
@@ -1880,7 +1880,7 @@ const AdminWishboard: React.FC = () => {
                         // Movie sources display
                         <div className="space-y-2">
                             <div className="flex items-center gap-2 mb-4">
-                                <Film className="h-5 w-5 text-green-400" />
+                                <Film className="h-5 w-5 text-red-400" />
                                 <span className="text-white font-medium">{t('admin.movie')}</span>
                                 <span className="text-white/50 text-sm ml-auto">
                                     {sourceCheckResults.filter(r => r.available).length}/{sourceCheckResults.length} sources

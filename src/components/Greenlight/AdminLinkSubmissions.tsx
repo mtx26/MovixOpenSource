@@ -459,9 +459,9 @@ const AdminLinkSubmissions: React.FC = () => {
                 <motion.div
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-3 p-3 bg-green-500/10 border border-green-500/20 rounded-lg"
+                    className="flex items-center gap-3 p-3 bg-red-500/10 border border-red-500/20 rounded-lg"
                 >
-                    <span className="text-sm text-green-400 font-medium">{t('admin.selectedCount', { count: selectedIds.size })}</span>
+                    <span className="text-sm text-red-400 font-medium">{t('admin.selectedCount', { count: selectedIds.size })}</span>
                     <div className="flex-1" />
                     <Button size="sm" onClick={handleBulkApprove} className="bg-green-600 hover:bg-green-700 text-sm">
                         <CheckCircle className="w-4 h-4 mr-1" /> {t('admin.approveAll')}
@@ -478,7 +478,7 @@ const AdminLinkSubmissions: React.FC = () => {
             {/* Grouped submissions list */}
             {loading ? (
                 <div className="flex justify-center items-center py-20">
-                    <Loader2 className="w-8 h-8 animate-spin text-green-400" />
+                    <Loader2 className="w-8 h-8 animate-spin text-red-400" />
                 </div>
             ) : grouped.length === 0 ? (
                 <div className="text-center py-16">
@@ -614,7 +614,7 @@ const AdminLinkSubmissions: React.FC = () => {
                                                                             onClick={() => toggleEpisode(epKey)}
                                                                             className="w-full flex items-center gap-2 px-2.5 py-1.5 hover:bg-white/5 transition-colors text-left rounded-lg"
                                                                         >
-                                                                            <span className="text-xs font-medium text-green-400 w-14 flex-shrink-0">
+                                                                            <span className="text-xs font-medium text-red-400 w-14 flex-shrink-0">
                                                                                 S{String(ep.season_number).padStart(2, '0')}E{String(ep.episode_number).padStart(2, '0')}
                                                                             </span>
                                                                             <span className="text-xs text-white/40 flex-1">
