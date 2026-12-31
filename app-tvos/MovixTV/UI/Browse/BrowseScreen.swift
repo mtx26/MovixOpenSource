@@ -40,29 +40,25 @@ struct BrowseScreen: View {
                 MessageView(
                     title: "Ajoute ta clé TMDB",
                     message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages.",
-                    action: "Ouvrir les réglages",
-                    leading: Theme.Layout.contentLeading
+                    action: "Ouvrir les réglages"
                 ) { router.show(.settings) }
             case .failed:
                 MessageView(
                     title: "Impossible de charger le catalogue",
                     message: "Vérifie la connexion de la télé, puis réessaie.",
-                    action: "Réessayer",
-                    leading: Theme.Layout.contentLeading
+                    action: "Réessayer"
                 ) { Task { await load() } }
             case .ageUnknown:
                 MessageView(
                     title: "Restriction d'âge inconnue",
                     message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
-                    action: "Réessayer",
-                    leading: Theme.Layout.contentLeading
+                    action: "Réessayer"
                 ) { Task { await load() } }
             case .emptyForProfile:
                 MessageView(
                     title: "Rien pour ce profil ici",
                     message: "Aucun titre de cette page n'est classé pour l'âge de ce profil.",
-                    action: "Réessayer",
-                    leading: Theme.Layout.contentLeading
+                    action: "Réessayer"
                 ) { Task { await load() } }
             case .loaded(let rows):
                 if let genre {
@@ -414,8 +410,6 @@ struct MessageView: View {
     let message: LocalizedStringKey
     /// Sans bouton, le focus reste sur le menu de gauche, qui s'élargit sur le message : en donner un sur une page avec menu.
     var action: LocalizedStringKey?
-    /// Même marge que les autres pages ; `contentLeading` quand le menu de gauche a déjà sa place à côté.
-    var leading: CGFloat = Theme.Layout.pageLeading
     var perform: () -> Void = {}
     @Environment(\.rootFocus) private var rootFocus
 
@@ -436,7 +430,7 @@ struct MessageView: View {
             }
         }
         .frame(maxWidth: 1040, alignment: .leading)
-        .padding(.leading, leading)
+        .padding(.leading, Theme.Layout.contentLeading)
         .padding(.top, 300)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Bas, depuis les genres rangés au-dessus, atteint le bouton.

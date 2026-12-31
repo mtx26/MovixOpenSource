@@ -25,7 +25,7 @@ struct LiveScreen: View {
     var body: some View {
         if model.accounts.ageLimit != 0 {
             MessageView(title: "Pas pour ce profil", message: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
-                        action: "Retour", leading: Theme.Layout.contentLeading) { router.show(.home) }
+                        action: "Retour") { router.show(.home) }
         } else {
             layout
         }

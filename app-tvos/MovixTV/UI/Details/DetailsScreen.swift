@@ -41,6 +41,7 @@ struct DetailsScreen: View {
                 MessageView(title: "Pas pour ce profil", message: blockedMessage(age: age, limit: limit), action: "Retour") {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
+                .padding(.leading, 120)
             } else if let details {
                 content(details)
                     .dialog("Épisode à venir",
@@ -52,6 +53,7 @@ struct DetailsScreen: View {
             } else if failed {
                 MessageView(title: "Impossible de charger le catalogue", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { Task { await load() } }
+                    .padding(.leading, 120)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }

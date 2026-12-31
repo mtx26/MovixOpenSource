@@ -142,7 +142,9 @@ private struct CineMapScreen: View {
                 }
                 .scrollClipDisabled()
             } else if failed {
-                MessageView(title: "Carte injoignable", message: "Vérifie la connexion de la télé, puis réessaie.", action: "Réessayer") { attempt += 1 }
+                MessageView(title: "Carte injoignable", message: "Vérifie la connexion de la télé, puis réessaie.",
+                            action: "Réessayer") { attempt += 1 }
+                    .padding(.leading, Theme.Layout.railWidth)
             } else {
                 VStack(spacing: 24) {
                     ProgressView()
