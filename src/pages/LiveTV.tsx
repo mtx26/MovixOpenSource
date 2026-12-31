@@ -1310,7 +1310,7 @@ const LiveTV: React.FC = () => {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="relative">
-                  <div className="p-2.5 bg-red-500/10 rounded-xl border border-red-500/20">
+                  <div className="p-2.5 bg-white/10 rounded-xl border border-white/10">
                     <Tv className="w-6 h-6 text-red-500" />
                   </div>
                   <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />

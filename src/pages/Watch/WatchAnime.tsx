@@ -1285,7 +1285,7 @@ const WatchAnime: React.FC = () => {
   }, []);
 
   return (
-    <div style={{ overflow: 'hidden' }} className="w-full bg-gray-900 text-white overflow-hidden fixed inset-0">
+    <div style={{ overflow: 'hidden' }} className="w-full bg-black text-white overflow-hidden fixed inset-0">
       <div
         hidden
         data-premid-watch-context=""
@@ -1537,7 +1537,7 @@ const WatchAnime: React.FC = () => {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -10 }}
                           transition={{ duration: 0.2, ease: "easeInOut" }}
-                          className="absolute top-full left-0 right-0 mt-1 bg-gray-900/95 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto z-20 custom-scrollbar"
+                          className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto z-20 custom-scrollbar"
                           data-lenis-prevent
                         >
                           {animeData.seasons.map((s, index) => (

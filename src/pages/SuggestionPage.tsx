@@ -587,7 +587,7 @@ const SuggestionPage: React.FC = () => {
                     onClick={() => handleModeSelect('random')}
                   >
                     <div className="flex flex-col items-center gap-3">
-                      <div className="p-3 rounded-lg bg-red-500/10">
+                      <div className="p-3 rounded-lg bg-white/10">
                         <Shuffle className="w-8 h-8 text-red-500" />
                       </div>
                       <ShinyText text={t('suggestionPage.randomMode')} speed={2} color="#ef4444" shineColor="#ffffff" className="text-lg font-bold" />

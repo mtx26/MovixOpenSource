@@ -172,7 +172,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
             style={palette?.style}
         >
             {/* Badge */}
-            <span className="absolute top-2 left-2 z-10 px-2 py-1 rounded-lg bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+            <span className="absolute top-2 left-2 z-10 px-2 py-1 rounded-full bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
                 {item.media_type === 'tv' ? serieLabel : movieLabel}
             </span>
 
@@ -313,7 +313,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                 style={palette?.style}
             >
                 <div className="relative flex-shrink-0">
-                    <span className="absolute top-1 left-1 z-10 px-2 py-1 rounded-lg bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+                    <span className="absolute top-1 left-1 z-10 px-2 py-1 rounded-full bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
                         {item.media_type === 'tv' ? serieLabel : movieLabel}
                     </span>
                     <img

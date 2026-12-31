@@ -177,7 +177,7 @@ const PROVIDER_STATUS_LABEL_KEY: Record<string, string> = {
 const PROVIDER_STATUS_CLASS: Record<string, string> = {
   ok: 'text-green-400 bg-green-500/10',
   empty: 'text-gray-400 bg-white/5',
-  error: 'text-red-400 bg-red-500/10',
+  error: 'text-red-400 bg-white/10',
   timeout: 'text-orange-400 bg-orange-500/10',
   'rate-limited': 'text-orange-400 bg-orange-500/10',
   throttled: 'text-orange-400 bg-orange-500/10',

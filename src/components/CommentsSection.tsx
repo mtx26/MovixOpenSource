@@ -956,13 +956,13 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({ contentType, contentI
                     {t('comments.limit')}
                   </div>
                   <div className={`px-3 py-1.5 rounded-lg border ${commentLimits.movieLimit !== null && commentLimits.movieCount >= commentLimits.movieLimit
-                    ? 'bg-red-500/10 border-red-500/30 text-red-400'
+                    ? 'bg-white/10 border-white/10 text-red-400'
                     : 'bg-gray-700/30 border-gray-600/30 text-gray-400'
                     }`}>
                     {contentType === 'movie' ? t('comments.onThisMovie') : t('comments.onThisSeries')} : <span className="font-semibold text-gray-200">{commentLimits.movieCount}/{commentLimits.movieLimit}</span>
                   </div>
                   <div className={`px-3 py-1.5 rounded-lg border ${commentLimits.hourLimit !== null && commentLimits.hourCount >= commentLimits.hourLimit
-                    ? 'bg-red-500/10 border-red-500/30 text-red-400'
+                    ? 'bg-white/10 border-white/10 text-red-400'
                     : 'bg-gray-700/30 border-gray-600/30 text-gray-400'
                     }`}>
                     {t('comments.thisHour')} : <span className="font-semibold text-gray-200">{commentLimits.hourCount}/{commentLimits.hourLimit}</span>
@@ -971,7 +971,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({ contentType, contentI
               )}
               {commentLimits && commentLimits.isAdmin && (
                 <div className="mt-3 flex flex-wrap gap-3 text-xs sm:text-sm items-center">
-                  <div className="px-3 py-1.5 rounded-lg border bg-red-600/20 border-red-500/30 text-red-400 font-semibold">
+                  <div className="px-3 py-1.5 rounded-lg border bg-white/10 border-white/10 text-red-400 font-semibold">
                     👑 {t('comments.adminNoLimit')}
                   </div>
                 </div>

@@ -126,7 +126,7 @@ const MarkdownHelpModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
       <div className="space-y-3">
         {helpItems.map((item) => (
           <div key={item.syntax} className="flex items-center gap-3">
-            <code className="bg-gray-800 text-gray-300 px-2.5 py-1.5 rounded-lg font-mono min-w-[130px] text-xs border border-gray-700/50">
+            <code className="bg-white/10 text-gray-300 px-2.5 py-1.5 rounded-lg font-mono min-w-[130px] text-xs border border-gray-700/50">
               {item.syntax}
             </code>
             <span className="text-gray-500">→</span>

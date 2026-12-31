@@ -113,7 +113,7 @@ const SeasonSelectorModal: React.FC<SeasonSelectorModalProps> = memo(({
             >
                 {/* Header */}
                 <div className="text-center mb-5">
-                    <div className="inline-flex items-center gap-2 bg-red-500/10 border border-red-500/20 rounded-full px-3 py-1 mb-3">
+                    <div className="inline-flex items-center gap-2 bg-white/10 border border-white/10 rounded-full px-3 py-1 mb-3">
                         <Calendar className="w-3.5 h-3.5 text-red-400" />
                         <span className="text-xs font-semibold text-red-400 uppercase tracking-wider">{t('greenlight.selection')}</span>
                     </div>
@@ -425,7 +425,7 @@ const WishboardNewRequest: React.FC = () => {
 
                                 {/* Credits - Show on mobile/tablet next to back button */}
                                 {limitStatus && (
-                                    <div className="lg:hidden flex items-center gap-2 text-xs font-medium text-red-400 bg-red-500/10 px-3 py-1.5 rounded-full border border-red-500/20 pointer-events-auto">
+                                    <div className="lg:hidden flex items-center gap-2 text-xs font-medium text-red-400 bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
                                         <Zap className="h-3 w-3" />
                                         {limitStatus.remaining} {t('greenlight.credits')}
                                     </div>
@@ -435,7 +435,7 @@ const WishboardNewRequest: React.FC = () => {
                             <div className="hidden lg:flex lg:col-span-5 xl:col-span-4 items-center justify-end">
                                 {/* Credits - Show on desktop */}
                                 {limitStatus && (
-                                    <div className="flex items-center gap-2 text-xs font-medium text-red-400 bg-red-500/10 px-3 py-1.5 rounded-full border border-red-500/20 pointer-events-auto">
+                                    <div className="flex items-center gap-2 text-xs font-medium text-red-400 bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
                                         <Zap className="h-3 w-3" />
                                         {limitStatus.remaining} {t('greenlight.credits')}
                                     </div>
@@ -892,7 +892,7 @@ const WishboardNewRequest: React.FC = () => {
                                                 </div>
 
                                                 {error && (
-                                                    <div className="text-red-400 text-sm bg-red-500/10 p-4 rounded-lg border border-red-500/20 flex items-center gap-3">
+                                                    <div className="text-red-400 text-sm bg-white/10 p-4 rounded-lg border border-white/10 flex items-center gap-3">
                                                         <AlertCircle className="h-5 w-5 shrink-0" />
                                                         {error}
                                                     </div>
@@ -960,7 +960,7 @@ const WishboardNewRequest: React.FC = () => {
                                     <div className="p-6 space-y-4">
                                         {/* Content Type */}
                                         <div className="flex items-center gap-3">
-                                            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10">
+                                            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
                                                 {contentType === 'movie' ? (
                                                     <Film className="h-5 w-5 text-white" />
                                                 ) : contentType ? (
@@ -983,7 +983,7 @@ const WishboardNewRequest: React.FC = () => {
                                         {/* Selected Content */}
                                         {selectedContent ? (
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10 overflow-hidden shrink-0">
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 overflow-hidden shrink-0">
                                                     {selectedContent.poster_path ? (
                                                         <img
                                                             src={`https://image.tmdb.org/t/p/w92${selectedContent.poster_path}`}
@@ -1010,7 +1010,7 @@ const WishboardNewRequest: React.FC = () => {
                                         {/* Selected Seasons */}
                                         {(selectedSeasons.length > 0 || (contentType === 'season' && selectedContent)) && (
                                             <div className="flex items-center gap-3">
-                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-500/10">
+                                                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/10">
                                                     <Calendar className="h-5 w-5 text-white" />
                                                 </div>
                                                 <div>

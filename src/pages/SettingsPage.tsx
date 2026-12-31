@@ -2680,7 +2680,7 @@ const SettingsPage: React.FC = () => {
                       <motion.p
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="text-red-400 text-xs bg-red-500/10 p-3 rounded-lg border border-red-500/20"
+                        className="text-red-400 text-xs bg-white/10 p-3 rounded-lg border border-white/10"
                       >
                         {vipKeyError}
                       </motion.p>
@@ -2732,7 +2732,7 @@ const SettingsPage: React.FC = () => {
                     </div>
 
                     <button
-                      className="text-sm text-red-400 hover:text-red-300 hover:bg-red-500/10 px-4 py-2 rounded-lg transition-colors"
+                      className="text-sm text-red-400 hover:text-red-400 hover:bg-white/10 px-4 py-2 rounded-lg transition-colors"
                       onClick={handleRemovePremiumKey}
                     >
                       {t('settings.removeVipKey')}
@@ -2766,7 +2766,7 @@ const SettingsPage: React.FC = () => {
                   const userInfo = getUserInfo();
                   if (!isAuthenticated || !userInfo || !['oauth', 'bip39'].includes(userInfo.type)) {
                     return (
-                      <div className="text-center py-12 bg-gray-800/20 rounded-xl border border-gray-700/30">
+                      <div className="text-center py-12">
                         <div className="p-3 bg-gray-800/50 rounded-full w-14 h-14 mx-auto mb-4 flex items-center justify-center">
                           <Lock className="w-6 h-6 text-gray-500" />
                         </div>
@@ -2780,7 +2780,7 @@ const SettingsPage: React.FC = () => {
 
                   if (sessions.length === 0) {
                     return (
-                      <div className="text-center py-12 bg-gray-800/20 rounded-xl border border-gray-700/30">
+                      <div className="text-center py-12">
                         <div className="p-3 bg-gray-800/50 rounded-full w-14 h-14 mx-auto mb-4 flex items-center justify-center">
                           <Monitor className="w-6 h-6 text-gray-500" />
                         </div>
@@ -2837,7 +2837,7 @@ const SettingsPage: React.FC = () => {
                                 {!isCurrentSession && (
                                   <motion.button
                                     onClick={() => deleteSession(session.id)}
-                                    className="p-2 hover:bg-red-500/15 rounded-lg transition-colors text-gray-500 hover:text-red-400"
+                                    className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-500 hover:text-red-400"
                                     whileHover={{ scale: 1.1 }}
                                     whileTap={{ scale: 0.9 }}
                                     title={t('auth.disconnectSession')}
@@ -3550,9 +3550,9 @@ const SettingsPage: React.FC = () => {
                 {/* Réinitialiser tous les réglages */}
                 <button
                   onClick={() => setShowResetAllSettingsConfirm(true)}
-                  className="w-full flex items-center gap-4 p-4 bg-red-500/5 rounded-xl border border-red-500/20 hover:border-red-500/40 hover:bg-red-500/10 transition-colors text-left group"
+                  className="w-full flex items-center gap-4 p-4 bg-white/10 rounded-xl border border-white/10 hover:border-white/10 hover:bg-white/20 transition-colors text-left group"
                 >
-                  <div className="p-2.5 rounded-xl bg-red-500/10 group-hover:bg-red-500/20 transition-colors">
+                  <div className="p-2.5 rounded-xl bg-white/10 group-hover:bg-white/10 transition-colors">
                     <RefreshCw className="w-4 h-4 text-red-400" />
                   </div>
                   <div className="flex-1">
@@ -3594,7 +3594,7 @@ const SettingsPage: React.FC = () => {
                     defaultValue: `Si vous désactivez cette liaison, une future connexion avec ${getProviderLabel(linkModal.provider)} ne redirigera plus vers ce compte. Elle rouvrira le compte Movix propre à ${getProviderLabel(linkModal.provider)}.`,
                   })}
               {linkActionError && (
-                <div role="alert" className="mt-4 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-sm text-red-300">
+                <div role="alert" className="mt-4 px-4 py-3 rounded-xl bg-white/10 border border-white/10 text-sm text-red-400">
                   {linkActionError}
                 </div>
               )}
@@ -3657,7 +3657,7 @@ const SettingsPage: React.FC = () => {
 
       {/* localStorage Popup */}
       <ReusableModal isOpen={showLocalStoragePopup} onClose={() => setShowLocalStoragePopup(false)} title={t('settings.localStorageData')} className="max-w-4xl">
-        <div className="bg-red-900/30 border border-red-500/50 rounded-lg p-4 mb-4">
+        <div className="bg-white/10 border border-white/10 rounded-lg p-4 mb-4">
           <p className="text-sm text-red-300 font-medium mb-2">{t('settings.sensitiveDataWarning')}</p>
           <p className="text-sm text-red-200">{t('settings.sensitiveDataNote')}</p>
         </div>
@@ -3759,7 +3759,7 @@ const SettingsPage: React.FC = () => {
           />
         </div>
         {importError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-red-900/30 border border-red-500/50 rounded-lg p-4 mb-4">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white/10 border border-white/10 rounded-lg p-4 mb-4">
             <p className="text-sm text-red-300">❌ {importError}</p>
           </motion.div>
         )}

@@ -12625,9 +12625,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             {t('watch.back')}
           </button>
 
-          <div className="bg-gray-900/90 p-8 rounded-xl border border-red-500/50 max-w-lg text-center backdrop-blur-sm shadow-2xl relative">
-            <div className="mx-auto w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mb-4 animate-pulse">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <div className="p-8 max-w-lg text-center relative">
+            <div className="mx-auto w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
@@ -13720,7 +13720,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
                       {/* Show appropriate errors */}
                       {(airPlayError || castError) && (
-                        <div className="mt-2 p-2 bg-red-900/50 border border-red-700 rounded text-xs text-red-300">
+                        <div className="mt-2 p-2 bg-white/10 border border-white/10 rounded text-xs text-red-400">
                           {airPlayError || castError}
                         </div>
                       )}
@@ -14066,7 +14066,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -10 }}
                         transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="absolute top-full left-0 right-0 mt-1 bg-gray-900/95 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto z-[13000]"
+                        className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg shadow-xl max-h-60 overflow-y-auto z-[13000]"
                       >
                         {seasons.map((season) => (
                           <button
@@ -14340,7 +14340,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             onClick={() => setShowShortcutsHelp(false)}
           >
             <div
-              className="bg-gray-900/95 rounded-2xl border border-gray-700/50 p-6 max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto shadow-2xl"
+              className="bg-gray-800 rounded-2xl border border-gray-700/50 p-6 max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-5">

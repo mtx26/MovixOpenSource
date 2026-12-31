@@ -996,7 +996,7 @@ const RoulettePage: React.FC = () => {
               onClick={() => setShowFilters(!showFilters)}
               className={`mx-auto flex items-center gap-2 px-5 py-2.5 rounded-[14px] transition-all ${showFilters
                 ? 'bg-red-600 border border-red-500 hover:bg-red-700'
-                : 'bg-white/5 backdrop-blur-md border border-white/10 hover:border-red-500/40 hover:bg-red-500/10'}`}
+                : 'bg-white/5 backdrop-blur-md border border-white/10 hover:border-white/10 hover:bg-white/10'}`}
             >
               <Sparkles className="w-4 h-4" />
               <span className="text-sm font-medium">{t('roulette.filters')}</span>
@@ -1201,7 +1201,7 @@ const RoulettePage: React.FC = () => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={skipAll}
-                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-red-500/20 hover:border-red-500/30 text-white/50 hover:text-white text-sm transition-all flex items-center gap-2 group/icon"
+                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/10 text-white/50 hover:text-white text-sm transition-all flex items-center gap-2 group/icon"
                   >
                     <span className="inline-flex items-center gap-2 text-white opacity-50 group-hover/icon:opacity-100 transition-opacity">
                       <ChevronDown className="w-4 h-4" />
@@ -1220,7 +1220,7 @@ const RoulettePage: React.FC = () => {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={skipAll}
-                  className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-red-500/20 hover:border-red-500/30 text-white/50 hover:text-white text-sm transition-all flex items-center gap-2 group/icon"
+                  className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/10 text-white/50 hover:text-white text-sm transition-all flex items-center gap-2 group/icon"
                 >
                   <span className="inline-flex items-center gap-2 text-white opacity-50 group-hover/icon:opacity-100 transition-opacity">
                     <ChevronDown className="w-4 h-4" />

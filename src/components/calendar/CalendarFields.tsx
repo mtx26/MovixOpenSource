@@ -28,7 +28,7 @@ const TRIGGER_CLASS =
   + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
 const PANEL_CLASS =
-  'rounded-xl border border-white/10 bg-gray-900 shadow-2xl shadow-black/60';
+  'rounded-xl border border-white/10 bg-gray-800 shadow-2xl shadow-black/60';
 
 /** Le popover doit passer au-dessus de la modale, qui est déjà très haut. */
 const POPOVER_Z_INDEX = 100010;
