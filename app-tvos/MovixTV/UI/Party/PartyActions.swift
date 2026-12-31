@@ -22,7 +22,7 @@ extension AppModel {
     func createParty(_ controller: PlayerController, name: String, mode: PartyMode, isPublic: Bool) async throws {
         let api = accounts.api
         let media = PartyShare.media(controller.target, sources: controller.sources, current: controller.current,
-                                     position: controller.position, page: WatchParty.page(controller.target.request))
+                                     position: controller.position, page: WatchParty.page(controller.target.request, host: accounts.siteHost))
         let ticket = try await api.createParty(nickname: name, media: media, mode: mode, isPublic: isPublic)
         let room = try await api.partyRoom(ticket)
         let made = WatchParty(ticket: ticket, room: room, leads: true, api: api, session: session)
@@ -43,6 +43,7 @@ extension AppModel {
 
     private func enter(_ next: WatchParty, name: String) {
         party?.leave()
+        next.siteHost = accounts.siteHost
         party = next
         UserDefaults.standard.set(name, forKey: Self.partyNameKey)
     }

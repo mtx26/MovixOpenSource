@@ -110,7 +110,11 @@ ou dans un salon public. En ouvrir un se fait depuis la barre de lecture
 (« Regarder ensemble »), qui affiche le code et un QR. Chacun lit sa propre
 source du titre, seule la position est commune. Tout passe par ce menu :
 réactions, message, commandes, réglages ; les messages reçus passent un instant
-sur l'image. Minuteur et vote de pause : sur le site seulement. Masquée pour un
+sur l'image. En Fluide et en Synchro, un invité sans les commandes met en pause
+pour lui seul ; après une coupure, il garde sa place et peut « Rejoindre » le
+salon. En Synchro, le salon attend un lecteur en retard ; qui commande peut « Ne
+plus attendre ». Règles communes à toutes les applis :
+`tests/fixtures/watchparty-tv.json` et `watchpartySyncPolicy.json`. Minuteur et vote de pause : sur le site seulement. Masquée pour un
 profil limité.
 
 **DNS chiffré** (Réglages > Lecture) : l'appli passe par 1.1.1.1 et garde le DNS

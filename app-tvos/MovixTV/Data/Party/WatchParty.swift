@@ -35,6 +35,8 @@ final class WatchParty {
     /// Le panneau est ouvert : les messages sont lus.
     var reading = false { didSet { if reading { unread = 0 } } }
 
+    /// Domaine du site du moment.
+    @ObservationIgnored var siteHost: String?
     @ObservationIgnored private let api: AccountApi
     @ObservationIgnored private let session: URLSession
     @ObservationIgnored private let log = Logger(subsystem: "com.movix.tvos", category: "party")
@@ -88,6 +90,7 @@ final class WatchParty {
     @ObservationIgnored private var lead = 0.0
     @ObservationIgnored private var measuring = false
     @ObservationIgnored private var correcting = false
+    @ObservationIgnored private var driftToldAt = 0.0
     @ObservationIgnored private var delaying = false
     @ObservationIgnored private var needed = 3.0
     @ObservationIgnored private var lastBeat = 0.0
@@ -323,19 +326,20 @@ final class WatchParty {
     private func shareNewTitle(_ controller: PlayerController) {
         let target = controller.target
         shared = target.request
-        let media = PartyShare.media(target, sources: controller.sources, current: controller.current, position: 0, page: Self.page(target.request))
+        let media = PartyShare.media(target, sources: controller.sources, current: controller.current, position: 0, page: Self.page(target.request, host: siteHost))
         leads = true
         socket?.emit("media:change", media)
     }
 
-    static func page(_ r: PlayRequest) -> String {
-        SiteLink.page(r.isTv ? "watch/tv/\(r.tmdbId)/s/\(r.season ?? 1)/e/\(r.episode ?? 1)" : "watch/movie/\(r.tmdbId)", host: nil).absoluteString
+    /// Sans `host`, la même adresse d'un jour à l'autre : elle sert aussi à reconnaître un titre gardé.
+    static func page(_ r: PlayRequest, host: String? = nil) -> String {
+        SiteLink.page(r.isTv ? "watch/tv/\(r.tmdbId)/s/\(r.season ?? 1)/e/\(r.episode ?? 1)" : "watch/movie/\(r.tmdbId)", host: host).absoluteString
     }
 
     // MARK: Lecture
 
     private static var now: Double { Date.now.timeIntervalSince1970 * 1000 }
-    private var serverNow: Double { Self.now + clock.offset }
+    var serverNow: Double { Self.now + clock.offset }
 
     private func probe() {
         guard status == .connected else { return }
@@ -414,7 +418,8 @@ final class WatchParty {
             setGap(nil)
             // En veille, le salon l'attend (Synchro) comme tout lecteur en retard.
             if status == .connected, let controller = self.controller, controller.suspended, placed, !apart, let playback, playback.isPlaying {
-                report(controller.player, controller.player.currentTime().seconds, late: true)
+                let position = controller.player.currentTime().seconds
+                if playback.position(at: serverNow) - position >= 1 { report(controller.player, position, late: true) }
             }
             return seen = nil
         }
@@ -602,7 +607,16 @@ final class WatchParty {
             state = .init(isPlaying: true, position: end, updatedAt: serverNow, playbackRate: state.playbackRate)
         }
         let drift = state.position(at: serverNow) - position
-        let move = PartySync.move(mode, drift: drift, roomRate: state.rate, correcting: correcting, roomPlaying: state.isPlaying)
+        let move = PartySync.move(mode, drift: drift, roomRate: state.rate, correcting: correcting, roomPlaying: state.isPlaying, playing: player.rate != 0)
+        switch move {
+        case .rate(_, let corrects), .ask(_, let corrects): correcting = corrects
+        default: correcting = false
+        }
+        // Écart de ce lecteur, pour le tableau de l'hôte.
+        if mode == .synchro, drift.isFinite, Self.now - driftToldAt >= 2000 {
+            driftToldAt = Self.now
+            socket?.emit("sync:drift", ["seconds": (drift * 100).rounded() / 100])
+        }
         // Encore à placer : un saut, puis la vitesse.
         if abs(drift) <= 1 { placing = 0 }
         var asks = false
@@ -636,12 +650,7 @@ final class WatchParty {
             return
         }
         switch move {
-        case .rate(let rate, let correcting):
-            self.correcting = correcting
-            setRate(rate, player)
-        case .ask(let rate):
-            correcting = true
-            setRate(rate, player)
+        case .rate(let rate, _), .ask(let rate, _): setRate(rate, player)
         case .jump:
             // Un réseau lent ne rattrape rien en sautant sans cesse.
             if Self.now - jumpedAt > 6000 { align(to: state, exactly: false) }
@@ -692,7 +701,7 @@ final class WatchParty {
         let ahead = item.loadedTimeRanges.map(\.timeRangeValue)
             .first { $0.start.seconds <= position + 0.1 && $0.end.seconds > position }.map { $0.end.seconds - position } ?? 0
         let remaining = item.duration.seconds.isFinite ? item.duration.seconds - position : .infinity
-        let ready = ahead >= min(needed, remaining - 0.5) || item.isPlaybackBufferFull
+        let ready = ahead >= min(needed, remaining - 0.1) || item.isPlaybackBufferFull
         send(waiting: late, position: position.isFinite ? position : nil, ready: ready)
     }
 

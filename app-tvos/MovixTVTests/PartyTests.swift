@@ -48,7 +48,7 @@ struct PartyTests {
         #expect(PartySync.move(.fluid, drift: 0.3, roomRate: 1, correcting: false) == .rate(1, correcting: false))
         #expect(PartySync.move(.fluid, drift: 0.3, roomRate: 1, correcting: true) == .rate(1 + 0.3 * 0.06, correcting: true))
         #expect(PartySync.move(.fluid, drift: -4, roomRate: 1, correcting: false) == .rate(0.97, correcting: true))
-        #expect(PartySync.move(.fluid, drift: 6, roomRate: 1, correcting: false) == .ask(1.03))
+        #expect(PartySync.move(.fluid, drift: 6, roomRate: 1, correcting: false) == .ask(1.03, correcting: true))
         // Classique, à l'arrêt : le seuil est plus serré.
         #expect(PartySync.move(.classic, drift: 0.8, roomRate: 1, correcting: false, roomPlaying: false) == .jump)
         // À 2×, dix secondes de vidéo en font cinq de retard.
@@ -57,7 +57,7 @@ struct PartyTests {
 
     @Test func synchroWaitsForTheLast() {
         #expect(PartySync.move(.synchro, drift: 0.02, roomRate: 1, correcting: true) == .rate(1, correcting: false))
-        #expect(PartySync.move(.synchro, drift: 0.5, roomRate: 1, correcting: false) == .rate(1.05, correcting: true))
+        #expect(PartySync.move(.synchro, drift: 0.5, roomRate: 1, correcting: false) == .rate(1.05, correcting: false))
         #expect(PartySync.move(.synchro, drift: 2, roomRate: 1, correcting: false) == .wait)
         #expect(PartySync.move(.synchro, drift: -2, roomRate: 1, correcting: false) == .hold)
         #expect(PartySync.move(.synchro, drift: 40, roomRate: 1, correcting: false) == .wait)
@@ -122,10 +122,10 @@ struct SharedPartyTests {
     }
 
     private let cases: Cases
+    private static let fixtures = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "tests/fixtures")
 
     init() throws {
-        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: root.appending(path: "tests/fixtures/watchparty-tv.json")))
+        cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: Self.fixtures.appending(path: "watchparty-tv.json")))
     }
 
     @Test func followingTheRoom() throws {
@@ -135,11 +135,42 @@ struct SharedPartyTests {
             switch PartySync.move(mode, drift: c.drift, roomRate: c.roomRate, correcting: false) {
             case .rate(let value, _): (expected, rate) = ("rate", value)
             case .jump: (expected, rate) = ("jump", c.roomRate)
-            case .ask(let value): (expected, rate) = ("ask", value)
+            case .ask(let value, _): (expected, rate) = ("ask", value)
             case .hold: (expected, rate) = ("hold", c.roomRate)
             case .wait: (expected, rate) = ("wait", c.roomRate)
             }
             #expect(expected == c.action && abs(rate - c.rate) < 1e-9, "\(c.name)")
+        }
+    }
+
+    /// Règles du site : `tests/fixtures/watchpartySyncPolicy.json`.
+    @Test func sitePolicy() throws {
+        struct Policy: Decodable {
+            struct Decide: Decodable {
+                let name: String, mode: String, zone: String, drift: Double, rate: Double, roomRate: Double?
+                let roomPlaying: Bool, localPlaying: Bool, correcting: Bool, correctingAfter: Bool
+            }
+            struct Sample: Decodable { let offsetMs: Double, rttMs: Double }
+            struct Clock: Decodable { let name: String, samples: [Sample], offsetMs: Double, typicalRttMs: Double? }
+            let decide: [Decide], clock: [Clock]
+        }
+        let policy = try JSONDecoder().decode(Policy.self, from: Data(contentsOf: Self.fixtures.appending(path: "watchpartySyncPolicy.json")))
+        for c in policy.decide {
+            let mode = try #require(PartyMode(rawValue: c.mode)), roomRate = c.roomRate ?? 1
+            let zones: [String], rate: Double, after: Bool
+            switch PartySync.move(mode, drift: c.drift, roomRate: roomRate, correcting: c.correcting, roomPlaying: c.roomPlaying, playing: c.localPlaying) {
+            case .rate(let value, let corrects): (zones, rate, after) = (["sync", "rate"], value, corrects)
+            case .ask(let value, let corrects): (zones, rate, after) = (["away"], value, corrects)
+            case .wait: (zones, rate, after) = (["behind"], roomRate, false)
+            case .hold: (zones, rate, after) = (["ahead"], roomRate, false)
+            case .jump: (zones, rate, after) = ([], roomRate, false)
+            }
+            #expect(zones.contains(c.zone) && abs(rate - c.rate) < 1e-9 && after == c.correctingAfter, "\(c.name)")
+        }
+        for c in policy.clock {
+            var clock = PartyClock()
+            for s in c.samples { clock.add(sent: 1000, received: 1000 + s.rttMs, server: 1000 + s.offsetMs + s.rttMs / 2) }
+            #expect(abs(clock.offset - c.offsetMs) < 1e-9 && clock.trip == c.typicalRttMs, "\(c.name)")
         }
     }
 

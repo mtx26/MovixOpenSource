@@ -8,7 +8,11 @@ nonisolated struct PartyClock: Sendable {
     var offset: Double { samples.min { $0.trip < $1.trip }?.offset ?? 0 }
     var calibrated: Bool { samples.count >= 3 }
     /// Aller-retour médian : le serveur règle dessus le délai de ses ordres.
-    var trip: Double? { samples.isEmpty ? nil : samples.map(\.trip).sorted()[samples.count / 2] }
+    var trip: Double? {
+        let trips = samples.map(\.trip).sorted(), middle = trips.count / 2
+        guard !trips.isEmpty else { return nil }
+        return (trips.count.isMultiple(of: 2) ? (trips[middle - 1] + trips[middle]) / 2 : trips[middle]).rounded()
+    }
 
     mutating func add(sent: Double, received: Double, server: Double) {
         let trip = max(0, received - sent)
@@ -25,29 +29,30 @@ nonisolated enum PartySync {
         /// Trop loin : se replacer.
         case jump
         /// Fluide, loin : la vitesse corrige, et la personne peut rejoindre.
-        case ask(Double)
+        case ask(Double, correcting: Bool)
         /// Synchro : en avance, attendre le salon sur place.
         case hold
         /// Synchro : en retard, demander au salon d'attendre.
         case wait
     }
 
-    /// `drift` : secondes de retard sur le salon ; négatif, en avance. `roomPlaying` ne compte qu'en classique.
-    static func move(_ mode: PartyMode, drift: Double, roomRate: Double, correcting: Bool, roomPlaying: Bool = true) -> Move {
-        let late = drift / roomRate
+    /// `drift` : secondes de retard sur le salon ; négatif, en avance.
+    /// Salon ou lecteur arrêté : aucune vitesse corrigée.
+    static func move(_ mode: PartyMode, drift: Double, roomRate: Double, correcting: Bool, roomPlaying: Bool = true, playing: Bool = true) -> Move {
+        let late = drift / roomRate, moving = roomPlaying && playing
         func toward(_ gain: Double, _ most: Double) -> Double { roomRate * (1 + min(most, max(-most, late * gain))) }
         switch mode {
         case .synchro:
             if late >= 1 { return .wait }
             if late <= -1 { return .hold }
-            return abs(late) < 0.05 ? .rate(roomRate, correcting: false) : .rate(toward(0.2, 0.05), correcting: true)
+            return .rate(moving && abs(late) >= 0.05 ? toward(0.2, 0.05) : roomRate, correcting: false)
         case .classic:
             // La règle du site (`classicSyncThreshold`) : un saut au-delà du seuil, jamais de vitesse corrigée.
             return abs(drift) > (roomPlaying ? 1.5 : 0.5) ? .jump : .rate(roomRate, correcting: false)
         case .fluid:
-            if abs(late) >= 5 { return .ask(toward(0.06, 0.03)) }
-            guard abs(late) >= 0.5 || (correcting && abs(late) >= 0.1) else { return .rate(roomRate, correcting: false) }
-            return .rate(toward(0.06, 0.03), correcting: true)
+            let corrects = moving && (abs(late) >= 0.5 || (correcting && abs(late) >= 0.1))
+            let rate = corrects ? toward(0.06, 0.03) : roomRate
+            return abs(late) >= 5 ? .ask(rate, correcting: corrects) : .rate(rate, correcting: corrects)
         }
     }
 
