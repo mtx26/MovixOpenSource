@@ -441,32 +441,22 @@
         }
       }
     },
-    "Ce titre est au-delà de la restriction d'âge du profil qui regarde." : {
+    "Ce contenu est classé %lld+ et n'est pas disponible pour le profil actuel (%lld+)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This title is above the age limit of the current profile."
+            "value" : "This content is rated %lld+ and is not available for the current profile (%lld+)."
           }
         }
       }
     },
-    "Ce titre est classé %lld+ : au-delà de la limite de ce profil (%lld ans)." : {
+    "Ce contenu n'a pas de classification d'âge et n'est pas disponible pour le profil actuel (%lld+)." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This title is rated %lld+, above this profile's limit (%lld)."
-          }
-        }
-      }
-    },
-    "Ce titre n'a pas de classification vérifiée : il est masqué pour les profils limités aux %lld ans." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This title has no verified rating, so it is hidden for profiles limited to %lld."
+            "value" : "This content has no age rating and is not available for the current profile (%lld+)."
           }
         }
       }
@@ -747,6 +737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect my account"
+          }
+        }
+      }
+    },
+    "Contenu restreint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restricted content"
           }
         }
       }
@@ -1807,16 +1807,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Install page"
-          }
-        }
-      }
-    },
-    "Pas pour ce profil" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not for this profile"
           }
         }
       }
