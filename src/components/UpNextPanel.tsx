@@ -70,6 +70,8 @@ interface UpNextPanelProps {
   spoiler?: UpNextSpoiler | null;
   /** 0 = pas de compte à rebours, on attend un clic. */
   autoplaySeconds: number;
+  /** Décompte arrêté ; il repart du début ensuite. */
+  paused?: boolean;
   showKeyboardHint?: boolean;
   primaryLabel: string;
   secondaryLabel: string;
@@ -156,6 +158,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   meta,
   spoiler,
   autoplaySeconds,
+  paused = false,
   showKeyboardHint = true,
   primaryLabel,
   secondaryLabel,
@@ -190,7 +193,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   // sous les doigts de quelqu'un en train de lire le résumé. Une fois annulé
   // il ne repart pas — la proposition reste, mais elle attend un clic.
   // ---------------------------------------------------------------------
-  const countdownEnabled = visible && autoplaySeconds > 0;
+  const countdownEnabled = visible && autoplaySeconds > 0 && !paused;
   const [remaining, setRemaining] = useState(autoplaySeconds);
   const [cancelled, setCancelled] = useState(false);
   const firedRef = useRef(false);
@@ -199,7 +202,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
     setRemaining(autoplaySeconds);
     setCancelled(false);
     firedRef.current = false;
-  }, [autoplaySeconds, visible, title]);
+  }, [autoplaySeconds, visible, title, paused]);
 
   useEffect(() => {
     if (!countdownEnabled || cancelled) return;

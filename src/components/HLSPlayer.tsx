@@ -13481,6 +13481,8 @@ const [, setIsBuffering] = useState(false);
           display={nextPrefs.display}
           autoplaySeconds={nextPrefs.autoplaySeconds}
           showKeyboardHint={!isMobile}
+          // L'épisode ne change pas pendant qu'on en choisit un autre, comme sur les télés.
+          paused={showInternalEpisodesMenu}
           eyebrow={nextEpisodeEyebrow}
           title={nextEpisode.name || ''}
           overview={nextEpisode.overview}
