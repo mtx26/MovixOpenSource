@@ -50,12 +50,12 @@ struct PartiesScreen: View {
 
     private var entry: some View {
         VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 32) {
+            HStack(spacing: 24) {
                 InputField(label: String(localized: "Code du salon", bundle: L10n.bundle), text: $code, capitals: .allCharacters)
                     .prefersRootFocus(true, in: rootFocus)
-                    .frame(width: 520, height: 60)
+                    .frame(width: 480, height: 92)
                 InputField(label: String(localized: "Ton nom", bundle: L10n.bundle), text: $name)
-                    .frame(width: 520, height: 60)
+                    .frame(width: 480, height: 92)
                 Button { join(PartyTicket.code(in: code)) } label: {
                     if joining != nil, joining == PartyTicket.code(in: code) { ProgressView() } else { Text("Rejoindre") }
                 }
