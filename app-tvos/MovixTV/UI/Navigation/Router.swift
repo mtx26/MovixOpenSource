@@ -186,6 +186,17 @@ private struct ClaimRootFocus<Trigger: Equatable>: ViewModifier {
     }
 }
 
+/// Donne le focus à `target` jusqu'à ce qu'il y reste. Quand l'élément choisi disparaît,
+/// tvOS envoie le focus dans le rail un peu plus tard, à un moment qui varie.
+func holdFocus<Value: Hashable>(_ focus: FocusState<Value>.Binding, on target: Value) async {
+    var held = 0
+    for _ in 0..<15 where held < 3 {
+        held = focus.wrappedValue == target ? held + 1 : 0
+        focus.wrappedValue = target
+        try? await Task.sleep(for: .milliseconds(100))
+    }
+}
+
 extension View {
     func claimRootFocus<T: Equatable>(on trigger: T) -> some View {
         modifier(ClaimRootFocus(trigger: trigger))

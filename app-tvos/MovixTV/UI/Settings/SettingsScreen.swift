@@ -37,6 +37,7 @@ struct SettingsScreen: View {
     @State private var parentalRequest: ParentalRequest?
     @State private var codeNotRemoved = false
     @FocusState private var codeButtonFocused: Bool
+    @FocusState private var linkButtonFocused: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -87,7 +88,7 @@ struct SettingsScreen: View {
                 isPresented: $confirmingLogout,
                 actions: [
                     DialogAction(label: "Annuler"),
-                    DialogAction(label: "Se déconnecter") { Task { await model.sync.signOut() } },
+                    DialogAction(label: "Se déconnecter", action: signOut),
                 ])
     }
 
@@ -242,6 +243,7 @@ struct SettingsScreen: View {
                 Label("Connecter mon compte", systemImage: "link")
             }
             .buttonStyle(PillButtonStyle())
+            .focused($linkButtonFocused)
         }
     }
 
@@ -328,6 +330,14 @@ struct SettingsScreen: View {
         .font(Theme.body(26))
         .foregroundStyle(Theme.textMuted)
         .frame(maxWidth: 1100, alignment: .leading)
+    }
+
+    /// Le bouton choisi disparaît avec le compte : le focus va à « Connecter mon compte ».
+    private func signOut() {
+        Task { @MainActor in
+            await model.sync.signOut()
+            if pane == .account { await holdFocus($linkButtonFocused, on: true) }
+        }
     }
 
     // MARK: Code parental
