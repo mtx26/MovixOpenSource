@@ -76,7 +76,7 @@ struct PartyOverlay: View {
             if party.awaiting { pill(Text("En attente du salon")) }
             if let gap = party.gap {
                 let text = PartySync.gapText(Double(gap))
-                pill(gap > 0 ? Text("Vous êtes à \(text) du salon (en retard)") : Text("Vous êtes à \(text) du salon (en avance)"))
+                pill(gap > 0 ? Text("Tu es à \(text) du salon (en retard)") : Text("Tu es à \(text) du salon (en avance)"))
             }
             if !party.waitingFor.isEmpty { pill(Text("Le salon attend \(L10n.names(party.waitingFor.map(\.nickname), in: model.language.resolved))")) }
             if let reaction = party.reaction { pill(Text(verbatim: "\(reaction.emoji)  \(reaction.nickname)")) }

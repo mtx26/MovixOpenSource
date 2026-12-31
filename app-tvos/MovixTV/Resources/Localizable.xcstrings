@@ -5581,7 +5581,7 @@
         }
       }
     },
-    "Vous êtes à %@ du salon (en avance)" : {
+    "Tu es à %@ du salon (en avance)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5591,7 +5591,7 @@
         }
       }
     },
-    "Vous êtes à %@ du salon (en retard)" : {
+    "Tu es à %@ du salon (en retard)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
