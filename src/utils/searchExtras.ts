@@ -37,6 +37,9 @@ export function matchingPeople<T extends FoundPerson>(query: string, found: T[])
 export const matchingSagaIds = (found: Array<{ id: number; poster_path?: string | null }>): number[] =>
   found.filter((saga) => saga.poster_path).slice(0, 4).map((saga) => saga.id);
 
+/** TMDB dit `adult: false` pour toutes les sagas, même avec `include_adult=false` : seuls leurs films le disent. */
+export const hasAdultFilm = (films: Array<{ adult?: boolean }> = []): boolean => films.some((film) => film.adult === true);
+
 /** Une saga a au moins deux films avec affiche permis au profil. */
 export const isSagaShown = (allowedFilms: Array<{ poster_path?: string | null }>): boolean =>
   allowedFilms.filter((film) => film.poster_path).length >= 2;
