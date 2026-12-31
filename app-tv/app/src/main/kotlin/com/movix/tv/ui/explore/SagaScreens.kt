@@ -109,7 +109,7 @@ private fun SagaFacts(s: Saga) {
         lengthText(context, MediaType.MOVIE, 0, minutes)?.let { stringResource(R.string.saga_total, it) },
         Explore.sagaRating(s.films.map { it.rating })?.let { stringResource(R.string.saga_average, stars(context, it)) },
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { facts.forEach { Text(it, style = MovixType.Meta, maxLines = 1) } }
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { facts.forEach { Text(it, style = MovixType.Meta, maxLines = 1, modifier = Modifier.alignByBaseline()) } }
 }
 
 /** Films d'une saga dans l'ordre de sortie, cochés s'ils sont vus. */
