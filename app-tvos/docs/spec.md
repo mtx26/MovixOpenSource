@@ -114,6 +114,14 @@ réactions, message, commandes, réglages ; les messages reçus passent un insta
 sur l'image. Minuteur et vote de pause : sur le site seulement. Masquée pour un
 profil limité.
 
+**DNS chiffré** (Réglages > Lecture) : l'appli passe par 1.1.1.1 et garde le DNS
+du réseau tant que celui-ci ne répond pas (`Data/Net/EncryptedDns.swift`).
+AVPlayer n'en profite pas : une source qu'il ne joint pas est reprise par le relais.
+
+**CinéGraph** (Explorer, fiche, artiste) suit les règles du site
+(`Data/Tmdb/CineGraph.swift`) : une rangée par raison, à sa couleur, et « Pourquoi
+c'est là ? » pour repartir d'un titre. Absent pour un profil limité.
+
 ## 4. Phases
 
 Ordre suivi : 0 → 1 → 4 → 2 → 5 → 3 → 3 bis → 7. Le compte passe avant le
