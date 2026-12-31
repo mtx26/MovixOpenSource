@@ -4,6 +4,7 @@ import { beforeEach, test } from 'node:test';
 import cases from '../../tests/fixtures/parental.json';
 import * as account from '../src/app/lib/account';
 import { limit } from '../src/app/lib/age';
+import { Player } from '../src/app/player/controller';
 import * as parental from '../src/app/lib/parental';
 import * as store from '../src/app/lib/store';
 
@@ -158,4 +159,21 @@ test('liste des profils demandée avant la création du code : sa réponse en re
   await Promise.all([late, created]);
   parental.noteAccountCode(false, parental.version() - 1);
   eq(parental.ofAccount(), true);
+});
+
+test('limite reçue pendant une vidéo : arrêtée seulement si le titre n’est plus permis', () => {
+  const opened = (age: number | null): any => {
+    const p: any = Object.create(Player.prototype);
+    return Object.assign(p, { phase: 'playing', info: { age }, run: 1, playing: 1, stopped: 0, save() {}, changed() {}, stop() { p.stopped++; } });
+  };
+  link(12);
+  const allowed = opened(12);
+  allowed.limitChanged();
+  eq(allowed.phase, 'playing');
+  for (const age of [16, null]) {
+    const refused = opened(age);
+    refused.limitChanged();
+    eq(refused.phase, 'blocked');
+    eq(refused.stopped, 1);
+  }
 });

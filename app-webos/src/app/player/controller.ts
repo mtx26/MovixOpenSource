@@ -153,6 +153,23 @@ export class Player {
     }
   }
 
+  // ---------- limite d'âge ----------
+
+  private block(): void {
+    this.phase = 'blocked';
+    this.changed();
+  }
+  /** Limite changée pendant la lecture : la vidéo laisse place à « Contenu restreint » si le titre n'est plus permis. */
+  limitChanged(): void {
+    // Sans fiche, l'ouverture est encore en cours : elle vérifie elle-même.
+    if (this.phase === 'blocked' || !this.info || allows(limit(), this.info.age)) return;
+    this.save();
+    this.run++;
+    this.playing++;
+    this.stop();
+    this.block();
+  }
+
   // ---------- ouverture ----------
 
   async open(target: Target): Promise<void> {
@@ -174,8 +191,7 @@ export class Player {
     if (this.info) this.target = { ...this.target, title: this.target.title || this.info.title, backdrop: this.target.backdrop || this.info.backdrop };
     // L'épisode suivant est de la même série : la vérification vaut pour lui aussi.
     if (!allows(limit(), this.info ? this.info.age : null)) {
-      this.phase = 'blocked';
-      return this.changed();
+      return this.block();
     }
     const isAnime = !!this.info && this.info.animation;
     this.work = tv && isAnime ? await Promise.race([anime.series(target.id), pause(15000).then(() => null)]) : null;
