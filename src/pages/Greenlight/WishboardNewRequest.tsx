@@ -428,7 +428,7 @@ const WishboardNewRequest: React.FC = () => {
 
                                 {/* Credits - Show on mobile/tablet next to back button */}
                                 {limitStatus && (
-                                    <div className="lg:hidden flex items-center gap-2 text-xs font-medium text-red-400 bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
+                                    <div className="lg:hidden flex items-center gap-2 text-xs font-medium text-white/80 bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
                                         <Zap className="h-3 w-3" />
                                         {limitStatus.remaining} {t('greenlight.credits')}
                                     </div>
@@ -438,7 +438,7 @@ const WishboardNewRequest: React.FC = () => {
                             <div className="hidden lg:flex lg:col-span-5 xl:col-span-4 items-center justify-end">
                                 {/* Credits - Show on desktop */}
                                 {limitStatus && (
-                                    <div className="flex items-center gap-2 text-xs font-medium text-red-400 bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
+                                    <div className="flex items-center gap-2 text-xs font-medium text-white/80 bg-white/10 px-3 py-1.5 rounded-full border border-white/10 pointer-events-auto">
                                         <Zap className="h-3 w-3" />
                                         {limitStatus.remaining} {t('greenlight.credits')}
                                     </div>
@@ -480,7 +480,7 @@ const WishboardNewRequest: React.FC = () => {
                                                 <BlurText
                                                     text={t('greenlight.newProjectQuestion')}
                                                     delay={50}
-                                                    className="text-lg text-white/60 max-w-xl mx-auto"
+                                                    className="justify-center text-center text-lg text-white/60 max-w-xl mx-auto"
                                                 />
                                             </div>
 
