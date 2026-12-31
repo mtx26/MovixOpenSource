@@ -14,6 +14,7 @@ import * as shelves from '../lib/shelves';
 import { hides } from '../lib/spoiler';
 import { setJson, useStore } from '../lib/store';
 import { Credit, Details, details, Episode, episodes, image, Item, keyOf, person } from '../lib/tmdb';
+import { CineButton } from './cinegraph';
 import { bgImage, Button, CastCard, Chip, EpisodeCard, IconButton, Landscape, Menu, Message, Strip, useLoad } from '../ui/parts';
 import { Badge, stars, TitlePoster } from './browse';
 import { outOn, SagaRow } from './explore';
@@ -138,6 +139,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             onOk={() => (tv && !seen ? aired(id).then((all) => all && setMarked(d, true, all)) : setMarked(d, !seen))}
           />
           <IconButton icon="mark" full={shelves.lists().some((l) => shelves.inList(l, d))} label={t('action_lists')} onOk={() => nav.open('lists', { item: d })} />
+          <CineButton center={d} />
           {video && <Button icon="film" label={t('action_trailer')} onOk={() => nav.open('trailer', { video: video.key, name: video.name })} />}
           {work && (
             <Button
@@ -324,6 +326,11 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
           <h1 class="tt clamp two">{who}</h1>
           {meta && <div class="mt cut">{meta}</div>}
           {p && p.bio && <p class="body clamp three">{p.bio}</p>}
+          {p && (
+            <div class="btns" data-row>
+              <CineButton center={{ type: 'person', id, title: who }} />
+            </div>
+          )}
         </div>
       </div>
       {!p && !l.error && (
