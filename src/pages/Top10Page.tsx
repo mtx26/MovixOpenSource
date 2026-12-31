@@ -130,7 +130,7 @@ const methodologyItems = [
 const Top10Page: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabType>('movies');
-  const [period, setPeriod] = useState<PeriodType>('all');
+  const [period, setPeriod] = useState<PeriodType>('week');
   const [algo, setAlgo] = useState<AlgoType>('viewers');
   const [top10Data, setTop10Data] = useState<Record<TabType, Top10Entry[]>>(emptyTop10ByTab);
   const [statsByTab, setStatsByTab] = useState<Record<TabType, GlobalStats | null>>(emptyStatsByTab);

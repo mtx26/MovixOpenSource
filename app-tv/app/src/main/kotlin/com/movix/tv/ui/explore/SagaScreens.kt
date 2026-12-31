@@ -178,7 +178,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
             }
             Spacer(Modifier.height(14.dp))
             if (s.films.isNotEmpty()) SagaFilms(s.films, watched, onOpen) { focus.at(it.key) }
-            else if (limit > 0) Note(stringResource(R.string.age_grid_empty))
+            else if (limit != null) Note(stringResource(R.string.age_grid_empty))
         }
     }
 }
