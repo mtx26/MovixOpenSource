@@ -299,10 +299,6 @@ struct HeroInfo: View {
                         Text("Reprendre saison \(s), épisode \(e)")
                             .font(Theme.body(27, weight: .medium))
                             .foregroundStyle(Theme.textMuted)
-                    } else if let studio = details?.studio {
-                        Text(verbatim: studio)
-                            .font(Theme.body(27, weight: .medium))
-                            .foregroundStyle(Theme.textMuted)
                     }
                 }
                 Text(verbatim: details?.item.title ?? item.title)

@@ -7,10 +7,24 @@ struct PosterCard: View {
     /// Coche « Vu » dans un coin (films d'une saga).
     var watched = false
     @Environment(\.cardState) private var state
+    /// Affiche annoncée, mais illisible.
+    @State private var missing = false
 
     var body: some View {
-        RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 420)
+        RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 420, onMissing: { missing = true })
             .frame(width: size.width, height: size.height)
+            // Sans affiche, rien d'autre ne dirait quel titre c'est.
+            .overlay {
+                if missing || item.posterPath == nil {
+                    Text(verbatim: item.title)
+                        .font(Theme.body(24, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(5)
+                        .minimumScaleFactor(0.8)
+                        .padding(14)
+                }
+            }
             .overlay(alignment: .topTrailing) { if watched { WatchedBadge().padding(12) } }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
             .cardFocusEffect(state)
