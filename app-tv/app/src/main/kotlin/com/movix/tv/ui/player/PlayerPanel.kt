@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -212,11 +212,10 @@ private fun OptRow(title: String, value: String, selected: Boolean, onClick: () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MovixType.Button.copy(color = if (focused) MovixColors.Ink else MovixColors.Text))
-        Spacer(Modifier.weight(1f))
         Text(
-            value, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            value, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
             style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted),
-            modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
+            modifier = Modifier.padding(start = 12.dp).weight(1f),
         )
         Icon(MovixIcons.Chevron, if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted, 14)
     }
