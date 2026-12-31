@@ -21,7 +21,8 @@ struct PartiesScreen: View {
                 action: "Réessayer"
             ) { Task { _ = await model.accounts.resolveAgeLimit() } }
         } else if model.accounts.ageLimit != 0 {
-            MessageView(title: "Pas pour ce profil", message: "WatchParty réunit des inconnus : elle est masquée pour les profils limités.")
+            MessageView(title: "Pas pour ce profil", message: "WatchParty réunit des inconnus : elle est masquée pour les profils limités.",
+                        action: "Retour") { router.show(.home) }
         } else {
             layout
         }
