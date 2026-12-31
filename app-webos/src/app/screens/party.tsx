@@ -4,7 +4,7 @@ import { SyncMode } from '../../../../src/utils/watchparty';
 import { account, cachedProfiles } from '../lib/account';
 import { limit } from '../lib/age';
 import { focus, focusDefault } from '../lib/focus';
-import { t } from '../lib/i18n';
+import { t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { EMOJIS, join, Party, publicRooms, Room, roomOf, Ticket } from '../lib/party';
 import { codeIn, gapText, requestOf } from '../lib/partyRules';
@@ -37,12 +37,14 @@ const names = (list: string[]) => (list.length < 2 ? list.join('') : t('party_an
 export function PartiesScreen() {
   return limit() ? <Message title={t('live_blocked_title')} body={t('party_blocked')} /> : <Rooms />;
 }
+/** Salons publics relus pendant que l'écran est ouvert, comme sur le site. */
+const LIST_REFRESH_MS = 30_000;
 function Rooms() {
   const [code, setCode] = useState('');
   const [name, setName] = useState(partyName());
   const [joining, setJoining] = useState('');
   const [wrong, setWrong] = useState('');
-  const { value: rooms, error, retry } = useLoad(publicRooms, []);
+  const { value: rooms, error, retry } = useLoad(publicRooms, [], LIST_REFRESH_MS);
   const enter = async (wanted: string | null) => {
     if (joining) return;
     if (!wanted) return setWrong(t('party_bad_code'));
@@ -116,7 +118,7 @@ export const PartyNotices = ({ party: r, low, invited }: { party: Party; low: bo
       {r.recent.map((m) => (
         <div key={m.id} class={m.type === 'system' ? 'sys' : ''}>
           {m.type !== 'system' && <b>{m.senderNickname}</b>}
-          {m.text}
+          {(uiLang() === 'en' && m.textEn) || m.text}
         </div>
       ))}
     </div>

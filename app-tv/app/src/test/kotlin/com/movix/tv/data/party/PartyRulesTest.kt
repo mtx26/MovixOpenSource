@@ -102,6 +102,13 @@ class PartyRulesTest {
         assertEquals(false, special.sameTitle(PlayRequest(MediaType.TV, 1, 1, 2)))
     }
 
+    @Test fun `message du systeme dans la langue de l'appli`() {
+        val m = PartyMessage("1", text = "Paul a rejoint", textEn = "Paul joined", type = "system")
+        assertEquals("Paul joined", m.textIn("en"))
+        assertEquals("Paul a rejoint", m.textIn("fr"))
+        assertEquals("Paul a rejoint", m.copy(textEn = null).textIn("en"))
+    }
+
     /** Place gardée après un arrêt de l'appli : le titre se retrouve en texte. */
     @Test fun `titre du lecteur comme celui du salon`() {
         val lu = com.movix.tv.data.movix.PlayRequest(com.movix.tv.data.tmdb.MediaType.TV, 1, null, 3, imdbId = "tt1")

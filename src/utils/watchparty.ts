@@ -115,6 +115,7 @@ export interface ChatMessage {
   senderId: string;
   senderNickname: string;
   text: string;
+  textEn?: string; // Message du système en anglais ; absent d'un ancien serveur
   timestamp: number;
   type: 'chat' | 'system' | 'action';
   deleted?: boolean;  // Flag to indicate if a message has been deleted

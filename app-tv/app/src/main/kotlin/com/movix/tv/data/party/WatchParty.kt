@@ -57,10 +57,13 @@ data class PartyMessage(
     val senderId: String? = null,
     val senderNickname: String = "",
     val text: String = "",
+    /** Message du système en anglais ; absent d'un ancien serveur. */
+    val textEn: String? = null,
     val type: String? = null,
     val timestamp: Double = 0.0,
 ) {
     val isSystem: Boolean get() = type == "system"
+    fun textIn(language: String) = if (language == "en") textEn ?: text else text
 }
 
 @Serializable

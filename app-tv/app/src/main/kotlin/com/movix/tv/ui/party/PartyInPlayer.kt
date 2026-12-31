@@ -102,7 +102,7 @@ fun PartyNotices(party: WatchParty, low: Boolean, invited: Boolean, site: String
             }
             if (party.isHost) party.requests.firstOrNull()?.let { Notice(AnnotatedString(stringResource(R.string.party_wants, it.nickname))) }
             party.recent.forEach { m ->
-                if (m.isSystem) Notice(AnnotatedString(m.text), MovixColors.Muted)
+                if (m.isSystem) Notice(AnnotatedString(m.textIn(context.resources.configuration.locales[0].language)), MovixColors.Muted)
                 else Notice(buildAnnotatedString {
                     withStyle(SpanStyle(color = MovixColors.Red, fontWeight = FontWeight.SemiBold)) { append(m.senderNickname) }
                     append("  ${m.text}")

@@ -11,6 +11,7 @@ import ReactMarkdown, { type Components } from 'react-markdown';
 import { useSafeRemarkGfm } from '../utils/markdownPlugins';
 import remarkEmoji from 'remark-emoji';
 import { useTranslation } from 'react-i18next';
+import { getTmdbLanguage } from '../i18n';
 import HLSPlayer, { HLSPlayerRef } from '../components/HLSPlayer';
 import { SocketState, ChatMessage, Participant, PlaybackState, WatchPartyRoom as RoomInfo, getShareLink, ControlRequest, ControlState, PauseTimer, ParticipantSyncStatus, ScheduledPlaybackEvent, SyncMode, SyncProbeResult, getRoomToken, storeRoomToken, clearRoomToken, getRoomSeat, saveRoomSeat, partyProblem } from '../utils/watchparty';
 import { FloatingReactionsContainer, REACTION_EMOJIS, extractReactionEmojis } from '../components/FloatingReaction';
@@ -23,7 +24,7 @@ import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } fro
 import { copyText } from '../utils/clipboard';
 import { joinNames } from '../utils/joinNames';
 import { loadVodixSources, isTitlePage, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
-import { FROM_ROOM_STATE_KEY, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
+import { FROM_ROOM_STATE_KEY, findNextAnimeEpisode, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
 
 const MAIN_API = WATCHPARTY_API;
 const SYNC_WORKER_STARTUP_TIMEOUT_MS = 5000;
@@ -237,7 +238,7 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
           )}
 
           <div className={`text-sm break-words ${message.type === 'system' ? 'italic' : ''}`}>
-            {message.type === 'system' ? message.text : (
+            {message.type === 'system' ? (getTmdbLanguage().startsWith('en') && message.textEn) || message.text : (
               <ReactMarkdown remarkPlugins={remarkPlugins} components={CHAT_MD_COMPONENTS}>
                 {message.text}
               </ReactMarkdown>
@@ -2076,9 +2077,9 @@ const WatchPartyRoom: React.FC = () => {
   }, [roomId, isCurrentUserHost, socketState, navigate]);
 
   const handleNextEpisode = useCallback((seasonNumber: number, episodeNumber: number) => {
-    const mediaId = roomInfo?.media?.mediaId;
-    if (mediaId) handleChangeMedia({ mediaType: 'tv', mediaId, seasonNumber, episodeNumber });
-  }, [roomInfo?.media?.mediaId, handleChangeMedia]);
+    const { mediaId, isAnime } = roomInfo?.media ?? {};
+    if (mediaId) handleChangeMedia({ mediaType: 'tv', mediaId, seasonNumber, episodeNumber, isAnime });
+  }, [roomInfo?.media, handleChangeMedia]);
 
   // Retour de la page de lecture : l'hôte envoie à tous le contenu choisi. Seul
   // le serveur sait s'il est encore l'hôte (sa place a pu expirer) : s'il refuse,
@@ -2118,10 +2119,10 @@ const WatchPartyRoom: React.FC = () => {
   const currentMedia = roomInfo?.media;
   useEffect(() => {
     setNextEpisode(null);
-    if (!isCurrentUserHost || currentMedia?.mediaType !== 'tv' || currentMedia.isAnime || !currentMedia.mediaId
+    if (!isCurrentUserHost || currentMedia?.mediaType !== 'tv' || !currentMedia.mediaId
       || currentMedia.seasonNumber == null || !currentMedia.episodeNumber) return;
     let cancelled = false;
-    findNextEpisode(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
+    (currentMedia.isAnime ? findNextAnimeEpisode : findNextEpisode)(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
       .then((episode) => { if (!cancelled) setNextEpisode(episode); })
       .catch(() => undefined);
     return () => { cancelled = true; };

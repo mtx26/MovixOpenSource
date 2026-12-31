@@ -314,7 +314,8 @@ export interface Loaded<T> {
   retry: () => void;
 }
 /** Charge une valeur, et de nouveau quand [deps] change ; une réponse dépassée est ignorée. */
-export function useLoad<T>(load: () => Promise<T>, deps: any[]): Loaded<T> {
+/** [every] : relu à cet intervalle, en ms ; ce qui est affiché reste en attendant, et si la lecture échoue. */
+export function useLoad<T>(load: () => Promise<T>, deps: any[], every = 0): Loaded<T> {
   const [state, set] = useState<{ value: T | null; error: boolean }>({ value: null, error: false });
   const [again, setAgain] = useState(0);
   const run = useRef(0);
@@ -325,8 +326,10 @@ export function useLoad<T>(load: () => Promise<T>, deps: any[]): Loaded<T> {
       (value) => mine === run.current && set({ value, error: false }),
       () => mine === run.current && set({ value: null, error: true }),
     );
+    const timer = every ? setInterval(() => load().then((value) => mine === run.current && set({ value, error: false }), () => {}), every) : null;
     return () => {
       run.current++;
+      if (timer) clearInterval(timer);
     };
   }, deps.concat(again));
   return { ...state, retry: () => setAgain((n) => n + 1) };

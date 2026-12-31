@@ -39,6 +39,8 @@ export interface Message {
   senderId: string;
   senderNickname: string;
   text: string;
+  /** Message du système en anglais ; absent d'un ancien serveur. */
+  textEn?: string;
   type: string;
   timestamp: number;
 }
