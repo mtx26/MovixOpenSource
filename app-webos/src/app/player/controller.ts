@@ -308,7 +308,8 @@ export class Player {
     if (!alive()) return;
     const mine = list.filter((e) => e.number === episode)[0];
     this.episodeTitle = mine ? mine.title : '';
-    if (list.some((e) => e.number === episode! + 1)) this.next = { season: season!, episode: episode! + 1 };
+    if (this.info && !this.target.animeMode) this.next = library.nextEpisode(this.info, season!, episode!);
+    else if (list.some((e) => e.number === episode! + 1)) this.next = { season: season!, episode: episode! + 1 };
     else {
       const s = this.seasons().filter((x) => x.number > season!)[0];
       this.next = s ? { season: s.number, episode: 1 } : null;

@@ -45,3 +45,12 @@ Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profil
 - Un épisode pas encore diffusé ne peut pas être marqué.
 - Un titre retiré de « Reprendre » revient s'il est regardé à nouveau.
 - L'anti-spoil est éteint au départ. Allumé, il masque seulement les épisodes pas encore vus.
+
+## Épisode suivant
+
+Cas partagés : `next` de `vu.json`.
+
+- Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
+- Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
+- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
+- Un épisode pas encore diffusé n'est ni proposé ni lancé.

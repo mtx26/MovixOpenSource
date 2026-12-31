@@ -583,17 +583,21 @@ class PlayerController(
         val episodes = episodesOf(s)
         episodeTitle = episodes.firstOrNull { it.number == e }?.title?.takeIf { it.isNotBlank() }
         val hasNextHere = episodes.any { it.number == e + 1 }
-        if (hasNextHere) next = s to e + 1
+        val show = if (req.isAnimeMode) null else runCatching { container.catalog.info(MediaType.TV, req.tmdbId) }.getOrNull()
         if (seasonNumbers.isEmpty()) {
             seasonNumbers = if (req.isAnimeMode) {
                 val seasons = animeWork()?.seasons.orEmpty()
                 seasonLabels = seasons.withIndex().mapNotNull { (i, s) -> s.name.takeIf { it.isNotBlank() }?.let { i + 1 to it } }.toMap()
                 seasons.indices.map { it + 1 }
             } else {
-                runCatching { container.catalog.info(MediaType.TV, req.tmdbId).seasonNumbers }.getOrDefault(emptyList())
+                show?.seasonNumbers.orEmpty()
             }
         }
-        if (!hasNextHere) next = seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
+        next = when {
+            show != null -> Library.nextEpisode(show.episodeCounts, show.lastAired, s, e)
+            hasNextHere -> s to e + 1
+            else -> seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
+        }
         nextEpisode = next?.let { (ns, ne) -> episodesOf(ns).firstOrNull { it.number == ne } }
     }
 
