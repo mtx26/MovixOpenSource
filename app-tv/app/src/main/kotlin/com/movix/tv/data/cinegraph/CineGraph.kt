@@ -165,7 +165,7 @@ class CineGraph(private val words: CineKeywords, private val language: String) {
         }.sortedWith(compareByDescending<Match> { it.score }.thenByDescending { it.work.raw.votes }).take(CineZoneKind.MOOD.limit).map { m ->
             // « dream » et « dreams » donnent le même libellé.
             val labels = m.themes.map { words.label(it.name, language) }.distinctBy { it.lowercase() }.take(3)
-            add(m.work, CineZoneKind.MOOD, CineReason.Themes(labels, m.genres.take(3).map { it.name }))
+            add(m.work, CineZoneKind.MOOD, CineReason.Themes(labels, m.genres.take(3)))
         }
         zones += CineZone(CineZoneKind.MOOD, moodKeys)
 
@@ -179,7 +179,7 @@ class CineGraph(private val words: CineKeywords, private val language: String) {
             val linked = linkedWorks(careers[m.id], m.name)
             works.filter { it in linked }.forEach { relate(items, m.entity.key, it) }
         }
-        return CineMap(root, links.genres.map { it.name }, false, zones.filter { it.items.isNotEmpty() }, items)
+        return CineMap(root, links.genres, false, zones.filter { it.items.isNotEmpty() }, items)
     }
 
     private fun linkedWorks(career: RawCareer?, name: String): Set<String> = buildSet {

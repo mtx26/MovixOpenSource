@@ -4,7 +4,7 @@ import { buildPersonMap, buildWorkMap, pickMoodCandidates, pickPersonSources, pi
 import { CineMap, EntityType, MapItem, MapZone } from '../../../../src/services/cineGraph/types';
 import { t, tmdbLang } from './i18n';
 import * as nav from './nav';
-import { tmdb } from './tmdb';
+import { namedGenres, tmdb } from './tmdb';
 
 /** Film, série ou artiste au centre d'une carte. */
 export interface Center {
@@ -32,7 +32,8 @@ export async function cineMap(c: Center): Promise<CineMap> {
     return buildPersonMap({ person, workCredits: byKey(works.map((w) => w.key), casts) }, options());
   }
   const type = c.type;
-  const details = await tmdb(`/${type}/${c.id}`, { append_to_response: `${type === 'movie' ? 'credits' : 'aggregate_credits'},keywords,similar,recommendations` });
+  const raw = await tmdb(`/${type}/${c.id}`, { append_to_response: `${type === 'movie' ? 'credits' : 'aggregate_credits'},keywords,similar,recommendations` });
+  const details = { ...raw, genres: namedGenres(raw.genres) };
   const team = pickWorkTeam(type, details);
   const people = uniq(team.directors.concat(team.actors as any[]).map((p) => p.id));
   const near = pickMoodCandidates(type, details);

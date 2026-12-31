@@ -42,7 +42,7 @@ class CineGraphTest {
         is CineReason.Saga -> obj("type" to "saga", "name" to r.name, "part" to r.part, "parts" to r.parts)
         is CineReason.SameDirector -> obj("type" to "sameDirector", "people" to r.people.map { it.id }, "job" to r.job)
         is CineReason.SharedCast -> obj("type" to "sharedCast", "people" to r.people.map { it.id })
-        is CineReason.Themes -> obj("type" to "themes", "keywords" to r.keywords, "genres" to r.genres)
+        is CineReason.Themes -> obj("type" to "themes", "keywords" to r.keywords, "genres" to r.genres.map { it.name })
         is CineReason.Together -> obj("type" to "together", "works" to r.works.map { it.key })
     }
     /** Même résumé que les cas partagés. */

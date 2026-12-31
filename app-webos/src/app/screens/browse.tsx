@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { account, continueRow, hideContinue } from '../lib/account';
 import { limit } from '../lib/age';
 import { focusDefault, untouched } from '../lib/focus';
-import { t, uiLang } from '../lib/i18n';
+import { genresText, lengthText, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
 import { aired, isMarked, setMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
@@ -11,7 +11,7 @@ import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
-import { allowed, details, image, Item, keyOf, list, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
+import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
 import { Action, bgImage, Button, Chip, ContinueCard, FocusProps, Menu, Message, placeholder, Poster, SeeAll, Strip } from '../ui/parts';
 
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
@@ -50,6 +50,8 @@ interface HeroInfo {
   kicker?: string;
   /** Repos sur un genre ou « Voir tout » : pas de bande-annonce. */
   still?: boolean;
+  /** Clé d'une carte « Reprendre » : le bandeau suit la rangée, relue au retour du lecteur. */
+  resume?: string;
 }
 /** Bande-annonce muette derrière le titre, après deux secondes sur une carte et pendant trente au plus. */
 function useBanner(hero: HeroInfo | null, on: boolean): { src: string | null; shown: boolean } {
@@ -99,20 +101,22 @@ function useBanner(hero: HeroInfo | null, on: boolean): { src: string | null; sh
 /** Titre choisi, en grand au-dessus des rangées. */
 const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
   const { kicker } = info;
-  const [full, setFull] = useState<Item | null>(null);
+  const [full, setFull] = useState<Details | null>(null);
   const key = keyOf(info.item);
+  // Le catalogue anime n'a ni image de fond ni résumé : la fiche les donne.
+  const bare = !info.item.backdrop && !kicker;
   useEffect(() => {
     setFull(null);
-    // Le catalogue anime n'a ni image de fond ni résumé : la fiche les donne.
-    if (info.item.backdrop || kicker) return;
     let alive = true;
-    const timer = setTimeout(() => details(info.item.type, info.item.id).then((d) => alive && setFull(d), () => {}), 90);
+    const timer = setTimeout(() => details(info.item.type, info.item.id, false).then((d) => alive && setFull(d), () => {}), bare ? 90 : 250);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
   }, [key]);
-  const item = full && keyOf(full) === key ? full : info.item;
+  const facts = full && keyOf(full) === key ? full : null;
+  const item = bare && facts ? facts : info.item;
+  const length = facts && lengthText(facts.type, facts.seasons.length, facts.runtime);
   const banner = useBanner(info, video);
   return (
     <div>
@@ -129,6 +133,8 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
         <div class="meta">
           {item.rating > 0 && <span class="mts">{stars(item.rating)}</span>}
           {item.year && <span class="mt">{item.year}</span>}
+          {length && <span class="mt">{length}</span>}
+          {facts && facts.genres.length > 0 && <span class="mt cut">{genresText(facts.genres)}</span>}
         </div>
         <p class="body clamp two">{item.overview}</p>
       </div>
@@ -136,7 +142,7 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
   );
 };
 
-type Resume = Array<{ entry: library.Continue; item: Item | null }>;
+type Resume = Array<{ entry: library.Continue; item: Item | null; ep: Episode | null }>;
 
 /** Affiches d'une liste, page après page. */
 export function usePages(spec: RowSpec | null) {
@@ -306,9 +312,13 @@ export function Browse({ page }: { page: string }) {
     let alive = true;
     continueRow().then(async (all) => {
       const first = all.slice(0, 20);
-      const items = await Promise.all(first.map((e) => tmdb(`/${e.type}/${e.id}`).then((d) => toItem(d, e.type), () => null)));
+      const [items, eps] = await Promise.all([
+        Promise.all(first.map((e) => tmdb(`/${e.type}/${e.id}`).then((d) => toItem(d, e.type), () => null))),
+        // Nom et résumé de l'épisode en cours, pour le bandeau.
+        Promise.all(first.map((e) => (e.type === 'tv' ? episodes(e.id, e.season!).then((all) => all.filter((x) => x.number === e.episode)[0] || null, () => null) : null))),
+      ]);
       const ok = limit() ? new Set((await allowed(items.filter(Boolean) as Item[])).map(keyOf)) : null;
-      if (alive) setResume(first.map((entry, i) => ({ entry, item: items[i] })).filter((r) => (r.item || r.entry.meta) && (!ok || ok.has(keyOf(r.entry)))));
+      if (alive) setResume(first.map((entry, i) => ({ entry, item: items[i], ep: eps[i] })).filter((r) => (r.item || r.entry.meta) && (!ok || ok.has(keyOf(r.entry)))));
     });
     return () => {
       alive = false;
@@ -337,9 +347,9 @@ export function Browse({ page }: { page: string }) {
     };
   }, [at, scope]);
 
-  const show = (item: Item, kicker?: string) => {
+  const show = (info: HeroInfo) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHero({ item, kicker }), 160);
+    timer.current = setTimeout(() => setHero(info), 160);
   };
   /** Le bandeau garde son titre, sans bande-annonce. */
   const rest = () => {
@@ -376,22 +386,27 @@ export function Browse({ page }: { page: string }) {
   if (shown.every((r) => r.items && !r.items.length))
     return <Message title={t('age_page_empty_title')} body={t('age_page_empty_body', limit())} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
 
-  const resumeHero = ({ entry, item }: Resume[0]): HeroInfo => {
-    const name = entry.meta && !(entry.type === 'tv' && hides('episodeNames', entry.id, entry.season!, entry.episode!)) ? entry.meta.episodeName : '';
+  const resumeHero = ({ entry, item, ep }: Resume[0]): HeroInfo => {
+    const hidden = (what: 'episodeNames' | 'episodeOverviews') => entry.type === 'tv' && hides(what, entry.id, entry.season!, entry.episode!);
+    const name = hidden('episodeNames') ? '' : (ep && ep.title) || (entry.meta && entry.meta.episodeName);
     const base = item || { id: entry.id, type: entry.type, title: entry.meta!.title, overview: '', poster: null, backdrop: entry.meta!.backdrop, year: '', rating: 0 };
+    // Résumé de l'épisode s'il existe, sinon celui de la série ou du film.
+    const about = (ep && ep.overview) || base.overview;
     return {
-      item: { ...base, overview: [placeholder(name) ? '' : name, base.overview].filter(Boolean).join(' · ') },
+      item: { ...base, overview: [placeholder(name) ? '' : name, about && hidden('episodeOverviews') ? t('spoiler_overview') : about].filter(Boolean).join(' · ') },
       kicker: entry.type === 'tv' ? t('resume_kicker', entry.season!, entry.episode!) : undefined,
+      resume: keyOf(entry),
     };
   };
   const first = shown.filter((r) => r.items && r.items.length)[0];
-  const lead = hero || (resume[0] ? resumeHero(resume[0]) : first ? { item: first.items![0] } : null);
+  const card = hero && hero.resume && resume.filter((r) => keyOf(r.entry) === hero.resume)[0];
+  const lead = card ? { ...resumeHero(card), still: hero!.still } : hero || (resume[0] ? resumeHero(resume[0]) : first ? { item: first.items![0] } : null);
   return (
     <div>
       {held && <ResumeMenu held={held} item={{ ...resumeHero(held).item, ...held.item }} onHide={() => setResume(resume.filter((r) => r !== held))} onClose={() => setHeld(null)} />}
       {lead && <Hero info={lead} video={!!hero && front && store.prefs().banner} />}
       <div class="rows" data-sy={genre ? '72' : 'row'} ref={list0}>
-        {genre > 0 && <PosterGrid pages={pages} auto={false} onFocus={(i) => show(i)} />}
+        {genre > 0 && <PosterGrid pages={pages} auto={false} onFocus={(item) => show({ item })} />}
         {!genre && home && resume.length > 0 && (
           <Strip title={t('row_continue')} kind="resume" pad={54}>
             {resume.map((r) => (
@@ -402,8 +417,7 @@ export function Browse({ page }: { page: string }) {
                 onHold={() => setHeld(r)}
                 onFocus={() => {
                   setAt(0);
-                  const h = resumeHero(r);
-                  show(h.item, h.kicker);
+                  show(resumeHero(r));
                 }}
                 onOk={() =>
                   nav.open('player', {
@@ -436,7 +450,7 @@ export function Browse({ page }: { page: string }) {
                       auto={n === 0 && k === 0 && !resume.length}
                       onFocus={() => {
                         setAt(n);
-                        show(i);
+                        show({ item: i });
                       }}
                     />
                   ))}

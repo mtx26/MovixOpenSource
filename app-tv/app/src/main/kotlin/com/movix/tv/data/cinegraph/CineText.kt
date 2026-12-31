@@ -1,11 +1,19 @@
 package com.movix.tv.data.cinegraph
 
 import com.movix.tv.R
+import com.movix.tv.data.tmdb.TmdbNamed
+import com.movix.tv.ui.home.genreLabel
 
 /** Phrases de la carte, dans le même ordre de valeurs que `reasons.ts` et `zones.ts` du site. [say] : texte d'une ressource. */
 class CineText(private val map: CineMap, private val say: (Int, Array<out Any>) -> String) {
     private val root = map.root.title
     private fun t(id: Int, vararg values: Any) = say(id, values)
+
+    /** Même nom que dans le reste de l'appli ; un genre inconnu garde celui de TMDB. */
+    private fun named(genres: List<TmdbNamed>) = genres.map { g -> genreLabel(g.id)?.let { t(it) } ?: g.name }
+
+    /** Genres de l'œuvre au centre. */
+    val genres: List<String> get() = named(map.genres)
 
     private fun names(all: List<String>) =
         if (all.size <= 1) all.firstOrNull().orEmpty() else t(R.string.cinegraph_and, all.dropLast(1).joinToString(", "), all.last())
@@ -61,7 +69,7 @@ class CineText(private val map: CineMap, private val say: (Int, Array<out Any>) 
             1 -> t(R.string.cinegraph_chip_with, r.people[0].title)
             else -> t(R.string.cinegraph_chip_withMore, r.people[0].title, r.people.size - 1)
         }
-        is CineReason.Themes -> r.keywords.ifEmpty { r.genres }.take(2).joinToString(", ")
+        is CineReason.Themes -> r.keywords.ifEmpty { named(r.genres) }.take(2).joinToString(", ")
         is CineReason.Together -> t(R.string.cinegraph_chip_together_other, r.works.size)
     }
 
@@ -111,7 +119,7 @@ class CineText(private val map: CineMap, private val say: (Int, Array<out Any>) 
             }
             is CineReason.Themes -> listOfNotNull(
                 r.keywords.take(4).joinToString(", ").ifEmpty { null }?.let { t(R.string.cinegraph_why_themes, it) },
-                r.genres.take(3).joinToString(", ").ifEmpty { null }?.let { t(R.string.cinegraph_why_genres, it) },
+                named(r.genres.take(3)).joinToString(", ").ifEmpty { null }?.let { t(R.string.cinegraph_why_genres, it) },
             )
             is CineReason.Together -> {
                 val id = when {
@@ -130,7 +138,7 @@ class CineText(private val map: CineMap, private val say: (Int, Array<out Any>) 
         is CineReason.SharedCast -> r.people.take(4).joinToString(", ") { it.title }
         is CineReason.Together -> ""
         is CineReason.Plays -> r.character?.ifEmpty { null } ?: chip(item)
-        is CineReason.Themes -> r.keywords.firstOrNull() ?: r.genres.firstOrNull().orEmpty()
+        is CineReason.Themes -> r.keywords.firstOrNull() ?: named(r.genres).firstOrNull().orEmpty()
         else -> chip(item)
     }
 }

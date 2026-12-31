@@ -40,7 +40,7 @@ sealed interface CineReason {
     data class Saga(val name: String, val part: Int, val parts: Int) : CineReason
     data class SameDirector(val people: List<CineEntity>, val job: CineJob) : CineReason
     data class SharedCast(val people: List<CineEntity>) : CineReason
-    data class Themes(val keywords: List<String>, val genres: List<String>) : CineReason
+    data class Themes(val keywords: List<String>, val genres: List<TmdbNamed>) : CineReason
     /** Œuvres faites avec l'artiste au centre. */
     data class Together(val works: List<CineEntity>) : CineReason
 }
@@ -52,7 +52,7 @@ data class CineItem(val entity: CineEntity, val zone: CineZoneKind, val reasons:
 data class CineZone(val kind: CineZoneKind, val items: List<String>, val people: List<CineEntity> = emptyList(), val job: CineJob? = null, val saga: String? = null)
 
 /** [directs] : artiste surtout derrière la caméra, ses partenaires sont les acteurs qu'il dirige. Une zone vide est absente. */
-data class CineMap(val root: CineEntity, val genres: List<String>, val directs: Boolean, val zones: List<CineZone>, val items: Map<String, CineItem>)
+data class CineMap(val root: CineEntity, val genres: List<TmdbNamed>, val directs: Boolean, val zones: List<CineZone>, val items: Map<String, CineItem>)
 
 // ---------- Réponses TMDB ----------
 

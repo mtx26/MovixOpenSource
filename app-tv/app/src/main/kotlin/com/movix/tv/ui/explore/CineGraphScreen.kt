@@ -265,7 +265,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
                         style = MovixType.Kicker.copy(color = MovixColors.Red), maxLines = 1, overflow = TextOverflow.StartEllipsis,
                     )
                     Text(map.root.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
-                    Meta(map.root, map.genres)
+                    Meta(map.root, text.genres)
                     PillButton(stringResource(openLabel(map.root)), { onOpen(map.root) }, focus.at("open", default = true).padding(top = 14.dp))
                 }
             }
