@@ -1,8 +1,15 @@
 import SwiftUI
 
+/// Saga mêlée aux titres d'une grille ; `before` : rang du titre qu'elle précède.
+struct PlacedSaga {
+    var before: Int
+    var saga: Saga
+}
+
 /// Grille d'affiches (recherche, Ma liste, « Voir tout »). `onReachEnd` charge la suite.
 struct PosterGrid<Header: View>: View {
     let items: [MediaItem]
+    var sagas: [PlacedSaga] = []
     var onReachEnd: (() -> Void)?
     /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
@@ -14,22 +21,50 @@ struct PosterGrid<Header: View>: View {
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
 
+    private enum Cell: Identifiable {
+        case title(Int, MediaItem)
+        case saga(Saga)
+
+        var id: String {
+            switch self {
+            case .title(_, let item): item.key
+            case .saga(let saga): "saga:\(saga.id)"
+            }
+        }
+    }
+
+    private var cells: [Cell] {
+        let titles = items.enumerated().map { Cell.title($0.offset, $0.element) }
+        guard !sagas.isEmpty else { return titles }
+        let placed = Dictionary(grouping: sagas) { min($0.before, items.count) }.mapValues { $0.map { Cell.saga($0.saga) } }
+        return (0...items.count).flatMap { index in (placed[index] ?? []) + (index < items.count ? [titles[index]] : []) }
+    }
+
     var body: some View {
+        let cells = cells
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 44) {
                 header()
                 // Vide, la grille garderait le focus venu du rail sans rien à qui le donner.
-                if !items.isEmpty {
+                if !cells.isEmpty {
                     LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridLineSpacing) {
-                        ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
-                            Button { router.open(item) } label: { PosterCard(item: item) }
-                            .buttonStyle(CardButtonStyle())
-                            .titleMenu(item)
-                            .focused($focused, equals: item.key)
-                            .prefersRootFocus(index == 0, in: rootFocus)
-                            .onAppear {
-                                if index >= items.count - 8 { onReachEnd?() }
+                        ForEach(cells) { cell in
+                            Group {
+                                switch cell {
+                                case .title(let index, let item):
+                                    Button { router.open(item) } label: { PosterCard(item: item) }
+                                        .titleMenu(item)
+                                        .onAppear {
+                                            if index >= items.count - 8 { onReachEnd?() }
+                                        }
+                                case .saga(let saga):
+                                    Button { router.path.append(.explore(.saga(saga))) } label: { PosterCard(item: saga.poster) }
+                                        .accessibilityLabel(Text(verbatim: saga.title))
+                                }
                             }
+                            .buttonStyle(CardButtonStyle())
+                            .focused($focused, equals: cell.id)
+                            .prefersRootFocus(cell.id == cells[0].id, in: rootFocus)
                         }
                     }
                     .focusSection()

@@ -96,7 +96,7 @@ private struct RailLabel: View {
                 .frame(width: 6, height: 32)
                 .opacity(current ? 1 : 0)
         }
-        .scaleEffect(state.pressed ? 0.95 : 1)
+        .scaleEffect(state.pressed ? 0.93 : 1)
         .animation(.easeOut(duration: 0.15), value: state)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(entry.label))

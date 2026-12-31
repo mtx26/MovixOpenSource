@@ -65,7 +65,7 @@ struct PersonScreen: View {
                     Text(verbatim: bio)
                         .font(Theme.body(26))
                         .foregroundStyle(Theme.text.opacity(0.85))
-                        .lineLimit(4)
+                        .lineLimit(3)
                         .padding(.top, 6)
                 }
                 if page != nil {

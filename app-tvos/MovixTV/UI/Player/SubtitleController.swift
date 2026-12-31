@@ -11,6 +11,8 @@ import UIKit
 final class SubtitleController {
     /// Texte à afficher maintenant, `nil` s'il n'y en a pas.
     private(set) var text: String?
+    /// Commandes du lecteur à l'écran : le texte monte au-dessus d'elles.
+    var controlsShown = false
     private(set) var selected: SubtitleTrack?
     private(set) var searched: [SubtitleTrack] = []
     /// Pistes de la vidéo elle-même : dessinées et listées par le lecteur du système, mais la règle d'office les compte.
@@ -364,6 +366,11 @@ struct SubtitleOverlay: View {
     /// Style choisi dans les réglages (`SubtitleStyle`), suivi en direct.
     @AppStorage(SubtitleStyle.key) private var stored: String?
 
+    /// Hauteurs d'Android TV et de LG.
+    static func bottom(raised: Bool, controls: Bool) -> CGFloat {
+        controls ? (raised ? 400 : 300) : (raised ? 280 : 88)
+    }
+
     var body: some View {
         let style = SubtitleStyle.decode(stored)
         VStack {
@@ -371,7 +378,7 @@ struct SubtitleOverlay: View {
             if let text = controller.text {
                 SubtitleLine(text: text, style: style)
                     .padding(.horizontal, 160)
-                    .padding(.bottom, style.raised ? 250 : 70)
+                    .padding(.bottom, Self.bottom(raised: style.raised, controls: controller.controlsShown))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

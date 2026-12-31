@@ -107,6 +107,7 @@ final class UpdateChecker {
     private var ignoredVersion: Int?
 
     private static let lastCheckKey = "movix.update.lastCheck"
+    private static let foundKey = "movix.update.found"
     private static let ignoredKey = "movix.update.ignoredVersion"
 
     init(
@@ -123,6 +124,9 @@ final class UpdateChecker {
         self.system = system
         self.now = now
         ignoredVersion = defaults.object(forKey: Self.ignoredKey) as? Int
+        // Trouvée avant la fermeture de l'appli : montrée tout de suite, sauf si elle est installée depuis.
+        available = defaults.data(forKey: Self.foundKey).flatMap(UpdateRules.parse)
+            .flatMap { UpdateRules.isUpdate($0, currentBuild: currentBuild, system: system) ? $0 : nil }
     }
 
     /// Au lancement et au retour au premier plan : vérifie si la dernière date d'un jour ou plus.
@@ -147,6 +151,7 @@ final class UpdateChecker {
         }
         defaults.set(now(), forKey: Self.lastCheckKey)
         available = UpdateRules.isUpdate(manifest, currentBuild: currentBuild, system: system) ? manifest : nil
+        if available == nil { defaults.removeObject(forKey: Self.foundKey) } else { defaults.set(data, forKey: Self.foundKey) }
         upToDate = available == nil
         failed = false
         return available

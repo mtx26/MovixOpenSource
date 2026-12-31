@@ -277,6 +277,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             animation: (genres ?? []).contains { $0.id == 16 },
             episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
             lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
+            airedCount: airedCount(started.map(\.seasonNumber), shown: shown, today: today),
             ended: ended,
             status: type == .tv ? status : nil,
             saga: collection?.saga
@@ -285,6 +286,27 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
 }
 
 extension TmdbDetails {
+    /// Épisodes sortis des saisons commencées. Une saison finie compte en entier ; celle en cours s'arrête au
+    /// dernier épisode diffusé, ou au prochain dès le jour de sa sortie. Même règle que `tvSeasons.ts` du site ;
+    /// cas communs : `tests/fixtures/episodes-sortis.json`.
+    nonisolated private func airedCount(_ started: [Int], shown: [TmdbSeasonSummary], today: String) -> Int {
+        started.reduce(0) { total, season in
+            let size = shown.first { $0.seasonNumber == season }?.episodeCount ?? 0
+            // Certaines séries numérotent sans repartir à 1 : One Piece, saison 23, épisode 1180.
+            let before = shown.filter { $0.seasonNumber < season }.reduce(0) { $0 + ($1.episodeCount ?? 0) }
+            func rank(_ episode: Int) -> Int { episode > size ? episode - before : episode }
+            var known: [Int] = []
+            if let last = lastEpisode, last.seasonNumber == season { known.append(rank(last.episodeNumber)) }
+            if let next = nextEpisode, next.seasonNumber == season {
+                let day = next.airDate ?? ""
+                known.append(rank(next.episodeNumber) - (!day.isEmpty && day <= today ? 0 : 1))
+            }
+            let aired = known.max() ?? 0
+            // Rien de connu sur cette saison, ou un numéro qui ne va pas avec elle : la saison entière.
+            return total + (aired > 0 && aired < size ? aired : size)
+        }
+    }
+
     /// Âge du titre pour les profils enfant, lu dans toutes ses classifications
     /// (pas seulement la française affichée) ; `nil` : aucune que l'on sache lire.
     nonisolated func age(type: MediaType) -> Int? {
@@ -383,17 +405,12 @@ nonisolated struct Details: Sendable {
     var episodeCounts: [Int: Int] = [:]
     /// Dernier épisode diffusé, hors épisodes spéciaux ; `nil` : inconnu.
     var lastAired: (season: Int, episode: Int)?
+    /// Épisodes déjà sortis, hors épisodes spéciaux.
+    var airedCount = 0
     /// Série terminée ou annulée : aucun épisode à venir.
     var ended = false
     /// Statut de la série sur TMDB (« Returning Series »).
     var status: String? = nil
-    /// Épisodes déjà sortis, ceux que le site compte.
-    var airedCount: Int {
-        startedSeasons.reduce(0) { total, season in
-            let count = episodeCounts[season] ?? 0
-            return total + (lastAired?.season == season ? min(count, lastAired?.episode ?? count) : count)
-        }
-    }
     /// Saga du film, sans la liste de ses films.
     var saga: Saga?
 }

@@ -424,16 +424,6 @@
         }
       }
     },
-    "Ajoute un film ou une série depuis sa fiche avec le bouton « À voir »." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a movie or show from its page with the “Watchlist” button."
-          }
-        }
-      }
-    },
     "Ajouter à « À voir »" : {
       "localizations" : {
         "en" : {
@@ -1236,16 +1226,6 @@
         }
       }
     },
-    "Celle de l'Apple TV" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Same as Apple TV"
-          }
-        }
-      }
-    },
     "Ces sous-titres ne se chargent pas." : {
       "localizations" : {
         "en" : {
@@ -1632,6 +1612,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VIP key"
+          }
+        }
+      }
+    },
+    "Clé acceptée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Key accepted."
           }
         }
       }
@@ -3360,6 +3350,16 @@
         }
       }
     },
+    "Langue de la télé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV language"
+          }
+        }
+      }
+    },
     "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres." : {
       "localizations" : {
         "en" : {
@@ -4066,6 +4066,16 @@
         }
       }
     },
+    "Mise à jour %@ disponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update %@ available"
+          }
+        }
+      }
+    },
     "Mode" : {
       "localizations" : {
         "en" : {
@@ -4156,42 +4166,12 @@
         }
       }
     },
-    "Movix %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movix %@"
-          }
-        }
-      }
-    },
-    "Movix %@ est disponible." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movix %@ is available."
-          }
-        }
-      }
-    },
     "Movix est à jour." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movix is up to date."
-          }
-        }
-      }
-    },
-    "Movix pour Apple TV, version %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movix for Apple TV, version %@."
           }
         }
       }
@@ -4476,16 +4456,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New series"
-          }
-        }
-      }
-    },
-    "Nouvelle version" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New version"
           }
         }
       }
@@ -5111,16 +5081,6 @@
         }
       }
     },
-    "Recherche en cours…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Checking…"
-          }
-        }
-      }
-    },
     "Rechercher une mise à jour" : {
       "localizations" : {
         "en" : {
@@ -5137,6 +5097,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching…"
+          }
+        }
+      }
+    },
+    "Recherche… (mise à jour)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche…"
           }
         }
       }
@@ -6381,12 +6357,32 @@
         }
       }
     },
+    "TMDB ne répond pas. Vérifie la connexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB isn't responding. Check the connection."
+          }
+        }
+      }
+    },
     "Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your Movix VIP key (VIP-…). The TV plays every source, with or without a key."
+          }
+        }
+      }
+    },
+    "Ta liste est vide. Ajoute un film ou une série depuis sa fiche." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watchlist is empty. Add a movie or show from its page."
           }
         }
       }
@@ -6428,6 +6424,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ended"
+          }
+        }
+      }
+    },
+    "Tester et enregistrer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test and save"
           }
         }
       }
@@ -6937,6 +6943,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VIP active, no end date."
+          }
+        }
+      }
+    },
+    "Version %@ disponible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@ available"
+          }
+        }
+      }
+    },
+    "Version installée : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed version: %@"
           }
         }
       }

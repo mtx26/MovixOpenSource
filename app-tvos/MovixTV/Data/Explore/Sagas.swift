@@ -129,6 +129,14 @@ nonisolated extension Library {
         }
     }
 
+    /// Sagas gardées et leur date d'ajout, la dernière ajoutée d'abord.
+    static func datedSagas(_ values: [String: String], _ shelf: Shelf) -> [(saga: Saga, added: String)] {
+        let dates = Dictionary(array(values[sagaKey(shelf)]).compactMap { element in
+            idOf(element).map { ($0, (element as? [String: Any])?["addedAt"] as? String ?? "") }
+        }, uniquingKeysWith: { first, _ in first })
+        return sagas(values, shelf).map { ($0, dates[$0.id] ?? "") }.sorted { $0.1 > $1.1 }
+    }
+
     static func toggleSaga(_ values: [String: String], _ shelf: Shelf, _ saga: Saga, now: String = now()) -> [String: String?] {
         let key = sagaKey(shelf)
         var list = array(values[key])

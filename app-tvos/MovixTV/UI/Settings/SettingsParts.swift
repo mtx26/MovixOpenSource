@@ -265,15 +265,18 @@ struct SettingsArrow: View {
 /// Pastille ronde de couleur : anneau blanc au focus, coche si elle est choisie.
 struct SwatchButtonStyle: ButtonStyle {
     let color: Color
+    /// Couleur de la coche, lisible sur `color`.
+    let ink: Color
     let selected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        SwatchBody(configuration: configuration, color: color, selected: selected)
+        SwatchBody(configuration: configuration, color: color, ink: ink, selected: selected)
     }
 
     private struct SwatchBody: View {
         let configuration: ButtonStyleConfiguration
         let color: Color
+        let ink: Color
         let selected: Bool
         @Environment(\.isFocused) private var focused
 
@@ -282,7 +285,7 @@ struct SwatchButtonStyle: ButtonStyle {
                 .fill(color)
                 .overlay {
                     if selected {
-                        Image(systemName: "checkmark").font(.system(size: 32, weight: .semibold)).foregroundStyle(.white)
+                        Image(systemName: "checkmark").font(.system(size: 32, weight: .semibold)).foregroundStyle(ink)
                     }
                 }
                 .padding(12)

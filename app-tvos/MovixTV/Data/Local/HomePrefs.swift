@@ -84,7 +84,9 @@ extension Section {
     /// Première entrée visible du rail, Accueil en tête s'il l'est.
     static func firstVisible(hidden: Set<Section>) -> Section {
         if !hidden.contains(.home) { return .home }
-        return hideable.first { !hidden.contains($0) } ?? .settings
+        // La recherche n'est pas une page à regarder : en dernier choix.
+        let shown = hideable.filter { !hidden.contains($0) }
+        return shown.first { $0 != .search } ?? shown.first ?? .settings
     }
 }
 

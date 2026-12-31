@@ -10,7 +10,7 @@ struct AccentSettingsView: View {
             HStack(spacing: 20) {
                 ForEach(AccentColor.allCases, id: \.self) { accent in
                     Button { model.setAccent(accent) } label: { Text(accent.label) }
-                        .buttonStyle(SwatchButtonStyle(color: accent.color, selected: model.accent == accent))
+                        .buttonStyle(SwatchButtonStyle(color: accent.color, ink: accent == .yellow ? Theme.background : .white, selected: model.accent == accent))
                         .accessibilityLabel(Text(accent.label))
                         .focused($focused, equals: accent)
                 }

@@ -126,6 +126,11 @@ final class Router {
     private(set) var railLocked = false
 
     func open(_ item: MediaItem) {
+        // Titre d'où l'on vient, choisi sur la page d'une personne : retour à sa fiche, sans en empiler une autre.
+        if path.count > 1, case .person = path[path.count - 1], case .details(let before) = path[path.count - 2], before.key == item.key {
+            path.removeLast()
+            return
+        }
         path.append(.details(item))
     }
 
