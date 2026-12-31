@@ -85,3 +85,10 @@ Cas partagés : `explorer.json`.
 - Calendrier : 30 jours, un titre une seule fois, les titres suivis en tête de chaque jour.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
+
+## Noms de genres
+
+Cas partagés : `genres.json`, un nom par identifiant TMDB, en français et en anglais.
+
+- Le nom vient de l'identifiant, jamais du texte de TMDB. Un genre absent de la table garde le nom de TMDB.
+- La table ne sert qu'aux genres : un mot-clé peut avoir le même numéro.
