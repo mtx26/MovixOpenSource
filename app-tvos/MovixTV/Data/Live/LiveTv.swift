@@ -29,6 +29,11 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
         var backup: Bool
         /// Ouverte seulement pendant un événement, ou bloquée dans certains pays.
         var limited: Bool
+        /// Numéro ou lettre du serveur ; vide si le nom ne le dit pas.
+        var server = ""
+
+        /// Sans serveur, puis les numéros dans l'ordre, puis les lettres.
+        var order: (Int, String) { (server.isEmpty ? -1 : Int(server) ?? .max, server) }
     }
 
     var id: String
@@ -94,7 +99,9 @@ nonisolated enum LiveTv {
                                          live: e._isLive ?? false, servers: e._serverCount ?? 0))
             }
         }
-        let channels = group(entries.map { LiveChannel(id: $0.id, name: $0.name, logo: $0.logo ?? $0.poster, genre: $0.description, catalog: catalog.id) })
+        // Séparateurs de la liste (« ### FRANCE ### »), pas des chaînes.
+        let real = entries.filter { $0.name.trimmingCharacters(in: .whitespaces).wholeMatch(of: /#.*#/) == nil }
+        let channels = group(real.map { LiveChannel(id: $0.id, name: $0.name, logo: $0.logo ?? $0.poster, genre: $0.description, catalog: catalog.id) })
         // Les chaînes connues (avec un logo) d'abord, les canaux à la carte ensuite.
         return channels.filter { $0.logo != nil } + channels.filter { $0.logo == nil }
     }
@@ -154,7 +161,7 @@ nonisolated enum LiveTv {
                 if a.rank != b.rank { return a.rank > b.rank }
                 if a.backup != b.backup { return !a.backup }
                 if a.limited != b.limited { return !a.limited }
-                return a.id < b.id
+                return a.order < b.order
             }
             // L'identifiant du serveur préféré, comme sur le site : les favoris se retrouvent.
             channel.id = channel.variants.first?.id ?? channel.id
@@ -188,7 +195,7 @@ nonisolated enum LiveTv {
         name = name.split(separator: " ").joined(separator: " ")
         if name.isEmpty { name = channel.name }
         let label = [quality, server].filter { !$0.isEmpty }.joined(separator: " · ")
-        return (name, key(name), LiveChannel.Variant(id: channel.id, label: label, rank: rank, backup: backup, limited: limited))
+        return (name, key(name), LiveChannel.Variant(id: channel.id, label: label, rank: rank, backup: backup, limited: limited, server: server))
     }
 
     private static func quality(_ raw: String) -> (String, Int) {

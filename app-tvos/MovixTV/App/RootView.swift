@@ -92,7 +92,11 @@ struct RootView: View {
         .task { await start() }
         // Autre restriction d'âge (profil changé, compte relié ou délié, réglage
         // changé sur le site) : les écrans de titres se rechargent.
-        .onChange(of: model.accounts.ageLimit) { model.accountChanged() }
+        .onChange(of: model.accounts.ageLimit) {
+            model.accountChanged()
+            // La TV en direct n'a pas de restriction d'âge : une chaîne ouverte se ferme pour un profil limité.
+            if model.accounts.ageLimit != 0, case .live = router.overlay { router.overlay = nil }
+        }
         // Profil en cours supprimé sur le site : choisir un autre profil.
         .onChange(of: model.accounts.currentProfileGone) {
             guard model.accounts.currentProfileGone else { return profileChoicePending = false }
