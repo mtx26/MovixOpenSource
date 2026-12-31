@@ -73,6 +73,8 @@ final class WatchParty {
     @ObservationIgnored private var placed = false
     /// Position à retrouver au lieu de celle du salon : appli relancée.
     @ObservationIgnored private var resumeAt: Double?
+    /// Nouvel essai : la vidéo a continué sans le salon, sa place est celle du lecteur.
+    @ObservationIgnored private var stays: Bool
     /// Synchro : le salon a gardé la place et attend ce lecteur.
     @ObservationIgnored private var kept = false
     @ObservationIgnored private var lostAt: Double?
@@ -105,12 +107,13 @@ final class WatchParty {
     @ObservationIgnored private var ended = false
     @ObservationIgnored private var shared: PlayRequest?
 
-    init(ticket: PartyTicket, room: PartyRoom, leads: Bool, api: AccountApi, session: URLSession) {
+    init(ticket: PartyTicket, room: PartyRoom, leads: Bool, api: AccountApi, session: URLSession, stays: Bool = false) {
         self.ticket = ticket
         self.room = room
         self.leads = leads
         self.api = api
         self.session = session
+        self.stays = stays
         if let seat = PartySeat.last, seat.roomId == ticket.roomId, let request = room.media.request, seat.title == Self.page(request) { resumeAt = seat.position }
     }
 
@@ -362,6 +365,7 @@ final class WatchParty {
         playback = nil
         planned = nil
         resumeAt = nil
+        stays = false
         placed = false
         apart = false
         awaiting = false
@@ -552,16 +556,18 @@ final class WatchParty {
     /// Lecteur à placer : sur le salon, ou là où il en était s'il revient.
     private func place(_ state: PartyPlayback, _ player: AVPlayer) {
         placed = true
-        let back = mode == .fluid || (mode == .synchro && kept) ? resumeAt : nil
+        let stay = stays && mode == .fluid
+        let back = !stays && (mode == .fluid || (mode == .synchro && kept)) ? resumeAt : nil
         resumeAt = nil
-        guard let back else {
+        stays = false
+        guard back != nil || stay else {
             placing = Self.placementAttempts
             return align(to: state, exactly: true)
         }
         placing = 0
         setPlaying(state.isPlaying, player)
         setRate(state.rate, player)
-        jump(to: back, player, playing: state.isPlaying)
+        if let back { jump(to: back, player, playing: state.isPlaying) }
     }
 
     private func save(_ position: Double, _ now: Double) {

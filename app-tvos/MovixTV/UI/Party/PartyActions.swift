@@ -38,7 +38,7 @@ extension AppModel {
     /// Salon perdu avec le réseau : y retourner, s'il existe encore.
     func retryParty(_ controller: PlayerController) {
         guard let lost = partyLost else { return }
-        let made = WatchParty(ticket: lost.ticket, room: lost.room, leads: false, api: accounts.api, session: session)
+        let made = WatchParty(ticket: lost.ticket, room: lost.room, leads: false, api: accounts.api, session: session, stays: true)
         enter(made, name: lost.ticket.nickname)
         made.attach(controller)
         made.start()
