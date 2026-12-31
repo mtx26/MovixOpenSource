@@ -52,10 +52,10 @@ Ce que tvOS change par rapport à Android TV :
 
 1. **Accueil** : rail d'icônes à gauche (Recherche, Accueil, Films, Séries,
    Animés, Explorer, TV en direct, À voir, Réglages), bannière qui suit la carte sélectionnée avec
-   la bande-annonce muette du titre, rangées « Reprendre » puis rangées TMDB
-   dans l'ordre choisi dans les réglages.
-2. **Films, Séries, Animés** : mêmes rangées, registres d'Android
-   (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés. En haut,
+   la bande-annonce muette du titre, rangées « Reprendre », plateformes, recommandations du profil,
+   titres et sagas, dans l'ordre choisi dans les réglages.
+2. **Films, Séries, Animés** : rangées de la liste commune
+   `src/data/rows.json` ; rangées d'anime-sama sur Animés. En haut,
    une barre de genres remplace les rangées par la grille du genre choisi.
 3. **Fiche** : titre, infos, résumé, boutons Reprendre / À voir / Favori /
    Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
@@ -139,9 +139,8 @@ icône en couches et image Top Shelf générées depuis le logo
 
 ### Phase 1 : socle et catalogue
 Rail, accueil, Films / Séries / Animés, fiche, recherche, À voir et
-progression locales, réglages. Les rangées sont exportées du registre Kotlin
-par `scripts/export-rows.py` ; Android reste la référence et la CI vérifie que
-l'export est à jour.
+progression locales, réglages. Les rangées viennent de `src/data/rows.json`,
+la liste commune à toutes les applis.
 - Focus : un seul `@FocusState` à la racine (rail ou élément principal de
   l'écran). Sans lui, tvOS donne le focus au rail, en haut à gauche ; il est
   aussi rendu au contenu quand un écran plein (« Qui regarde ? », liaison,

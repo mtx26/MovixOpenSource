@@ -42,6 +42,8 @@ nonisolated enum SyncMerge {
             /anti_spoiler/,
             /settings_disable_history/,
             /playerSkipSegments/,
+            /privacy_data_collection/,
+            /settings_disable_recommendations/,
         ]
     }
 
@@ -54,7 +56,8 @@ nonisolated enum SyncMerge {
     private static func isProgress(_ key: String) -> Bool { key.hasPrefix("progress_") }
 
     /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
-    private static let received: Set<String> = [Library.historyDisabledKey, SkipSettings.key]
+    private static let received: Set<String> = [Library.historyDisabledKey, SkipSettings.key,
+                                                Recommendations.collectionKey, Recommendations.disabledKey]
 
     /// `base` : pour les clés en attente, la valeur du serveur dont est partie la télé.
     static func merge(local: [String: String], remote: [String: String], pending: Set<String>, base: [String: String] = [:]) -> Result {

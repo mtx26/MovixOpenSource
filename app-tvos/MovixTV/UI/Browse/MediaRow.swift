@@ -12,7 +12,7 @@ struct RowTitle: View {
     }
 }
 
-/// Rangée TMDB : affiches (ou classement), et « Voir tout » au bout, sauf pour un classement, déjà entier.
+/// Rangée de titres : affiches (ou classement), et « Voir tout » au bout quand il y a une suite.
 struct MediaRow: View {
     let row: CatalogRow
     var focus: FocusState<String?>.Binding
@@ -39,7 +39,7 @@ struct MediaRow: View {
                         .focused(focus, equals: "\(row.id)|\(item.key)")
                         .prefersRootFocus(firstFocus && index == 0, in: rootFocus)
                     }
-                    if row.spec.layout != .rank {
+                    if row.spec.layout != .rank, !row.spec.path.isEmpty {
                         Button { router.path.append(.collection(row.spec)) } label: { SeeAllCard() }
                             .buttonStyle(CardButtonStyle())
                     }
@@ -50,6 +50,78 @@ struct MediaRow: View {
             .scrollClipDisabled()
         }
         .focusSection()
+    }
+}
+
+/// Plateformes de l'accueil : nom et logo de TMDB ; chacune ouvre les filtres, déjà réglés sur elle.
+struct ProviderRow: View {
+    let row: CatalogRow
+    var focus: FocusState<String?>.Binding
+    var firstFocus = false
+
+    @Environment(Router.self) private var router
+    @Environment(\.rootFocus) private var rootFocus
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
+            RowTitle(text: row.spec.name)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: Theme.Layout.rowSpacing) {
+                    ForEach(Array(row.providers.enumerated()), id: \.element.id) { index, provider in
+                        Button { router.path.append(.explore(.discover(DiscoverFilter(provider: provider.id)))) } label: {
+                            ProviderCard(provider: provider)
+                        }
+                        .buttonStyle(CardButtonStyle())
+                        .focused(focus, equals: "\(row.id)|\(provider.id)")
+                        .prefersRootFocus(firstFocus && index == 0, in: rootFocus)
+                    }
+                }
+                .padding(.horizontal, Theme.Layout.contentLeading)
+                .padding(.vertical, 20)
+            }
+            .scrollClipDisabled()
+        }
+        .focusSection()
+    }
+}
+
+/// Sagas de l'accueil, demandées seulement quand la rangée approche ; absente si le profil n'en a aucune.
+struct HomeSagaRow: View {
+    let spec: RowSpec
+    var focus: FocusState<String?>.Binding
+
+    @Environment(AppModel.self) private var model
+    @State private var sagas: [Saga]?
+
+    var body: some View {
+        Group {
+            if sagas?.isEmpty == true {
+                Color.clear.frame(height: 1)
+            } else {
+                VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
+                    RowTitle(text: spec.name)
+                    ScrollView(.horizontal) {
+                        LazyHStack(alignment: .top, spacing: Theme.Layout.rowSpacing) {
+                            ForEach(sagas ?? []) { saga in
+                                SagaButton(saga: saga).focused(focus, equals: "\(spec.id)|\(saga.id)")
+                            }
+                        }
+                        .padding(.horizontal, Theme.Layout.contentLeading)
+                        .padding(.vertical, 20)
+                    }
+                    .scrollClipDisabled()
+                    .frame(minHeight: Theme.Layout.poster.height + 40, alignment: .top)
+                }
+                .focusSection()
+            }
+        }
+        .task(id: model.catalogRevision) {
+            guard let found = try? await model.catalog.sagas(Array(Catalog.popularSagas.prefix(Catalog.homeSagas))) else {
+                if sagas == nil, !Task.isCancelled { sagas = [] }
+                return
+            }
+            sagas = found
+        }
     }
 }
 

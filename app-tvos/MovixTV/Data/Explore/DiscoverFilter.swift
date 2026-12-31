@@ -68,7 +68,7 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
             p["\(date).gte"] = "\(years.lowerBound)-01-01"
         }
         // Jamais de titre pas encore sorti.
-        p["\(date).lte"] = years.map { "\($0.upperBound)-12-31" }.flatMap { $0 < RowSpec.isoDay(now) ? $0 : nil } ?? "@today"
+        p["\(date).lte"] = years.map { "\($0.upperBound)-12-31" }.flatMap { $0 < RowSpec.isoDay(now) ? $0 : nil } ?? "-0"
         if minRating > 0 { p["vote_average.gte"] = String(minRating) }
         if minRating > 0 || sort == .rating {
             p["vote_count.gte"] = String(Self.minVotes)

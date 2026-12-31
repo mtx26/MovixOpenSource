@@ -72,12 +72,15 @@ nonisolated struct SagaProgress: Equatable, Sendable {
 
 extension Catalog {
     /// Sagas toujours proposées, les mêmes que sur le site et les autres télés.
-    static let popularSagas = [10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359,
-                               2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710]
+    static let popularSagas = RowRegistry.bundled.sagas
+    /// Sagas de la rangée de l'accueil.
+    static let homeSagas = 20
 
     /// Saga et ses films visibles pour le profil qui regarde.
     func saga(_ id: Int) async throws -> Saga {
         let found: TmdbSaga = try await client.get("/collection/\(id)", [:])
+        // Avant le filtre d'âge et le tri des affiches, qui retirent des films.
+        if Found.sagaAdult((found.parts ?? []).compactMap(\.value).map(\.adult)) { throw URLError(.resourceUnavailable) }
         var saga = found.saga
         saga.films = await allowedOnly(saga.films) { TitleRef(type: .movie, id: $0.id, adult: $0.adult) }
         return saga

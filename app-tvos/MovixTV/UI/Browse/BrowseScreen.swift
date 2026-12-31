@@ -82,7 +82,8 @@ struct BrowseScreen: View {
         }
         .claimRootFocus(on: stateTag)
         .onChange(of: focusedCard) { _, key in
-            guard let key else { return }
+            // Une plateforme ou une saga ne change pas la bannière.
+            guard let key, title(of: key) != nil else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
         }
         .task(id: heroItem.map { $0.resume?.key ?? $0.item.key }) {
@@ -154,8 +155,12 @@ struct BrowseScreen: View {
                             ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
                         }
                         ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                            MediaRow(row: row, focus: $focusedCard,
-                                     firstFocus: index == 0 && continueEntries.isEmpty)
+                            let first = index == 0 && continueEntries.isEmpty
+                            switch row.spec.source {
+                            case .providers: ProviderRow(row: row, focus: $focusedCard, firstFocus: first)
+                            case .sagas: HomeSagaRow(spec: row.spec, focus: $focusedCard)
+                            default: MediaRow(row: row, focus: $focusedCard, firstFocus: first)
+                            }
                         }
                     }
                     .padding(.top, 36)
@@ -195,43 +200,82 @@ struct BrowseScreen: View {
     /// Titre de la carte qui a le focus, sinon le premier de la page.
     private var heroItem: HeroItem? {
         guard case .loaded(let rows) = visibleState else { return nil }
-        if let key = heroKey {
-            let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
-            if parts.count == 2 {
-                if parts[0] == ContinueRow.rowID, let entry = continueEntries.first(where: { $0.mediaKey == parts[1] }) {
-                    return HeroItem(item: entry.placeholderItem, resume: entry)
-                }
-                if let item = rows.first(where: { $0.id == parts[0] })?.items.first(where: { $0.key == parts[1] }) {
-                    return HeroItem(item: item)
-                }
-            }
-        }
+        if let found = heroKey.flatMap({ title(of: $0) }) { return found }
         if let entry = continueEntries.first { return HeroItem(item: entry.placeholderItem, resume: entry) }
-        return rows.first?.items.first.map { HeroItem(item: $0) }
+        return rows.first { !$0.items.isEmpty }?.items.first.map { HeroItem(item: $0) }
+    }
+
+    /// Titre d'une carte, d'après sa clé « rangée|titre ».
+    private func title(of key: String) -> HeroItem? {
+        guard case .loaded(let rows) = visibleState else { return nil }
+        let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        if parts[0] == ContinueRow.rowID {
+            return continueEntries.first { $0.mediaKey == parts[1] }.map { HeroItem(item: $0.placeholderItem, resume: $0) }
+        }
+        return rows.first { $0.id == parts[0] }?.items.first { $0.key == parts[1] }.map { HeroItem(item: $0) }
     }
 
     // MARK: Chargement
+
+    /// Rangées demandées d'abord : celles du premier écran.
+    private static let firstWave = 6
+
+    private func personalRows(_ specs: [RowSpec]) async -> [String: [CatalogRow]] {
+        let model = model
+        let found = await Catalog.within(.seconds(3)) { await model.recommendations() }
+        guard let found = found ?? nil else { return [:] }
+        return await model.catalog.recommended(specs, registry: model.registry, from: found)
+    }
+
+    private func providers() async -> [StreamingProvider] {
+        let all = (try? await model.api.providers(limit: .max)) ?? []
+        return model.registry.providers.compactMap { id in all.first { $0.id == id } }
+    }
+
+    /// Rangées dans l'ordre de l'accueil ; les sagas chargent elles-mêmes leurs cartes.
+    nonisolated static func arrange(_ specs: [RowSpec], _ loaded: [CatalogRow], providers: [StreamingProvider] = [],
+                                    personal: [String: [CatalogRow]] = [:]) -> [CatalogRow] {
+        let byId = Dictionary(loaded.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return specs.flatMap { spec -> [CatalogRow] in
+            switch spec.source {
+            case .tmdb, .animeCatalogue: byId[spec.id].map { [$0] } ?? []
+            case .providers: providers.isEmpty ? [] : [CatalogRow(spec: spec, items: [], providers: providers)]
+            case .sagas: [CatalogRow(spec: spec, items: [])]
+            case .because, .genres, .also: personal[spec.id] ?? []
+            }
+        }
+    }
 
     private func load() async {
         if case .loaded = visibleState {} else { state = .loading }
         loadedRevision = model.catalogRevision
         // Accueil : rangées choisies dans les réglages.
-        let specs = page == .home ? model.registry.homeRows(model.homeRows) : model.registry.rows(for: page)
+        let specs = page == .home
+            ? model.registry.homeRows(model.homeRows, month: Calendar.current.component(.month, from: .now))
+            : model.registry.rows(for: page)
+        let personal = specs.filter { [.because, .genres, .also].contains($0.source) }
+        // Demandées en même temps que le catalogue, attendues peu : le premier calcul du serveur peut être long.
+        async let platforms = specs.contains { $0.source == .providers } ? providers() : []
+        async let recommended = personal.isEmpty ? [:] : personalRows(personal)
         do {
             // Première vague : les rangées du premier écran, puis toutes (déjà en cache pour les premières).
-            let first = specs.filter { $0.tier == 1 }
-            if !first.isEmpty, first.count < specs.count {
+            let titles = specs.filter { $0.source == .tmdb || $0.source == .animeCatalogue }
+            let first = Array(titles.prefix(Self.firstWave))
+            if first.count < titles.count {
                 // En échec, la seconde vague décide du message.
                 let rows = (try? await model.catalog.load(first)) ?? []
                 guard !Task.isCancelled else { return }
-                if !rows.isEmpty { state = .loaded(rows) }
+                if !rows.isEmpty { state = .loaded(Self.arrange(specs, rows, providers: await platforms)) }
             }
-            let rows = try await model.catalog.load(specs)
+            let rows = try await model.catalog.load(titles)
             guard !Task.isCancelled else { return }
             if rows.isEmpty {
                 state = (model.accounts.ageLimit ?? 0) > 0 ? .emptyForProfile : .failed
             } else {
-                state = .loaded(rows)
+                let mine = await recommended
+                guard !Task.isCancelled else { return }
+                state = .loaded(Self.arrange(specs, rows, providers: await platforms, personal: mine))
             }
         } catch {
             guard !Task.isCancelled else { return }

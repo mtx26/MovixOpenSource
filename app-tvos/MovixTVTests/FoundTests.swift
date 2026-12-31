@@ -37,6 +37,13 @@ struct FoundTests {
         }
     }
 
+    @Test func sagaAdult() throws {
+        for c in try #require(cases["sagaAdult"]) {
+            let films = try #require(c["films"] as? [[String: Any]]).map { $0["adult"] as? Bool }
+            #expect(Found.sagaAdult(films) == c["adult"] as? Bool, "\(c["name"] ?? "")")
+        }
+    }
+
     @Test func sagaShown() throws {
         for c in try #require(cases["sagaShown"]) {
             let posters = try #require(c["posters"] as? [Any]).map { $0 as? String }

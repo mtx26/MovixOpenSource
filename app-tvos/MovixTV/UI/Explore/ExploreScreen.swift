@@ -168,7 +168,8 @@ private struct ExploreTile: View {
     }
 }
 
-private struct ProviderCard: View {
+/// Logo d'une plateforme (Explorer et accueil).
+struct ProviderCard: View {
     let provider: StreamingProvider
     @Environment(\.cardState) private var state
 

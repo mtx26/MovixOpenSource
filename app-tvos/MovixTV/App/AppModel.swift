@@ -307,6 +307,19 @@ final class AppModel {
 
     // MARK: Accueil, rail, apparence
 
+    @ObservationIgnored private var recommended: (key: String, at: Date, found: Recommendations)?
+
+    /// Recommandations du profil ; `nil` sans compte relié, coupées dans ses réglages ou en panne.
+    func recommendations() async -> Recommendations? {
+        guard let account = accounts.account, Recommendations.enabled(store.values) else { return nil }
+        let key = "\(account.profileId)|\(language.tmdbCode)"
+        if let last = recommended, last.key == key, Date.now.timeIntervalSince(last.at) < Catalog.rowTTL { return last.found }
+        guard let found = try? await accounts.api.recommendations(token: account.token, profileId: account.profileId, language: language.tmdbCode),
+              accounts.account?.profileId == account.profileId else { return nil }
+        recommended = (key, .now, found)
+        return found
+    }
+
     /// Change à chaque retrait de « Reprendre » (relit la liste des retraits).
     private var continueHiddenRevision = 0
 
