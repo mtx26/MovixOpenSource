@@ -170,7 +170,7 @@ struct SharedListsTests {
         }
         for c in try #require(rules["createList"]) {
             try after(c) { values, _ in
-                Library.createList(values, name: c["input"] as? String ?? "", item: (c["item"] as? [String: Any]).map(item), date: try date(c["now"])) ?? [:]
+                Library.createList(values, name: c["input"] as? String ?? "", items: [(c["item"] as? [String: Any]).map(item)].compactMap { $0 }, date: try date(c["now"])) ?? [:]
             }
         }
         for c in try #require(rules["renameList"]) { try after(c) { Library.renameList($0, $1, name: c["input"] as? String ?? "") } }
