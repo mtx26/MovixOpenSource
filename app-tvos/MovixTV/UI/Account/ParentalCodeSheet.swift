@@ -94,7 +94,7 @@ private struct ParentalCodeSheet: View {
                 GridRow {
                     Color.clear.frame(width: 1, height: 1)
                     digit(0)
-                    Button { typed = String(typed.dropLast()) } label: {
+                    Button { if typed.count < ParentalRules.length { typed = String(typed.dropLast()) } } label: {
                         Image(systemName: "delete.left")
                     }
                     .buttonStyle(CodeKeyStyle())
@@ -136,8 +136,9 @@ private struct ParentalCodeSheet: View {
         Task { @MainActor in
             // Le dernier point se voit avant la réponse.
             try? await Task.sleep(for: .milliseconds(150))
-            typed = ""
+            // Points pleins jusqu'à la réponse : un second code ne part pas pendant la vérification.
             await submit(code)
+            typed = ""
         }
     }
 

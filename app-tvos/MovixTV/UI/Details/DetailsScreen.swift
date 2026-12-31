@@ -29,7 +29,8 @@ struct DetailsScreen: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            if blocked == nil {
+            // Sous une limite d'âge, rien du titre avant sa vérification.
+            if blocked == nil, details != nil || model.accounts.ageLimit == 0 {
                 HeroBackdrop(path: details?.item.backdropPath ?? item.backdropPath)
             }
 
