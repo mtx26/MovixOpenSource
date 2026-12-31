@@ -121,6 +121,16 @@ function App() {
     o.observe(document.body, { childList: true, subtree: true });
     return () => o.disconnect();
   }, []);
+  // Profil supprimé depuis le site : en choisir un autre, une fois le film fini. Demandé une fois.
+  const gone = ready === 'yes' && account.profileGone();
+  const [asked, setAsked] = useState(false);
+  const busy = nav.routes().some((r) => PLAYING.indexOf(r.name) >= 0 || r.name === 'link' || r.name === 'code');
+  useEffect(() => {
+    if (!gone) return setAsked(false);
+    if (busy || asked) return;
+    setAsked(true);
+    if (!nav.routes().some((r) => r.name === 'profiles')) nav.open('profiles');
+  }, [gone, busy, asked]);
   const accent = ACCENTS[prefs().accent] || ACCENTS.red;
   useEffect(() => document.documentElement.style.setProperty('--red', accent), [accent]);
   if (ready === 'no') return <Message title={t('service_title')} body={t('service_body')} action={t('action_retry')} onOk={start} />;

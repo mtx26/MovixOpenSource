@@ -7,7 +7,7 @@ import { alertId, ALERTS, alerts, toggleAlert } from '../lib/explore';
 import { KEY, onKeys } from '../lib/focus';
 import { episodesText, genresText, lengthText, seasonName, showStatus, stars, t } from '../lib/i18n';
 import * as library from '../lib/library';
-import { aired, isMarked, setEpisodes, setMarked } from '../lib/marks';
+import { isMarked, settle, toggleEpisodes, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
@@ -49,6 +49,8 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
 
   useEffect(() => {
     if (!full || !tv) return;
+    // Marque d'avant ses épisodes, ou épisode sorti depuis.
+    if (isMarked(full)) settle(full);
     const at = library.resume(id, full);
     setSeason(at ? at.season : full.seasons[0] ? full.seasons[0].number : 1);
     if (!full.animation) return setWork(null);
@@ -99,9 +101,8 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const length = lengthText(type, counted, d.runtime);
   const count = inMode ? inMode.seasons.reduce((n, s) => n + s.episodes.length, 0) : d.aired;
   const seen = isMarked(d);
-  /** Marques « Vu » d'épisodes de la saison affichée ; rien n'est marqué si TMDB ne répond pas. */
-  const mark = (list: Episode[], on: boolean) =>
-    aired(id).then((all) => all && setEpisodes(d, list.map((e) => ({ season, episode: e.number })), on, all));
+  /** Marques « Vu » d'épisodes de la saison affichée. */
+  const mark = (list: Episode[], on: boolean) => toggleEpisodes(d, season, list, on);
   const heldSeen = !!held && library.watched(id, season, held.number);
   /** Pas encore sorti : on peut demander à être prévenu, pas le marquer vu. */
   const soon = !!held && !!held.airDate && held.airDate > toDateKey(new Date());
@@ -141,7 +142,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             icon="eye"
             full={seen}
             label={t(seen ? 'action_watched_remove' : 'action_watched_add')}
-            onOk={() => (tv && !seen ? aired(id).then((all) => all && setMarked(d, true, all)) : setMarked(d, !seen))}
+            onOk={() => toggleMarked(d, !seen)}
           />
           <IconButton icon="mark" full={shelves.lists().some((l) => shelves.inList(l, d))} label={t('action_lists')} onOk={() => nav.open('lists', { item: d })} />
           <CineButton center={d} />

@@ -70,6 +70,9 @@ class AccountManager(
     private val _state = MutableStateFlow<Account?>(null)
     val state: StateFlow<Account?> = _state.asStateFlow()
     val current: Account? get() = _state.value
+    private val _profileGone = MutableStateFlow(false)
+    /** Profil qui regarde absent de la dernière liste du serveur : supprimé depuis le site. */
+    val profileGone: StateFlow<Boolean> = _profileGone.asStateFlow()
     /** Compte oublié : « Se déconnecter », ou session supprimée sur le site. */
     var onSignedOut: suspend () -> Unit = {}
 
@@ -89,6 +92,7 @@ class AccountManager(
 
     /** Publie le compte ; la restriction d'abord, pour que ceux qui suivent le compte la lisent à jour. */
     private fun publish(account: Account?) {
+        if (account?.profileId != current?.profileId) _profileGone.value = false
         _limit.value = if (account == null) localLimit else account.ageRestriction?.let(AgeRules::profileLimit)
         _state.value = account
     }
@@ -155,7 +159,7 @@ class AccountManager(
      * Profils du compte, lus sur le serveur puis gardés sur la télé : « Qui
      * regarde ? » s'affiche au lancement sans attendre le réseau. Session
      * supprimée depuis le site : déconnexion et liste vide. Autre erreur : levée.
-     * La restriction d'âge du profil courant suit la liste (changée sur le site).
+     * Le nom, l'avatar et la restriction d'âge du profil courant suivent la liste (changés sur le site).
      */
     suspend fun profiles(): List<LinkedProfile> {
         val account = current ?: return emptyList()
@@ -172,8 +176,10 @@ class AccountManager(
         profilesReadAt = System.currentTimeMillis()
         // Compte relu : le profil a pu changer entre-temps (« Qui regarde ? »).
         current?.let { now ->
-            val known = AgeRules.limitOf(now.profileId, list)
-            if (known != null && known != now.ageRestriction) save(now.copy(ageRestriction = known))
+            val mine = list.firstOrNull { it.id == now.profileId }
+            _profileGone.value = mine == null && list.isNotEmpty()
+            val next = mine?.let { now.copy(profileName = it.name, avatar = it.avatar, ageRestriction = AgeRules.profileLimit(it.ageRestriction)) }
+            if (next != null && next != now) save(next)
         }
         return list
     }

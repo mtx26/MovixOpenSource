@@ -157,6 +157,17 @@ fun MovixRoot(onExit: () -> Unit) {
     listing?.let { ListPicker(it) { listing = null } }
     // Movix annonce une adresse que l'appli ne connaît pas : le compte n'y va qu'avec l'accord de la personne.
     val newDomain by container.apiHost.proposed.collectAsStateWithLifecycle()
+    // Profil supprimé depuis le site : en choisir un autre, une fois le film fini. Demandé une fois.
+    val profileGone by container.accounts.profileGone.collectAsStateWithLifecycle()
+    var goneAsked by remember { mutableStateOf(false) }
+    val busy = when (nav.current) { is Route.Player, is Route.Channel, Route.Link -> true; else -> false }
+    LaunchedEffect(profileGone, busy, started) {
+        if (!profileGone) goneAsked = false
+        else if (started && !busy && !goneAsked) {
+            goneAsked = true
+            if (picker == null) picker = ProfilePickerFrom.SETTINGS
+        }
+    }
     val gate = rememberParentalGate()
     newDomain?.takeIf { started && nav.current !is Route.Player && nav.current !is Route.Channel }?.let { domain ->
         ConfirmDialog(
@@ -237,7 +248,7 @@ fun MovixRoot(onExit: () -> Unit) {
                             onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
                             onOpenSettings = { nav.select(Section.SETTINGS) },
                             onResume = { e ->
-                                nav.push(Route.Player(PlayTarget(PlayRequest(e.type, e.id, e.season, e.episode), e.meta?.title.orEmpty(), e.meta?.backdropPath)))
+                                nav.push(Route.Player(PlayTarget(PlayRequest(e.type, e.id, e.season, e.episode, anime = e.anime), e.meta?.title.orEmpty(), e.meta?.backdropPath)))
                             },
                             modifier = contentModifier,
                             // Ignoré si un écran est déjà par-dessus (double appui sur OK pendant le fondu).
@@ -370,8 +381,7 @@ fun MovixRoot(onExit: () -> Unit) {
         }
     }
     }
-    val quiet = when (nav.current) { is Route.Player, is Route.Channel, Route.Link -> true; else -> false }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { AlertBanner(active = started && picker == null && !quiet) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { AlertBanner(active = started && picker == null && !busy) }
 
     // Premier lancement sans compte : l'écran de connexion est proposé une fois.
     LaunchedEffect(Unit) {

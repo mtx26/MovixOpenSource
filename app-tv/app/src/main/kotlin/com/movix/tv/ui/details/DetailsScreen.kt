@@ -13,6 +13,7 @@ import com.movix.tv.ui.components.HoldMenu
 import com.movix.tv.ui.components.HoldAction
 import com.movix.tv.data.setMarked
 import com.movix.tv.data.setEpisodes
+import com.movix.tv.data.settleSeries
 import com.movix.tv.data.local.AntiSpoiler
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.widthIn
@@ -187,6 +188,8 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     val values by container.store.values.collectAsStateWithLifecycle()
     val item = d.item
     val seen = Library.isWatched(values, item.type, item.id)
+    // Marque d'avant ses épisodes, ou épisode sorti depuis.
+    LaunchedEffect(item.id) { if (seen && item.type == MediaType.TV) container.settleSeries(item) }
     val spoiler = remember(values[AntiSpoiler.KEY]) { AntiSpoiler.read(values) }
     // Épisode dont le menu est ouvert.
     var held by remember { mutableStateOf<Episode?>(null) }
@@ -461,11 +464,11 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         held?.let { ep ->
             val watched = Library.watchedEpisodes(values, item.id)
             val done = "S${season}E${ep.number}" in watched
-            val before = episodes.filter { it.number < ep.number }.map { it.number }
+            val before = episodes.filter { it.number < ep.number }
             // Pas encore sorti : on peut demander à être prévenu, pas le marquer vu.
             val airs = ep.airDate?.takeIf { it > Explore.day(Instant.now()) }
             val alerted = Explore.hasAlert(values[Explore.ALERTS], item.id, season, ep.number)
-            fun mark(label: Int, icon: ImageVector, on: Boolean, list: List<Int>) =
+            fun mark(label: Int, icon: ImageVector, on: Boolean, list: List<Episode>) =
                 HoldAction(icon, context.getString(label)) { container.setEpisodes(item, season, list, on) }
             HoldMenu(
                 title = ep.title.takeIf { it.isNotBlank() && !spoiler.hides(spoiler.episodeNames, watched, season, ep.number) } ?: stringResource(R.string.episode_n, ep.number),
@@ -475,10 +478,10 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     if (airs != null) HoldAction(MovixIcons.Bell, context.getString(if (alerted) R.string.alert_remove else R.string.alert_add)) {
                         container.appScope.launch { container.store.update(Explore.ALERTS) { Explore.toggleAlert(it, item.id, item.title, season, ep.number, ep.title, airs) } }
                     }
-                    else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep.number)) else mark(R.string.action_watched_add, MovixIcons.Eye, true, listOf(ep.number)),
-                    if (before.isEmpty() || airs != null) null else mark(R.string.action_watched_upto, MovixIcons.Check, true, before + ep.number),
-                    mark(R.string.action_season_watched, MovixIcons.Check, true, episodes.map { it.number }),
-                    mark(R.string.action_season_unwatched, MovixIcons.EyeOff, false, episodes.map { it.number }),
+                    else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else mark(R.string.action_watched_add, MovixIcons.Eye, true, listOf(ep)),
+                    if (before.isEmpty() || airs != null) null else mark(R.string.action_watched_upto, MovixIcons.Check, true, before + ep),
+                    mark(R.string.action_season_watched, MovixIcons.Check, true, episodes),
+                    mark(R.string.action_season_unwatched, MovixIcons.EyeOff, false, episodes),
                 ),
                 onClose = { held = null },
             )

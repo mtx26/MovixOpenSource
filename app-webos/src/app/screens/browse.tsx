@@ -4,7 +4,7 @@ import { limit } from '../lib/age';
 import { focusDefault, untouched } from '../lib/focus';
 import { genresText, lengthText, stars, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
-import { aired, isMarked, setMarked } from '../lib/marks';
+import { isMarked, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { HOME_EXTRAS, PAGES, ROWS } from '../lib/rows';
 import { trailerUrl } from '../lib/service';
@@ -141,7 +141,7 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
   );
 };
 
-type Resume = Array<{ entry: library.Continue; item: Item | null; ep: Episode | null }>;
+type Resume = Array<{ entry: library.Continue; item: Item | null; ep: Pick<Episode, 'title' | 'overview'> | null }>;
 
 /** Affiches d'une liste, page après page. */
 export function usePages(spec: RowSpec | null) {
@@ -230,7 +230,7 @@ function shelfActions(item: Item): Action[] {
     {
       icon: seen ? 'eyeoff' : 'eye',
       label: t(seen ? 'action_watched_remove' : 'action_watched_add'),
-      onOk: () => (item.type === 'tv' && !seen ? aired(item.id).then((all) => all && setMarked(item, true, all)) : setMarked(item, !seen)),
+      onOk: () => toggleMarked(item, !seen),
     },
     { icon: 'mark', label: t('list_add_title'), onOk: () => nav.open('lists', { item }) },
   ];
@@ -288,6 +288,8 @@ export function Browse({ page }: { page: string }) {
   const [hero, setHero] = useState<HeroInfo | null>(null);
   const [rows, setRows] = useState<{ [id: string]: Page | 'error' }>({});
   const [at, setAt] = useState(0);
+  /** Carte « Reprendre » qui a le focus. */
+  const [card0, setCard0] = useState(0);
   const [resume, setResume] = useState<Resume>([]);
   /** Carte « Reprendre » dont le menu est ouvert. */
   const [held, setHeld] = useState<Resume[0] | null>(null);
@@ -310,14 +312,21 @@ export function Browse({ page }: { page: string }) {
     if (!home || !front) return;
     let alive = true;
     continueRow().then(async (all) => {
-      const first = all.slice(0, 20);
-      const [items, eps] = await Promise.all([
-        Promise.all(first.map((e) => tmdb(`/${e.type}/${e.id}`).then((d) => toItem(d, e.type), () => null))),
-        // Nom et résumé de l'épisode en cours, pour le bandeau.
-        Promise.all(first.map((e) => (e.type === 'tv' ? episodes(e.id, e.season!).then((all) => all.filter((x) => x.number === e.episode)[0] || null, () => null) : null))),
-      ]);
-      const ok = limit() ? new Set((await allowed(items.filter(Boolean) as Item[])).map(keyOf)) : null;
-      if (alive) setResume(first.map((entry, i) => ({ entry, item: items[i], ep: eps[i] })).filter((r) => (r.item || r.entry.meta) && (!ok || ok.has(keyOf(r.entry)))));
+      const found: Resume = [];
+      // Par paquets : la rangée n'a pas de limite, et TMDB n'est demandé que pour ce que le serveur n'a pas donné.
+      for (let n = 0; n < all.length && alive; n += 20) {
+        const first = all.slice(n, n + 20);
+        const [items, eps] = await Promise.all([
+          Promise.all(first.map((e) => e.item || tmdb(`/${e.type}/${e.id}`).then((d) => toItem(d, e.type), () => null))),
+          // Nom et résumé de l'épisode en cours, pour le bandeau.
+          Promise.all(first.map((e) => (e.item ? { title: (e.meta && e.meta.episodeName) || '', overview: e.episodeOverview || '' } : e.type === 'tv' ? episodes(e.id, e.season!).then((all) => all.filter((x) => x.number === e.episode)[0] || null, () => null) : null))),
+        ]);
+        const ok = limit() ? new Set((await allowed(items.filter(Boolean) as Item[])).map(keyOf)) : null;
+        found.push(...first.map((entry, i) => ({ entry, item: items[i], ep: eps[i] })).filter((r) => (r.item || r.entry.meta) && (!ok || ok.has(keyOf(r.entry)))));
+        // Pas raccourcie pendant la relecture : le focus peut être loin dans la rangée.
+        if (alive) setResume((now) => (n + 20 >= all.length || found.length > now.length ? found.slice() : now));
+      }
+      if (alive && !all.length) setResume([]);
     });
     return () => {
       alive = false;
@@ -408,19 +417,21 @@ export function Browse({ page }: { page: string }) {
         {genre > 0 && <PosterGrid pages={pages} auto={false} onFocus={(item) => show({ item })} />}
         {!genre && home && resume.length > 0 && (
           <Strip title={t('row_continue')} kind="resume" pad={54}>
-            {resume.map((r) => (
+            {resume.map((r, k) => (
               <ContinueCard
                 key={keyOf(r.entry)}
                 entry={r.entry}
                 item={r.item}
+                far={Math.abs(k - card0) > 8}
                 onHold={() => setHeld(r)}
                 onFocus={() => {
                   setAt(0);
+                  setCard0(k);
                   show(resumeHero(r));
                 }}
                 onOk={() =>
                   nav.open('player', {
-                    target: { type: r.entry.type, id: r.entry.id, season: r.entry.season, episode: r.entry.episode, title: (r.item && r.item.title) || r.entry.meta!.title, backdrop: r.item && r.item.backdrop },
+                    target: { type: r.entry.type, id: r.entry.id, season: r.entry.season, episode: r.entry.episode, animeMode: r.entry.animeMode, title: (r.item && r.item.title) || r.entry.meta!.title, backdrop: r.item && r.item.backdrop },
                   })
                 }
               />

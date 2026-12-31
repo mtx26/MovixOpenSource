@@ -8,6 +8,8 @@
     <string name="profiles_loading">Loading profiles…</string>
     <string name="profiles_switching">Switching profile…</string>
     <string name="profiles_error">The Movix server is not responding. Check your connection.</string>
+    <string name="profiles_switch_error">The Movix server is not responding. Try again in a moment.</string>
+    <string name="profiles_gone">Your profile was deleted on the website: choose another one.</string>
     <string name="profiles_retry">Try again</string>
     <string name="profiles_dont_ask">Don\'t ask at launch</string>
 

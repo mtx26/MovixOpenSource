@@ -50,6 +50,8 @@ class SyncManagerTest {
     /** Données de chaque profil sur le serveur. */
     private val profiles = mutableMapOf("p1" to mutableMapOf<String, String>(), "p2" to mutableMapOf())
     @Volatile private var offline = false
+    /** Profils du compte. */
+    @Volatile private var people = """[{"id":"p1","name":"A"},{"id":"p2","name":"B"}]"""
     /** Réponse de `/api/sync` ; `null` : pas de réponse. */
     @Volatile private var syncStatus: Int? = 200
     @Volatile private var dataBody: String? = null
@@ -80,7 +82,7 @@ class SyncManagerTest {
                     return MockResponse(body = "{}")
                 }
                 if (path == "/api/check-vip") return MockResponse(body = """{"vip":true}""")
-                if (path == "/api/profiles") return MockResponse(body = """{"profiles":[{"id":"p1","name":"A"},{"id":"p2","name":"B"}],"parentalCode":true}""")
+                if (path == "/api/profiles") return MockResponse(body = """{"profiles":$people,"parentalCode":true}""")
                 val asked = path.split('/')[3]
                 if (asked == "p1" && p1Status != 200) return MockResponse(code = p1Status)
                 val data = profiles.getValue(asked)
@@ -147,6 +149,26 @@ class SyncManagerTest {
     fun `une télé tout juste reliée sait que le compte a un code parental`() = runBlocking {
         link("p1")
         assertEquals(true, accounts.parental.hasCode.value)
+    }
+
+    @Test
+    fun `nom et limite suivent le site, un profil supprimé est signalé jusqu'au choix d'un autre`() = runBlocking {
+        link("p1")
+        people = """[{"id":"p1","name":"Nouveau","avatar":"/avatars/x.png","ageRestriction":12},{"id":"p2","name":"B"}]"""
+        accounts.profiles()
+        assertEquals(listOf("Nouveau", "/avatars/x.png", 12), accounts.current!!.let { listOf(it.profileName, it.avatar, it.ageRestriction) })
+        assertEquals(false, accounts.profileGone.value)
+        people = """[{"id":"p2","name":"B"}]"""
+        accounts.profiles()
+        assertEquals(true, accounts.profileGone.value)
+        assertEquals(true, sync.switchProfile(LinkedProfile("p2", "B")))
+        assertEquals(false, accounts.profileGone.value)
+    }
+
+    @Test
+    fun `une réponse de liaison incomplète ne relie rien`() = runBlocking {
+        assertNull(accounts.onLinked(LinkPoll("approved", token = "t", userType = "oauth", userId = "u")))
+        assertNull(accounts.current)
     }
 
     @Test

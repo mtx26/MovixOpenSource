@@ -81,9 +81,12 @@ export async function startLink(): Promise<Link> {
 
 export async function pollLink(deviceCode: string): Promise<string> {
   const r = await api('api/tv/link/poll', { method: 'POST', body: { deviceCode } });
-  if (r.status !== 'approved' || !r.token) return r.status;
+  if (r.status !== 'approved') return r.status;
   const p = r.profile || {};
-  store.setJson('tv_account', { token: r.token, userType: r.userType, userId: r.userId, profileId: r.profileId, name: p.name || '', avatar: p.avatar || null, age: ageLimit(p.ageRestriction) });
+  const profileId = r.profileId || p.id;
+  // Réponse incomplète : ce code ne servira plus, un nouveau est demandé.
+  if (!r.token || !r.userType || !r.userId || !profileId) return 'expired';
+  store.setJson('tv_account', { token: r.token, userType: r.userType, userId: r.userId, profileId, name: p.name || '', avatar: p.avatar || null, age: ageLimit(p.ageRestriction) });
   if (r.vip && r.vip.active && r.vip.accessKey) store.setJson('tv_vip', { key: r.vip.accessKey, active: true, expiresAt: r.vip.expiresAt || null });
   // Ce qui a été regardé avant la liaison rejoint le compte.
   const all: Pending = {};
@@ -149,8 +152,18 @@ export async function profiles(): Promise<Profile[]> {
   const list = (r.profiles || []).filter((p: any) => p && p.id).map((p: any) => ({ id: p.id, name: p.name || '', avatar: p.avatar || null, ageRestriction: p.ageRestriction }));
   store.setJson(CACHED, list);
   noteAccountCode(r.parentalCode === true, seen);
+  // Nom, avatar ou restriction d'âge changés depuis le site.
+  const cur = account();
+  const mine = cur && list.filter((p: Profile) => p.id === cur.profileId)[0];
+  if (mine) store.setJson('tv_account', { ...cur, name: mine.name, avatar: mine.avatar, age: ageLimit(mine.ageRestriction) });
   return list;
 }
+/** Profil qui regarde absent de la dernière liste du serveur : supprimé depuis le site. */
+export const profileGone = (): boolean => {
+  const a = account();
+  const list = cachedProfiles();
+  return !!a && list.length > 0 && !list.some((p) => p.id === a.profileId);
+};
 
 export const MAX_PROFILES = 5;
 /** Couleur d'un profil sans image : même calcul que sur Android TV et Apple TV. */
@@ -183,7 +196,11 @@ export async function updateProfile(id: string, changes: Draft, parentalCode?: s
     });
   store.setJson(CACHED, cachedProfiles().map((p) => (p.id === id ? { ...p, ...changes } : p)));
 }
-export const createProfile = (draft: Draft, parentalCode?: string): Promise<any> => guarded(api('api/profiles', { method: 'POST', headers: bearer(), body: { ...draft, parentalCode } }));
+export async function createProfile(draft: Draft, parentalCode?: string): Promise<any> {
+  const r = await guarded(api('api/profiles', { method: 'POST', headers: bearer(), body: { ...draft, parentalCode } }));
+  if (r && r.profile && r.profile.id) store.setJson(CACHED, cachedProfiles().filter((p) => p.id !== r.profile.id).concat(r.profile));
+  return r;
+}
 export async function deleteProfile(id: string, parentalCode?: string): Promise<void> {
   // 404 : déjà supprimé ailleurs.
   await guarded(api(path(id), { method: 'DELETE', headers: bearer(), body: { parentalCode } })).catch((e) => {
@@ -357,6 +374,8 @@ export const sync = (): Promise<void> =>
   inTurn(async () => {
     const a = account();
     if (!a) return;
+    // Avant la bibliothèque : celle d'un profil supprimé ne répond plus.
+    profiles().catch(() => {});
     const remote = await library(a.profileId);
     if (!isCurrent(a)) return;
     const waiting = pending();
@@ -367,15 +386,11 @@ export const sync = (): Promise<void> =>
     Object.keys(waiting).concat(toSend).forEach((k) => (bases[k] = k in remote ? remote[k] : null));
     store.setJson(PENDING, bases);
     profileVip(a, remote);
-    // Restriction d'âge changée depuis le site.
-    profiles().then((list) => {
-      const mine = list.filter((p) => p.id === a.profileId)[0];
-      const cur = account();
-      if (mine && cur && cur.profileId === mine.id) store.setJson('tv_account', { ...cur, name: mine.name, avatar: mine.avatar, age: ageLimit(mine.ageRestriction) });
-    }, () => {});
     await send();
   });
 
+/** Dernière bonne rangée du serveur : gardée quand il ne répond pas. */
+let lastRow: { profile: string; sentAt: string; items: Continue[] } | null = null;
 /** Rangée « Reprendre » : celle du serveur, corrigée par ce que la télé sait de plus récent. */
 export async function continueRow(): Promise<Continue[]> {
   const a = account();
@@ -384,19 +399,26 @@ export async function continueRow(): Promise<Continue[]> {
   const sentAt = store.get(SENT_AT) || '';
   try {
     const r = await guarded(api(`api/history/continue?profileId=${encodeURIComponent(a.profileId)}&language=${tmdbLang()}`, { headers: bearer(), timeoutMs: 8000 }));
-    if (!r.complete) return continueWatching();
+    if (!r.complete) throw new Error('liste incomplète');
     const server: Continue[] = (r.items || [])
       .filter((i: any) => i.title && (i.mediaType === 'movie' || i.mediaType === 'tv'))
       .map((i: any) => {
         const season = i.mediaType === 'tv' ? i.season || 1 : undefined;
         const episode = i.mediaType === 'tv' ? i.episode || 1 : undefined;
         const key = progressKey(i.mediaType, i.tmdbId, season, episode);
+        const item = { id: i.tmdbId, type: i.mediaType, title: i.title, overview: i.overview || '', poster: i.posterPath || null, backdrop: i.backdropPath || i.posterPath || null, year: String(i.year || ''), rating: i.rating || 0 };
         const theirs = { position: i.position || 0, duration: i.duration || 0, timestamp: i.lastWatchedAt || '' };
-        return { key, id: i.tmdbId, type: i.mediaType, season, episode, progress: theirs, meta: { title: i.title, backdrop: i.stillPath || i.backdropPath || i.posterPath || null, episodeName: i.episodeName } };
+        return {
+          key, id: i.tmdbId, type: i.mediaType, season, episode, progress: theirs, item, episodeOverview: i.episodeOverview || '',
+          meta: { title: i.title, backdrop: item.backdrop, episodeName: i.episodeName },
+          animeMode: i.mediaType === 'tv' && typeof i.animeMode === 'boolean' ? i.animeMode : undefined,
+        };
       });
+    lastRow = { profile: a.profileId, sentAt, items: server };
     return continueSince(server, sentAt);
   } catch (e) {
-    return continueWatching();
+    const now = account();
+    return lastRow && now && now.profileId === lastRow.profile ? continueSince(lastRow.items, lastRow.sentAt) : continueWatching();
   }
 }
 /** Retire un titre de « Reprendre », ici tout de suite et sur le compte ; il revient s'il est relu. */

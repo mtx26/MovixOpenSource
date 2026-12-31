@@ -230,7 +230,7 @@ export const Landscape = ({ src, title, sub, ratio, kind, badge, watched, masked
 
 /** Titres d'épisode bouche-trous de TMDB (« Épisode 3 »). */
 export const placeholder = (name?: string | null) => !name || /^[ÉéEe]pisode\s*\d+$/.test(name.trim());
-export const ContinueCard = ({ entry, item, ...p }: FocusProps & { entry: library.Continue; item: Item | null }) => {
+export const ContinueCard = ({ entry, item, far, ...p }: FocusProps & { entry: library.Continue; item: Item | null; /** Loin du focus : pas d'image, pour ménager la mémoire. */ far?: boolean }) => {
   const left = Math.max(1, Math.floor((entry.progress.duration - entry.progress.position) / 60));
   const known = entry.progress.duration > 0;
   const rest = left < 60 ? t('minutes_left', left) : t('hours_minutes_left', Math.floor(left / 60), left % 60);
@@ -241,7 +241,7 @@ export const ContinueCard = ({ entry, item, ...p }: FocusProps & { entry: librar
     <Landscape
       {...p}
       kind="resume"
-      src={image((entry.meta && entry.meta.backdrop) || (item && item.backdrop), 'w500')}
+      src={far ? '' : image((entry.meta && entry.meta.backdrop) || (item && item.backdrop), 'w500')}
       title={(item && item.title) || (entry.meta && entry.meta.title) || ''}
       sub={sub}
       ratio={library.ratio(entry.progress)}
