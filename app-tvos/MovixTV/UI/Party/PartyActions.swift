@@ -11,7 +11,7 @@ extension AppModel {
     /// Entre dans un salon ; rend le titre à lire.
     func joinParty(code: String, name: String) async throws -> PlayTarget {
         let api = accounts.api
-        let ticket = try await api.joinParty(code: code, nickname: name)
+        let ticket = try await api.joinParty(code: code, nickname: name, seat: PartySeat.last?.token)
         let room = try await api.partyRoom(ticket)
         guard let request = room.media.request else { throw PartyProblem.unknownTitle }
         enter(WatchParty(ticket: ticket, room: room, leads: false, api: api, session: session), name: name)

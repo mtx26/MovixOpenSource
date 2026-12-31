@@ -24,30 +24,51 @@ nonisolated enum PartySync {
         case rate(Double, correcting: Bool)
         /// Trop loin : se replacer.
         case jump
+        /// Fluide, loin : la vitesse corrige, et la personne peut rejoindre.
+        case ask(Double)
         /// Synchro : en avance, attendre le salon sur place.
         case hold
         /// Synchro : en retard, demander au salon d'attendre.
         case wait
     }
 
-    /// Au-delà, ce n'est plus un retard mais un lecteur à placer.
-    static let placing = 10.0
-
-    /// `drift` : secondes de retard sur le salon ; négatif, en avance.
-    static func move(_ mode: PartyMode, drift: Double, roomRate: Double, correcting: Bool) -> Move {
+    /// `drift` : secondes de retard sur le salon ; négatif, en avance. `roomPlaying` ne compte qu'en classique.
+    static func move(_ mode: PartyMode, drift: Double, roomRate: Double, correcting: Bool, roomPlaying: Bool = true) -> Move {
         let late = drift / roomRate
         func toward(_ gain: Double, _ most: Double) -> Double { roomRate * (1 + min(most, max(-most, late * gain))) }
         switch mode {
         case .synchro:
-            if abs(late) >= placing { return .jump }
             if late >= 1 { return .wait }
             if late <= -1 { return .hold }
             return abs(late) < 0.05 ? .rate(roomRate, correcting: false) : .rate(toward(0.2, 0.05), correcting: true)
-        case .fluid, .classic:
-            if abs(late) >= (mode == .fluid ? 5 : 3) { return .jump }
+        case .classic:
+            // La règle du site (`classicSyncThreshold`) : un saut au-delà du seuil, jamais de vitesse corrigée.
+            return abs(drift) > (roomPlaying ? 1.5 : 0.5) ? .jump : .rate(roomRate, correcting: false)
+        case .fluid:
+            if abs(late) >= 5 { return .ask(toward(0.06, 0.03)) }
             guard abs(late) >= 0.5 || (correcting && abs(late) >= 0.1) else { return .rate(roomRate, correcting: false) }
             return .rate(toward(0.06, 0.03), correcting: true)
         }
+    }
+
+    /// Vrai saut dans la lecture du salon, et non sa simple progression (`isTimelineJump` du site).
+    static func roomJump(from before: PartyPlayback?, to after: PartyPlayback) -> Bool {
+        guard let before else { return true }
+        let elapsed = before.isPlaying ? (after.updatedAt - before.updatedAt) / 1000 * before.rate : 0
+        return abs(after.position - (before.position + elapsed)) > 1
+    }
+
+    /// Secondes entières, bornées : la position vient du salon, et `Int` arrête l'appli sur un nombre démesuré.
+    static func wholeGap(_ seconds: Double) -> Int? {
+        seconds.isNaN ? nil : Int(min(359_999, max(-359_999, seconds)).rounded())
+    }
+
+    /// Écart avec le salon, écrit comme sur le site.
+    static func gapText(_ seconds: Double) -> String {
+        let total = Int(abs(seconds).rounded()), minutes = total / 60
+        func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+        if total < 60 { return "\(total) s" }
+        return minutes < 60 ? "\(minutes) min \(two(total % 60))" : "\(minutes / 60) h \(two(minutes % 60))"
     }
 
     enum Gesture: Equatable, Sendable { case play, pause, seek, speed(Double) }
