@@ -143,12 +143,12 @@ struct SagaScreen: View {
                 Button {
                     router.play(PlayTarget(request: PlayRequest(type: .movie, tmdbId: next.id), title: next.title, backdropPath: next.backdropPath))
                 } label: {
-                    Label { Text("Lire \(next.title)").lineLimit(1) } icon: { Image(systemName: "play.fill") }
+                    Label { Text("Regarder \(next.title)").lineLimit(1) } icon: { Image(systemName: "play.fill") }
                 }
                 .buttonStyle(PillButtonStyle())
             }
             Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: {
-                Label(listed ? "Dans ma liste" : "Ma liste", systemImage: listed ? "checkmark" : "plus")
+                Label(listed ? "Dans « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
             IconAction(title: favorite ? "Retirer des favoris" : "Favori", icon: favorite ? "heart.fill" : "heart") {

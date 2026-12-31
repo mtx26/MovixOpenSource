@@ -8,7 +8,7 @@ nonisolated enum Theme {
     /// Couleur d'accent choisie dans les réglages (rouge Movix par défaut).
     @MainActor static var accent: Color { Appearance.shared.accent.color }
     /// Fond des cartes avant leur image, des pastilles et des boutons au repos.
-    static let surface = Color(hex: 0x1C1C1C)
+    static let surface = Color(hex: 0x151515)
     static let chip = Color(hex: 0xF4F4F0, opacity: 0.12)
 
     /// Mise en page de la maquette, en points tvOS (maquette dessinée en 1920 × 1080).
@@ -28,7 +28,7 @@ nonisolated enum Theme {
         }
         static let landscape = CGSize(width: 376, height: 204)
         static let still = CGSize(width: 392, height: 220)
-        static let cornerRadius: CGFloat = 12
+        static let cornerRadius: CGFloat = 14
     }
 
     /// Noms PostScript des polices embarquées (voir `scripts/build-fonts.py`).

@@ -181,7 +181,7 @@ struct DetailsScreen: View {
             .focused($focusedPlay)
 
             Button { model.toggleWatchlist(details.item) } label: {
-                Label(inList ? "Dans ma liste" : "Ma liste", systemImage: inList ? "checkmark" : "plus")
+                Label(inList ? "Dans « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
 
@@ -243,7 +243,7 @@ struct DetailsScreen: View {
         if let p = movieProgress, p.position > 0, !Library.isFinished(p) {
             return Text("Reprendre")
         }
-        return Text("Lire")
+        return Text("Regarder")
     }
 
     // MARK: Saisons et épisodes

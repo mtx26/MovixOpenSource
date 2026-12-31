@@ -6,7 +6,7 @@ sans le lecteur web : tvOS n'a pas de WebView.
 
 - Catalogue TMDB : accueil, Films, Séries, Animés, « Voir tout », fiches avec
   saisons, épisodes et distribution, filmographie des acteurs.
-- Ma liste, favoris, titres déjà vus et listes perso, depuis la fiche ou un
+- À voir, favoris, titres déjà vus et listes perso, depuis la fiche ou un
   appui long sur une carte ; un épisode ou une saison se cochent de la même façon.
 - Explorer : Top 10 de Movix, sagas, calendrier des sorties, titre au hasard,
   filtres par genre, année, note, plateforme et origine.

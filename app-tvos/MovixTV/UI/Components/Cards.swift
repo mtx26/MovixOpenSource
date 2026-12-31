@@ -50,7 +50,7 @@ struct RankCard: View {
                 // Avec le retrait du bas : le pied du chiffre au ras de l'affiche, à toute taille.
                 .padding(.bottom, 28 - size * 0.165)
                 .fixedSize()
-                .foregroundStyle(state.focused ? Theme.text : Color(hex: 0x3A3A3A))
+                .foregroundStyle(Color(hex: 0x2A2A2A))
                 .padding(.bottom, -28)
                 .zIndex(-1)
                 .animation(.easeOut(duration: 0.15), value: state.focused)

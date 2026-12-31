@@ -91,6 +91,16 @@
         }
       }
     },
+    "À voir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchlist"
+          }
+        }
+      }
+    },
     "%lld titres" : {
       "localizations" : {
         "en" : {
@@ -221,6 +231,16 @@
         }
       }
     },
+    "Apparence" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
+    },
     "Acteurs fidèles" : {
       "localizations" : {
         "en" : {
@@ -293,16 +313,6 @@
         }
       }
     },
-    "Activé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On"
-          }
-        }
-      }
-    },
     "Actualités" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -334,7 +344,7 @@
         }
       }
     },
-    "Ajoute ta clé TMDB dans les réglages pour chercher." : {
+    "Ajoute ta clé TMDB dans les paramètres pour chercher." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -354,12 +364,22 @@
         }
       }
     },
-    "Ajoute un film ou une série depuis sa fiche avec le bouton « Ma liste »." : {
+    "Ajoute un film ou une série depuis sa fiche avec le bouton « À voir »." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a movie or show from its page with the “My List” button."
+            "value" : "Add a movie or show from its page with the “Watchlist” button."
+          }
+        }
+      }
+    },
+    "Ajouter à « À voir »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to watchlist"
           }
         }
       }
@@ -380,16 +400,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add profile"
-          }
-        }
-      }
-    },
-    "Ajouter à ma liste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to My List"
           }
         }
       }
@@ -505,22 +515,22 @@
         }
       }
     },
+    "Anti-spoil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anti-spoiler"
+          }
+        }
+      }
+    },
     "Anonyme" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anonymous"
-          }
-        }
-      }
-    },
-    "Anti-spoiler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler protection"
           }
         }
       }
@@ -996,22 +1006,12 @@
         }
       }
     },
-    "Cache les entrées dont tu ne te sers pas. Réglages reste toujours là." : {
+    "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide the entries you don't use. Settings always stays."
-          }
-        }
-      }
-    },
-    "Cachée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden"
           }
         }
       }
@@ -1797,6 +1797,16 @@
         }
       }
     },
+    "Dans « À voir »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In watchlist"
+          }
+        }
+      }
+    },
     "Diffusion prévue le %@" : {
       "localizations" : {
         "en" : {
@@ -1827,16 +1837,6 @@
         }
       }
     },
-    "Dans ma liste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In My List"
-          }
-        }
-      }
-    },
     "Demande envoyée à l'hôte" : {
       "localizations" : {
         "en" : {
@@ -1853,6 +1853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ask for the controls"
+          }
+        }
+      }
+    },
+    "Demander « Qui regarde ? » au lancement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask “Who's watching?” at launch"
           }
         }
       }
@@ -2041,7 +2051,7 @@
         }
       }
     },
-    "Déjà vus" : {
+    "Déjà vu" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3084,6 +3094,16 @@
         }
       }
     },
+    "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History and lists will be erased from this TV, not from your account. The VIP key is removed from the TV."
+          }
+        }
+      }
+    },
     "L'hôte t'a retiré du salon. La vidéo continue pour toi." : {
       "localizations" : {
         "en" : {
@@ -3164,16 +3184,6 @@
         }
       }
     },
-    "La reprise et Ma liste restent sur cette Apple TV, mais ne suivent plus le site. La clé VIP est retirée de la télé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume and My List stay on this Apple TV, but no longer follow the website. The VIP key is removed from the TV."
-          }
-        }
-      }
-    },
     "La télé n'est plus reliée au compte : la session a été supprimée sur le site." : {
       "localizations" : {
         "en" : {
@@ -3184,7 +3194,7 @@
         }
       }
     },
-    "La télé n'est plus reliée à ton compte. Relie-la depuis les réglages." : {
+    "La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3224,7 +3234,7 @@
         }
       }
     },
-    "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages." : {
+    "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3618,22 +3628,22 @@
         }
       }
     },
-    "Lire" : {
+    "Regarder" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play"
+            "value" : "Watch"
           }
         }
       }
     },
-    "Lire %@" : {
+    "Regarder %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play %@"
+            "value" : "Watch %@"
           }
         }
       }
@@ -3689,16 +3699,6 @@
         }
       }
     },
-    "Ma liste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My List"
-          }
-        }
-      }
-    },
     "Marquer comme vu" : {
       "localizations" : {
         "en" : {
@@ -3709,7 +3709,7 @@
         }
       }
     },
-    "Marquer la saison non vue" : {
+    "Marquer la saison comme non vue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3719,7 +3719,7 @@
         }
       }
     },
-    "Marquer la saison vue" : {
+    "Marquer la saison comme vue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3916,6 +3916,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kids mode"
+          }
+        }
+      }
+    },
+    "Ne plus demander au lancement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't ask at launch"
           }
         }
       }
@@ -4384,22 +4394,22 @@
         }
       }
     },
+    "Ouvrir les paramètres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "Ouvrir la liste" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the list"
-          }
-        }
-      }
-    },
-    "Ouvrir les réglages" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Settings"
           }
         }
       }
@@ -4514,7 +4524,7 @@
         }
       }
     },
-    "Passer le récap" : {
+    "Passer le résumé" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4975,12 +4985,12 @@
         }
       }
     },
-    "Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site." : {
+    "Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Link the TV to your account: resume, history and My List follow you on the website."
+            "value" : "Link the TV to your account: resume, history and watchlist follow you on the website."
           }
         }
       }
@@ -5035,22 +5045,22 @@
         }
       }
     },
-    "Reprise, historique et Ma liste suivent le profil choisi." : {
+    "Reprise, historique et « À voir » suivent le profil choisi." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resume, history and My List follow the chosen profile."
+            "value" : "Resume, history and watchlist follow the chosen profile."
           }
         }
       }
     },
-    "Reprise, historique et Ma liste synchronisés avec le site." : {
+    "Reprise, historique et « À voir » synchronisés avec le site." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resume, history and My List are synced with the website."
+            "value" : "Resume, history and watchlist are synced with the website."
           }
         }
       }
@@ -5105,12 +5115,12 @@
         }
       }
     },
-    "Retirer de ma liste" : {
+    "Retirer de « À voir »" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove from My List"
+            "value" : "Remove from watchlist"
           }
         }
       }
@@ -5141,16 +5151,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from favorites"
-          }
-        }
-      }
-    },
-    "Retirer la clé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove key"
           }
         }
       }
@@ -5286,7 +5286,7 @@
         }
       }
     },
-    "Réglages" : {
+    "Paramètres" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5296,7 +5296,7 @@
         }
       }
     },
-    "Réglages du salon" : {
+    "Paramètres du salon" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5401,7 +5401,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collection"
+            "value" : "Saga"
           }
         }
       }
@@ -5411,7 +5411,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collections"
+            "value" : "Sagas"
           }
         }
       }
@@ -5563,7 +5563,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out"
+            "value" : "Log out"
           }
         }
       }
@@ -5573,7 +5573,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out?"
+            "value" : "Log out?"
           }
         }
       }
@@ -5638,6 +5638,16 @@
         }
       }
     },
+    "Seulement si le compte a plusieurs profils." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when the account has several profiles."
+          }
+        }
+      }
+    },
     "Seuls les titres jusqu'à %lld ans sont proposés." : {
       "localizations" : {
         "en" : {
@@ -5648,22 +5658,22 @@
         }
       }
     },
+    "Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its history, resume points and watchlist will be erased for good, on the TV and on the site. This can't be undone."
+          }
+        }
+      }
+    },
     "SF et fantastique" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sci-fi & fantasy"
-          }
-        }
-      }
-    },
-    "Son historique, sa reprise et Ma liste seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Its history, resume points and My List will be erased for good, on the TV and on the site. This can't be undone."
           }
         }
       }
@@ -5713,7 +5723,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or sign out. Forgot the code? Reinstall the app."
+            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or log out. Forgot the code? Reinstall the app."
           }
         }
       }
@@ -6080,6 +6090,17 @@
         }
       }
     },
+    "Tout le catalogue des animés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full anime catalogue"
+          }
+        }
+      }
+    },
     "TV en direct" : {
       "localizations" : {
         "en" : {
@@ -6227,7 +6248,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More like this"
+            "value" : "Similar titles"
           }
         }
       }
@@ -6342,17 +6363,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Full catalogue"
-          }
-        }
-      }
-    },
-    "Tout le catalogue anime" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full anime catalogue"
           }
         }
       }
@@ -6634,7 +6644,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "View collection"
+            "value" : "View saga"
           }
         }
       }
@@ -6945,26 +6955,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” will be deleted, on the TV and on the website."
-          }
-        }
-      }
-    },
-    "« Qui regarde ? » au lancement : non" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Who's watching?” at launch: off"
-          }
-        }
-      }
-    },
-    "« Qui regarde ? » au lancement : oui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Who's watching?” at launch: on"
           }
         }
       }

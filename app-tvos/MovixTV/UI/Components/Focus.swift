@@ -117,33 +117,35 @@ extension View {
 
 /// Bouton « pastille » de la maquette : blanc et texte noir au focus, gris au
 /// repos. Dans une liste de choix (`selected` donné), seul le choix en cours
-/// garde le fond gris.
+/// garde le fond gris. `compact` : les pastilles d'une ligne de choix.
 struct PillButtonStyle: ButtonStyle {
     var selected: Bool?
     /// Fond sans le focus.
     var idle = Theme.chip
+    var compact = false
 
     func makeBody(configuration: Configuration) -> some View {
-        PillBody(configuration: configuration, selected: selected, idle: idle)
+        PillBody(configuration: configuration, selected: selected, idle: idle, compact: compact)
     }
 
     private struct PillBody: View {
         let configuration: ButtonStyleConfiguration
         let selected: Bool?
         let idle: Color
+        let compact: Bool
         @Environment(\.isFocused) private var focused
 
         var body: some View {
             configuration.label
-                .font(Theme.body(28, weight: .semibold))
-                .foregroundStyle(focused ? Color.black : (selected == false ? Theme.textMuted : Theme.text))
-                .padding(.horizontal, 36)
-                .frame(minHeight: 72)
+                .font(Theme.body(compact ? 26 : 27, weight: .semibold))
+                .foregroundStyle(focused ? Theme.background : (selected == false ? Theme.textMuted : Theme.text))
+                .padding(.horizontal, compact ? 24 : 32)
+                .frame(minHeight: compact ? 56 : 72)
                 .background(
                     Capsule().fill(focused ? Theme.text : (selected == false ? .clear : idle))
                 )
                 .accessibilityAddTraits(selected == true ? .isSelected : [])
-                .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.04 : 1))
+                .scaleEffect(configuration.isPressed ? 0.93 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.7), value: focused)
                 .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
         }

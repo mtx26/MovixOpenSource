@@ -102,6 +102,7 @@ struct ProfileEditorView: View {
             VStack(alignment: .leading, spacing: 20) {
                 label("Nom")
                 TextField(String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name)
+                    .font(Theme.body(28))
                     .frame(width: 720)
                     .focused($focus, equals: .name)
                     .disabled(busy != nil)
@@ -249,7 +250,7 @@ struct ProfileDeleteConfirm: View {
     var body: some View {
         VStack(spacing: 40) {
             ProfileAvatar(profile: profile, siteHost: siteHost, size: 200)
-            Text("Son historique, sa reprise et Ma liste seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.")
+            Text("Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.")
                 .font(Theme.body(30))
                 .foregroundStyle(Theme.textMuted)
                 .multilineTextAlignment(.center)

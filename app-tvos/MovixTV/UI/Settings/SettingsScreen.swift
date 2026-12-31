@@ -1,23 +1,33 @@
 import SwiftUI
 
-/// Sections des réglages, dans l'ordre de la colonne de gauche.
+/// Sections des réglages, dans l'ordre de la colonne de gauche : celui d'Android TV et LG,
+/// plus Langue et Mise à jour, propres à l'Apple TV.
 private enum SettingsPane: CaseIterable {
-    case account, kids, playback, subtitles, accent, home, rail, vip, tmdb, language, update, about
+    case account, kids, appearance, subtitles, home, rail, playback, vip, tmdb, language, update, about
 
     var title: LocalizedStringKey {
         switch self {
         case .account: "Compte"
         case .kids: "Mode enfant"
-        case .playback: "Lecture"
+        case .appearance: "Apparence"
         case .subtitles: "Sous-titres"
-        case .accent: "Couleur d'accent"
-        case .home: "Rangées de l'accueil"
+        case .home: "Accueil"
         case .rail: "Menu de gauche"
-        case .vip: "VIP"
+        case .playback: "Lecture"
+        case .vip: "Clé VIP"
         case .tmdb: "Clé TMDB"
         case .language: "Langue"
         case .update: "Mise à jour"
         case .about: "À propos"
+        }
+    }
+
+    /// Titre de la page ouverte à droite.
+    var heading: LocalizedStringKey {
+        switch self {
+        case .appearance: "Couleur d'accent"
+        case .home: "Rangées de l'accueil"
+        default: title
         }
     }
 }
@@ -41,7 +51,10 @@ struct SettingsScreen: View {
         HStack(alignment: .top, spacing: 16) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ScreenTitle(text: Text("Réglages"))
+                    ScreenTitle(text: Text("Paramètres"))
+                        // La colonne est étroite : le mot rétrécit un peu au lieu d'être coupé.
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .padding(.bottom, 24)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
@@ -55,7 +68,7 @@ struct SettingsScreen: View {
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text(pane.title)
+                    Text(pane.heading)
                         .font(Theme.display(36))
                         .foregroundStyle(Theme.text)
                     content
@@ -78,14 +91,13 @@ struct SettingsScreen: View {
             VipKeySheet()
         }
         .parentalGate($parentalRequest)
-        .confirmationDialog("Se déconnecter ?", isPresented: $confirmingLogout, titleVisibility: .visible) {
-            Button("Se déconnecter", role: .destructive) {
-                Task { await model.sync.signOut() }
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("La reprise et Ma liste restent sur cette Apple TV, mais ne suivent plus le site. La clé VIP est retirée de la télé.")
-        }
+        .dialog("Se déconnecter ?",
+                message: "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé.",
+                isPresented: $confirmingLogout,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Se déconnecter") { Task { await model.sync.signOut() } },
+                ])
     }
 
     private func paneButton(_ entry: SettingsPane) -> some View {
@@ -95,7 +107,7 @@ struct SettingsScreen: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(PillButtonStyle(selected: entry == pane))
+        .buttonStyle(SettingsTabStyle(selected: entry == pane))
         .focused($focusedPane, equals: entry)
         // Focus à droite : ← ne peut revenir que sur la section ouverte.
         .disabled(focusedPane == nil && entry != pane)
@@ -107,27 +119,26 @@ struct SettingsScreen: View {
         switch pane {
         case .account: accountSection
         case .kids: kidsSection
-        case .playback: PlaybackSettingsView()
+        case .appearance: AccentSettingsView()
         case .subtitles: SubtitleStyleSettingsView()
-        case .accent: AccentSettingsView()
         case .home:
             HomeRowsSettingsView()
             BannerTrailerToggle()
         case .rail: RailSettingsView()
+        case .playback: PlaybackSettingsView()
         case .vip: vipSection
         case .tmdb:
             Text(keyStatus)
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
             Button { editingKey = true } label: {
-                Label(keyAction, systemImage: "key")
+                Text(keyAction)
             }
             .buttonStyle(PillButtonStyle())
         case .language:
-            HStack(spacing: 16) {
+            SettingsChoiceRow {
                 ForEach(AppLanguage.allCases, id: \.self) { language in
-                    Button { model.setLanguage(language) } label: { Text(language.label) }
-                        .buttonStyle(PillButtonStyle(selected: model.language == language))
+                    SettingsChoice(label: Text(language.label), selected: model.language == language) { model.setLanguage(language) }
                 }
             }
             Text("La langue de l'appli et celle des titres et résumés.")
@@ -163,9 +174,9 @@ struct SettingsScreen: View {
                     .foregroundStyle(Theme.textMuted)
             }
             HStack(spacing: 16) {
-                Button { editingVip = true } label: { Label("Changer de clé", systemImage: "crown") }
+                Button { editingVip = true } label: { Text("Changer de clé") }
                     .buttonStyle(PillButtonStyle())
-                Button { model.vip.clear() } label: { Text("Retirer la clé") }
+                Button { model.vip.clear() } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
             }
         } else {
@@ -173,7 +184,7 @@ struct SettingsScreen: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
-            Button { editingVip = true } label: { Label("Saisir une clé VIP", systemImage: "crown") }
+            Button { editingVip = true } label: { Text("Saisir une clé VIP") }
                 .buttonStyle(PillButtonStyle())
         }
     }
@@ -197,7 +208,7 @@ struct SettingsScreen: View {
                     Text("Profil \(account.profileName)")
                         .font(Theme.body(30).weight(.semibold))
                         .foregroundStyle(Theme.text)
-                    Text("Reprise, historique et Ma liste synchronisés avec le site.")
+                    Text("Reprise, historique et « À voir » synchronisés avec le site.")
                         .font(Theme.body(26))
                         .foregroundStyle(Theme.textMuted)
                     if let limit = model.accounts.ageLimit {
@@ -213,36 +224,27 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            HStack(spacing: 16) {
+            HStack(spacing: 20) {
                 // Le choix du profil demande le code lui-même, selon le profil choisi.
-                Button { router.overlay = .profiles } label: {
-                    Label("Changer de profil", systemImage: "person.2")
-                }
+                Button { router.overlay = .profiles } label: { Text("Changer de profil") }
                 .buttonStyle(PillButtonStyle())
-                Button { ifUnlocked { router.overlay = .manageProfiles } } label: {
-                    Label("Gérer les profils", systemImage: "pencil")
-                }
-                .buttonStyle(PillButtonStyle())
+                Button { ifUnlocked { router.overlay = .manageProfiles } } label: { Text("Gérer les profils") }
+                    .buttonStyle(PillButtonStyle())
+                Button { ifUnlocked { confirmingLogout = true } } label: { Text("Se déconnecter") }
+                    .buttonStyle(PillButtonStyle())
             }
-            Button { model.setProfilePrompt(!model.profilePrompt) } label: {
-                if model.profilePrompt {
-                    Text("« Qui regarde ? » au lancement : oui")
-                } else {
-                    Text("« Qui regarde ? » au lancement : non")
-                }
-            }
-            .buttonStyle(PillButtonStyle(selected: model.profilePrompt))
-            Button { ifUnlocked { confirmingLogout = true } } label: {
-                Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right")
-            }
-            .buttonStyle(PillButtonStyle())
+            .focusSection()
+            SettingsToggle(title: Text("Demander « Qui regarde ? » au lancement"),
+                           detail: "Seulement si le compte a plusieurs profils.",
+                           isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
+                .padding(.top, 12)
         } else {
-            Text("Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site.")
+            Text("Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
             Button { ifUnlocked { router.overlay = .link } } label: {
-                Label("Connecter mon compte", systemImage: "link")
+                Text("Connecter mon compte")
             }
             .buttonStyle(PillButtonStyle())
         }
@@ -253,13 +255,11 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var kidsSection: some View {
         let limit = model.accounts.ageLimit
-        HStack(spacing: 16) {
+        SettingsChoiceRow {
             ForEach(AgeRules.choicesFor(limit), id: \.self) { value in
-                Button { chooseLimit(value) } label: {
-                    if value == 0 { Text("Désactivé") } else { Text(verbatim: "\(value)+") }
-                }
-                // Pas désactivé pendant l'envoi (`chooseLimit` l'ignore) : le focus partirait dans le rail.
-                .buttonStyle(PillButtonStyle(selected: value == limit))
+                // Pas désactivée pendant l'envoi (`chooseLimit` l'ignore) : le focus partirait dans le rail.
+                SettingsChoice(label: value == 0 ? Text("Désactivé") : Text(verbatim: "\(value)+"),
+                               selected: value == limit) { chooseLimit(value) }
             }
         }
         Group {
@@ -305,7 +305,7 @@ struct SettingsScreen: View {
         HStack(spacing: 16) {
             // Un seul bouton pour créer et changer : remplacé, il perdrait le focus au profit du rail.
             Button { parental.hasCode ? withCode(createCode) : createCode() } label: {
-                Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
+                Text(parental.hasCode ? "Changer le code" : "Créer un code")
             }
             .buttonStyle(PillButtonStyle())
             .focused($codeButtonFocused)
@@ -424,6 +424,7 @@ private struct TmdbKeySheet: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
             TextField("Clé API v3", text: $key)
+                .font(Theme.body(28))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(maxWidth: 1000)
@@ -494,6 +495,7 @@ struct VipKeySheet: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
             TextField("Clé VIP", text: $key)
+                .font(Theme.body(28))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(maxWidth: 1000)

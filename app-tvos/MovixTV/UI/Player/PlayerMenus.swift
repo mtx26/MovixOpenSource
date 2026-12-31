@@ -178,7 +178,7 @@ final class PlayerMenus {
     private static func skipLabel(_ kind: SegmentKind) -> String {
         switch kind {
         case .intro: String(localized: "Passer l'intro", bundle: L10n.bundle)
-        case .recap: String(localized: "Passer le récap", bundle: L10n.bundle)
+        case .recap: String(localized: "Passer le résumé", bundle: L10n.bundle)
         case .preview: String(localized: "Passer l'aperçu", bundle: L10n.bundle)
         case .outro, .credits: String(localized: "Passer le générique", bundle: L10n.bundle)
         }

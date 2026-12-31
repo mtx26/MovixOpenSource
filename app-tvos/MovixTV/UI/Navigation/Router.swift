@@ -28,8 +28,8 @@ enum Section: String, CaseIterable, Hashable {
         case .anime: "Animés"
         case .explore: "Explorer"
         case .live: "TV en direct"
-        case .watchlist: "Ma liste"
-        case .settings: "Réglages"
+        case .watchlist: "À voir"
+        case .settings: "Paramètres"
         }
     }
 

@@ -45,6 +45,7 @@ struct ProfilePickerScreen: View {
         case profile(String)
         case add
         case manage
+        case dontAsk
         case retry
         case close
     }
@@ -116,7 +117,7 @@ struct ProfilePickerScreen: View {
     private var subtitle: some View {
         switch step {
         case .signedOut:
-            Text("La télé n'est plus reliée à ton compte. Relie-la depuis les réglages.")
+            Text("La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres.")
         case .list:
             if managing {
                 Text("Choisis le profil à modifier. Les changements valent aussi sur le site.")
@@ -124,7 +125,7 @@ struct ProfilePickerScreen: View {
                 Text("Ton profil a été supprimé sur le site : choisis-en un autre.")
                     .foregroundStyle(Theme.accent)
             } else {
-                Text("Reprise, historique et Ma liste suivent le profil choisi.")
+                Text("Reprise, historique et « À voir » suivent le profil choisi.")
             }
         case .editor, .avatars:
             if draft?.original == nil {
@@ -233,15 +234,24 @@ struct ProfilePickerScreen: View {
                 switchStatus
                     .frame(height: 40)
 
-                Button { managing ? setManaging(false) : ifUnlocked { setManaging(true) } } label: {
-                    if managing {
-                        Label("Terminé", systemImage: "checkmark")
-                    } else {
-                        Label("Gérer les profils", systemImage: "pencil")
+                HStack(spacing: 20) {
+                    Button { managing ? setManaging(false) : ifUnlocked { setManaging(true) } } label: {
+                        Text(managing ? "Terminé" : "Gérer les profils")
+                    }
+                    .focused($focus, equals: .manage)
+                    if !managing {
+                        Button { model.setProfilePrompt(!model.profilePrompt) } label: {
+                            HStack(spacing: 16) {
+                                // La coche dit que le choix est fait, comme sur Android TV et LG.
+                                if !model.profilePrompt { Image(systemName: "checkmark").accessibilityHidden(true) }
+                                Text("Ne plus demander au lancement")
+                            }
+                        }
+                        .focused($focus, equals: .dontAsk)
+                        .accessibilityAddTraits(model.profilePrompt ? [] : .isSelected)
                     }
                 }
                 .buttonStyle(PillButtonStyle())
-                .focused($focus, equals: .manage)
                 .disabled(switchingTo != nil)
                 // Toute la largeur : ↓ y mène depuis n'importe quel profil.
                 .frame(maxWidth: .infinity)
@@ -295,7 +305,7 @@ struct ProfilePickerScreen: View {
         switch focus {
         case .profile(let id) where profiles.contains(where: { $0.id == id }): return
         case .add where profiles.count < ProfileRules.maxProfiles: return
-        case .manage: return
+        case .manage, .dontAsk: return
         default: break
         }
         let target = profiles.first(where: { $0.id == currentId }) ?? profiles[0]
@@ -485,7 +495,7 @@ struct ProfilePickerScreen: View {
     }
 }
 
-/// Un profil : avatar (crochets et zoom au focus), nom dessous, âge éventuel.
+/// Un profil : avatar (crochets et zoom au focus) avec son âge éventuel, nom dessous.
 /// En gestion, un voile et un crayon sur l'avatar.
 private struct ProfileTile: View {
     let profile: LinkedProfile
@@ -497,7 +507,7 @@ private struct ProfileTile: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            ProfileAvatar(profile: profile, siteHost: siteHost, size: 220, isCurrent: isCurrent && !managing)
+            ProfileAvatar(profile: profile, siteHost: siteHost, size: 220)
                 .overlay {
                     if switching {
                         Circle().fill(Color.black.opacity(0.55))
@@ -509,17 +519,25 @@ private struct ProfileTile: View {
                             .foregroundStyle(Theme.text)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    if let limit = profile.ageRestriction, limit > 0 {
+                        ProfileAgeBadge(limit: limit).offset(x: 2, y: 2)
+                    }
+                }
                 .cardFocusEffect(state)
 
-            Text(verbatim: profile.name.isEmpty ? "—" : profile.name)
-                .font(Theme.body(30, weight: .semibold))
-                .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
-                .lineLimit(1)
-                .frame(maxWidth: 260)
-
-            if let limit = profile.ageRestriction, limit > 0 {
-                ProfileAgeBadge(limit: limit)
+            VStack(spacing: 0) {
+                Text(verbatim: profile.name.isEmpty ? "—" : profile.name)
+                    .font(Theme.body(30, weight: .semibold))
+                    .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
+                    .lineLimit(1)
+                if isCurrent && !managing {
+                    Text("Profil actuel")
+                        .font(Theme.body(22, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                }
             }
+            .frame(maxWidth: 260)
         }
         .accessibilityElement(children: .combine)
     }
