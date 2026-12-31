@@ -236,7 +236,7 @@ export const PosterGrid = ({ pages, auto, onFocus }: { pages: ReturnType<typeof 
         ))}
       </div>
       <div class="note">
-        {state === 'loading' && <div class="mt">{t('grid_loading')}</div>}
+        {state === 'loading' && (items.length ? <div class="mt">{t('grid_loading')}</div> : <Spinner />)}
         {state === 'error' && <div class="body">{t(items.length ? 'grid_more_failed' : 'error_body')}</div>}
         {state === 'error' && <Button label={t('action_retry')} onOk={more} />}
         {state === 'end' && !items.length && <div class="body">{t(limit() ? 'age_grid_empty' : 'grid_empty')}</div>}
