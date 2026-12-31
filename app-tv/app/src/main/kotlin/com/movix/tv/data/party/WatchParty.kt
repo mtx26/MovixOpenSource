@@ -203,17 +203,17 @@ class WatchParty(
 
     private fun connect() {
         var mine: PartySocket? = null
-        mine = api.connect(ticket, on = { p -> scope.launch { if (mine === socket) receive(p) } }, lost = { scope.launch { if (mine === socket) lost() } })
+        mine = api.connect(ticket, on = { p -> scope.launch { if (mine === socket) receive(p) } }, lost = { ago -> scope.launch { if (mine === socket) lost(ago) } })
         socket = mine
     }
 
-    private fun lost() {
+    private fun lost(ago: Long) {
         if (player == null) return
         socket = null
         answers.clear()
         seen = null
         unanswered = 0
-        if (status == PartyStatus.CONNECTED) lostAt = now()
+        if (status == PartyStatus.CONNECTED) lostAt = now() - ago
         if (++retries > MAX_RETRIES) return finish(PartyEnding.CLOSED)
         status = PartyStatus.RECONNECTING
         retry = scope.launch {
@@ -247,7 +247,11 @@ class WatchParty(
                 status = PartyStatus.CONNECTED
                 if (lostAt != 0L && now() - lostAt > SHORT_CUT_MS) {
                     // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`).
-                    if (mode == SyncMode.FLUID) returning = true else placed = false
+                    if (mode == SyncMode.FLUID) {
+                        returning = true
+                        // Coupé pendant son placement : ce saut-là ne vaut plus.
+                        placing = 0
+                    } else placed = false
                 }
                 if (apart) stepAside()
                 emit("playback:getState")
@@ -327,7 +331,7 @@ class WatchParty(
     /** Seul dans le salon, il n'y a que sa propre arrivée à lire ; l'historique, lui, est déjà vieux. */
     private fun show(m: PartyMessage) {
         if (members.size < 2 || m.senderId == me || serverNow - m.timestamp > FRESH_MS) return
-        recent = (recent + m).takeLast(4)
+        recent = (recent + m).sortedBy { it.timestamp }.takeLast(4)
         scope.launch { delay(SHOWN_MS); recent = recent - m }
     }
 
@@ -405,6 +409,8 @@ class WatchParty(
 
     private fun stepAside() {
         apart = true
+        // Fluide : en pause pendant son placement, il reprendra où il était, sans finir ce saut-là.
+        if (mode == SyncMode.FLUID) placing = 0
         emitReport(waiting = false, position = null, ready = true, apart = true)
     }
     /** Fin de la pause pour soi : le salon compte de nouveau sur ce lecteur. */

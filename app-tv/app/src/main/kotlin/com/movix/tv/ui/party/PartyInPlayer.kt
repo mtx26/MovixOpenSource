@@ -165,7 +165,7 @@ fun PartyPanel(
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {
         Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight()) {
             if (party != null && sub != null) {
-                val side = Modifier.width(320.dp).background(Color(0xF70E0E0E)).onPreviewKeyEvent { e ->
+                val side = Modifier.width(320.dp).background(MovixColors.Panel.copy(alpha = 0.97f)).onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when (e.key) {
                         Key.DirectionLeft -> { onPage(PartyPage.MAIN); true }

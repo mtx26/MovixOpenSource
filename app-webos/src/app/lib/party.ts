@@ -267,17 +267,20 @@ export class Party {
     this.status = 'connected';
     if (this.lostAt && Date.now() - this.lostAt > SHORT_CUT_MS) {
       // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`).
-      if (this.mode === 'pro') this.returning = true;
-      else this.placed = false;
+      if (this.mode === 'pro') {
+        this.returning = true;
+        // Coupé pendant son placement : ce saut-là ne vaut plus.
+        this.placing = 0;
+      } else this.placed = false;
     }
     if (this.apart) this.stepAside();
     this.emit('playback:getState');
     this.probe();
     this.changed();
   };
-  private onLost = () => {
+  private onLost = (ago = 0) => {
     this.socket = null;
-    if (this.status === 'connected') this.lostAt = Date.now();
+    if (this.status === 'connected') this.lostAt = Date.now() - ago;
     this.status = 'reconnecting';
     this.seen = null;
     this.unanswered = 0;
@@ -389,7 +392,7 @@ export class Party {
   /** Seul dans le salon, il n'y a que sa propre arrivée à lire ; l'historique, lui, est déjà vieux. */
   private show(m: Message): void {
     if (this.members.length < 2 || m.senderId === this.me || this.serverNow - m.timestamp > FRESH_MS) return;
-    this.recent = this.recent.concat(m).slice(-4);
+    this.recent = this.recent.concat(m).sort((a, b) => a.timestamp - b.timestamp).slice(-4);
     setTimeout(() => {
       this.recent = this.recent.filter((x) => x !== m);
       this.changed();
@@ -466,6 +469,8 @@ export class Party {
   };
   private stepAside(): void {
     this.apart = true;
+    // Fluide : en pause pendant son placement, il reprendra où il était, sans finir ce saut-là.
+    if (this.mode === 'pro') this.placing = 0;
     this.emitReport({ waiting: false, position: null, ready: true, apart: true });
   }
   /** Fin de la pause pour soi : le salon compte de nouveau sur ce lecteur. */
