@@ -23,7 +23,11 @@ struct LiveScreen: View {
     }
 
     var body: some View {
-        if model.accounts.ageLimit != 0 {
+        if model.accounts.ageLimit == nil {
+            MessageView(title: "Restriction d'âge inconnue",
+                        message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+                        action: "Réessayer") { Task { _ = await model.accounts.resolveAgeLimit() } }
+        } else if model.accounts.ageLimit != 0 {
             MessageView(title: "Pas pour ce profil", message: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
                         action: "Retour") { router.show(.home) }
         } else {
