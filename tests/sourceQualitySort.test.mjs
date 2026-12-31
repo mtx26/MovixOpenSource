@@ -117,3 +117,10 @@ test('le choix est relu, remis à zéro par « Reset », et une valeur inconnue 
   store.set(KEY, store.get(KEY).replace('"lowest"', '"autre"'));
   assert.equal(currentSort(), 'manual');
 });
+
+test('reconnaît une source VOSTFR, pas une MULTI', () => {
+  assert.equal(mod.isVostfrSource({ category: 'VOSTFR', label: 'Vidzy HLS' }), true);
+  assert.equal(mod.isVostfrSource({ label: 'VOSTFR - Vidzy HLS' }), true);
+  assert.equal(mod.isVostfrSource({ language: 'MULTI (VF, VOSTFR)' }), false);
+  assert.equal(mod.isVostfrSource({ category: 'VF' }), false);
+});
