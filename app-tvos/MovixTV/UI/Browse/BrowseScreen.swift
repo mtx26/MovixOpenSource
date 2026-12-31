@@ -401,5 +401,7 @@ struct MessageView: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Bas, depuis des boutons rangés à gauche au-dessus du message, atteint le bouton centré.
+        .focusSection()
     }
 }
