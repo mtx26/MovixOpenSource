@@ -2,7 +2,7 @@ import { PlaybackState, SyncMode } from '../../../../src/utils/watchparty';
 import { CALIBRATED_SAMPLES, DRIFT_REPORT_INTERVAL_MS, isReadyToResume, isTimelineJump, LOSSLESS_READY_BUFFER_SECONDS, SYNC_RECALIBRATE_INTERVAL_MS } from '../../../../src/utils/watchpartySync';
 import { Source } from '../../shared/types';
 import type { Target } from '../player/controller';
-import { Follower, gesture, Gesture, PartyMedia, requestOf, Seen, sharedOf } from './partyRules';
+import { Follower, gesture, Gesture, PartyMedia, requestOf, secondsLeft, Seen, sharedOf } from './partyRules';
 import { PartySocket } from './partySocket';
 import { address, getJson, siteNow } from './service';
 
@@ -54,7 +54,15 @@ export interface PartyPlayer {
   speed: number;
   open(target: Target): void;
 }
-export type Ending = 'removed' | 'closed' | 'refused';
+/** `dropped` : réseau perdu trop longtemps ; le salon existe peut-être encore. */
+export type Ending = 'removed' | 'closed' | 'refused' | 'dropped';
+/** Pause demandée par un invité. */
+export interface Vote {
+  nickname: string;
+  seconds: number;
+  endTime: number;
+  voted: boolean;
+}
 
 // Le service local remplace ce domaine par l'adresse du moment, comme pour la Main API.
 const SERVICE = 'https://watchparty.movix.men/api/watchparty/';
@@ -137,6 +145,12 @@ export class Party {
   /** Retard en secondes, quand la personne peut choisir de rejoindre le salon ; négatif : avance. */
   gap: number | null = null;
   reaction: { id: string; emoji: string; nickname: string } | null = null;
+  vote: Vote | null = null;
+  /** Secondes restantes pour voter, puis avant la fin de la pause minutée ; 0 : rien à montrer. */
+  voteLeft = 0;
+  pauseLeft = 0;
+  /** Synchro : ce lecteur, en avance, repart dans tant de secondes. */
+  resumeIn = 0;
   me: string | null = null;
 
   private socket: PartySocket | null = null;
@@ -168,6 +182,7 @@ export class Party {
   private returning = false;
   /** Synchro : quelqu'un a choisi de ne plus attendre ce lecteur, qui suit alors comme en Fluide. */
   private skipped = false;
+  private pauseEnd = 0;
   private savedAt = 0;
   private driftToldAt = 0;
   private seen: Seen | null = null;
@@ -203,7 +218,7 @@ export class Party {
     return !!this.me && this.room.hostId === this.me;
   }
   get canControl(): boolean {
-    return this.isHost || this.room.controlMode === 'democratic' || (!!this.me && (this.room.coHosts || []).indexOf(this.me) >= 0);
+    return this.isHost || this.room.controlMode === 'democratic' || this.inControl(this.me);
   }
   /** Mode que suit ce lecteur. */
   private get mode(): SyncMode {
@@ -212,6 +227,21 @@ export class Party {
   /** Ceux que le salon attend, et que cette personne peut choisir de ne plus attendre. */
   get skippable(): Member[] {
     return this.canControl ? this.waitingFor.filter((w) => w.id !== this.me) : [];
+  }
+  /** Le salon attend la vidéo de ce lecteur. */
+  get waitedFor(): boolean {
+    return this.waitingFor.some((w) => w.id === this.me);
+  }
+  /** Le serveur ne laisse annuler une pause qu'à l'hôte et aux co-hôtes. */
+  get canCancelPause(): boolean {
+    return this.pauseLeft > 0 && (this.isHost || this.inControl(this.me));
+  }
+  inControl(id: string | null): boolean {
+    return !!id && (this.room.coHosts || []).indexOf(id) >= 0;
+  }
+  /** Les autres personnes du salon. */
+  get others(): Member[] {
+    return this.members.filter((m) => m.id !== this.me);
   }
   get canChat(): boolean {
     return this.room.chatEnabled || this.isHost;
@@ -231,6 +261,7 @@ export class Party {
     this.timer = setInterval(() => {
       if (Date.now() - this.lastProbe >= (this.measures >= CALIBRATED_SAMPLES ? SYNC_RECALIBRATE_INTERVAL_MS : 1000)) this.probe();
       this.tick();
+      this.count();
     }, TICK_MS);
   }
   leave(): void {
@@ -265,6 +296,9 @@ export class Party {
     this.me = id;
     this.retries = 0;
     this.status = 'connected';
+    // Finis pendant la coupure, ils resteraient ; le serveur renvoie la pause en cours.
+    this.vote = null;
+    this.pauseEnd = 0;
     if (this.lostAt && Date.now() - this.lostAt > SHORT_CUT_MS) {
       // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`) ou s’il est en pause pour lui seul.
       if (this.mode === 'pro') {
@@ -284,7 +318,7 @@ export class Party {
     this.status = 'reconnecting';
     this.seen = null;
     this.unanswered = 0;
-    if (++this.retries > MAX_RETRIES) return this.finish('closed');
+    if (++this.retries > MAX_RETRIES) return this.finish('dropped');
     this.retry = setTimeout(() => this.connect(), Math.min(15, 2 ** Math.min(this.retries - 1, 4)) * 1000);
     this.changed();
   };
@@ -376,6 +410,18 @@ export class Party {
         }, 2500);
         break;
       }
+      case 'vote:started':
+        this.vote = { nickname: p.requestedByNickname, seconds: p.requestedDuration, endTime: p.endTime, voted: false };
+        break;
+      case 'vote:ended':
+        this.vote = null;
+        break;
+      case 'pause:timerStarted':
+        this.pauseEnd = p.endTime;
+        break;
+      case 'pause:timerCancelled':
+        this.pauseEnd = 0;
+        break;
       case 'room:kicked':
         return this.finish('removed');
       case 'room:closed':
@@ -386,6 +432,7 @@ export class Party {
       default:
         return;
     }
+    this.count();
     this.changed();
   };
 
@@ -417,6 +464,15 @@ export class Party {
   shareControl = (everyone: boolean) => this.emit('control:setMode', { mode: everyone ? 'democratic' : 'host-only' });
   stopWaiting = (member: Member) => this.emit('lossless:skip', { participantId: member.id });
   askControl = () => this.emit('control:request');
+  castVote = (yes: boolean) => {
+    if (!this.vote || this.vote.voted) return;
+    this.emit('vote:cast', { vote: yes });
+    this.vote = { ...this.vote, voted: true };
+    this.changed();
+  };
+  cancelPause = () => this.emit('pause:cancel');
+  takeBack = (participantId: string) => this.emit('control:revoke', { participantId });
+  remove = (participantId: string) => this.emit('participant:kick', { participantId });
   answer = (participantId: string, yes: boolean) => this.emit(yes ? 'control:approve' : 'control:deny', { participantId });
 
   // ---------- titre ----------
@@ -436,6 +492,22 @@ export class Party {
 
   private get serverNow(): number {
     return Date.now() + this.follower.offset;
+  }
+  /** Comptes à rebours affichés : un nouveau dessin seulement quand une seconde passe. */
+  private count(): void {
+    // L'heure du serveur n'est pas encore connue.
+    if (this.follower.trip === null) return;
+    const voteLeft = this.vote ? secondsLeft(this.vote.endTime, this.serverNow) : 0;
+    const pauseLeft = this.pauseEnd ? secondsLeft(this.pauseEnd, this.serverNow) : 0;
+    if (voteLeft === this.voteLeft && pauseLeft === this.pauseLeft) return;
+    this.voteLeft = voteLeft;
+    this.pauseLeft = pauseLeft;
+    this.changed();
+  }
+  private setResumeIn(seconds: number): void {
+    if (seconds === this.resumeIn) return;
+    this.resumeIn = seconds;
+    this.changed();
   }
   private follow(state: PlaybackState): void {
     const wait = state.updatedAt - this.serverNow;
@@ -505,6 +577,7 @@ export class Party {
       // En veille, le salon l'attend (Synchro) comme tout lecteur en retard.
       if (v && document.hidden && this.placed && !this.apart && this.playback && this.playback.isPlaying && this.positionAt(this.playback) - v.currentTime >= 1) this.report(true);
       this.setGap(null);
+      this.setResumeIn(0);
       return;
     }
     if (this.planned && this.planned.updatedAt <= this.serverNow + 20) {
@@ -539,6 +612,7 @@ export class Party {
     }
     this.save(now.position);
     const g = gesture(before!, now);
+    if (g || this.apart) this.setResumeIn(0);
     if (g) this.done(g);
     else if (this.playback && !this.apart) this.keepUp(this.playback);
     // Saut ou pause pour soi : la personne voit où est le salon, et peut le rejoindre.
@@ -672,6 +746,9 @@ export class Party {
     if (Math.abs(m.drift) <= 1) this.placing = 0;
     const asks = m.action === 'ask' && !this.placing;
     this.setGap(asks ? m.drift : null);
+    // Synchro : en avance, le lecteur attend que le salon le rejoigne.
+    const holds = mode === 'lossless' && state.isPlaying && v.paused && m.drift < -0.1 && !this.placing;
+    this.setResumeIn(holds ? Math.ceil(-m.drift / (state.playbackRate || 1)) : 0);
     if (!state.isPlaying) {
       this.setPlaying(false);
       this.report(false);
@@ -680,8 +757,7 @@ export class Party {
       return;
     }
     if (v.paused) {
-      // Synchro : en avance, le lecteur attend que le salon le rejoigne.
-      if (mode === 'lossless' && m.drift < -0.1 && !this.placing) return this.report(false);
+      if (holds) return this.report(false);
       if (this.atEnd()) return;
       if (this.placing || mode === 'classic') this.align(state, false);
       else this.setPlaying(true);

@@ -407,6 +407,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .toast { position: absolute; left: 0; right: 0; top: 48px; text-align: center; z-index: 15; }
 .toast span { display: inline-block; padding: 16px 32px; border-radius: 60px; background: rgba(10,10,10,.88); font: 600 27px/34px Instrument, sans-serif; }
 .corner { position: absolute; right: 96px; bottom: 248px; z-index: 6; }
+.corner[data-row] { display: flex; }
+.corner .btn + .btn { margin-left: 16px; }
 .corner .btn { margin: 0; background: rgba(10,10,10,.85); }
 .corner .btn:focus { background: var(--text); }
 .okh { display: flex; align-items: center; padding: 14px 32px 14px 14px; border-radius: 60px; background: rgba(10,10,10,.85); font: 600 27px/34px Instrument, sans-serif; }

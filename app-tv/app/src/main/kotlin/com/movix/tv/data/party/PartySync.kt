@@ -5,6 +5,7 @@ import com.movix.tv.data.tmdb.MediaType
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -161,6 +162,12 @@ class PartySync {
                 else -> "${minutes / 60} h %02d".format(minutes % 60)
             }
         }
+
+        /** Durée ronde écrite sans ses secondes : « 2 min ». */
+        fun lengthText(seconds: Int): String = gapText(seconds.toDouble()).removeSuffix(" 00")
+
+        /** Secondes restantes avant [end], à l'heure du serveur [now]. */
+        fun secondsLeft(end: Double, now: Double): Int = ceil((end - now) / 1000).toInt().coerceAtLeast(0)
 
         /** Code du salon, tapé seul ou dans l'adresse d'invitation. */
         fun codeIn(typed: String): String? = typed.trim().split('?', '#').first().substringAfterLast('/').uppercase()

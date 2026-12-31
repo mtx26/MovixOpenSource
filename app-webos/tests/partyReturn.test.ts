@@ -211,3 +211,71 @@ for (const [syncMode, attendu] of [['lossless', 100], ['pro', 104]] as const) {
       eq(Math.round(video.currentTime), attendu);
     }, { syncMode }));
 }
+
+/** L'heure du serveur est celle de la télé. */
+const alHeure = (party: any) => party.follower.addProbe(Date.now(), Date.now(), Date.now());
+
+test('Pause demandée : un seul vote, et le temps restant', () =>
+  salon(({ party, envois, passe }) => {
+    alHeure(party);
+    party.onMessage('vote:started', { requestedByNickname: 'Noé', requestedDuration: 120, endTime: Date.now() + 20000 });
+    eq(party.voteLeft, 20);
+    passe(6);
+    party.count();
+    eq(party.voteLeft, 14);
+    party.castVote(true);
+    party.castVote(false);
+    eq(JSON.stringify(envois.filter(([nom]) => nom === 'vote:cast')), JSON.stringify([['vote:cast', { vote: true }]]));
+    party.onMessage('vote:ended', {});
+    eq(party.voteLeft, 0);
+  }));
+
+for (const [qui, change, attendu] of [['l’hôte', { hostId: 'paul' }, true], ['un co-hôte', { coHosts: ['paul'] }, true], ['un invité', {}, false], ['un invité, tout le monde commande', { controlMode: 'democratic' }, false]] as const) {
+  test(`Pause minutée : ${attendu ? 'annulée' : 'pas annulée'} par ${qui}`, () =>
+    salon(({ party, attend }) => {
+      alHeure(party);
+      party.onMessage('pause:timerStarted', { endTime: Date.now() + 90000 });
+      eq(party.pauseLeft, 90);
+      eq(party.canCancelPause, attendu);
+      attend(90000);
+      party.count();
+      eq(party.pauseLeft, 0);
+      eq(party.canCancelPause, false);
+    }, change));
+}
+
+test('Pause annulée pendant une coupure : rien ne reste à l’écran', () =>
+  salon(({ party }) => {
+    alHeure(party);
+    party.onMessage('pause:timerStarted', { endTime: Date.now() + 90000 });
+    party.onLost();
+    clearTimeout(party.retry);
+    party.onJoined('paul');
+    party.count();
+    eq(party.pauseLeft, 0);
+  }));
+
+test('Synchro : le lecteur en avance dit quand il repart', () =>
+  salon(({ party, video, dit, passe }) => {
+    dit(100);
+    passe(1);
+    video.dispatchEvent(new Event('seeked'));
+    passe(1);
+    video.currentTime += 3;
+    video.paused = true;
+    party.seen = party.look();
+    party.tick();
+    eq(party.resumeIn, 3);
+    passe(5);
+    eq(party.resumeIn, 0);
+    eq(video.paused, false);
+  }, { syncMode: 'lossless' }));
+
+test('Réseau perdu trop longtemps : le salon n’est pas dit fermé', () =>
+  salon(({ party }) => {
+    for (let i = 0; i <= 20; i++) {
+      party.onLost();
+      clearTimeout(party.retry);
+    }
+    eq(party.ending, 'dropped');
+  }));

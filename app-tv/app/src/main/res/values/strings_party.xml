@@ -63,4 +63,19 @@
     <string name="party_ahead">Tu es à %1$s du salon (en avance)</string>
     <string name="party_rejoin">Rejoindre</string>
     <string name="party_next">Suivant</string>
+    <string name="party_dropped">Connexion au salon perdue. La vidéo continue pour toi.</string>
+    <string name="party_retry">Réessayer</string>
+    <string name="party_waiting_you">Le salon attend que ta vidéo charge…</string>
+    <string name="party_resume_in">Reprise dans %1$d s</string>
+    <string name="party_vote">%1$s demande une pause de %2$s · encore %3$d s</string>
+    <string name="party_yes">Oui</string>
+    <string name="party_no">Non</string>
+    <string name="party_pause_left">Pause : reprise dans %1$s</string>
+    <string name="party_cancel_pause">Annuler la pause</string>
+    <string name="party_people">Personnes</string>
+    <string name="party_in_control">%1$s · a les commandes</string>
+    <string name="party_take_back">Reprendre les commandes</string>
+    <string name="party_remove">Retirer du salon</string>
+    <string name="party_remove_ask">Retirer %1$s du salon ?</string>
+    <string name="party_cancel">Annuler</string>
 </resources>

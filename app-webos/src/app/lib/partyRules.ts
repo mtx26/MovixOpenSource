@@ -57,6 +57,11 @@ export function gapText(seconds: number): string {
   return minutes < 60 ? `${minutes} min ${two(total % 60)}` : `${Math.floor(minutes / 60)} h ${two(minutes % 60)}`;
 }
 
+/** Durée ronde écrite sans ses secondes : « 2 min ». */
+export const lengthText = (seconds: number): string => gapText(seconds).replace(/ 00$/, '');
+/** Secondes restantes avant [end], à l'heure du serveur [now]. */
+export const secondsLeft = (end: number, now: number): number => Math.max(0, Math.ceil((end - now) / 1000));
+
 export interface Move {
   /** `hold` : en avance, attendre sur place ; `wait` : en retard, demander au salon d'attendre ; `ask` : loin, la vitesse corrige et la personne peut rejoindre. */
   action: 'rate' | 'jump' | 'hold' | 'wait' | 'ask';

@@ -7,7 +7,7 @@ import { focus, focusDefault } from '../lib/focus';
 import { t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { EMOJIS, join, Party, publicRooms, Room, roomOf, Ticket } from '../lib/party';
-import { codeIn, gapText, requestOf } from '../lib/partyRules';
+import { codeIn, gapText, lengthText, requestOf } from '../lib/partyRules';
 import { HttpError, siteNow } from '../lib/service';
 import { get, set } from '../lib/store';
 import { useSides } from '../player/panels';
@@ -107,7 +107,10 @@ export const PartyNotices = ({ party: r, low, invited }: { party: Party; low: bo
       {r.status === 'reconnecting' && <div>{t('party_lost')}</div>}
       {r.awaiting && <div>{t('party_awaiting')}</div>}
       {r.gap !== null && <div>{t(r.gap > 0 ? 'party_behind' : 'party_ahead', gapText(r.gap))}</div>}
-      {r.waitingFor.length > 0 && <div>{t('party_waiting', names(r.waitingFor.map((w) => w.nickname)))}</div>}
+      {r.vote && r.voteLeft > 0 && <div>{t('party_vote', r.vote.nickname, lengthText(r.vote.seconds), r.voteLeft)}</div>}
+      {r.pauseLeft > 0 && <div>{t('party_pause_left', lengthText(r.pauseLeft))}</div>}
+      {r.waitingFor.length > 0 && <div>{r.waitedFor ? t('party_waiting_you') : t('party_waiting', names(r.waitingFor.map((w) => w.nickname)))}</div>}
+      {r.resumeIn > 0 && <div>{t('party_resume_in', r.resumeIn)}</div>}
       {r.reaction && (
         <div>
           <span class="em">{r.reaction.emoji}</span>
@@ -165,7 +168,7 @@ const Switch = ({ label, on, onOk }: RowProps) => (
   </F>
 );
 const More = ({ name, icon, label, page, open }: { name: string; icon: string; label: string; page: string; open: (page: string) => void }) => (
-  <F class={page === `party/${name}` ? 'orow on' : 'orow'} data-page={name} onOk={() => open(`party/${name}`)}>
+  <F class={page.split('/')[1] === name ? 'orow on' : 'orow'} data-page={name} onOk={() => open(`party/${name}`)}>
     <Icon name={icon} />
     <span class="nmb">{label}</span>
     <span class="v" />
@@ -175,7 +178,7 @@ const More = ({ name, icon, label, page, open }: { name: string; icon: string; l
 const Group = ({ children }: { children?: ComponentChildren }) => <div class="grp">{children}</div>;
 
 const MODES: SyncMode[] = ['pro', 'lossless', 'classic'];
-const TITLES: { [page: string]: string } = { react: 'party_react', write: 'party_write', settings: 'party_settings' };
+const TITLES: { [page: string]: string } = { react: 'party_react', write: 'party_write', people: 'party_people', settings: 'party_settings' };
 
 interface PanelProps {
   party: Party | null;
@@ -189,17 +192,20 @@ interface PanelProps {
 /** « Regarder ensemble » : ouvrir un salon, puis inviter, réagir, écrire, et pour l'hôte le régler. */
 export function PartyPanel({ party: r, page, open, invited, invite, create, leave }: PanelProps) {
   const [draft, setDraft] = useState('');
-  const asked = page.split('/')[1];
+  const [, asked, who] = page.split('/');
   // L'hôte peut fermer le chat, ou le salon disparaître, pendant que son détail est ouvert.
-  const sub = r && (asked === 'settings' ? r.isHost : asked === 'write' ? r.canChat : asked === 'react') ? asked : '';
+  const sub = r && (asked === 'settings' ? r.isHost : asked === 'people' ? r.isHost && r.others.length > 0 : asked === 'write' ? r.canChat : asked === 'react') ? asked : '';
+  /** Personne à retirer, après confirmation. */
+  const leaving = r && sub === 'people' ? r.others.filter((m) => m.id === who)[0] : undefined;
   const rowOf = (name: string) => main.current && main.current.querySelector<HTMLElement>(`[data-page="${name}"]`);
   const { main, side } = useSides(sub ? page : 'party', open, () => rowOf(sub));
   const from = useState({ name: '' })[0];
+  const detail = leaving ? `${sub}/${leaving.id}` : sub;
   useEffect(() => {
     if (sub) focusDefault(side.current!);
     else focus(rowOf(from.name)) || focusDefault(main.current!);
     from.name = sub;
-  }, [sub]);
+  }, [detail]);
   const send = () => {
     if (!draft.trim()) return;
     r!.say(draft);
@@ -211,8 +217,8 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
     <div data-layer>
       <div class="pv" />
       {r && sub && (
-        <div class="side s" data-col ref={side} key={sub}>
-          <div class="pt">{t(TITLES[sub])}</div>
+        <div class="side s" data-col ref={side} key={detail}>
+          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : t(TITLES[sub])}</div>
           <div class="list" data-sy>
             {sub === 'react' &&
               EMOJIS.map((e) => (
@@ -222,6 +228,16 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
               ))}
             {sub === 'write' && <Field auto value={draft} hint={t('party_message')} max={500} onInput={setDraft} />}
             {sub === 'write' && <Button label={t('party_send')} onOk={send} />}
+            {leaving && <Row label={t('party_cancel')} onOk={() => open('party/people')} />}
+            {leaving && <Row bad label={t('party_remove')} onOk={() => (r.remove(leaving.id), open('party/people'))} />}
+            {sub === 'people' && !leaving &&
+              r.others.map((m) => (
+                <div key={m.id}>
+                  <Group>{r.inControl(m.id) ? t('party_in_control', m.nickname) : m.nickname}</Group>
+                  {r.inControl(m.id) && <Row label={t('party_take_back')} onOk={() => r.takeBack(m.id)} />}
+                  <Row bad label={t('party_remove')} onOk={() => open(`party/people/${m.id}`)} />
+                </div>
+              ))}
             {sub === 'settings' && (
               <div>
                 <Group>{t('party_mode')}</Group>
@@ -254,6 +270,7 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
             {r.isHost && r.requests.length > 0 && <Group />}
             <More name="react" icon="smile" label={t('party_react')} page={page} open={open} />
             {r.canChat && <More name="write" icon="bubble" label={t('party_write')} page={page} open={open} />}
+            {r.isHost && r.others.length > 0 && <More name="people" icon="people" label={t('party_people')} page={page} open={open} />}
             {r.isHost && <More name="settings" icon="sliders" label={t('party_settings')} page={page} open={open} />}
             {!r.canControl && <Row icon="hand" label={t(r.asked ? 'party_asked' : 'party_ask')} onOk={() => r.asked || r.askControl()} />}
             <Group>{names(r.members.map((m) => m.nickname))}</Group>
