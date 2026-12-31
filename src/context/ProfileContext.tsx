@@ -320,6 +320,8 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
       if (axios.isAxiosError(error) && (error.response?.status ?? 500) >= 500) {
         toast.error(i18n.t('profile.loadFailed'), {
           id: 'profiles-load',
+          // L'écran d'attente des profils dure 5 s : le bouton doit rester après lui.
+          duration: 15_000,
           action: { label: i18n.t('common.retry'), onClick: () => void loadProfilesRef.current() },
         });
       }
