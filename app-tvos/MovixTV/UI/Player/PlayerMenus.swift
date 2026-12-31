@@ -155,15 +155,15 @@ final class PlayerMenus {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
         } else if controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
-            let seconds = controller.nextUp.countdown
-            id = "next-\(seconds ?? -1)"
-            let title = seconds.map { String(localized: "Épisode suivant dans \($0) s", bundle: L10n.bundle) }
-                ?? String(localized: "Épisode suivant", bundle: L10n.bundle)
-            actions = [UIAction(title: title, image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.continueToNext() }]
-            if seconds != nil {
-                actions.append(UIAction(title: String(localized: "Regarder le générique", bundle: L10n.bundle)) { [weak controller] _ in
+            // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
+            let counting = controller.nextUp.countdown != nil
+            id = counting ? "next-counting" : "next"
+            actions = [UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle)) { [weak controller] _ in controller?.continueToNext() }]
+            if counting {
+                // tvOS choisit d'office le dernier bouton : « Épisode suivant », comme sur les autres télés.
+                actions.insert(UIAction(title: String(localized: "Générique", bundle: L10n.bundle)) { [weak controller] _ in
                     controller?.keepCredits()
-                })
+                }, at: 0)
             }
         }
         guard id != shownAction else { return }

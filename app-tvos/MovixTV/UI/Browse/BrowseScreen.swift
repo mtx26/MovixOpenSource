@@ -23,6 +23,8 @@ struct BrowseScreen: View {
     @State private var allowedContinue: [ContinueEntry] = []
     @State private var allowedRevision: Int?
     @FocusState private var focusedCard: String?
+    /// La personne a déjà bougé sur la page : plus rien ne déplace son choix.
+    @State private var moved = false
 
     /// Autre profil, clé ou langue : rien de l'ancien chargement ne se montre en attendant le nouveau.
     private var visibleState: LoadState {
@@ -81,7 +83,9 @@ struct BrowseScreen: View {
             allowedRevision = revision
         }
         .claimRootFocus(on: stateTag)
-        .onChange(of: focusedCard) { _, key in
+        .onChange(of: focusedCard) { old, key in
+            // « Qui regarde ? » ou un avis passé par-dessus la page n'est pas un geste sur elle.
+            if old != nil, case .loaded = visibleState, router.overlay?.returnsToCard != false { moved = true }
             guard let key else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
         }
@@ -136,18 +140,28 @@ struct BrowseScreen: View {
                     .frame(height: 470, alignment: .bottomLeading)
                     .padding(.leading, Theme.Layout.contentLeading)
 
-                ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: 56) {
-                        if !continueEntries.isEmpty {
-                            ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
+                ScrollViewReader { scroll in
+                    ScrollView(.vertical) {
+                        LazyVStack(alignment: .leading, spacing: 56) {
+                            if !continueEntries.isEmpty {
+                                ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
+                                    .id(ContinueRow.rowID)
+                            }
+                            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                                MediaRow(row: row, focus: $focusedCard,
+                                         firstFocus: index == 0 && continueEntries.isEmpty)
+                            }
                         }
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                            MediaRow(row: row, focus: $focusedCard,
-                                     firstFocus: index == 0 && continueEntries.isEmpty)
-                        }
+                        .padding(.top, 36)
+                        .padding(.bottom, 120)
                     }
-                    .padding(.top, 36)
-                    .padding(.bottom, 120)
+                    // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
+                    .onChange(of: continueEntries.isEmpty) { _, empty in
+                        guard !empty, !moved, focusedCard != nil, let first = continueEntries.first else { return }
+                        scroll.scrollTo(ContinueRow.rowID, anchor: .top)
+                        // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
+                        Task { @MainActor in focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
+                    }
                 }
                 // Sur les côtés, la carte qui a le focus déborde librement ; en
                 // haut, les rangées passées s'effacent sous la bannière au lieu
@@ -197,6 +211,7 @@ struct BrowseScreen: View {
 
     private func load() async {
         if case .loaded = visibleState {} else { state = .loading }
+        if loadedRevision != model.catalogRevision { moved = false }
         loadedRevision = model.catalogRevision
         // Accueil : rangées choisies dans les réglages.
         let specs = page == .home ? model.registry.homeRows(model.homeRows) : model.registry.rows(for: page)
