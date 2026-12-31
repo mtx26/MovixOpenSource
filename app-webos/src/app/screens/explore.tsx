@@ -8,6 +8,7 @@ import { stars, t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { providers, Release, releases, Saga, saga, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
+import { start } from '../lib/start';
 import * as store from '../lib/store';
 import { image, Item, keyOf, list } from '../lib/tmdb';
 import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useLoad } from '../ui/parts';
@@ -175,7 +176,7 @@ export function SagaScreen({ id }: { id: number }) {
               auto
               icon="play"
               label={t('saga_play', film.title)}
-              onOk={() => nav.open('player', { target: { type: 'movie', id: film.id, title: film.title, backdrop: film.backdrop } })}
+              onOk={() => start({ type: 'movie', id: film.id, title: film.title, backdrop: film.backdrop })}
             />
           )}
           <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', entry)} />

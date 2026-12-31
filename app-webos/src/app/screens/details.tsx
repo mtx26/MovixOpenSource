@@ -5,12 +5,13 @@ import { allows, certificationAge, limit } from '../lib/age';
 import * as anime from '../lib/anime';
 import { alertId, ALERTS, alerts, toggleAlert } from '../lib/explore';
 import { KEY, onKeys } from '../lib/focus';
-import { episodesText, genresText, lengthText, seasonName, showStatus, stars, t } from '../lib/i18n';
+import { episodesText, genresText, lengthText, seasonName, showStatus, stars, t, unreleased } from '../lib/i18n';
 import * as library from '../lib/library';
 import { isMarked, settle, toggleEpisodes, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
+import { start } from '../lib/start';
 import { hides } from '../lib/spoiler';
 import { setJson, useStore } from '../lib/store';
 import { Credit, Details, details, Episode, episodes, image, Item, keyOf, person } from '../lib/tmdb';
@@ -91,8 +92,13 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   if (full && !allows(limit(), full.age)) return <Blocked age={full.age} />;
 
   const at = tv ? library.resume(id, inMode ? null : full) : null;
-  const play = (s?: number, e?: number) =>
-    nav.open('player', { target: { type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, animeMode: tv ? mode : undefined } });
+  const play = (s?: number, e?: number) => {
+    // Jour déjà connu : pas d'attente avant la lecture.
+    const ep = s === season && (eps.value || []).filter((x) => x.number === e)[0];
+    const day = !tv ? d.date : inMode ? '' : ep ? ep.airDate || '' : undefined;
+    start({ type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, animeMode: tv ? mode : undefined }, day);
+  };
+  const soonFilm = tv ? '' : unreleased(d.date);
   const film = tv ? null : library.progress(library.progressKey('movie', id));
   const saved = film && !library.finished(film);
   const from = at || { season: seasons[0] ? seasons[0].number : 1, episode: 1 };
@@ -127,6 +133,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {length && <span class="mt">{length}</span>}
           {count > 0 && <span class="mt">{episodesText(count)}</span>}
           {d.genres.length > 0 && <span class="mt cut">{genresText(d.genres)}</span>}
+          {soonFilm && <span class="mt">{soonFilm}</span>}
           {d.status && <span class="mt">{showStatus(d.status)}</span>}
         </div>
         {d.overview && <p class="body clamp three">{d.overview}</p>}

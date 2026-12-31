@@ -253,11 +253,13 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     // retour que le focus doit revenir sur sa carte plutôt que sur « Lecture ».
     var openedCast by rememberSaveable(item.id) { mutableStateOf<String?>(null) }
     val restoreCast = remember(item.id) { openedCast }
+    val shownSeason = season
     fun play(season: Int?, episode: Int?) {
         // Lecture lancée : au retour du lecteur, le focus revient sur « Lecture ».
         openedCast = null
         val anime = if (item.type == MediaType.TV) animeMode else null
-        onPlay(PlayTarget(PlayRequest(item.type, item.id, season, episode, d.imdbId, anime = anime), item.title, item.backdropPath))
+        val day = if (item.type == MediaType.MOVIE) item.date else episodes.takeIf { season == shownSeason }?.firstOrNull { it.number == episode }?.airDate
+        onPlay(PlayTarget(PlayRequest(item.type, item.id, season, episode, d.imdbId, anime = anime), item.title, item.backdropPath, day))
     }
     val playMain = {
         when {
@@ -333,6 +335,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 val aired = if (animeMode) animeWork.seasons.sumOf { it.episodes.size } else d.airedEpisodes
                 episodesText(context, aired)?.let { Text(it, style = MovixType.Meta, modifier = line) }
                 if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = line.weight(1f, fill = false))
+                if (item.type == MediaType.MOVIE) EpisodeDates.unreleased(context, item.date)?.let { Text(it, style = MovixType.Meta, maxLines = 1, modifier = line) }
                 d.status?.let { Text(showStatus(context, it), style = MovixType.Meta, maxLines = 1, modifier = line) }
             }
             if (item.overview.isNotBlank()) {

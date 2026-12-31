@@ -9,6 +9,7 @@ import * as nav from '../lib/nav';
 import { HOME_EXTRAS, PAGES, ROWS } from '../lib/rows';
 import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
+import { start } from '../lib/start';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
 import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
@@ -252,7 +253,7 @@ export function TitleMenu({ item }: { item: Item }) {
         {
           icon: 'play',
           label: t(saved ? 'action_resume' : 'menu_play'),
-          onOk: () => nav.open('player', { target: { type: item.type, id: item.id, title: item.title, backdrop: item.backdrop, season: tv ? season : undefined, episode: tv ? episode : undefined } }),
+          onOk: () => start({ type: item.type, id: item.id, title: item.title, backdrop: item.backdrop, season: tv ? season : undefined, episode: tv ? episode : undefined }),
         },
         ...shelfActions(item),
       ]}
@@ -433,8 +434,8 @@ export function Browse({ page }: { page: string }) {
                   show(resumeHero(r));
                 }}
                 onOk={() =>
-                  nav.open('player', {
-                    target: { type: r.entry.type, id: r.entry.id, season: r.entry.season, episode: r.entry.episode, animeMode: r.entry.animeMode, title: (r.item && r.item.title) || r.entry.meta!.title, backdrop: r.item && r.item.backdrop },
+                  start({
+                    type: r.entry.type, id: r.entry.id, season: r.entry.season, episode: r.entry.episode, animeMode: r.entry.animeMode, title: (r.item && r.item.title) || r.entry.meta!.title, backdrop: r.item && r.item.backdrop,
                   })
                 }
               />

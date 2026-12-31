@@ -295,6 +295,7 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         rating = voteAverage?.takeIf { it > 0 },
         year = (releaseDate ?: firstAirDate)?.take(4)?.takeIf { it.length == 4 },
         adult = adult,
+        date = releaseDate ?: firstAirDate,
     )
     val shown = Seasons.shown(this)
     val certification = when (type) {

@@ -76,7 +76,13 @@ import kotlin.math.roundToInt
 
 /** Ce que le lecteur ouvre : la demande de sources et de quoi titrer l'écran. */
 @Immutable
-data class PlayTarget(val request: PlayRequest, val title: String, val backdropPath: String?)
+data class PlayTarget(
+    val request: PlayRequest,
+    val title: String,
+    val backdropPath: String?,
+    /** Jour de sortie, si l'écran le connaît. */
+    val day: String? = null,
+)
 
 enum class PlayerPhase { LOADING, NO_SOURCE, PLAYING }
 

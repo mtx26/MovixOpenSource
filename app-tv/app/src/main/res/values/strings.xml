@@ -27,6 +27,12 @@
     <string name="season_n">Saison %d</string>
     <string name="season_upcoming">%s · À venir</string>
     <string name="scheduled_date">Diffusion prévue le %s</string>
+    <string name="upcoming_title">Épisode à venir</string>
+    <string name="upcoming_movie_title">Film à venir</string>
+    <string name="release_date">Sortie prévue le %s</string>
+    <string name="not_released">Pas sorti · %s</string>
+    <string name="upcoming_body">%s. Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.</string>
+    <string name="upcoming_continue">Continuer quand même</string>
     <string name="episode_short">É%d</string>
     <string name="episode_n">Épisode %d</string>
     <string name="minutes_left">il reste %d min</string>
