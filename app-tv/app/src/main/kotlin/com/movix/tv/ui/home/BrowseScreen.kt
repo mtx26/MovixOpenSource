@@ -624,9 +624,7 @@ private fun ContinueRow(
             items(entries, key = { it.card }, contentType = { "continue" }) { e ->
                 val title = e.meta?.title ?: ""
                 val named = !hides(e, context) { it.episodeNames }
-                val remaining = e.remainingSeconds / 60
-                val left = if (remaining >= 60) context.getString(R.string.hours_minutes_left, remaining / 60, remaining % 60)
-                else context.getString(R.string.minutes_left, remaining.coerceAtLeast(1))
+                val left = context.getString(R.string.time_left, lengthText(context, MediaType.MOVIE, 0, (e.remainingSeconds / 60).coerceAtLeast(1)))
                 // Progression inconnue (titre ouvert sur le site sans position enregistrée) : pas de temps restant.
                 val known = e.progress.duration > 0
                 val sub = when {

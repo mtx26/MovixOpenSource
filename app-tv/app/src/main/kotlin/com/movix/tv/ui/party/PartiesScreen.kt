@@ -64,12 +64,14 @@ import com.movix.tv.ui.components.focusProgress
 import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.UnknownAgeLimit
 import com.movix.tv.ui.components.rememberAgeLimit
+import com.movix.tv.ui.explore.Failed
 import com.movix.tv.ui.home.Message
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.profiles.tryFocus
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
+import com.movix.tv.ui.theme.titleLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -165,14 +167,14 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
     fun LazyGridScope.line(key: String, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
     LazyVerticalGrid(
         GridCells.Fixed(3), modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 48.dp, top = 32.dp, bottom = 60.dp),
+        contentPadding = PaddingValues(start = 24.dp, end = 48.dp, top = 40.dp, bottom = 60.dp),
         horizontalArrangement = Arrangement.spacedBy(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         line("title") {
             Column {
-                Text(stringResource(R.string.nav_party), style = MovixType.Title)
-                Text(stringResource(R.string.party_intro), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp).width(620.dp))
+                Text(stringResource(R.string.nav_party), style = MovixType.Title, modifier = Modifier.titleLine())
+                Text(stringResource(R.string.party_intro), style = MovixType.Body, modifier = Modifier.padding(top = 14.dp).width(620.dp))
             }
         }
         line("entry") {
@@ -188,7 +190,7 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
         line("public") { Text(stringResource(R.string.party_public), style = MovixType.Panel, modifier = Modifier.padding(top = 14.dp)) }
         val list = rooms
         when {
-            failed -> line("failed") { Row { PillButton(stringResource(R.string.party_unreachable), { tries++ }) } }
+            failed -> line("failed") { Failed(R.string.party_unreachable, { tries++ }, start = 0.dp, top = 0.dp) }
             list == null -> line("loading") { Loading() }
             list.isEmpty() -> line("empty") { Text(stringResource(R.string.party_none), style = MovixType.Body) }
             else -> items(list, key = { it.code }, contentType = { "room" }) { r -> RoomCard(r, joining == r.code) { enter(r.code) } }

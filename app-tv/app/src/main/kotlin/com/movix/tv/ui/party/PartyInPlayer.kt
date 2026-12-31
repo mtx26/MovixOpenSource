@@ -100,8 +100,8 @@ fun PlayerNotices(text: String?, party: WatchParty?, low: Boolean, invited: Bool
             if (party.status == PartyStatus.RECONNECTING) Notice(AnnotatedString(stringResource(R.string.party_lost)))
             if (party.awaiting) Notice(AnnotatedString(stringResource(R.string.party_awaiting)))
             party.gap?.let { Notice(AnnotatedString(stringResource(if (it > 0) R.string.party_behind else R.string.party_ahead, PartySync.gapText(it.toDouble())))) }
-            party.vote?.takeIf { party.voteLeft > 0 }?.let { Notice(AnnotatedString(stringResource(R.string.party_vote, it.nickname, PartySync.lengthText(it.seconds), party.voteLeft))) }
-            if (party.pauseLeft > 0) Notice(AnnotatedString(stringResource(R.string.party_pause_left, PartySync.lengthText(party.pauseLeft))))
+            party.vote?.takeIf { party.voteLeft > 0 }?.let { Notice(AnnotatedString(stringResource(R.string.party_vote, it.nickname, PartySync.gapText(it.seconds.toDouble()), party.voteLeft))) }
+            if (party.pauseLeft > 0) Notice(AnnotatedString(stringResource(R.string.party_pause_left, PartySync.gapText(party.pauseLeft.toDouble()))))
             if (party.resumeIn > 0) Notice(AnnotatedString(stringResource(R.string.party_resume_in, party.resumeIn)))
             if (party.waitedFor) Notice(AnnotatedString(stringResource(R.string.party_waiting_you)))
             else if (party.waitingFor.isNotEmpty()) Notice(AnnotatedString(stringResource(R.string.party_waiting, context.names(party.waitingFor.map { it.nickname }))))
