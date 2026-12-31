@@ -93,13 +93,15 @@ struct CollectionScreen: View {
     let spec: RowSpec
 
     var body: some View {
-        PagedGrid(spec: spec) { ScreenTitle(text: Text(verbatim: spec.title)) }
+        PagedGrid(spec: spec) { ScreenTitle(text: spec.name) }
     }
 }
 
 /// Grille plein écran d'une liste, chargée page par page. Une autre `spec` recommence, sans perdre l'en-tête.
 struct PagedGrid<Header: View>: View {
     let spec: RowSpec
+    /// Marge ajoutée à gauche, à la place du rail ; 0 à côté du rail.
+    var leading: CGFloat = 72
     @ViewBuilder var header: () -> Header
 
     @Environment(AppModel.self) private var model
@@ -125,7 +127,7 @@ struct PagedGrid<Header: View>: View {
                     }
                 }
             }
-            .padding(.leading, 72)
+            .padding(.leading, leading)
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)

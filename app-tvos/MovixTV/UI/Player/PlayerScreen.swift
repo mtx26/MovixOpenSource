@@ -23,6 +23,7 @@ struct PlayerScreen: View {
                 if controller.phase == .playing, let notice = controller.notice {
                     PlayerNotice(text: notice)
                 }
+                if controller.nextUp.stillWatching { StillWatching(controller: controller, onClose: close) }
             }
         }
         .animation(.easeInOut(duration: 0.25), value: controller?.notice)
@@ -188,6 +189,71 @@ private struct PlayerWaiting: View {
         .ignoresSafeArea()
         .focusable()
         .onExitCommand(perform: onClose)
+    }
+}
+
+/// Question posée après plusieurs épisodes enchaînés sans toucher la télécommande.
+private struct StillWatching: View {
+    let controller: PlayerController
+    let onClose: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Vous regardez toujours ?")
+                .font(Theme.display(64))
+                .foregroundStyle(Theme.text)
+            Text("La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande.")
+                .font(Theme.body(30))
+                .foregroundStyle(Theme.textMuted)
+                .frame(maxWidth: 900, alignment: .leading)
+                .padding(.top, 24)
+            if let next = controller.next {
+                let episode = shown(next)
+                HStack(spacing: 28) {
+                    if let still = episode?.stillPath {
+                        RemoteImage(url: TmdbImage.still(still), maxPixel: 512)
+                            .frame(width: 256, height: 144)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Épisode suivant · S\(next.season) É\(next.episode)")
+                            .font(Theme.body(24))
+                            .foregroundStyle(Theme.textMuted)
+                        if let title = episode?.title, !title.isEmpty {
+                            Text(verbatim: title)
+                                .font(Theme.body(32, weight: .semibold))
+                                .foregroundStyle(Theme.text)
+                        }
+                    }
+                }
+                .padding(.top, 44)
+            }
+            HStack(spacing: 24) {
+                Button(action: controller.continueToNext) { Label("Continuer", systemImage: "play.fill") }
+                    .focused($focused)
+                Button(action: onClose) { Text("Arrêter") }
+            }
+            .buttonStyle(PillButtonStyle())
+            .padding(.top, 52)
+        }
+        .padding(120)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(Theme.background.opacity(0.86))
+        .ignoresSafeArea()
+        .onExitCommand(perform: onClose)
+        .task {
+            await Task.yield()
+            focused = true
+        }
+    }
+
+    /// Épisode suivant, sans ce que l'anti-spoil masque.
+    private func shown(_ next: (season: Int, episode: Int)) -> Episode? {
+        let watched = Library.watchedEpisodes(controller.libraryValues, controller.target.request.tmdbId)
+        return controller.seasonEpisodes[next.season]?.first { $0.number == next.episode }.map {
+            AntiSpoiler.read(controller.libraryValues).masked($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
+        }
     }
 }
 

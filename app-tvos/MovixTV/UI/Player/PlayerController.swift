@@ -35,6 +35,7 @@ final class PlayerController {
     private(set) var position: Double = 0
     private(set) var duration: Double = 0
     private(set) var next: (season: Int, episode: Int)?
+    private(set) var nextUp = NextUp()
     /// Lecteurs embed à extraire sur la télé, hébergeur reconnu par le userscript.
     private(set) var deviceSources: [PlaybackSource] = []
     /// Extraction sur la télé en cours pour démarrer (écran d'attente).
@@ -62,6 +63,10 @@ final class PlayerController {
     let subtitles: SubtitleController
     @ObservationIgnored private var ticks = 0
     @ObservationIgnored private var segmentsRequested = false
+    /// Choix du compte pour les passages, lus au lancement de chaque titre.
+    private(set) var skipSettings = SkipSettings()
+    /// Début des passages déjà sautés tout seuls : revenir en arrière permet de les revoir.
+    @ObservationIgnored private var autoSkipped: Set<Double> = []
     @ObservationIgnored private var pendingStart: Double = 0
     /// Salon conduit par quelqu'un d'autre : la suite vient de lui, pas de la fin de la vidéo.
     var guided = false
@@ -82,6 +87,8 @@ final class PlayerController {
     /// Début de la pause en cours ; `nil` en lecture.
     @ObservationIgnored private var pausedSince: Date?
     @ObservationIgnored private var rateObserver: AnyCancellable?
+    /// Une seconde d'horloge : le décompte ne suit pas la vitesse de lecture.
+    @ObservationIgnored private var secondTimer: AnyCancellable?
     /// Film déjà en pause quand l'appli a perdu la main.
     @ObservationIgnored private var pausedByUser = false
     /// Au retour, la source se recharge sans se lancer : le film était en pause.
@@ -125,6 +132,8 @@ final class PlayerController {
                 guard let self else { return }
                 self.pausedSince = change.rate == 0 ? self.pausedSince ?? change.at : nil
             }
+        secondTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+            .sink { [weak self] _ in self?.updateNextUp() }
         subtitles.onChange = { [weak self] in self?.refreshControls() }
         subtitles.onNotice = { [weak self] in self?.show($0) }
         subtitles.onRemember = { [weak self] version, lang in
@@ -155,6 +164,8 @@ final class PlayerController {
         renewedAt = nil
         segments = []
         segmentsRequested = false
+        skipSettings = SkipSettings(libraryValues[SkipSettings.key])
+        autoSkipped = []
         saver.titleStarted()
         next = nil
         deviceSources = []
@@ -275,13 +286,10 @@ final class PlayerController {
 
     private func findNext() async {
         let request = target.request
-        guard request.isTv, let season = request.season, let episode = request.episode else { return }
-        let catalog = model.catalog
-        let found = await PlaybackRules.nextEpisode(season: season, episode: episode, seasons: target.seasons) { s in
-            ((try? await catalog.episodes(tvId: request.tmdbId, season: s)) ?? []).map(\.number)
-        }
-        guard request == target.request else { return }
-        next = found
+        // Mode anime : les numéros d'anime-sama ne sont pas ceux de TMDB.
+        guard request.isTv, !request.isAnimeMode, let season = request.season, let episode = request.episode,
+              let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
+        next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
         refreshControls()
     }
 
@@ -399,7 +407,7 @@ final class PlayerController {
                         self.started = true
                     }
                     self.refreshControls()
-                    Task { await self.audioSelectionChanged(item, byUser: false) }
+                    Task { await self.autoAudio(item, source: source) }
                     Task { await self.loadImageLevels(item) }
                 case .failed:
                     // Le journal d'AVPlayer dit souvent mieux que l'erreur ce qui a cassé.
@@ -531,22 +539,24 @@ final class PlayerController {
         }
         ticks += 1
         if ticks % 10 == 0, player.rate > 0 { saveProgress() }
+        autoSkip()
         menus.refreshContextualActions()
     }
 
     private func loadSegments() async {
         let r = target.request
-        guard !r.isAnimeMode, duration > 0 else { return }
+        guard !r.isAnimeMode, duration > 0, !skipSettings.allOff else { return }
         guard let body = await model.movix.segments(type: r.isTv ? "tv" : "movie", tmdbId: r.tmdbId, durationSec: Int(duration),
                                                     season: r.season, episode: r.episode),
               r == target.request else { return }
-        segments = PlaybackRules.segments(from: Data(body.utf8), duration: duration)
+        segments = SkipRules.segments(from: Data(body.utf8), duration: duration, settings: skipSettings)
     }
 
     /// Progression au format du site ; titre fini : épisode marqué vu.
     func saveProgress(ended: Bool = false) {
         guard phase == .playing else { return }
-        saver.save(target, position: player.currentTime().seconds, duration: duration, ended: ended)
+        saver.save(target, position: player.currentTime().seconds, duration: duration, ended: ended,
+                   creditsStart: PlaybackRules.creditsStart(segments, duration: duration))
     }
 
     // MARK: Fin, suite, arrêt
@@ -554,18 +564,72 @@ final class PlayerController {
     private func didReachEnd() {
         saveProgress(ended: true)
         guard !guided else { return }
-        if next != nil, PlaybackSettings.autoplayNext() { playNext() } else if !inParty { onFinish() }
+        if next != nil, PlaybackSettings.autoplayNext() { autoAdvance() } else if !inParty { onFinish() }
+    }
+
+    private func updateNextUp() {
+        let ending = phase == .playing && !guided && next != nil
+            && PlaybackRules.nearEnd(segments, at: position, duration: duration)
+        var state = nextUp
+        let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: PlaybackSettings.autoplayNext())
+        // Écrit seulement s'il change : l'écran l'observe.
+        guard state != nextUp else { return }
+        nextUp = state
+        if over { autoAdvance() } else { menus.refreshContextualActions() }
+    }
+
+    /// Épisode suivant lancé sans toucher la télécommande.
+    private func autoAdvance() {
+        guard !nextUp.stillWatching, !suspended else { return }
+        if nextUp.advance() { playNext() } else { player.pause() }
+        menus.refreshContextualActions()
+    }
+
+    /// Télécommande touchée : le compte des épisodes enchaînés repart à zéro.
+    func userActivity() { nextUp.touched() }
+
+    /// « Regarder le générique ».
+    func keepCredits() {
+        nextUp.keepCredits()
+        menus.refreshContextualActions()
+    }
+
+    /// Réponse « Continuer » à « Vous regardez toujours ? », ou bouton « Épisode suivant ».
+    func continueToNext() {
+        userActivity()
+        playNext()
     }
 
     // MARK: Préférences de lecture
+
+    /// Source prête : le lecteur a déjà pris la langue réglée, reste le son
+    /// d'origine d'une version originale sous-titrée.
+    private func autoAudio(_ item: AVPlayerItem, source: PlaybackSource) async {
+        if let group = try? await item.asset.loadMediaSelectionGroup(for: .audible), player.currentItem === item {
+            let languages = group.options.map(Self.language)
+            let original = prefs.preferredVersion != .vf || source.language == .vostfr
+            let playing = Self.language(item.currentMediaSelection.selectedMediaOption(in: group))
+            // Bonne langue déjà lue : l'audiodescription choisie par le système reste.
+            if let index = SubtitleAuto.audio(languages, wanted: prefs.audio, original: original), languages[index] != playing {
+                item.select(group.options[index], in: group)
+                // Retenue tout de suite : le changement annoncé ensuite par le lecteur ne passe pas pour un choix de l'utilisateur.
+                audioLanguage = languages[index]
+                subtitles.audioChanged(audioLanguage)
+            }
+        }
+        await audioSelectionChanged(item, byUser: false)
+    }
+
+    private static func language(_ option: AVMediaSelectionOption?) -> String? {
+        SubtitleAuto.langOf(option?.extendedLanguageTag ?? option?.locale?.language.languageCode?.identifier)
+    }
 
     /// Langue du son lu : donnée aux sous-titres (leur préférence dépend de la
     /// version), et retenue si l'utilisateur l'a changée.
     private func audioSelectionChanged(_ item: AVPlayerItem, byUser: Bool) async {
         guard let group = try? await item.asset.loadMediaSelectionGroup(for: .audible),
               player.currentItem === item else { return }
-        let option = item.currentMediaSelection.selectedMediaOption(in: group)
-        let lang = SubtitleAuto.langOf(option?.extendedLanguageTag ?? option?.locale?.language.languageCode?.identifier)
+        let lang = Self.language(item.currentMediaSelection.selectedMediaOption(in: group))
         guard lang != audioLanguage else { return }
         let known = audioLanguage
         audioLanguage = lang
@@ -609,6 +673,7 @@ final class PlayerController {
             seasonEpisodes = [:]
         }
         target = next
+        nextUp.episodeStarted()
         player.replaceCurrentItem(with: nil)
         // Plus rien à enregistrer tant que le nouvel épisode n'est pas lancé.
         phase = .loading
@@ -621,6 +686,13 @@ final class PlayerController {
             }
             await start()
         }
+    }
+
+    /// Passage à sauter tout seul, une fois. Au générique qui mène à la fin, la suite automatique décide.
+    private func autoSkip() {
+        guard !guided, let s = PlaybackRules.activeSegment(segments, at: position), skipSettings.mode(of: s.kind) == .auto,
+              autoSkipped.insert(s.start).inserted else { return }
+        if s.kind.isEnd, duration - s.end < 5 { didReachEnd() } else { player.seek(to: CMTime(seconds: s.end, preferredTimescale: 600)) }
     }
 
     /// Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite ou ferme.
@@ -648,6 +720,7 @@ final class PlayerController {
         player.pause()
         player.replaceCurrentItem(with: nil)
         itemObservers = []
+        secondTimer = nil
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         if let subtitleObserver { player.removeTimeObserver(subtitleObserver) }
         timeObserver = nil

@@ -55,17 +55,20 @@ Ce que tvOS change par rapport à Android TV :
    la bande-annonce muette du titre, rangées « Reprendre » puis rangées TMDB
    dans l'ordre choisi dans les réglages.
 2. **Films, Séries, Animés** : mêmes rangées, registres d'Android
-   (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés.
+   (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés. En haut,
+   une barre de genres remplace les rangées par la grille du genre choisi.
 3. **Fiche** : titre, infos, résumé, boutons Reprendre / Ma liste / Favori /
    Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
-   progression, distribution, titres similaires. Appui long sur un épisode :
+   progression, bandes-annonces et bonus, distribution, titres similaires. Appui long sur un épisode :
    le marquer vu, avec ceux d'avant ou avec sa saison.
 4. **Acteur** : photo, biographie, films et séries avec le rôle.
 5. **Recherche** : écran de recherche du système (clavier et dictée),
    suggestions et recherches récentes sous le clavier, grille de résultats.
+   Au-dessus des films, s'il y en a : les sagas, puis les personnes.
 6. **Lecteur** : celui du système (barre de lecture, ±10 s, pistes audio,
    vitesse), avec les menus Sous-titres, Qualité d'image, Source et Épisodes et les boutons
-   « Passer l'intro » et « Épisode suivant ».
+   « Passer l'intro » et « Épisode suivant ». Les choix du site pour passer
+   l'intro (rien, bouton ou saut automatique, type par type) sont suivis.
 7. **Connexion** : code à 5 caractères + QR, bouton « Utiliser une clé VIP ».
 8. **Qui regarde ?** : choix du profil ; « Gérer les profils » pour créer,
    modifier (avatar, nom, limite d'âge) ou supprimer.
@@ -169,6 +172,8 @@ l'export est à jour.
   de dialogues dans le menu audio.
 - Préférences par profil relié, au format d'Android : langue audio, version
   préférée, sous-titres selon la version, épisode suivant automatique.
+- Son et sous-titres d'office : règle commune (`src/utils/autoTracks.ts`). Les
+  sous-titres intégrés au flux restent au menu du système et n'y entrent pas.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
   source, trois à la fois, et affiche la qualité réelle. La même mesure,
   bornée à 4 s, choisit la source lancée, comme Android.
@@ -222,9 +227,9 @@ l'export est à jour.
 - La file garde la dernière valeur connue du serveur pour chaque clé : seuls
   les ajouts et les retraits partent, et les listes fusionnent sans perdre ce
   que le site a changé entre-temps.
-- La bibliothèque reste sur la télé après une déconnexion. Reliée ensuite à un
-  autre compte ou profil, la télé la remplace par la sienne ; jamais reliée,
-  elle la réunit à celle du compte.
+- Une déconnexion envoie ce qui attend, puis efface de la télé l'historique et
+  les listes, jamais du compte. Une télé jamais reliée réunit sa bibliothèque à
+  celle du compte.
 - Écart avec Android : la clé VIP est retirée de la télé avec le compte
   (déconnexion ou session supprimée sur le site). Elle reste dans le compte et
   revient quand la télé y est reliée.

@@ -297,8 +297,7 @@ final class AccountManager {
         }
     }
 
-    /// « Se déconnecter » : supprime aussi la session sur le serveur. La
-    /// bibliothèque de la télé reste.
+    /// « Se déconnecter » : supprime aussi la session sur le serveur.
     func logout() async {
         guard let current = account else { return }
         signOutLocally()
