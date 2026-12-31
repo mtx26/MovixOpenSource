@@ -10,6 +10,13 @@ struct PartyTests {
         #expect(PartyTicket.code(in: "AB2CD") == nil && PartyTicket.code(in: "https://movix.example/") == nil)
     }
 
+    @Test func namesReadTheSameAsOnOtherPlatforms() {
+        #expect(L10n.names(["Paul", "Léa"], in: .fr) == "Paul et Léa")
+        #expect(L10n.names(["Paul", "Léa", "Noé"], in: .fr) == "Paul, Léa et Noé")
+        #expect(L10n.names(["Paul", "Léa"], in: .en) == "Paul and Léa")
+        #expect(L10n.names(["Paul", "Léa", "Noé"], in: .en) == "Paul, Léa and Noé")
+    }
+
     @Test func packetsAreRead() {
         #expect(PartyPacket(#"0{"sid":"a","upgrades":[],"pingInterval":25000,"pingTimeout":20000}"#) == .open(silence: 45000, interval: 25000))
         #expect(PartyPacket("2") == .ping && PartyPacket("1") == .closed)
