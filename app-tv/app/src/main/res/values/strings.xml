@@ -8,7 +8,7 @@
     <string name="nav_series">Séries</string>
     <string name="nav_anime">Animés</string>
     <string name="nav_watchlist">Ma liste</string>
-    <string name="nav_settings">Réglages</string>
+    <string name="nav_settings">Paramètres</string>
 
     <string name="badge_movie">Film</string>
     <string name="badge_tv">Série</string>
@@ -23,7 +23,7 @@
     <string name="hours_minutes_left">il reste %1$d h %2$02d</string>
     <string name="resume_episode">Reprendre S%1$d É%2$d</string>
     <string name="resume_kicker">Reprendre saison %1$d, épisode %2$d</string>
-    <string name="action_play">Lecture</string>
+    <string name="action_play">Regarder</string>
     <string name="action_resume">Reprendre</string>
     <string name="watched">Vu</string>
     <string name="action_watchlist_add">Ma liste</string>
@@ -57,8 +57,8 @@
     <string name="duration_hm">%1$d h %2$02d</string>
 
     <string name="no_key_title">Ajoute ta clé TMDB</string>
-    <string name="no_key_body">Les affiches et les fiches viennent de TMDB. Crée une clé gratuite sur themoviedb.org, puis entre-la dans les réglages.</string>
-    <string name="no_key_action">Ouvrir les réglages</string>
+    <string name="no_key_body">Les affiches et les fiches viennent de TMDB. Crée une clé gratuite sur themoviedb.org, puis entre-la dans les paramètres.</string>
+    <string name="no_key_action">Ouvrir les paramètres</string>
     <string name="error_title">Impossible de charger le catalogue</string>
     <string name="error_body">Vérifie la connexion de la télé, puis réessaie.</string>
     <string name="empty_watchlist">Ta liste est vide. Ajoute un film ou une série depuis sa fiche.</string>
@@ -112,7 +112,7 @@
     <string name="settings_vip_title">Clé VIP</string>
     <string name="settings_vip_body">Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.</string>
     <string name="settings_vip_save">Vérifier et enregistrer</string>
-    <string name="settings_vip_remove">Retirer la clé</string>
+    <string name="settings_vip_remove">Supprimer la clé</string>
     <string name="settings_vip_until">VIP actif jusqu\'au %s.</string>
     <string name="settings_vip_lifetime">VIP actif, sans date de fin.</string>
     <string name="settings_vip_none">Aucune clé VIP.</string>
@@ -127,14 +127,14 @@
     <string name="player_source_failed">Cette source ne marche pas, essai de la suivante…</string>
     <string name="player_next_episode">Épisode suivant</string>
     <string name="player_skip_intro">Passer l\'intro</string>
-    <string name="player_skip_recap">Passer le récap</string>
+    <string name="player_skip_recap">Passer le résumé</string>
     <string name="player_skip_credits">Passer le générique</string>
     <string name="player_skip_preview">Passer l\'aperçu</string>
     <string name="player_next_in">Épisode suivant dans %d s</string>
     <string name="player_next_keys">OK : lancer · Retour : regarder le générique</string>
     <string name="player_episode_title">S%1$d É%2$d, %3$s</string>
     <string name="player_episode_short">S%1$d É%2$d</string>
-    <string name="player_settings">Réglages</string>
+    <string name="player_settings">Paramètres</string>
     <string name="player_source">Source</string>
     <string name="player_quality">Qualité</string>
     <string name="player_audio">Audio</string>
