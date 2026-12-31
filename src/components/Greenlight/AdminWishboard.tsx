@@ -14,6 +14,7 @@ import axios from 'axios';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
+import { Checkbox } from '../ui/checkbox';
 import { Textarea } from '../ui/textarea';
 import { Select } from '../ui/select';
 import ReusableModal from '../ui/reusable-modal';
@@ -1695,13 +1696,7 @@ const AdminWishboard: React.FC = () => {
                             rows={3}
                         />
                         <div className="flex items-center gap-2">
-                            <input
-                                type="checkbox"
-                                id="notePublic"
-                                checked={noteIsPublic}
-                                onChange={(e) => setNoteIsPublic(e.target.checked)}
-                                className="rounded border-white/20"
-                            />
+                            <Checkbox id="notePublic" checked={noteIsPublic} onCheckedChange={setNoteIsPublic} />
                             <label htmlFor="notePublic" className="text-sm text-white/70">
                                 {t('admin.publicNoteLabel')}
                             </label>

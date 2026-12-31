@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
 import { Select } from '@/components/ui/select';
-import CustomCheckbox from '../components/CustomCheckbox';
+import { Checkbox } from '../components/ui/checkbox';
 import SearchResultsSkeleton from '../components/skeletons/SearchResultsSkeleton';
 import GenreSkeleton from '../components/skeletons/GenreSkeleton';
 import { SearchResult } from '../context/SearchContext';
@@ -866,30 +866,22 @@ const Search: React.FC = () => {
 
                                         {/* Checkboxes */}
                                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="flex flex-col md:flex-row gap-4">
-                                            <CustomCheckbox
-                                                checked={filterUnreleased}
-                                                onChange={setFilterUnreleased}
-                                                icon={<Calendar className="w-4 h-4 text-red-400" />}
-                                                label={t('search.hideUnreleased')}
-                                                className="w-full md:w-auto"
-                                            />
-                                            <CustomCheckbox
-                                                checked={filterNoContent}
-                                                onChange={setFilterNoContent}
-                                                icon={<Star className="w-4 h-4 text-yellow-400" />}
-                                                label={t('search.hideNoContent')}
-                                                className="w-full md:w-auto"
-                                            />
-                                            {/* N'a d'effet que si la note entre en jeu (filtre ou tri). */}
-                                            {(minRating > 0 || sortBy.startsWith('vote_average')) && (
-                                                <CustomCheckbox
-                                                    checked={filterLowVotes}
-                                                    onChange={setFilterLowVotes}
-                                                    icon={<Award className="w-4 h-4 text-red-400" />}
-                                                    label={t('search.hideLowVotes', { min: MIN_VOTE_COUNT_WHEN_RATING_MATTERS })}
-                                                    className="w-full md:w-auto"
-                                                />
-                                            )}
+                                            {[
+                                                { checked: filterUnreleased, onChange: setFilterUnreleased, icon: <Calendar className="w-4 h-4 text-red-400" />, label: t('search.hideUnreleased') },
+                                                { checked: filterNoContent, onChange: setFilterNoContent, icon: <Star className="w-4 h-4 text-yellow-400" />, label: t('search.hideNoContent') },
+                                                // N'a d'effet que si la note entre en jeu (filtre ou tri).
+                                                ...(minRating > 0 || sortBy.startsWith('vote_average')
+                                                    ? [{ checked: filterLowVotes, onChange: setFilterLowVotes, icon: <Award className="w-4 h-4 text-red-400" />, label: t('search.hideLowVotes', { min: MIN_VOTE_COUNT_WHEN_RATING_MATTERS }) }]
+                                                    : []),
+                                            ].map(({ checked, onChange, icon, label }) => (
+                                                <label
+                                                    key={label}
+                                                    className="flex w-full cursor-pointer select-none items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3 transition-colors hover:border-white/20 hover:bg-white/10 md:w-auto"
+                                                >
+                                                    <Checkbox checked={checked} onCheckedChange={onChange} />
+                                                    <span className="flex items-center gap-2 text-sm text-gray-200">{icon}{label}</span>
+                                                </label>
+                                            ))}
                                         </motion.div>
 
                                         {/* Category Presets */}

@@ -10,6 +10,7 @@ import axios from 'axios';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
+import { Checkbox } from '../ui/checkbox';
 import { Textarea } from '../ui/textarea';
 import { Select } from '../ui/select';
 import ReusableModal from '../ui/reusable-modal';
@@ -340,11 +341,11 @@ const AdminLinkSubmissions: React.FC = () => {
     const renderSubmissionRow = (sub: LinkSubmission, compact = false) => (
         <div key={sub.id} className={`flex items-center gap-2 ${compact ? 'py-1.5 px-2' : 'p-2'} rounded-lg bg-white/[0.02] hover:bg-white/5 transition-colors`}>
             {sub.status === 'pending' && (
-                <input
-                    type="checkbox"
+                <Checkbox
+                    size="sm"
+                    aria-label={sub.url}
                     checked={selectedIds.has(sub.id)}
-                    onChange={() => toggleSelect(sub.id)}
-                    className="w-3.5 h-3.5 rounded bg-white/10 border-white/20 accent-green-500 flex-shrink-0"
+                    onCheckedChange={() => toggleSelect(sub.id)}
                 />
             )}
             <div className="flex-1 min-w-0">
@@ -488,15 +489,14 @@ const AdminLinkSubmissions: React.FC = () => {
                 <>
                     {/* Select all checkbox for pending */}
                     {statusFilter === 'pending' && pendingSubs.length > 0 && (
-                        <div className="flex items-center gap-2 mb-2">
-                            <input
-                                type="checkbox"
+                        <label className="mb-2 flex w-fit cursor-pointer items-center gap-2">
+                            <Checkbox
+                                size="sm"
                                 checked={selectedIds.size === pendingSubs.length && pendingSubs.length > 0}
-                                onChange={toggleSelectAll}
-                                className="w-4 h-4 rounded bg-white/10 border-white/20 accent-green-500"
+                                onCheckedChange={toggleSelectAll}
                             />
                             <span className="text-xs text-white/40">{t('admin.selectAll')} ({pendingSubs.length})</span>
-                        </div>
+                        </label>
                     )}
 
                     <div className="space-y-3">

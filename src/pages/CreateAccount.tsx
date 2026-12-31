@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Copy, Check, Eye, EyeOff, ArrowLeft, Camera, Shield } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Checkbox } from '../components/ui/checkbox';
 import AvatarSelector from '../components/AvatarSelector';
 import {
   broadcastAuthChange,
@@ -383,12 +384,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
 
       <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl p-4 mb-4">
         <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={isConfirmed}
-            onChange={(e) => setIsConfirmed(e.target.checked)}
-            className="mt-1 w-4 h-4 text-green-600 bg-gray-700 border-gray-600 rounded focus:ring-green-500 focus:ring-2"
-          />
+          <Checkbox checked={isConfirmed} onCheckedChange={setIsConfirmed} />
           <span className="text-sm text-gray-300">
             {t('auth.bip39.savedConfirmation')}
           </span>

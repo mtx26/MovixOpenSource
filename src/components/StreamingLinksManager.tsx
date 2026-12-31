@@ -3,6 +3,7 @@ import axios from 'axios';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 import ReusableModal from './ui/reusable-modal';
 import { useConfirm } from '../hooks/useConfirm';
 import { getTmdbLanguage } from '../i18n';
@@ -830,15 +831,13 @@ const StreamingLinksManager: React.FC = () => {
 
                 {selectedSeason && mode === 'download' && (
                   <div className="flex items-center gap-2 text-gray-200">
-                    <input
+                    <Checkbox
                       id="full-season-checkbox"
-                      type="checkbox"
                       checked={isFullSeason}
-                      onChange={(e) => {
-                        setIsFullSeason(e.target.checked);
-                        if (e.target.checked) setSelectedEpisode('');
+                      onCheckedChange={(checked) => {
+                        setIsFullSeason(checked);
+                        if (checked) setSelectedEpisode('');
                       }}
-                      className="w-4 h-4"
                     />
                     <label htmlFor="full-season-checkbox" className="text-sm cursor-pointer">
                       {t('streamingLinks.fullSeason')}
@@ -994,10 +993,9 @@ const StreamingLinksManager: React.FC = () => {
                     className="px-3 py-2 rounded bg-gray-800 text-white"
                   />
                   <label className="flex items-center gap-2 text-white">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={downloadForm.sub ?? false}
-                      onChange={e => setDownloadForm({ ...downloadForm, sub: e.target.checked })}
+                      onCheckedChange={(sub) => setDownloadForm({ ...downloadForm, sub })}
                     />
                     Sous-titres
                   </label>

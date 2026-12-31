@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
+import { Checkbox } from './ui/checkbox';
 import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
 import { useConfirm } from '../hooks/useConfirm';
@@ -1094,12 +1095,7 @@ const AdminComments: React.FC = () => {
                         />
                     </div>
                     <label className="flex items-center gap-2 text-sm text-white/60 cursor-pointer whitespace-nowrap">
-                        <input
-                            type="checkbox"
-                            checked={showExpiredBans}
-                            onChange={(e) => setShowExpiredBans(e.target.checked)}
-                            className="rounded border-white/20 bg-white/5"
-                        />
+                        <Checkbox checked={showExpiredBans} onCheckedChange={setShowExpiredBans} />
                         {t('admin.showExpired')}
                     </label>
                     {bansTotal > 0 && (
@@ -1579,12 +1575,7 @@ const AdminComments: React.FC = () => {
 
                     {/* Delete all checkbox */}
                     <label className="flex items-center gap-3 p-3 bg-white/5 rounded-lg border border-white/10 cursor-pointer hover:bg-white/10 transition-colors">
-                        <input
-                            type="checkbox"
-                            checked={banDeleteAll}
-                            onChange={(e) => setBanDeleteAll(e.target.checked)}
-                            className="rounded border-white/20 bg-white/5"
-                        />
+                        <Checkbox checked={banDeleteAll} onCheckedChange={setBanDeleteAll} />
                         <div>
                             <p className="text-sm text-white">{t('admin.deleteAllComments')}</p>
                             <p className="text-[10px] text-white/40">{t('admin.deleteAllByUser')}</p>
