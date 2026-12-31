@@ -17,6 +17,7 @@ import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvid
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
 import { isQualityActive } from '../../utils/sourceQuality';
+import { useEnterResume } from '../../hooks/useEnterResume';
 import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
 import { sortByQuality, sortSourcesByQuality } from '../../utils/sourceQualitySort';
 import { findMissingLanguage, pickAutoSelectedSource, sortHostersByPriority, hosterKeyOf, type MissingLanguage, type SourceAvailability } from '../../utils/sourceAutoSelect';
@@ -61,7 +62,7 @@ import {
 import { isHevcPlayable } from '../../utils/videoCodecSupport';
 import type { KisskhSource, KisskhSubtitleTrack } from '../../types/kisskh';
 import { markEpisodeHandoff } from '../../utils/playerFullscreenPersistence';
-import { readLocalStorage, writeLocalStorage } from '../../utils/browserStorage';
+import { readLocalStorage } from '../../utils/browserStorage';
 import { getEpisodeListOverride, getTvmazeSeasonsOverride } from '../../services/tvmazeEpisodeList';
 const MAIN_API = import.meta.env.VITE_MAIN_API;
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
@@ -538,7 +539,7 @@ const WatchTv: React.FC = () => {
   // Ensure IDs are valid before parsing
   const seasonNumber = parseInt(seasonParam || '1', 10);
   const episodeNumber = parseInt(episodeParam || '1', 10);
-  const autoFallbackGuard = useMemo(() => createHlsAutoFallbackGuard(2), [id, seasonNumber, episodeNumber]);
+  const autoFallbackGuard = useMemo(() => createHlsAutoFallbackGuard(Infinity), [id, seasonNumber, episodeNumber]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [contentCert, setContentCert] = useState<string>('');
@@ -928,6 +929,7 @@ const WatchTv: React.FC = () => {
     missingLanguage,
     !isLoading && !loadingScreenOpen && !showUnreleasedScreen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
   );
+  useEnterResume(id, Boolean(embedUrl) && !isLoading && !loadingScreenOpen && !showUnreleasedScreen, seasonNumber, episodeNumber);
 
   // Movix Wrapped 2026 - Track TV viewing time
   useWrappedTracker({
@@ -1292,56 +1294,6 @@ const WatchTv: React.FC = () => {
           air_date: episode.air_date,
           vote_average: episode.vote_average
         });
-
-        // Add TV show episode to continueWatching (if history is enabled)
-        try {
-          const storage = window.localStorage;
-          if (storage.getItem('settings_disable_history') !== 'true') {
-            const continueWatching = JSON.parse(storage.getItem('continueWatching') ?? '{"movies": [], "tv": []}');
-            if (!continueWatching || typeof continueWatching !== 'object' || Array.isArray(continueWatching)) {
-              throw new Error('Invalid continueWatching data');
-            }
-
-            // Ensure structure exists
-            if (continueWatching.movies === undefined) continueWatching.movies = [];
-            else if (!Array.isArray(continueWatching.movies)) throw new Error('Invalid continueWatching movies');
-            if (continueWatching.tv === undefined) continueWatching.tv = [];
-            else if (!Array.isArray(continueWatching.tv)) throw new Error('Invalid continueWatching tv');
-
-            // Find existing TV show entry or create new one
-            const showIdInt = parseInt(id!);
-            const existingShow = continueWatching.tv.find((tvShow: any) => tvShow?.id === showIdInt);
-
-            if (existingShow) {
-              // Update existing show with current episode and timestamp
-              existingShow.currentEpisode = {
-                season: seasonNumber,
-                episode: episodeNumber
-              };
-              existingShow.lastAccessed = new Date().toISOString();
-              // Move to front of array
-              continueWatching.tv = continueWatching.tv.filter((tvShow: any) => tvShow?.id !== showIdInt);
-              continueWatching.tv.unshift(existingShow);
-            } else {
-              // Create new TV show entry
-              const newTvEntry = {
-                id: showIdInt,
-                currentEpisode: {
-                  season: seasonNumber,
-                  episode: episodeNumber
-                },
-                lastAccessed: new Date().toISOString()
-              };
-              continueWatching.tv.unshift(newTvEntry);
-            }
-
-            // Keep only last 20 TV shows
-            // continueWatching.tv = continueWatching.tv.slice(0, 20); // Removed limit
-            writeLocalStorage('continueWatching', JSON.stringify(continueWatching));
-          }
-        } catch {
-          // Un historique invalide ou indisponible ne doit pas bloquer la lecture.
-        }
 
         // Get seasons information for episode navigation
         await fetchSeasons();
@@ -3414,390 +3366,7 @@ const WatchTv: React.FC = () => {
   // Determine the poster for HLSPlayer
 
   // Function to handle source change events from HLSPlayer or other components
-  const handleSourceChange = useCallback((type: PlayerSourceType | string, id: string | number, url?: string) => {
-
-    // Determine the base type (e.g., 'darkino' from 'darkino_0')
-    const baseType = typeof type === 'string' ? type.split('_')[0] : type;
-    const index = typeof type === 'string' ? parseInt(type.split('_')[1] || '0', 10) : 0;
-
-    // Hide Embeds if selecting an HLS/MP4 source
-    if (['nexus_hls', 'nexus_file', 'darkino', 'mp4', 'm3u8', 'sibnet'].includes(String(baseType))) {
-      setEmbedUrl(null);
-      setEmbedType(null);
-    }
-
-    switch (baseType) {
-      case 'nexus_hls':
-        if (nexusHlsSources.length > index) {
-          setSelectedNexusHlsSource(index);
-          setSelectedSource('nexus_hls');
-          setVideoSource(nexusHlsSources[index].url);
-          currentSourceRef.current = 'nexus_hls';
-        } else {
-          console.error(`[WatchTv] Invalid Nexus HLS index: ${index}`);
-        }
-        break;
-      case 'nexus_file':
-        if (nexusFileSources.length > index) {
-          setSelectedNexusFileSource(index);
-          setSelectedSource('nexus_file');
-          setVideoSource(nexusFileSources[index].url);
-          currentSourceRef.current = 'nexus_file';
-        } else {
-          console.error(`[WatchTv] Invalid Nexus File index: ${index}`);
-        }
-        break;
-      case 'darkino':
-        if (darkinoSources.length > index) {
-          setSelectedDarkinoSource(index);
-          setSelectedSource('darkino');
-          currentSourceRef.current = 'darkino';
-        } else {
-          console.error(`[WatchTv] Invalid Darkino index: ${index}`);
-        }
-        break;
-      case 'mp4':
-        if (mp4Sources.length > index) {
-          setSelectedMp4Source(index);
-          setSelectedSource('mp4');
-          setVideoSource(mp4Sources[index].url);
-          currentSourceRef.current = 'mp4';
-        } else {
-          console.error(`[WatchTv] Invalid MP4 index: ${index}`);
-        }
-        break;
-      case 'sibnet':
-        if (sibnetUrl) {
-          setSelectedSource('mp4'); // Treat as mp4
-          setVideoSource(sibnetUrl);
-          currentSourceRef.current = 'mp4';
-        } else {
-          console.error(`[WatchTv] Sibnet URL not available`);
-        }
-        break;
-      case 'm3u8':
-        if (adFreeM3u8Url) {
-          setSelectedSource('m3u8');
-          setVideoSource(adFreeM3u8Url);
-          currentSourceRef.current = 'm3u8';
-        } else {
-          console.error(`[WatchTv] M3U8 URL not available`);
-        }
-        break;
-      case 'frembed':
-        const frembedUrl = `${getFrembedBase()}/api/serie.php?id=${id}&sa=${seasonNumber}&epi=${episodeNumber}`;
-        setEmbedUrl(frembedUrl);
-        setEmbedType('frembed');
-        setSelectedSource('frembed');
-        break;
-      case 'custom':
-        // Find the custom source URL by index (assuming id is the index)
-        if (typeof id === 'number' && customSources.length > id) {
-          setEmbedUrl(customSources[id]);
-          setEmbedType('custom');
-          setSelectedSource('custom');
-        } else if (typeof url === 'string') { // Fallback if URL is directly provided
-          setEmbedUrl(url);
-          setEmbedType('custom');
-          setSelectedSource('custom');
-        } else {
-          console.error(`[WatchTv] Invalid Custom source index/URL: ${id}`);
-        }
-        break;
-      case 'omega':
-        // Find the omega source URL by index (assuming id is the index)
-        if (omegaData?.players && typeof id === 'number' && omegaData.players.length > id) {
-          setEmbedUrl(omegaData.players[id].link);
-          setEmbedType('omega');
-          setSelectedSource('omega');
-        } else if (typeof url === 'string') { // Fallback if URL is directly provided
-          setEmbedUrl(url);
-          setEmbedType('omega');
-          setSelectedSource('omega');
-        } else {
-          console.error(`[WatchTv] Invalid Omega source index/URL: ${id}`);
-        }
-        break;
-      case 'fstream':
-        // Find the FStream source URL by index (assuming id is the index)
-        if (typeof id === 'number' && sortedFstream.length > id) {
-          setEmbedUrl(sortedFstream[id].url);
-          setEmbedType('fstream');
-          setSelectedSource('fstream');
-          setSelectedFstreamSource(id);
-        } else if (typeof url === 'string') { // Fallback if URL is directly provided
-          setEmbedUrl(url);
-          setEmbedType('fstream');
-          setSelectedSource('fstream');
-        } else {
-          console.error(`[WatchTv] Invalid FStream source index/URL: ${id}`);
-        }
-        break;
-      case 'viper':
-        // Find the Viper source URL by index (assuming id is the index)
-        if (typeof id === 'number' && viperSources.length > id) {
-          setEmbedUrl(viperSources[id].url);
-          setEmbedType('viper');
-          setSelectedSource('viper');
-          setSelectedViperSource(id);
-        } else if (typeof url === 'string') { // Fallback if URL is directly provided
-          const vIndex = viperSources.findIndex(s => s.url === url);
-          if (vIndex !== -1) setSelectedViperSource(vIndex);
-          setEmbedUrl(url);
-          setEmbedType('viper');
-          setSelectedSource('viper');
-        } else {
-          console.error(`[WatchTv] Invalid Viper source index/URL: ${id}`);
-        }
-        break;
-      case 'vox':
-        // Find the Vox source URL by index (assuming id is the index)
-        if (typeof id === 'number' && voxSources.length > id) {
-          setEmbedUrl(voxSources[id].link);
-          setEmbedType('vox');
-          setSelectedSource('vox');
-          setSelectedVoxSource(id);
-        } else if (typeof url === 'string') { // Fallback if URL is directly provided
-          const vIndex = voxSources.findIndex(s => s.link === url);
-          if (vIndex !== -1) setSelectedVoxSource(vIndex);
-          setEmbedUrl(url);
-          setEmbedType('vox');
-          setSelectedSource('vox');
-        } else {
-          console.error(`[WatchTv] Invalid Vox source index/URL: ${id}`);
-        }
-        break;
-      // Add cases for 'vostfr' or others if needed
-      default:
-        console.warn(`[WatchTv] Unknown source type in handleSourceChange: ${type}`);
-    }
-
-  }, [nexusHlsSources, nexusFileSources, darkinoSources, mp4Sources, adFreeM3u8Url, customSources, omegaData, sortedFstream, sibnetUrl, viperSources, voxSources, seasonNumber, episodeNumber]); // Include all dependencies
-
   // Memoize callback functions for HLSPlayer
-  const handleHlsError = useCallback(() => {
-    // SwiftFlux monte le lecteur avec une source vide le temps que la porte
-    // soit franchie : l'erreur est attendue et ne doit pas déclencher de repli,
-    // qui arracherait la source sous la porte encore ouverte.
-    if (selectedSource === 'swiftflux' && !swiftfluxPlayback) return;
-    // Image non décodable (HEVC sans décodeur) : on laisse choisir une autre
-    // source plutôt que de rester sur un écran noir avec le son.
-    if (selectedSource === 'swiftflux' && !isHevcPlayable()) {
-      setSwiftfluxPlayback(null);
-      setShowEmbedQuality(true);
-      return;
-    }
-
-    console.error(`Error playing HLS source: ${selectedSource}`);
-
-    // Try the next source or fallback to other sources
-    if (selectedSource === 'darkino') {
-      // Try to find the next valid darkino source
-      let nextValidIndex = -1;
-      for (let i = selectedDarkinoSource + 1; i < darkinoSources.length; i++) {
-        if (darkinoSources[i]?.m3u8 && darkinoSources[i].m3u8.trim() !== '') {
-          nextValidIndex = i;
-          break;
-        }
-      }
-
-      if (nextValidIndex !== -1) {
-        console.log(`Trying next valid darkino source: ${nextValidIndex + 1} of ${darkinoSources.length}`);
-        setSelectedDarkinoSource(nextValidIndex);
-      }
-      // If we've tried all darkino sources, try nexus sources first
-      else if (nexusHlsSources.length > 0) {
-        console.log(`All darkino sources failed, switching to nexus HLS source`);
-        setSelectedSource('nexus_hls');
-        setSelectedNexusHlsSource(0);
-        setVideoSource(nexusHlsSources[0].url);
-      }
-      // If no nexus HLS, try nexus file sources
-      else if (nexusFileSources.length > 0) {
-        console.log(`No nexus HLS sources, switching to nexus file source`);
-        setSelectedSource('nexus_file');
-        setSelectedNexusFileSource(0);
-        setVideoSource(nexusFileSources[0].url);
-      }
-      // If no nexus sources, try mp4 sources
-      else if (mp4Sources.length > 0) {
-        console.log(`No nexus sources available, switching to mp4 source`);
-        setSelectedSource('mp4');
-        setSelectedMp4Source(0);
-        setVideoSource(mp4Sources[0].url);
-      }
-      // If no mp4 sources, try fstream
-      else if (sortedFstream.length > 0) {
-        console.log(`No mp4 sources available, switching to fstream`);
-        setSelectedSource('fstream');
-        setSelectedFstreamSource(0);
-        setEmbedUrl(sortedFstream[0].url);
-        setEmbedType('fstream');
-      }
-      // If no fstream sources, try omega
-      else if (sortedOmega.length > 0) {
-        console.log(`No mp4 sources available, switching to omega`);
-        setSelectedSource('omega');
-        setEmbedUrl(sortedOmega[0].link);
-        setEmbedType('omega');
-      }
-      // If no omega, try coflix
-      else if (sortedCoflix.length > 0) {
-        console.log(`No omega sources available, switching to coflix`);
-        setSelectedSource('coflix');
-        setEmbedUrl(getCoflixPreferredUrl(sortedCoflix[0]));
-        setEmbedType('coflix');
-      }
-      // If no coflix, try frembed
-      else if (frembedAvailable && id) {
-        console.log(`No coflix sources available, switching to frembed`);
-        handleSourceChange('frembed', String(id));
-      }
-      // Note: Ne pas forcer vostfr automatiquement - laisser l'utilisateur choisir depuis le menu
-      else {
-        console.log(`No viable sources found, user must choose manually`);
-      }
-    }
-    // Handle mp4 source errors
-    else if (selectedSource === 'mp4') {
-      // Try the next mp4 source if available
-      if (selectedMp4Source < mp4Sources.length - 1) {
-        console.log(`Trying next mp4 source: ${selectedMp4Source + 1} of ${mp4Sources.length}`);
-        const nextIndex = selectedMp4Source + 1;
-        setSelectedMp4Source(nextIndex);
-        setVideoSource(mp4Sources[nextIndex]?.url);
-      }
-      // If we've tried all mp4 sources and darkino is available, try darkino
-      else if (darkinoSources.length > 0) {
-        console.log(`All mp4 sources failed, switching to darkino source`);
-        setSelectedSource('darkino');
-        setSelectedDarkinoSource(0);
-      }
-      // If no darkino, try nexus sources
-      else if (nexusHlsSources.length > 0) {
-        console.log(`No darkino sources available, switching to nexus HLS source`);
-        setSelectedSource('nexus_hls');
-        setSelectedNexusHlsSource(0);
-        setVideoSource(nexusHlsSources[0].url);
-      }
-      // If no nexus HLS, try nexus file sources
-      else if (nexusFileSources.length > 0) {
-        console.log(`No nexus HLS sources, switching to nexus file source`);
-        setSelectedSource('nexus_file');
-        setSelectedNexusFileSource(0);
-        setVideoSource(nexusFileSources[0].url);
-      }
-      // If no nexus sources, try omega
-      else if (sortedOmega.length > 0) {
-        console.log(`No nexus sources available, switching to omega`);
-        setSelectedSource('omega');
-        setEmbedUrl(sortedOmega[0].link);
-        setEmbedType('omega');
-      }
-      // If no omega, try coflix
-      else if (sortedCoflix.length > 0) {
-        console.log(`No omega sources available, switching to coflix`);
-        setSelectedSource('coflix');
-        setEmbedUrl(getCoflixPreferredUrl(sortedCoflix[0]));
-        setEmbedType('coflix');
-      }
-      // If no coflix, try frembed
-      else if (frembedAvailable && id) {
-        console.log(`No coflix sources available, switching to frembed`);
-        handleSourceChange('frembed', String(id));
-      }
-      // Note: Ne pas forcer vostfr automatiquement - laisser l'utilisateur choisir depuis le menu
-      else {
-        console.log(`No viable sources found, user must choose manually`);
-      }
-    }
-    // Handle m3u8 source errors
-    else if (selectedSource === 'm3u8') {
-      // If m3u8 fails, try darkino if available
-      if (darkinoSources.length > 0) {
-        console.log(`m3u8 source failed, switching to darkino source`);
-        setSelectedSource('darkino');
-        setSelectedDarkinoSource(0);
-      }
-      // If no darkino, try mp4
-      else if (mp4Sources.length > 0) {
-        console.log(`No darkino sources available, switching to mp4 source`);
-        setSelectedSource('mp4');
-        setSelectedMp4Source(0);
-        setVideoSource(mp4Sources[0].url);
-      }
-      // If no mp4 sources, try fstream
-      else if (sortedFstream.length > 0) {
-        console.log(`No mp4 sources available, switching to fstream`);
-        setSelectedSource('fstream');
-        setSelectedFstreamSource(0);
-        setEmbedUrl(sortedFstream[0].url);
-        setEmbedType('fstream');
-      }
-      // If no fstream sources, try omega
-      else if (sortedOmega.length > 0) {
-        console.log(`No mp4 sources available, switching to omega`);
-        setSelectedSource('omega');
-        setEmbedUrl(sortedOmega[0].link);
-        setEmbedType('omega');
-      }
-      // If no omega, try coflix
-      else if (sortedCoflix.length > 0) {
-        console.log(`No omega sources available, switching to coflix`);
-        setSelectedSource('coflix');
-        setEmbedUrl(getCoflixPreferredUrl(sortedCoflix[0]));
-        setEmbedType('coflix');
-      }
-      // If no coflix, try frembed
-      else if (frembedAvailable && id) {
-        console.log(`No coflix sources available, switching to frembed`);
-        handleSourceChange('frembed', String(id));
-      }
-      // Note: Ne pas forcer vostfr automatiquement - laisser l'utilisateur choisir depuis le menu
-      else {
-        console.log(`No viable sources found, user must choose manually`);
-      }
-    }
-    // Handle omega source errors
-    else if (selectedSource === 'omega') {
-      // If omega fails, try coflix
-      if (coflixData && coflixData.player_links && coflixData.player_links.length > 0) {
-        console.log(`Omega source failed, switching to coflix`);
-        setSelectedSource('coflix');
-        setEmbedUrl(getCoflixPreferredUrl(coflixData.player_links[0]));
-        setEmbedType('coflix');
-      }
-      // If no coflix, try frembed
-      else if (frembedAvailable && id) {
-        console.log(`No coflix sources available, switching to frembed`);
-        handleSourceChange('frembed', String(id));
-      }
-      // Note: Ne pas forcer vostfr automatiquement - laisser l'utilisateur choisir depuis le menu
-      else {
-        console.log(`No viable sources found, user must choose manually`);
-      }
-    }
-    // Handle coflix source errors
-    else if (selectedSource === 'coflix') {
-      // If coflix fails, try frembed
-      if (frembedAvailable && id) {
-        console.log(`Coflix source failed, switching to frembed`);
-        handleSourceChange('frembed', String(id));
-      }
-      // Note: Ne pas forcer vostfr automatiquement - laisser l'utilisateur choisir depuis le menu
-      else {
-        console.log(`No viable sources found, user must choose manually`);
-      }
-    }
-    // Default fallback for other source types
-    else if (frembedAvailable && id) {
-      handleSourceChange('frembed', String(id));
-    }
-    // Note: Ne pas forcer vostfr automatiquement - laisser l'utilisateur choisir depuis le menu
-  }, [selectedSource, selectedDarkinoSource, darkinoSources, mp4Sources, id, videoSource, selectedMp4Source, handleSourceChange, frembedAvailable, seasonNumber, episodeNumber, swiftfluxPlayback]);
-
-
-
   // Callback for HLSPlayer previous episode button
   const handlePreviousEpisodeNavCallback = useCallback(() => {
     let targetSeason = seasonNumber;
@@ -4589,8 +4158,6 @@ const WatchTv: React.FC = () => {
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
             className="w-full h-full"
             autoPlay={true}
-            // Basic onError handler for HLS - could try next MP4/Darkino if needed
-            onError={handleHlsError}
             // Map properties for the nextEpisode prop
             nextEpisode={hlsNextEpisodeProp}
             onNextEpisode={handleNextEpisodeNav}

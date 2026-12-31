@@ -15,6 +15,7 @@ import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvid
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
 import { isQualityActive } from '../../utils/sourceQuality';
+import { useEnterResume } from '../../hooks/useEnterResume';
 import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
 import { sortByQuality, sortSourcesByQuality } from '../../utils/sourceQualitySort';
 import { findMissingLanguage, pickAutoSelectedSource, sortHostersByPriority, hosterKeyOf, type MissingLanguage, type SourceAvailability } from '../../utils/sourceAutoSelect';
@@ -53,7 +54,7 @@ import {
   resolveRenderedWatchSource,
   syncHlsActiveSource,
 } from '../../utils/hlsAutoFallbackGuard';
-import { readLocalStorage, writeLocalStorage } from '../../utils/browserStorage';
+import { readLocalStorage } from '../../utils/browserStorage';
 import WatchLoadingScreen from '@/components/watch/loading/WatchLoadingScreen';
 import { useSourceRadar } from '@/components/watch/loading/useSourceRadar';
 import type { RadarLinkInput } from '@/components/watch/loading/sourceRadar';
@@ -419,7 +420,7 @@ const WatchMovie: React.FC = () => {
   // version seulement (voir src/config/movieVersions.ts).
   const movieVersion = getMovieVersion(id, versionKey);
   const linksId = movieVersion?.linksId ?? id;
-  const autoFallbackGuard = useMemo(() => createHlsAutoFallbackGuard(2), [id]);
+  const autoFallbackGuard = useMemo(() => createHlsAutoFallbackGuard(Infinity), [id]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadingText, setLoadingText] = useState(t('watch.loadingSources'));
   const [movieTitle, setMovieTitle] = useState<string>('');
@@ -746,6 +747,7 @@ const WatchMovie: React.FC = () => {
     missingLanguage,
     !isLoading && !loadingScreenOpen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
   );
+  useEnterResume(id, Boolean(embedUrl) && !isLoading && !loadingScreenOpen);
 
   // Movix Wrapped 2026 - Track movie viewing time
   useWrappedTracker({
@@ -957,46 +959,6 @@ const WatchMovie: React.FC = () => {
           setIsLoading(false);
           return;
         }
-      }
-
-      // Add movie to continueWatching (if history is enabled)
-      try {
-        const storage = window.localStorage;
-        if (storage.getItem('settings_disable_history') !== 'true') {
-          const continueWatching = JSON.parse(storage.getItem('continueWatching') ?? '{"movies": [], "tv": []}');
-          if (!continueWatching || typeof continueWatching !== 'object' || Array.isArray(continueWatching)) {
-            throw new Error('Invalid continueWatching data');
-          }
-
-          // Ensure structure exists
-          if (continueWatching.movies === undefined) continueWatching.movies = [];
-          else if (!Array.isArray(continueWatching.movies)) throw new Error('Invalid continueWatching movies');
-          if (continueWatching.tv === undefined) continueWatching.tv = [];
-          else if (!Array.isArray(continueWatching.tv)) throw new Error('Invalid continueWatching tv');
-
-          const movieIdInt = parseInt(id);
-
-          // Check if movie already exists (handle both old and new format)
-          const existingIndex = continueWatching.movies.findIndex((item: any) => {
-            const itemId = typeof item === 'number' ? item : item?.id;
-            return itemId === movieIdInt;
-          });
-
-          if (existingIndex !== -1) {
-            // Remove existing entry to move it to the front
-            continueWatching.movies.splice(existingIndex, 1);
-          }
-
-          // Add movie with timestamp at the beginning (no limit)
-          continueWatching.movies.unshift({
-            id: movieIdInt,
-            lastAccessed: new Date().toISOString()
-          });
-
-          writeLocalStorage('continueWatching', JSON.stringify(continueWatching));
-        }
-      } catch {
-        // Un historique invalide ou indisponible ne doit pas bloquer la lecture.
       }
 
       // Initialize loading states for individual sources
@@ -3281,62 +3243,6 @@ const WatchMovie: React.FC = () => {
             src={darkinoSources[selectedDarkinoSource]?.m3u8 || darkinoSources[0]?.m3u8 || ""}
             className="w-full h-full"
             autoPlay={true}
-            onError={() => {
-              // If there's an error, try other sources
-              if (selectedDarkinoSource < darkinoSources.length - 1) {
-                const nextIndex = selectedDarkinoSource + 1;
-                setSelectedDarkinoSource(nextIndex);
-              } else {
-                // All darkino sources failed, try mp4
-                if (mp4Sources.length > 0) {
-                  setSelectedSource('mp4');
-                  setSelectedMp4Source(0);
-                  setVideoSource(mp4Sources[0].url);
-                } else {
-                  // Fallback order: Supervideo (Omega), Multi (Coflix), Frembed, Movix (custom)
-                  const supervideo = omegaData ? getSupervideoFromOmega(omegaData) : null;
-                  if (supervideo && omegaData) {
-                    setSelectedSource('omega');
-                    setSelectedOmegaPlayer(omegaData.player_links.findIndex((p: { player: string; link: string; is_hd: boolean; label?: string }) => p === supervideo));
-                    setEmbedUrl(supervideo.link);
-                    setEmbedType('omega');
-                  } else if (sortedWiflix.length > 0) {
-                    console.log('✅ Selecting WIFLIX/LYNX as fallback source');
-                    setSelectedSource('wiflix');
-                    setSelectedWiflixSource(0);
-                    setEmbedUrl(sortedWiflix[0].url);
-                    setEmbedType('wiflix');
-                    setEmbedType('wiflix');
-                  } else if (viperSources.length > 0) {
-                    setSelectedSource('viper' as any);
-                    setSelectedViperSource(0);
-                    setEmbedUrl(viperSources[0].url);
-                    setEmbedType('viper');
-                  } else {
-                    const multi = coflixData ? getMultiFromCoflix(coflixData) : null;
-                    if (multi && coflixData) {
-                      setSelectedSource('coflix');
-                      setSelectedPlayerLink(coflixData.player_links.findIndex((p: { decoded_url: string; clone_url?: string; quality: string; language: string }) => p === multi));
-                      setEmbedUrl(getCoflixPreferredUrl(multi));
-                      setEmbedType('coflix');
-                    } else if (frembedAvailable) {
-                      setSelectedSource('frembed');
-                      setVideoSource(`${getFrembedBase()}/api/film.php?id=${id}`);
-                      setEmbedUrl(`${getFrembedBase()}/api/film.php?id=${id}`);
-                      setEmbedType('frembed');
-                    } else if (customSources.length > 0) {
-                      setSelectedSource('custom');
-                      setEmbedUrl(customSources[0]);
-                      setEmbedType('custom');
-                    } else {
-                      setSelectedSource('vostfr');
-                      setEmbedUrl(`https://player.videasy.net/movie/${id}`);
-                      setEmbedType('vostfr');
-                    }
-                  }
-                }
-              }
-            }}
             nextMovie={nextMovie}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
@@ -3446,22 +3352,6 @@ const WatchMovie: React.FC = () => {
             disableCrossOrigin
             className="w-full h-full"
             autoPlay={true}
-            onError={() => {
-              // Source vide = porte pas encore franchie : l'erreur est attendue,
-              // elle ne doit pas rouvrir la porte en boucle.
-              if (!swiftfluxPlayback) return;
-              // Image non décodable : repasser par la porte relancerait la même
-              // lecture sans image. On laisse choisir une autre source.
-              if (!isHevcPlayable()) {
-                setSwiftfluxPlayback(null);
-                setShowEmbedQuality(true);
-                return;
-              }
-              // Le lien est à usage unique du point de vue de l'interface : on
-              // repasse par la porte plutôt que de réessayer une URL périmée.
-              setSwiftfluxPlayback(null);
-              setSwiftfluxGateOpen(true);
-            }}
             nextMovie={nextMovie}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
@@ -3559,21 +3449,6 @@ const WatchMovie: React.FC = () => {
             src={videoSource || mp4Sources[selectedMp4Source]?.url || ""}
             className="w-full h-full"
             autoPlay={true}
-            onError={() => {
-              // Try next MP4 source if available
-              if (selectedMp4Source < mp4Sources.length - 1) {
-                const nextIndex = selectedMp4Source + 1;
-                setSelectedMp4Source(nextIndex);
-                setVideoSource(mp4Sources[nextIndex].url);
-              } else if (darkinoSources.length > 0) {
-                setSelectedSource('darkino');
-                setSelectedDarkinoSource(0);
-              } else if (mp4Sources.length > 0) {
-                setSelectedSource('mp4');
-                setSelectedMp4Source(0);
-                setVideoSource(mp4Sources[0].url);
-              }
-            }}
             nextMovie={nextMovie}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
@@ -3673,21 +3548,6 @@ const WatchMovie: React.FC = () => {
             src={videoSource || nexusHlsSources[selectedNexusHlsSource]?.url || ""}
             className="w-full h-full"
             autoPlay={true}
-            onError={() => {
-              // Try next Nexus HLS source if available
-              if (selectedNexusHlsSource < nexusHlsSources.length - 1) {
-                const nextIndex = selectedNexusHlsSource + 1;
-                setSelectedNexusHlsSource(nextIndex);
-                setVideoSource(nexusHlsSources[nextIndex].url);
-              } else if (nexusFileSources.length > 0) {
-                setSelectedSource('nexus_file');
-                setSelectedNexusFileSource(0);
-                setVideoSource(nexusFileSources[0].url);
-              } else if (darkinoSources.length > 0) {
-                setSelectedSource('darkino');
-                setSelectedDarkinoSource(0);
-              }
-            }}
             nextMovie={nextMovie}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
@@ -3790,21 +3650,6 @@ const WatchMovie: React.FC = () => {
             src={videoSource || nexusFileSources[selectedNexusFileSource]?.url || ""}
             className="w-full h-full"
             autoPlay={true}
-            onError={() => {
-              // Try next Nexus File source if available
-              if (selectedNexusFileSource < nexusFileSources.length - 1) {
-                const nextIndex = selectedNexusFileSource + 1;
-                setSelectedNexusFileSource(nextIndex);
-                setVideoSource(nexusFileSources[nextIndex].url);
-              } else if (nexusHlsSources.length > 0) {
-                setSelectedSource('nexus_hls');
-                setSelectedNexusHlsSource(0);
-                setVideoSource(nexusHlsSources[0].url);
-              } else if (darkinoSources.length > 0) {
-                setSelectedSource('darkino');
-                setSelectedDarkinoSource(0);
-              }
-            }}
             nextMovie={nextMovie}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
@@ -3907,25 +3752,6 @@ const WatchMovie: React.FC = () => {
             src={darkinoSources[selectedDarkinoSource]?.m3u8 || darkinoSources[0]?.m3u8 || ""}
             className="w-full h-full"
             autoPlay={true}
-            onError={() => {
-              // Try next Darkino source if available
-              if (selectedDarkinoSource < darkinoSources.length - 1) {
-                const nextIndex = selectedDarkinoSource + 1;
-                setSelectedDarkinoSource(nextIndex);
-                setVideoSource(darkinoSources[nextIndex].m3u8);
-              } else if (nexusFileSources.length > 0) {
-                setSelectedSource('nexus_file');
-                setSelectedNexusFileSource(0);
-                setVideoSource(nexusFileSources[0].url);
-              } else if (nexusHlsSources.length > 0) {
-                setSelectedSource('nexus_hls');
-                setSelectedNexusHlsSource(0);
-                setVideoSource(nexusHlsSources[0].url);
-              } else if (darkinoSources.length > 0) {
-                setSelectedSource('darkino');
-                setSelectedDarkinoSource(0);
-              }
-            }}
             nextMovie={nextMovie}
             onNextMovie={handleNextMovie}
             poster={playerPoster}

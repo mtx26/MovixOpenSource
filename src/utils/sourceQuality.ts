@@ -74,7 +74,7 @@ export function sourceLanguage(item: QualityItem): string | undefined {
   return /\b(vo|vj|va|vkr|vcn)\b/.exec(text)?.[1];
 }
 
-/** Rang de langue. MULTI ou langue inconnue : rien ne dit qu'elle ne convient pas, rang 0. */
+/** Rang de langue. MULTI : rang 0, rien ne dit que la langue voulue manque. */
 function languageRank(item: QualityItem, languages: readonly string[]): number {
   if (/multi/.test(versionText(item))) return 0;
   const language = sourceLanguage(item);

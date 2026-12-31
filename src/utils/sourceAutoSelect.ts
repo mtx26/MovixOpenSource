@@ -26,7 +26,8 @@ const enabledIds = (order: Array<{ id: string; enabled: boolean }>): string[] =>
  * ET qu'un dernier lecteur est sauvé ET qu'il est disponible dans la liste,
  * il l'emporte sur le tri user. Fallback sur l'ordre user sinon.
  *
- * Tri par qualité : langue préférée, puis hauteur ; l'ordre user départage.
+ * La langue préférée passe avant l'ordre des sources, comme sur les télés ;
+ * puis la hauteur si le tri par qualité est choisi. L'ordre user départage.
  *
  * La qualité maximale passe avant tout le reste sauf la langue, même en ordre
  * user et pour le dernier lecteur : l'appareil peut ne pas savoir lire plus.
@@ -37,10 +38,8 @@ export function pickAutoSelectedSource(
   // Fix N2 — Map pour O(1) lookup au lieu de array.find() O(n) par itération.
   const availMap = new Map(availability.map((a) => [a.id, a.hasData]));
 
-  const { sourceOrder, qualitySort, languageOrder } = getSourcePriorityPrefs().categories.moviesTv;
-  const languages = enabledIds(languageOrder);
-  const compare = (a: QualityItem, b: QualityItem) =>
-    compareLanguages(a, b, languages) || compareHeights(a, b, qualitySort);
+  const { sourceOrder } = getSourcePriorityPrefs().categories.moviesTv;
+  const compare = launchOrder();
   const topOf = (id: TopLevelSourceId): QualityItem =>
     [...(availability.find((a) => a.id === id)?.items ?? [])].sort(compare)[0] ?? {};
 
@@ -49,15 +48,41 @@ export function pickAutoSelectedSource(
     if (last && availMap.get(last) && !isItemOverLimit(topOf(last))) return last;
   }
 
-  const candidates = sourceOrder
+  const [first] = sourceOrder
     .filter(({ id, enabled }) => enabled && availMap.get(id))
-    .map(({ id }) => ({ id, top: topOf(id) }));
-  if (candidates.length === 0) return null;
-  if (qualitySort !== 'manual') return candidates.sort((a, b) => compare(a.top, b.top))[0].id;
-  // Ordre user : la première source, sauf si la limite la recule derrière une autre d'aussi bonne langue.
-  return candidates
-    .filter(({ top }) => compareLanguages(top, candidates[0].top, languages) <= 0)
-    .sort((a, b) => compareHeights(a.top, b.top, 'manual'))[0].id;
+    .map(({ id }) => ({ id, top: topOf(id) }))
+    .sort((a, b) => compare(a.top, b.top));
+  return first?.id ?? null;
+}
+
+/** Langue préférée, puis hauteur si la qualité ou la limite décide. À égalité, l'ordre réglé par la personne reste. */
+function launchOrder(): (a: QualityItem, b: QualityItem) => number {
+  const { qualitySort, languageOrder } = getSourcePriorityPrefs().categories.moviesTv;
+  const languages = enabledIds(languageOrder);
+  return (a, b) => compareLanguages(a, b, languages)
+    || compareHeights(a, b, qualitySort);
+}
+
+/** Lecteur à essayer après une panne. [type] : nom du lecteur pour la page ; [source] : son nom dans les réglages. */
+export interface FallbackSource extends QualityItem {
+  source: TopLevelSourceId;
+  type: string;
+  url: string;
+}
+
+/**
+ * Source suivante quand une source casse : même ordre qu'au lancement, sans
+ * revenir sur celles déjà en panne. Une source éteinte n'est jamais lancée.
+ */
+export function nextFallbackSource(
+  sources: FallbackSource[],
+  hasFailed: (url: string) => boolean,
+): FallbackSource | null {
+  const order = enabledIds(getSourcePriorityPrefs().categories.moviesTv.sourceOrder);
+  const compare = launchOrder();
+  return sources
+    .filter(({ source, url }) => url && order.includes(source) && !hasFailed(url))
+    .sort((a, b) => compare(a, b) || order.indexOf(a.source) - order.indexOf(b.source))[0] ?? null;
 }
 
 /** Langue voulue et langue lancée, à dire à la personne. */
