@@ -318,17 +318,11 @@ struct SettingsScreen: View {
         .frame(maxWidth: 1100, alignment: .leading)
     }
 
-    /// Le bouton choisi disparaît avec le compte, et tvOS envoie alors le focus dans le menu de gauche :
-    /// il est redonné à « Connecter mon compte » jusqu'à ce qu'il y reste.
+    /// Le bouton choisi disparaît avec le compte : le focus va à « Connecter mon compte ».
     private func signOut() {
         Task { @MainActor in
             await model.sync.signOut()
-            var held = 0
-            for _ in 0..<15 where held < 3 && pane == .account {
-                held = linkButtonFocused ? held + 1 : 0
-                linkButtonFocused = true
-                try? await Task.sleep(for: .milliseconds(100))
-            }
+            if pane == .account { await holdFocus($linkButtonFocused, on: true) }
         }
     }
 

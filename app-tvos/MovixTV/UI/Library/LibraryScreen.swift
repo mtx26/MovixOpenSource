@@ -20,6 +20,7 @@ struct LibraryScreen: View {
     @State private var creating = false
     @State private var renaming = false
     @State private var deleting = false
+    @FocusState private var focusedShelf: Shelf?
 
     private struct LoadKey: Equatable {
         var revision: Int
@@ -89,6 +90,8 @@ struct LibraryScreen: View {
                         guard let list else { return }
                         tab = .shelf(.watchlist)
                         model.deleteList(list.id)
+                        // Le bouton « Supprimer » disparaît avec la liste.
+                        Task { @MainActor in await holdFocus($focusedShelf, on: .watchlist) }
                     },
                 ])
     }
@@ -112,7 +115,9 @@ struct LibraryScreen: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 16) {
                     ForEach(Shelf.allCases, id: \.self) { shelf in
-                        pill(.shelf(shelf)).prefersRootFocus(empty && tab == .shelf(shelf), in: rootFocus)
+                        pill(.shelf(shelf))
+                            .focused($focusedShelf, equals: shelf)
+                            .prefersRootFocus(empty && tab == .shelf(shelf), in: rootFocus)
                     }
                     ForEach(model.customLists) { pill(.list($0.id)) }
                     Button { creating = true } label: { Label("Nouvelle liste", systemImage: "plus") }
