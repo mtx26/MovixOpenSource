@@ -56,7 +56,7 @@ const ChannelCard = ({ channel: c, onOk, onFocus }: { channel: Channel; onOk: ()
 );
 
 export function LiveScreen() {
-  return limit() ? <Message title={t('live_blocked_title')} body={t('live_blocked_body')} /> : <Channels />;
+  return limit() ? <Message title={t('live_blocked_title')} body={t('live_blocked_body')} action={t('age_blocked_back')} onOk={() => nav.root(nav.first(['live', 'party']))} /> : <Channels />;
 }
 function Channels() {
   store.useStore();

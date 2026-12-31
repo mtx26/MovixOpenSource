@@ -103,12 +103,12 @@ private val CardHeight = 83.dp
 
 /** TV en direct ; masquée pour un profil limité, les chaînes n'ont pas d'âge. */
 @Composable
-fun LiveTvScreen(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier: Modifier = Modifier) {
+fun LiveTvScreen(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, onHome: () -> Unit, modifier: Modifier = Modifier) {
     val limit = rememberAgeLimit()
     if (limit == 0) return Channels(onOpen, modifier)
     if (limit == null) return UnknownAgeLimit()
     Box(modifier) {
-        Message(stringResource(R.string.live_blocked_title), stringResource(R.string.live_blocked_body), start = 80.dp)
+        Message(stringResource(R.string.live_blocked_title), stringResource(R.string.live_blocked_body), stringResource(R.string.age_blocked_back), start = 80.dp, onAction = onHome)
     }
 }
 

@@ -34,7 +34,7 @@ const names = (list: string[]) => (list.length < 2 ? list.join('') : t('party_an
 
 /** « WatchParty » : entrer dans un salon par son code, ou dans un salon public. */
 export function PartiesScreen() {
-  return limit() ? <Message title={t('live_blocked_title')} body={t('party_blocked')} /> : <Rooms />;
+  return limit() ? <Message title={t('live_blocked_title')} body={t('party_blocked')} action={t('age_blocked_back')} onOk={() => nav.root(nav.first(['live', 'party']))} /> : <Rooms />;
 }
 /** Salons publics relus pendant que l'écran est ouvert, comme sur le site. */
 const LIST_REFRESH_MS = 30_000;
