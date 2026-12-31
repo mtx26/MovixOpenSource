@@ -21,7 +21,7 @@ Cas partagés : `synchro.json` et `refus.json`. Code du site et de LG : `src/uti
 - Un envoi raté est gardé, puis renvoyé avant les suivants. Un refus définitif du serveur (400, 403, 404, 413…) est abandonné. Une panne passagère, jamais.
 - Titre ouvert sur deux appareils : la dernière ouverture gagne.
 - Titre retiré ailleurs : il ne revient pas.
-- Se déconnecter envoie d'abord ce qui attend, puis efface l'historique et les listes de l'appareil, jamais du compte, même si l'envoi a échoué (`deconnexion.json`). Les réglages restent.
+- Se déconnecter envoie d'abord ce qui attend, puis efface l'historique et les listes de l'appareil, jamais du compte, même si l'envoi a échoué (`deconnexion.json`). La clé VIP est retirée aussi. Les réglages restent.
 - Profil entièrement vide reçu du serveur : les reprises de l'appareil sont gardées.
 - « Historique désactivé » vient du compte. Les télés le suivent, sans le modifier.
 
@@ -54,8 +54,12 @@ Cas partagés : `next` de `vu.json`.
 
 - Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
 - Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
-- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
+- Après « Regarder le générique », l'épisode suivant part à la fin du générique, si l'enchaînement est actif.
+- Télés, vidéo au bout (`fin-video.json`) : l'enchaînement coupé, la carte de l'épisode suivant reste et rien ne part tout seul ; sans épisode suivant, la vidéo se ferme.
+- Télés, Gauche et Droite (`sauts.json`) : des appuis séparés de moins de 0,45 s se suivent, et le saut grandit.
+- Après 3 épisodes enchaînés sans action, il demande « Tu regardes toujours ? ». Sur les télés, Retour ferme alors la vidéo et garde la place.
 - Un épisode pas encore diffusé n'est ni proposé ni lancé.
+- Fiche de la série illisible : l'épisode suivant de la même saison, seulement si sa date est connue et passée (`nextUnread` de `vu.json` ; `airDate` absent du cas : pas d'épisode suivant dans la liste).
 
 ## « Vu » à la main, « Reprendre » et anti-spoil
 
@@ -73,14 +77,15 @@ Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.t
 - La version préférée passe avant la qualité. Une source sans langue annoncée passe après les versions voulues.
 - Dans une même version : d'abord les sources sous la qualité maximale, puis celles de hauteur inconnue, puis celles au-dessus (la plus basse d'abord), enfin les liens muets ou illisibles.
 - « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
-- En « Auto », le site suit l'ordre des sources choisi ; les télés prennent d'abord une source en 720p ou plus.
+- En « Auto », dans la langue préférée, une source en 720p ou plus passe d'abord ; l'ordre habituel départage.
+  Les télés mesurent les sources ; le site lit la qualité annoncée, et une source qui n'annonce rien garde sa place.
 - La qualité maximale (sans limite, 1080p, 720p, 480p) est propre à l'appareil et n'est jamais synchronisée. Elle borne aussi l'image d'un flux à plusieurs définitions. Un choix fait dans le lecteur l'emporte.
 
 ## Favoris et listes
 
 Cas partagés : `listes.json`.
 
-- Mêmes clés que le site : favoris, « Ma liste », « Déjà vus » et listes perso suivent le profil.
+- Mêmes clés que le site : favoris, « À voir », « Déjà vus » et listes perso suivent le profil.
 - Le dernier ajouté est en tête. Un titre déjà présent est retiré.
 - Une liste perso modifiée sur deux appareils garde les titres des deux.
 - Un nom vide ne crée pas et ne renomme pas de liste.
@@ -94,6 +99,14 @@ Cas partagés : `tv-direct.json`. Code du site et de LG : `src/utils/vavooChanne
 - Les rencontres demandent une clé VIP.
 - Un serveur sans image laisse la place au suivant.
 - Les chaînes n'ont pas d'âge : la page est masquée pour un profil limité.
+
+## Filmographie d'une personne
+
+Cas partagés : `filmographie.json`.
+
+- « Réalisation et scénario » réunit les titres réalisés, écrits ou créés. Produire ou assister ne compte pas.
+- Cette rangée passe en premier pour une personne plus connue derrière la caméra.
+- Un documentaire réalisé est montré ; un documentaire où la personne apparaît ne l'est pas.
 
 ## Temps regardé
 
@@ -162,11 +175,28 @@ Cas partagés : `explorer.json`.
 
 - Grille filtrée : les notes demandent assez de votes, et « Plus récents » s'arrête à aujourd'hui.
 - Passer des films aux séries garde les filtres. Un genre sans équivalent est retiré.
-- Saga : films dans l'ordre de sortie. Le prochain à voir est le premier film sorti et pas encore vu.
+- Saga : films dans l'ordre de sortie. Seule la marque « Vu » compte. Le prochain à voir est le premier film sorti et pas encore vu.
 - Calendrier : 30 jours, un titre une seule fois, les titres suivis en tête de chaque jour.
 - CinéGraph, Listes partagées et Demandes sont cachés à un profil limité. Mon année est montrée sans compte relié : la page dit alors d'en relier un.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
+
+## Noms de genres
+
+Cas partagés : `genres.json`, un nom par identifiant TMDB, en français et en anglais.
+
+Noms des pages et boutons d'Explorer : `explore-names.json`, joué par `tests/exploreNames.test.ts` sur les textes du site et d'Android TV (LG reprend ceux d'Android TV).
+
+- Le nom vient de l'identifiant, jamais du texte de TMDB. Un genre absent de la table garde le nom de TMDB.
+- La table ne sert qu'aux genres : un mot-clé peut avoir le même numéro.
+
+## CinéGraph
+
+Cas partagés : `cinegraph.json`, tirés du calcul du site (`src/services/cineGraph/build.ts`).
+
+- Un titre n'apparaît qu'une fois, dans la zone la plus forte ; ses autres liens sont des raisons en plus.
+- Ordre des zones : équipe, saga, réalisateur, acteurs, ambiance. Pour un artiste, son métier principal d'abord.
+- Une ambiance s'explique toujours : un thème commun, ou deux genres.
 
 ## Listes partagées
 
@@ -184,3 +214,15 @@ Cas partagés : `annee-demandes.json`.
 - La TV en direct n'a pas de fiche : elle ne figure pas dans les titres de l'année.
 - Demandes : un état inconnu se lit « En attente », la saison 0 veut dire toute la série, une ligne abîmée est écartée.
 - Demander un titre et voter restent sur le site, qui vérifie que ce n'est pas un robot.
+
+## Rangées de l'accueil et des pages
+
+Liste unique : `src/data/rows.json`, lue par toutes les applis. Une rangée ajoutée, déplacée ou renommée l'est dans ce fichier seulement.
+
+- « Reprendre » vient toujours en premier, avant la liste `home`.
+- `params` : demande TMDB. Une valeur comme `-120` est la date d'il y a 120 jours.
+- `rank` : Top 10, dix titres numérotés. `anime` : catalogue des animés, par le serveur.
+- `month` : la rangée n'existe que ce mois-là.
+- `kind` : rangée qui ne vient pas d'une demande TMDB. `providers` : plateformes de la liste `providers` (identifiants TMDB). `sagas` : les vingt premières de la liste `sagas`. `because`, `genres` et `also` : recommandations du profil, données par le serveur ; `each` est le titre de chaque groupe.
+- Une rangée sans données ne s'affiche pas. La limite d'âge s'applique à toutes.
+- `homeExtras` : rangées qu'une télé peut ajouter à son accueil.

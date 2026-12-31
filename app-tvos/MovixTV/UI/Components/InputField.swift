@@ -1,111 +1,100 @@
 import SwiftUI
 import UIKit
 
-/// Champ de texte des trois télés : contour, et « OK pour modifier » quand il est
-/// choisi. Le champ d'Apple ne sert que pour la recherche.
-struct InputField: UIViewRepresentable {
+/// Champ de texte des trois télés : le cadre prend le focus et dit « OK pour
+/// modifier », OK ouvre le clavier d'Apple. Le champ d'Apple, lui, ne sert que
+/// pour la recherche.
+struct InputField: View {
     let label: String
     @Binding var text: String
     var capitals: UITextAutocapitalizationType = .sentences
+    /// Choisi à l'ouverture de l'écran.
+    var first = false
+    @State private var editing = false
+    @Environment(\.rootFocus) private var rootFocus
 
-    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
-
-    func makeUIView(context: Context) -> InputBox {
-        let box = InputBox(label: label)
-        box.input.autocapitalizationType = capitals
-        box.input.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: [.editingChanged, .editingDidEnd])
-        return box
+    var body: some View {
+        Button { editing = true } label: {
+            Text(verbatim: text.isEmpty ? label : text)
+                .foregroundStyle(text.isEmpty ? Theme.textMuted : Theme.text)
+                .lineLimit(1)
+        }
+        .buttonStyle(FieldStyle())
+        // Sur le bouton même : posée autour du clavier caché, la demande de focus se perd dans le menu.
+        .prefersRootFocus(first, in: rootFocus)
+        .background { Keyboard(label: label, text: $text, capitals: capitals, editing: $editing).opacity(0.01).accessibilityHidden(true) }
+        .accessibilityLabel(Text(verbatim: label))
+        .accessibilityValue(Text(verbatim: text))
     }
 
-    func updateUIView(_ box: InputBox, context: Context) {
-        context.coordinator.text = $text
-        box.show(text)
+    private struct FieldStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View { Frame(label: configuration.label) }
+
+        private struct Frame: View {
+            let label: ButtonStyleConfiguration.Label
+            @Environment(\.isFocused) private var focused
+
+            var body: some View {
+                HStack(spacing: 16) {
+                    label.frame(maxWidth: .infinity, alignment: .leading)
+                    if focused {
+                        Text("OK pour modifier")
+                            .font(Theme.body(25, weight: .medium))
+                            .foregroundStyle(Theme.textMuted)
+                            .fixedSize()
+                    }
+                }
+                .font(Theme.body(30, weight: .semibold))
+                .padding(.horizontal, 32)
+                .frame(height: 92)
+                .background(Color(hex: 0x151515), in: RoundedRectangle(cornerRadius: 20))
+                .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(focused ? Theme.text : Color(hex: 0x2A2A2A), lineWidth: 4) }
+            }
+        }
+    }
+}
+
+/// Clavier d'Apple ouvert à la demande par un champ invisible, jamais choisi à la télécommande.
+private struct Keyboard: UIViewRepresentable {
+    let label: String
+    @Binding var text: String
+    let capitals: UITextAutocapitalizationType
+    @Binding var editing: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = Hidden()
+        field.placeholder = label
+        field.autocapitalizationType = capitals
+        field.autocorrectionType = .no
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: .editingChanged)
+        field.addTarget(context.coordinator, action: #selector(Coordinator.ended), for: .editingDidEnd)
+        return field
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: InputBox, context: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 520, height: 92)
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if field.text != text { field.text = text }
+        guard editing, !field.isFirstResponder else { return }
+        // Pas pendant la mise à jour de la vue : ouvrir le clavier change le focus.
+        Task { @MainActor in
+            if !field.becomeFirstResponder() { editing = false }
+        }
     }
 
     @MainActor
     final class Coordinator: NSObject {
-        var text: Binding<String>
-        init(text: Binding<String>) { self.text = text }
-        @objc func changed(_ field: UITextField) { text.wrappedValue = field.text ?? "" }
+        var parent: Keyboard
+        init(_ parent: Keyboard) { self.parent = parent }
+        @objc func changed(_ field: UITextField) { parent.text = field.text ?? "" }
+        @objc func ended(_ field: UITextField) {
+            parent.text = field.text ?? ""
+            parent.editing = false
+        }
     }
-}
 
-/// Le champ d'Apple, une fois choisi, impose son cadre gris et assombrit son texte : il reste caché
-/// et ne sert qu'à ouvrir le clavier. Ce qui se voit et prend le focus est dessiné ici.
-final class InputBox: UIControl {
-    private static let line = UIColor(Color(hex: 0x2A2A2A))
-
-    /// Hors du parcours du focus, que seule la boîte reçoit.
     private final class Hidden: UITextField {
         override var canBecomeFocused: Bool { false }
     }
-
-    let input: UITextField = Hidden()
-    private let content = UILabel()
-    private let hint = UILabel()
-    private let label: String
-
-    init(label: String) {
-        self.label = label
-        super.init(frame: .zero)
-        backgroundColor = UIColor(Color(hex: 0x151515))
-        layer.cornerRadius = 20
-        layer.borderWidth = 4
-        layer.borderColor = Self.line.cgColor
-
-        input.placeholder = label
-        input.autocorrectionType = .no
-        input.alpha = 0
-        content.font = UIFont(name: Theme.FontName.bodySemiBold, size: 30)
-        hint.text = String(localized: "OK pour modifier", bundle: L10n.bundle)
-        hint.font = UIFont(name: Theme.FontName.bodyMedium, size: 25)
-        hint.textColor = UIColor(Theme.textMuted)
-        hint.isHidden = true
-        for view in [input, content, hint] { addSubview(view) }
-
-        isAccessibilityElement = true
-        accessibilityLabel = label
-        accessibilityTraits = .button
-        show("")
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:)") }
-
-    func show(_ text: String) {
-        if input.text != text { input.text = text }
-        content.text = text.isEmpty ? label : text
-        content.textColor = UIColor(text.isEmpty ? Theme.textMuted : Theme.text)
-        accessibilityValue = text
-    }
-
-    override var canBecomeFocused: Bool { isEnabled && isUserInteractionEnabled }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let inside = bounds.insetBy(dx: 28, dy: 4)
-        let size = hint.intrinsicContentSize
-        hint.frame = CGRect(x: inside.maxX - size.width, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
-        content.frame = inside
-        if !hint.isHidden { content.frame.size.width = max(0, inside.width - size.width - 16) }
-        input.frame = bounds
-    }
-
-    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
-        super.didUpdateFocus(in: context, with: coordinator)
-        layer.borderColor = (isFocused ? UIColor(Theme.text) : Self.line).cgColor
-        hint.isHidden = !isFocused
-        setNeedsLayout()
-    }
-
-    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
-        guard presses.contains(where: { $0.type == .select }) else { return super.pressesEnded(presses, with: event) }
-        input.becomeFirstResponder()
-    }
-
-    override func accessibilityActivate() -> Bool { input.becomeFirstResponder() }
 }

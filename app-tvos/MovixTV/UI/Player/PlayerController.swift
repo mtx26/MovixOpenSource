@@ -81,6 +81,8 @@ final class PlayerController {
     var guided = false
     /// Salon en cours : la fin de la vidéo ne ferme pas le lecteur.
     var inParty = false
+    /// Salon en cours d'ouverture : un second appui n'en ouvre pas un autre.
+    @ObservationIgnored var openingParty = false
     /// Appli en veille ou en arrière-plan : la pause n'est pas un geste.
     var suspended: Bool { suspendedAt != nil }
     /// Position où une URL à usage unique (`onDemand`) a été redemandée.
@@ -926,8 +928,8 @@ final class PlayerController {
         guard let s = PlaybackRules.activeSegment(segments, at: position) else { return }
         if s.kind.isEnd, duration > 0, duration - s.end < 5 {
             saveProgress(ended: true)
-            if next != nil { playNext() } else if !inParty { onFinish() }
-            return
+            if next != nil, !guided { return playNext() }
+            if !inParty { return onFinish() }
         }
         player.seek(to: CMTime(seconds: s.end, preferredTimescale: 600))
     }

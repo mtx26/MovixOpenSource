@@ -42,6 +42,7 @@ extension PlayerMenus {
             })
         }
         if party.isHost {
+            if !party.others.isEmpty { actions.append(people(party)) }
             actions.append(settings(party))
         } else if !party.canControl {
             actions.append(UIAction(title: party.asked ? String(localized: "Demande envoyée à l'hôte", bundle: L10n.bundle) : String(localized: "Demander les commandes", bundle: L10n.bundle),
@@ -52,6 +53,27 @@ extension PlayerMenus {
                      attributes: .destructive) { [weak model] _ in model?.leaveParty() },
         ]))
         return actions
+    }
+
+    private func people(_ party: WatchParty) -> UIMenu {
+        UIMenu(title: String(localized: "Personnes", bundle: L10n.bundle), image: UIImage(systemName: "person.2"), children: party.others.map { member in
+            let inControl = party.inControl(member.id)
+            var actions: [UIAction] = []
+            if inControl {
+                actions.append(UIAction(title: String(localized: "Reprendre les commandes", bundle: L10n.bundle)) { [weak party] _ in party?.takeBack(from: member) })
+            }
+            actions.append(UIAction(title: String(localized: "Retirer du salon", bundle: L10n.bundle), attributes: .destructive) { [weak self, weak party] _ in
+                self?.askToRemove(member, from: party)
+            })
+            return UIMenu(title: inControl ? String(localized: "\(member.nickname) · a les commandes", bundle: L10n.bundle) : member.nickname, options: .displayInline, children: actions)
+        })
+    }
+
+    private func askToRemove(_ member: PartyMember, from party: WatchParty?) {
+        let alert = UIAlertController(title: String(localized: "Retirer \(member.nickname) du salon ?", bundle: L10n.bundle), message: nil, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: String(localized: "Annuler", bundle: L10n.bundle), style: .cancel))
+        alert.addAction(UIAlertAction(title: String(localized: "Retirer du salon", bundle: L10n.bundle), style: .destructive) { [weak party] _ in party?.remove(member) })
+        present(alert)
     }
 
     private func settings(_ party: WatchParty) -> UIMenu {
@@ -69,7 +91,6 @@ extension PlayerMenus {
 
     /// Le clavier du système, par-dessus la vidéo qui continue.
     private func write(to party: WatchParty?) {
-        guard let vc = viewController else { return }
         let alert = UIAlertController(title: String(localized: "Écrire un message", bundle: L10n.bundle), message: nil, preferredStyle: .alert)
         alert.addTextField { $0.placeholder = String(localized: "Message", bundle: L10n.bundle) }
         alert.addAction(UIAlertAction(title: String(localized: "Envoyer", bundle: L10n.bundle), style: .default) { [weak alert, weak party] _ in
@@ -77,6 +98,11 @@ extension PlayerMenus {
         })
         alert.preferredAction = alert.actions.first
         alert.addAction(UIAlertAction(title: String(localized: "Annuler", bundle: L10n.bundle), style: .cancel))
+        present(alert)
+    }
+
+    private func present(_ alert: UIAlertController) {
+        guard let vc = viewController else { return }
         Task {
             // Tant que le menu se ferme, tvOS ignore une nouvelle présentation.
             for _ in 0..<20 {
@@ -91,7 +117,10 @@ extension PlayerMenus {
 extension PlayerController {
     /// Salon privé pour le titre en cours, avec son invitation à l'écran.
     func openParty(_ mode: PartyMode) {
+        guard !openingParty else { return }
+        openingParty = true
         Task {
+            defer { openingParty = false }
             do {
                 try await model.createParty(self, name: model.partyName.isEmpty ? "Apple TV" : model.partyName, mode: mode, isPublic: false)
                 model.partyPanel = true

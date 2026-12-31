@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ demande une pause de %@ · encore %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ asks for a %2$@ break · %3$lld s left"
+          }
+        }
+      }
+    },
+    "%@ · a les commandes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · has the controls"
+          }
+        }
+      }
+    },
     "Autre" : {
       "localizations" : {
         "en" : {
@@ -620,6 +640,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "Annuler la pause" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel the break"
           }
         }
       }
@@ -1811,6 +1841,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Room connection lost, retrying…"
+          }
+        }
+      }
+    },
+    "Connexion au salon perdue. La vidéo continue pour toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Room connection lost. The video keeps playing for you."
           }
         }
       }
@@ -3319,6 +3359,16 @@
         }
       }
     },
+    "Le salon attend que ta vidéo charge…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The room is waiting for your video to load…"
+          }
+        }
+      }
+    },
     "Le salon est complet ou n'existe plus. La vidéo continue pour toi." : {
       "localizations" : {
         "en" : {
@@ -4496,6 +4546,16 @@
         }
       }
     },
+    "Pas pour ce profil : tu as quitté le salon. La vidéo continue pour toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not for this profile: you left the room. The video keeps playing for you."
+          }
+        }
+      }
+    },
     "Pas sorti · %@" : {
       "localizations" : {
         "en" : {
@@ -4542,6 +4602,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Skip recap"
+          }
+        }
+      }
+    },
+    "Pause : reprise dans %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Break: resuming in %@"
           }
         }
       }
@@ -5139,6 +5209,16 @@
         }
       }
     },
+    "Reprendre les commandes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take back the controls"
+          }
+        }
+      }
+    },
     "Reprendre S%lld É%lld" : {
       "localizations" : {
         "en" : {
@@ -5155,6 +5235,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume season %lld, episode %lld"
+          }
+        }
+      }
+    },
+    "Reprise dans %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resuming in %lld s"
           }
         }
       }
@@ -5219,6 +5309,16 @@
         }
       }
     },
+    "Retirer %@ du salon ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@ from the room?"
+          }
+        }
+      }
+    },
     "Retirer de « À voir »" : {
       "localizations" : {
         "en" : {
@@ -5255,6 +5355,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remove from favorites"
+          }
+        }
+      }
+    },
+    "Retirer du salon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove from the room"
           }
         }
       }
@@ -5630,22 +5740,22 @@
         }
       }
     },
+    "Salons injoignables" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rooms unreachable"
+          }
+        }
+      }
+    },
     "Salons injoignables. Réessaie plus tard." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rooms unreachable. Try again later."
-          }
-        }
-      }
-    },
-    "Salons injoignables. Réessayer" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rooms unreachable. Try again"
           }
         }
       }
@@ -6552,6 +6662,16 @@
         }
       }
     },
+    "Tu es à %@ du salon (en retard)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are %@ behind the room"
+          }
+        }
+      }
+    },
     "Turques" : {
       "localizations" : {
         "en" : {
@@ -6820,26 +6940,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Votes: %lld"
-          }
-        }
-      }
-    },
-    "Vous êtes à %@ du salon (en avance)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You are %@ ahead of the room"
-          }
-        }
-      }
-    },
-    "Vous êtes à %@ du salon (en retard)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You are %@ behind the room"
           }
         }
       }
@@ -7584,6 +7684,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It is removed from this TV and from your profile. Keep a copy if you want to enter it again."
+          }
+        }
+      }
+    },
+    "Tu es à %@ du salon (en avance)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You are %@ ahead of the room"
           }
         }
       }

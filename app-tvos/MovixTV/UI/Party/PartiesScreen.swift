@@ -10,12 +10,17 @@ struct PartiesScreen: View {
     @State private var failed = false
     @State private var joining: String?
     @State private var problem: String?
-    @Environment(\.rootFocus) private var rootFocus
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
-        if model.accounts.ageLimit != 0 {
+        if model.accounts.ageLimit == nil {
+            MessageView(
+                title: "Restriction d'âge inconnue",
+                message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+                action: "Réessayer"
+            ) { Task { _ = await model.accounts.resolveAgeLimit() } }
+        } else if model.accounts.ageLimit != 0 {
             MessageView(title: "Pas pour ce profil", message: "WatchParty réunit des inconnus : elle est masquée pour les profils limités.")
         } else {
             layout
@@ -36,7 +41,7 @@ struct PartiesScreen: View {
                 publicRooms
             }
             .padding(.leading, Theme.Layout.contentLeading)
-            .padding(.trailing, 80)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.vertical, 72)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -44,25 +49,21 @@ struct PartiesScreen: View {
         .claimRootFocus(on: 0)
         .task {
             if name.isEmpty { name = model.partyName }
-            await load()
+            // Relue pendant que l'écran est ouvert, comme sur le site.
+            while !Task.isCancelled {
+                await load()
+                try? await Task.sleep(for: .seconds(30))
+            }
         }
     }
 
     private var entry: some View {
         VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 32) {
-                TextField("Code du salon", text: $code)
-                    .font(Theme.body(28))
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
-                    .prefersRootFocus(true, in: rootFocus)
-                    .accessibilityLabel(Text("Code du salon"))
-                    .frame(width: 520)
-                TextField("Ton nom", text: $name)
-                    .font(Theme.body(28))
-                    .autocorrectionDisabled()
-                    .accessibilityLabel(Text("Ton nom"))
-                    .frame(width: 520)
+            HStack(spacing: 24) {
+                InputField(label: String(localized: "Code du salon", bundle: L10n.bundle), text: $code, capitals: .allCharacters, first: true)
+                    .frame(width: 480, height: 92)
+                InputField(label: String(localized: "Ton nom", bundle: L10n.bundle), text: $name)
+                    .frame(width: 480, height: 92)
                 Button { join(PartyTicket.code(in: code)) } label: {
                     if joining != nil, joining == PartyTicket.code(in: code) { ProgressView() } else { Text("Rejoindre") }
                 }
@@ -70,12 +71,12 @@ struct PartiesScreen: View {
                 // Toujours atteignable : ce qui manque est dit à l'appui.
             }
             .focusSection()
-            if let problem { Text(verbatim: problem).font(Theme.body(26)).foregroundStyle(Theme.accent) }
+            if let problem { Text(verbatim: problem).font(Theme.body(26)).foregroundStyle(Theme.error) }
         }
     }
 
     private var publicRooms: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 28) {
             Text("Salons publics").font(Theme.display(38)).foregroundStyle(Theme.text)
             if let rooms, !rooms.isEmpty {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(540), spacing: 24, alignment: .top), count: 3), alignment: .leading, spacing: 32) {
@@ -88,9 +89,13 @@ struct PartiesScreen: View {
             } else if rooms != nil {
                 Text("Aucun salon public en ce moment.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             } else if failed {
-                Button { Task { await load() } } label: { Text("Salons injoignables. Réessayer") }.buttonStyle(PillButtonStyle())
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("Salons injoignables").font(Theme.display(34)).foregroundStyle(Theme.text)
+                    Text("Vérifie la connexion, puis réessaie.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                    Button { Task { await load() } } label: { Text("Réessayer") }.buttonStyle(PillButtonStyle())
+                }
             } else {
-                ProgressView()
+                Waiting()
             }
         }
     }
