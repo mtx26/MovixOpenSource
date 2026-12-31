@@ -27,7 +27,7 @@ class ExploreTest {
     private fun filter(o: JsonObject) = DiscoverFilter(
         type(o.str("type")), ints(o["genres"]).toSet(), DiscoverSort.valueOf((o.str("sort") ?: "popular").uppercase()),
         ints(o["years"]).takeIf { it.isNotEmpty() }?.let { it[0] to it[1] }, o.str("minRating")?.toInt() ?: 0,
-        o.str("origin")?.let { DiscoverOrigin.valueOf(it.uppercase()) }, o.str("provider")?.toInt(),
+        o.str("origin")?.let { DiscoverOrigin.valueOf(it.uppercase()) }, o.str("provider")?.toInt(), o.str("keyword")?.toInt(),
     )
 
     @Test

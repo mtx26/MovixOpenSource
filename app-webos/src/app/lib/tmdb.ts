@@ -19,6 +19,8 @@ export interface Item {
   date?: string;
 }
 export interface RowSpec {
+  /** Laisse de côté les titres sans résumé, comme la recherche du site. */
+  described?: boolean;
   id: string;
   fr: string;
   en: string;
@@ -119,7 +121,7 @@ export async function list(spec: RowSpec, page = 1): Promise<Page> {
     queries.map((q) => {
       const type = q.path === '/discover/movie' ? 'movie' : q.path === '/discover/tv' ? 'tv' : undefined;
       return tmdb(q.path, { ...q.params, page: String(page) }).then((r) => ({
-        items: (r.results || r.parts || []).map((x: any) => toItem(x, type || spec.type)).filter((i: Item | null) => i && i.poster) as Item[],
+        items: (r.results || r.parts || []).map((x: any) => toItem(x, type || spec.type)).filter((i: Item | null) => i && i.poster && (!spec.described || i.overview.trim())) as Item[],
         more: page < Math.min(500, r.total_pages || 0),
       }));
     }),

@@ -22,12 +22,12 @@ import java.time.ZoneId
 
 enum class DiscoverSort { POPULAR, RATING, NEWEST, OLDEST, VOTES }
 
-/** Origine d'une œuvre, avec le paramètre TMDB qui la choisit. */
-enum class DiscoverOrigin(val param: String, val value: String) {
+/** Origine d'une œuvre, avec les paramètres TMDB qui la choisissent ; [genre] : « K-Drama » donne les mêmes titres que le raccourci du site. */
+enum class DiscoverOrigin(val param: String, val value: String, val language: String? = null, val genre: Int? = null) {
     FRENCH("with_original_language", "fr"),
     AMERICAN("with_origin_country", "US"),
     BRITISH("with_origin_country", "GB"),
-    KOREAN("with_origin_country", "KR"),
+    KOREAN("with_origin_country", "KR", language = "ko", genre = 18),
     JAPANESE("with_origin_country", "JP"),
     CHINESE("with_origin_country", "CN"),
     THAI("with_origin_country", "TH"),
@@ -37,7 +37,7 @@ enum class DiscoverOrigin(val param: String, val value: String) {
     NORDIC("with_origin_country", "SE|DK|NO|FI|IS"),
 }
 
-/** [years] : première et dernière année ; [provider] : plateforme TMDB, en France. */
+/** [years] : première et dernière année ; [provider] : plateforme TMDB, en France ; [keyword] : mot-clé TMDB. */
 data class DiscoverFilter(
     val type: MediaType = MediaType.MOVIE,
     val genres: Set<Int> = emptySet(),
@@ -46,6 +46,7 @@ data class DiscoverFilter(
     val minRating: Int = 0,
     val origin: DiscoverOrigin? = null,
     val provider: Int? = null,
+    val keyword: Int? = null,
 ) : java.io.Serializable {
     fun params(now: Instant = Instant.now(), zone: ZoneId = ZoneId.systemDefault()): Map<String, String> = buildMap {
         val date = if (type == MediaType.MOVIE) "primary_release_date" else "first_air_date"
@@ -57,25 +58,28 @@ data class DiscoverFilter(
             DiscoverSort.VOTES -> "vote_count.desc"
         })
         put("include_adult", "false")
-        if (genres.isNotEmpty()) put("with_genres", genres.sorted().joinToString(","))
-        if (years != null) {
-            put("$date.gte", "${years.first}-01-01")
-            put("$date.lte", "${years.second}-12-31")
-        } else if (sort == DiscoverSort.NEWEST) {
-            put("$date.lte", Explore.day(now, zone))
-        }
+        val wanted = genres + setOfNotNull(origin?.genre)
+        if (wanted.isNotEmpty()) put("with_genres", wanted.sorted().joinToString(","))
+        keyword?.let { put("with_keywords", "$it") }
+        // Rien qui ne soit pas encore sorti, comme sur le site.
+        val today = Explore.day(now, zone)
+        put("$date.lte", listOfNotNull(today, years?.let { "${it.second}-12-31" }).min())
+        if (years != null) put("$date.gte", "${years.first}-01-01")
         if (minRating > 0) put("vote_average.gte", minRating.toString())
         // Peu de votes : la moyenne ne veut rien dire, et le tri par date commence par des fiches vides.
         if (minRating > 0 || sort == DiscoverSort.RATING) put("vote_count.gte", "100")
         else if (sort == DiscoverSort.NEWEST || sort == DiscoverSort.OLDEST) put("vote_count.gte", "5")
-        origin?.let { put(it.param, it.value) }
+        origin?.let {
+            put(it.param, it.value)
+            it.language?.let { code -> put("with_original_language", code) }
+        }
         provider?.let {
             put("with_watch_providers", it.toString())
             put("watch_region", "FR")
         }
     }
 
-    fun spec() = RowSpec(id = "discover", title = "", titleEn = "", path = "/discover/${type.path}", fallbackType = type, tier = 1, params = { params() })
+    fun spec() = RowSpec(id = "discover", title = "", titleEn = "", path = "/discover/${type.path}", fallbackType = type, tier = 1, params = { params() }, described = true)
 
     /** Même filtre pour l'autre type ; un genre sans équivalent est retiré. */
     fun with(type: MediaType): DiscoverFilter {
@@ -84,9 +88,11 @@ data class DiscoverFilter(
         return copy(type = type, genres = genres.mapNotNull { if (it in known) it else same[it] }.toSet())
     }
 
-    private companion object {
-        val TO_TV = mapOf(28 to 10759, 12 to 10759, 878 to 10765, 14 to 10765, 10752 to 10768)
-        val TO_MOVIE = mapOf(10759 to 28, 10765 to 878, 10768 to 10752, 10762 to 10751)
+    companion object {
+        /** Mot-clé TMDB « anime » : le genre Animation seul prend aussi les productions occidentales. */
+        const val ANIME_KEYWORD = 210024
+        private val TO_TV = mapOf(28 to 10759, 12 to 10759, 878 to 10765, 14 to 10765, 10752 to 10768)
+        private val TO_MOVIE = mapOf(10759 to 28, 10765 to 878, 10768 to 10752, 10762 to 10751)
     }
 }
 

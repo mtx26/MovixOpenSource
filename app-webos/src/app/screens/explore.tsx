@@ -4,7 +4,7 @@ import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/ut
 import { MediaType } from '../../shared/types';
 import { account } from '../lib/account';
 import { limit } from '../lib/age';
-import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType } from '../lib/explore';
+import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType } from '../lib/explore';
 import { duration, stars, t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { providers, Release, releases, Saga, saga, sagaRuntime, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
@@ -285,7 +285,7 @@ export function CalendarScreen() {
 const LUCKY: { [kind: string]: [string, Filter] } = {
   movie: ['badge_movie', { type: 'movie', minRating: 6 }],
   tv: ['badge_tv', { type: 'tv', minRating: 6 }],
-  anime: ['surprise_anime', { type: 'tv', genres: [16], minRating: 6, origin: 'japanese' }],
+  anime: ['surprise_anime', { type: 'tv', genres: [16], minRating: 6, keyword: ANIME_KEYWORD }],
 };
 const shuffled = <T,>(all: T[]): T[] => all.map((x) => ({ x, at: Math.random() })).sort((a, b) => a.at - b.at).map((e) => e.x);
 /** Un titre tiré parmi les populaires, à ouvrir ou à relancer. */
@@ -344,7 +344,7 @@ export function SurpriseScreen() {
             <p class="body clamp two">{pick.overview}</p>
           </div>
         )}
-        {failed && !pick && <p class="body">{t('surprise_error')}</p>}
+        {failed && <p class="body">{t('surprise_error')}</p>}
       </div>
       <div class="btns" data-row>
         <Button auto icon="dice" label={t('surprise_again')} onOk={draw} />

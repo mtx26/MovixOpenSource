@@ -10,10 +10,14 @@ export type Sort = 'popular' | 'rating' | 'newest' | 'oldest' | 'votes';
 export const SORTS: Sort[] = ['popular', 'rating', 'newest', 'oldest', 'votes'];
 export const ORIGINS: { [origin: string]: { [param: string]: string } } = {
   french: { with_original_language: 'fr' }, american: { with_origin_country: 'US' }, british: { with_origin_country: 'GB' },
-  korean: { with_origin_country: 'KR' }, japanese: { with_origin_country: 'JP' }, chinese: { with_origin_country: 'CN' },
+  korean: { with_origin_country: 'KR', with_original_language: 'ko' }, japanese: { with_origin_country: 'JP' }, chinese: { with_origin_country: 'CN' },
   thai: { with_origin_country: 'TH' }, turkish: { with_origin_country: 'TR' }, indian: { with_origin_country: 'IN' },
   spanish: { with_original_language: 'es' }, nordic: { with_origin_country: 'SE|DK|NO|FI|IS' },
 };
+/** Genre ajouté par l'origine : « K-Drama » donne les mêmes titres que le raccourci du site. */
+const ORIGIN_GENRES: { [origin: string]: number } = { korean: 18 };
+/** Mot-clé TMDB « anime » : le genre Animation seul prend aussi les productions occidentales. */
+export const ANIME_KEYWORD = 210024;
 export const GENRES: { [type in MediaType]: number[] } = {
   movie: [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37],
   tv: [10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10764, 10765, 10766, 10768, 37],
@@ -32,24 +36,31 @@ export interface Filter {
   origin?: string;
   /** Plateforme TMDB, en France. */
   provider?: number;
+  /** Mot-clé TMDB. */
+  keyword?: number;
 }
 export function discover(f: Filter, now = new Date()): RowSpec {
   const date = f.type === 'movie' ? 'primary_release_date' : 'first_air_date';
   const sort = f.sort || 'popular';
   const by = { popular: 'popularity.desc', rating: 'vote_average.desc', newest: `${date}.desc`, oldest: `${date}.asc`, votes: 'vote_count.desc' };
   const p: { [k: string]: string } = { sort_by: by[sort], include_adult: 'false' };
-  if (f.genres && f.genres.length) p.with_genres = f.genres.slice().sort((a, b) => a - b).join();
+  const genres = new Set((f.genres || []).concat(ORIGIN_GENRES[f.origin || ''] || []));
+  if (genres.size) p.with_genres = Array.from(genres).sort((a, b) => a - b).join();
+  if (f.keyword) p.with_keywords = String(f.keyword);
+  // Rien qui ne soit pas encore sorti, comme sur le site.
+  const today = toDateKey(now);
+  p[`${date}.lte`] = today;
   if (f.years) {
     p[`${date}.gte`] = `${f.years[0]}-01-01`;
-    p[`${date}.lte`] = `${f.years[1]}-12-31`;
-  } else if (sort === 'newest') p[`${date}.lte`] = toDateKey(now);
+    if (`${f.years[1]}-12-31` < today) p[`${date}.lte`] = `${f.years[1]}-12-31`;
+  }
   if (f.minRating) p['vote_average.gte'] = String(f.minRating);
   // Peu de votes : la moyenne ne veut rien dire, et le tri par date commence par des fiches vides.
   if (f.minRating || sort === 'rating') p['vote_count.gte'] = '100';
   else if (sort === 'newest' || sort === 'oldest') p['vote_count.gte'] = '5';
   if (f.origin) Object.assign(p, ORIGINS[f.origin]);
   if (f.provider) Object.assign(p, { with_watch_providers: String(f.provider), watch_region: 'FR' });
-  return { id: `discover-${JSON.stringify(p)}-${f.type}`, fr: '', en: '', path: `/discover/${f.type}`, type: f.type, params: p };
+  return { id: `discover-${JSON.stringify(p)}-${f.type}`, fr: '', en: '', path: `/discover/${f.type}`, type: f.type, params: p, described: true };
 }
 /** Même filtre pour l'autre type ; un genre sans équivalent est retiré. */
 export function withType(f: Filter, type: MediaType): Filter {

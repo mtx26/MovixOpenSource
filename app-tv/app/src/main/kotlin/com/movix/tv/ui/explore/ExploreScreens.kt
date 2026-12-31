@@ -232,7 +232,7 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
 private enum class Lucky(val label: Int, val filter: DiscoverFilter) {
     MOVIE(R.string.badge_movie, DiscoverFilter(minRating = 6)),
     TV(R.string.badge_tv, DiscoverFilter(MediaType.TV, minRating = 6)),
-    ANIME(R.string.surprise_anime, DiscoverFilter(MediaType.TV, setOf(16), minRating = 6, origin = DiscoverOrigin.JAPANESE)),
+    ANIME(R.string.surprise_anime, DiscoverFilter(MediaType.TV, setOf(16), minRating = 6, keyword = DiscoverFilter.ANIME_KEYWORD)),
 }
 
 /** Tirage d'« Au hasard » : gardé pendant qu'une fiche est ouverte par-dessus. */
@@ -312,9 +312,8 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
                     pick.year?.let { Text(it, style = MovixType.Meta) }
                 }
                 Text(pick.overview, style = MovixType.Body, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(380.dp))
-            } else if (vm.failed) {
-                Text(stringResource(R.string.surprise_error), style = MovixType.Body)
             }
+            if (vm.failed) Text(stringResource(R.string.surprise_error), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(26.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 PillButton(stringResource(R.string.surprise_again), vm::draw, focus.at("again", default = true), icon = MovixIcons.Dice)
