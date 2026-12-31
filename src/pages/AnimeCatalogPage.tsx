@@ -154,7 +154,7 @@ function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               'h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none',
-              active ? 'bg-white text-black' : 'text-white/65 hover:text-white',
+              active ? 'bg-red-600 text-white' : 'text-white/65 hover:text-white',
               DETAILS_FOCUS,
             )}
           >

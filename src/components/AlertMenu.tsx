@@ -104,8 +104,8 @@ const AlertMenu: React.FC<AlertMenuProps> = ({
               <motion.label
                 key={days}
                 className={`flex items-center p-4 rounded-xl border cursor-pointer transition-all ${selectedDays === days
-                  ? 'border-yellow-500 bg-yellow-500/10'
-                  : 'border-gray-700 hover:border-gray-600 hover:bg-white/5'
+                  ? 'border-red-600 bg-red-600 [&_*]:text-white'
+                  : 'border-white/10 hover:border-white/20 hover:bg-white/5'
                   }`}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -123,7 +123,7 @@ const AlertMenu: React.FC<AlertMenuProps> = ({
                   className="sr-only"
                 />
                 <div className={`w-4 h-4 rounded-full border-2 mr-3 flex items-center justify-center ${selectedDays === days
-                  ? 'border-yellow-500 bg-yellow-500'
+                  ? 'border-white bg-white/20'
                   : 'border-gray-500'
                   }`}>
                   {selectedDays === days && (

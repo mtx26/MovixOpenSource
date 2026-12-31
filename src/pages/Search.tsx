@@ -1402,13 +1402,13 @@ const Search: React.FC = () => {
                                             <div className="flex items-center gap-1">
                                                 <button
                                                     onClick={() => setViewType('grid')}
-                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'grid' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'grid' ? 'bg-red-600 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                                                 >
                                                     <LayoutGrid className={(viewType === 'grid' ? "text-white opacity-100" : "text-white opacity-40 group-hover/icon:opacity-100")} size={18} />
                                                 </button>
                                                 <button
                                                     onClick={() => setViewType('list')}
-                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'list' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'list' ? 'bg-red-600 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                                                 >
                                                     <List className={(viewType === 'list' ? "text-white opacity-100" : "text-white opacity-40 group-hover/icon:opacity-100")} size={18} />
                                                 </button>

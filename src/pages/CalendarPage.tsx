@@ -692,13 +692,14 @@ const CalendarPage: React.FC = () => {
                       key={key}
                       onClick={() => setSelectedDay(isSelected ? null : key)}
                       className={`group relative min-h-[104px] border-b border-r border-white/[0.06] p-2 text-left align-top transition-colors [&:nth-child(7n)]:border-r-0 ${
-                        outside ? 'bg-black/20' : 'hover:bg-white/[0.04]'
+                        isSelected ? '' : outside ? 'bg-black/20' : 'hover:bg-white/[0.04]'
                       } ${isHit && !isSelected ? 'bg-red-500/[0.06] ring-1 ring-inset ring-red-500/25' : ''} ${
                         isMiss ? 'opacity-40' : ''
-                      } ${isSelected ? 'bg-white/10 ring-2 ring-inset ring-red-600' : ''}`}
+                      } ${isSelected ? 'bg-red-600' : ''}`}
                     >
                       <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                        isToday ? 'bg-red-600 text-white'
+                        isSelected ? (isToday ? 'bg-white text-red-600' : 'text-white')
+                          : isToday ? 'bg-red-600 text-white'
                           : outside ? 'text-white/25' : 'text-white/70'
                       }`}>
                         {day.getDate()}

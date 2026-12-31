@@ -48,7 +48,7 @@ export const SagaViewToggle: React.FC<SagaViewToggleProps> = ({ value, onChange,
               large
                 ? 'h-[38px] w-11 rounded-[10px] text-[14px] md:h-10 md:w-auto md:px-3.5'
                 : 'h-[38px] w-11 rounded-[7px] md:h-[34px] md:w-auto md:min-w-[38px] md:px-3',
-              active ? 'bg-white/[0.18] text-white' : 'text-white/70 hover:text-white',
+              active ? 'bg-red-600 text-white' : 'text-white/70 hover:text-white',
             )}
           >
             <Icon

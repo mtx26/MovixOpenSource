@@ -521,7 +521,7 @@ const Header: React.FC = () => {
                     to={item.path}
                     className={`flex items-center gap-1.5 px-2 xl:px-3 py-1.5 rounded-lg text-sm transition-all duration-200 max-xl:[&>svg]:hidden ${
                       item.isActive
-                        ? 'text-white bg-white/10 font-medium'
+                        ? 'text-white bg-red-600 font-medium'
                         : 'text-gray-400 hover:text-white hover:bg-white/5'
                     }`}
                   >
@@ -590,7 +590,7 @@ const Header: React.FC = () => {
                     value={headerQuery}
                     onChange={handleQueryChange}
                     placeholder={t('header.searchPlaceholder')}
-                    className="w-full py-2 pl-9 pr-3 bg-white/5 text-white rounded-xl border border-white/10 focus:outline-none focus:border-white/50 focus:ring-1 focus:ring-white focus:bg-white/10 placeholder-gray-500 text-sm transition-all"
+                    className="w-full py-2 pl-9 pr-3 bg-white/5 text-white rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:bg-white/10 placeholder-gray-500 text-sm transition-all"
                   />
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                   {headerQuery && (
@@ -839,7 +839,7 @@ const Header: React.FC = () => {
                   value={headerQuery}
                   onChange={handleQueryChange}
                   placeholder={t('header.searchPlaceholder')}
-                  className="w-full py-3 pl-10 pr-4 bg-white/10 text-white rounded-xl border border-white/15 focus:outline-none focus:border-white/50 placeholder-gray-500 text-sm"
+                  className="w-full py-3 pl-10 pr-4 bg-white/10 text-white rounded-lg border border-white/15 focus:outline-none focus:ring-2 focus:ring-white placeholder-gray-500 text-sm"
                 />
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               </div>

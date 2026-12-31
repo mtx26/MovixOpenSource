@@ -2697,10 +2697,10 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                         ref={current ? showInList : undefined}
                                         aria-current={current || undefined}
                                         onClick={() => { setShowChannels(false); if (!current) onPick(channel); }}
-                                        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${current ? 'bg-white/10 font-medium text-white' : 'text-white/70 hover:bg-white/5'}`}
+                                        className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors ${current ? 'bg-red-600 font-medium text-white' : 'text-white/70 hover:bg-white/5'}`}
                                     >
                                         <span className="min-w-0 flex-1 truncate">{channel.name}</span>
-                                        {current && <span className="shrink-0 text-xs text-white/50">{t('liveTV.onScreen')}</span>}
+                                        {current && <span className="shrink-0 text-xs text-white/80">{t('liveTV.onScreen')}</span>}
                                     </button>
                                 );
                             })}

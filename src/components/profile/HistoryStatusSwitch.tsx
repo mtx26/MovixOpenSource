@@ -75,13 +75,13 @@ export default function HistoryStatusSwitch({ active, counts, onChange, panelId,
               <motion.span
                 layoutId="profile-history-status"
                 transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36 }}
-                className="absolute inset-0 rounded-xl bg-white/10 sm:rounded-full"
+                className="absolute inset-0 rounded-xl bg-red-600 sm:rounded-full"
                 aria-hidden="true"
               />
             )}
             <span className="relative max-w-full break-words text-center sm:whitespace-nowrap">{labels[status]}</span>
             {typeof count === 'number' ? (
-              <span className={`relative min-w-[1.5rem] rounded-full px-1.5 text-center text-[11px] tabular-nums leading-4 sm:text-xs sm:leading-5 ${selected ? 'bg-red-600 text-white' : 'bg-white/[0.08] text-white/55'}`}>
+              <span className={`relative min-w-[1.5rem] rounded-full px-1.5 text-center text-[11px] tabular-nums leading-4 sm:text-xs sm:leading-5 ${selected ? 'bg-white/20 text-white' : 'bg-white/[0.08] text-white/55'}`}>
                 {count}
               </span>
             ) : (
