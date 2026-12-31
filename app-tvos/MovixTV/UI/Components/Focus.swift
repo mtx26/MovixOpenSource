@@ -155,11 +155,12 @@ struct PillButtonStyle: ButtonStyle {
         let compact: Bool
         let round: Bool
         @Environment(\.isFocused) private var focused
+        @Environment(\.isEnabled) private var enabled
 
         var body: some View {
             configuration.label
                 .font(Theme.body(compact ? 26 : 27, weight: .semibold))
-                .foregroundStyle(focused ? Theme.background : (selected == false ? Theme.textMuted : Theme.text))
+                .foregroundStyle(!enabled ? Theme.railIdle : focused ? Theme.background : (selected == false ? Theme.textMuted : Theme.text))
                 .padding(.horizontal, round && !focused ? 0 : (compact ? 24 : 32))
                 .frame(minWidth: round ? 72 : nil, minHeight: compact ? 56 : 72)
                 .background(

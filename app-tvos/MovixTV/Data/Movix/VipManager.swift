@@ -142,13 +142,19 @@ final class VipManager {
         }
     }
 
-    func submit(_ raw: String) async -> VipSubmitResult {
+    /// `typed` : clé tapée, dont le serveur peut corriger une lettre confondue.
+    func submit(_ raw: String, typed: Bool = false) async -> VipSubmitResult {
         let key = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return .invalid }
         let started = removals
         let check: VipCheck
         do { check = try await api.checkVip(key: key) } catch is MovixApiError { return .unavailable } catch { return .network }
-        guard check.vip else { return VipSubmitResult(refusal: check.reason) }
+        guard check.vip else {
+            let refusal = VipSubmitResult(refusal: check.reason)
+            guard typed, refusal == .invalid, let exact = await api.exactVipKey(typed: key), exact != key,
+                  started == removals else { return refusal }
+            return await submit(exact)
+        }
         // Télé déconnectée entre-temps : cette clé était celle du compte quitté.
         guard started == removals else { return .invalid }
         store.save(key)

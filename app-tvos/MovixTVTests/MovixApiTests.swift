@@ -169,6 +169,32 @@ struct MovixSourcesTests {
             #expect(vip.activeKey == "VIP-abc")
         }
 
+        /// Même cas qu'Android TV et LG : « l » tapé pour « I ».
+        @Test func mistypedKeyIsCorrectedByTheServer() async {
+            let answer: SourcesStubServer.Handler = { r in
+                if r.path == "/api/verify-access-code" { return (200, #"{"success":true,"data":{"key":"VIP-ESSAI"}}"#) }
+                return (200, r.header("x-access-key") == "VIP-ESSAI" ? #"{"vip":true}"# : #"{"vip":false,"reason":null}"#)
+            }
+            SourcesStubServer.reset(answer)
+            let store = MemoryVipStore()
+            #expect(await VipManager(api: SourcesStubServer.api(), store: store).submit("VIP-ESSAl", typed: true) == .ok)
+            #expect(store.load() == "VIP-ESSAI")
+            #expect(SourcesStubServer.requests.map(\.path) == ["/api/check-vip", "/api/verify-access-code", "/api/check-vip"])
+
+            // Clé lue dans le profil : la route aux essais comptés n'est pas appelée.
+            SourcesStubServer.reset(answer)
+            #expect(await VipManager(api: SourcesStubServer.api(), store: MemoryVipStore()).submit("VIP-ESSAl") == .invalid)
+            #expect(SourcesStubServer.requests.map(\.path) == ["/api/check-vip"])
+        }
+
+        @Test func mistypedKeyNotFoundOrExpiredKeepsItsMessage() async {
+            SourcesStubServer.reset { r in r.path == "/api/verify-access-code" ? (404, #"{"success":false}"#) : (200, #"{"vip":false}"#) }
+            #expect(await VipManager(api: SourcesStubServer.api(), store: MemoryVipStore()).submit("VIP-x", typed: true) == .invalid)
+            SourcesStubServer.reset { _ in (200, #"{"vip":false,"reason":"key_expired"}"#) }
+            #expect(await VipManager(api: SourcesStubServer.api(), store: MemoryVipStore()).submit("VIP-x", typed: true) == .expired)
+            #expect(SourcesStubServer.requests.count == 1)
+        }
+
         @Test func invalidKeyIsNotStored() async {
             SourcesStubServer.reset { _ in (200, #"{"vip":false,"expiresAt":null,"duration":null,"reason":null}"#) }
             let store = MemoryVipStore()

@@ -212,7 +212,7 @@ final class AppModel {
 
     /// Clé tapée dans les réglages : vérifiée, puis rangée dans le profil pour tout le compte.
     func submitVip(_ raw: String) async -> VipSubmitResult {
-        let result = await vip.submit(raw)
+        let result = await vip.submit(raw, typed: true)
         if result == .ok {
             removedVip.save(nil)
             await shareVip()
