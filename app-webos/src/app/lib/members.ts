@@ -1,4 +1,4 @@
-import { defaultWrappedYear } from '../../../../src/utils/wrappedExperiment';
+import { defaultWrappedYear } from '../../../../src/utils/wrappedYear';
 import { MediaType } from '../../shared/types';
 import { account, bearer, guarded } from './account';
 import { api } from './service';
