@@ -3289,12 +3289,12 @@
         }
       }
     },
-    "Langue audio, version et sous-titres reviennent aux choix de départ." : {
+    "Audio, version, qualité et sous-titres reviennent aux choix de départ pour ce profil." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Audio language, version and subtitles go back to their defaults."
+            "value" : "Audio, version, quality and subtitles go back to the defaults for this profile."
           }
         }
       }

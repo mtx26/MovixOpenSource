@@ -68,7 +68,7 @@ struct PlaybackSettingsView: View {
             }
         }
         .dialog("Rétablir les préférences de lecture ?",
-                message: "Langue audio, version et sous-titres reviennent aux choix de départ.",
+                message: "Audio, version, qualité et sous-titres reviennent aux choix de départ pour ce profil.",
                 isPresented: $confirmingReset,
                 actions: [
                     DialogAction(label: "Annuler"),
