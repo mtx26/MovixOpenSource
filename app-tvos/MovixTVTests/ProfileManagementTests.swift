@@ -307,4 +307,40 @@ struct ProfileManagementTests {
         let (empty, _) = make(profiles: [])
         #expect(!empty.currentProfileGone)
     }
+
+    /// Le compte a un code parental, créé entre-temps ailleurs : chaque changement protégé le demande.
+    @Test func protectedChangesAskForTheCode() async {
+        ProfileStubServer.reset { _, _ in (403, #"{"success":false,"code":"PARENTAL_CODE_REQUIRED"}"#) }
+        let (manager, _) = make()
+        #expect(!manager.parental.hasCode)
+        #expect(await manager.setAgeLimit(0) == .code)
+        #expect(manager.parental.ofAccount)
+        #expect(await manager.createProfile(name: "Zoé", limit: 12, avatar: nil).change == .code)
+        #expect(await manager.updateProfile(Self.profiles[1], name: "Léa", avatar: "", limit: 0).change == .code)
+        #expect(await manager.deleteProfile(Self.profiles[1]) == .code)
+        #expect(manager.profiles == Self.profiles)
+
+        ProfileStubServer.reset { _, _ in (200, #"{"success":true,"profile":{"id":"p2","name":"Léa","ageRestriction":0}}"#) }
+        #expect(await manager.updateProfile(Self.profiles[1], name: "Léa", avatar: "", limit: 0, parentalCode: "4821").change == .ok)
+        #expect(await manager.deleteProfile(Self.profiles[1], parentalCode: "4821") == .ok)
+        #expect(ProfileStubServer.received.map { $0.body["parentalCode"] } == ["4821", "4821"])
+    }
+
+    /// Code appris avec la liste des profils, puis vérifié et créé par le serveur.
+    @Test func accountCodeGoesThroughTheServer() async {
+        ProfileStubServer.reset { method, path in
+            if method == "GET" { return (200, #"{"success":true,"profiles":[{"id":"p1","name":"Camille"}],"parentalCode":true}"#) }
+            return path == "/api/profiles/parental/check" ? (403, #"{"code":"PARENTAL_CODE_WRONG"}"#) : (200, #"{"success":true}"#)
+        }
+        let (manager, _) = make()
+        _ = try? await manager.loadProfiles()
+        #expect(manager.parental.ofAccount)
+        #expect(await manager.parental.check("0000") == .wrong)
+        #expect(await manager.parental.set("2468", replacing: "4821") == .ok)
+        let sent = ProfileStubServer.received.last
+        #expect(sent?.method == "PUT")
+        #expect(sent?.path == "/api/profiles/parental")
+        #expect(sent?.body == ["code": "2468", "parentalCode": "4821"])
+        #expect(manager.parental.hasCode)
+    }
 }

@@ -35,6 +35,7 @@ struct SettingsScreen: View {
     @State private var kidBusy = false
     @State private var kidResult: AccountManager.ProfileChange?
     @State private var parentalRequest: ParentalRequest?
+    @State private var codeNotRemoved = false
     @FocusState private var codeButtonFocused: Bool
 
     var body: some View {
@@ -219,7 +220,10 @@ struct SettingsScreen: View {
                     Label("Changer de profil", systemImage: "person.2")
                 }
                 .buttonStyle(PillButtonStyle())
-                Button { ifUnlocked { router.overlay = .manageProfiles } } label: {
+                Button { ifUnlocked { code in
+                    router.manageCode = code
+                    router.overlay = .manageProfiles
+                } } label: {
                     Label("Gérer les profils", systemImage: "pencil")
                 }
                 .buttonStyle(PillButtonStyle())
@@ -232,7 +236,7 @@ struct SettingsScreen: View {
                 }
             }
             .buttonStyle(PillButtonStyle(selected: model.profilePrompt))
-            Button { ifUnlocked { confirmingLogout = true } } label: {
+            Button { ifUnlocked { _ in confirmingLogout = true } } label: {
                 Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right")
             }
             .buttonStyle(PillButtonStyle())
@@ -241,7 +245,7 @@ struct SettingsScreen: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
-            Button { ifUnlocked { router.overlay = .link } } label: {
+            Button { ifUnlocked { _ in router.overlay = .link } } label: {
                 Label("Connecter mon compte", systemImage: "link")
             }
             .buttonStyle(PillButtonStyle())
@@ -304,7 +308,7 @@ struct SettingsScreen: View {
             .padding(.top, 24)
         HStack(spacing: 16) {
             // Un seul bouton pour créer et changer : remplacé, il perdrait le focus au profit du rail.
-            Button { parental.hasCode ? withCode(createCode) : createCode() } label: {
+            Button { parental.hasCode ? withCode(createCode) : createCode(nil) } label: {
                 Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
             }
             .buttonStyle(PillButtonStyle())
@@ -314,8 +318,15 @@ struct SettingsScreen: View {
                     .buttonStyle(PillButtonStyle())
             }
         }
+        if codeNotRemoved {
+            Text("Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant.")
+                .font(Theme.body(26))
+                .foregroundStyle(Theme.accent)
+        }
         Group {
-            if parental.hasCode {
+            if parental.ofAccount {
+                Text("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Il vaut pour tous les appareils du compte.")
+            } else if parental.hasCode {
                 Text("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Code oublié : réinstalle l'appli.")
             } else {
                 Text("Sans code, un enfant peut lever la limite ou changer de profil.")
@@ -328,40 +339,41 @@ struct SettingsScreen: View {
 
     // MARK: Code parental
 
-    private func withCode(_ action: @escaping () -> Void) {
+    private func withCode(_ action: @escaping (String) -> Void) {
         parentalRequest = ParentalRequest(kind: .verify, action: action)
     }
 
-    private func createCode() {
-        parentalRequest = ParentalRequest(kind: .create) {}
+    private func createCode(_ current: String?) {
+        codeNotRemoved = false
+        parentalRequest = ParentalRequest(kind: .create, current: current) { _ in }
     }
 
     /// « Retirer le code » disparaît avec le code : le focus passe d'abord sur le
     /// bouton voisin, une fois rendu par la feuille, sinon il part dans le rail.
-    private func removeCode() {
+    private func removeCode(_ code: String) {
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             codeButtonFocused = true
             try? await Task.sleep(for: .milliseconds(100))
-            model.accounts.parental.remove()
+            codeNotRemoved = await model.accounts.parental.remove(code) != .ok
         }
     }
 
     /// Exécute `action`, après le code si le profil en cours est limité.
-    private func ifUnlocked(_ action: @escaping () -> Void) {
-        if model.accounts.parental.locks(limit: model.accounts.ageLimit) { withCode(action) } else { action() }
+    private func ifUnlocked(_ action: @escaping (String?) -> Void) {
+        if model.accounts.parental.locks(limit: model.accounts.ageLimit) { withCode(action) } else { action(nil) }
     }
 
     private func chooseLimit(_ value: Int) {
         guard !kidBusy, value != model.accounts.ageLimit else { return }
         if model.accounts.parental.guards(from: model.accounts.ageLimit, to: value) {
-            withCode { applyLimit(value) }
+            withCode { applyLimit(value, code: $0) }
         } else {
             applyLimit(value)
         }
     }
 
-    private func applyLimit(_ value: Int) {
+    private func applyLimit(_ value: Int, code: String? = nil) {
         guard !kidBusy else { return }
         kidBusy = true
         kidResult = nil
@@ -369,9 +381,13 @@ struct SettingsScreen: View {
         // serveur aurait le réglage et la télé l'ancien.
         let accounts = model.accounts
         Task {
-            let result = await accounts.setAgeLimit(value)
-            kidResult = result
+            let result = await accounts.setAgeLimit(value, parentalCode: code)
             kidBusy = false
+            guard result != .code else {
+                withCode { applyLimit(value, code: $0) }
+                return
+            }
+            kidResult = result
         }
     }
 

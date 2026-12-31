@@ -1,13 +1,17 @@
 import SwiftUI
 
 /// Demande du code parental : `verify` avant une action protégée, `create`
-/// pour en choisir un. `action` part une fois la feuille refermée.
+/// pour en choisir un (`current` : celui qu'il remplace). `action` part une fois
+/// la feuille refermée, avec le code donné : le serveur le redemande.
 struct ParentalRequest: Identifiable {
     enum Kind { case verify, create }
 
     let id = UUID()
     let kind: Kind
-    let action: () -> Void
+    var current: String?
+    /// Serveur muet : le dernier code donné sur la télé suffit.
+    var trustingCopy = false
+    let action: (String) -> Void
 }
 
 extension View {
@@ -26,15 +30,15 @@ private struct ParentalGate: ViewModifier {
             approved = nil
             action?()
         }) { request in
-            ParentalCodeSheet(kind: request.kind) { approved = request.action }
+            ParentalCodeSheet(request: request) { code in approved = { request.action(code) } }
         }
     }
 }
 
 /// Pavé de chiffres : le code part tout seul au quatrième.
 private struct ParentalCodeSheet: View {
-    let kind: ParentalRequest.Kind
-    let onApproved: () -> Void
+    let request: ParentalRequest
+    let onApproved: (String) -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -80,13 +84,18 @@ private struct ParentalCodeSheet: View {
                 }
             }
             .focusSection()
+            if request.kind == .verify, lock.ofAccount {
+                Text("Code oublié ? Choisis-en un nouveau sur le site Movix, dans « Gérer les profils ».")
+                    .font(Theme.body(26))
+                    .foregroundStyle(Theme.textMuted)
+            }
         }
         .padding(80)
     }
 
     @ViewBuilder
     private var title: some View {
-        switch kind {
+        switch request.kind {
         case .verify: Text("Code parental")
         case .create: first == nil ? Text("Choisis un code à 4 chiffres") : Text("Confirme le code")
         }
@@ -107,18 +116,15 @@ private struct ParentalCodeSheet: View {
             // Le dernier point se voit avant la réponse.
             try? await Task.sleep(for: .milliseconds(150))
             typed = ""
-            submit(code)
+            await submit(code)
         }
     }
 
-    private func submit(_ code: String) {
-        switch kind {
+    private func submit(_ code: String) async {
+        let outcome: ParentalLock.Outcome
+        switch request.kind {
         case .verify:
-            switch lock.check(code) {
-            case .ok: approve()
-            case .wrong: problem = "Ce n'est pas le bon code."
-            case .wait: problem = "Trop d'essais : attends une minute."
-            }
+            outcome = await lock.check(code, trustingCopy: request.trustingCopy)
         case .create:
             guard let first else {
                 first = code
@@ -129,13 +135,17 @@ private struct ParentalCodeSheet: View {
                 problem = "Les deux codes sont différents. Recommence."
                 return
             }
-            lock.set(code)
-            approve()
+            outcome = await lock.set(code, replacing: request.current)
         }
-    }
-
-    private func approve() {
-        onApproved()
-        dismiss()
+        switch outcome {
+        case .ok:
+            onApproved(code)
+            dismiss()
+            return
+        case .wrong: problem = "Ce n'est pas le bon code."
+        case .wait: problem = "Trop d'essais : attends une minute."
+        case .offline: problem = "Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant."
+        }
+        first = nil
     }
 }

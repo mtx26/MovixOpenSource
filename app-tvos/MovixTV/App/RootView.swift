@@ -63,7 +63,10 @@ struct RootView: View {
                 switch overlay {
                 case .link: LinkScreen { router.overlay = nil }
                 case .profiles: ProfilePickerScreen { router.overlay = nil }
-                case .manageProfiles: ProfilePickerScreen(startManaging: true) { router.overlay = nil }
+                case .manageProfiles: ProfilePickerScreen(startManaging: true, code: router.manageCode) {
+                    router.overlay = nil
+                    router.manageCode = nil
+                }
                 case .player(let target): PlayerScreen(target: target) { router.overlay = nil }
                 case .live(let target): LivePlayerScreen(target: target) { router.overlay = nil }
                 case .lists(let item): ListPickerScreen(item: item) { router.overlay = nil }

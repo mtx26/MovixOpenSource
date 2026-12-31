@@ -117,6 +117,8 @@ enum Overlay: Identifiable, Hashable {
 final class Router {
     var section: Section = .home
     var path: [Route] = []
+    /// Code parental donné pour ouvrir « Gérer les profils » : le serveur le redemande à chaque changement.
+    var manageCode: String?
     var overlay: Overlay?
     /// Chaque hausse recrée le rail (voir `focusSearch`).
     private(set) var railResets = 0
