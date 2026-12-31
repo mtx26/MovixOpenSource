@@ -29,6 +29,8 @@ struct BrowseScreen: View {
     @State private var moved = false
     /// Place de la carte « Reprendre » choisie, partie pendant qu'un autre écran couvrait la page.
     @State private var lostPlace: Int?
+    /// « Reprendre » est apparue pendant qu'un écran couvrait la page.
+    @State private var bornCovered = false
 
     /// Autre profil, clé ou langue : rien de l'ancien chargement ne se montre en attendant le nouveau.
     private var visibleState: LoadState {
@@ -162,6 +164,7 @@ struct BrowseScreen: View {
                     }
                     // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
                     .onChange(of: continueEntries.isEmpty) { _, empty in
+                        if !empty, covered, !moved { bornCovered = true }
                         guard !empty, let focusedCard, let first = continueEntries.first else { return }
                         guard !moved else {
                             // Sinon la rangée choisie reste à sa place : la nouvelle la pousserait hors de l'écran.
@@ -182,12 +185,15 @@ struct BrowseScreen: View {
                         Task { await focusNeighbour(of: place, rows) }
                     }
                     .onChange(of: covered) { _, covered in
-                        guard !covered, let place = lostPlace else { return }
-                        lostPlace = nil
+                        guard !covered, lostPlace != nil || bornCovered else { return }
+                        // Rangée née sous le lecteur, sans qu'une carte ait été choisie avant : la page s'ouvre sur elle.
+                        let place = lostPlace ?? 0, toRow = bornCovered
+                        (lostPlace, bornCovered) = (nil, false)
                         Task {
                             // Le temps que l'écran du dessus se ferme.
                             try? await Task.sleep(for: .milliseconds(450))
                             guard !self.covered else { return }
+                            if toRow { scroll.scrollTo(ContinueRow.rowID, anchor: .top) }
                             await focusNeighbour(of: place, rows)
                         }
                     }
