@@ -13,6 +13,8 @@ import * as service from '../lib/service';
 import { deviceId, playback, prefs, setPlayback } from '../lib/store';
 import { Cue, langOf, parseSubtitles, searchSubtitles, textAt, translate } from '../lib/subs';
 import * as tmdb from '../lib/tmdb';
+import { viewOf, watchedTime } from '../lib/watched';
+import { startWrappedSending } from '../../../../src/utils/wrappedTrackerCore';
 
 /** Lecture d'un film ou d'un épisode, du choix de la source à la suite (port de `PlayerController.kt`). */
 export interface Target {
@@ -105,8 +107,11 @@ export class Player {
   private extractions = new Map<string, Promise<Source | null>>();
   private info: tmdb.Details | null = null;
   private closed = false;
+  private readonly watched = watchedTime();
+  private watchedKey = '';
+  private readonly stopSending = startWrappedSending(this.watched);
 
-  constructor(private readonly video: HTMLVideoElement, public target: Target, private readonly changed: () => void) {
+  constructor(private readonly video: HTMLVideoElement, public target: Target, private readonly redraw: () => void) {
     video.addEventListener('timeupdate', this.tick);
     video.addEventListener('playing', this.onPlaying);
     video.addEventListener('waiting', this.onWaiting);
@@ -133,9 +138,29 @@ export class Player {
     return playback().version;
   }
 
+  private changed = (): void => {
+    if (!this.closed) this.count();
+    this.redraw();
+  };
+  /** Temps regardé : seulement quand l'image avance, comme sur Android TV. Un autre titre envoie d'abord le reste de l'ancien. */
+  private count(): void {
+    this.watched.setActive(this.phase === 'playing' && this.started && !this.paused && !this.waiting);
+    const view = viewOf(this.target);
+    const key = JSON.stringify(view);
+    if (!view || key === this.watchedKey) return;
+    this.watchedKey = key;
+    this.watched.setTarget(view);
+  }
+  /** Appli cachée : elle peut être fermée, le temps compté part tout de suite. */
+  setVisible(visible: boolean): void {
+    this.watched.setVisible(visible);
+  }
+
   close(): void {
     this.save();
     this.closed = true;
+    this.stopSending();
+    this.watched.setTarget(null);
     this.run++;
     this.playing++;
     this.stop();

@@ -50,7 +50,10 @@ export function PlayerScreen({ target }: { target: Target }) {
     });
     player.current = p;
     redraw((n) => n + 1);
-    const away = () => document.hidden && p.pause();
+    const away = () => {
+      if (document.hidden) p.pause();
+      p.setVisible(!document.hidden);
+    };
     document.addEventListener('visibilitychange', away);
     return () => {
       document.removeEventListener('visibilitychange', away);
