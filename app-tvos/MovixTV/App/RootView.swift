@@ -61,7 +61,10 @@ struct RootView: View {
                 switch overlay {
                 case .link: LinkScreen { router.overlay = nil }
                 case .profiles: ProfilePickerScreen { router.overlay = nil }
-                case .manageProfiles: ProfilePickerScreen(startManaging: true) { router.overlay = nil }
+                case .manageProfiles: ProfilePickerScreen(startManaging: true, code: router.manageCode) {
+                    router.overlay = nil
+                    router.manageCode = nil
+                }
                 case .player(let target): PlayerScreen(target: target) { router.overlay = nil }
                 case .update:
                     if let manifest = model.updateShown {

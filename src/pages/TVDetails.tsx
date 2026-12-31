@@ -24,8 +24,8 @@ import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import LazySection from '../components/LazySection';
 import SEO from '../components/SEO';
 import i18n from '../i18n';
-import { useProfile } from '../context/ProfileContext';
-import { getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
+import { ageCertification, getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import { formatAiringDate, getAiringLabel, getEpisodeTimeline, resolveEpisodeAiring, resolveShowAiring } from '@/utils/tvAiring';
 import { genreSearchHref } from '@/utils/genreSearchLink';
@@ -43,7 +43,7 @@ import {
   DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
   DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCount,
-  formatDetailsLongDate, formatDetailsRating, pickDetailsCertification, scrollToDetailsSection, toDetailsPeople,
+  formatDetailsLongDate, formatDetailsRating, scrollToDetailsSection, toDetailsPeople,
   useDetailsImageSizing, useDetailsModal, useExpandableSections,
   type DetailsSectionLink, type DetailsVideo, type DetailsVideoGroup,
 } from '@/components/details';
@@ -88,7 +88,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
   const { resetVipStatus } = useAdFreePopup();
 
   // Track page visit for Movix Wrapped
@@ -103,7 +103,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   }, [id, resetVipStatus]);
 
   const details = useTvShowDetails(id);
-  const { tvShow, loading, error, certifications, videos, seasonVideos, cast, crew, recommendations, characters } = details;
+  const { tvShow, loading, error, certification: contentCert, videos, seasonVideos, cast, crew, recommendations, characters } = details;
   const airing = useTvAiringSchedule(id, String(tvShow?.id) === id ? tvShow?.external_ids : undefined);
   const { schedule: airingSchedule, now: airingNow } = airing;
   const lists = useTvEpisodeLists(id, tvShow, details.tmdbSeasonsDetails, airing);
@@ -295,10 +295,9 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   if (!tvShow) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-white">{t('details.tvNotFound')}</div>;
 
   // Restriction d'âge du profil
-  const contentCert = pickDetailsCertification(certifications);
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (contentCert && profileAgeRestriction > 0 && !isContentAllowed(contentCert, profileAgeRestriction)) {
-    return <DetailsAgeBlocked certification={contentCert} ageRestriction={profileAgeRestriction} />;
+  const blockingCert = ageCertification(contentCert, tvShow.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
+    return <DetailsAgeBlocked certification={blockingCert} ageRestriction={ageLimit} />;
   }
 
   const language = i18n.language;
@@ -571,7 +570,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     ...(hasCastSection ? [{ id: SECTION.cast, label: t('details.castTab') }] : []),
     ...(hasMedia ? [{ id: SECTION.media, label: t('details.mediaSection'), shortLabel: t('details.videosTab') }] : []),
     { id: SECTION.details, label: t('details.detailsTab') },
-    { id: SECTION.comments, label: t('details.commentsTab') },
+    ...(ageLimit === 0 ? [{ id: SECTION.comments, label: t('details.commentsTab') }] : []),
   ];
 
   return (
@@ -1160,17 +1159,19 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               (toujours rendue) pour que la barre puisse y défiler avant. Le
               bloc dessine son en-tête (titre, nombre, suivi) : d'ici là, son
               gabarit tient la même place, champ et liste compris. */}
-          <DetailsSection id={SECTION.comments}>
-            <LazySection
-              index={1}
-              immediateLoadCount={0}
-              rootMargin="200px"
-              minHeight="400px"
-              placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
-            >
-              <DetailsComments contentType="tv" contentId={showId} title={t('details.commentsTab')} />
-            </LazySection>
-          </DetailsSection>
+          {ageLimit === 0 && (
+            <DetailsSection id={SECTION.comments}>
+              <LazySection
+                index={1}
+                immediateLoadCount={0}
+                rootMargin="200px"
+                minHeight="400px"
+                placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
+              >
+                <DetailsComments contentType="tv" contentId={showId} title={t('details.commentsTab')} />
+              </LazySection>
+            </DetailsSection>
+          )}
         </div>
 
         {/* Téléphone : le bouton principal reste sous le pouce une fois celui du haut sorti de l'écran. */}

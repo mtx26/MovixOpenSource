@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { fetchTmdb } from '@/components/profile/storage';
 import type { SagaSummary } from '@/components/sagas/types';
-import { useProfile } from '@/context/ProfileContext';
+import { useAgeLimit } from '@/hooks/useAgeUnrestricted';
 import { filterContentByAge } from '@/utils/contentAgeFilter';
 import { hasAdultFilm, isSagaShown, matchingPeople, matchingSagaIds, type FoundPerson } from '@/utils/searchExtras';
 
@@ -36,8 +36,7 @@ async function findSagas(query: string, ageRestriction: number): Promise<SagaSum
 
 /** Sagas et personnes trouvées. En panne ou trop lentes, il manque seulement leur rangée. */
 export function useSearchExtras(query: string): SearchExtrasResult {
-  const { currentProfile } = useProfile();
-  const ageRestriction = currentProfile?.ageRestriction || 0;
+  const ageRestriction = useAgeLimit();
   const text = query.trim();
   const key = `${ageRestriction}:${text}`;
   const [found, setFound] = useState({ key: '', extras: NOTHING });

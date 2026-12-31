@@ -1791,6 +1791,7 @@
     },
     "contentBlocked": "Contenu restreint",
     "contentBlockedDesc": "Ce contenu est classé {{rating}} et n'est pas disponible pour le profil actuel ({{age}}+).",
+    "contentUnratedDesc": "Ce contenu n'a pas de classification d'âge et n'est pas disponible pour le profil actuel ({{age}}+).",
     "goBack": "Retour"
   },
   "watch": {
@@ -2780,6 +2781,31 @@
     "userBip39": "Utilisateur BIP39",
     "userDiscord": "Utilisateur Discord",
     "userGoogle": "Utilisateur Google"
+  },
+  "parentalCode": {
+    "title": "Code parental",
+    "create": "Créer un code",
+    "change": "Changer",
+    "remove": "Retirer",
+    "off": "Sans code, un enfant peut lever sa limite d'âge ou changer de profil. Le code vaut pour tous les appareils du compte.",
+    "on": "Demandé sur tous les appareils du compte pour lever une limite d'âge, ajouter ou supprimer un profil, ou passer sur un profil moins limité.",
+    "enter": "Entre le code parental pour continuer.",
+    "lessLimited": "Ce profil est moins limité. Demande le code à un parent.",
+    "choose": "Choisis un code à 4 chiffres",
+    "confirm": "Confirme le code",
+    "differ": "Les deux codes sont différents. Recommence.",
+    "wrong": "Ce n'est pas le bon code.",
+    "wait": "Trop d'essais : attends une minute.",
+    "unavailable": "Le serveur Movix ne répond pas. Réessaie.",
+    "forgot": "Code oublié ?",
+    "forgotTitle": "Code oublié",
+    "forgotBody": "Reconnecte-toi au compte pour choisir un nouveau code. L'ancien code reste actif jusque-là.",
+    "phrase": "Ta phrase secrète",
+    "continue": "Continuer",
+    "continueWith": "Continuer avec {{provider}}",
+    "otherAccount": "Ce n'est pas le compte ouvert ici. Utilise son moyen de connexion d'origine.",
+    "saved": "Code parental enregistré",
+    "removed": "Code parental retiré"
   },
   "profile": {
     "title": "Profil",
@@ -3901,6 +3927,22 @@
   },
   "introAnimation": {
     "skip": "Passer"
+  },
+  "ageBlocked": {
+    "title": "Pas pour ce profil",
+    "library": "Les titres de ta liste ne sont pas disponibles pour ce profil.",
+    "unknownTitle": "Restriction d'âge inconnue",
+    "unknown": "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+    "uncheckedTitle": "Catalogue injoignable",
+    "unchecked": "La restriction d'âge de ce titre n'a pas pu être vérifiée. Vérifie ta connexion, puis réessaie.",
+    "retry": "Réessayer",
+    "watchParty": "WatchParty réunit des inconnus : elle est masquée pour les profils limités.",
+    "liveTV": "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
+    "franceTV": "France TV n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
+    "cinegraph": "CinéGraph n'a pas de restriction d'âge : il est masqué pour les profils limités.",
+    "sharedLists": "Les listes partagées n'ont pas de restriction d'âge : elles sont masquées pour les profils limités.",
+    "requests": "Les demandes n'ont pas de restriction d'âge : elles sont masquées pour les profils limités.",
+    "wrapped": "Le bilan de l'année n'a pas de restriction d'âge : il est masqué pour les profils limités."
   },
   "watchParty": {
     "title": "Watch Party",

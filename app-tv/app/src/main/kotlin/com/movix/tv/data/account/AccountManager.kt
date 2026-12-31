@@ -49,6 +49,8 @@ enum class ProfileChange {
     REFUSED,
     /** Serveur injoignable ou en panne : rien n'a changé, on peut réessayer. */
     NETWORK,
+    /** Le compte a un code parental, pas donné ou faux : le demander, puis recommencer avec. */
+    CODE,
     /** La session a été supprimée depuis le site : la télé n'est plus reliée. */
     SIGNED_OUT,
 }
@@ -63,6 +65,8 @@ class AccountManager(
     private val vip: VipManager,
     private val json: Json,
 ) : AgeLimits {
+    val parental = ParentalLock(store, ::askParental)
+
     private val _state = MutableStateFlow<Account?>(null)
     val state: StateFlow<Account?> = _state.asStateFlow()
     val current: Account? get() = _state.value
@@ -93,6 +97,7 @@ class AccountManager(
     }
 
     suspend fun restore() {
+        parental.restore()
         localLimit = AgeRules.storedLimit(store.read(TvKeys.KID_LIMIT))
         val saved = store.read(TvKeys.ACCOUNT)?.let { runCatching { json.decodeFromString(Account.serializer(), it) }.getOrNull() }
         // Compte enregistré sans la restriction : celle des profils gardés sur la télé, s'ils la donnent.
@@ -152,12 +157,15 @@ class AccountManager(
      */
     suspend fun profiles(): List<LinkedProfile> {
         val account = current ?: return emptyList()
-        val list = try {
+        val seen = parental.version
+        val answer = try {
             api.profiles(account.token)
         } catch (e: SessionRevokedException) {
             logout(remote = false)
             return emptyList()
         }
+        val list = answer.profiles
+        if (current?.token == account.token) parental.noteAccountCode(answer.parentalCode, seen)
         store.writeAll(mapOf(PROFILES_CACHE to json.encodeToString(profileList, list)))
         profilesReadAt = System.currentTimeMillis()
         // Compte relu : le profil a pu changer entre-temps (« Qui regarde ? »).
@@ -222,23 +230,22 @@ class AccountManager(
      * le serveur n'a pas répondu, et c'est la valeur qu'il a gardée qui
      * s'applique. Sans compte : le réglage reste sur la télé.
      */
-    suspend fun setAgeLimit(limit: Int): ProfileChange {
+    suspend fun setAgeLimit(limit: Int, parentalCode: String? = null): ProfileChange {
         val value = AgeRules.profileLimit(limit)
         val account = current
         if (account == null) {
-            store.writeAll(mapOf(TvKeys.KID_LIMIT to value.takeIf { it > 0 }?.toString()))
-            localLimit = value
+            saveLocalLimit(value)
             // Un compte relié entre-temps garde la restriction de son profil.
             if (current == null) _limit.value = value
             return ProfileChange.OK
         }
         val saved = try {
-            api.updateProfileAge(account.token, account.profileId, value)
+            api.updateProfileAge(account.token, account.profileId, value, parentalCode)
         } catch (e: SessionRevokedException) {
             logout(remote = false)
             return ProfileChange.SIGNED_OUT
         } catch (e: ProfileRefusedException) {
-            return ProfileChange.REFUSED
+            return refusal(e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -257,17 +264,17 @@ class AccountManager(
      * site : un des avatars proposés d'office). La télé reste sur le profil
      * actuel : c'est l'écran qui propose de basculer.
      */
-    suspend fun createProfile(name: String, limit: Int, avatar: String? = null): ProfileResult {
+    suspend fun createProfile(name: String, limit: Int, avatar: String? = null, parentalCode: String? = null): ProfileResult {
         val account = current ?: return ProfileResult(ProfileChange.SIGNED_OUT)
         val safeName = ProfileRules.profileName(name) ?: return ProfileResult(ProfileChange.REFUSED)
         val safeAvatar = avatar?.takeIf(ProfileRules::isSiteAvatar) ?: ProfileRules.newProfileAvatar(cachedProfiles().map { it.avatar })
         val created = try {
-            api.createProfile(account.token, safeName, safeAvatar, AgeRules.profileLimit(limit))
+            api.createProfile(account.token, safeName, safeAvatar, AgeRules.profileLimit(limit), parentalCode)
         } catch (e: SessionRevokedException) {
             logout(remote = false)
             return ProfileResult(ProfileChange.SIGNED_OUT)
         } catch (e: ProfileRefusedException) {
-            return ProfileResult(ProfileChange.REFUSED)
+            return ProfileResult(refusal(e))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -285,18 +292,18 @@ class AccountManager(
      * le profil en cours, le compte de la télé suit (nom, avatar, et la limite
      * d'âge appliquée au catalogue, tout de suite).
      */
-    suspend fun updateProfile(original: LinkedProfile, name: String, avatar: String, limit: Int): ProfileResult {
+    suspend fun updateProfile(original: LinkedProfile, name: String, avatar: String, limit: Int, parentalCode: String? = null): ProfileResult {
         val account = current ?: return ProfileResult(ProfileChange.SIGNED_OUT)
         if (ProfileRules.profileName(name) == null) return ProfileResult(ProfileChange.REFUSED)
         val edit = ProfileRules.changes(original, name, avatar, limit)
         if (edit.isEmpty) return ProfileResult(ProfileChange.OK, original)
         val saved = try {
-            api.updateProfile(account.token, original.id, edit)
+            api.updateProfile(account.token, original.id, edit, parentalCode)
         } catch (e: SessionRevokedException) {
             logout(remote = false)
             return ProfileResult(ProfileChange.SIGNED_OUT)
         } catch (e: ProfileRefusedException) {
-            return ProfileResult(ProfileChange.REFUSED)
+            return ProfileResult(refusal(e))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -315,16 +322,16 @@ class AccountManager(
      * ([ProfileRules.canDelete]) : [ProfileChange.REFUSED]. Profil déjà
      * supprimé ailleurs : le but est atteint, [ProfileChange.OK].
      */
-    suspend fun deleteProfile(profile: LinkedProfile): ProfileChange {
+    suspend fun deleteProfile(profile: LinkedProfile, parentalCode: String? = null): ProfileChange {
         val account = current ?: return ProfileChange.SIGNED_OUT
         if (!ProfileRules.canDelete(profile.id, account.profileId, cachedProfiles().size)) return ProfileChange.REFUSED
         try {
-            api.deleteProfile(account.token, profile.id)
+            api.deleteProfile(account.token, profile.id, parentalCode)
         } catch (e: SessionRevokedException) {
             logout(remote = false)
             return ProfileChange.SIGNED_OUT
         } catch (e: ProfileRefusedException) {
-            if (e.code != 404) return ProfileChange.REFUSED
+            if (e.code != 404) return refusal(e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -395,12 +402,43 @@ class AccountManager(
      * « Se déconnecter ») ; sinon la session est déjà morte (supprimée sur le site).
      * La bibliothèque locale (reprise, liste) reste sur la télé, avec les
      * changements pas encore envoyés : ils partent si le même compte revient.
+     * Avec un code parental, la limite du profil reste aussi : perdre le compte ne la lève pas.
      */
     suspend fun logout(remote: Boolean) {
         val account = current ?: return
         if (remote) account.sessionId?.let { api.deleteSession(account.token, it) }
+        if (parental.hasCode.value) saveLocalLimit(ParentalRules.limitAfterSignOut(account.ageRestriction, localLimit))
         store.writeAll(mapOf(TvKeys.ACCOUNT to null, PROFILES_CACHE to null))
+        parental.noteUnlinked()
         publish(null)
+    }
+
+    /** Refus du serveur ; un code parental créé ou changé ailleurs est retenu. */
+    private suspend fun refusal(e: ProfileRefusedException): ProfileChange {
+        if (!e.wantsCode) return ProfileChange.REFUSED
+        parental.noteAccountCode(true)
+        return ProfileChange.CODE
+    }
+
+    /** Code parental du compte, demandé au serveur ; `null` sans compte relié. */
+    private suspend fun askParental(method: String, given: String?, code: String?): ParentalLock.Outcome? {
+        val account = current ?: return null
+        return try {
+            api.parental(method, account.token, given, code)
+        } catch (e: SessionRevokedException) {
+            logout(remote = false)
+            ParentalLock.Outcome.OFFLINE
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("MovixAccount", "code parental non vérifié : $e")
+            ParentalLock.Outcome.OFFLINE
+        }
+    }
+
+    private suspend fun saveLocalLimit(value: Int) {
+        store.writeAll(mapOf(TvKeys.KID_LIMIT to value.takeIf { it > 0 }?.toString()))
+        localLimit = value
     }
 
     private val profileList = ListSerializer(LinkedProfile.serializer())

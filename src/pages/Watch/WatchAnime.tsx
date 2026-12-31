@@ -28,8 +28,6 @@ import {
 import { PinButton } from '../../components/ui/PinButton';
 import { useWrappedTracker } from '../../hooks/useWrappedTracker';
 import { getTmdbLanguage } from '../../i18n';
-import { useProfile } from '../../context/ProfileContext';
-import { isContentAllowed, getClassificationLabel } from '../../utils/certificationUtils';
 import {
   createHlsAutoFallbackGuard,
   syncHlsActiveSource,
@@ -227,7 +225,6 @@ const WatchAnime: React.FC = () => {
   const autoFallbackGuard = useMemo(() => createHlsAutoFallbackGuard(2), [id, season, episode]);
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { currentProfile } = useProfile();
   const playerRef = useRef<HTMLDivElement>(null);
 
   // Basic state
@@ -235,8 +232,6 @@ const WatchAnime: React.FC = () => {
   // La popup pub attend que l'écran de chargement soit parti.
   const [loadingScreenOpen, setLoadingScreenOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [contentCert, setContentCert] = useState<string>('');
-  const [isBlocked, setIsBlocked] = useState(false);
   const [showDetails, setShowDetails] = useState<AnimeShow | null>(null);
   // Logo du titre pour l'écran de chargement (cache de session partagé).
   const { logoUrl } = useTmdbImages('tv', id ? Number(id) : undefined);
@@ -418,31 +413,6 @@ const WatchAnime: React.FC = () => {
           }
         });
         setShowDetails(response.data);
-
-        // Age restriction check
-        const profileAge = currentProfile?.ageRestriction ?? 0;
-        if (profileAge > 0) {
-          try {
-            const certResponse = await axios.get(`https://api.themoviedb.org/3/tv/${id}/content_ratings`, {
-              params: { api_key: TMDB_API_KEY },
-            });
-            const ratings = certResponse.data.results;
-            let cert = '';
-            const fr = ratings.find((r: any) => r.iso_3166_1 === 'FR');
-            if (fr?.rating) cert = fr.rating;
-            if (!cert) {
-              const us = ratings.find((r: any) => r.iso_3166_1 === 'US');
-              if (us?.rating) cert = us.rating;
-            }
-            if (cert && !isContentAllowed(cert, profileAge)) {
-              setContentCert(cert);
-              setIsBlocked(true);
-              return;
-            }
-          } catch (e) {
-            console.log('Could not fetch certifications for age check');
-          }
-        }
 
       } catch (error) {
         console.error('Error fetching show details:', error);
@@ -1313,31 +1283,6 @@ const WatchAnime: React.FC = () => {
       document.documentElement.style.height = '';
     };
   }, []);
-
-  // Age restriction blocking screen
-  if (isBlocked) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-red-600/20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
-          <p className="text-gray-400 mb-6">
-            {t('details.contentBlockedDesc', { rating: getClassificationLabel(contentCert, t), age: currentProfile?.ageRestriction ?? 0 })}
-          </p>
-          <button
-            onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-[14px] transition-colors font-medium"
-          >
-            {t('details.goBack')}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div style={{ overflow: 'hidden' }} className="w-full bg-gray-900 text-white overflow-hidden fixed inset-0">

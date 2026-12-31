@@ -35,7 +35,9 @@ struct SettingsScreen: View {
     @State private var kidBusy = false
     @State private var kidResult: AccountManager.ProfileChange?
     @State private var parentalRequest: ParentalRequest?
-    @FocusState private var codeButtonFocused: Bool
+    @State private var codeNotRemoved = false
+    /// Bouton « Créer » ou « Changer le code » : 0 ou 1, l'autre retire le code.
+    @State private var codeButton = 0
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -219,7 +221,10 @@ struct SettingsScreen: View {
                     Label("Changer de profil", systemImage: "person.2")
                 }
                 .buttonStyle(PillButtonStyle())
-                Button { ifUnlocked { router.overlay = .manageProfiles } } label: {
+                Button { ifUnlocked { code in
+                    router.manageCode = code
+                    router.overlay = .manageProfiles
+                } } label: {
                     Label("Gérer les profils", systemImage: "pencil")
                 }
                 .buttonStyle(PillButtonStyle())
@@ -232,7 +237,7 @@ struct SettingsScreen: View {
                 }
             }
             .buttonStyle(PillButtonStyle(selected: model.profilePrompt))
-            Button { ifUnlocked { confirmingLogout = true } } label: {
+            Button { ifUnlocked { _ in confirmingLogout = true } } label: {
                 Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right")
             }
             .buttonStyle(PillButtonStyle())
@@ -241,7 +246,7 @@ struct SettingsScreen: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
-            Button { ifUnlocked { router.overlay = .link } } label: {
+            Button { ifUnlocked { _ in router.overlay = .link } } label: {
                 Label("Connecter mon compte", systemImage: "link")
             }
             .buttonStyle(PillButtonStyle())
@@ -253,6 +258,7 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var kidsSection: some View {
         let limit = model.accounts.ageLimit
+        explanation("Ne propose que les films et séries classés pour l'âge choisi.")
         HStack(spacing: 16) {
             ForEach(AgeRules.choicesFor(limit), id: \.self) { value in
                 Button { chooseLimit(value) } label: {
@@ -266,16 +272,18 @@ struct SettingsScreen: View {
             if kidBusy {
                 Text("Enregistrement…")
             } else if kidResult == .refused {
-                Text("Le serveur a refusé ce réglage.")
+                Text("Le serveur a refusé ce réglage. Rien n'a changé.")
             } else if kidResult == .network {
-                Text("Le serveur Movix ne répond pas. Réessaie dans un instant.")
+                Text("Le serveur Movix ne répond pas. Le réglage n'a pas changé.")
             } else if kidResult == .signedOut {
-                Text("La télé n'est plus reliée au compte : la session a été supprimée sur le site.")
+                Text("La télé n'est plus reliée au compte. Reconnecte-la dans « Compte ».")
             } else if let limit {
                 if limit <= 0 {
-                    Text("Tous les titres sont proposés.")
+                    Text("Désactivé : tout le catalogue est proposé.")
+                } else if limit >= 18 {
+                    Text("18+ : tout le catalogue est proposé.")
                 } else {
-                    Text("Seuls les titres jusqu'à \(limit) ans sont proposés.")
+                    Text("Activé : seuls les titres classés \(limit)+ ou moins sont proposés. Ceux sans classification d'âge sont masqués.")
                 }
             } else {
                 Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
@@ -283,14 +291,23 @@ struct SettingsScreen: View {
         }
         .font(Theme.body(28))
         .foregroundStyle(kidResult.map { $0 != .ok } == true && !kidBusy ? Theme.accent : Theme.text)
+        .frame(maxWidth: 1100, alignment: .leading)
         if let account = model.accounts.account {
-            Text("Restriction du profil \(account.profileName), la même que sur le site.")
-                .font(Theme.body(26))
-                .foregroundStyle(Theme.textMuted)
+            explanation("Ce réglage est celui du profil \(account.profileName). Il vaut aussi sur le site et sur tes autres appareils.")
+            explanation("Pour un enfant, le mieux est un profil à lui : « Changer de profil », puis « Ajouter un profil ».")
+            HStack(spacing: 16) {
+                // Le choix du profil demande le code lui-même, selon le profil choisi.
+                Button { router.overlay = .profiles } label: { Text("Changer de profil") }
+                    .buttonStyle(PillButtonStyle())
+                Button { ifUnlocked { code in
+                    router.manageCode = code
+                    router.overlay = .manageProfiles
+                } } label: { Text("Gérer les profils") }
+                    .buttonStyle(PillButtonStyle())
+            }
+            .focusSection()
         } else {
-            Text("Réglage gardé sur cette télé.")
-                .font(Theme.body(26))
-                .foregroundStyle(Theme.textMuted)
+            explanation("Ce réglage reste sur cette télé.")
         }
         parentalSection
     }
@@ -302,66 +319,77 @@ struct SettingsScreen: View {
             .font(Theme.body(30).weight(.semibold))
             .foregroundStyle(Theme.text)
             .padding(.top, 24)
+        if parental.ofAccount {
+            explanation("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Il vaut pour tous les appareils du compte.")
+        } else if parental.hasCode {
+            explanation("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Code oublié : réinstalle l'appli.")
+        } else {
+            explanation("Sans code, un enfant peut lever la limite ou changer de profil.")
+        }
         HStack(spacing: 16) {
-            // Un seul bouton pour créer et changer : remplacé, il perdrait le focus au profit du rail.
-            Button { parental.hasCode ? withCode(createCode) : createCode() } label: {
-                Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
-            }
-            .buttonStyle(PillButtonStyle())
-            .focused($codeButtonFocused)
-            if parental.hasCode {
-                Button { withCode(removeCode) } label: { Text("Retirer le code") }
-                    .buttonStyle(PillButtonStyle())
-            }
-        }
-        Group {
-            if parental.hasCode {
-                Text("Sous une limite d'âge, le code est demandé pour la lever, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Code oublié : réinstalle l'appli.")
-            } else {
-                Text("Sans code, un enfant peut lever la limite ou changer de profil.")
+            // Le bouton qui a le focus ne disparaît jamais : il change de rôle, sinon le focus part ailleurs.
+            ForEach(parental.hasCode ? [codeButton, 1 - codeButton] : [codeButton], id: \.self) { id in
+                Button {
+                    if id != codeButton { withCode(removeCode) } else if parental.hasCode { withCode(createCode) } else { createCode(nil) }
+                } label: {
+                    if id != codeButton {
+                        Text("Retirer le code")
+                    } else {
+                        Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
             }
         }
-        .font(Theme.body(26))
-        .foregroundStyle(Theme.textMuted)
-        .frame(maxWidth: 1100, alignment: .leading)
+        if codeNotRemoved {
+            Text("Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant.")
+                .font(Theme.body(26))
+                .foregroundStyle(Theme.accent)
+        }
+    }
+
+    /// Texte gris d'une section, à la largeur de lecture.
+    private func explanation(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(Theme.body(26))
+            .foregroundStyle(Theme.textMuted)
+            .frame(maxWidth: 1100, alignment: .leading)
     }
 
     // MARK: Code parental
 
-    private func withCode(_ action: @escaping () -> Void) {
+    private func withCode(_ action: @escaping (String) -> Void) {
         parentalRequest = ParentalRequest(kind: .verify, action: action)
     }
 
-    private func createCode() {
-        parentalRequest = ParentalRequest(kind: .create) {}
+    private func createCode(_ current: String?) {
+        codeNotRemoved = false
+        parentalRequest = ParentalRequest(kind: .create, current: current) { _ in }
     }
 
-    /// « Retirer le code » disparaît avec le code : le focus passe d'abord sur le
-    /// bouton voisin, une fois rendu par la feuille, sinon il part dans le rail.
-    private func removeCode() {
+    /// Le bouton « Retirer le code », qui a le focus, devient celui qui reste.
+    private func removeCode(_ code: String) {
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            codeButtonFocused = true
-            try? await Task.sleep(for: .milliseconds(100))
-            model.accounts.parental.remove()
+            codeNotRemoved = await model.accounts.parental.remove(code) != .ok
+            if !codeNotRemoved { codeButton = 1 - codeButton }
         }
     }
 
     /// Exécute `action`, après le code si le profil en cours est limité.
-    private func ifUnlocked(_ action: @escaping () -> Void) {
-        if model.accounts.parental.locks(limit: model.accounts.ageLimit) { withCode(action) } else { action() }
+    private func ifUnlocked(_ action: @escaping (String?) -> Void) {
+        if model.accounts.parental.locks(limit: model.accounts.ageLimit) { withCode(action) } else { action(nil) }
     }
 
     private func chooseLimit(_ value: Int) {
         guard !kidBusy, value != model.accounts.ageLimit else { return }
         if model.accounts.parental.guards(from: model.accounts.ageLimit, to: value) {
-            withCode { applyLimit(value) }
+            withCode { applyLimit(value, code: $0) }
         } else {
             applyLimit(value)
         }
     }
 
-    private func applyLimit(_ value: Int) {
+    private func applyLimit(_ value: Int, code: String? = nil) {
         guard !kidBusy else { return }
         kidBusy = true
         kidResult = nil
@@ -369,9 +397,13 @@ struct SettingsScreen: View {
         // serveur aurait le réglage et la télé l'ancien.
         let accounts = model.accounts
         Task {
-            let result = await accounts.setAgeLimit(value)
-            kidResult = result
+            let result = await accounts.setAgeLimit(value, parentalCode: code)
             kidBusy = false
+            guard result != .code else {
+                withCode { applyLimit(value, code: $0) }
+                return
+            }
+            kidResult = result
         }
     }
 

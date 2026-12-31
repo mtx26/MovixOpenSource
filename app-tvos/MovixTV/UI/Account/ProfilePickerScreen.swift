@@ -35,10 +35,14 @@ struct ProfilePickerScreen: View {
     @State private var failure: ProfileFailure?
     @State private var parentalRequest: ParentalRequest?
 
-    init(startManaging: Bool = false, onDone: @escaping () -> Void) {
+    /// Code parental donné pour cet écran : le serveur le redemande à chaque changement protégé.
+    @State private var code: String?
+
+    init(startManaging: Bool = false, code: String? = nil, onDone: @escaping () -> Void) {
         self.startManaging = startManaging
         self.onDone = onDone
         _managing = State(initialValue: startManaging)
+        _code = State(initialValue: code)
     }
 
     private enum PickerFocus: Hashable {
@@ -336,7 +340,7 @@ struct ProfilePickerScreen: View {
         }
         let limit = AgeRules.profileLimit(profile.ageRestriction)
         if model.accounts.parental.guards(from: model.accounts.ageLimit, to: limit) {
-            parentalRequest = ParentalRequest(kind: .verify) { switchTo(profile) }
+            parentalRequest = ParentalRequest(kind: .verify) { _ in switchTo(profile) }
         } else {
             switchTo(profile)
         }
@@ -346,8 +350,15 @@ struct ProfilePickerScreen: View {
     /// code. Déjà en gestion, il a été donné à l'ouverture.
     private func ifUnlocked(_ action: @escaping () -> Void) {
         if !managing, model.accounts.parental.locks(limit: model.accounts.ageLimit) {
-            parentalRequest = ParentalRequest(kind: .verify, action: action)
+            askCode(then: action)
         } else {
+            action()
+        }
+    }
+
+    private func askCode(then action: @escaping () -> Void) {
+        parentalRequest = ParentalRequest(kind: .verify) { given in
+            code = given
             action()
         }
     }
@@ -424,9 +435,9 @@ struct ProfilePickerScreen: View {
         Task { @MainActor in
             let result: AccountManager.ProfileResult
             if let original = editing.original {
-                result = await accounts.updateProfile(original, name: editing.name, avatar: editing.avatar, limit: editing.limit)
+                result = await accounts.updateProfile(original, name: editing.name, avatar: editing.avatar, limit: editing.limit, parentalCode: code)
             } else {
-                result = await accounts.createProfile(name: editing.name, limit: editing.limit, avatar: editing.avatar)
+                result = await accounts.createProfile(name: editing.name, limit: editing.limit, avatar: editing.avatar, parentalCode: code)
             }
             busy = nil
             switch result.change {
@@ -444,6 +455,8 @@ struct ProfilePickerScreen: View {
                 setFocus(saved.map { .profile($0.id) } ?? .manage)
                 // La liste du serveur fait foi. Rien d'envoyé : rien à relire.
                 if saved != editing.original { attempt += 1 }
+            case .code:
+                askCode(then: save)
             case .refused:
                 failure = editing.original == nil ? .createRefused : .editRefused
             case .network:
@@ -461,7 +474,7 @@ struct ProfilePickerScreen: View {
         busy = .deleting
         let accounts = model.accounts
         Task { @MainActor in
-            let change = await accounts.deleteProfile(target)
+            let change = await accounts.deleteProfile(target, parentalCode: code)
             busy = nil
             switch change {
             case .ok:
@@ -473,6 +486,8 @@ struct ProfilePickerScreen: View {
                 let neighbor = profiles.isEmpty ? nil : profiles[max(index - 1, 0)]
                 setFocus(neighbor.map { .profile($0.id) } ?? .add)
                 attempt += 1
+            case .code:
+                askCode(then: delete)
             case .refused:
                 failure = .deleteRefused
             case .network:

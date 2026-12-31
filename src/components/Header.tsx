@@ -10,7 +10,7 @@ import { ChristmasThemeToggleIcon } from './christmas/ChristmasIcons';
 import { MovixWordmark } from './brand/MovixWordmark';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { isHiddenOnTv } from '@/routing/registry';
+import { isClosedToAgeLimit, isHiddenOnTv } from '@/routing/registry';
 import { Film, Search, X, Star, Tv2, Users, Clapperboard, Bell, Tv, Lightbulb, Network, List, Radio, Unlock, ChevronDown, ExternalLink, LayoutGrid, Settings, Dices, Sparkles, HelpCircle, Github, CalendarDays, Puzzle, Smartphone, MonitorPlay, Gift } from 'lucide-react';
 import { defaultWrappedYear } from '@/utils/wrappedExperiment';
 import { wrappedHeaderButtonYear } from '@/utils/wrappedPromo';
@@ -34,6 +34,7 @@ import { APRIL_FOOLS_ADMIN_PATH, isAprilFoolsAdminEnabled } from '../utils/april
 import { getOverlayPortalRoot } from '../utils/overlayPortal';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { rememberSearch } from '../utils/recentSearches';
+import { useAgeUnrestricted } from '../hooks/useAgeUnrestricted';
 import { readLocalStorage } from '../utils/browserStorage';
 import CommunityMenu from './header/CommunityMenu';
 import { AMBIENT_TOGGLE_EVENT, readAmbientActive } from './ambient/ambientOptions';
@@ -156,6 +157,7 @@ const Header: React.FC = () => {
 
   // Groupes du mega menu — rangés par intention plutôt que par type de contenu :
   // ce que je cherche à voir / avec qui / ce qui passe maintenant / le reste.
+  const ageUnrestricted = useAgeUnrestricted();
   const exploreGroups: ExploreGroup[] = useMemo(() => [
     {
       // Trouver quoi regarder, du plus dirigé au plus sérendipitaire.
@@ -212,9 +214,10 @@ const Header: React.FC = () => {
     },
   ]
     // Sur TV, les entrées hors périmètre V1 (CinéGraph, Watch Party) mèneraient
-    // à <NotFound /> : on les retire, puis on écarte les groupes vidés.
-    .map(g => ({ ...g, items: g.items.filter(item => !isHiddenOnTv(item.path)) }))
-    .filter(g => g.items.length > 0), [t, isVip, wrappedEntry]);
+    // à <NotFound /> ; sous une limite d'âge, les pages fermées non plus ne se
+    // proposent pas. On les retire, puis on écarte les groupes vidés.
+    .map(g => ({ ...g, items: g.items.filter(item => !isHiddenOnTv(item.path)).filter(item => ageUnrestricted || !isClosedToAgeLimit(item.path)) }))
+    .filter(g => g.items.length > 0), [t, isVip, wrappedEntry, ageUnrestricted]);
 
   // Auth
   useEffect(() => {
@@ -500,7 +503,7 @@ const Header: React.FC = () => {
                   <MovixWordmark className="h-[30px] w-auto md:h-9" />
                 </span>
               </Link>
-              {wrappedHeaderYear !== null && (
+              {wrappedHeaderYear !== null && ageUnrestricted && (
                 <WrappedHeaderButton year={wrappedHeaderYear} variant="chip" className="-mt-px md:hidden" />
               )}
               </div>
@@ -566,7 +569,7 @@ const Header: React.FC = () => {
                 </button>
 
                 {/* Wrapped, pendant la campagne : bien en vue, à côté d'Explorer. */}
-                {wrappedHeaderYear !== null && (
+                {wrappedHeaderYear !== null && ageUnrestricted && (
                   <WrappedHeaderButton year={wrappedHeaderYear} variant="pill" className="ml-1.5" />
                 )}
               </nav>
@@ -603,7 +606,7 @@ const Header: React.FC = () => {
               {/* Right section */}
               <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
                 {/* Tablette : le bouton Wrapped passe ici (la ligne n'a pas de menu). */}
-                {wrappedHeaderYear !== null && (
+                {wrappedHeaderYear !== null && ageUnrestricted && (
                   <WrappedHeaderButton year={wrappedHeaderYear} variant="pill" className="mr-1 hidden md:inline-flex lg:hidden" />
                 )}
                 {isAprilFoolsAdminVisible && (

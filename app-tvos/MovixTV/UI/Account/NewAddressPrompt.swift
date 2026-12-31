@@ -25,7 +25,8 @@ private struct NewAddressPrompt: ViewModifier {
         model.refuseDomain()
         let trust = { _ = Task { await model.acceptDomain(domain) } }
         if model.accounts.parental.locks(limit: model.accounts.ageLimit) {
-            parentalRequest = ParentalRequest(kind: .verify, action: trust)
+            // L'ancienne adresse ne répond peut-être plus : le code ne peut pas toujours être vérifié.
+            parentalRequest = ParentalRequest(kind: .verify, trustingCopy: true) { _ in trust() }
         } else {
             trust()
         }

@@ -1,10 +1,13 @@
 import { limit } from './age';
 import { tmdbLang } from './i18n';
 import { Continue, continueWatching, progress, progressKey } from './library';
+import { hasCode, limitAfterSignOut, noteAccountCode, noteUnlinked, version } from './parental';
 import { HttpError, api, site } from './service';
 import * as store from './store';
+import { isRefused } from '../../../../src/utils/syncOps';
+import { isSent, isSynced, merge, ops } from './syncMerge';
 
-/** Compte relié, clé VIP, profils et synchronisation (ports de `AccountManager.kt` et `SyncMerge.kt`). */
+/** Compte relié, clé VIP, profils et synchronisation (ports de `AccountManager.kt` et `SyncManager.kt`). */
 export interface Account {
   token: string;
   userType: string;
@@ -74,7 +77,9 @@ export async function pollLink(deviceCode: string): Promise<string> {
   store.setJson('tv_account', { token: r.token, userType: r.userType, userId: r.userId, profileId: r.profileId, name: p.name || '', avatar: p.avatar || null, age: ageLimit(p.ageRestriction) });
   if (r.vip && r.vip.active && r.vip.accessKey) store.setJson('tv_vip', { key: r.vip.accessKey, active: true, expiresAt: r.vip.expiresAt || null });
   // Ce qui a été regardé avant la liaison rejoint le compte.
-  store.setJson(PENDING, Object.keys(store.all()).filter(isSynced));
+  const all: Pending = {};
+  Object.keys(store.all()).filter(isSent).forEach((k) => (all[k] = null));
+  store.setJson(PENDING, all);
   sync().catch(() => {});
   return 'approved';
 }
@@ -92,10 +97,15 @@ async function guarded<T>(work: Promise<T>): Promise<T> {
 }
 /** Vide la bibliothèque du compte ; clé VIP et réglages restent. */
 function forget(): void {
+  const a = account();
+  // Avec un code parental, perdre le compte ne lève pas la limite.
+  if (a && hasCode()) store.setPrefs({ kids: limitAfterSignOut(a.age, store.prefs().kids) });
   clearLibrary();
+  store.set('tv_watch_meta', null);
   store.set(PENDING, null);
   store.set(CACHED, null);
   store.set('tv_account', null);
+  noteUnlinked();
 }
 function clearLibrary(): void {
   Object.keys(store.all()).filter(isSynced).forEach((k) => store.set(k, null, true));
@@ -122,9 +132,11 @@ const CACHED = 'tv_profiles';
 export const cachedProfiles = () => store.json<Profile[]>(CACHED, []);
 export const ageOf = (p: Profile) => ageLimit(p.ageRestriction);
 export async function profiles(): Promise<Profile[]> {
+  const seen = version();
   const r = await guarded(api('api/profiles', { headers: bearer() }));
   const list = (r.profiles || []).filter((p: any) => p && p.id).map((p: any) => ({ id: p.id, name: p.name || '', avatar: p.avatar || null, ageRestriction: p.ageRestriction }));
   store.setJson(CACHED, list);
+  noteAccountCode(r.parentalCode === true, seen);
   return list;
 }
 
@@ -137,9 +149,13 @@ export function failure(e: any): Failure {
 }
 export type Draft = { name?: string; avatar?: string | null; ageRestriction?: number };
 const path = (id: string) => `api/profiles/${encodeURIComponent(id)}`;
+/** Le serveur demande le code parental : pas encore donné, ou changé depuis. */
+export const wantsCode = (e: any) => e instanceof HttpError && (e.reason === 'PARENTAL_CODE_REQUIRED' || e.reason === 'PARENTAL_CODE_WRONG');
+/** Code parental du compte : créer ou changer (PUT), retirer (DELETE), essayer (POST). */
+export const parentalRequest = (method: string, body: any): Promise<any> => guarded(api(`api/profiles/parental${method === 'POST' ? '/check' : ''}`, { method, headers: bearer(), body }));
 /** Modifie un profil : seuls les champs de [changes] partent. */
-export async function updateProfile(id: string, changes: Draft): Promise<void> {
-  await guarded(api(path(id), { method: 'PUT', headers: bearer(), body: changes }));
+export async function updateProfile(id: string, changes: Draft, parentalCode?: string): Promise<void> {
+  await guarded(api(path(id), { method: 'PUT', headers: bearer(), body: { ...changes, parentalCode } }));
   const a = account();
   if (a && a.profileId === id)
     store.setJson('tv_account', {
@@ -150,122 +166,133 @@ export async function updateProfile(id: string, changes: Draft): Promise<void> {
     });
   store.setJson(CACHED, cachedProfiles().map((p) => (p.id === id ? { ...p, ...changes } : p)));
 }
-export const createProfile = (draft: Draft): Promise<any> => guarded(api('api/profiles', { method: 'POST', headers: bearer(), body: draft }));
-export async function deleteProfile(id: string): Promise<void> {
+export const createProfile = (draft: Draft, parentalCode?: string): Promise<any> => guarded(api('api/profiles', { method: 'POST', headers: bearer(), body: { ...draft, parentalCode } }));
+export async function deleteProfile(id: string, parentalCode?: string): Promise<void> {
   // 404 : déjà supprimé ailleurs.
-  await guarded(api(path(id), { method: 'DELETE', headers: bearer() })).catch((e) => {
+  await guarded(api(path(id), { method: 'DELETE', headers: bearer(), body: { parentalCode } })).catch((e) => {
     if (!(e instanceof HttpError && e.status === 404)) throw e;
   });
   store.setJson(CACHED, cachedProfiles().filter((p) => p.id !== id));
 }
-export async function switchProfile(p: Profile): Promise<void> {
-  const a = account()!;
-  if (p.id !== a.profileId) {
-    await push().catch(() => {});
+/**
+ * Les écritures en attente partent d'abord à l'ancien profil, puis la bibliothèque est remplacée par celle du nouveau.
+ * Serveur muet : erreur, et rien n'a changé.
+ */
+export const switchProfile = (p: Profile): Promise<void> =>
+  inTurn(async () => {
+    const a = account()!;
+    if (p.id === a.profileId) return;
+    await send();
+    if (Object.keys(pending()).length) throw new Error('écritures en attente');
+    const remote = await library(p.id);
+    if (!isCurrent(a)) return;
     clearLibrary();
-    store.set(PENDING, null);
-  }
-  store.setJson('tv_account', { ...a, profileId: p.id, name: p.name, avatar: p.avatar, age: ageLimit(p.ageRestriction) });
-  await sync().catch(() => {});
-}
+    Object.keys(remote).filter(isSynced).forEach((k) => store.set(k, remote[k], true));
+    store.setJson('tv_account', { ...a, profileId: p.id, name: p.name, avatar: p.avatar, age: ageLimit(p.ageRestriction) });
+    profileVip(remote);
+  });
 
 // ---------- synchronisation ----------
 
-const SYNCED = /^(progress_\d+|progress_tv_\d+_s\d+_e\d+|continueWatching|watchlist_(movie|tv)|watched_(movie|tv)|watched_episodes_tv_\d+)$/;
-const isSynced = (key: string) => SYNCED.test(key);
-const pending = () => store.json<string[]>(PENDING, []);
+/** Clés à envoyer et, pour chacune, la valeur du serveur dont la télé est partie (`null` : aucune). */
+type Pending = { [key: string]: string | null };
+const pending = (): Pending => {
+  const saved = store.json<Pending | string[]>(PENDING, {});
+  if (!Array.isArray(saved)) return saved;
+  // File d'une version qui ne gardait que les clés.
+  const all: Pending = {};
+  saved.forEach((k) => (all[k] = null));
+  return all;
+};
 let timer: any = null;
 
-store.onWrite.call = (key) => {
-  if (!isSynced(key) || !account()) return;
-  if (pending().indexOf(key) < 0) store.setJson(PENDING, pending().concat(key));
+store.onWrite.call = (key, before) => {
+  if (!isSent(key) || !account()) return;
+  const waiting = pending();
+  if (!(key in waiting)) store.setJson(PENDING, { ...waiting, [key]: before });
   clearTimeout(timer);
   timer = setTimeout(() => push().catch(() => {}), 5000);
 };
 
-export async function push(): Promise<void> {
-  const a = account();
-  let keys = pending();
-  while (a && keys.length) {
-    const batch = keys.slice(0, 100);
-    const sent = batch.map((key) => store.get(key));
-    const ops = batch.map((key, i) => (sent[i] === null ? { op: 'remove', key } : { op: 'set', key, value: sent[i] }));
-    await guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops } }));
-    // Une clé réécrite pendant l'envoi reste à envoyer.
-    const left = pending().filter((k) => batch.indexOf(k) < 0 || store.get(k) !== sent[batch.indexOf(k)]);
-    if (left.length === keys.length) return;
-    store.setJson(PENDING, left);
-    keys = left;
-  }
+let last: Promise<any> = Promise.resolve();
+/** Envois, tirages et changements de profil passent un par un : un tirage ne croise jamais un envoi. */
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const run = last.then(work);
+  last = run.catch(() => {});
+  return run;
 }
 
-/** Réunit deux listes ou deux objets JSON : rien de ce qui a été ajouté d'un côté ne se perd. */
-export function union(local: string, remote: string): string {
-  try {
-    const l = JSON.parse(local);
-    const r = JSON.parse(remote);
-    if (Array.isArray(l) && Array.isArray(r)) {
-      const seen = new Set<string>();
-      const id = (x: any) => (x && typeof x === 'object' ? [x.id, x.type, x.season, x.episode].join('|') : JSON.stringify(x));
-      return JSON.stringify(l.concat(r).filter((x) => !seen.has(id(x)) && seen.add(id(x))));
-    }
-    if (l && r && typeof l === 'object' && typeof r === 'object' && !Array.isArray(l) && !Array.isArray(r)) return JSON.stringify({ ...r, ...l });
-  } catch (e) {
-    // Valeur illisible : celle de la télé reste.
-  }
-  return local;
-}
-const stamp = (raw: string) => {
-  try {
-    return String(JSON.parse(raw).timestamp || '');
-  } catch (e) {
-    return '';
-  }
+/** Déconnexion ou autre compte pendant une requête : sa réponse ne concerne plus la télé. */
+const isCurrent = (a: Account) => {
+  const now = account();
+  return !!now && now.token === a.token && now.profileId === a.profileId;
 };
-export function merge(local: { [k: string]: string }, remote: { [k: string]: string }, waiting: string[]) {
-  const apply: { [k: string]: string | null } = {};
-  const send: string[] = [];
-  for (const key of new Set(Object.keys(local).concat(Object.keys(remote)).filter(isSynced))) {
-    const l = local[key];
-    const r = remote[key];
-    if (l === r) continue;
-    if (key.startsWith('progress_')) {
-      if (r !== undefined && (l === undefined || stamp(r) > stamp(l))) apply[key] = r;
-      else send.push(key);
-    } else if (waiting.indexOf(key) >= 0) {
-      if (l !== undefined && r !== undefined) {
-        const both = union(l, r);
-        if (both !== l) apply[key] = both;
-      }
-      send.push(key);
-    } else apply[key] = r === undefined ? null : r;
-  }
-  return { apply, send };
-}
 
-export async function sync(): Promise<void> {
+export const push = (): Promise<void> => inTurn(send);
+/** Envoie ce que la télé a changé dans chaque clé en attente. */
+async function send(): Promise<void> {
   const a = account();
   if (!a) return;
-  const root = await guarded(api(`api/profiles/${encodeURIComponent(a.profileId)}/data`, { headers: bearer() }));
-  const now = account();
-  if (!now || now.profileId !== a.profileId) return;
+  const waiting = pending();
+  const keys = Object.keys(waiting);
+  const sent: Pending = {};
+  const all: ReturnType<typeof ops> = [];
+  keys.forEach((k) => {
+    sent[k] = store.get(k);
+    all.push(...ops(k, sent[k], waiting[k]));
+  });
+  for (let i = 0; i < all.length; i += 100) {
+    await guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops: all.slice(i, i + 100) } })).catch((e) => {
+      // Refus définitif (profil supprimé…) : gardé, ce lot bloquerait la file et le changement de profil.
+      if (!(e instanceof HttpError && isRefused(e.status))) throw e;
+    });
+    if (!isCurrent(a)) return;
+  }
+  if (!keys.length) return;
+  // Une clé réécrite pendant l'envoi reste à envoyer, depuis ce que le serveur a maintenant.
+  const left = pending();
+  keys.forEach((k) => {
+    if (store.get(k) === sent[k]) delete left[k];
+    else left[k] = sent[k];
+  });
+  store.setJson(PENDING, left);
+}
+
+/** Données d'un profil sur le serveur. */
+async function library(profileId: string): Promise<{ [k: string]: string }> {
+  const root = await guarded(api(`api/profiles/${encodeURIComponent(profileId)}/data`, { headers: bearer() }));
   const data = (root && root.data) || {};
   const remote: { [k: string]: string } = {};
   for (const k of Object.keys(data)) if (data[k] !== null) remote[k] = typeof data[k] === 'string' ? data[k] : JSON.stringify(data[k]);
-  const { apply, send } = merge(store.all(), remote, pending());
-  for (const k of Object.keys(apply)) store.set(k, apply[k], true);
-  store.setJson(PENDING, send);
-  // Clé VIP du profil, si la télé n'en a pas de valable.
+  return remote;
+}
+/** Clé VIP du profil, si la télé n'en a pas de valable. */
+function profileVip(remote: { [k: string]: string }): void {
   const key = (remote.access_code || '').trim().replace(/^"|"$/g, '').trim();
   if (key && !vipKey()) checkVip(key).catch(() => {});
-  // Restriction d'âge changée depuis le site.
-  profiles().then((list) => {
-    const mine = list.filter((p) => p.id === a.profileId)[0];
-    const cur = account();
-    if (mine && cur && cur.profileId === mine.id) store.setJson('tv_account', { ...cur, name: mine.name, avatar: mine.avatar, age: ageLimit(mine.ageRestriction) });
-  }, () => {});
-  await push();
 }
+
+export const sync = (): Promise<void> =>
+  inTurn(async () => {
+    const a = account();
+    if (!a) return;
+    const remote = await library(a.profileId);
+    if (!isCurrent(a)) return;
+    const waiting = pending();
+    const { apply, send: toSend } = merge(store.all(), remote, waiting);
+    for (const k of Object.keys(apply)) store.set(k, apply[k], true);
+    const bases: Pending = {};
+    Object.keys(waiting).concat(toSend).forEach((k) => (bases[k] = k in remote ? remote[k] : null));
+    store.setJson(PENDING, bases);
+    profileVip(remote);
+    // Restriction d'âge changée depuis le site.
+    profiles().then((list) => {
+      const mine = list.filter((p) => p.id === a.profileId)[0];
+      const cur = account();
+      if (mine && cur && cur.profileId === mine.id) store.setJson('tv_account', { ...cur, name: mine.name, avatar: mine.avatar, age: ageLimit(mine.ageRestriction) });
+    }, () => {});
+    await send();
+  });
 
 /** Rangée « Reprendre » : celle du serveur, corrigée par ce que la télé sait de plus récent. */
 export async function continueRow(): Promise<Continue[]> {

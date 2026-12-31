@@ -18,8 +18,8 @@ import { buildSiteUrl } from '../config/runtime';
 import LazySection from '../components/LazySection';
 import SEO from '../components/SEO';
 import i18n from '../i18n';
-import { useProfile } from '../context/ProfileContext';
-import { getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
+import { ageCertification, getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
 import CharactersSection from '../components/CharactersSection';
 import DetailExtraMetadata from '../components/DetailExtraMetadata';
 import { DetailsCollapse, DetailsSwap } from '../components/details/motion';
@@ -38,7 +38,7 @@ import {
   DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
   DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCompactMoney,
-  formatDetailsCount, formatDetailsLongDate, formatDetailsRating, pickDetailsCertification, toDetailsPeople,
+  formatDetailsCount, formatDetailsLongDate, formatDetailsRating, toDetailsPeople,
   useDetailsImageSizing, useDetailsModal, useExpandableSections,
   type DetailsSectionLink, type DetailsVideo,
 } from '@/components/details';
@@ -73,7 +73,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const { resetVipStatus } = useAdFreePopup();
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
 
   // Track page visit for Movix Wrapped
   useWrappedTracker({
@@ -87,7 +87,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   }, [id, resetVipStatus]);
 
   const {
-    movie, loading, error, cast, crew, alternateTitles, keywords, movieReleases, certifications,
+    movie, loading, error, cast, crew, alternateTitles, keywords, movieReleases, certification: contentCert,
     bestBackdrop, recommendations, characters, charactersLoading, hasCharactersTab,
   } = useMovieDetails(id);
   const { watchStatus, toggleWatchStatus, localResume, serverResume, seedServerResume } = useMovieWatchState(id, movie);
@@ -159,10 +159,9 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   if (!movie) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-white">{t('details.movieNotFound')}</div>;
 
   // Restriction d'âge du profil
-  const contentCert = pickDetailsCertification(certifications);
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (contentCert && profileAgeRestriction > 0 && !isContentAllowed(contentCert, profileAgeRestriction)) {
-    return <DetailsAgeBlocked certification={contentCert} ageRestriction={profileAgeRestriction} />;
+  const blockingCert = ageCertification(contentCert, movie.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
+    return <DetailsAgeBlocked certification={blockingCert} ageRestriction={ageLimit} />;
   }
 
   const language = i18n.language;
@@ -254,7 +253,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     ...(hasCastSection ? [{ id: SECTION.cast, label: t('details.castTab') }] : []),
     ...(hasMedia ? [{ id: SECTION.media, label: t('details.mediaSection'), shortLabel: t('details.videosTab') }] : []),
     { id: SECTION.details, label: t('details.detailsTab') },
-    { id: SECTION.comments, label: t('details.commentsTab') },
+    ...(ageLimit === 0 ? [{ id: SECTION.comments, label: t('details.commentsTab') }] : []),
   ];
 
   const releaseBadge = 'h-auto min-h-[26px] whitespace-normal rounded-xl py-1 md:h-auto md:min-h-7';
@@ -726,17 +725,19 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               (toujours rendue) pour que la barre puisse y défiler avant. Le
               bloc dessine son en-tête (titre, nombre, suivi) : d'ici là, son
               gabarit tient la même place, champ et liste compris. */}
-          <DetailsSection id={SECTION.comments}>
-            <LazySection
-              index={1}
-              immediateLoadCount={0}
-              rootMargin="200px"
-              minHeight="400px"
-              placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
-            >
-              <DetailsComments contentType="movie" contentId={movieId} title={t('details.commentsTab')} />
-            </LazySection>
-          </DetailsSection>
+          {ageLimit === 0 && (
+            <DetailsSection id={SECTION.comments}>
+              <LazySection
+                index={1}
+                immediateLoadCount={0}
+                rootMargin="200px"
+                minHeight="400px"
+                placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
+              >
+                <DetailsComments contentType="movie" contentId={movieId} title={t('details.commentsTab')} />
+              </LazySection>
+            </DetailsSection>
+          )}
         </div>
 
         {/* Téléphone : le bouton principal reste sous le pouce une fois celui du haut sorti de l'écran. */}

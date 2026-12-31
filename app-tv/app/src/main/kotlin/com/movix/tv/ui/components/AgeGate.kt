@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -82,7 +83,7 @@ fun AgeBadge(limit: Int, modifier: Modifier = Modifier) {
 
 /**
  * Fiche ou lecteur de [type] [id] : affiché seulement si le profil peut voir
- * le titre. Sinon, « Ce contenu n'est pas disponible pour ce profil » et un
+ * le titre. Sinon, « Contenu restreint » et un
  * bouton Retour ; rien du titre (ni image ni lecteur) n'est montré avant la
  * vérification. Sans restriction : [content] tout de suite, sans requête.
  */
@@ -110,8 +111,8 @@ fun AgeGate(type: MediaType, id: Int, onBack: () -> Unit, content: @Composable (
     Box(Modifier.fillMaxSize().background(MovixColors.Ink)) {
         val access = result?.getOrNull()
         when {
-            // Vérification en cours : écran vide, rien du titre.
-            result == null -> Unit
+            // Vérification en cours : l'attente seule, rien du titre.
+            result == null -> Spinner(Modifier.align(Alignment.Center))
             access == null -> Message(
                 title = stringResource(R.string.error_title),
                 body = stringResource(R.string.error_body),

@@ -242,6 +242,15 @@ struct SyncManagerTests {
         #expect(store["progress_7"] == "{}")
     }
 
+    @Test func aFreshlyLinkedTvKnowsTheAccountCode() async {
+        await sync.signOut()
+        SyncStubServer.reset(["/api/profiles": .init(body: #"{"profiles":[{"id":"p1","name":"A"}],"parentalCode":true}"#)])
+        #expect(!accounts.parental.hasCode)
+        _ = accounts.onLinked(LinkPoll(status: "approved", token: "a.b.c", userType: "oauth", userId: "42", profileId: "p1"))
+        await sync.onLinked().value
+        #expect(accounts.parental.hasCode)
+    }
+
     @Test func theSameAccountKeepsItsLibrary() async {
         store.set("watchlist_movie", #"[{"id":1,"type":"movie"}]"#)
         await relink(userId: "42", profileId: "p1")

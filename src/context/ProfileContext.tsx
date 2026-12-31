@@ -8,8 +8,10 @@ import {
   getSyncableLocalStorageEntries,
   hasSyncableLocalStorageData,
   isSyncableStorageKey,
+  MAX_SYNC_OPS_PER_REQUEST,
   SYNC_OUTBOX_STORAGE_KEY
 } from '../utils/syncStorage';
+import { isRefused } from '../utils/syncOps';
 import { checkVipStatus } from '../utils/vipUtils';
 import {
   clearDeletedProfileSelectionIfStillActive,
@@ -19,6 +21,11 @@ import {
 } from '../utils/profileSelectionTransaction';
 import { replaceProfileStorage } from '../utils/profileStorage';
 import { getResolvedAccountContext } from '../utils/accountAuth';
+import { loosens } from '../utils/parentalCode';
+import { AGE_LIMIT_STORAGE_KEY, resolveAgeLimit } from '../utils/ageLimit';
+import { useParentalCode } from './ParentalCodeContext';
+import { setAdultAdsProfileLimit } from '../utils/adAdultMode';
+import { createProfileRefresh, refreshedProfile } from '../utils/profileRefresh';
 
 // Clé VIP : partagée par tous les profils du compte (voir loadProfileData).
 const VIP_STORAGE_KEYS = ['access_code', 'access_code_expires', 'is_vip'] as const;
@@ -49,6 +56,23 @@ function isSyncOutboxPayload(value: unknown): value is SyncOutboxPayload {
     && Array.isArray(candidate.ops)
     && candidate.ops.length > 0
   );
+}
+
+// Un refus définitif ne passera jamais : le garder bloquerait tous les envois
+// suivants.
+//
+//   401 + 'Unauthorized' → token expired or invalid; user can re-auth as
+//                          the same account → keep.
+//   401 + 'UserId mismatch' → different user logged in than the outbox's
+//                              owner → permanent.
+//   400 / 403 / 404 / 413 → malformed op, missing profile, oversize
+//                            payload — none recover on retry → permanent.
+//   408 / 429 → timeout / rate-limit → transient → keep.
+//   5xx / network errors → server hiccup → transient → keep.
+export function isPermanentSyncError(error: unknown): boolean {
+  const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
+  if (response?.status === 401) return response.data?.error !== 'Unauthorized';
+  return isRefused(response?.status);
 }
 
 export async function replayOutboxIfAny(): Promise<void> {
@@ -108,53 +132,28 @@ export async function replayOutboxIfAny(): Promise<void> {
     return;
   }
 
-  try {
-    await axios.post(`${API_URL}/api/sync`, {
-      userType: payload.userType,
-      profileId: payload.profileId,
-      userId: payload.userId,
-      ops: validOps
-    }, {
-      headers: { Authorization: `Bearer ${authToken}` }
-    });
-    try { localStorage.removeItem(SYNC_OUTBOX_STORAGE_KEY); } catch { /* noop */ }
-  } catch (error: unknown) {
-    const response = (error as { response?: { status?: number; data?: { error?: string } } })?.response;
-    const status = response?.status;
-    const errMsg = response?.data?.error;
-
-    // Decide whether the error is permanent (clear outbox) or transient (keep
-    // for retry). Permanent rejections will never succeed on retry and would
-    // otherwise sit in localStorage until the 7-day TTL evicts them, blocking
-    // every boot's replay attempt and (with the merge logic in App.tsx)
-    // potentially dropping legitimate ops that get appended each cycle.
-    //
-    //   401 + 'Unauthorized' → token expired or invalid; user can re-auth as
-    //                          the same account → keep, retry next boot.
-    //   401 + 'UserId mismatch' → different user logged in than the outbox's
-    //                              owner → permanent, clear.
-    //   400 / 403 / 404 / 413 → malformed op, missing profile, oversize
-    //                            payload — none recover on retry → clear.
-    //   408 / 429 → timeout / rate-limit → transient → keep.
-    //   5xx / network errors → server hiccup → transient → keep.
-    let isPermanent = false;
-    if (typeof status === 'number' && status >= 400 && status < 500) {
-      if (status === 408 || status === 429) {
-        isPermanent = false;
-      } else if (status === 401 && errMsg === 'Unauthorized') {
-        isPermanent = false;
-      } else {
-        isPermanent = true;
+  for (let index = 0; index < validOps.length; index += MAX_SYNC_OPS_PER_REQUEST) {
+    try {
+      await axios.post(`${API_URL}/api/sync`, {
+        userType: payload.userType,
+        profileId: payload.profileId,
+        userId: payload.userId,
+        ops: validOps.slice(index, index + MAX_SYNC_OPS_PER_REQUEST)
+      }, {
+        headers: { Authorization: `Bearer ${authToken}` }
+      });
+    } catch (error: unknown) {
+      if (!isPermanentSyncError(error)) {
+        console.warn('[outbox] replay failed, will retry later:', error);
+        return;
       }
-    }
-
-    if (isPermanent) {
-      try { localStorage.removeItem(SYNC_OUTBOX_STORAGE_KEY); } catch { /* noop */ }
-      console.warn('[outbox] replay rejected permanently, dropping outbox:', status, errMsg);
-    } else {
-      console.warn('[outbox] replay failed, will retry on next boot:', error);
+      console.warn('[outbox] replay rejected permanently, dropping these ops:', error);
     }
   }
+  // Complétée pendant l'envoi : gardée entière, dans l'ordre, pour le prochain.
+  try {
+    if (localStorage.getItem(SYNC_OUTBOX_STORAGE_KEY) === raw) localStorage.removeItem(SYNC_OUTBOX_STORAGE_KEY);
+  } catch { /* noop */ }
 }
 
 const API_URL = import.meta.env.VITE_MAIN_API;
@@ -223,6 +222,7 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
   const [currentProfile, setCurrentProfile] = useState<Profile | null>(null);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const { hasCode, setHasCode, askCode } = useParentalCode();
   const location = useLocation();
 
   // Dedupes the two useEffects below (mount timer + auth_changed listener)
@@ -300,6 +300,7 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
 
       if (response.data.success) {
         setProfiles(response.data.profiles);
+        setHasCode(response.data.parentalCode === true);
         
         // If no profiles exist, try to migrate existing data
         if (response.data.profiles.length === 0) {
@@ -597,8 +598,18 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
     return activateProfile(profile, selectionIntent.isCurrent);
   };
 
+  /** Code à joindre à un changement protégé par le serveur ; `null` : l'utilisateur a renoncé. */
+  const codeFor = async (needed: boolean) => (hasCode && needed ? askCode() : undefined);
+
+  /** Code créé depuis sur un autre appareil : le prochain essai le demandera. */
+  const noteMissingCode = (error: unknown) => {
+    if (axios.isAxiosError(error) && error.response?.data?.code === 'PARENTAL_CODE_REQUIRED') setHasCode(true);
+  };
+
   // Create a new profile
   const createProfile = async (name: string, avatar: string, ageRestriction?: number) => {
+    const parentalCode = await codeFor(true);
+    if (parentalCode === null) return false;
     try {
       setIsLoading(true);
       const authToken = localStorage.getItem('auth_token');
@@ -607,7 +618,8 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
       const response = await axios.post(`${API_URL}/api/profiles`, {
         name,
         avatar,
-        ageRestriction: ageRestriction ?? 0
+        ageRestriction: ageRestriction ?? 0,
+        parentalCode
       }, {
         headers: { Authorization: `Bearer ${authToken}` }
       });
@@ -622,7 +634,9 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
           localStorage.setItem('selected_profile_id', newProfile.id);
         }
       }
+      return true;
     } catch (error) {
+      noteMissingCode(error);
       console.error('Error creating profile:', error);
       throw error;
     } finally {
@@ -635,11 +649,14 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
   // l'écran « Chargement des profils… » tant que isLoading est vrai, ce qui
   // démontait la page profil à chaque changement de nom ou d'avatar.
   const updateProfile = async (profileId: string, updates: Partial<Profile>) => {
+    const limit = profiles.find((p) => p.id === profileId)?.ageRestriction ?? 0;
+    const parentalCode = await codeFor(updates.ageRestriction !== undefined && loosens(limit, updates.ageRestriction));
+    if (parentalCode === null) return false;
     try {
       const authToken = localStorage.getItem('auth_token');
       if (!authToken) throw new Error('No auth token');
 
-      const response = await axios.put(`${API_URL}/api/profiles/${profileId}`, updates, {
+      const response = await axios.put(`${API_URL}/api/profiles/${profileId}`, { ...updates, parentalCode }, {
         headers: { Authorization: `Bearer ${authToken}` }
       });
 
@@ -652,7 +669,9 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
           setCurrentProfile(updatedProfile);
         }
       }
+      return true;
     } catch (error) {
+      noteMissingCode(error);
       console.error('Error updating profile:', error);
       throw error;
     }
@@ -660,6 +679,8 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
 
   // Delete a profile
   const deleteProfile = async (profileId: string) => {
+    const parentalCode = await codeFor(true);
+    if (parentalCode === null) return false;
     const deletionIntent = profileIntentGuard.begin();
     try {
       setIsLoading(true);
@@ -667,6 +688,7 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
       if (!authToken) throw new Error('No auth token');
 
       const response = await axios.delete(`${API_URL}/api/profiles/${profileId}`, {
+        data: { parentalCode },
         headers: { Authorization: `Bearer ${authToken}` }
       });
 
@@ -675,7 +697,7 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
         if (response.data.newDefaultProfile) {
           // Server created a new default profile, use it directly
           const newDefaultProfile = response.data.newDefaultProfile;
-          if (!deletionIntent.isCurrent()) return;
+          if (!deletionIntent.isCurrent()) return true;
           setProfiles([newDefaultProfile]);
           const activated = await activateProfile(
             newDefaultProfile,
@@ -700,7 +722,7 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
             if (currentProfile?.id === profileId) {
               if (updatedProfiles.length > 0) {
                 const newCurrent = updatedProfiles.find((p: Profile) => p.isDefault) || updatedProfiles[0];
-                if (!deletionIntent.isCurrent()) return;
+                if (!deletionIntent.isCurrent()) return true;
                 const activated = await activateProfile(
                   newCurrent,
                   deletionIntent.isCurrent,
@@ -712,14 +734,16 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
               } else {
                 // No profiles left, create a new default profile automatically
                 console.log('No profiles left, creating new default profile...');
-                if (!deletionIntent.isCurrent()) return;
+                if (!deletionIntent.isCurrent()) return true;
                 await createDefaultProfileForNewUser(deletionIntent.isCurrent);
               }
             }
           }
         }
       }
+      return true;
     } catch (error) {
+      noteMissingCode(error);
       console.error('Error deleting profile:', error);
       throw error;
     } finally {
@@ -755,6 +779,58 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
     }
   }, [isWatchRoute]);
 
+  // Limite d'âge ou code parental changés ailleurs : relus sans toucher aux
+  // données du profil. Profil supprimé ailleurs : le chargement complet en choisit un autre.
+  const refreshProfiles = async () => {
+    const authToken = localStorage.getItem('auth_token');
+    if (!authToken || !currentProfile || loadProfilesInFlightRef.current) return;
+    try {
+      const { data } = await axios.get(`${API_URL}/api/profiles`, { headers: { Authorization: `Bearer ${authToken}` } });
+      // Compte ou profil changé pendant la lecture : cette réponse ne compte plus.
+      if (!data.success || localStorage.getItem('auth_token') !== authToken
+        || localStorage.getItem('selected_profile_id') !== currentProfile.id) return;
+      const fresh = refreshedProfile<Profile>(currentProfile, data.profiles);
+      if (!fresh) { void loadProfilesRef.current(); return; }
+      setProfiles(data.profiles);
+      setHasCode(data.parentalCode === true);
+      setCurrentProfile((open) => (open?.id === fresh.id ? fresh : open));
+    } catch (error) {
+      console.warn('Profiles refresh failed, next one in a few minutes:', error);
+    }
+  };
+  const refreshProfilesRef = useRef(refreshProfiles);
+  useEffect(() => {
+    refreshProfilesRef.current = refreshProfiles;
+  });
+  useEffect(() => {
+    const { tick, onReturn } = createProfileRefresh({
+      refresh: () => { void refreshProfilesRef.current(); },
+      isVisible: () => document.visibilityState === 'visible',
+    });
+    const timer = window.setInterval(tick, 30_000);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
+  }, []);
+
+  const ageLimit = resolveAgeLimit({
+    profile: currentProfile,
+    hasAccount: Boolean(localStorage.getItem('auth_token')),
+    selectedId: localStorage.getItem('selected_profile_id'),
+    remembered: localStorage.getItem(AGE_LIMIT_STORAGE_KEY),
+  });
+  useEffect(() => {
+    if (!currentProfile) return;
+    try {
+      localStorage.setItem(AGE_LIMIT_STORAGE_KEY, JSON.stringify({ id: currentProfile.id, limit: currentProfile.ageRestriction ?? 0 }));
+    } catch { /* mémoire pleine : la limite sera relue au prochain chargement */ }
+  }, [currentProfile]);
+  useEffect(() => {
+    setAdultAdsProfileLimit(ageLimit);
+  }, [ageLimit]);
+
   // Listen for auth changes to reload profiles — montage unique (perf)
   useEffect(() => {
     const handleAuthChange = () => {
@@ -782,14 +858,16 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
   // because its loadProfiles effect depends on `isWatchRoute`. — perf
   const value = useMemo<ProfileContextType>(() => ({
     currentProfile,
+    ageLimit,
     profiles,
     selectProfile,
     createProfile,
     updateProfile,
     deleteProfile,
-    isLoading
+    isLoading,
+    reloadProfiles: () => { void loadProfilesRef.current(); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [currentProfile, profiles, isLoading]);
+  }), [currentProfile, ageLimit, profiles, isLoading, hasCode]);
 
   return (
     <ProfileContext.Provider value={value}>

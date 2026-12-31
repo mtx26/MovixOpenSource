@@ -22,8 +22,8 @@ import LazySection from '@/components/LazySection';
 import SEO from '@/components/SEO';
 import { getTmdbLanguage } from '@/i18n';
 import i18n from '@/i18n';
-import { useProfile } from '@/context/ProfileContext';
-import { getClassificationLabel as getClassificationLabelUtil, isContentAllowed } from '@/utils/certificationUtils';
+import { useAgeLimit } from '@/hooks/useAgeUnrestricted';
+import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, ageCertification, isContentAllowed, pickMovieCertification } from '@/utils/certificationUtils';
 import CharactersSection from '@/components/CharactersSection';
 import DetailExtraMetadata from '@/components/DetailExtraMetadata';
 import { isLikelyAnime } from '@/utils/animeSignals';
@@ -72,6 +72,7 @@ const updateStoredMediaList = (key: string, update: (items: any[]) => any[]): bo
 };
 
 interface Movie {
+  adult?: boolean;
   title: string;
   overview: string;
   poster_path: string;
@@ -922,7 +923,7 @@ const MovieDetails = (): JSX.Element => {
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const { resetVipStatus } = useAdFreePopup(); // Récupérer la fonction reset
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
 
   // Track page visit for Movix Wrapped
   useWrappedTracker({
@@ -1038,7 +1039,7 @@ const MovieDetails = (): JSX.Element => {
   const [loadingCollection, setLoadingCollection] = useState(false);
   const [images, setImages] = useState<MovieImages | null>(null);
   const [loadingImages, setLoadingImages] = useState(false);
-  const [certifications, setCertifications] = useState<{ [key: string]: string }>({});
+  const [contentCert, setContentCert] = useState('');
 
   // État pour la popup vidéo
   const [showVideoPopup, setShowVideoPopup] = useState(false);
@@ -1187,25 +1188,7 @@ const MovieDetails = (): JSX.Element => {
       );
       // La même réponse alimente les dates et les classifications existantes.
       setReleaseDates({ id, data: releaseDatesResponse.data });
-      const releaseDatesData = releaseDatesResponse.data.results;
-      const newCertifications: { [key: string]: string } = {};
-      const frRelease = releaseDatesData.find((r: any) => r.iso_3166_1 === 'FR');
-      if (frRelease && frRelease.release_dates) {
-        const theatricalRelease = frRelease.release_dates.find((rd: any) => rd.type === 3 || rd.type === 2); // Theatrical or Theatrical (limited)
-        if (theatricalRelease && theatricalRelease.certification) {
-          newCertifications['FR'] = theatricalRelease.certification;
-        }
-      }
-      if (!newCertifications['FR']) {
-        const usRelease = releaseDatesData.find((r: any) => r.iso_3166_1 === 'US');
-        if (usRelease && usRelease.release_dates) {
-          const theatricalRelease = usRelease.release_dates.find((rd: any) => rd.certification !== "");
-          if (theatricalRelease && theatricalRelease.certification) {
-            newCertifications['US'] = theatricalRelease.certification;
-          }
-        }
-      }
-      setCertifications(newCertifications);
+      setContentCert(pickMovieCertification(releaseDatesResponse.data.results));
 
       // Check if movie belongs to a collection (Loaded lazily on tab click)
       // if (response.data.belongs_to_collection) {
@@ -1862,9 +1845,8 @@ const MovieDetails = (): JSX.Element => {
   if (!movie) return <div className="text-center">{t('details.movieNotFound')}</div>;
 
   // Age restriction check
-  const contentCert = certifications['FR'] || certifications['US'] || '';
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (contentCert && profileAgeRestriction > 0 && !isContentAllowed(contentCert, profileAgeRestriction)) {
+  const blockingCert = ageCertification(contentCert, movie?.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
         <div className="text-center max-w-md">
@@ -1875,7 +1857,7 @@ const MovieDetails = (): JSX.Element => {
           </div>
           <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
           <p className="text-gray-400 mb-6">
-            {t('details.contentBlockedDesc', { rating: getClassificationLabel(contentCert, t), age: profileAgeRestriction })}
+            {getBlockedMessage(blockingCert, ageLimit, t)}
           </p>
           <button
             onClick={() => navigate(-1)}
@@ -2308,20 +2290,22 @@ const MovieDetails = (): JSX.Element => {
                 )}
 
                 {/* Bouton Commentaires (scroll vers la section) */}
-                <motion.button
-                  onClick={() => {
-                    // Scroll vers les commentaires
-                    commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="px-6 py-3 font-medium text-sm flex-shrink-0 text-gray-400 hover:text-white"
-                  whileHover={{ backgroundColor: "rgba(255,255,255,0.05)" }}
-                  whileTap={{ backgroundColor: "rgba(255,255,255,0.1)" }}
-                >
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
-                    {t('details.commentsTab')}
-                  </div>
-                </motion.button>
+                {ageLimit === 0 && (
+                  <motion.button
+                    onClick={() => {
+                      // Scroll vers les commentaires
+                      commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="px-6 py-3 font-medium text-sm flex-shrink-0 text-gray-400 hover:text-white"
+                    whileHover={{ backgroundColor: "rgba(255,255,255,0.05)" }}
+                    whileTap={{ backgroundColor: "rgba(255,255,255,0.1)" }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4" />
+                      {t('details.commentsTab')}
+                    </div>
+                  </motion.button>
+                )}
               </div>
 
               {/* Indicateur de défilement à droite */}
@@ -2440,13 +2424,9 @@ const MovieDetails = (): JSX.Element => {
                     <div>
                       <h3 className="text-lg font-semibold mb-2">{t('details.classificationLabel')}</h3>
                       <div className="flex items-center gap-2">
-                        {certifications['FR'] ? (
+                        {contentCert ? (
                           <span className="bg-red-600/70 text-white px-3 py-1 rounded-md font-bold">
-                            {getClassificationLabel(certifications['FR'], t)}
-                          </span>
-                        ) : certifications['US'] ? (
-                          <span className="bg-red-600/70 text-white px-3 py-1 rounded-md font-bold">
-                            {getClassificationLabel(certifications['US'], t)}
+                            {getClassificationLabel(contentCert, t)}
                           </span>
                         ) : (
                           <span className="text-gray-400">{t('details.notClassified')}</span>
@@ -3660,23 +3640,25 @@ const MovieDetails = (): JSX.Element => {
         {/* Section Commentaires - Lazy loaded when approaching viewport.
             Ref ancré sur le wrapper (toujours rendu) pour que le bouton
             "Commentaires" puisse scroller avant le chargement lazy. */}
-        <div ref={commentsRef} id="comments-section">
-          <LazySection
-            index={1}
-            immediateLoadCount={0}
-            rootMargin="200px"
-            minHeight="400px"
-            className="mt-20 mb-20"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
+        {ageLimit === 0 && (
+          <div ref={commentsRef} id="comments-section">
+            <LazySection
+              index={1}
+              immediateLoadCount={0}
+              rootMargin="200px"
+              minHeight="400px"
+              className="mt-20 mb-20"
             >
-              <CommentsSection contentType="movie" contentId={id!} />
-            </motion.div>
-          </LazySection>
-        </div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+              >
+                <CommentsSection contentType="movie" contentId={id!} />
+              </motion.div>
+            </LazySection>
+          </div>
+        )}
 
         {/* Modal Rapport */}
 

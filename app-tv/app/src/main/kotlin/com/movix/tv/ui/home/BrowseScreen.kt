@@ -272,6 +272,12 @@ fun BrowseScreen(
                 action = stringResource(R.string.action_retry),
                 onAction = vm::load,
             )
+            BrowseStatus.UnknownLimit -> Message(
+                title = stringResource(R.string.age_unknown_title),
+                body = stringResource(R.string.age_unknown_body),
+                action = stringResource(R.string.action_retry),
+                onAction = vm::load,
+            )
             // Profil enfant : tout ce que la page propose dépasse sa restriction d'âge.
             BrowseStatus.OnlyHidden -> Message(
                 title = stringResource(R.string.age_page_empty_title),

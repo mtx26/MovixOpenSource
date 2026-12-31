@@ -6,7 +6,10 @@ import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { LogOut, Monitor, Smartphone, Tablet, Tv } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
+import { useParentalCode } from '@/context/ParentalCodeContext';
+import { useProfile } from '@/context/ProfileContext';
 import { broadcastAuthChange, clearStoredAuthSession, getResolvedAccountContext } from '@/utils/accountAuth';
+import { limitOf, loosens } from '@/utils/parentalCode';
 import {
   getSessionBrowserLabel,
   normalizeSessionDeviceInfo,
@@ -58,6 +61,8 @@ function DeviceIcon({ type }: { type: SessionDeviceType }) {
 
 export default function SessionsTab() {
   const { t, i18n } = useTranslation();
+  const { currentProfile } = useProfile();
+  const { hasCode, askCode } = useParentalCode();
   const available = useMemo(() => hasServerSessions(), []);
   const [sessions, setSessions] = useState<UserSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
@@ -91,6 +96,8 @@ export default function SessionsTab() {
 
   const deleteSession = async (sessionId: string) => {
     if (!hasServerSessions()) return;
+    // Toute session : déconnecter une télé lèverait la limite qu'elle applique.
+    if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
     setDeleting(true);
     try {
       const response = await axios.post(`${API_URL}/api/sessions/delete`, { sessionId }, { headers: authHeaders() });

@@ -1,16 +1,42 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
+import { useParentalCode } from '../context/ParentalCodeContext';
+import { manageLocked } from '../utils/parentalCode';
 import AvatarSelector from '../components/AvatarSelector';
 import { Edit, Crown, Plus, ShieldCheck } from 'lucide-react';
 import ReusableModal from '@/components/ui/reusable-modal';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 import { Select } from '@/components/ui/select';
+import ParentalCodePanel from '../components/ParentalCodePanel';
 
+/** Sous une limite, le code est demandé avant de montrer les profils : sinon un enfant change ceux des autres. */
 const ProfileManagement: React.FC = () => {
+  const navigate = useNavigate();
+  const { ageLimit } = useProfile();
+  const { hasCode, askCode } = useParentalCode();
+  const [unlocked, setUnlocked] = useState(false);
+  const locked = !unlocked && manageLocked(hasCode, ageLimit);
+
+  useEffect(() => {
+    if (!locked) return undefined;
+    let left = false;
+    void askCode().then((code) => {
+      if (left) return;
+      if (code !== null) setUnlocked(true);
+      else if (window.history.state?.idx > 0) navigate(-1);
+      else navigate('/');
+    });
+    return () => { left = true; };
+  }, [locked, askCode, navigate]);
+
+  return locked ? <div className="min-h-screen bg-black" /> : <ProfileManagementPage />;
+};
+
+const ProfileManagementPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { profiles, updateProfile, deleteProfile, createProfile, isLoading } = useProfile();
@@ -70,12 +96,10 @@ const ProfileManagement: React.FC = () => {
     try {
       if (isCreating) {
         if (modalName.trim() && modalAvatar) {
-          await createProfile(modalName.trim(), modalAvatar, modalAgeRestriction);
-          handleCloseModal();
+          if (await createProfile(modalName.trim(), modalAvatar, modalAgeRestriction)) handleCloseModal();
         }
       } else if (editingProfileId && modalName.trim()) {
-        await updateProfile(editingProfileId, { name: modalName.trim(), avatar: modalAvatar, ageRestriction: modalAgeRestriction });
-        handleCloseModal();
+        if (await updateProfile(editingProfileId, { name: modalName.trim(), avatar: modalAvatar, ageRestriction: modalAgeRestriction })) handleCloseModal();
       }
     } catch {
       toast.error(t('profilePage.header.saveError', 'Impossible d’enregistrer pour l’instant. Réessaie dans un moment.'));
@@ -113,7 +137,7 @@ const ProfileManagement: React.FC = () => {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black text-white flex flex-col items-center justify-center overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black text-white flex flex-col items-center overflow-y-auto py-16">
       <AnimatePresence mode="wait">
         {!isFading && (
           <motion.div
@@ -121,7 +145,7 @@ const ProfileManagement: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
-            className="w-full max-w-6xl px-4"
+            className="my-auto w-full max-w-6xl px-4"
           >
             {/* Header */}
             <div className="text-center mb-6 xs:mb-8 sm:mb-12">
@@ -214,6 +238,8 @@ const ProfileManagement: React.FC = () => {
                 </motion.div>
               )}
             </div>
+
+            <ParentalCodePanel />
 
             {/* Done Button */}
             <div className="text-center">

@@ -3,11 +3,12 @@ import { current, focus, KEY, keepFocus, onKeys } from '../lib/focus';
 import { clock, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { codecName, isAudio, quality } from '../lib/select';
+import { limit } from '../lib/age';
 import { prefs, useStore } from '../lib/store';
 import { image } from '../lib/tmdb';
 import { Blocked } from '../screens/details';
 import { subStyle } from '../screens/settings';
-import { bgImage, Button, Dialog, F, Icon, Spinner } from '../ui/parts';
+import { bgImage, Button, Dialog, F, Icon, Message, Spinner } from '../ui/parts';
 import { Player, Target } from './controller';
 import { Episodes, NextCard, NextInfo, Panel, parentOf } from './panels';
 
@@ -60,6 +61,11 @@ export function PlayerScreen({ target }: { target: Target }) {
       p.close();
     };
   }, []);
+
+  const max = limit();
+  useEffect(() => {
+    if (player.current) player.current.limitChanged();
+  }, [max]);
 
   const p = player.current;
   const playing = !!p && p.phase === 'playing';
@@ -207,6 +213,7 @@ export function PlayerScreen({ target }: { target: Target }) {
     return image_ && sound ? t('player_format_both', image_, sound) : image_ ? t('player_format_video', image_) : t('player_format_audio', sound);
   };
   if (p && p.phase === 'blocked') return <Blocked age={p.age} />;
+  if (p && p.phase === 'unchecked') return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={() => p.open(p.target)} />;
 
   return (
     <div class="scroll player">

@@ -31,8 +31,6 @@ import { isUserVip, getVipHeaders } from '../../utils/authUtils';
 import { serverResolveRequest } from '../../utils/serverResolveRequest';
 import { isExtensionAvailable } from '../../utils/extensionProxy';
 import { getTmdbLanguage } from '../../i18n';
-import { useProfile } from '../../context/ProfileContext';
-import { isContentAllowed, getClassificationLabel } from '../../utils/certificationUtils';
 import { getCoflixPreferredUrl } from '../../utils/coflix';
 import { KisskhServiceError, resolveKisskhMovie } from '../../services/kisskhService';
 import { loadVodixSources, type VodixSource } from '../../services/vodixService';
@@ -411,7 +409,6 @@ const WatchMovie: React.FC = () => {
 
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { currentProfile } = useProfile();
 
   const id = encodedId ? getTmdbId(encodedId) : null;
   // Version alternative (ex. Encore) : infos du film parent, liens de la
@@ -437,8 +434,6 @@ const WatchMovie: React.FC = () => {
   const playerPoster = localizedPosterUrl
     ? withTmdbImageSize(localizedPosterUrl, 'w500')
     : (posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : undefined);
-  const [contentCert, setContentCert] = useState<string>('');
-  const [isBlocked, setIsBlocked] = useState(false);
 
   // Source states
   const [selectedSource, setSelectedSource] = useState<PlayerSourceType | null>(null);
@@ -932,38 +927,6 @@ const WatchMovie: React.FC = () => {
           rating: voteAverage > 0 && (Number(details.vote_count) || 0) >= 20 ? voteAverage : null,
           tagline: typeof details.tagline === 'string' && details.tagline.trim() ? details.tagline.trim() : null,
         });
-      }
-
-      // Age restriction check
-      const profileAge = currentProfile?.ageRestriction ?? 0;
-      if (profileAge > 0) {
-        try {
-          const certResponse = await axios.get(`https://api.themoviedb.org/3/movie/${id}/release_dates`, {
-            params: { api_key: TMDB_API_KEY },
-          });
-          const results = certResponse.data.results;
-          let cert = '';
-          const frRelease = results.find((r: any) => r.iso_3166_1 === 'FR');
-          if (frRelease?.release_dates) {
-            const theatrical = frRelease.release_dates.find((rd: any) => rd.type === 3 || rd.type === 2);
-            if (theatrical?.certification) cert = theatrical.certification;
-          }
-          if (!cert) {
-            const usRelease = results.find((r: any) => r.iso_3166_1 === 'US');
-            if (usRelease?.release_dates) {
-              const found = usRelease.release_dates.find((rd: any) => rd.certification !== '');
-              if (found?.certification) cert = found.certification;
-            }
-          }
-          if (cert && !isContentAllowed(cert, profileAge)) {
-            setContentCert(cert);
-            setIsBlocked(true);
-            setIsLoading(false);
-            return;
-          }
-        } catch (e) {
-          console.log('Could not fetch certifications for age check');
-        }
       }
 
       // Add movie to continueWatching (if history is enabled)
@@ -3039,31 +3002,6 @@ const WatchMovie: React.FC = () => {
       document.documentElement.style.height = '';
     };
   }, []);
-
-  // Age restriction blocking screen
-  if (isBlocked) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-red-600/20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
-          <p className="text-gray-400 mb-6">
-            {t('details.contentBlockedDesc', { rating: getClassificationLabel(contentCert, t), age: currentProfile?.ageRestriction ?? 0 })}
-          </p>
-          <button
-            onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-[14px] transition-colors font-medium"
-          >
-            {t('details.goBack')}
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   const preMidSourceDetail = (() => {
     switch (selectedSource) {
