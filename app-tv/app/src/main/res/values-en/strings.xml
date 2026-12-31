@@ -16,6 +16,10 @@
     <string name="season_one">1 season</string>
     <string name="season_n">Season %d</string>
     <string name="season_upcoming">%s · Upcoming</string>
+    <string name="upcoming_title">Upcoming episode</string>
+    <string name="upcoming_body">Players may be unavailable. You can still try starting playback.</string>
+    <string name="upcoming_continue">Continue anyway</string>
+    <string name="list_cancel">Cancel</string>
     <string name="scheduled_date">Scheduled for %s</string>
     <string name="episode_short">E%d</string>
     <string name="minutes_left">%d min left</string>

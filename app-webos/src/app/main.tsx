@@ -16,11 +16,11 @@ import { Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import mark from './ui/mark.svg';
-import { Icon, Message } from './ui/parts';
+import { Dialog, Icon, Message } from './ui/parts';
 import './ui/style.css';
 
 const SCREENS: { [name: string]: (props: any) => any } = {
-  search: SearchScreen, watchlist: Watchlist, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
+  search: SearchScreen, watchlist: Watchlist, settings: SettingsScreen, collection: Collection, details: DetailsScreen, ask: Dialog, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
   link: LinkScreen, profiles: ProfilesScreen,
 };
 

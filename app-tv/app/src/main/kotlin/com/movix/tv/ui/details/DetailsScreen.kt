@@ -88,6 +88,7 @@ import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.home.Message
+import com.movix.tv.ui.library.ConfirmDialog
 import com.movix.tv.ui.person.requestFocusSoon
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.theme.MovixColors
@@ -201,6 +202,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     // retour que le focus doit revenir sur sa carte plutôt que sur « Lecture ».
     var openedCast by rememberSaveable(item.id) { mutableStateOf<String?>(null) }
     val restoreCast = remember(item.id) { openedCast }
+    var asked by remember { mutableStateOf<Episode?>(null) }
     fun play(season: Int?, episode: Int?) {
         // Lecture lancée : au retour du lecteur, le focus revient sur « Lecture ».
         openedCast = null
@@ -227,6 +229,15 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
             scroll = { Snapshot.withoutReadObservation { scroll.value } },
             headerBottom = { Snapshot.withoutReadObservation { top + headerHeight } },
         )
+    }
+
+    asked?.let { ep ->
+        ConfirmDialog(
+            stringResource(R.string.upcoming_title),
+            EpisodeDates.label(context, ep.airDate) + ".\n" + stringResource(R.string.upcoming_body),
+            stringResource(R.string.upcoming_continue),
+            onClose = { asked = null },
+        ) { play(season, ep.number) }
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -347,7 +358,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                                 title = ep.title.ifBlank { context.getString(R.string.episode_short, ep.number) },
                                 subtitle = sub,
                                 ratio = ratio,
-                                onClick = { play(season, ep.number) },
+                                onClick = { if (EpisodeDates.upcoming(ep.airDate) != null) asked = ep else play(season, ep.number) },
                                 onFocused = {},
                                 width = 196.dp,
                                 height = 110.dp,

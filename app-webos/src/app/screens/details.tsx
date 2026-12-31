@@ -3,7 +3,7 @@ import { MediaType } from '../../shared/types';
 import { allows, certificationAge, limit } from '../lib/age';
 import * as anime from '../lib/anime';
 import { KEY, onKeys } from '../lib/focus';
-import { duration, seasonName, t } from '../lib/i18n';
+import { duration, scheduled, seasonName, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
@@ -82,6 +82,18 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const at = tv ? library.resume(id) : null;
   const play = (s?: number, e?: number) =>
     nav.open('player', { target: { type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, animeMode: tv ? mode : undefined } });
+  const launch = (e: { number: number; airDate?: string }) => {
+    const when = scheduled(e.airDate);
+    if (!when) return play(season, e.number);
+    nav.open('ask', {
+      title: t('upcoming_title'),
+      body: `${when}. ${t('upcoming_body')}`,
+      actions: [
+        { label: t('list_cancel'), onOk: () => nav.close() },
+        { label: t('upcoming_continue'), onOk: () => { nav.close(); play(season, e.number); } },
+      ],
+    });
+  };
   const saved = tv ? null : library.progress(library.progressKey('movie', id));
   const from = at || { season: seasons[0] ? seasons[0].number : 1, episode: 1 };
   const listed = library.inWatchlist(d);
@@ -134,7 +146,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           </div>
           <div class="strip" data-row data-pin data-sx="168" data-block data-off="284" key={`${mode}${season}`} style={{ marginTop: 0 }}>
             {(eps.value || []).map((e) => (
-              <EpisodeCard key={e.number} ep={e} tvId={id} season={season} fallback={d.backdrop} badge={!inMode} onOk={() => play(season, e.number)} />
+              <EpisodeCard key={e.number} ep={e} tvId={id} season={season} fallback={d.backdrop} badge={!inMode} onOk={() => launch(e)} />
             ))}
           </div>
         </div>
