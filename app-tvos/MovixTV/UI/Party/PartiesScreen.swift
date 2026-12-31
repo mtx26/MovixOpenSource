@@ -51,18 +51,11 @@ struct PartiesScreen: View {
     private var entry: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 32) {
-                TextField("Code du salon", text: $code)
-                    .font(Theme.body(28))
-                    .textInputAutocapitalization(.characters)
-                    .autocorrectionDisabled()
+                InputField(label: String(localized: "Code du salon", bundle: L10n.bundle), text: $code, capitals: .allCharacters)
                     .prefersRootFocus(true, in: rootFocus)
-                    .accessibilityLabel(Text("Code du salon"))
-                    .frame(width: 520)
-                TextField("Ton nom", text: $name)
-                    .font(Theme.body(28))
-                    .autocorrectionDisabled()
-                    .accessibilityLabel(Text("Ton nom"))
-                    .frame(width: 520)
+                    .frame(width: 520, height: 60)
+                InputField(label: String(localized: "Ton nom", bundle: L10n.bundle), text: $name)
+                    .frame(width: 520, height: 60)
                 Button { join(PartyTicket.code(in: code)) } label: {
                     if joining != nil, joining == PartyTicket.code(in: code) { ProgressView() } else { Text("Rejoindre") }
                 }
