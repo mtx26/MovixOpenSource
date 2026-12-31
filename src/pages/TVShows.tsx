@@ -679,6 +679,9 @@ const TVShows: React.FC = () => {
     const cached = readSessionStorage(cacheKey);
     const cachedTs = readSessionStorage(cacheTsKey);
     const oneDayMs = 24 * 60 * 60 * 1000;
+    // Limite changée : ni les affiches de l'ancienne, ni un chargement resté en route.
+    let cancelled = false;
+    setGenreItems((items) => items.map((g) => ({ ...g, posters: undefined })));
     const load = async () => {
       if (cached && cachedTs && (Date.now() - parseInt(cachedTs)) < oneDayMs) {
         try {
@@ -706,6 +709,7 @@ const TVShows: React.FC = () => {
             return [];
           }
         }));
+        if (cancelled) return;
         const posters = pickGenrePosters(candidates);
         const updated = genreItems.map((g, index) => ({ ...g, posters: posters[index] }));
         setGenreItems(updated);
@@ -717,6 +721,9 @@ const TVShows: React.FC = () => {
       }
     };
     load();
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ageLimit]);
 
