@@ -210,6 +210,7 @@ struct SharedLiveTests {
                 }
                 let event = raw["event"] as? [String: Any]
                 #expect((one.event == nil) == (event == nil) && one.event?.live == event?["live"] as? Bool, "\(one.id)")
+                #expect(one.event?.score == event?["score"] as? String, "\(one.id)")
                 #expect(one.event?.start.map { $0.timeIntervalSince1970 * 1000 } == event?["start"] as? Double, "\(one.id)")
             }
         }

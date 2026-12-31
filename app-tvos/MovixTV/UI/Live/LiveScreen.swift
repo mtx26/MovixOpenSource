@@ -300,6 +300,7 @@ private struct EventLine: View {
         HStack(spacing: 10) {
             if event.isLive(at: now) {
                 Text("En direct").foregroundStyle(Theme.accent)
+                if let score = event.score { Text(verbatim: score).foregroundStyle(Theme.accent) }
             } else if let start = event.start {
                 Text(verbatim: start.formatted((Calendar.current.isDateInToday(start) ? Date.FormatStyle.dateTime : .dateTime.day().month())
                     .hour().minute().locale(locale)))

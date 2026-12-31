@@ -52,6 +52,8 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
         var live: Bool
         /// Serveurs annoncés : sans aucun, rien à lire.
         var servers: Int
+        /// « 2 - 1 », quand le serveur le donne.
+        var score: String?
 
         /// Commencée : dite par le serveur, ou l'heure du coup d'envoi est passée. Une rencontre finie quitte la liste.
         func isLive(at now: Date) -> Bool { live || start.map { $0 <= now } ?? false }
@@ -93,6 +95,7 @@ nonisolated enum LiveTv {
                 var _timestamp: Double?
                 var _competition: String?
                 var _isLive: Bool?
+                var _score: String?
                 var _serverCount: Int?
             }
             var metas: [Lenient<Entry>]
@@ -102,7 +105,8 @@ nonisolated enum LiveTv {
             return entries.map { e in
                 LiveChannel(id: e.id, name: e.name, logo: e.poster,
                             event: .init(start: e._timestamp.map { Date(timeIntervalSince1970: $0 / 1000) }, competition: e._competition,
-                                         live: e._isLive ?? false, servers: e._serverCount ?? 0))
+                                         live: e._isLive ?? false, servers: e._serverCount ?? 0,
+                                         score: e._score.flatMap { $0.isEmpty ? nil : $0 }))
             }
         }
         // Séparateurs de la liste (« ### FRANCE ### »), pas des chaînes.
