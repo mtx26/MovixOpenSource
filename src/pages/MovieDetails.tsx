@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
-import { Bookmark, Check, Download, Film, Heart, ListPlus, Play, Share, Star, Video } from 'lucide-react';
+import { Bookmark, Check, Download, Film, Heart, ListPlus, Network, Play, Share, Star, Video } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
 import AddToListMenu from '../components/AddToListMenu';
@@ -386,7 +386,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
             </div>
           )}
           secondaryActions={(
-            <DetailsActionRow>
+            <DetailsActionRow columns={6}>
               <DetailsActionButton
                 icon={Bookmark}
                 label={t('details.toWatchBtn')}
@@ -416,6 +416,11 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 shortLabel={t('details.listShort')}
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
+              />
+              <DetailsActionButton
+                icon={Network}
+                label={t('nav.cinegraph')}
+                onClick={() => navigate(`/cinegraph?type=movie&id=${id}`)}
               />
               <ShareButtons
                 title={movie.title || ''}

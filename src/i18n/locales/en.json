@@ -901,6 +901,8 @@
   "footer": {
     "copyright": "© {{year}} Movix. All rights reserved.",
     "credits": "Made with ❤️ by <author>@mysticsaba</author> · Project built by a student",
+    "tmdbNotice": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+    "license": "Open source under the CC BY-NC 4.0 license.",
     "navigation": "Footer navigation",
     "movix": "Movix",
     "about": "About Movix",
@@ -2562,6 +2564,12 @@
     "people": "People",
     "all": "All",
     "recentSearches": "Recent Searches",
+    "clearRecentSearches": "Clear all",
+    "jobs": {
+      "actor": "Actor",
+      "actress": "Actress",
+      "directing": "Directing"
+    },
     "clearHistory": "Clear history",
     "clearAll": "Clear all",
     "suggestions": "Suggestions",
@@ -3575,7 +3583,7 @@
   "lists": {
     "addToList": "Add to a list",
     "removeFromList": "Remove from list",
-    "createNewList": "Create a new list",
+    "createNewList": "New list",
     "listName": "List name",
     "listNamePlaceholder": "List name...",
     "description": "Description",
@@ -3588,7 +3596,6 @@
     "private": "Private",
     "public": "Public",
     "addedToList": "Added to list",
-    "addedSuccess": "Added successfully!",
     "removedFromList": "Removed from list",
     "saveFailed": "Could not save the change to your list. Please try again.",
     "listCreated": "List created",

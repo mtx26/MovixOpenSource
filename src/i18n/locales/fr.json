@@ -901,6 +901,8 @@
   "footer": {
     "copyright": "© {{year}} Movix. Tous droits réservés.",
     "credits": "Développé avec ❤️ par <author>@mysticsaba</author> · Projet créé par un étudiant",
+    "tmdbNotice": "Ce produit utilise l'API de TMDB sans être approuvé ni certifié par TMDB.",
+    "license": "Code ouvert sous licence CC BY-NC 4.0.",
     "navigation": "Navigation de pied de page",
     "movix": "Movix",
     "about": "À propos de Movix",
@@ -2571,6 +2573,12 @@
     "people": "Personnes",
     "all": "Tous",
     "recentSearches": "Recherches récentes",
+    "clearRecentSearches": "Tout effacer",
+    "jobs": {
+      "actor": "Acteur",
+      "actress": "Actrice",
+      "directing": "Réalisation"
+    },
     "clearHistory": "Effacer l'historique",
     "clearAll": "Tout effacer",
     "suggestions": "Suggestions",
@@ -3584,7 +3592,7 @@
   "lists": {
     "addToList": "Ajouter à une liste",
     "removeFromList": "Retirer de la liste",
-    "createNewList": "Créer une nouvelle liste",
+    "createNewList": "Nouvelle liste",
     "listName": "Nom de la liste",
     "listNamePlaceholder": "Nom de la liste...",
     "description": "Description",
@@ -3597,7 +3605,6 @@
     "private": "Privée",
     "public": "Publique",
     "addedToList": "Ajouté à la liste",
-    "addedSuccess": "Ajouté avec succès !",
     "removedFromList": "Retiré de la liste",
     "saveFailed": "Impossible d'enregistrer la modification de votre liste. Veuillez réessayer.",
     "listCreated": "Liste créée",
