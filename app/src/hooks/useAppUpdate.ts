@@ -23,6 +23,7 @@ import {
   canReusePendingApk,
   decideUpdateForegroundAction,
 } from './updateResume';
+import { t } from '../i18n';
 
 export type UpdateStage =
   | 'idle'
@@ -567,7 +568,7 @@ export function useAppUpdate(githubUrl: string | null) {
 
     try {
       const fileName = fileNameForBuild(manifest.buildNumber);
-      const title = `Mise à jour Movix ${manifest.version}`;
+      const title = t('Mise à jour Movix {version}', { version: manifest.version });
       const { downloadId, filePath } = await enqueueDownload(
         manifest.apkUrl,
         fileName,
