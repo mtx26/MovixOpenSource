@@ -1,5 +1,6 @@
 package com.movix.tv.ui.settings
 
+import com.movix.tv.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
@@ -85,6 +86,8 @@ private enum class Pane(val label: Int) {
     PLAYBACK(R.string.settings_section_playback),
     VIP(R.string.settings_vip_title),
     TMDB(R.string.settings_tmdb_title),
+    LANGUAGE(R.string.settings_language),
+    UPDATE(R.string.update_title),
     ABOUT(R.string.settings_about),
 }
 
@@ -184,13 +187,12 @@ fun SettingsScreen(
                         Pane.PLAYBACK -> PlaybackPane()
                         Pane.VIP -> VipPane()
                         Pane.TMDB -> TmdbPane()
-                        Pane.ABOUT -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                            // Version installée et mise à jour depuis l'appli.
-                            UpdateSection()
-                            Spacer(Modifier.height(24.dp))
+                        Pane.LANGUAGE -> Column {
+                            PaneHeader(stringResource(R.string.settings_language))
                             LanguageRow()
-                            Spacer(Modifier.height(40.dp))
                         }
+                        Pane.UPDATE -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { UpdateSection() }
+                        Pane.ABOUT -> PaneHeader(stringResource(R.string.settings_about), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                     }
                 }
             }

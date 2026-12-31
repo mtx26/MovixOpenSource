@@ -94,7 +94,7 @@ internal fun AppearancePane() {
     val current = UiPrefs.accent(values)
     var focusedColor by remember { mutableStateOf<AccentColor?>(null) }
     Column(PaneScroll.verticalScroll(rememberScrollState())) {
-        PaneHeader(stringResource(R.string.settings_accent_title), stringResource(R.string.settings_accent_body))
+        PaneHeader(stringResource(R.string.settings_section_appearance), stringResource(R.string.settings_accent_body))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AccentColor.entries.forEach { accent ->
                 ColorSwatch(
@@ -218,7 +218,7 @@ private fun SubtitlePreview(style: SubtitleStyle) {
 internal fun LanguageRow() {
     val (values, write) = rememberUiValues()
     ChoiceRow(
-        stringResource(R.string.settings_language),
+        "",
         listOf(null to stringResource(R.string.lang_auto), "fr" to "Français", "en" to "English"),
         UiPrefs.language(values),
         { write(UiKeys.LANGUAGE, it) },

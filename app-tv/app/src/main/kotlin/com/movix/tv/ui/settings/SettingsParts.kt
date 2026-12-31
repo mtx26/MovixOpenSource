@@ -1,5 +1,7 @@
 package com.movix.tv.ui.settings
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -91,12 +93,11 @@ internal fun SettingsTab(text: String, selected: Boolean, onFocused: () -> Unit,
 /** Titre et texte d'introduction d'un groupe de réglages. */
 @Composable
 internal fun PaneHeader(title: String, body: String? = null) {
-    Text(title, style = MovixType.Panel)
-    if (body != null) {
-        Spacer(Modifier.height(4.dp))
-        Text(body, style = MovixType.Body)
+    // D'un seul bloc : les sections qui espacent leurs lignes n'écartent pas le titre de sa phrase.
+    Column(Modifier.padding(bottom = 12.dp)) {
+        Text(title, style = MovixType.Panel)
+        if (body != null) Text(body, style = MovixType.Body, modifier = Modifier.padding(top = 4.dp))
     }
-    Spacer(Modifier.height(12.dp))
 }
 
 /** Ligne avec interrupteur : toute la ligne prend le focus, OK bascule. */
@@ -159,9 +160,10 @@ internal fun Switch(checked: Boolean, focused: Boolean) {
  */
 @Composable
 internal fun <T> ChoiceRow(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         if (label.isNotEmpty()) Text(label, style = MovixType.Kicker, modifier = Modifier.width(110.dp), maxLines = 1)
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Une liste trop longue (les polices) passe à la ligne : aucun choix n'est coupé.
+        FlowRow(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEach { (value, text) -> TabPill(text, value == selected, { onSelect(value) }) }
         }
     }
