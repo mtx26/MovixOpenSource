@@ -182,7 +182,14 @@ private struct ClaimRootFocus<Trigger: Equatable>: ViewModifier {
     private func claim() {
         guard let rootFocus else { return }
         // Un tour de boucle : l'élément visé doit déjà être dans la hiérarchie.
-        Task { @MainActor in rootFocus.wrappedValue = .content }
+        Task { @MainActor in
+            // Demandé trop tôt, le focus retombe en haut du rail : redemandé, une seconde au plus.
+            for _ in 0..<8 {
+                rootFocus.wrappedValue = .content
+                try? await Task.sleep(for: .milliseconds(120))
+                if rootFocus.wrappedValue == .content || Task.isCancelled { return }
+            }
+        }
     }
 }
 
