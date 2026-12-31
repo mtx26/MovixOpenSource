@@ -16,6 +16,8 @@ struct BrowseScreen: View {
     /// `catalogRevision` pour laquelle `state` a été chargé.
     @State private var loadedRevision: Int?
     @State private var heroKey: String?
+    /// Genre choisi en haut de la page ; `nil` : les rangées.
+    @State private var genre: Int?
     @State private var heroDetails: Details?
     /// « Reprendre » filtré pour un profil limité.
     @State private var allowedContinue: [ContinueEntry] = []
@@ -56,7 +58,17 @@ struct BrowseScreen: View {
                     message: "Aucun titre de cette page n'est classé pour l'âge de ce profil."
                 )
             case .loaded(let rows):
-                loaded(rows)
+                if let genre {
+                    PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
+                        .padding(.top, 80)
+                        // Les affiches passées s'effacent sous les pastilles.
+                        .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
+                        // Autre profil : la grille ne garde rien de l'ancien.
+                        .id(model.catalogRevision)
+                } else {
+                    loaded(rows)
+                }
+                if page != .home { GenreBar(page: page, genre: $genre) }
             }
         }
         .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil)) { await load() }
@@ -99,7 +111,7 @@ struct BrowseScreen: View {
     /// Bande-annonce du titre mis en avant : coupée dès qu'une fiche ou un lecteur
     /// passe par-dessus, ou si le réglage est désactivé.
     private var bannerVideo: String? {
-        guard BannerTrailerSetting.enabled(), router.overlay == nil, router.path.isEmpty else { return nil }
+        guard BannerTrailerSetting.enabled(), genre == nil, router.overlay == nil, router.path.isEmpty else { return nil }
         return heroDetails?.trailerKey
     }
 

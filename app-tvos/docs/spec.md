@@ -55,7 +55,8 @@ Ce que tvOS change par rapport à Android TV :
    la bande-annonce muette du titre, rangées « Reprendre » puis rangées TMDB
    dans l'ordre choisi dans les réglages.
 2. **Films, Séries, Animés** : mêmes rangées, registres d'Android
-   (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés.
+   (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés. En haut,
+   une barre de genres remplace les rangées par la grille du genre choisi.
 3. **Fiche** : titre, infos, résumé, boutons Reprendre / Ma liste / Favori /
    Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
    progression, bandes-annonces et bonus, distribution, titres similaires. Appui long sur un épisode :

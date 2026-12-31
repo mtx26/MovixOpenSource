@@ -111,6 +111,16 @@
         }
       }
     },
+    "Action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        }
+      }
+    },
     "Actrice" : {
       "localizations" : {
         "en" : {
@@ -1205,6 +1215,16 @@
         }
       }
     },
+    "Comédie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comedy"
+          }
+        }
+      }
+    },
     "Comédies" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1458,6 +1478,16 @@
         }
       }
     },
+    "Documentaire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentary"
+          }
+        }
+      }
+    },
     "Documentaires" : {
       "localizations" : {
         "en" : {
@@ -1485,6 +1515,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give the profile a name."
+          }
+        }
+      }
+    },
+    "Drame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drama"
           }
         }
       }
@@ -1772,6 +1812,16 @@
         }
       }
     },
+    "Famille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family"
+          }
+        }
+      }
+    },
     "Fantastique" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1809,6 +1859,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close"
+          }
+        }
+      }
+    },
+    "Feuilleton" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soap"
           }
         }
       }
@@ -2154,6 +2214,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spanish-language"
+          }
+        }
+      }
+    },
+    "Histoire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
           }
         }
       }
@@ -4453,6 +4523,16 @@
         }
       }
     },
+    "SF et fantastique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sci-fi & fantasy"
+          }
+        }
+      }
+    },
     "Son historique, sa reprise et Ma liste seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
       "localizations" : {
         "en" : {
@@ -4790,6 +4870,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teaser"
+          }
+        }
+      }
+    },
+    "Thriller" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thriller"
           }
         }
       }
@@ -5498,6 +5588,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Who's watching?” at launch: on"
+          }
+        }
+      }
+    },
+    "Western" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Western"
           }
         }
       }
