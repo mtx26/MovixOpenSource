@@ -56,8 +56,10 @@ final class AccountSettings {
         apply(FollowedSettings.read(store.values), otherwise: settled.contains(scope) ? FollowedSettings() : device, scope: scope)
     }
 
-    /// Compte quitté : ses derniers réglages restent ceux de la télé.
+    /// Compte quitté : ses derniers réglages restent ceux de la télé, sauf le nom, qui désigne la personne :
+    /// gardé, il partirait dans le compte suivant.
     func forget() {
+        if defaults.data(forKey: Self.deviceKey) != nil { defaults.set(device().partyName, forKey: PartyName.key) }
         defaults.removeObject(forKey: Self.deviceKey)
         guard let followed else { return }
         self.followed = nil

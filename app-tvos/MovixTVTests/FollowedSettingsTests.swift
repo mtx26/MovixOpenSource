@@ -115,6 +115,24 @@ struct FollowedSettingsTests {
         #expect(store["playerAutoNextEpisodePref"] == nil && !PlaybackSettings.autoplayNext(defaults: defaults))
     }
 
+    /// Le nom d'un compte quitté n'arrive jamais dans le suivant.
+    @Test func partyNameDoesNotReachTheNextAccount() {
+        let store = LocalStore(fileURL: nil), defaults = defaults()
+        var scope: String? = "u_1"
+        let settings = AccountSettings(store: store, defaults: defaults) { scope }
+        store.setAll(["watchPartyNickname": "Léa"], notify: false)
+        settings.received(empty: false, pending: [])
+        #expect(defaults.string(forKey: PartyName.key) == "Léa")
+        scope = nil
+        settings.forget()
+        #expect(defaults.string(forKey: PartyName.key) == nil)
+
+        scope = "u_2"
+        store.setAll(["watchPartyNickname": nil, "watchlist_tv": "[]"], notify: false)
+        settings.received(empty: false, pending: [])
+        #expect(store["watchPartyNickname"] == nil && defaults.string(forKey: PartyName.key) == nil)
+    }
+
     @Test func leavingTheAccountKeepsTheLastSettings() {
         let store = LocalStore(fileURL: nil), defaults = defaults()
         var scope: String? = "u_1"
