@@ -95,12 +95,20 @@ export function computeSagaProgress(
 ): SagaProgress {
   const films = new Map<number, SagaFilmProgress>();
   let watchedCount = 0;
-  let nextId: number | null = null;
   for (const id of uniqueMovieIds(movieIds)) {
     const film = sagaFilmProgress(local.get(id), server?.get(id) ?? null);
     films.set(id, film);
     if (film.status === 'watched') watchedCount++;
-    else if (nextId === null) nextId = id;
   }
-  return { films, watchedCount, total: films.size, nextId, loading };
+  return { films, watchedCount, total: films.size, loading };
+}
+
+/** Prochain film à voir : le premier sorti et pas encore vu, dans l'ordre reçu. `today` : `AAAA-MM-JJ`. */
+export function nextSagaFilm(
+  films: readonly { id: number; release_date?: string | null }[],
+  progress: ReadonlyMap<number, SagaFilmProgress>,
+  today: string,
+): number | null {
+  const next = films.find((film) => !!film.release_date && film.release_date <= today && progress.get(film.id)?.status !== 'watched');
+  return next ? next.id : null;
 }
