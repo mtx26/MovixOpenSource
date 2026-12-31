@@ -315,7 +315,8 @@ final class SubtitleController {
                 self.setDelay(self.delay + step)
             }
         }
-        let zero = UIAction(title: Self.delayLabel(0, locale: L10n.locale), state: delay == 0 ? .on : .off) { [weak self] _ in self?.setDelay(0) }
+        let zero = UIAction(title: String(localized: "Réinitialiser", bundle: L10n.bundle), image: UIImage(systemName: "arrow.counterclockwise"),
+                            attributes: delay == 0 ? .disabled : []) { [weak self] _ in self?.setDelay(0) }
         return UIMenu(title: delayTitle, image: UIImage(systemName: "timer"), children: [
             UIMenu(options: .displayInline, children: [zero]),
             UIMenu(title: String(localized: "Plus tard", bundle: L10n.bundle), options: .displayInline, children: Self.delaySteps.map(row)),

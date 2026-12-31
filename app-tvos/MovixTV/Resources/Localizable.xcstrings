@@ -5534,6 +5534,16 @@
         }
       }
     },
+    "Réinitialiser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
     "Réglage gardé sur cette télé." : {
       "localizations" : {
         "en" : {
