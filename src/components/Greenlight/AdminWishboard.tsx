@@ -15,13 +15,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
 import { Textarea } from '../ui/textarea';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '../ui/select';
+import { Select } from '../ui/select';
 import ReusableModal from '../ui/reusable-modal';
 import Counter from '../ui/counter';
 import { encodeId } from '../../utils/idEncoder';
@@ -1350,30 +1344,28 @@ const AdminWishboard: React.FC = () => {
                     />
                 </div>
 
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder={t('admin.status')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">{t('admin.allStatuses')}</SelectItem>
-                        {statusOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {t(option.label)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <Select
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  className="w-[180px]"
+                  placeholder={t('admin.status')}
+                  options={[
+                    { value: 'all', label: t('admin.allStatuses') },
+                    ...statusOptions.map((option) => ({ value: option.value, label: t(option.label) })),
+                  ]}
+                />
 
-                <Select value={mediaTypeFilter} onValueChange={setMediaTypeFilter}>
-                    <SelectTrigger className="w-[150px]">
-                        <SelectValue placeholder={t('admin.type')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">{t('admin.allFilter')}</SelectItem>
-                        <SelectItem value="movie">{t('admin.movies')}</SelectItem>
-                        <SelectItem value="tv">{t('admin.tvShows')}</SelectItem>
-                    </SelectContent>
-                </Select>
+                <Select
+                  value={mediaTypeFilter}
+                  onChange={setMediaTypeFilter}
+                  className="w-[150px]"
+                  placeholder={t('admin.type')}
+                  options={[
+                    { value: 'all', label: t('admin.allFilter') },
+                    { value: 'movie', label: t('admin.movies') },
+                    { value: 'tv', label: t('admin.tvShows') },
+                  ]}
+                />
 
                 <Button
                     variant="secondary"
@@ -1537,24 +1529,17 @@ const AdminWishboard: React.FC = () => {
                                             </td>
                                             <td className="p-4">
                                                 <Select
-                                                    value={request.status}
-                                                    onValueChange={(value) => handleStatusClick(request, value)}
-                                                >
-                                                    <SelectTrigger className="w-[140px] border-none bg-transparent hover:bg-white/5 p-1 h-8">
-                                                        <div className="flex items-center gap-2">
-                                                            <Badge variant={request.status}>
-                                                                {statusOptions.find(s => s.value === request.status)?.label ? t(statusOptions.find(s => s.value === request.status)!.label) : t('admin.unknown')}
-                                                            </Badge>
-                                                        </div>
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {statusOptions.map((option) => (
-                                                            <SelectItem key={option.value} value={option.value}>
-                                                                <span className={option.color}>{t(option.label)}</span>
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
+                                                  value={request.status}
+                                                  onChange={(value) => handleStatusClick(request, value)}
+                                                  className="w-[180px]"
+                                                  aria-label={t('admin.status')}
+                                                  placeholder={t('admin.unknown')}
+                                                  options={statusOptions.map((option) => ({
+                                                    value: option.value,
+                                                    label: t(option.label),
+                                                    icon: <span aria-hidden="true" className={`size-2 flex-none rounded-full bg-current ${option.color}`} />,
+                                                  }))}
+                                                />
                                             </td>
                                             <td className="p-4">
                                                 <span className="text-sm font-medium text-white tabular-nums">

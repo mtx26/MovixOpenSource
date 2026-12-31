@@ -2,13 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
+import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
 import { getTmdbLanguage } from '../i18n';
 import { DOWNLOAD_HOSTS, resolveHostIcon } from '@/data/downloadHosts';
@@ -826,19 +820,10 @@ const StreamingLinksManager: React.FC = () => {
                   </label>
                   <Select
                     value={selectedSeason}
-                    onValueChange={(value) => setSelectedSeason(value)}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={t('streamingLinks.selectSeasonPlaceholder')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {seasons.map((season) => (
-                        <SelectItem key={season.season_number} value={season.season_number.toString()}>
-                          {t('streamingLinks.seasonLabel', { number: season.season_number })}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => setSelectedSeason(value)}
+                    placeholder={t('streamingLinks.selectSeasonPlaceholder')}
+                    options={seasons.map((season) => ({ value: season.season_number.toString(), label: t('streamingLinks.seasonLabel', { number: season.season_number }) }))}
+                  />
                 </div>
 
                 {selectedSeason && mode === 'download' && (
@@ -867,19 +852,10 @@ const StreamingLinksManager: React.FC = () => {
                     </label>
                     <Select
                       value={selectedEpisode}
-                      onValueChange={(value) => setSelectedEpisode(value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('streamingLinks.selectEpisodePlaceholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {episodes.map((episode) => (
-                          <SelectItem key={episode.episode_number} value={episode.episode_number.toString()}>
-                            {t('streamingLinks.episodeLabel', { number: episode.episode_number, name: episode.name })}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      onChange={(value) => setSelectedEpisode(value)}
+                      placeholder={t('streamingLinks.selectEpisodePlaceholder')}
+                      options={episodes.map((episode) => ({ value: episode.episode_number.toString(), label: t('streamingLinks.episodeLabel', { number: episode.episode_number, name: episode.name }) }))}
+                    />
                   </div>
                 )}
 
@@ -984,27 +960,21 @@ const StreamingLinksManager: React.FC = () => {
                     onChange={e => setDownloadForm({ ...downloadForm, url: e.target.value })}
                     className="col-span-2 px-3 py-2 rounded bg-gray-800 text-white"
                   />
-                  <select
+                  <Select
                     value={downloadForm.language}
-                    onChange={e => setDownloadForm({ ...downloadForm, language: e.target.value })}
-                    className="px-3 py-2 rounded bg-gray-800 text-white"
-                  >
-                    <option>VF</option><option>VOSTFR</option><option>VO</option><option>MULTI</option>
-                  </select>
-                  <select
+                    onChange={language => setDownloadForm({ ...downloadForm, language })}
+                    options={['VF', 'VOSTFR', 'VO', 'MULTI'].map(value => ({ value, label: value }))}
+                  />
+                  <Select
                     value={downloadForm.quality}
-                    onChange={e => setDownloadForm({ ...downloadForm, quality: e.target.value })}
-                    className="px-3 py-2 rounded bg-gray-800 text-white"
-                  >
-                    <option>480p</option><option>720p</option><option>1080p</option><option>4K</option>
-                  </select>
-                  <select
+                    onChange={quality => setDownloadForm({ ...downloadForm, quality })}
+                    options={['480p', '720p', '1080p', '4K'].map(value => ({ value, label: value }))}
+                  />
+                  <Select
                     value={downloadForm.host}
-                    onChange={e => setDownloadForm({ ...downloadForm, host: e.target.value })}
-                    className="px-3 py-2 rounded bg-gray-800 text-white"
-                  >
-                    {DOWNLOAD_HOSTS.map(h => <option key={h}>{h}</option>)}
-                  </select>
+                    onChange={host => setDownloadForm({ ...downloadForm, host })}
+                    options={DOWNLOAD_HOSTS.map(value => ({ value, label: value }))}
+                  />
                   {downloadForm.host === 'Autre' && (
                     <input
                       type="text"

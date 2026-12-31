@@ -10,13 +10,7 @@ import { toast } from 'sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from './ui/select';
+import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
 import AdminCommentsAiSettings from './AdminCommentsAiSettings';
 import { getTmdbLanguage } from '../i18n';
@@ -1055,16 +1049,17 @@ const AdminComments: React.FC = () => {
                         />
                     </div>
 
-                    <Select value={contentTypeFilter} onValueChange={setContentTypeFilter}>
-                        <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder={t('admin.contentType')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">{t('admin.allTypes')}</SelectItem>
-                            <SelectItem value="movie">{t('admin.movies')}</SelectItem>
-                            <SelectItem value="tv">{t('admin.tvShows')}</SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <Select
+                      value={contentTypeFilter}
+                      onChange={setContentTypeFilter}
+                      className="w-[180px]"
+                      placeholder={t('admin.contentType')}
+                      options={[
+                        { value: 'all', label: t('admin.allTypes') },
+                        { value: 'movie', label: t('admin.movies') },
+                        { value: 'tv', label: t('admin.tvShows') },
+                      ]}
+                    />
 
                     <Button variant="secondary" onClick={() => fetchComments({ reset: true, pageOverride: 1 })} disabled={loading}>
                         <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -1632,18 +1627,18 @@ const AdminComments: React.FC = () => {
                             {/* Ban duration for duplicates */}
                             <div>
                                 <label className="text-xs text-white/60 mb-2 block">{t('admin.banDuration')}</label>
-                                <Select value={duplicateBanDuration} onValueChange={setDuplicateBanDuration}>
-                                    <SelectTrigger className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="1h">{t('admin.ban1h')}</SelectItem>
-                                        <SelectItem value="24h">{t('admin.ban24h')}</SelectItem>
-                                        <SelectItem value="7d">{t('admin.ban7d')}</SelectItem>
-                                        <SelectItem value="30d">{t('admin.ban30d')}</SelectItem>
-                                        <SelectItem value="permanent">{t('admin.banPermanent')}</SelectItem>
-                                    </SelectContent>
-                                </Select>
+                                <Select
+                                  value={duplicateBanDuration}
+                                  onChange={setDuplicateBanDuration}
+                                  className="w-full"
+                                  options={[
+                                    { value: '1h', label: t('admin.ban1h') },
+                                    { value: '24h', label: t('admin.ban24h') },
+                                    { value: '7d', label: t('admin.ban7d') },
+                                    { value: '30d', label: t('admin.ban30d') },
+                                    { value: 'permanent', label: t('admin.banPermanent') },
+                                  ]}
+                                />
                             </div>
 
                             {/* Bulk actions for all duplicates */}

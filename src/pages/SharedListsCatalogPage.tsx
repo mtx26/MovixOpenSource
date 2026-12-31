@@ -11,7 +11,7 @@ import ShinyText from '../components/ui/shiny-text';
 import BlurText from '../components/ui/blur-text';
 import LikeDislikeButton from '../components/LikeDislikeButton';
 import { FavoriteStarIconButton } from '../components/FavoriteStarButton';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import { Select } from '../components/ui/select';
 import {
   SHARED_LIST_FAVORITES_STORAGE_KEY,
   readSharedListFavorites,
@@ -358,24 +358,17 @@ const SharedListsCatalogPage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-2 sm:gap-3">
-                  <Select value={sortBy} onValueChange={(value) => setSortBy(value as SharedListSort)}>
-                    <SelectTrigger className="min-w-[220px] bg-black/60 border-white/15 hover:border-white/20 focus:ring-white">
-                      <div className="flex items-center gap-2 min-w-0">
-          <ArrowUpDown className="w-4 h-4 text-white opacity-[0.35] shrink-0" />
-                        <SelectValue placeholder={sortOptions.find((option) => option.key === sortBy)?.label || t('lists.sortRecent')} />
-                      </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sortOptions.map((option) => (
-                        <SelectItem key={option.key} value={option.key}>
-                          <div className="flex items-center gap-2">
-                            <option.icon className="h-4 w-4 text-white/80" />
-                            {option.label}
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Select
+                    value={sortBy}
+                    onChange={(value) => setSortBy(value as SharedListSort)}
+                    className="min-w-[220px]"
+                    placeholder={t('lists.sortRecent')}
+                    options={sortOptions.map((option) => ({
+                      value: option.key,
+                      label: option.label,
+                      icon: <option.icon className="h-4 w-4 flex-none opacity-80" />,
+                    }))}
+                  />
 
                   {(searchQuery || sortBy !== 'recent') && (
                     <button

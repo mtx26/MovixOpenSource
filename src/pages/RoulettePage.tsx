@@ -17,7 +17,7 @@ const loadConfetti = async (): Promise<typeof confettiType> => {
 import SEO from '../components/SEO';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
-import { Select } from '@/components/ui/select-menu';
+import { Select } from '@/components/ui/select';
 import CustomSlider from '../components/CustomSlider';
 import { SearchGridCard } from '../components/SearchCard';
 import { encodeId } from '../utils/idEncoder';

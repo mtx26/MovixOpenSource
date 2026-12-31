@@ -11,13 +11,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Badge } from '../ui/badge';
 import { Textarea } from '../ui/textarea';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '../ui/select';
+import { Select } from '../ui/select';
 import ReusableModal from '../ui/reusable-modal';
 import { getTmdbLanguage } from '../../i18n';
 import { openInNewTab } from '../../utils/openInNewTab';
@@ -429,28 +423,30 @@ const AdminLinkSubmissions: React.FC = () => {
                     />
                 </div>
 
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
-                    <SelectTrigger className="w-[150px] bg-white/5 border-white/10">
-                        <SelectValue placeholder={t('admin.status')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">{t('admin.allFilter')}</SelectItem>
-                        <SelectItem value="pending">{t('admin.pending')}</SelectItem>
-                        <SelectItem value="approved">{t('admin.approvedPlural')}</SelectItem>
-                        <SelectItem value="rejected">{t('admin.rejectedPlural')}</SelectItem>
-                    </SelectContent>
-                </Select>
+                <Select
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  className="w-[150px]"
+                  placeholder={t('admin.status')}
+                  options={[
+                    { value: 'all', label: t('admin.allFilter') },
+                    { value: 'pending', label: t('admin.pending') },
+                    { value: 'approved', label: t('admin.approvedPlural') },
+                    { value: 'rejected', label: t('admin.rejectedPlural') },
+                  ]}
+                />
 
-                <Select value={mediaTypeFilter} onValueChange={setMediaTypeFilter}>
-                    <SelectTrigger className="w-[130px] bg-white/5 border-white/10">
-                        <SelectValue placeholder={t('admin.type')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">{t('admin.allFilter')}</SelectItem>
-                        <SelectItem value="movie">{t('admin.movies')}</SelectItem>
-                        <SelectItem value="tv">{t('admin.tvShows')}</SelectItem>
-                    </SelectContent>
-                </Select>
+                <Select
+                  value={mediaTypeFilter}
+                  onChange={setMediaTypeFilter}
+                  className="w-[130px]"
+                  placeholder={t('admin.type')}
+                  options={[
+                    { value: 'all', label: t('admin.allFilter') },
+                    { value: 'movie', label: t('admin.movies') },
+                    { value: 'tv', label: t('admin.tvShows') },
+                  ]}
+                />
 
                 <Button onClick={fetchSubmissions} variant="ghost" size="sm" className="text-white/60 group/icon">
                     <RefreshCw className="w-4 h-4 text-white opacity-60 group-hover/icon:opacity-100 transition-opacity duration-200" />

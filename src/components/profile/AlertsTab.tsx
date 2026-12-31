@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bell, Calendar, Clock, Pencil, Trash2 } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { Select } from '@/components/ui/select-menu';
+import { Select } from '@/components/ui/select';
 import { AlertService } from '@/services/alertService';
 import type { EpisodeAlert, NotifyBeforeDays } from '@/types/alerts';
 import { Button, EmptyState, IconButton } from './ui';

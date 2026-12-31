@@ -7,7 +7,7 @@ import { hasUsefulContent, isReleased } from '../utils/searchResultFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
-import { Select } from '@/components/ui/select-menu';
+import { Select } from '@/components/ui/select';
 import CustomCheckbox from '../components/CustomCheckbox';
 import SearchResultsSkeleton from '../components/skeletons/SearchResultsSkeleton';
 import GenreSkeleton from '../components/skeletons/GenreSkeleton';

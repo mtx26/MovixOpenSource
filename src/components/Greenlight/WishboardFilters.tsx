@@ -2,13 +2,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Search, Film, Tv, Filter, TrendingUp, Clock } from 'lucide-react';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '../ui/select';
+import { Select } from '../ui/select';
 import { Input } from '../ui/input';
 import AnimatedBorderCard from '../ui/animated-border-card';
 
@@ -197,35 +191,26 @@ export const WishboardFilters: React.FC<WishboardFiltersProps> = ({
                 <div className="h-6 w-px bg-white/10" />
 
                 {/* Status dropdown */}
-                <Select value={status} onValueChange={onStatusChange}>
-                    <SelectTrigger className="w-auto min-w-[160px]">
-                        <SelectValue placeholder={t('greenlight.allStatuses')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {statusOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                {t(option.label)}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <Select
+                  value={status}
+                  onChange={onStatusChange}
+                  className="w-auto min-w-[160px]"
+                  placeholder={t('greenlight.allStatuses')}
+                  options={statusOptions.map((option) => ({ value: option.value, label: t(option.label) }))}
+                />
 
                 {/* Sort dropdown */}
-                <Select value={sortBy} onValueChange={onSortChange}>
-                    <SelectTrigger className="w-auto min-w-[160px]">
-                        <SelectValue placeholder={t('greenlight.sortBy')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {sortOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                                <div className="flex items-center gap-2">
-                                    <option.icon className="h-4 w-4 text-green-500" />
-                                    {t(option.label)}
-                                </div>
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <Select
+                  value={sortBy}
+                  onChange={onSortChange}
+                  className="min-w-[160px]"
+                  placeholder={t('greenlight.sortBy')}
+                  options={sortOptions.map((option) => ({
+                    value: option.value,
+                    label: t(option.label),
+                    icon: <option.icon className="h-4 w-4 flex-none opacity-80" />,
+                  }))}
+                />
             </div>
         </motion.div>
     );

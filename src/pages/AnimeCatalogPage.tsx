@@ -23,6 +23,7 @@ import {
   foldGenre,
   type AnimeSamaGenre,
 } from '@/utils/animeSamaGenres';
+import { Select } from '@/components/ui/select';
 
 // Le serveur rend 60 œuvres au plus par page.
 const PAGE_SIZE = 48;
@@ -421,22 +422,17 @@ const AnimeCatalogPage: React.FC = () => {
                 { value: 'finished', label: t('animeCatalog.finished') },
               ]}
             />
-            <label className="relative flex items-center">
-              <span className="sr-only">{t('animeCatalog.sort')}</span>
-              <select
-                value={sort}
-                onChange={(event) => setParam('sort', event.target.value === 'recent' ? '' : event.target.value)}
-                className={cn(
-                  'h-9 appearance-none rounded-full border border-white/[.1] bg-white/[.04] pl-3.5 pr-9 text-[13px] font-medium text-white/80 outline-none transition-colors hover:text-white',
-                  DETAILS_FOCUS,
-                )}
-              >
-                <option value="recent" className="bg-neutral-900">{t('animeCatalog.sortRecent')}</option>
-                <option value="added" className="bg-neutral-900">{t('animeCatalog.sortAdded')}</option>
-                <option value="name" className="bg-neutral-900">{t('animeCatalog.sortName')}</option>
-              </select>
-              <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 size-4 text-white opacity-50" />
-            </label>
+            <Select
+              fit
+              value={sort}
+              onChange={(value) => setParam('sort', value === 'recent' ? '' : value)}
+              aria-label={t('animeCatalog.sort')}
+              options={[
+                { value: 'recent', label: t('animeCatalog.sortRecent') },
+                { value: 'added', label: t('animeCatalog.sortAdded') },
+                { value: 'name', label: t('animeCatalog.sortName') },
+              ]}
+            />
             {hasFilters && (
               <button
                 type="button"

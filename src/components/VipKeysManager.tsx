@@ -2,13 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
+import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
 import { copyText } from '../utils/clipboard';
 
@@ -283,17 +277,15 @@ const VipKeysManager: React.FC = () => {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t('admin.validityDuration')}
             </label>
-            <Select value={dureeValidite} onValueChange={setDureeValidite}>
-              <SelectTrigger className="bg-gray-700 border-gray-600">
-                <SelectValue placeholder={t('admin.noExpiration')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t('admin.noExpiration')}</SelectItem>
-                {durationOptions.map((opt) => (
-                  <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Select
+              value={dureeValidite}
+              onChange={setDureeValidite}
+              placeholder={t('admin.noExpiration')}
+              options={[
+                { value: 'none', label: t('admin.noExpiration') },
+                ...durationOptions.map((opt) => ({ value: opt, label: opt })),
+              ]}
+            />
           </div>
           <div className="flex space-x-2">
             <button
@@ -507,17 +499,15 @@ const VipKeysManager: React.FC = () => {
               <label className="block text-sm font-medium text-gray-300 mb-2">
                 {t('admin.newValidityDuration')}
               </label>
-              <Select value={editDuration} onValueChange={setEditDuration}>
-                <SelectTrigger className="bg-gray-700 border-gray-600">
-                  <SelectValue placeholder={t('admin.noExpiration')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">{t('admin.noExpiration')}</SelectItem>
-                  {durationOptions.map((opt) => (
-                    <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Select
+                value={editDuration}
+                onChange={setEditDuration}
+                placeholder={t('admin.noExpiration')}
+                options={[
+                  { value: 'none', label: t('admin.noExpiration') },
+                  ...durationOptions.map((opt) => ({ value: opt, label: opt })),
+                ]}
+              />
               <p className="text-xs text-gray-500 mt-2">
                 {t('admin.durationHint', 'La durée sera calculée à partir de maintenant')}
               </p>

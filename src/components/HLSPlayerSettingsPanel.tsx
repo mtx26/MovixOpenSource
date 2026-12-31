@@ -7,7 +7,7 @@ import { useLightMode } from '../context/LightModeContext';
 import { ChevronRight, ExternalLink, Gauge, Loader2 } from 'lucide-react';
 import ReactCountryFlag from 'react-country-flag';
 import { isPlainLanguageLabel, resolveLanguageCode } from '../utils/languageAliases';
-import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
+import { Select } from '@/components/ui/select';
 import { computeFacets, filterTracks } from '../services/subtitles/index.ts';
 import type { SubtitleFilters, SubtitleTrack } from '../services/subtitles/index.ts';
 import { SubtitleDelayControl } from './subtitles/SubtitleDelayControl';
@@ -1904,31 +1904,18 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                               <label className="text-xs text-gray-300 block mb-1">{t('watch.chooseLanguage')}</label>
                               <Select
                                 value={subtitleFilters.lang}
-                                onValueChange={(val) => {
+                                onChange={(val) => {
                                   setSubtitleFilters(prev => ({ ...prev, lang: val }));
                                   setVisibleResultCount(60);
                                 }}
-                              >
-                                <SelectTrigger>
-                                  <span className="flex items-center gap-2 truncate">
-                                    {subtitleFilters.lang === 'all'
-                                      ? t('watch.filterAllLanguages')
-                                      : getLanguageName?.(subtitleFilters.lang)}
-                                  </span>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {subtitleFacets.languages.map(option => (
-                                    <SelectItem key={option.value} value={option.value}>
-                                      <span className="flex items-center gap-2">
-                                        {option.value === 'all'
-                                          ? t('watch.filterAllLanguages')
-                                          : getLanguageName?.(option.value)}
-                                        <span className="text-gray-500 text-xs">({option.count})</span>
-                                      </span>
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                placeholder={t('watch.filterAllLanguages')}
+                                options={subtitleFacets.languages.map(option => ({
+                                  value: option.value,
+                                  label: option.value === 'all' ? t('watch.filterAllLanguages') : getLanguageName?.(option.value) ?? option.value,
+                                  count: option.count,
+                                  pinned: option.value === 'all',
+                                }))}
+                              />
                             </div>
 
                             {/* Filtre source */}
@@ -2039,40 +2026,16 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <label className="text-xs text-gray-300 block mb-1">{t('watch.translateTo')}</label>
                         <Select
                           value={translateSubsTo || ''}
-                          onValueChange={(val) => setTranslateSubsTo(val || null)}
-                        >
-                          <SelectTrigger>
-                            {translateSubsTo && TRANSLATION_LANGS.find(l => l.code === translateSubsTo) ? (
-                              <span className="flex items-center gap-2 truncate">
-                                <ReactCountryFlag
-                                  countryCode={TRANSLATION_LANGS.find(l => l.code === translateSubsTo)!.country}
-                                  svg
-                                  style={{ width: 18, height: 18, borderRadius: '3px' }}
-                                />
-                                {t(`watch.translationLanguages.${translateSubsTo}`)}
-                              </span>
-                            ) : (
-                              <span className="truncate">{t('watch.noTranslation')}</span>
-                            )}
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="">
-                              {t('watch.noTranslation')}
-                            </SelectItem>
-                            {TRANSLATION_LANGS.map((lang) => (
-                              <SelectItem key={lang.code} value={lang.code}>
-                                <span className="flex items-center gap-2">
-                                  <ReactCountryFlag
-                                    countryCode={lang.country}
-                                    svg
-                                    style={{ width: 18, height: 18, borderRadius: '3px' }}
-                                  />
-                                  {t(`watch.translationLanguages.${lang.code}`)}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          onChange={(val) => setTranslateSubsTo(val || null)}
+                          options={[
+                            { value: '', label: t('watch.noTranslation'), pinned: true },
+                            ...TRANSLATION_LANGS.map((lang) => ({
+                              value: lang.code,
+                              label: t(`watch.translationLanguages.${lang.code}`),
+                              icon: <ReactCountryFlag countryCode={lang.country} svg style={{ width: 18, height: 18, borderRadius: '3px' }} />,
+                            })),
+                          ]}
+                        />
                       </div>
 
                       {/* Translate / Cancel button */}

@@ -9,7 +9,7 @@ import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import AddToListMenu from '@/components/AddToListMenu';
 import DetailsSkeleton from './DetailsSkeletonLegacy';
 
-import { Select } from '@/components/ui/select-menu';
+import { Select } from '@/components/ui/select';
 import ShareButtons from '@/components/ShareButtons';
 import { useAdFreePopup } from '@/context/AdFreePopupContext';
 import AlertButton from '@/components/AlertButton';
