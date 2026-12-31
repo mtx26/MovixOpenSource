@@ -6472,6 +6472,16 @@
         }
       }
     },
+    "Toi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You"
+          }
+        }
+      }
+    },
     "Ton nom" : {
       "localizations" : {
         "en" : {

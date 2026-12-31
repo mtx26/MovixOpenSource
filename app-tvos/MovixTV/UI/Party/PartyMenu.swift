@@ -91,7 +91,7 @@ extension PlayerMenus {
 
     /// Le clavier du système, par-dessus la vidéo qui continue.
     private func write(to party: WatchParty?) {
-        let alert = UIAlertController(title: String(localized: "Écrire un message", bundle: L10n.bundle), message: nil, preferredStyle: .alert)
+        let alert = UIAlertController(title: String(localized: "Écrire un message", bundle: L10n.bundle), message: party.flatMap { lastMessages(of: $0) }, preferredStyle: .alert)
         alert.addTextField { $0.placeholder = String(localized: "Message", bundle: L10n.bundle) }
         alert.addAction(UIAlertAction(title: String(localized: "Envoyer", bundle: L10n.bundle), style: .default) { [weak alert, weak party] _ in
             party?.say(alert?.textFields?.first?.text ?? "")
@@ -99,6 +99,16 @@ extension PlayerMenus {
         alert.preferredAction = alert.actions.first
         alert.addAction(UIAlertAction(title: String(localized: "Annuler", bundle: L10n.bundle), style: .cancel))
         present(alert)
+    }
+
+    /// Quatre derniers messages, le plus récent contre le champ : à l'écran, un message s'efface après 8 s.
+    private func lastMessages(of party: WatchParty) -> String? {
+        let last = party.messages.filter { !$0.isSystem }.suffix(4)
+        guard !last.isEmpty else { return nil }
+        return last.map { m in
+            let name = party.isMine(m) ? String(localized: "Toi", bundle: L10n.bundle) : m.senderNickname
+            return "\(name) : " + (m.text.count > 120 ? String(m.text.prefix(119)) + "…" : m.text)
+        }.joined(separator: "\n")
     }
 
     private func present(_ alert: UIAlertController) {
