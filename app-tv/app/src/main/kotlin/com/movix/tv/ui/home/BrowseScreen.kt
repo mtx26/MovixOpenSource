@@ -588,7 +588,7 @@ private fun LinksRow(
         Text(title, style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, bottom = 10.dp))
         Strip(18.dp, RailWidth, first = first) {
             itemsIndexed(row.providers, key = { _, p -> p.id }) { i, p ->
-                Tile(70.dp, 70.dp, 14.dp, { onRoute(Route.Discover(DiscoverFilter(provider = p.id))) }, card(i, p.id)) {
+                Tile(70.dp, 70.dp, 7.dp, { onRoute(Route.Discover(DiscoverFilter(provider = p.id))) }, card(i, p.id)) {
                     TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
                 }
             }
