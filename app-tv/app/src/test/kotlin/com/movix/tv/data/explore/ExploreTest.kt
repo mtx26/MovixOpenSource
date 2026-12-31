@@ -48,6 +48,9 @@ class ExploreTest {
     }
 
     @Test
+    fun `nom d'une saga sans le suffixe de TMDB`() = cases.each("sagaName") { c -> assertEquals(c.str("shown"), Explore.sagaName(c.str("full")!!)) }
+
+    @Test
     fun `avancement d'une saga`() = cases.each("sagaProgress") { c ->
         val films = c.list("films").map { it.jsonObject }.map { it.str("id")!!.toInt() to it.str("date") }
         val values = c.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content }

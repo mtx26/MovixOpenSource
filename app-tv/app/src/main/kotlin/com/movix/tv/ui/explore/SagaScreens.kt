@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
+import com.movix.tv.data.explore.Explore
 import com.movix.tv.data.explore.Saga
 import com.movix.tv.data.local.Shelf
 import com.movix.tv.data.local.Shelves
@@ -70,23 +71,23 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.sagas_title), style = MovixType.Title, modifier = Modifier.padding(top = 40.dp, bottom = 10.dp))
+            Text(stringResource(R.string.sagas_title), style = PageTitleStyle, modifier = Modifier.padding(top = 40.dp, bottom = 12.dp))
         }
         val sagas = load.value
         when {
             load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, load.retry, focus.at("retry", default = true), start = 0.dp) }
             sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
             else -> items(sagas, key = { it.id }) { s ->
-                SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first()), minLines = 2)
+                SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first()))
             }
         }
     }
 }
 
 @Composable
-internal fun SagaCard(s: Saga, values: Map<String, String>, onClick: () -> Unit, modifier: Modifier = Modifier, minLines: Int = 1) = Column(Modifier.width(92.dp)) {
+internal fun SagaCard(s: Saga, values: Map<String, String>, onClick: () -> Unit, modifier: Modifier = Modifier) = Column(Modifier.width(92.dp)) {
     PosterCard(TmdbImage.poster(s.poster), onClick, {}, modifier)
-    Text(s.name, style = MovixType.CardTitle.copy(lineHeight = MovixType.CardSub.lineHeight), minLines = minLines, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
+    Text(Explore.sagaName(s.name), style = MovixType.CardTitle.copy(lineHeight = MovixType.CardSub.lineHeight), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
     WatchedCount(s, values)
 }
 
@@ -130,7 +131,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 52.dp, bottom = 40.dp)) {
             Column(Modifier.padding(start = ContentStart).width(560.dp)) {
                 Badge(stringResource(R.string.saga_badge))
-                Text(s.name, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                Text(Explore.sagaName(s.name), style = PageTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
                 if (s.films.isNotEmpty()) {
                     Text(stringResource(R.string.saga_watched, watched.size, s.films.size), style = MovixType.Meta, modifier = Modifier.padding(top = 12.dp, bottom = 9.dp))
                     ProgressLine(watched.size.toFloat() / s.films.size, Modifier.width(210.dp).clip(RoundedCornerShape(2.dp)))
@@ -169,7 +170,7 @@ fun SagaRow(saga: TmdbNamed, onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit)
     val s = rememberLoad("saga", saga.id, rememberAgeLimit()) { saga(saga.id) }.value
     val watched = s?.progress(values)?.watched.orEmpty()
     Row(Modifier.padding(start = ContentStart, end = 48.dp, top = 26.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(s?.name ?: saga.name, style = MovixType.Row, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(Explore.sagaName(s?.name ?: saga.name), style = MovixType.Row, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (s != null) Text(stringResource(R.string.saga_watched, watched.size, s.films.size), style = MovixType.Meta)
     }
     if (s != null && s.films.size > 1) SagaFilms(s.films, watched, onOpen)

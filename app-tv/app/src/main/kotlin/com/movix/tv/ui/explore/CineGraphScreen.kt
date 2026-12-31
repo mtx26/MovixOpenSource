@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -128,7 +129,7 @@ private fun rememberCineText(map: CineMap): CineText {
 /** Portrait rond, ou ses initiales. */
 @Composable
 private fun Portrait(e: CineEntity, size: Dp, modifier: Modifier = Modifier) =
-    Box(modifier.size(size).clip(CircleShape).background(MovixColors.Chip), contentAlignment = Alignment.Center) {
+    Box(modifier.requiredSize(size).clip(CircleShape).background(MovixColors.Chip), contentAlignment = Alignment.Center) {
         if (e.image != null) TmdbImage("https://image.tmdb.org/t/p/w185${e.image}", size, size, Modifier.fillMaxSize())
         else Text(e.title.split(' ').mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), style = MovixType.Button)
     }
@@ -139,7 +140,7 @@ private fun Picture(e: CineEntity, portrait: Dp, poster: Dp, modifier: Modifier 
     if (e.kind == CineKind.PERSON) Portrait(e, portrait, modifier)
     else TmdbImage(TmdbImage.poster(e.image), poster, poster * 1.5f, modifier.size(poster, poster * 1.5f).clip(RoundedCornerShape(7.dp)))
 
-/** Affiche ou portrait, nom, et la raison dans la couleur de sa zone. */
+/** Affiche ou portrait (un peu plus large que l'affiche), nom, et la raison dans la couleur de sa zone. */
 @Composable
 private fun CineCard(e: CineEntity, sub: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = MovixColors.Muted, onFocused: () -> Unit = {}) =
     Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -148,8 +149,8 @@ private fun CineCard(e: CineEntity, sub: String, onClick: () -> Unit, modifier: 
             val focused by source.collectIsFocusedAsState()
             LaunchedEffect(focused) { if (focused) onFocused() }
             Portrait(
-                e, 92.dp,
-                Modifier.padding(vertical = 23.dp).then(modifier).pressScale(pressProgress(source))
+                e, 96.dp,
+                Modifier.padding(vertical = 21.dp).then(modifier).pressScale(pressProgress(source))
                     .clickable(interactionSource = source, indication = null, onClick = onClick)
                     .border(3.dp, if (focused) MovixColors.Text else Color.Transparent, CircleShape),
             )
@@ -157,7 +158,7 @@ private fun CineCard(e: CineEntity, sub: String, onClick: () -> Unit, modifier: 
             PosterCard(TmdbImage.poster(e.image), onClick, onFocused, modifier)
         }
         val center = MovixType.CardSub.copy(textAlign = TextAlign.Center)
-        Text(e.title, style = MovixType.CardTitle.copy(textAlign = TextAlign.Center, lineHeight = center.lineHeight), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
+        Text(e.title, style = MovixType.CardTitle.copy(textAlign = TextAlign.Center, lineHeight = center.lineHeight), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (e.kind == CineKind.PERSON) 0.dp else 9.dp))
         Text(sub, style = center.copy(color = color, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
     }
 
@@ -188,8 +189,8 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
         ) {
             item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(top = 40.dp)) {
-                    Text(stringResource(R.string.cinegraph_title), style = MovixType.Title)
-                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
+                    Text(stringResource(R.string.cinegraph_title), style = PageTitleStyle)
+                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
                     SearchField(query, { query = it }, R.string.cinegraph_search, ready = hits != null || load.failed, focus.at("field", default = hits?.isEmpty() == true))
                     if (typed.isEmpty()) Text(stringResource(R.string.cinegraph_trending), style = MovixType.Row, modifier = Modifier.padding(top = 20.dp))
                 }
@@ -264,7 +265,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
                         if (trail.size > 1) trail.joinToString("  ›  ") else stringResource(R.string.cinegraph_title),
                         style = MovixType.Kicker.copy(color = MovixColors.Red), maxLines = 1, overflow = TextOverflow.StartEllipsis,
                     )
-                    Text(map.root.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
+                    Text(map.root.title, style = PageTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
                     Meta(map.root, text.genres)
                     PillButton(stringResource(openLabel(map.root)), { onOpen(map.root) }, focus.at("open", default = true).padding(top = 14.dp))
                 }
@@ -320,7 +321,7 @@ fun CineWhyScreen(map: CineMap, start: String, onExplore: (CineEntity) -> Unit, 
             PivotColumn(header = {
                 Column(Modifier.padding(start = ContentStart, end = 48.dp)) {
                     Text(stringResource(R.string.cinegraph_why_title), style = MovixType.Kicker.copy(color = color))
-                    Text(e.title, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
+                    Text(e.title, style = PageTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 7.dp, bottom = 8.dp))
                     Meta(e)
                     Row(Modifier.padding(top = 24.dp, bottom = 22.dp), verticalAlignment = Alignment.CenterVertically) {
                         Picture(map.root, 75.dp, 75.dp)

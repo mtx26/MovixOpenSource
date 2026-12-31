@@ -7,7 +7,8 @@ import { useAgeRestrictedContent } from '@/hooks/useAgeRestrictedContent';
 import { useImageQuality } from '@/hooks/useImageQuality';
 import { getTmdbImageProps } from '@/utils/tmdbImages';
 import { SagaActions, type SagaActionHandlers } from './SagaActions';
-import { getSagaYears, stripSagaSuffix } from './sagaFormat';
+import { stripSagaSuffix } from '@/utils/sagaName';
+import { getSagaYears } from './sagaFormat';
 import type { SagaSummary } from './types';
 
 /**

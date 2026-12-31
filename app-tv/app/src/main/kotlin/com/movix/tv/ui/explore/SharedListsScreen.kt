@@ -89,7 +89,7 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 40.dp)) {
-                Text(stringResource(R.string.shared_title), style = MovixType.Title, modifier = Modifier.padding(bottom = 14.dp))
+                Text(stringResource(R.string.shared_title), style = PageTitleStyle, modifier = Modifier.padding(bottom = 14.dp))
                 if (load.failed) Failed(R.string.shared_error, load.retry, focus.at("retry", default = true), start = 0.dp)
                 else Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     SearchField(query, { query = it }, R.string.shared_search, ready = all != null, focus.at("field", default = all?.isEmpty() == true))
@@ -142,7 +142,7 @@ fun SharedListScreen(list: SharedList, onOpen: (MediaItem) -> Unit, modifier: Mo
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 40.dp)) {
-                Text(list.name, style = MovixType.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 14.dp))
+                Text(list.name, style = PageTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     AvatarFace(avatarUrl(list.avatar, rememberSiteHost()), list.author, list.author, 28.dp)
                     Text(stringResource(R.string.shared_by, list.author), style = MovixType.Meta.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 400.dp).padding(end = 6.dp))

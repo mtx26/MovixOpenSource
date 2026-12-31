@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -123,9 +124,23 @@ internal fun rememberReturnFocus(ready: Boolean = true): ReturnFocus {
     return focus
 }
 
+/** Le titre occupe exactement ses 42 points : sinon Compose garde la hauteur naturelle de la police et le pose plus bas que sur LG. */
+internal val PageTitleStyle = MovixType.Title.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+
+/** [bottom] : 12 avant une rangée de cartes, 8 avant des boutons, qui commencent alors à la même hauteur que sur LG. */
 @Composable
-internal fun PageTitle(text: String) =
-    Text(text, style = MovixType.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, top = 40.dp, bottom = 14.dp))
+internal fun PageTitle(text: String, bottom: Dp = 8.dp) =
+    Text(text, style = PageTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, top = 40.dp, bottom = bottom))
+
+/** Page à onglets en panne dès l'ouverture : « Réessayer » prend la sélection au premier onglet [opening], comme sur une page sans onglets. */
+@Composable
+internal fun rememberRetryFocus(failed: Boolean, focus: ReturnFocus, opening: String): Modifier {
+    val retry = remember { FocusRequester() }
+    LaunchedEffect(failed) {
+        if (failed && focus.restoreKey in setOf(null, opening, "retry")) retry.requestFocusSoon { focus.restoreKey == "retry" }
+    }
+    return Modifier.focusRequester(retry).then(focus.at("retry"))
+}
 
 /** Rangée horizontale dont l'élément choisi vient au bord gauche du contenu ; [start] : ce qui reste caché sous le menu. */
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
