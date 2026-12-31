@@ -48,15 +48,17 @@ export function SearchExtras({ sagas, people }: SearchExtrasResult) {
             return (
               <li key={person.id} className="w-24 flex-none text-center md:w-28">
                 <Link to={`/person/${person.id}`} className={LINK}>
-                  <img
-                    src={`https://image.tmdb.org/t/p/w185${person.profile_path}`}
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    className="aspect-square w-full rounded-full bg-gray-900 object-cover"
-                    // Sans portrait : le rond reste, le nom est écrit dessous.
-                    onError={(e) => e.currentTarget.removeAttribute('src')}
-                  />
+                  {/* Sans portrait : le rond reste, le nom est écrit dessous. */}
+                  <span className="block aspect-square overflow-hidden rounded-full bg-gray-900">
+                    <img
+                      src={`https://image.tmdb.org/t/p/w185${person.profile_path}`}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                      onError={(e) => { e.currentTarget.hidden = true; }}
+                    />
+                  </span>
                   <b className="mt-2 line-clamp-2 text-sm font-semibold text-white">{person.name}</b>
                   {job && <span className="block text-xs text-white/60">{t(`search.jobs.${job}`)}</span>}
                 </Link>
