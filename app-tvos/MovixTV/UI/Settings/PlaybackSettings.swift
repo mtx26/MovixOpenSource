@@ -46,6 +46,9 @@ struct PlaybackSettingsView: View {
             }
             Button { save(PlaybackPrefs()) } label: { Text("Rétablir les préférences par défaut") }
                 .buttonStyle(PillButtonStyle())
+            SettingsToggle(title: Text("DNS chiffré 1.1.1.1"), detail: EncryptedDns.shared.summary, isOn: EncryptedDns.shared.wanted) {
+                EncryptedDns.shared.setWanted(!EncryptedDns.shared.wanted)
+            }
         }
         .onAppear { prefs = PlaybackSettings.prefs(scope: scope) }
         // Autre profil choisi : ses préférences.
