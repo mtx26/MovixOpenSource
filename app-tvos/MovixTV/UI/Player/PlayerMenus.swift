@@ -1,7 +1,5 @@
 import AVKit
 import UIKit
-// `state` ne se change que depuis cet en-tête.
-import UIKit.UIGestureRecognizerSubclass
 
 /// Ce que l'appli ajoute au lecteur du système : menus Épisodes, Sous-titres et
 /// Source, et boutons « Passer » et « Épisode suivant ».
@@ -185,22 +183,23 @@ final class PlayerMenus {
     }
 }
 
-/// Voit passer chaque appui et chaque toucher de la télécommande, sans rien prendre au lecteur du système.
-private final class RemoteActivity: UIGestureRecognizer {
+/// Voit passer chaque appui et chaque toucher de la télécommande, sans jamais les recevoir :
+/// un geste qui les reçoit empêche le menu Son du lecteur de s'ouvrir.
+private final class RemoteActivity: UIGestureRecognizer, UIGestureRecognizerDelegate {
     private let onActivity: () -> Void
 
     init(_ onActivity: @escaping () -> Void) {
         self.onActivity = onActivity
         super.init(target: nil, action: nil)
-        cancelsTouchesInView = false
+        delegate = self
     }
 
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) { seen() }
-    override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) { seen() }
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool { seen() }
+    func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool { seen() }
 
-    private func seen() {
+    private func seen() -> Bool {
         onActivity()
-        state = .failed
+        return false
     }
 }
 
