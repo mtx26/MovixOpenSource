@@ -142,8 +142,8 @@ struct SearchScreen: View {
         do {
             // Tout arrive ensemble : une rangée ajoutée après coup pousserait les films sous la télécommande.
             let catalog = model.catalog
-            async let foundSagas = try? catalog.searchSagas(text)
-            async let foundPeople = try? catalog.searchPeople(text)
+            async let foundSagas = Catalog.within(Found.timeout) { try await catalog.searchSagas(text) }
+            async let foundPeople = Catalog.within(Found.timeout) { try await catalog.searchPeople(text) }
             let found = try await catalog.searchResults(text)
             let (newSagas, newPeople) = await (foundSagas ?? [], foundPeople ?? [])
             guard !Task.isCancelled else { return }

@@ -26,6 +26,8 @@ nonisolated enum Found {
 
     static let maxPeople = 6
     static let maxSagas = 4
+    /// Au-delà, les films s'affichent sans ces rangées.
+    static let timeout: Duration = .seconds(3)
 
     /// Chaque mot tapé doit commencer un mot du nom : TMDB rend aussi des noms
     /// proches (« harry potter » donne Harry Styles).
