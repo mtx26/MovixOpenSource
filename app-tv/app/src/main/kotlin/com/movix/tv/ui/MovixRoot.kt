@@ -55,6 +55,10 @@ import com.movix.tv.ui.live.LivePlayerScreen
 import com.movix.tv.ui.live.LiveTvScreen
 import com.movix.tv.ui.explore.AlertBanner
 import com.movix.tv.ui.explore.CalendarScreen
+import com.movix.tv.ui.explore.CineGraphScreen
+import com.movix.tv.ui.explore.RequestsScreen
+import com.movix.tv.ui.explore.SharedListsScreen
+import com.movix.tv.ui.explore.YearScreen
 import com.movix.tv.ui.explore.DiscoverScreen
 import com.movix.tv.ui.explore.ExploreScreen
 import com.movix.tv.ui.explore.SagaScreen
@@ -261,6 +265,10 @@ fun MovixRoot(onExit: () -> Unit) {
                     ExplorePage.SAGAS -> SagasScreen({ if (nav.current == route) nav.push(Route.Saga(it)) }, Modifier.fillMaxSize())
                     ExplorePage.CALENDAR -> CalendarScreen(route.openedAt, open, Modifier.fillMaxSize())
                     ExplorePage.SURPRISE -> SurpriseScreen("${route.openedAt}|$age", open, Modifier.fillMaxSize())
+                    ExplorePage.CINEGRAPH -> CineGraphScreen(Modifier.fillMaxSize())
+                    ExplorePage.SHARED -> SharedListsScreen(Modifier.fillMaxSize())
+                    ExplorePage.YEAR -> YearScreen(open, Modifier.fillMaxSize())
+                    ExplorePage.REQUESTS -> RequestsScreen(open, Modifier.fillMaxSize())
                 }
             }
             is Route.Saga -> saveable.SaveableStateProvider("saga:${route.id}|$age") {

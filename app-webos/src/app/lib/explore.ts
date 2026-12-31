@@ -150,3 +150,7 @@ export function dueAlerts(all: Alerts, now = new Date()): { due: Alert[]; next: 
   });
   return { due, next };
 }
+
+/** Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur, et le bilan demande un compte. */
+export const shows = (page: string, age: number, linked: boolean) =>
+  ['cinegraph', 'shared', 'requests'].indexOf(page) >= 0 ? !age : page === 'year' ? !age && linked : true;

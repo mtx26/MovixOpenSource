@@ -41,5 +41,10 @@
   "followedShows": [
     {"name": "Listes et alertes, une seule fois ; ni film, ni saga", "values": {"watchlist_tv": "[{\"id\":7}]", "watchlist_movie": "[{\"id\":1}]", "watchlist_collections": "[{\"id\":2}]", "favorites_tv": "[{\"id\":7},{\"id\":8}]", "episodeReleaseAlerts": "{\"9_s1_e1\":{\"showId\":\"9\"}}"}, "ids": [7, 8, 9]},
     {"name": "Une liste laissée par une ancienne API vaut aucune alerte", "values": {"episodeReleaseAlerts": "[{\"showId\":\"9\"}]"}, "ids": []}
+  ],
+  "pages": [
+    {"name": "Compte relié, sans limite d'âge : toutes les pages", "age": 0, "linked": true, "pages": ["topten", "sagas", "calendar", "surprise", "cinegraph", "shared", "year", "requests"]},
+    {"name": "Sans compte : pas de bilan de l'année", "age": 0, "linked": false, "pages": ["topten", "sagas", "calendar", "surprise", "cinegraph", "shared", "requests"]},
+    {"name": "Profil limité : ni CinéGraph, ni listes, ni bilan, ni demandes", "age": 12, "linked": true, "pages": ["topten", "sagas", "calendar", "surprise"]}
   ]
 }

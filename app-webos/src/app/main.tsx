@@ -12,15 +12,19 @@ import { LivePlayerScreen } from './player/liveScreen';
 import { PlayerScreen } from './player/screen';
 import { LinkScreen } from './screens/account';
 import { Browse, Collection, TitleMenu } from './screens/browse';
+import { CineGraphScreen } from './screens/cinegraph';
 import { DetailsScreen, PersonScreen, Trailer } from './screens/details';
 import { AlertBanner, CalendarScreen, DiscoverScreen, ExploreScreen, SagaScreen, SagasScreen, SurpriseScreen, TopTenScreen } from './screens/explore';
 import { LibraryScreen, ListName, ListPicker } from './screens/library';
 import { LiveScreen } from './screens/live';
 import { PartiesScreen } from './screens/party';
 import { ProfilesScreen } from './screens/profiles';
+import { RequestsScreen } from './screens/requests';
 import { Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
+import { SharedListsScreen } from './screens/shared';
+import { YearScreen } from './screens/year';
 import mark from './ui/mark.svg';
 import { Dialog, Icon, Message } from './ui/parts';
 import './ui/style.css';
@@ -29,6 +33,7 @@ const SCREENS: { [name: string]: (props: any) => any } = {
   search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
   link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
   explore: ExploreScreen, topten: TopTenScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
+  cinegraph: CineGraphScreen, shared: SharedListsScreen, year: YearScreen, requests: RequestsScreen,
 };
 
 const Rail = ({ page }: { page: string }) => {

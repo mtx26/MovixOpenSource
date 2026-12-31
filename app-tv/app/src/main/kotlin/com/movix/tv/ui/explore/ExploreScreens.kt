@@ -47,6 +47,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
 import com.movix.tv.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movix.tv.container
 import com.movix.tv.data.explore.DiscoverFilter
 import com.movix.tv.data.explore.DiscoverOrigin
@@ -108,7 +109,18 @@ private val PAGES: List<Triple<ExplorePage?, ImageVector, Int>> = listOf(
     Triple(ExplorePage.CALENDAR, MovixIcons.Calendar, R.string.calendar_title),
     Triple(ExplorePage.SURPRISE, MovixIcons.Dice, R.string.surprise_title),
     Triple(null, MovixIcons.Sliders, R.string.discover_title),
+    Triple(ExplorePage.CINEGRAPH, MovixIcons.Graph, R.string.cinegraph_title),
+    Triple(ExplorePage.SHARED, MovixIcons.People, R.string.shared_title),
+    Triple(ExplorePage.YEAR, MovixIcons.Chart, R.string.year_title),
+    Triple(ExplorePage.REQUESTS, MovixIcons.ListPlus, R.string.requests_title),
 )
+
+/** Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur, et le bilan demande un compte. */
+internal fun exploreShows(page: ExplorePage?, ageLimit: Int, linked: Boolean): Boolean = when (page) {
+    ExplorePage.CINEGRAPH, ExplorePage.SHARED, ExplorePage.REQUESTS -> ageLimit == 0
+    ExplorePage.YEAR -> ageLimit == 0 && linked
+    else -> true
+}
 
 /** « Explorer » : pages du site qui ne sont pas des rangées, plateformes, genres et origines. */
 @Composable
@@ -116,6 +128,9 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     // Sans clé ou sans réseau, les pages du haut restent ouvertes.
     val providers = rememberLoad("providers", MediaType.MOVIE) { providers() }.value.orEmpty()
+    val ageLimit = rememberAgeLimit()
+    val account by context.container.accounts.state.collectAsStateWithLifecycle()
+    val pages = PAGES.filter { exploreShows(it.first, ageLimit, account != null) }
     val focus = rememberReturnFocus()
     val genres = remember(context) { MediaType.entries.associateWith { context.sortedGenres(it) } }
     fun open(filter: DiscoverFilter) = onOpen(Route.Discover(filter))
@@ -123,7 +138,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
         item(key = "title") { PageTitle(stringResource(R.string.nav_explore)) }
         item(key = "pages") {
             Strip(18.dp, RailWidth) {
-                items(PAGES, key = { it.third }) { (page, icon, label) ->
+                items(pages, key = { it.third }) { (page, icon, label) ->
                     Tile(150.dp, 95.dp, 8.dp, { if (page == null) open(DiscoverFilter()) else onOpen(Route.Explore(page)) }, focus.at("page:$page", default = page == ExplorePage.TOPTEN)) {
                         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Image(rememberVectorPainter(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(MovixColors.Red))
