@@ -3,7 +3,7 @@ import { deepStrictEqual as same } from 'node:assert';
 import { test } from 'node:test';
 import cases from '../../tests/fixtures/explorer.json';
 import * as explore from '../src/app/lib/explore';
-import { stripSagaSuffix } from '../../src/utils/sagaName';
+import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../src/utils/sagaInfo';
 import * as store from '../src/app/lib/store';
 
 const fill = (values: { [key: string]: string }) => {
@@ -18,6 +18,10 @@ const checks: { [rule: string]: (c: any) => void } = {
   withType: (c) => same(explore.withType(c.filter, c.type).genres, c.genres),
   sagaOrder: (c) => same(explore.sagaOrder<any>(c.parts).map((x) => x.id), c.ids),
   sagaName: (c) => same(stripSagaSuffix(c.full), c.shown),
+  sagaFacts: (c) => {
+    const parts = c.films.map((f: any) => ({ release_date: f.date, vote_average: f.rating }));
+    same([getSagaYears(parts), getSagaRating(parts)], [c.years, c.rating]);
+  },
   sagaProgress: (c) => {
     fill(c.values);
     same(explore.sagaProgress(c.films, new Date(c.now)), { watched: c.watched, next: c.next });

@@ -52,6 +52,8 @@ import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.ProgressLine
 import com.movix.tv.ui.components.SeenMark
 import com.movix.tv.ui.components.rememberAgeLimit
+import com.movix.tv.ui.components.lengthText
+import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.player.PlayTarget
@@ -67,18 +69,17 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
         GridCells.FixedSize(92.dp),
         modifier,
         contentPadding = PaddingValues(start = ContentStart, end = 48.dp, bottom = 60.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) {
-            Text(stringResource(R.string.sagas_title), style = PageTitleStyle, modifier = Modifier.padding(top = 40.dp, bottom = 12.dp))
+            Text(stringResource(R.string.sagas_title), style = MovixType.Title, modifier = Modifier.padding(top = 40.dp, bottom = 14.dp))
         }
         val sagas = load.value
         when {
-            load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, load.retry, focus.at("retry", default = true), start = 0.dp) }
+            load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp) }
             sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
             else -> items(sagas, key = { it.id }) { s ->
-                SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first()))
+                Box(Modifier.padding(bottom = 22.dp)) { SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first())) }
             }
         }
     }
@@ -94,6 +95,20 @@ internal fun SagaCard(s: Saga, values: Map<String, String>, onClick: () -> Unit,
 @Composable
 private fun WatchedCount(s: Saga, values: Map<String, String>) =
     Text(stringResource(R.string.saga_watched, s.progress(values).watched.size, s.films.size), style = MovixType.CardSub, maxLines = 1)
+
+/** Nombre de films, années, durée totale et note moyenne, comme sur le site. */
+@Composable
+private fun SagaFacts(s: Saga) {
+    val context = LocalContext.current
+    val minutes = rememberLoad("sagaRuntime", s.id, s.films.size) { sagaRuntime(s.films) }.value
+    val facts = listOfNotNull(
+        if (s.films.size > 1) stringResource(R.string.saga_films, s.films.size) else stringResource(R.string.saga_film_one),
+        Explore.sagaYears(s.films.map { it.date }),
+        lengthText(context, MediaType.MOVIE, 0, minutes)?.let { stringResource(R.string.saga_total, it) },
+        Explore.sagaRating(s.films.map { it.rating })?.let { stringResource(R.string.saga_average, stars(context, it)) },
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { facts.forEach { Text(it, style = MovixType.Meta, maxLines = 1) } }
+}
 
 /** Films d'une saga dans l'ordre de sortie, cochés s'ils sont vus. */
 @Composable
@@ -118,7 +133,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
     var listing by remember { mutableStateOf(false) }
     Box(modifier) {
         val s = load.value
-        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.saga_error, load.retry, focus.at("retry", default = true)) }
+        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.saga_error, focus.again(load.retry), focus.at("retry", default = true)) }
         if (s == null) return@Box
         val (watched, next) = s.progress(values)
         val film = s.films.firstOrNull { it.id == next }
@@ -129,14 +144,15 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
         if (listing) ListPicker(s.entry) { listing = false }
         CornerBackdrop(s.backdrop)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 52.dp, bottom = 40.dp)) {
-            Column(Modifier.padding(start = ContentStart).width(560.dp)) {
+            Column(Modifier.padding(start = ContentStart).width(460.dp)) {
                 Badge(stringResource(R.string.saga_badge))
-                Text(Explore.sagaName(s.name), style = PageTitleStyle, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp))
+                Text(Explore.sagaName(s.name), style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, bottom = 13.dp))
                 if (s.films.isNotEmpty()) {
-                    Text(stringResource(R.string.saga_watched, watched.size, s.films.size), style = MovixType.Meta, modifier = Modifier.padding(top = 12.dp, bottom = 9.dp))
+                    SagaFacts(s)
+                    Text(stringResource(R.string.saga_watched, watched.size, s.films.size), style = MovixType.Meta, modifier = Modifier.padding(top = 6.dp, bottom = 9.dp))
                     ProgressLine(watched.size.toFloat() / s.films.size, Modifier.width(210.dp).clip(RoundedCornerShape(2.dp)))
                 }
-                if (s.overview.isNotBlank()) Text(s.overview, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(460.dp))
+                if (s.overview.isNotBlank()) Text(s.overview, style = MovixType.Body.exactLines(), maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
             }
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(start = ContentStart, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -157,7 +173,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
                 IconPill(if (liked) MovixIcons.HeartFull else MovixIcons.Heart, stringResource(if (liked) R.string.action_favorite_remove else R.string.action_favorite_add), { toggle(Shelf.FAVORITES) }, focus.at("like"))
                 IconPill(if (inList) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(R.string.action_lists), { listing = true }, focus.at("lists"))
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(14.dp))
             SagaFilms(s.films, watched, onOpen) { focus.at(it.key) }
         }
     }

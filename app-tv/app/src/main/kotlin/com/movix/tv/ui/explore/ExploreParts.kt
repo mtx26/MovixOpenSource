@@ -37,7 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -109,6 +109,9 @@ internal class ReturnFocus(private val last: MutableState<String?>) {
         .then(if (default) Modifier.focusRequester(first) else Modifier)
         .onFocusChanged { if (it.hasFocus) { landed = true; last.value = key } }
 
+    /** « Réessayer » s'en va avec le message : la page rechargée choisit de nouveau sa première carte. */
+    fun again(retry: () -> Unit): () -> Unit = { landed = false; retry() }
+
     suspend fun arrive() {
         if (target != null) back.requestFocusSoon { landed }
         if (!landed) first.requestFocusSoon { landed }
@@ -124,13 +127,12 @@ internal fun rememberReturnFocus(ready: Boolean = true): ReturnFocus {
     return focus
 }
 
-/** Le titre occupe exactement ses 42 points : sinon Compose garde la hauteur naturelle de la police et le pose plus bas que sur LG. */
-internal val PageTitleStyle = MovixType.Title.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None))
+/** Chaque ligne occupe exactement `lineHeight`, comme sur LG : sinon Compose garde la hauteur naturelle de la police au bord du texte et décale la suite. */
+internal fun TextStyle.exactLines() = copy(lineHeightStyle = MovixType.FullLine)
 
-/** [bottom] : 12 avant une rangée de cartes, 8 avant des boutons, qui commencent alors à la même hauteur que sur LG. */
 @Composable
-internal fun PageTitle(text: String, bottom: Dp = 8.dp) =
-    Text(text, style = PageTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, top = 40.dp, bottom = bottom))
+internal fun PageTitle(text: String) =
+    Text(text, style = MovixType.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, top = 40.dp, bottom = 6.dp))
 
 /** Page à onglets en panne dès l'ouverture : « Réessayer » prend la sélection au premier onglet [opening], comme sur une page sans onglets. */
 @Composable

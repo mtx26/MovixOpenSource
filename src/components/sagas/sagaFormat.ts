@@ -13,17 +13,6 @@ export const hasProductionData = (info: SagaProductionData): boolean =>
   || info.spokenLanguages.length > 0
   || info.genres.length > 0;
 
-/** « 2001 – 2011 », « 2001 » pour une seule année, null sans date connue. */
-export function getSagaYears(parts: ReadonlyArray<{ release_date?: string | null }>): string | null {
-  const years = parts
-    .map((part) => Number.parseInt((part.release_date || '').slice(0, 4), 10))
-    .filter((year) => Number.isFinite(year) && year > 0);
-  if (years.length === 0) return null;
-  const first = Math.min(...years);
-  const last = Math.max(...years);
-  return first === last ? String(first) : `${first} – ${last}`;
-}
-
 /** Année d'une date TMDB (« 2004-05-31 »), null si elle manque. */
 export function getYear(date: string | null | undefined): number | null {
   const year = Number.parseInt((date || '').slice(0, 4), 10);

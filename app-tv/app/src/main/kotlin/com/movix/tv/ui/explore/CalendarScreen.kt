@@ -105,9 +105,9 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
             days.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.calendar_empty)) }
             else -> items(days, key = { it.first }) { (day, events) ->
                 Text(
-                    dayName(context, day, weekday = true).replaceFirstChar { it.uppercase() },
+                    if (day == r.from) stringResource(R.string.calendar_today) else dayName(context, day, weekday = true).replaceFirstChar { it.uppercase() },
                     style = MovixType.Row.copy(color = if (day == r.from) MovixColors.Red else MovixColors.Text),
-                    modifier = Modifier.padding(start = ContentStart, top = 12.dp, bottom = 2.dp),
+                    modifier = Modifier.padding(start = ContentStart, top = 14.dp, bottom = 10.dp),
                 )
                 Strip(18.dp) {
                     items(events, key = { it.key }) { e ->
