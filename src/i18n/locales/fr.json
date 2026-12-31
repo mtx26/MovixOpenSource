@@ -2355,7 +2355,7 @@
     "stillWatchingBody": "La lecture est en pause après plusieurs épisodes enchaînés sans action.",
     "stillWatchingContinue": "Continuer",
     "stillWatchingStop": "Arrêter",
-    "seasonEpisodeShort": "S{{season}} E{{episode}}",
+    "seasonEpisodeShort": "S{{season}} É{{episode}}",
     "playbackInSeconds": "Lecture dans {{count}}",
     "revealAnyway": "Afficher quand même",
     "playback": "Lecture",

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button';
 
 interface StillWatchingPromptProps {
-  /** « S1 E5 » de l'épisode qui attend. */
+  /** « S1 É5 » de l'épisode qui attend. */
   eyebrow: string | null;
   title: string;
   imageUrl: string | null;
@@ -42,7 +42,7 @@ const StillWatchingPrompt: React.FC<StillWatchingPromptProps> = ({ eyebrow, titl
         <div className="mt-5 flex items-center gap-3 [@media(max-height:420px)]:hidden">
           {imageUrl && <img src={imageUrl} alt="" className="aspect-video w-32 shrink-0 rounded-md bg-gray-800 object-cover" />}
           <div className="min-w-0">
-            {eyebrow && <p className="text-xs text-gray-400">{eyebrow}</p>}
+            <p className="text-xs text-gray-400">{[t('watch.nextEpisode'), eyebrow].filter(Boolean).join(' · ')}</p>
             <p className="mt-0.5 line-clamp-2 text-base font-medium text-white">{title}</p>
           </div>
         </div>
