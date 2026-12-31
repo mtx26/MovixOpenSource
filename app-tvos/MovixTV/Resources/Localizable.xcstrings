@@ -1431,16 +1431,6 @@
         }
       }
     },
-    "Compte ce que tu as regardé sur le site, pas dans l'appli." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Counts what you watched on the website, not in the app."
-          }
-        }
-      }
-    },
     "Confirme le code" : {
       "localizations" : {
         "en" : {
