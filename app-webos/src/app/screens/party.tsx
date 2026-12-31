@@ -7,7 +7,7 @@ import { current, focus, focusDefault } from '../lib/focus';
 import { t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { EMOJIS, join, Party, publicRooms, Room, roomOf, Ticket } from '../lib/party';
-import { codeIn, gapText, lengthText, requestOf } from '../lib/partyRules';
+import { codeIn, gapText, requestOf } from '../lib/partyRules';
 import { HttpError, siteNow } from '../lib/service';
 import { partyName as chosenName, setPartyName } from '../lib/store';
 import { useSides } from '../player/panels';
@@ -76,7 +76,13 @@ function Rooms() {
       {wrong && <p class="body err">{wrong}</p>}
       <h2>{t('party_public')}</h2>
       {!rooms && !error && <Spinner />}
-      {error && <Button label={t('party_unreachable')} onOk={retry} />}
+      {error && (
+        <div class="down">
+          <h3>{t('party_unreachable')}</h3>
+          <p class="body">{t('error_body')}</p>
+          <Button label={t('action_retry')} onOk={retry} />
+        </div>
+      )}
       {rooms && !rooms.length && <p class="body">{t('party_none')}</p>}
       <div class="grid">
         {(rooms || []).map((r) => (
@@ -104,8 +110,8 @@ const PartyLines = ({ party: r }: { party: Party }) => (
     {r.status === 'reconnecting' && <div>{t('party_lost')}</div>}
     {r.awaiting && <div>{t('party_awaiting')}</div>}
     {r.gap !== null && <div>{t(r.gap > 0 ? 'party_behind' : 'party_ahead', gapText(r.gap))}</div>}
-    {r.vote && r.voteLeft > 0 && <div>{t('party_vote', r.vote.nickname, lengthText(r.vote.seconds), r.voteLeft)}</div>}
-    {r.pauseLeft > 0 && <div>{t('party_pause_left', lengthText(r.pauseLeft))}</div>}
+    {r.vote && r.voteLeft > 0 && <div>{t('party_vote', r.vote.nickname, gapText(r.vote.seconds), r.voteLeft)}</div>}
+    {r.pauseLeft > 0 && <div>{t('party_pause_left', gapText(r.pauseLeft))}</div>}
     {r.waitingFor.length > 0 && <div>{r.waitedFor ? t('party_waiting_you') : t('party_waiting', names(r.waitingFor.map((w) => w.nickname)))}</div>}
     {r.resumeIn > 0 && <div>{t('party_resume_in', r.resumeIn)}</div>}
     {r.reaction && (

@@ -64,6 +64,7 @@ import com.movix.tv.ui.components.focusProgress
 import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.UnknownAgeLimit
 import com.movix.tv.ui.components.rememberAgeLimit
+import com.movix.tv.ui.explore.Failed
 import com.movix.tv.ui.home.Message
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.profiles.NameField
@@ -189,7 +190,7 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
         line("public") { Text(stringResource(R.string.party_public), style = MovixType.Panel, modifier = Modifier.padding(top = 14.dp)) }
         val list = rooms
         when {
-            failed -> line("failed") { Row { PillButton(stringResource(R.string.party_unreachable), { tries++ }) } }
+            failed -> line("failed") { Failed(R.string.party_unreachable, { tries++ }, start = 0.dp, top = 0.dp) }
             list == null -> line("loading") { Loading() }
             list.isEmpty() -> line("empty") { Text(stringResource(R.string.party_none), style = MovixType.Body) }
             else -> items(list, key = { it.code }, contentType = { "room" }) { r -> RoomCard(r, joining == r.code) { enter(r.code) } }
