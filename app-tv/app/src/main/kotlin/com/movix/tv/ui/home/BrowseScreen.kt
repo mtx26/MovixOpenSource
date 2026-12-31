@@ -129,9 +129,9 @@ fun BrowseScreen(
     val homeRows = if (section == Section.HOME) UiPrefs.homeRows(values) else null
     val specs = remember(section, homeRows) {
         when (section) {
-            Section.MOVIES -> RowRegistry.movies.take(RowRegistry.DEFAULT_VISIBLE_ROWS)
-            Section.SERIES -> RowRegistry.series.take(RowRegistry.DEFAULT_VISIBLE_ROWS)
-            Section.ANIME -> RowRegistry.anime.take(RowRegistry.DEFAULT_VISIBLE_ROWS)
+            Section.MOVIES -> RowRegistry.movies
+            Section.SERIES -> RowRegistry.series
+            Section.ANIME -> RowRegistry.anime
             else -> RowRegistry.homeRows(homeRows?.order.orEmpty(), homeRows?.hidden.orEmpty())
         }
     }

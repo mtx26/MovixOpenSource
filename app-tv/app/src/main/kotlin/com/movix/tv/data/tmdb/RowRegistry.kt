@@ -37,7 +37,7 @@ import java.time.ZoneOffset
  */
 object RowRegistry {
 
-    /** Rangées affichées d'office sur une page : les premières de sa liste (`TV_SHOWN_BY_DEFAULT`). */
+    /** Rangées de l'accueil tant qu'il n'est pas réglé ; ailleurs, celles du premier chargement (voir [waves]). */
     const val DEFAULT_VISIBLE_ROWS: Int = 6
 
     /**
@@ -1187,6 +1187,14 @@ object RowRegistry {
         }
         return rows.ifEmpty { home.take(DEFAULT_VISIBLE_ROWS) }
     }
+
+    /**
+     * Ordre de chargement d'une page : ses premières rangées, palier par palier, puis les
+     * autres par paquets, dans l'ordre d'affichage (rien ne s'insère au-dessus du focus).
+     */
+    fun waves(specs: List<RowSpec>): List<List<RowSpec>> =
+        specs.take(DEFAULT_VISIBLE_ROWS).groupBy { it.tier }.toSortedMap().values +
+            specs.drop(DEFAULT_VISIBLE_ROWS).chunked(DEFAULT_VISIBLE_ROWS)
 
     /** Une rangée du registre, ou `null` si l'identifiant est inconnu. */
     fun find(id: String): RowSpec? = all[id]

@@ -13,6 +13,7 @@ import com.movix.tv.data.local.Library
 import com.movix.tv.data.tmdb.CatalogRepository
 import com.movix.tv.data.tmdb.CatalogRow
 import com.movix.tv.data.tmdb.MissingTmdbKeyException
+import com.movix.tv.data.tmdb.RowRegistry
 import com.movix.tv.data.tmdb.RowSpec
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -52,9 +53,9 @@ data class BrowseState(val status: BrowseStatus = BrowseStatus.Loading, val rows
 data class ContinueRowState(val limit: Int?, val entries: List<ContinueEntry>)
 
 /**
- * Une page de rangées (accueil, films, séries, animés). Palier 1 d'abord pour
- * remplir le premier écran vite, palier 2 ensuite ; l'assemblage (doublons,
- * rangées trop courtes) est refait à chaque palier dans l'ordre d'affichage.
+ * Une page de rangées (accueil, films, séries, animés). Le premier écran d'abord,
+ * la suite ensuite ([RowRegistry.waves]) ; l'assemblage (doublons, rangées trop
+ * courtes) est refait à chaque étape dans l'ordre d'affichage.
  */
 class BrowseViewModel(private val container: AppContainer, private var specs: List<RowSpec>, withContinue: Boolean) : ViewModel() {
     private val _state = MutableStateFlow(BrowseState())
@@ -272,15 +273,17 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
         val wanted = specs
         job = viewModelScope.launch {
             val t0 = android.os.SystemClock.elapsedRealtime()
-            for (tier in wanted.map { it.tier }.distinct().sorted()) {
-                fetched += container.catalog.fetch(wanted.filter { it.tier == tier })
-                android.util.Log.i("MovixPerf", "palier $tier chargé en ${android.os.SystemClock.elapsedRealtime() - t0} ms")
+            for ((step, wave) in RowRegistry.waves(wanted).withIndex()) {
+                fetched += container.catalog.fetch(wave)
+                android.util.Log.i("MovixPerf", "étape ${step + 1} chargée en ${android.os.SystemClock.elapsedRealtime() - t0} ms")
                 if (fetched.values.any { it.exceptionOrNull() is MissingTmdbKeyException }) {
                     _state.value = BrowseState(BrowseStatus.NoKey, limit = limit)
                     return@launch
                 }
                 val rows = CatalogRepository.assemble(wanted, fetched)
                 if (rows.isNotEmpty()) _state.update { BrowseState(BrowseStatus.Ready, rows, limit) }
+                // Réseau coupé : l'erreur s'affiche sans attendre l'échec de toutes les autres rangées.
+                else if (fetched.size >= RowRegistry.DEFAULT_VISIBLE_ROWS && fetched.values.all { it.isFailure }) break
             }
             if (_state.value.rows.isEmpty()) _state.value = settled(emptyList(), limit)
         }
