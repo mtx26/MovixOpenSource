@@ -281,7 +281,7 @@ final class AppModel {
         guard limit != lastAgeLimit else { return }
         lastAgeLimit = limit
         // Un profil limité ne reste pas dans un salon avec des inconnus.
-        if limit != 0 { leaveParty() }
+        if limit != 0 { party?.finish(.limited) }
         catalogRevision += 1
     }
 

@@ -3761,6 +3761,16 @@
         }
       }
     },
+    "Pas pour ce profil : tu as quitté le salon. La vidéo continue pour toi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not for this profile: you left the room. The video keeps playing for you."
+          }
+        }
+      }
+    },
     "Passer l'aperçu" : {
       "localizations" : {
         "en" : {

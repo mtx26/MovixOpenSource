@@ -142,12 +142,12 @@ final class PlayerMenus {
             // tvOS limite la largeur du bouton : à plusieurs absents, `PartyOverlay` écrit le nom au-dessus.
             id = "stop-waiting-\(member.id)"
             action = UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }
-        } else if controller.guided {
+        } else if controller.guided, controller.model.party?.canControl != true {
             // Rien à passer : la lecture est celle du salon.
-        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil) {
+        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), controller.guided || !(s.kind.isEnd && controller.next != nil) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             action = UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }
-        } else if controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
+        } else if !controller.guided, controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
             id = "next"
             action = UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle),
                               image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.playNext() }

@@ -91,7 +91,10 @@ extension PlayerMenus {
 extension PlayerController {
     /// Salon privé pour le titre en cours, avec son invitation à l'écran.
     func openParty(_ mode: PartyMode) {
+        guard !openingParty else { return }
+        openingParty = true
         Task {
+            defer { openingParty = false }
             do {
                 try await model.createParty(self, name: model.partyName.isEmpty ? "Apple TV" : model.partyName, mode: mode, isPublic: false)
                 model.partyPanel = true

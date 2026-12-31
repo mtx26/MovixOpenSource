@@ -10,7 +10,7 @@ import os
 @Observable
 final class WatchParty {
     enum Status: Equatable { case connecting, connected, reconnecting, ended(Ending) }
-    enum Ending { case removed, closed, refused }
+    enum Ending { case removed, closed, refused, limited }
     struct Reaction: Equatable, Identifiable { let id: String, emoji: String, nickname: String }
 
     static let emojis = ["😂", "❤️", "🔥", "👏", "😍", "🥳"]
@@ -157,7 +157,7 @@ final class WatchParty {
         controller = nil
     }
 
-    private func finish(_ ending: Ending) {
+    func finish(_ ending: Ending) {
         guard status != .ended(ending) else { return }
         leave()
         status = .ended(ending)
@@ -165,7 +165,10 @@ final class WatchParty {
 
     private func connect() {
         connection = Task { [weak self, api, ticket, session] in
-            guard let url = await api.partySocketURL(ticket), let self, !Task.isCancelled else { return }
+            let url = await api.partySocketURL(ticket)
+            guard let self, !Task.isCancelled else { return }
+            // Adresse du service introuvable : nouvel essai, comme après une coupure.
+            guard let url else { return self.handle(.lost(0)) }
             self.socket = PartySocket(url: url, session: session) { [weak self] in self?.handle($0) }
         }
     }
@@ -511,6 +514,7 @@ final class WatchParty {
 
     private func done(_ gesture: PartySync.Gesture, _ player: AVPlayer, _ controller: PlayerController) {
         let atEnd = controller.duration > 0 && player.currentTime().seconds > controller.duration - 2
+        let finished = controller.duration > 0 && player.currentTime().seconds > controller.duration - 0.5
         if !canControl, room.mode != .classic { return alone(gesture, player, controller, atEnd: atEnd) }
         if apart, canControl {
             // Il a reçu les commandes pendant sa pause pour lui seul.
@@ -531,8 +535,9 @@ final class WatchParty {
             return
         }
         switch gesture {
-        case .pause where atEnd:
-            if !ended { tell("ended", player) }
+        // Une version plus courte chez un co-hôte n'arrête pas le salon.
+        case .pause where finished:
+            if isHost, !ended { tell("ended", player) }
             ended = true
         case .play: tell("play", player)
         case .pause: tell("pause", player)
@@ -682,7 +687,8 @@ final class WatchParty {
         guard abs(drift) > (exactly && !state.isPlaying ? 0.3 : 1) else { return }
         if placing > 0 { placing -= 1 }
         measuring = state.isPlaying
-        jump(to: target + (state.isPlaying ? lead : 0), player, playing: state.isPlaying)
+        // Synchro : l'image exacte, pour ne rien faire manquer à qui charge lentement.
+        jump(to: target + (state.isPlaying && mode != .synchro ? lead : 0), player, playing: state.isPlaying)
     }
 
     private func jump(to position: Double, _ player: AVPlayer, playing: Bool) {

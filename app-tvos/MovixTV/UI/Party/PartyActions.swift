@@ -69,6 +69,7 @@ extension WatchParty.Ending {
         switch self {
         case .removed: String(localized: "L'hôte t'a retiré du salon. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .refused: String(localized: "Le salon est complet ou n'existe plus. La vidéo continue pour toi.", bundle: L10n.bundle)
+        case .limited: String(localized: "Pas pour ce profil : tu as quitté le salon. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .closed: String(localized: "Le salon a fermé. La vidéo continue pour toi.", bundle: L10n.bundle)
         }
     }
