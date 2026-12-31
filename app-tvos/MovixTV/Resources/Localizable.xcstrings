@@ -121,17 +121,17 @@
         }
       }
     },
-    "À venir · %@" : {
+    "À venir · %@ à %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Upcoming · %@"
+            "value" : "Upcoming · %1$@ at %2$@"
           }
         }
       }
     },
-    "À venir · aujourd'hui à %@" : {
+    "À venir · aujourd’hui à %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
