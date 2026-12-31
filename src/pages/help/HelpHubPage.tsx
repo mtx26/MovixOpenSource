@@ -211,7 +211,7 @@ const HelpHubPage: React.FC = () => {
               <Link
                 key={r.slug}
                 to={`/help/${r.slug}`}
-                className={`group rounded-xl border bg-white/[0.03] hover:bg-white/[0.06] p-5 transition-colors ${ACCENT_BORDER[r.accent]}`}
+                className={`group rounded-[14px] border bg-white/[0.03] hover:bg-white/[0.06] p-5 transition-colors ${ACCENT_BORDER[r.accent]}`}
               >
                 <div className="flex items-start gap-3 mb-2">
                   <span className={ACCENT_TEXT[r.accent]}>{r.icon}</span>
@@ -255,7 +255,7 @@ const HelpHubPage: React.FC = () => {
             href={import.meta.env.VITE_SUPPORT_TELEGRAM_URL || IX_MATRIX_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[14px] bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold text-sm transition-colors"
           >
             {t('help.common.contactTelegram')}
             <ExternalLink className="w-4 h-4" />

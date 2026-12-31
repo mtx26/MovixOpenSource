@@ -136,7 +136,7 @@ const AboutFeatures: React.FC<{ backdropUrl: string | null }> = ({ backdropUrl }
               type="button"
               aria-pressed={inList}
               onClick={() => setInList((value) => !value)}
-              className="h-11 rounded-full border border-white/15 px-[18px] text-[15px] font-medium transition-colors hover:bg-white/10 active:scale-[0.97]"
+              className="h-11 rounded-full border border-white/15 px-[18px] text-[15px] font-medium transition-colors hover:bg-white/10 active:scale-95"
             >
               {inList ? t('whatIsMovix.features.list.remove') : t('whatIsMovix.features.list.add')}
             </button>

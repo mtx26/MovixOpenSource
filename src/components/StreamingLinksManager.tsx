@@ -17,6 +17,7 @@ import {
 } from '@/services/downloadLinksService';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 
 interface MovieResult {
   id: number;
@@ -603,7 +604,7 @@ const StreamingLinksManager: React.FC = () => {
       <div className="flex justify-center space-x-4">
         <button
           onClick={() => setCurrentMedia('movie')}
-          className={`px-6 py-3 rounded-lg font-semibold transition-colors ${currentMedia === 'movie'
+          className={`px-6 py-3 rounded-[14px] font-semibold transition-colors ${currentMedia === 'movie'
               ? 'bg-red-600 text-white'
               : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
             }`}
@@ -612,7 +613,7 @@ const StreamingLinksManager: React.FC = () => {
         </button>
         <button
           onClick={() => setCurrentMedia('tv')}
-          className={`px-6 py-3 rounded-lg font-semibold transition-colors ${currentMedia === 'tv'
+          className={`px-6 py-3 rounded-[14px] font-semibold transition-colors ${currentMedia === 'tv'
               ? 'bg-red-600 text-white'
               : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
             }`}
@@ -687,7 +688,7 @@ const StreamingLinksManager: React.FC = () => {
               <button
                 onClick={goToPreviousPage}
                 disabled={currentPage === 1 || isLoading}
-                className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-[14px] disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
                 <span>‹</span>
                 <span>{t('streamingLinks.previous')}</span>
@@ -712,7 +713,7 @@ const StreamingLinksManager: React.FC = () => {
                       key={pageNumber}
                       onClick={() => goToPage(pageNumber)}
                       disabled={isLoading}
-                      className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === pageNumber
+                      className={`px-3 py-2 rounded-[14px] text-sm font-medium transition-colors ${currentPage === pageNumber
                           ? 'bg-red-600 text-white'
                           : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                         } disabled:opacity-50 disabled:cursor-not-allowed`}
@@ -726,7 +727,7 @@ const StreamingLinksManager: React.FC = () => {
               <button
                 onClick={goToNextPage}
                 disabled={currentPage === totalPages || isLoading}
-                className="px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-[14px] disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
                 <span>{t('streamingLinks.next')}</span>
                 <span>›</span>
@@ -1036,7 +1037,7 @@ const StreamingLinksManager: React.FC = () => {
                         {canDeleteDownloadLink(l) && (
                           <button
                             onClick={() => deleteDownloadLinkFromList(l.url, Boolean(l.full_saison))}
-                            className="px-3 py-1 rounded bg-red-600 text-white text-sm"
+                            className="px-3 py-1 rounded-[10px] bg-red-600 text-white text-sm"
                           >
                             Supprimer
                           </button>
@@ -1087,19 +1088,13 @@ const StreamingLinksManager: React.FC = () => {
             />
           </div>
 
-          <div className="flex space-x-4">
-            <button
-              onClick={processMassEpisodeLinks}
-              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
-            >
-              {t('streamingLinks.addEpisodes')}
-            </button>
-            <button
-              onClick={closeMassAddModal}
-              className="flex-1 px-4 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 font-semibold"
-            >
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={closeMassAddModal}>
               {t('common.cancel')}
-            </button>
+            </Button>
+            <Button onClick={processMassEpisodeLinks}>
+              {t('streamingLinks.addEpisodes')}
+            </Button>
           </div>
         </div>
       </ReusableModal>

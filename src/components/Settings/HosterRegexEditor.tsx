@@ -194,11 +194,11 @@ const PatternRow: React.FC<PatternRowProps> = ({ pattern, canDelete, onSave, onD
             }}
             className={localError ? 'border-red-500' : ''}
           />
+          <Button size="sm" variant="secondary" onClick={cancel}>
+            {t('settings.sourcePriority.confirmCancel')}
+          </Button>
           <Button size="sm" onClick={save} disabled={!!localError || !draft.trim()}>
             {t('settings.sourcePriority.confirmOk')}
-          </Button>
-          <Button size="sm" variant="outline" onClick={cancel}>
-            {t('settings.sourcePriority.confirmCancel')}
           </Button>
         </div>
         {localError && <p className="text-xs text-red-400">{localError}</p>}

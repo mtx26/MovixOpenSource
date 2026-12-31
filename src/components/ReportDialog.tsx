@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Flag } from 'lucide-react';
 import ReusableModal from './ui/reusable-modal';
 import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 
 interface ReportDialogProps {
   isOpen: boolean;
@@ -54,23 +55,14 @@ export default function ReportDialog({
         rows={3}
       />
 
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex-1 px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl font-medium transition-colors text-sm"
-        >
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="secondary" onClick={onClose}>
           {t('common.cancel')}
-        </button>
-        <button
-          type="button"
-          onClick={onSubmit}
-          disabled={!reason || submitting}
-          className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-[14px] font-medium transition-colors text-sm flex items-center justify-center gap-2"
-        >
+        </Button>
+        <Button type="button" className="gap-2" onClick={onSubmit} disabled={!reason || submitting}>
           <Flag className="w-4 h-4" />
           {submitting ? t('common.loading') : t('comments.reportSubmit')}
-        </button>
+        </Button>
       </div>
     </ReusableModal>
   );

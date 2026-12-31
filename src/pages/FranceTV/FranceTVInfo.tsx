@@ -167,7 +167,7 @@ const FranceTVInfo: React.FC = () => {
           <p className="text-zinc-400 mb-6">{error || t('francetv.cannotLoadInfo')}</p>
           <button
             onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-white transition-colors cursor-pointer"
+            className="px-6 py-3 bg-white/10 hover:bg-white/20 rounded-[14px] text-white transition-colors cursor-pointer"
           >
             {t('common.back')}
           </button>

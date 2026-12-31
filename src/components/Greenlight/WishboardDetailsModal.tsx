@@ -212,7 +212,7 @@ const WishboardDetailsModal: React.FC<WishboardDetailsModalProps> = ({
                                 whileTap={{ scale: 0.95 }}
                                 onClick={handleVoteAction}
                                 disabled={isVoting}
-                                className={`flex items-center justify-center font-bold h-8 px-3 rounded-lg transition-all backdrop-blur-sm ${request.has_voted
+                                className={`flex items-center justify-center font-bold h-8 px-3 rounded-[14px] transition-all backdrop-blur-sm ${request.has_voted
                                     ? 'bg-red-600 text-white'
                                     : 'bg-white/20 text-white hover:bg-white/30 border border-white/10'
                                     }`}

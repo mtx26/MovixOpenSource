@@ -1154,7 +1154,7 @@ const WatchAnime: React.FC = () => {
 
             <div className="flex gap-4">
               <button
-                className="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-md"
+                className="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-[14px]"
                 onClick={() => navigate(-1)}
               >
                 {t('watch.back')}

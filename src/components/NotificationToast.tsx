@@ -209,7 +209,7 @@ const NotificationToast: React.FC<NotificationToastProps> = ({
                   </motion.button>
                   <motion.button
                     onClick={handleExplicitDismiss}
-                    className="flex-1 sm:flex-none px-2.5 py-1.5 sm:px-3 sm:py-2 bg-white/10 hover:bg-white/20 text-gray-300 text-xs sm:text-sm font-medium rounded-lg transition-colors"
+                    className="flex-1 sm:flex-none px-2.5 py-1.5 sm:px-3 sm:py-2 bg-white/10 hover:bg-white/20 text-gray-300 text-xs sm:text-sm font-medium rounded-[10px] transition-colors"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     title={t('notifications.ignorePermanently')}

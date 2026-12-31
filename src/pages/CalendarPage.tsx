@@ -821,7 +821,7 @@ const CalendarPage: React.FC = () => {
                   <h2 className="text-sm font-semibold capitalize text-white">{dayLabel(selectedDay)}</h2>
                   <button
                     onClick={() => setDialog({ open: true, entry: null, date: selectedDay })}
-                    className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white group/icon"
+                    className="flex items-center gap-1.5 rounded-[10px] border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white group/icon"
                   >
                     <CalendarPlus className="h-3.5 w-3.5 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" />
                     {t('calendar.addOnThisDay')}

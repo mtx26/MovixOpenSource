@@ -306,7 +306,7 @@ const LoginBip39: React.FC<LoginBip39Props> = ({ mode = 'login' }) => {
                   whileTap={{ scale: 0.98 }}
                   onClick={() => { navigate('/create-account'); }}
                   disabled={isLoading}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 py-3 font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2"
+                  className="w-full rounded-[14px] border border-white/10 bg-white/5 py-3 font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   <UserPlus className="w-4 h-4" />
                   {t('auth.createSecureAccount', 'Créer un compte sécurisé')}
@@ -324,7 +324,7 @@ const LoginBip39: React.FC<LoginBip39Props> = ({ mode = 'login' }) => {
                   whileTap={{ scale: 0.98 }}
                   onClick={() => { navigate('/link-bip39/create', { state: { returnTo: returnPath } }); }}
                   disabled={isLoading || !hasLinkSession}
-                  className="w-full rounded-xl border border-white/10 bg-white/5 py-3 font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-[14px] border border-white/10 bg-white/5 py-3 font-medium text-white transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t('auth.bip39.createAndLinkButton', 'Créer et lier un nouveau compte BIP39')}
                 </motion.button>

@@ -73,11 +73,11 @@ const WatchPartyDialog: React.FC<WatchPartyDialogProps> = ({ open, onClose, onSt
         )}
         {error && <div className="text-red-400 mb-2">{error}</div>}
         <div className="flex justify-end gap-2">
-          <button className="px-4 py-2 bg-white/10 rounded text-white" onClick={onClose}>{t('common.cancel')}</button>
+          <button className="px-4 py-2 bg-white/10 rounded-[14px] text-white" onClick={onClose}>{t('common.cancel')}</button>
           {isHost ? (
-            <button className="px-4 py-2 bg-red-600 rounded text-white" onClick={handleStart}>{t('watchParty.create')}</button>
+            <button className="px-4 py-2 bg-red-600 rounded-[14px] text-white" onClick={handleStart}>{t('watchParty.create')}</button>
           ) : (
-            <button className="px-4 py-2 bg-red-600 rounded text-white" onClick={handleJoin}>{t('watchParty.join')}</button>
+            <button className="px-4 py-2 bg-red-600 rounded-[14px] text-white" onClick={handleJoin}>{t('watchParty.join')}</button>
           )}
         </div>
       </div>

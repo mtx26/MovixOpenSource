@@ -492,7 +492,7 @@ const WatchPartyCreate: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowSyncInfoModal(true)}
-                        className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/75 transition-colors hover:bg-white/10 hover:text-white group/icon"
+                        className="inline-flex items-center gap-2 rounded-[10px] border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/75 transition-colors hover:bg-white/10 hover:text-white group/icon"
                       >
                         <Info className="h-3.5 w-3.5 text-white opacity-75 group-hover/icon:opacity-100 transition-[color,opacity]" />
                         {t('watchParty.helpLabel')}

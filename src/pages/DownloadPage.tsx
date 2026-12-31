@@ -1576,7 +1576,7 @@ const DownloadPage: React.FC = () => {
                   href="https://loadix.fun"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 sm:mt-6 flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-gray-800/50 rounded-xl border border-gray-700/50 hover:border-red-500/50 transition-colors cursor-pointer group"
+                  className="mt-4 sm:mt-6 flex items-center gap-3 sm:gap-4 p-3 sm:p-4 bg-white/10 hover:bg-white/20 rounded-[14px] border border-white/10 hover:border-red-500/50 transition-colors cursor-pointer group"
                 >
                   <div className="flex items-center justify-center w-10 h-10 sm:w-12 sm:h-12 rounded-lg bg-white/10 border border-white/10 shrink-0">
                     <Download className="w-5 h-5 sm:w-6 sm:h-6 text-red-500" />

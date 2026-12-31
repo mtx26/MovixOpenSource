@@ -186,7 +186,7 @@ const DonButton: React.FC = () => {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={handleClose}
-                  className="flex-1 px-4 py-2 bg-gray-700 text-white rounded-lg hover:bg-gray-600 transition-colors"
+                  className="flex-1 px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-[14px] transition-colors"
                 >
                   {t('common.cancel')}
                 </motion.button>

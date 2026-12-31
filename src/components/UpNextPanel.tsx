@@ -280,7 +280,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
           <button
             type="button"
             onClick={(event) => { stop(event); setRevealed(true); }}
-            className="flex items-center gap-1.5 rounded bg-white/10 px-2 py-1 text-[11px] text-gray-200 transition-colors hover:bg-white/20"
+            className="flex items-center gap-1.5 rounded-[10px] bg-white/10 px-2 py-1 text-[11px] text-gray-200 transition-colors hover:bg-white/20"
           >
             <Eye size={12} />
             <span>{t('watch.revealAnyway')}</span>

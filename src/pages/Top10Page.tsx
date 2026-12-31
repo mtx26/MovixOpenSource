@@ -488,7 +488,7 @@ const Top10Page: React.FC = () => {
               <button
                 key={p.id}
                 onClick={() => applyFilters(p.id, algo)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-[10px] text-xs font-medium transition-colors ${
                   period === p.id ? 'bg-red-600 text-white' : 'text-white/40 hover:text-white/70'
                 }`}
               >

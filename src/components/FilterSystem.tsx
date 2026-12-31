@@ -229,7 +229,7 @@ const FilterSystem: React.FC<FilterSystemProps> = ({
                 onClick={() => handleFilterChange('typeFilter', button.value)}
                 type="button"
                 aria-pressed={isActive}
-                className={`group h-10 px-3.5 rounded-full text-sm font-medium transition-[background-color,color,transform] duration-150 active:scale-[0.97] ${
+                className={`group h-10 px-3.5 rounded-full text-sm font-medium transition-[background-color,color,transform] duration-150 active:scale-95 ${
                   Icon ? 'flex items-center gap-1.5' : ''
                 } ${
                   isActive

@@ -558,7 +558,7 @@ const SharedListPage: React.FC = () => {
             )}
             <button
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/10 hover:border-white/30 hover:bg-white/15 transition-all text-sm text-white/60 hover:text-white group/icon"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-[14px] bg-white/5 border border-white/10 hover:border-white/30 hover:bg-white/15 transition-all text-sm text-white/60 hover:text-white group/icon"
             >
               <Copy className="w-4 h-4 text-white opacity-60 group-hover/icon:opacity-100 transition-[color,opacity]" />
               <span>{t('common.copyLink')}</span>
@@ -570,7 +570,7 @@ const SharedListPage: React.FC = () => {
             {isAuthenticated && !reported && (
               <button
                 onClick={() => setReportModal(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/10 hover:border-orange-500/40 hover:bg-orange-500/10 transition-all text-sm text-white/60 hover:text-orange-400 group/icon"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-[14px] bg-white/5 border border-white/10 hover:border-orange-500/40 hover:bg-orange-500/10 transition-all text-sm text-white/60 hover:text-orange-400 group/icon"
               >
                 <Flag className="w-4 h-4 text-white opacity-60 group-hover/icon:text-orange-400 group-hover/icon:opacity-100 transition-[color,opacity]" />
                 <span>{t('comments.report', 'Signaler')}</span>

@@ -377,7 +377,7 @@ const SharedListsCatalogPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={clearDiscoveryFilters}
-                      className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white/70 transition-colors hover:border-white/20 hover:text-white"
+                      className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[14px] border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white/70 transition-colors hover:border-white/20 hover:text-white"
                     >
                       {t('common.reset')}
                     </button>

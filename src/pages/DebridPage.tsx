@@ -468,7 +468,7 @@ const DebridPage: React.FC = () => {
                         </a>
                         <button
                           onClick={() => copyToClipboard(result.link)}
-                          className="px-4 py-3 bg-white/10 hover:bg-white/20 rounded-xl text-white transition-colors"
+                          className="px-4 py-3 bg-white/10 hover:bg-white/20 rounded-[14px] text-white transition-colors"
                           title={t('download.copyBtn')}
                         >
                           <Copy className="w-5 h-5" />

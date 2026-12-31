@@ -7,6 +7,7 @@ import { AlertService } from '../services/alertService';
 import { EpisodeAlert, NotifyBeforeDays } from '../types/alerts';
 import SEO from '../components/SEO';
 import { Select } from '../components/ui/select';
+import { Button } from '@/components/ui/button';
 
 const AlertsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -229,18 +230,12 @@ const AlertsPage: React.FC = () => {
                                   label: days === 0 ? t('alerts.onSameDay') : t('alerts.nDaysBefore', { count: days }),
                                 }))}
                               />
-                              <button
-                                onClick={() => handleSaveEdit(alert.id)}
-                                className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-[10px] text-xs transition-colors"
-                              >
-                                {t('alerts.saveAlert')}
-                              </button>
-                              <button
-                                onClick={handleCancelEdit}
-                                className="px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white rounded text-xs transition-colors"
-                              >
+                              <Button variant="secondary" size="sm" onClick={handleCancelEdit}>
                                 {t('common.cancel')}
-                              </button>
+                              </Button>
+                              <Button size="sm" onClick={() => handleSaveEdit(alert.id)}>
+                                {t('alerts.saveAlert')}
+                              </Button>
                             </div>
                           ) : (
                             <span className="text-yellow-500 font-medium">

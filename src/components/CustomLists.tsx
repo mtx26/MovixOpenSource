@@ -91,7 +91,7 @@ const CustomLists: React.FC = () => {
               setShowNewListInput(false);
               setNewListName('');
             }}
-            className="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700"
+            className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-[14px]"
           >
             {t('common.cancel')}
           </button>

@@ -7,6 +7,7 @@ import ReusableModal from './ui/reusable-modal';
 import { useConfirm } from '../hooks/useConfirm';
 import { copyText } from '../utils/clipboard';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 interface VipKey {
   key_value: string;
@@ -331,7 +332,7 @@ const VipKeysManager: React.FC = () => {
             <button
               key={filter.id}
               onClick={() => filterKeys(filter.id as FilterType)}
-              className={`px-4 py-2 rounded-lg font-semibold transition-colors ${currentFilter === filter.id
+              className={`px-4 py-2 rounded-[14px] font-semibold transition-colors ${currentFilter === filter.id
                   ? 'bg-red-600 text-white'
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                 }`}
@@ -409,7 +410,7 @@ const VipKeysManager: React.FC = () => {
                     <div className="flex flex-col space-y-2 ml-4">
                       <button
                         onClick={() => copyKey(key.key_value)}
-                        className="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-500"
+                        className="px-3 py-1 bg-white/10 hover:bg-white/20 text-white text-sm rounded-[10px]"
                       >
                         {t('admin.copy')}
                       </button>
@@ -440,7 +441,7 @@ const VipKeysManager: React.FC = () => {
                   <button
                     disabled={page <= 1 || isLoading}
                     onClick={() => setPage(p => p - 1)}
-                    className="px-4 py-2 bg-gray-700 text-white text-sm rounded-lg hover:bg-gray-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm rounded-[14px] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
                     {t('admin.previous')}
                   </button>
@@ -449,7 +450,7 @@ const VipKeysManager: React.FC = () => {
                       key={pageNumber}
                       disabled={isLoading}
                       onClick={() => setPage(pageNumber)}
-                      className={`px-3 py-2 text-sm rounded-lg transition-colors ${
+                      className={`px-3 py-2 text-sm rounded-[14px] transition-colors ${
                         pageNumber === page
                           ? 'bg-red-600 text-white'
                           : 'bg-gray-700 text-white hover:bg-gray-600'
@@ -461,7 +462,7 @@ const VipKeysManager: React.FC = () => {
                   <button
                     disabled={!hasMore || isLoading || page >= totalPages}
                     onClick={() => setPage(p => p + 1)}
-                    className="px-4 py-2 bg-gray-700 text-white text-sm rounded-lg hover:bg-gray-600 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white text-sm rounded-[14px] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                   >
                     {t('admin.next')}
                   </button>
@@ -484,13 +485,13 @@ const VipKeysManager: React.FC = () => {
           <div className="flex rounded-xl bg-white/5 border border-white/10 p-1">
             <button
               onClick={() => setEditMode('duration')}
-              className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${editMode === 'duration' ? 'bg-red-600 text-white' : 'text-gray-400 hover:text-white'}`}
+              className={`flex-1 px-4 py-2 rounded-[14px] text-sm font-medium transition-all ${editMode === 'duration' ? 'bg-red-600 text-white' : 'text-gray-400 hover:text-white'}`}
             >
               {t('admin.relativeDuration', 'Durée relative')}
             </button>
             <button
               onClick={() => setEditMode('date')}
-              className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${editMode === 'date' ? 'bg-red-600 text-white' : 'text-gray-400 hover:text-white'}`}
+              className={`flex-1 px-4 py-2 rounded-[14px] text-sm font-medium transition-all ${editMode === 'date' ? 'bg-red-600 text-white' : 'text-gray-400 hover:text-white'}`}
             >
               {t('admin.preciseDate', 'Date précise')}
             </button>
@@ -533,19 +534,13 @@ const VipKeysManager: React.FC = () => {
             </div>
           )}
 
-          <div className="flex space-x-4">
-            <button
-              onClick={handleEditSubmit}
-              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
-            >
-              {t('admin.save')}
-            </button>
-            <button
-              onClick={() => setIsEditModalOpen(false)}
-              className="flex-1 px-4 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 font-semibold"
-            >
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setIsEditModalOpen(false)}>
               {t('admin.cancel')}
-            </button>
+            </Button>
+            <Button onClick={handleEditSubmit}>
+              {t('admin.save')}
+            </Button>
           </div>
         </div>
       </ReusableModal>

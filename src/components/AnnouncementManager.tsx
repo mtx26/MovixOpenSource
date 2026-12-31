@@ -80,7 +80,7 @@ const AnnouncementManager: React.FC = () => {
                     />
                     <button
                         onClick={handleSendAnnouncement}
-                        className="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-colors flex items-center gap-2 flex-1 justify-center font-semibold"
+                        className="bg-red-600 text-white px-6 py-3 rounded-[14px] hover:bg-red-700 transition-colors flex items-center gap-2 flex-1 justify-center font-semibold"
                     >
                         {t('announcement.send')}
                     </button>

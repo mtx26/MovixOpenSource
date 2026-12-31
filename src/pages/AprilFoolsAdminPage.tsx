@@ -265,7 +265,7 @@ const AprilFoolsAdminPage: React.FC = () => {
           <div className="mt-5 flex justify-center">
             <Link
               to="/"
-              className="inline-flex items-center rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
+              className="inline-flex items-center rounded-[14px] border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
             >
               {t('aprilAdmin.backToSite')}
             </Link>
@@ -459,7 +459,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openRickroll('vipCreate')}
-                              className="mt-3 inline-flex items-center rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:bg-white/10 hover:text-white"
+                              className="mt-3 inline-flex items-center rounded-[10px] border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70 transition hover:bg-white/10 hover:text-white"
                             >
                               {t('aprilAdmin.vipKeys.regenerateButton')}
                             </button>
@@ -504,7 +504,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openRickroll('invoiceValidate')}
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
+                        className="rounded-[14px] border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
                       >
                         {t('aprilAdmin.vipInvoices.refreshButton')}
                       </button>
@@ -543,7 +543,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openRickroll('wishboardApprove')}
-                        className="rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
+                        className="rounded-[14px] border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/70 transition hover:bg-white/10 hover:text-white"
                       >
                         {t('aprilAdmin.wishboard.scheduleButton')}
                       </button>

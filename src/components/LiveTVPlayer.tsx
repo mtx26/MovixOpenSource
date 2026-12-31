@@ -2482,7 +2482,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                             setError(null);
                                             setIsLoading(true);
                                         }}
-                                        className={`px-3 py-1 text-sm rounded border transition-colors ${
+                                        className={`px-3 py-1 text-sm rounded-[10px] border transition-colors ${
                                             index === currentStreamIndex 
                                                 ? 'bg-red-600 border-red-600 text-white cursor-default' 
                                                 : 'border-gray-600 text-gray-300 hover:bg-gray-700 hover:border-gray-500'

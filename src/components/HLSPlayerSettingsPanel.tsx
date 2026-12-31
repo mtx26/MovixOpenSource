@@ -618,7 +618,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                               <button
                                 onClick={runHlsQualityScan}
                                 title={t('watch.qualityCheckTitle')}
-                                className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white whitespace-nowrap"
+                                className="flex items-center gap-1 text-xs px-2 py-1 rounded-[10px] bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white whitespace-nowrap"
                               >
                                 <Gauge className="w-3.5 h-3.5" />
                                 {t('watch.qualityCheck')}
@@ -1889,7 +1889,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                               <button
                                 type="button"
                                 onClick={() => setVisibleResultCount(count => count + 60)}
-                                className="mt-2 w-full px-3 py-2 text-sm text-white bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-colors"
+                                className="mt-2 w-full px-3 py-2 text-sm text-white bg-white/5 hover:bg-white/10 rounded-[14px] border border-white/10 transition-colors"
                               >
                                 {t('watch.showMoreResults')}
                               </button>
@@ -1947,7 +1947,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                           </div>
                           <button
                             onClick={cancelSubtitleTranslation}
-                            className="w-full px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs rounded transition-colors"
+                            className="w-full px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white text-xs rounded-[10px] transition-colors"
                           >
                             {t('watch.cancelTranslation')}
                           </button>
@@ -2400,7 +2400,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                       <h3 className="text-base font-semibold text-white mb-2">{t('watch.reset')}</h3>
                       <button
                         onClick={resetCurrentProgress}
-                        className="w-full px-4 py-3 text-sm text-center rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/50"
+                        className="w-full px-4 py-3 text-sm text-center rounded-[14px] bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/50"
                       >
                         {t('watch.resetProgress')}
                       </button>
@@ -2409,7 +2409,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <>
                           <button
                             onClick={resetSeriesProgress}
-                            className="w-full mt-3 px-4 py-3 text-sm text-center rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/50"
+                            className="w-full mt-3 px-4 py-3 text-sm text-center rounded-[14px] bg-red-600 hover:bg-red-700 text-white transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/50"
                           >
                             {t('watch.resetSeriesProgress')}
                           </button>
@@ -2626,7 +2626,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                             localStorage.setItem('playerCustomAudio', JSON.stringify(defaults));
                             applyAudioEnhancerPreset('custom', defaults);
                           }}
-                          className="w-full mt-2 px-3 py-2 text-xs text-center rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition-colors border border-white/10"
+                          className="w-full mt-2 px-3 py-2 text-xs text-center rounded-[10px] bg-white/5 hover:bg-white/10 text-gray-300 transition-colors border border-white/10"
                         >
                           {t('watch.resetValues')}
                         </button>
@@ -2776,7 +2776,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                             setCustomOled(defaults);
                             localStorage.setItem('playerCustomOled', JSON.stringify(defaults));
                           }}
-                          className="w-full mt-2 px-3 py-2 text-xs text-center rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 transition-colors border border-white/10"
+                          className="w-full mt-2 px-3 py-2 text-xs text-center rounded-[10px] bg-white/5 hover:bg-white/10 text-gray-300 transition-colors border border-white/10"
                         >
                           {t('watch.resetValues')}
                         </button>

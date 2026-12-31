@@ -697,7 +697,7 @@ const SubmitLinkPage: React.FC = () => {
                                                                 setEpisodes([]);
                                                                 fetchEpisodes(selectedContent!.id, s.season_number);
                                                             }}
-                                                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${selectedSeason === s.season_number
+                                                            className={`px-4 py-2 rounded-[14px] text-sm font-medium transition-all ${selectedSeason === s.season_number
                                                                 ? 'bg-red-600 text-white'
                                                                 : 'bg-white/5 text-white/60 hover:bg-white/10 border border-white/10'
                                                                 }`}
@@ -746,7 +746,7 @@ const SubmitLinkPage: React.FC = () => {
                                                                         });
                                                                     }}
                                                                     title={ep.name}
-                                                                    className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${selectedEpisodes.has(ep.episode_number)
+                                                                    className={`px-3 py-2 rounded-[14px] text-sm font-medium transition-all ${selectedEpisodes.has(ep.episode_number)
                                                                         ? 'bg-red-600 text-white'
                                                                         : 'bg-white/5 text-white/60 hover:bg-white/10 border border-white/10'
                                                                         }`}
@@ -1052,7 +1052,7 @@ const SubmitLinkPage: React.FC = () => {
                                         </AnimatedBorderCard>
                                     </motion.div>
                                 ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('movie'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
+                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('movie'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
                                         <Film className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> {t('greenlight.films')}
                                     </motion.button>
                                 )}
@@ -1064,7 +1064,7 @@ const SubmitLinkPage: React.FC = () => {
                                         </AnimatedBorderCard>
                                     </motion.div>
                                 ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('tv'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
+                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('tv'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
                                         <Tv className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> {t('greenlight.tvSeries')}
                                     </motion.button>
                                 )}
@@ -1080,7 +1080,7 @@ const SubmitLinkPage: React.FC = () => {
                                         </AnimatedBorderCard>
                                     </motion.div>
                                 ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('tmdb'); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
+                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('tmdb'); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
                                         <Search className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> TMDB
                                     </motion.button>
                                 )}
@@ -1091,7 +1091,7 @@ const SubmitLinkPage: React.FC = () => {
                                         </AnimatedBorderCard>
                                     </motion.div>
                                 ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('wishboard'); setSearchQuery(''); setSearchResults([]); fetchWishboardRequests('', 1); }} className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
+                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('wishboard'); setSearchQuery(''); setSearchResults([]); fetchWishboardRequests('', 1); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
                                         <Vote className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> {t('greenlight.requests')}
                                     </motion.button>
                                 )}

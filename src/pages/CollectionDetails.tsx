@@ -446,7 +446,7 @@ const CollectionDetails: React.FC = () => {
           <p className="mb-8 text-white/60">{t('collections.notAvailable')}</p>
           <Link
             to="/collections"
-            className="inline-flex h-12 items-center gap-2 rounded-[14px] bg-red-600 px-5 font-semibold text-white outline-none transition-[background-color,transform] duration-200 hover:bg-red-700 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
+            className="inline-flex h-12 items-center gap-2 rounded-[14px] bg-red-600 px-5 font-semibold text-white outline-none transition-[background-color,transform] duration-200 hover:bg-red-700 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none"
           >
             <ArrowLeft className="h-5 w-5 text-white" aria-hidden="true" />
             {t('collections.backToCollections')}

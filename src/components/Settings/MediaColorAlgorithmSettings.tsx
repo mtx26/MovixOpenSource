@@ -258,7 +258,7 @@ export function MediaColorAlgorithmSettings({
               type="button"
               aria-pressed={!previewImage && exampleIndex === index}
               onClick={() => selectExample(index)}
-              className={`min-h-11 rounded-lg px-3 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${!previewImage && exampleIndex === index
+              className={`min-h-11 rounded-[10px] px-3 py-2 text-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${!previewImage && exampleIndex === index
                 ? 'bg-red-600 font-semibold text-white'
                 : 'text-gray-300 hover:bg-gray-700/40 hover:text-white'
               }`}

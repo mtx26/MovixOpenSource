@@ -59,7 +59,7 @@ const AboutVodix: React.FC<{ posterUrl: string | null }> = ({ posterUrl }) => {
             <button
               type="button"
               onClick={() => setFinished((value) => !value)}
-              className="h-9 whitespace-nowrap rounded-full border border-white/15 px-3.5 text-sm font-medium transition-colors hover:bg-white/10 active:scale-[0.97]"
+              className="h-9 whitespace-nowrap rounded-full border border-white/15 px-3.5 text-sm font-medium transition-colors hover:bg-white/10 active:scale-95"
             >
               {finished ? t('whatIsMovix.vodix.replay') : t('whatIsMovix.vodix.finish')}
             </button>
@@ -81,7 +81,7 @@ const AboutVodix: React.FC<{ posterUrl: string | null }> = ({ posterUrl }) => {
           action={(
             <Link
               to={`/watch/movie/${INTERSTELLAR_ID}`}
-              className="inline-flex h-9 items-center rounded-[14px] bg-red-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-red-700 active:scale-[0.97]"
+              className="inline-flex h-9 items-center rounded-[14px] bg-red-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-red-700 active:scale-95"
             >
               {t('whatIsMovix.radar.watch')}
             </Link>

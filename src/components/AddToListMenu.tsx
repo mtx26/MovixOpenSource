@@ -122,7 +122,7 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
           <div className="mt-4 pt-4 border-t border-gray-700">
             <button
               onClick={() => setShowCreateForm(true)}
-              className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg transition-colors"
+              className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-[14px] transition-colors"
             >
               <FolderPlus className="w-4 h-4" />
               {t('lists.createNewList')}
@@ -143,20 +143,13 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
         className="h-12 mb-4"
         autoFocus
       />
-      <div className="flex gap-3">
-        <button
-          onClick={() => setShowCreateForm(false)}
-          className="flex-1 bg-gray-600 hover:bg-gray-500 text-white px-4 py-2 rounded-xl transition-colors"
-        >
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" onClick={() => setShowCreateForm(false)}>
           {t('common.cancel')}
-        </button>
-        <button
-          onClick={handleCreateList}
-          disabled={!newListName.trim()}
-          className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white px-4 py-2 rounded-[14px] transition-colors"
-        >
+        </Button>
+        <Button onClick={handleCreateList} disabled={!newListName.trim()}>
           {t('lists.create')}
-        </button>
+        </Button>
       </div>
     </ReusableModal>
     </>

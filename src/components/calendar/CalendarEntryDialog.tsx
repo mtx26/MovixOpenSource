@@ -241,15 +241,15 @@ const CalendarEntryDialog: React.FC<CalendarEntryDialogProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-3 pt-1">
+        <div className="flex items-center gap-2 pt-1">
           {entry && onDelete && (
             <Button type="button" variant="destructive" className="gap-2" onClick={() => { onDelete(); onClose(); }}>
               <Trash2 className="h-4 w-4" />
               {t('common.delete')}
             </Button>
           )}
-          <div className="ml-auto flex items-center gap-3">
-            <Button type="button" variant="outline" onClick={onClose}>
+          <div className="ml-auto flex items-center gap-2">
+            <Button type="button" variant="secondary" onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" className="gap-2">

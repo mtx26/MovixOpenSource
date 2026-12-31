@@ -171,7 +171,7 @@ const BoundField: React.FC<{
           <button
             type="button"
             onClick={onTake}
-            className="flex items-center gap-1 rounded bg-white/10 px-2 py-1 text-[11px] text-white transition-colors hover:bg-white/20"
+            className="flex items-center gap-1 rounded-[10px] bg-white/10 px-2 py-1 text-[11px] text-white transition-colors hover:bg-white/20"
           >
             <Target size={12} />
             {takeLabel}
@@ -201,7 +201,7 @@ const BoundField: React.FC<{
             key={delta}
             type="button"
             onClick={() => onChange(Math.min(maxMs, Math.max(0, valueMs + delta)))}
-            className="min-w-[2.5rem] flex-1 rounded bg-white/5 py-1 text-[10px] tabular-nums text-gray-300 transition-colors hover:bg-white/15 hover:text-white"
+            className="min-w-[2.5rem] flex-1 rounded-[10px] bg-white/5 py-1 text-[10px] tabular-nums text-gray-300 transition-colors hover:bg-white/15 hover:text-white"
           >
             {delta > 0 ? '+' : '−'}
             {Math.abs(delta) >= 1000 ? `${Math.abs(delta) / 1000}s` : Math.abs(delta)}
@@ -477,7 +477,7 @@ const SegmentStudio: React.FC<SegmentStudioProps> = ({
             type="button"
             aria-pressed={segmentType === kind}
             onClick={() => setSegmentType(kind)}
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+            className={`flex items-center gap-1.5 rounded-[10px] border px-2.5 py-1.5 text-xs transition-colors ${
               segmentType === kind
                 ? 'border-white/40 bg-white/10 text-white'
                 : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10'

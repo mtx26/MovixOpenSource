@@ -10438,7 +10438,7 @@ const [, setIsBuffering] = useState(false);
                           <button
                             onClick={runHlsQualityScan}
                             title={t('watch.qualityCheckTitle')}
-                            className="flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-gray-800/70 hover:bg-gray-700 text-gray-300 hover:text-white whitespace-nowrap"
+                            className="flex items-center gap-1 text-xs px-2 py-1 rounded-[10px] bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white whitespace-nowrap"
                           >
                             <Gauge className="w-3.5 h-3.5" />
                             {t('watch.qualityCheck')}

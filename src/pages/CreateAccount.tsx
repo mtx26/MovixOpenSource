@@ -376,7 +376,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
               generateMnemonic();
             }}
             disabled={isGenerating}
-            className="px-4 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 bg-white/10 hover:bg-white/20 text-white py-2 rounded-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={t('auth.generateNewPhrase')}
           >
             🔄
@@ -502,7 +502,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setCurrentStep(3)}
-          className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-medium transition-colors"
+          className="flex-1 bg-white/10 hover:bg-white/20 text-white py-3 rounded-[14px] font-medium transition-colors"
         >
           {t('common.back')}
         </motion.button>

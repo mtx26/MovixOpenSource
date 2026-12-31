@@ -753,7 +753,7 @@ const WishboardNewRequest: React.FC = () => {
                                                             setSeasons([]);
                                                             setSearchQuery('');
                                                         }}
-                                                        className="px-4 py-2 text-sm font-medium text-white/60 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-colors"
+                                                        className="px-4 py-2 text-sm font-medium text-white/60 hover:text-white bg-white/5 hover:bg-white/10 rounded-[14px] border border-white/10 transition-colors"
                                                     >
                                                         {t('greenlight.change')}
                                                     </button>

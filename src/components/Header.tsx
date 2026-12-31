@@ -520,7 +520,7 @@ const Header: React.FC = () => {
                   <Link
                     key={item.path}
                     to={item.path}
-                    className={`flex items-center gap-1.5 px-2 xl:px-3 py-1.5 rounded-lg text-sm transition-all duration-200 max-xl:[&>svg]:hidden ${
+                    className={`flex items-center gap-1.5 px-2 xl:px-3 py-1.5 rounded-[10px] text-sm transition-all duration-200 max-xl:[&>svg]:hidden ${
                       item.isActive
                         ? 'text-white bg-red-600 font-medium'
                         : 'text-gray-400 hover:text-white hover:bg-white/5'

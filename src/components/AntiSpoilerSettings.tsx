@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Eye, Shield, Image, FileText, Play, RotateCcw } from 'lucide-react';
 import ReusableModal from '@/components/ui/reusable-modal';
 import { Switch, SwitchMark } from '@/components/ui/switch';
+import { Button } from '@/components/ui/button';
 
 export interface AntiSpoilerSettings {
   seasonImages: boolean;
@@ -82,7 +83,7 @@ const QuickActionButton: React.FC<{
 }> = ({ onClick, icon: IconComponent, label, color }) => (
   <button
     onClick={onClick}
-    className="flex items-center gap-2 px-4 py-2 bg-gray-800/60 hover:bg-gray-700/60 rounded-lg border border-gray-600/40 transition-colors"
+    className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-[14px] border border-white/10 transition-colors"
   >
     <IconComponent className={`w-4 h-4 ${color}`} />
     <span className="text-sm text-gray-300">{label}</span>
@@ -227,19 +228,13 @@ const AntiSpoilerSettingsModal: React.FC<AntiSpoilerSettingsProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="flex gap-3 mt-6 pt-6 border-t border-gray-700">
-            <button
-              onClick={onClose}
-              className="flex-1 px-4 py-3 bg-gray-600/20 border border-gray-500/30 text-gray-300 rounded-xl hover:bg-gray-600/30 transition-colors"
-            >
+          <div className="mt-6 flex justify-end gap-2 border-t border-white/10 pt-6">
+            <Button variant="secondary" onClick={onClose}>
               {t('common.cancel')}
-            </button>
-            <button
-              onClick={handleSave}
-              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 transition-colors font-medium"
-            >
+            </Button>
+            <Button onClick={handleSave}>
               {t('common.save')}
-            </button>
+            </Button>
           </div>
     </ReusableModal>
   );

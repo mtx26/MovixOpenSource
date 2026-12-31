@@ -429,7 +429,7 @@ const ExtensionPage: React.FC = () => {
                     href={action.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg px-6 sm:px-8 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-95 ${
+                    className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] px-6 sm:px-8 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-95 ${
                       action.variant === 'primary'
                         ? 'bg-orange-600 text-white shadow-lg shadow-orange-500/20 hover:bg-orange-700'
                         : 'bg-white/10 text-white hover:bg-white/20'

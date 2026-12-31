@@ -315,7 +315,7 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
                     setEditingComment(null);
                     setEditContent('');
                   }}
-                  className="px-3 sm:px-4 py-1 bg-gray-600 hover:bg-gray-700 text-white rounded text-xs sm:text-sm"
+                  className="px-3 sm:px-4 py-1 bg-white/10 hover:bg-white/20 text-white rounded-[10px] text-xs sm:text-sm"
                 >
                   {t('common.cancel')}
                 </button>
@@ -630,7 +630,7 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
                                     setEditingReply(null);
                                     setEditContent('');
                                   }}
-                                  className="px-2 sm:px-3 py-1 bg-gray-600 hover:bg-gray-700 text-white rounded text-[10px] sm:text-xs"
+                                  className="px-2 sm:px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-[10px] text-[10px] sm:text-xs"
                                 >
                                   {t('common.cancel')}
                                 </button>
@@ -875,7 +875,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({ contentType, contentI
             <div className="flex flex-wrap gap-4 items-center">
               <Link
                 to="/wishboard"
-                className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/15 text-red-400 rounded-lg transition-all border border-white/20 text-sm font-medium"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/15 text-red-400 rounded-[14px] transition-all border border-white/20 text-sm font-medium"
               >
                 <Popcorn className="w-4 h-4" />
                 {t('comments.requestPage')}
@@ -1016,7 +1016,7 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({ contentType, contentI
             disabled={followingBusy}
             aria-pressed={followingComments}
             title={followingComments ? t('comments.unfollowHint') : t('comments.followHint')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${followingComments
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-[14px] text-sm font-medium border transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${followingComments
               ? 'bg-red-600 border-red-600 text-white hover:bg-red-700'
               : 'bg-gray-800/60 border-gray-700/60 text-gray-300 hover:bg-gray-700/60 hover:text-white'
               }`}

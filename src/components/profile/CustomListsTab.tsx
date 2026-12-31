@@ -80,12 +80,12 @@ const API_URL = import.meta.env.VITE_MAIN_API;
 // d'une ref (menu Radix, poignée dnd-kit).
 const LIGHT_ICON_BUTTON =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white [&_svg]:opacity-80 ' +
-  'transition-[background-color,color,transform] duration-150 hover:bg-white/[0.16] hover:[&_svg]:opacity-100 active:scale-[0.94] ' +
+  'transition-[background-color,color,transform] duration-150 hover:bg-white/[0.16] hover:[&_svg]:opacity-100 active:scale-95 ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
 const DARK_ICON_BUTTON =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/70 text-white ' +
-  'transition-[background-color,transform] duration-150 hover:bg-black active:scale-[0.94] ' +
+  'transition-[background-color,transform] duration-150 hover:bg-black active:scale-95 ' +
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-grab active:cursor-grabbing';
 
 const MENU_CONTENT_CLASS = 'min-w-[200px] border-white/10 bg-gray-800 backdrop-blur-none';

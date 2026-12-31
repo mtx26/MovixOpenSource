@@ -67,7 +67,7 @@ const DomainMovedNotice: React.FC = () => {
             href={MOVIX_ONLINE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+            className="inline-flex items-center justify-center gap-2 rounded-[14px] border border-white/20 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20"
           >
             <Globe className="h-4 w-4" aria-hidden="true" />
             {t('domainMoved.openOnline')}

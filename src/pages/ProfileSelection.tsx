@@ -11,6 +11,7 @@ import AvatarSelector from '../components/AvatarSelector';
 import ReusableModal from '@/components/ui/reusable-modal';
 import { Select } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
 
 const ProfileSelection: React.FC = () => {
   const { t } = useTranslation();
@@ -255,24 +256,13 @@ const ProfileSelection: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 mt-6">
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleCloseCreateModal}
-            className="flex-1 px-4 py-2 border border-gray-600 rounded-lg hover:border-white transition-colors"
-          >
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="secondary" onClick={handleCloseCreateModal}>
             {t('common.cancel')}
-          </motion.button>
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleCreateProfile}
-            disabled={!newProfileName.trim() || !selectedAvatar}
-            className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white rounded-[14px] transition-colors"
-          >
+          </Button>
+          <Button onClick={handleCreateProfile} disabled={!newProfileName.trim() || !selectedAvatar}>
             {t('common.create')}
-          </motion.button>
+          </Button>
         </div>
       </ReusableModal>
 

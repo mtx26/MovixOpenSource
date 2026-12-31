@@ -160,7 +160,7 @@ const FranceTVBrowse: React.FC = () => {
         >
           <button
             onClick={() => navigate(-1)}
-            className="p-2 rounded-xl bg-zinc-800/50 hover:bg-zinc-700/50 transition-colors cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5 text-zinc-300" />
           </button>
