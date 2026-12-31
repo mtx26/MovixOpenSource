@@ -172,6 +172,13 @@ final class PlayerController {
         extractions.reset()
         // Le moteur démarre pendant que les routes répondent.
         extractions.warmUp()
+        // Reprise lancée de l'accueil : même mode que la fiche. Dans un salon, c'est lui qui donne les numéros.
+        let asked = target.request
+        if asked.isTv, asked.anime == nil, model.party == nil {
+            let anime = await model.anime.startsInAnimeMode(asked)
+            guard !Task.isCancelled, asked == target.request else { return }
+            target.request.anime = anime
+        }
         let request = target.request
         // Nouvel épisode : les préférences décident à nouveau (un choix manuel ne vaut que pour l'épisode).
         prefs = PlaybackSettings.prefs(scope: PlaybackSettings.scope(model.accounts.account))
@@ -194,6 +201,13 @@ final class PlayerController {
         guard access == .allowed else {
             if request == target.request, !Task.isCancelled { phase = access == nil ? .unchecked : .blocked }
             return
+        }
+        if request.isAnimeMode, let work = await model.anime.series(request.tmdbId), request == target.request {
+            let season = request.season ?? 1
+            target.seasons = AnimeMode.ranks(work)
+            target.seasonNames = AnimeMode.names(work)
+            seasonEpisodes = Dictionary(uniqueKeysWithValues: target.seasons.map { ($0, AnimeMode.episodes(work, season: $0)) })
+            target.episodeTitle = seasonEpisodes[season]?.first { $0.number == request.episode }?.title
         }
         // Reprise lancée de l'accueil : saisons et titre viennent de la fiche.
         if (request.isTv && target.seasons.isEmpty) || target.title.isEmpty,
@@ -282,9 +296,13 @@ final class PlayerController {
 
     private func findNext() async {
         let request = target.request
-        // Mode anime : les numéros d'anime-sama ne sont pas ceux de TMDB.
-        guard request.isTv, !request.isAnimeMode, let season = request.season, let episode = request.episode,
-              let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
+        guard request.isTv, let season = request.season, let episode = request.episode else { return }
+        if request.isAnimeMode {
+            guard let work = await model.anime.series(request.tmdbId), request == target.request else { return }
+            next = AnimeMode.resume(work, season: season, episode: episode + 1)
+            return refreshControls()
+        }
+        guard let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
         next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
         refreshControls()
     }
@@ -657,7 +675,7 @@ final class PlayerController {
         saveProgress()
         staysPaused = false
         let request = next.request
-        if request.type != target.request.type || request.tmdbId != target.request.tmdbId {
+        if request.type != target.request.type || request.tmdbId != target.request.tmdbId || request.isAnimeMode != target.request.isAnimeMode {
             episodesTask?.cancel()
             episodesTask = nil
             seasonEpisodes = [:]
@@ -670,7 +688,7 @@ final class PlayerController {
         saver.episodeChanged()
         playTask?.cancel()
         playTask = Task {
-            if target.episodeTitle == nil, request.isTv {
+            if target.episodeTitle == nil, request.isTv, !request.isAnimeMode {
                 let episodes = (try? await model.catalog.episodes(tvId: request.tmdbId, season: request.season ?? 1)) ?? []
                 if target.request == request { target.episodeTitle = episodes.first { $0.number == request.episode }?.title }
             }

@@ -217,7 +217,13 @@ private struct StillWatching: View {
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Épisode suivant · S\(next.season) É\(next.episode)")
+                        Group {
+                            if let name = controller.target.seasonNames[next.season] {
+                                Text(verbatim: String(localized: "Épisode suivant", bundle: L10n.bundle) + " · " + name)
+                            } else {
+                                Text("Épisode suivant · S\(next.season) É\(next.episode)")
+                            }
+                        }
                             .font(Theme.body(24))
                             .foregroundStyle(Theme.textMuted)
                         if let title = episode?.title, !title.isEmpty {
@@ -250,9 +256,11 @@ private struct StillWatching: View {
 
     /// Épisode suivant, sans ce que l'anti-spoil masque.
     private func shown(_ next: (season: Int, episode: Int)) -> Episode? {
-        let watched = Library.watchedEpisodes(controller.libraryValues, controller.target.request.tmdbId)
+        let request = controller.target.request
+        let watched = Library.watchedEpisodes(controller.libraryValues, request.tmdbId)
         return controller.seasonEpisodes[next.season]?.first { $0.number == next.episode }.map {
-            AntiSpoiler.read(controller.libraryValues).masked($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
+            // Le nom d'anime-sama (« Episode 62 ») ne dévoile rien.
+            request.isAnimeMode ? $0 : AntiSpoiler.read(controller.libraryValues).masked($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
         }
     }
 }

@@ -99,13 +99,13 @@ final class PlayerMenus {
     /// Menu Épisodes : la saison en cours, puis les autres en sous-menus.
     private func episodesMenu(_ controller: PlayerController) -> UIMenu? {
         let r = controller.target.request
-        guard r.isTv, !r.isAnimeMode, let season = r.season, controller.seasonEpisodes[season]?.isEmpty == false else { return nil }
+        guard r.isTv, let season = r.season, controller.seasonEpisodes[season]?.isEmpty == false else { return nil }
         let watched = Library.watchedEpisodes(controller.libraryValues, r.tmdbId)
         let seen = String(localized: "Vu", bundle: L10n.bundle)
         let spoiler = AntiSpoiler.read(controller.libraryValues)
         func actions(_ s: Int) -> [UIMenuElement] {
             (controller.seasonEpisodes[s] ?? []).map { e in
-                UIAction(title: PlayerMenuRules.episodeTitle(spoiler.masked(e, watched: watched.contains("S\(s)E\(e.number)"))),
+                UIAction(title: r.isAnimeMode ? e.title : PlayerMenuRules.episodeTitle(spoiler.masked(e, watched: watched.contains("S\(s)E\(e.number)"))),
                          subtitle: watched.contains("S\(s)E\(e.number)") ? seen : nil,
                          state: s == season && e.number == r.episode ? .on : .off) { [weak controller] _ in
                     controller?.userActivity()
@@ -113,13 +113,16 @@ final class PlayerMenus {
                 }
             }
         }
+        func name(_ s: Int) -> String {
+            controller.target.seasonNames[s] ?? String(localized: "Saison \(s)", bundle: L10n.bundle)
+        }
         var children: [UIMenuElement] = [
-            UIMenu(title: String(localized: "Saison \(season)", bundle: L10n.bundle), options: .displayInline, children: actions(season)),
+            UIMenu(title: name(season), options: .displayInline, children: actions(season)),
         ]
         let others = controller.target.seasons.filter { $0 != season && controller.seasonEpisodes[$0]?.isEmpty == false }
         if !others.isEmpty {
             children.append(UIMenu(options: .displayInline, children: others.map {
-                UIMenu(title: String(localized: "Saison \($0)", bundle: L10n.bundle), children: actions($0))
+                UIMenu(title: name($0), children: actions($0))
             }))
         }
         return UIMenu(title: String(localized: "Épisodes", bundle: L10n.bundle), image: UIImage(systemName: "list.bullet.rectangle"), children: children)

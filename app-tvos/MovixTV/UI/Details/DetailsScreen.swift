@@ -14,7 +14,13 @@ struct DetailsScreen: View {
     @State private var season: Int?
     @State private var episodes: [Episode] = []
     /// Saison d'où viennent `episodes`.
-    @State private var episodesSeason: Int?
+    @State private var episodesSeason: SeasonKey?
+    /// Œuvre d'anime-sama d'une série d'animation : ses saisons et épisodes remplacent ceux de TMDB.
+    @State private var anime: AnimeWork?
+    /// Œuvre encore demandée : ni saisons TMDB ni saisons anime, pour ne pas les voir basculer.
+    @State private var animePending = false
+    /// Choix fait avec le bouton « Mode anime » ; `nil` : celui du site par défaut.
+    @State private var animeChoice: Bool?
     /// Vidéos YouTube de la fiche (TMDB), bande-annonce d'abord.
     @State private var clips: [VideoClip] = []
     @State private var trailer: VideoClip?
@@ -46,7 +52,7 @@ struct DetailsScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         // Autre profil pendant que la fiche est ouverte : la restriction est revérifiée.
         .task(id: model.catalogRevision) { await load() }
-        .task(id: season) { await loadEpisodes() }
+        .task(id: SeasonKey(season: season, anime: animeMode)) { await loadEpisodes() }
         .task(id: item.key) {
             clips = (try? await model.api.videos(type: item.type, id: item.id, language: Settings.language.tmdbCode)) ?? []
         }
@@ -67,7 +73,7 @@ struct DetailsScreen: View {
                 header(details)
                     .padding(.top, 100)
                 buttons(details)
-                if item.type == .tv, details.seasonNumbers.count > 0 {
+                if item.type == .tv, !animePending, !seasonNumbers(details).isEmpty {
                     seasonPicker(details)
                     episodeRow(details)
                 }
@@ -139,8 +145,12 @@ struct DetailsScreen: View {
     // MARK: Boutons
 
     private var resume: (season: Int, episode: Int)? {
-        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:],
-                                                 lastAired: details?.lastAired) : nil
+        guard item.type == .tv else { return nil }
+        if animeMode, let anime {
+            return Library.resumeEpisode(model.store.values, tvId: item.id)
+                .flatMap { AnimeMode.resume(anime, season: $0.season, episode: $0.episode) }
+        }
+        return Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired)
     }
 
     private var movieProgress: Progress? {
@@ -169,6 +179,14 @@ struct DetailsScreen: View {
                 }
                 .buttonStyle(PillButtonStyle())
             }
+
+            // Comme le site : revenir aux saisons TMDB si des épisodes manquent.
+            if anime != nil {
+                Button { switchAnimeMode(details) } label: {
+                    Label("Mode anime", systemImage: animeMode ? "checkmark" : "sparkles")
+                }
+                .buttonStyle(PillButtonStyle(selected: animeMode))
+            }
         }
         .focusSection()
         .defaultFocus($focusedPlay, true)
@@ -181,8 +199,9 @@ struct DetailsScreen: View {
                                    backdropPath: details.item.backdropPath))
             return
         }
-        let season = resume?.season ?? details.seasonNumbers.first ?? 1
-        let episode = resume?.episode ?? 1
+        let season = resume?.season ?? seasonNumbers(details).first ?? 1
+        let first = animeMode ? anime.flatMap { AnimeMode.episodes($0, season: season).first?.number } : nil
+        let episode = resume?.episode ?? first ?? 1
         router.play(target(details, season: season, episode: episode,
                            title: season == self.season ? episodes.first { $0.number == episode }?.title : nil))
     }
@@ -192,9 +211,10 @@ struct DetailsScreen: View {
     }
 
     private func target(_ details: Details, season: Int, episode: Int, title: String?) -> PlayTarget {
-        PlayTarget(request: PlayRequest(type: .tv, tmdbId: item.id, season: season, episode: episode),
+        // Œuvre pas encore reçue : le lecteur décidera du mode.
+        PlayTarget(request: PlayRequest(type: .tv, tmdbId: item.id, season: season, episode: episode, anime: animePending ? nil : animeMode),
                    title: details.item.title, backdropPath: details.item.backdropPath,
-                   episodeTitle: title?.isEmpty == false ? title : nil, seasons: details.seasonNumbers)
+                   episodeTitle: title?.isEmpty == false ? title : nil, seasons: seasonNumbers(details))
     }
 
     private var playLabel: Text {
@@ -209,11 +229,35 @@ struct DetailsScreen: View {
 
     // MARK: Saisons et épisodes
 
+    private var animeMode: Bool {
+        anime != nil && (animeChoice ?? AnimeMode.onByDefault(item.id))
+    }
+
+    private func seasonNumbers(_ details: Details) -> [Int] {
+        if animeMode, let anime { AnimeMode.ranks(anime) } else { details.seasonNumbers }
+    }
+
+    private func seasonLabel(_ number: Int) -> Text {
+        if animeMode, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
+        return Text("Saison \(number)")
+    }
+
+    private func switchAnimeMode(_ details: Details) {
+        animeChoice = !animeMode
+        season = firstSeason(details)
+    }
+
+    /// Saison de l'épisode à reprendre, sinon la première (la 0 de TMDB est masquée).
+    private func firstSeason(_ details: Details) -> Int? {
+        let numbers = seasonNumbers(details)
+        return resume.map(\.season).flatMap { numbers.contains($0) ? $0 : nil } ?? numbers.first
+    }
+
     private func seasonPicker(_ details: Details) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing: 16) {
-                ForEach(details.seasonNumbers, id: \.self) { number in
-                    Button { season = number } label: { Text("Saison \(number)") }
+                ForEach(seasonNumbers(details), id: \.self) { number in
+                    Button { season = number } label: { seasonLabel(number) }
                         .buttonStyle(PillButtonStyle(selected: number == season))
                 }
             }
@@ -231,15 +275,22 @@ struct DetailsScreen: View {
                     let s = season ?? 1
                     let progress = Library.progress(model.store.values, Library.episodeProgressKey(item.id, season: s, episode: episode.number))
                     let seen = watched.contains("S\(s)E\(episode.number)")
-                    Button { play(details, season: s, episode: episode) } label: {
-                        EpisodeCard(
-                            episode: AntiSpoiler.read(model.store.values).masked(episode, watched: seen),
-                            watched: seen,
-                            ratio: progress.map { $0.duration > 0 ? $0.position / $0.duration : 0 }
-                        )
+                    let ratio = progress.map { $0.duration > 0 ? $0.position / $0.duration : 0 }
+                    let button = Button { play(details, season: s, episode: episode) } label: {
+                        if animeMode {
+                            EpisodeCard(episode: episode, watched: seen, ratio: ratio,
+                                        animeBackdrop: TmdbImage.landscape(details.item.backdropPath), anime: true)
+                        } else {
+                            EpisodeCard(episode: AntiSpoiler.read(model.store.values).masked(episode, watched: seen), watched: seen, ratio: ratio)
+                        }
                     }
                     .buttonStyle(CardButtonStyle())
-                    .episodeMenu(show: details.item, season: s, episode: episode, watched: seen, episodes: episodes)
+                    // Numéros d'anime-sama : les marques « Vu » et les alertes suivent ceux de TMDB.
+                    if animeMode {
+                        button
+                    } else {
+                        button.episodeMenu(show: details.item, season: s, episode: episode, watched: seen, episodes: episodes)
+                    }
                 }
             }
             .padding(.vertical, 20)
@@ -266,14 +317,19 @@ struct DetailsScreen: View {
             blocked = access == .allowed ? nil : access
             guard blocked == nil else { return }
             let loaded = try await model.catalog.details(type: item.type, id: item.id)
+            let asksAnime = item.type == .tv && loaded.animation && AnimeMode.allowed(item.id) && anime == nil
+            animePending = asksAnime
             details = loaded
             // Série cochée avant la sortie d'un épisode : la marque est revue.
             if model.isIn(.watched, item) { model.settle(loaded.item) }
-            if item.type == .tv, season == nil {
-                // Saison de l'épisode à reprendre, sinon la première saison réelle (la 0 est masquée).
-                let wanted = resume?.season
-                season = loaded.seasonNumbers.contains(wanted ?? -1) ? wanted : loaded.seasonNumbers.first
+            if asksAnime {
+                let found = await model.anime.series(item.id)
+                // Fiche quittée pendant l'attente : redemandée au retour.
+                guard !Task.isCancelled else { return }
+                anime = found
+                animePending = false
             }
+            if item.type == .tv, season == nil { season = firstSeason(loaded) }
         } catch {
             failed = details == nil
         }
@@ -281,10 +337,21 @@ struct DetailsScreen: View {
 
     private func loadEpisodes() async {
         guard item.type == .tv, let season else { return }
+        let key = SeasonKey(season: season, anime: animeMode)
         // Jamais les épisodes d'une autre saison sous le numéro choisi : ils lanceraient le mauvais.
-        if episodesSeason != season { episodes = [] }
+        if episodesSeason != key { episodes = [] }
+        if key.anime, let anime {
+            episodes = AnimeMode.episodes(anime, season: season)
+            episodesSeason = key
+            return
+        }
         guard let found = try? await model.catalog.episodes(tvId: item.id, season: season), !Task.isCancelled else { return }
         episodes = found
-        episodesSeason = season
+        episodesSeason = key
+    }
+
+    private struct SeasonKey: Hashable {
+        var season: Int?
+        var anime: Bool
     }
 }

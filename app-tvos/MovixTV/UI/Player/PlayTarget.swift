@@ -8,6 +8,8 @@ nonisolated struct PlayTarget: Hashable, Sendable {
     var episodeTitle: String?
     /// Saisons réelles de la série, pour trouver l'épisode suivant.
     var seasons: [Int] = []
+    /// Noms des saisons d'anime-sama, en mode anime.
+    var seasonNames: [Int: String] = [:]
 
     var progressKey: String {
         request.isTv
@@ -29,7 +31,8 @@ extension PlayTarget {
         var items = [item(.commonIdentifierTitle, title)]
         let r = request
         if r.isTv, let s = r.season, let e = r.episode {
-            let episode = String(localized: "S\(s) É\(e)", bundle: L10n.bundle)
+            // Mode anime : « Saga 2 Alabasta · Episode 62 », les noms d'anime-sama.
+            let episode = seasonNames[s] ?? String(localized: "S\(s) É\(e)", bundle: L10n.bundle)
             items.append(item(.iTunesMetadataTrackSubTitle, [episode, episodeTitle].compactMap { $0 }.joined(separator: " · ")))
         }
         return items

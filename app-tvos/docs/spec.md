@@ -176,7 +176,9 @@ l'export est à jour.
   la même position : ce qui casse pendant l'absence ne compte pas. Un film
   mis en pause avant de partir reste en pause au retour.
 - Sources anime-sama des titres d'animation (`AnimeSources`), avec la
-  numérotation de TMDB ; le mode anime d'Android n'est pas repris.
+  numérotation de TMDB. Une série connue d'anime-sama s'ouvre en mode anime :
+  ses saisons et épisodes remplacent ceux de TMDB, le bouton « Mode anime »
+  de la fiche revient à ceux de TMDB.
 - Si rien n'est lisible, l'écran « Aucune source lisible » propose le site
   par QR code.
 

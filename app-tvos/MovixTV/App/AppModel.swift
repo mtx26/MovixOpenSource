@@ -92,6 +92,7 @@ final class AppModel {
     let movix: MovixApi
     let vip: VipManager
     let sources: SourceRepository
+    let anime: AnimeSources
     let voltaflux: VoltaFluxClient
     let swiftflux: SwiftFluxClient
     /// Session réseau de l'appli (sous-titres, extraction).
@@ -138,8 +139,8 @@ final class AppModel {
         lastAgeLimit = accounts.ageLimit
         vip = VipManager(api: movix)
         let vodix = VodixSources(api: movix, session: session)
-        let anime = AnimeSources(api: movix) { try await catalog.details(type: $0, id: $1) }
-        sources = SourceRepository(api: movix, vodix: { await vodix.load($0) }, anime: { await anime.load($0) })
+        anime = AnimeSources(api: movix) { try await catalog.details(type: $0, id: $1) }
+        sources = SourceRepository(api: movix, vodix: { await vodix.load($0) }, anime: { [anime] in await anime.load($0) })
         voltaflux = VoltaFluxClient(api: movix)
         swiftflux = SwiftFluxClient(api: movix)
         self.session = session

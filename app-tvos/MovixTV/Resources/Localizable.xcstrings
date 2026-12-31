@@ -3035,6 +3035,16 @@
         }
       }
     },
+    "Mode anime" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anime mode"
+          }
+        }
+      }
+    },
     "Mode enfant" : {
       "localizations" : {
         "en" : {
