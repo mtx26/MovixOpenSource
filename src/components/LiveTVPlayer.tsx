@@ -2526,7 +2526,7 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
                                         </button>
 
                                         <div className="overflow-hidden transition-all duration-200 flex items-center h-full w-0 group-hover/volume:w-[112px] ml-0 group-hover/volume:ml-2">
-                                            <div className="w-[100px] mx-[6px] flex items-center h-full" onClick={(e) => e.stopPropagation()}>
+                                            <div className="w-[92px] mx-[10px] flex items-center h-full" onClick={(e) => e.stopPropagation()}>
                                                 <SmoothRange size="sm" label={t('watch.volume')} min={0} max={1} step={0.01} value={volume} formatValue={formatVolumePercent} animateExternalValue={false} onPreview={setVolume} />
                                             </div>
                                         </div>

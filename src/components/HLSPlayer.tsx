@@ -13251,7 +13251,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                       ${isMobile ? 'w-0' : 'ml-2 w-[112px]'}
                       ${!isMobile && !isFullscreen ? 'w-0 group-hover/volume:w-[112px]' : ''}
                     `}>
-                      <div className="w-[100px] mx-[6px] flex items-center h-full">
+                      <div className="w-[92px] mx-[10px] flex items-center h-full">
                         <SmoothRange size="sm" label={t('watch.volume')} min={0} max={1} step={0.01} value={volume} formatValue={formatVolumePercent} animateExternalValue={false} onPreview={handleVolumeChange} />
                       </div>
                     </div>
