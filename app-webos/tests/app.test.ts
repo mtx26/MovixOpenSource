@@ -9,9 +9,13 @@ import cases from '../../tests/fixtures/sources.json';
 import { playedHeight } from '../../src/utils/qualityRule';
 import { byQuality, declaredHeight, extractFirst, pick, playable, Rating, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
-import { positionToSave } from '../../src/utils/watchProgress';
 import reprendre from '../../tests/fixtures/reprendre.json';
 import vu from '../../tests/fixtures/vu.json';
+import manuel from '../../tests/fixtures/vu-manuel.json';
+import { airedEpisodes } from '../../src/components/profile/watchMarks';
+import * as marks from '../src/app/lib/marks';
+import { antiSpoiler, hides, toggleAntiSpoiler } from '../src/app/lib/spoiler';
+import { positionToSave } from '../../src/utils/watchProgress';
 import { langOf, parseSubtitles, textAt } from '../src/app/lib/subs';
 
 const src = (o: Partial<Source>): Source => ({ id: Math.random().toString(), provider: 'FSTREAM', label: '', language: 'VF', kind: 'hls', headers: {}, subtitles: [], ...o } as Source);
@@ -76,6 +80,14 @@ for (const c of reprendre.row as any[])
     same((c.server ? library.continueSince(c.server.map(card), c.readAt) : library.continueWatching()).map((x) => x.key), c.row);
     Object.keys(c.values).forEach((k) => store.set(k, null));
   });
+test('« Reprendre » : retiré à la main, caché dans la rangée du serveur, de retour s’il est relu', () => {
+  const at = (t: string) => ({ position: 100, duration: 1000, timestamp: t });
+  library.hideLocally('movie', 901, '2026-12-02T00:00:00Z');
+  eq(library.continueSince([card('progress_901')], '2026-12-03T00:00:00Z').some((x) => x.id === 901), false);
+  store.setJson('progress_901', at('2026-12-02T12:00:00Z'));
+  eq(library.continueSince([card('progress_901')], '2026-12-03T00:00:00Z').some((x) => x.id === 901), true);
+  store.set('progress_901', null);
+});
 // Règles communes à toutes les plateformes : tests/fixtures/vu.json, à la racine du dépôt.
 test('vu et reprise : cas communs', () => {
   for (const c of vu.save) eq(positionToSave(c.position, c.duration, c.ended, c.creditsStart), c.saved, c.name);
@@ -86,6 +98,9 @@ test('vu et reprise : cas communs', () => {
     if (c.before !== null) store.setJson(library.progressKey('tv', id, 1, 1), p(c.before, c.duration));
     library.saveProgress('tv', id, 1, 1, c.after, c.duration);
     eq(library.watched(id, 1, 1), c.marks, c.name);
+    if (c.before !== null) store.setJson(library.progressKey('movie', id), p(c.before, c.duration));
+    library.saveProgress('movie', id, undefined, undefined, c.after, c.duration, false, null, 'Film');
+    eq(marks.isMarked({ type: 'movie', id }), c.marks, `film : ${c.name}`);
   });
   store.set('settings_disable_history', null);
   vu.badge.forEach((c, i) => {
@@ -116,6 +131,35 @@ test('historique désactivé : rien dans « Reprendre »', () => {
   library.touch('movie', 72, undefined, undefined, { title: 'Film', backdrop: null });
   store.set('settings_disable_history', null);
   eq(library.continueWatching().some((c) => c.id === 72), false);
+});
+test('« Vu » à la main, « Reprendre » et anti-spoiler : cas communs', () => {
+  const item: any = { ...manuel.item, type: 'tv' };
+  const aired = airedEpisodes(manuel.seasons, false, manuel.now);
+  const keys = ['watched_movie', 'watched_tv', 'watched_episodes_tv_7'];
+  for (const c of manuel.marks as any[]) {
+    keys.forEach((k) => store.set(k, c.before[k] ? JSON.stringify(c.before[k]) : null));
+    if (c.episodes) marks.setEpisodes(item, c.episodes.map(([season, episode]: number[]) => ({ season, episode })), c.action === 'mark', aired, manuel.now);
+    else marks.setMarked({ ...item, type: c.type }, c.action === 'mark', aired, manuel.now);
+    keys.forEach((k) => same(store.json(k, null), c.after[k] || null, `${c.name} (${k})`));
+  }
+  keys.forEach((k) => store.set(k, null));
+  manuel.hidden.forEach((c, i) => {
+    if (c.hiddenAt) library.hideLocally('movie', 3000 + i, c.hiddenAt);
+    eq(library.isHidden('movie', 3000 + i, c.watchedAt), c.hidden, c.name);
+  });
+  for (const c of manuel.spoiler) {
+    store.set('anti_spoiler', c.saved && JSON.stringify(c.saved));
+    eq(antiSpoiler().enabled, c.enabled, c.name);
+    toggleAntiSpoiler();
+    same(antiSpoiler(), c.toggled, c.name);
+  }
+  for (const c of manuel.hides) {
+    store.setJson('anti_spoiler', c.saved);
+    store.setJson('watched_episodes_tv_7', Object.fromEntries(c.watched.map((e) => [e, true])));
+    eq(hides('episodeNames', 7, c.episode[0], c.episode[1]), c.hidden, c.name);
+  }
+  store.set('watched_episodes_tv_7', null);
+  store.set('anti_spoiler', null);
 });
 test('ma liste : ajout puis retrait', () => {
   const film: any = { id: 9, type: 'movie', title: 'Film', poster: null };

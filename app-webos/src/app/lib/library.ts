@@ -1,4 +1,5 @@
 import { nextPointer, returningEpisode } from '../../../../API/Mainapi/utils/historyRules';
+import { markTitle } from '../../../../src/components/profile/watchMarks';
 import { positionToSave } from '../../../../src/utils/watchProgress';
 import { MediaType } from '../../shared/types';
 import * as store from './store';
@@ -38,7 +39,7 @@ export const ratio = (p: Progress | null) => (p && p.duration > 0 ? Math.min(1, 
 /** Réglage « désactiver l'historique » du site. */
 const historyDisabled = () => store.get('settings_disable_history') === 'true';
 
-export function saveProgress(type: MediaType, id: number, s: number | undefined, e: number | undefined, position: number, duration: number, ended = false, creditsStart: number | null = null): void {
+export function saveProgress(type: MediaType, id: number, s: number | undefined, e: number | undefined, position: number, duration: number, ended = false, creditsStart: number | null = null, title = ''): void {
   const at = positionToSave(position, duration, ended, creditsStart);
   if (at === null) return;
   const key = progressKey(type, id, s, e);
@@ -46,7 +47,11 @@ export function saveProgress(type: MediaType, id: number, s: number | undefined,
   // Au passage du seuil seulement : un « Vu » retiré pendant le générique ne revient pas.
   const crossed = finished(p) && !finished(progress(key));
   store.setJson(key, p);
-  if (crossed && type === 'tv' && !historyDisabled()) store.setJson(`watched_episodes_tv_${id}`, { ...store.json(`watched_episodes_tv_${id}`, {}), [`S${s}E${e}`]: true });
+  if (!crossed || historyDisabled()) return;
+  if (type === 'movie') {
+    const change = markTitle(store.get, 'movie', { id, title, posterPath: null }, p.timestamp);
+    if (change) Object.keys(change.after).forEach((k) => store.set(k, change.after[k]));
+  } else store.setJson(`watched_episodes_tv_${id}`, { ...store.json(`watched_episodes_tv_${id}`, {}), [`S${s}E${e}`]: true });
 }
 /** Sans tenir compte de la casse : d'anciennes versions du site écrivaient « s1e3 ». */
 export function watched(id: number, s: number, e: number): boolean {
@@ -111,11 +116,28 @@ function latest(): Last[] {
   }
   return Array.from(best.values()).sort((a, b) => (a.at < b.at ? 1 : -1));
 }
+/** Titres retirés de « Reprendre » sur cette télé, par profil : `movie:7` → date du retrait. */
+const hiddenKey = () => {
+  const a = store.json<any>('tv_account', null);
+  return a ? `tv_continue_hidden_${a.profileId}` : 'tv_continue_hidden';
+};
+/** Au-delà, les plus anciens retraits sont oubliés. */
+const MAX_HIDDEN = 200;
+export function hideLocally(type: MediaType, id: number, at = new Date().toISOString()): void {
+  const all = Object.entries({ ...store.json<{ [title: string]: string }>(hiddenKey(), {}), [`${type}:${id}`]: at });
+  store.setJson(hiddenKey(), Object.fromEntries(all.sort((a, b) => (a[1] < b[1] ? 1 : -1)).slice(0, MAX_HIDDEN)));
+}
+/** Retiré, et pas relu depuis : une lecture plus récente fait revenir le titre. */
+export function isHidden(type: MediaType, id: number, watchedAt: string): boolean {
+  const at = store.json<{ [title: string]: string }>(hiddenKey(), {})[`${type}:${id}`];
+  return !!at && !(Date.parse(watchedAt) > Date.parse(at));
+}
 /** Titres commencés, un par film ou série, du plus récent au plus ancien. Historique désactivé : rien, comme sur le site. */
 export function continueWatching(): Continue[] {
   if (historyDisabled()) return [];
   const metas = store.json<{ [k: string]: Meta }>(META, {});
   return latest()
+    .filter((x) => !isHidden(x.type, x.id, x.at))
     .filter((x) => x.type === 'tv' || !finished(x.p))
     .map(({ type, id, s, e, p, at }) => {
       if (finished(p)) p = progress(progressKey(type, id, s, ++e!));
@@ -135,8 +157,10 @@ export function continueSince(server: Continue[], knownAt: string): Continue[] {
   const row = newer.slice();
   server.forEach((s) => {
     if (newer.some(same(s))) return;
-    const mine = progress(s.key);
-    if (!mine || time(mine) <= time(s.progress)) row.push(s);
+    const known = progress(s.key);
+    const mine = known && time(known) > time(s.progress) ? known : null;
+    if (isHidden(s.type, s.id, (mine || s.progress).timestamp)) return;
+    if (!mine) row.push(s);
     // Fini depuis : l'épisode suivant, ou rien pour un film.
     else if (finished(mine)) row.push(...local.filter(same(s)));
     else row.push({ ...s, progress: mine });

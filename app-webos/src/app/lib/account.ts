@@ -1,5 +1,6 @@
 import { tmdbLang } from './i18n';
-import { Continue, continueSince, continueWatching, progressKey } from './library';
+import { MediaType } from '../../shared/types';
+import { Continue, continueSince, continueWatching, hideLocally, progressKey } from './library';
 import { HttpError, api, site } from './service';
 import * as store from './store';
 import { isRefused } from '../../../../src/utils/syncOps';
@@ -308,4 +309,10 @@ export async function continueRow(): Promise<Continue[]> {
   } catch (e) {
     return continueWatching();
   }
+}
+/** Retire un titre de « Reprendre », ici tout de suite et sur le compte ; il revient s'il est relu. */
+export function hideContinue(type: MediaType, id: number): void {
+  hideLocally(type, id);
+  const a = account();
+  if (a) guarded(api(`api/history/continue/${type}/${id}?profileId=${encodeURIComponent(a.profileId)}`, { method: 'DELETE', headers: bearer() })).catch(() => {});
 }

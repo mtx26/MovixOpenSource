@@ -36,3 +36,12 @@ Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.t
 - « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
 - En « Auto », le site suit l'ordre des sources choisi ; les télés prennent d'abord une source en 720p ou plus.
 - La qualité maximale (sans limite, 1080p, 720p, 480p) est propre à l'appareil et n'est jamais synchronisée. Elle borne aussi l'image d'un flux à plusieurs définitions. Un choix fait dans le lecteur l'emporte.
+
+## « Vu » à la main, « Reprendre » et anti-spoil
+
+Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profile/watchMarks.ts`.
+
+- Une série est vue quand tous ses épisodes diffusés le sont. La marquer marque ces épisodes ; la démarquer les démarque.
+- Un épisode pas encore diffusé ne peut pas être marqué.
+- Un titre retiré de « Reprendre » revient s'il est regardé à nouveau.
+- L'anti-spoil est éteint au départ. Allumé, il masque seulement les épisodes pas encore vus.

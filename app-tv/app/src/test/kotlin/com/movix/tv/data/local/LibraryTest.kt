@@ -74,6 +74,9 @@ class LibraryTest {
         assertEquals("T9", out[0].meta?.title)
         assertEquals(900.0, out[1].progress.position, 0.0)
         assertEquals(500.0, out[2].progress.position, 0.0)
+        // Retirés à la main : cachés tout de suite, sauf ce qui a été relu depuis.
+        val hidden = mapOf("tv:9" to "2026-10-16T10:00:02Z", "movie:77" to "2026-10-16T10:00:02Z")
+        assertEquals(listOf("progress_tv_9_s1_e2", "progress_13"), Library.overlayLocal(server, values, Instant.parse("2026-10-16T11:00:00Z"), hidden).map { it.key })
     }
 
     @Test
@@ -175,6 +178,8 @@ class LibraryTest {
                 Library.HISTORY_DISABLED_KEY to c.yes("historyDisabled").toString(),
             ).toMap()
             assertEquals(name, c.yes("marks"), Library.markOnFinish(values, 9, 1, 1, c.num("after")!!, c.num("duration")!!) != null)
+            val film = values.mapKeys { (k, _) -> if (k == "progress_tv_9_s1_e1") "progress_9" else k }
+            assertEquals("film : $name", c.yes("marks"), Library.crossesFinish(film, "progress_9", c.num("after")!!, c.num("duration")!!))
         }
         each("badge") { c, name ->
             val values = listOfNotNull(

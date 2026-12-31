@@ -110,10 +110,14 @@ object Library {
      * si l'historique est désactivé.
      */
     fun markOnFinish(values: Map<String, String>, tvId: Int, season: Int, episode: Int, position: Double, duration: Double): String? {
-        if (historyDisabled(values) || duration < MIN_MARKED_SECONDS || position / duration < FINISHED_RATIO) return null
-        if (progress(values, episodeProgressKey(tvId, season, episode))?.let(::isFinished) == true) return null
+        if (!crossesFinish(values, episodeProgressKey(tvId, season, episode), position, duration)) return null
         return markWatched(values, tvId, season, episode)
     }
+
+    /** La lecture de [key] passe la fin à cette sauvegarde : le titre devient « Vu » (film et épisode). */
+    fun crossesFinish(values: Map<String, String>, key: String, position: Double, duration: Double): Boolean =
+        !historyDisabled(values) && duration >= MIN_MARKED_SECONDS && position / duration >= FINISHED_RATIO &&
+            progress(values, key)?.let(::isFinished) != true
 
     /** Film ou série marqué « Vu » (`watched_movie`, `watched_tv`, tenus à jour par le site et le serveur). */
     fun isWatched(values: Map<String, String>, type: MediaType, id: Int): Boolean {
@@ -181,9 +185,10 @@ object Library {
      * la plus récente d'abord (dernier accès ou dernière position). Film fini
      * (≥ 95 %) : absent. Épisode fini : l'entrée passe à l'épisode suivant de
      * la même saison (le serveur gère le changement de saison). Historique
-     * désactivé : rien, comme sur le site.
+     * désactivé : rien, comme sur le site. [hidden] : titres retirés à la main
+     * ([ContinueHidden]).
      */
-    fun continueWatching(values: Map<String, String>): List<ContinueEntry> {
+    fun continueWatching(values: Map<String, String>, hidden: Map<String, String> = emptyMap()): List<ContinueEntry> {
         if (historyDisabled(values)) return emptyList()
         val meta = watchMeta(values)
         val best = LinkedHashMap<String, Pair<ContinueEntry, String>>()
@@ -230,7 +235,7 @@ object Library {
             val recency = maxOf(s.lastAccessed, p?.timestamp.orEmpty())
             offer(ContinueEntry(key, s.id, s.type, null, null, p ?: Progress(0.0, 0.0, recency), meta[key]), recency)
         }
-        return best.values.sortedByDescending { it.second }.map { it.first }
+        return best.values.filterNot { (e, recency) -> ContinueHidden.isHidden(hidden, e.type, e.id, recency) }.sortedByDescending { it.second }.map { it.first }
     }
 
     /**
@@ -240,15 +245,18 @@ object Library {
      * ne donne plus a été retiré, il ne revient pas. Une progression locale plus
      * récente que celle du serveur remplace la sienne.
      */
-    fun overlayLocal(server: List<ContinueEntry>, values: Map<String, String>, readAt: Instant): List<ContinueEntry> {
-        val local = continueWatching(values)
+    fun overlayLocal(server: List<ContinueEntry>, values: Map<String, String>, readAt: Instant, hidden: Map<String, String> = emptyMap()): List<ContinueEntry> {
+        val local = continueWatching(values, hidden)
         fun same(a: ContinueEntry, b: ContinueEntry) = a.type == b.type && a.id == b.id
         val newer = local.filter { instantOrNull(it.progress.timestamp)?.isAfter(readAt) == true }
         return newer + server.filter { e -> newer.none { same(it, e) } }.mapNotNull { e ->
-            val mine = progress(values, e.key) ?: return@mapNotNull e
-            val mineAt = instantOrNull(mine.timestamp) ?: return@mapNotNull e
-            val serverAt = instantOrNull(e.progress.timestamp)
-            if (serverAt != null && !mineAt.isAfter(serverAt)) return@mapNotNull e
+            val mine = progress(values, e.key)?.takeIf { p ->
+                val at = instantOrNull(p.timestamp) ?: return@takeIf false
+                instantOrNull(e.progress.timestamp)?.let(at::isAfter) ?: true
+            }
+            // Retiré à la main, et pas relu depuis : caché sans attendre le serveur.
+            if (ContinueHidden.isHidden(hidden, e.type, e.id, (mine ?: e.progress).timestamp)) return@mapNotNull null
+            if (mine == null) return@mapNotNull e
             if (isFinished(mine)) local.firstOrNull { same(it, e) } else e.copy(progress = mine)
         }
     }
