@@ -66,6 +66,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
     : inMode
       ? inMode.seasons.map((s, i) => ({ number: i + 1, name: s.name || t('season_n', i + 1) }))
       : full.seasons.map((s) => ({ number: s.number, name: t('season_n', s.number) }));
+  const counted = !full || inMode ? seasons.length : full.seasons.filter((s) => !s.upcoming).length;
   const eps = useLoad(async () => {
     if (!seasons.length || !season) return [];
     if (inMode) return inMode.seasons[season - 1] ? anime.modeEpisodes(inMode.seasons[season - 1]) : [];
@@ -97,7 +98,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
         <div class="meta">
           {d.rating > 0 && <span class="mts">{stars(d.rating)}</span>}
           {d.year && <span class="mt">{d.year}</span>}
-          {seasons.length > 0 && <span class="mt">{seasons.length === 1 ? t('season_one') : t('seasons_count', seasons.length)}</span>}
+          {seasons.length > 0 && counted > 0 && <span class="mt">{counted === 1 ? t('season_one') : t('seasons_count', counted)}</span>}
           {!tv && d.runtime > 0 && <span class="mt">{duration(d.runtime)}</span>}
           {d.rated && <span class="mt">{certification(d.rated)}</span>}
           {d.genres.length > 0 && <span class="mt cut">{d.genres.slice(0, 2).join(', ')}</span>}

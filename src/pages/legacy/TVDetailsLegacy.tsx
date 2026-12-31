@@ -1198,7 +1198,7 @@ const TVDetails: React.FC = () => {
         || (episodeListKind === 'tvmaze' && Boolean(tvmazeSeasons?.[season.season_number]?.length))),
     [episodeListKind, netflixSeasons, tvmazeSeasons, tvShow],
   );
-  const numberedSeasons = countedSeasons(tvShow?.seasons);
+  const numberedSeasons = countedSeasons(tvShow ?? {});
   const seasonTotal = numberedSeasons.length;
   const availableEpisodes = useMemo<Episode[]>(() => Object.entries(seasonsDetails).flatMap(([season, details]) =>
     (details.episodes ?? []).filter((episode: { episode_number: number; air_date?: string | null }) =>

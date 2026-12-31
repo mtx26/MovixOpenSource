@@ -1,3 +1,4 @@
+import { SeasonSummary, seasonStarted, shownSeasons } from '../../../../src/utils/tvSeasons';
 import { MediaType } from '../../shared/types';
 import * as age from './age';
 import { tmdbLang } from './i18n';
@@ -139,7 +140,8 @@ export interface Details extends Item {
   genres: string[];
   animation: boolean;
   imdb: string | null;
-  seasons: Array<{ number: number; name: string; count: number }>;
+  /** `upcoming` : premier épisode pas sorti ; montrée, pas comptée. */
+  seasons: Array<{ number: number; name: string; count: number; upcoming: boolean }>;
   cast: Array<{ id: number; name: string; role: string; photo: string | null }>;
   videos: Array<{ key: string; name: string; type: string }>;
   similar: Item[];
@@ -148,9 +150,6 @@ export interface Details extends Item {
   /** Classification française telle quelle (« 12 », « TP »). */
   rated: string;
 }
-/** Sans la saison 0 ni les saisons annoncées encore vides. Cas communs : `tests/fixtures/saisons.json`. */
-export const countedSeasons = <T extends { season_number: number; episode_count?: number }>(seasons: T[]): T[] =>
-  seasons.filter((s) => s.season_number > 0 && (s.episode_count || 0) > 0);
 export async function details(type: MediaType, id: number): Promise<Details> {
   const extra = type === 'movie' ? 'release_dates' : 'content_ratings';
   const d = await tmdb(`/${type}/${id}`, { append_to_response: `videos,external_ids,credits,recommendations,similar,${extra}`, include_video_language: 'fr,en,null' });
@@ -170,7 +169,7 @@ export async function details(type: MediaType, id: number): Promise<Details> {
     genres: (d.genres || []).map((g: any) => g.name),
     animation: (d.genres || []).some((g: any) => g.id === 16),
     imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null,
-    seasons: countedSeasons(d.seasons || []).map((s: any) => ({ number: s.season_number, name: s.name, count: s.episode_count })),
+    seasons: shownSeasons<SeasonSummary & { name?: string }>(d.seasons).map((s) => ({ number: s.season_number, name: s.name || '', count: s.episode_count || 0, upcoming: !seasonStarted(s, d) })),
     cast: ((d.credits && d.credits.cast) || [])
       .filter((c: any) => c.name && !credited.has(c.name + c.character) && credited.add(c.name + c.character))
       .slice(0, 20)

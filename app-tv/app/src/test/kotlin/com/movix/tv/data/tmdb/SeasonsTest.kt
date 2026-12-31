@@ -1,6 +1,8 @@
 package com.movix.tv.data.tmdb
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -16,9 +18,15 @@ class SeasonsTest {
     fun `saisons - cas communs`() {
         val file = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/fixtures/saisons.json") }.first { it.exists() }
         Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }.forEach { c ->
-            val details = TmdbDetails(id = 1, name = "S", seasons = Json.decodeFromJsonElement<List<TmdbSeasonSummary>>(c.getValue("seasons")))
-            val expected = c.getValue("expected").jsonArray.map { it.jsonPrimitive.int }
-            assertEquals(c.getValue("name").jsonPrimitive.content, expected, details.toDetails(MediaType.TV).seasonNumbers)
+            val name = c.getValue("name").jsonPrimitive.content
+            val today = c.getValue("today").jsonPrimitive.content
+            fun numbers(key: String) = c.getValue(key).jsonArray.map { it.jsonPrimitive.int }
+            val show = Json.decodeFromJsonElement<TmdbDetails>(
+                JsonObject(c.getValue("show").jsonObject + mapOf("id" to JsonPrimitive(1), "seasons" to c.getValue("seasons"))),
+            )
+            val shown = Seasons.shown(show)
+            assertEquals(name, numbers("tabs"), shown.map { it.seasonNumber })
+            assertEquals(name, numbers("counted"), shown.filter { Seasons.started(it, show, today) }.map { it.seasonNumber })
         }
     }
 }

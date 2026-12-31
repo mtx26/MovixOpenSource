@@ -334,7 +334,7 @@ const TVDetails = (): JSX.Element => {
   const genres = tvShow.genres ?? [];
   const networks = tvShow.networks ?? [];
   const creators = tvShow.created_by ?? [];
-  const numberedSeasons = countedSeasons(tvShow.seasons);
+  const numberedSeasons = countedSeasons(tvShow);
   const seasonTotal = numberedSeasons.length;
   const episodeTotal = tvShow.number_of_episodes ?? 0;
   const tmdbRating = tvShow.vote_average > 0 ? formatDetailsRating(tvShow.vote_average, language) : null;

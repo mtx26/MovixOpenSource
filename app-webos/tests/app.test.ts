@@ -7,8 +7,6 @@ import * as library from '../src/app/lib/library';
 import { declaredHeight, pick, playable, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
 import { langOf, parseSubtitles, textAt } from '../src/app/lib/subs';
-import { countedSeasons } from '../src/app/lib/tmdb';
-import saisons from '../../tests/fixtures/saisons.json';
 
 const src = (o: Partial<Source>): Source => ({ id: Math.random().toString(), provider: 'FSTREAM', label: '', language: 'VF', kind: 'hls', headers: {}, subtitles: [], ...o } as Source);
 
@@ -59,9 +57,4 @@ test('ma liste : ajout puis retrait', () => {
 test('lecteurs : une vidéo disparue se distingue d’un hébergeur en panne', () => {
   ['Vidara: HTTP 404', 'VOE: No M3U8 source found', 'Uqload: File was deleted'].forEach((e) => eq(isGone(e), true, e));
   ['LuluStream: HTTP 521', 'DoodStream: HTTP 403', 'timeout', null].forEach((e) => eq(isGone(e), false, String(e)));
-});
-
-// Règle commune à toutes les plateformes : tests/fixtures/saisons.json, à la racine du dépôt.
-test('saisons : cas communs', () => {
-  for (const c of saisons) same(countedSeasons(c.seasons).map((s) => s.season_number), c.expected, c.name);
 });

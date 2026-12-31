@@ -44,6 +44,13 @@ data class TmdbSeasonSummary(
     @SerialName("season_number") val seasonNumber: Int,
     val name: String? = null,
     @SerialName("episode_count") val episodeCount: Int = 0,
+    @SerialName("air_date") val airDate: String? = null,
+)
+
+@Serializable
+data class TmdbLastEpisode(
+    @SerialName("season_number") val seasonNumber: Int = 0,
+    @SerialName("episode_number") val episodeNumber: Int = 0,
 )
 
 @Serializable
@@ -111,6 +118,8 @@ data class TmdbDetails(
     val networks: List<TmdbNamed> = emptyList(),
     @SerialName("production_companies") val companies: List<TmdbNamed> = emptyList(),
     val seasons: List<TmdbSeasonSummary> = emptyList(),
+    val status: String? = null,
+    @SerialName("last_episode_to_air") val lastEpisode: TmdbLastEpisode? = null,
     val videos: TmdbVideos? = null,
     @SerialName("content_ratings") val contentRatings: TmdbRatings? = null,
     @SerialName("release_dates") val releaseDates: TmdbReleaseDates? = null,
@@ -193,6 +202,8 @@ data class Details(
     val genres: List<String>,
     val runtime: Int?,
     val seasonNumbers: List<Int>,
+    /** Saisons montrées dont le premier épisode n'est pas sorti : pas comptées. */
+    val upcomingSeasons: Set<Int> = emptySet(),
     val studio: String?,
     val certification: String?,
     val trailerKey: String?,
@@ -232,8 +243,7 @@ fun TmdbDetails.toDetails(type: MediaType): Details {
         year = (releaseDate ?: firstAirDate)?.take(4)?.takeIf { it.length == 4 },
         adult = adult,
     )
-    // Sans la saison 0 (« épisodes spéciaux ») ni les saisons annoncées encore vides. Cas communs : `tests/fixtures/saisons.json`.
-    val seasons = seasons.filter { it.episodeCount > 0 }.map { it.seasonNumber }.filter { it > 0 }.distinct().sorted()
+    val shown = Seasons.shown(this)
     val certification = when (type) {
         MediaType.TV -> contentRatings?.results?.firstOrNull { it.country == "FR" }?.rating
         MediaType.MOVIE -> releaseDates?.results?.firstOrNull { it.country == "FR" }
@@ -247,13 +257,14 @@ fun TmdbDetails.toDetails(type: MediaType): Details {
         item = item,
         genres = genres.map { it.name }.filter { it.isNotBlank() },
         runtime = runtime ?: episodeRunTime.firstOrNull(),
-        seasonNumbers = seasons,
+        seasonNumbers = shown.map { it.seasonNumber },
+        upcomingSeasons = shown.filterNot { Seasons.started(it, this) }.map { it.seasonNumber }.toSet(),
         studio = (networks.firstOrNull() ?: companies.firstOrNull())?.name,
         certification = certification,
         trailerKey = trailer,
         imdbId = externalIds?.imdbId?.takeIf { it.startsWith("tt") },
         animation = genres.any { it.id == ANIMATION_GENRE },
-        episodeCounts = this.seasons.associate { it.seasonNumber to it.episodeCount },
+        episodeCounts = seasons.associate { it.seasonNumber to it.episodeCount },
         // Recommandations TMDB, sinon titres « similaires » ; sans le titre lui-même.
         similar = (recommendations?.results.orEmpty().ifEmpty { similar?.results.orEmpty() })
             .mapNotNull { it.toMediaItem(type) }.filter { it.id != id && it.posterPath != null }.take(20),

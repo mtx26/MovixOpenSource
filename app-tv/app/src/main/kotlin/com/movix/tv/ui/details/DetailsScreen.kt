@@ -257,9 +257,10 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 if (Library.isWatched(values, item.type, item.id)) Text("✓ " + stringResource(R.string.watched), style = MovixType.MetaStrong)
                 item.rating?.let { Text("★ " + String.format(Locale.FRANCE, "%.1f", it), style = MovixType.MetaStrong) }
                 item.year?.let { Text(it, style = MovixType.Meta) }
-                if (item.type == MediaType.TV && seasonNumbers.isNotEmpty()) {
+                val counted = if (animeMode) seasonNumbers.size else (seasonNumbers - d.upcomingSeasons).size
+                if (item.type == MediaType.TV && counted > 0) {
                     Text(
-                        if (seasonNumbers.size == 1) stringResource(R.string.season_one) else stringResource(R.string.seasons_count, seasonNumbers.size),
+                        if (counted == 1) stringResource(R.string.season_one) else stringResource(R.string.seasons_count, counted),
                         style = MovixType.Meta,
                     )
                 }
