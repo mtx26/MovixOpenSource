@@ -523,7 +523,7 @@ const SubmitLinkPage: React.FC = () => {
                             </div>
                             <div className="flex-1 min-w-0">
                                 <p className="text-sm font-semibold text-red-400">
-                                    <ShinyText text={t('greenlight.uqloadTip')} speed={3} color="#34d399" shineColor="#6ee7b7" className="inline-block" />
+                                    <ShinyText text={t('greenlight.uqloadTip')} speed={3} color="#ef4444" shineColor="#ffffff" className="inline-block" />
                                 </p>
                                 <p className="text-xs text-white/40 mt-0.5">
                                     {t('greenlight.uqloadDesc')}
