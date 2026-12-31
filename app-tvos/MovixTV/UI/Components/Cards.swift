@@ -82,20 +82,25 @@ struct EpisodeCard: View {
     let episode: Episode
     let watched: Bool
     let ratio: Double?
+    /// Image de la série en mode anime : anime-sama n'en a pas par épisode, et son nom est déjà un numéro.
+    var animeBackdrop: URL?
+    var anime = false
     @Environment(\.cardState) private var state
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ZStack {
-                RemoteImage(url: TmdbImage.still(episode.stillPath), maxPixel: 800)
+                RemoteImage(url: anime ? animeBackdrop : TmdbImage.still(episode.stillPath), maxPixel: 800)
                 VStack {
                     HStack(alignment: .top) {
-                        Text("É\(episode.number)")
-                            .font(Theme.body(24, weight: .bold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.65)))
+                        if !anime {
+                            Text("É\(episode.number)")
+                                .font(Theme.body(24, weight: .bold))
+                                .foregroundStyle(Theme.text)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.65)))
+                        }
                         Spacer()
                         if watched { WatchedBadge() }
                     }
