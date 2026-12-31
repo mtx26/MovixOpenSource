@@ -1,6 +1,5 @@
 package com.movix.tv.ui.explore
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,12 +50,10 @@ import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.ProgressLine
 import com.movix.tv.ui.components.SeenMark
-import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.player.PlayTarget
-import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import kotlinx.coroutines.launch
 
@@ -130,11 +126,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
         val inList = Shelves.lists(values[Shelves.LISTS]).any { s.entry in it }
         fun toggle(shelf: Shelf) = container.appScope.launch { container.store.update(shelf.key(s.entry.type)!!) { Shelves.toggle(it, s.entry) } }
         if (listing) ListPicker(s.entry) { listing = false }
-        Box(Modifier.align(Alignment.TopEnd).width(640.dp).height(400.dp)) {
-            TmdbImage(TmdbImage.backdrop(s.backdrop), 640.dp, 400.dp, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to MovixColors.Ink, 0.35f to MovixColors.Ink.copy(alpha = 0.6f), 0.7f to MovixColors.Ink.copy(alpha = 0f))))
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to MovixColors.Ink.copy(alpha = 0f), 0.98f to MovixColors.Ink)))
-        }
+        CornerBackdrop(s.backdrop)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 52.dp, bottom = 40.dp)) {
             Column(Modifier.padding(start = ContentStart).width(560.dp)) {
                 Badge(stringResource(R.string.saga_badge))

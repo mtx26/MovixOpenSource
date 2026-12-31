@@ -74,10 +74,10 @@ export function toggleInList(id: string, i: Entry, now = new Date()): void {
   });
 }
 /** Nouvelle liste, à la fin ; rend son identifiant, ou `null` si le nom est vide. */
-export function createList(name: string, i?: Entry, now = new Date()): string | null {
+export function createList(name: string, i?: Entry | Entry[], now = new Date()): string | null {
   if (!name.trim()) return null;
   const id = String(now.getTime());
-  store.setJson(LISTS, read(LISTS).concat({ id, name: name.trim(), items: i ? [saved(i, now)] : [], createdAt: now.toISOString() }));
+  store.setJson(LISTS, read(LISTS).concat({ id, name: name.trim(), items: (i ? ([] as Entry[]).concat(i) : []).map((x) => saved(x, now)), createdAt: now.toISOString() }));
   return id;
 }
 export function renameList(id: string, name: string): void {

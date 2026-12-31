@@ -25,6 +25,7 @@ const checks: { [rule: string]: (c: any) => void } = {
     fill(c.values);
     same(explore.followedShows(), c.ids);
   },
+  pages: (c) => same(['topten', 'sagas', 'calendar', 'surprise', 'cinegraph', 'shared', 'year', 'requests'].filter((p) => explore.shows(p, c.age, c.linked)), c.pages),
   toggleAlert: (c) => same(explore.toggleAlert(c.before, c.show, c.season, c.episode, c.airDate, new Date(c.now)), c.after),
   dueAlerts: (c) => {
     const r = explore.dueAlerts(c.alerts, new Date(c.now));

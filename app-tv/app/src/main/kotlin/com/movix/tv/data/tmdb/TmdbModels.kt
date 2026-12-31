@@ -242,7 +242,7 @@ data class Episode(
 @Immutable
 data class Details(
     val item: MediaItem,
-    val genres: List<String>,
+    val genres: List<TmdbNamed>,
     val runtime: Int?,
     val seasonNumbers: List<Int>,
     val studio: String?,
@@ -304,7 +304,7 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         ?.firstOrNull()?.key
     return Details(
         item = item,
-        genres = genres.map { it.name }.filter { it.isNotBlank() },
+        genres = genres.filter { it.name.isNotBlank() },
         runtime = runtime ?: episodeRunTime.firstOrNull(),
         seasonNumbers = shown.map { it.seasonNumber },
         upcomingSeasons = shown.filterNot { Seasons.started(it, this) }.map { it.seasonNumber }.toSet(),

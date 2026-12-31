@@ -7,6 +7,10 @@
     <string name="calendar_title">Calendar</string>
     <string name="surprise_title">Surprise me</string>
     <string name="discover_title">Filter</string>
+    <string name="cinegraph_title">CinéGraph</string>
+    <string name="shared_title">Shared lists</string>
+    <string name="year_title">My year</string>
+    <string name="requests_title">Requests</string>
     <string name="explore_providers">Streaming services</string>
     <string name="explore_movie_genres">Movie genres</string>
     <string name="explore_tv_genres">TV genres</string>

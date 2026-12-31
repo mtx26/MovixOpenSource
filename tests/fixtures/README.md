@@ -155,6 +155,7 @@ Cas partagés : `explorer.json`.
 - Passer des films aux séries garde les filtres. Un genre sans équivalent est retiré.
 - Saga : films dans l'ordre de sortie. Seule la marque « Vu » compte. Le prochain à voir est le premier film sorti et pas encore vu.
 - Calendrier : 30 jours, un titre une seule fois, les titres suivis en tête de chaque jour.
+- CinéGraph, Listes partagées et Demandes sont cachés à un profil limité. Mon année demande en plus un compte relié.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
 
@@ -164,3 +165,28 @@ Cas partagés : `genres.json`, un nom par identifiant TMDB, en français et en a
 
 - Le nom vient de l'identifiant, jamais du texte de TMDB. Un genre absent de la table garde le nom de TMDB.
 - La table ne sert qu'aux genres : un mot-clé peut avoir le même numéro.
+
+## CinéGraph
+
+Cas partagés : `cinegraph.json`, tirés du calcul du site (`src/services/cineGraph/build.ts`).
+
+- Un titre n'apparaît qu'une fois, dans la zone la plus forte ; ses autres liens sont des raisons en plus.
+- Ordre des zones : équipe, saga, réalisateur, acteurs, ambiance. Pour un artiste, son métier principal d'abord.
+- Une ambiance s'explique toujours : un thème commun, ou deux genres.
+
+## Listes partagées
+
+Cas partagés : `listes-partagees.json`.
+
+- Un code se tape seul ou avec son adresse. Chaque titre n'est montré qu'une fois.
+- Une liste vient d'un autre membre : seules les affiches de TMDB et les avatars de Movix sont chargés.
+
+## Mon année et Demandes
+
+Cas partagés : `annee-demandes.json`.
+
+- Mon année s'ouvre sur l'année en cours, et en janvier sur celle qui vient de finir. Première année : 2024.
+- Une année pas assez remplie montre l'avancement vers le bilan. Un chiffre absent n'est pas montré.
+- La TV en direct n'a pas de fiche : elle ne figure pas dans les titres de l'année.
+- Demandes : un état inconnu se lit « En attente », la saison 0 veut dire toute la série, une ligne abîmée est écartée.
+- Demander un titre et voter restent sur le site, qui vérifie que ce n'est pas un robot.

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { Source } from '../src/shared/types';
 import { colorIndex } from '../src/app/lib/account';
 import { ageOf, allows, certificationAge } from '../src/app/lib/age';
+import { genresText, lengthText } from '../src/app/lib/i18n';
 import * as library from '../src/app/lib/library';
 import * as store from '../src/app/lib/store';
 import cases from '../../tests/fixtures/sources.json';
@@ -201,4 +202,11 @@ test('profils : la même couleur sur chaque télé', () => {
   eq(colorIndex('p1'), 0);
   eq(colorIndex('3f2504e0-4f89-41d3-9a0c-0305e82c3301'), 5);
   eq(colorIndex('1b4e28ba-2fa1-41d2-883f-0016d3cca427'), 1);
+});
+
+test('bandeau : saisons ou durée, puis deux genres', () => {
+  // Les textes sont vides ici : seule leur clé est rendue.
+  same([lengthText('movie', 0, 165), lengthText('movie', 0, 120), lengthText('movie', 0, 42), lengthText('movie', 0, 0)], ['duration_hm', '2 h', 'duration_min', '']);
+  same([lengthText('tv', 3, 50), lengthText('tv', 1, 50), lengthText('tv', 0, 50)], ['seasons_count', 'season_one', '']);
+  eq(genresText(['Science-Fiction', 'Aventure', 'Drame']), 'Science-Fiction, Aventure');
 });

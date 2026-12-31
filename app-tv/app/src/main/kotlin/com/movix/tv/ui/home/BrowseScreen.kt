@@ -74,6 +74,7 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.local.ContinueEntry
+import com.movix.tv.data.tmdb.Details
 import com.movix.tv.data.tmdb.Genres
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
@@ -87,6 +88,8 @@ import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.ageKey
+import com.movix.tv.ui.components.genresText
+import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.theme.appLanguage
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.nav.Section
@@ -183,24 +186,26 @@ fun BrowseScreen(
     // vite ne doit pas lancer le chargement d'une image de fond par carte.
     var focusedHero by remember { mutableStateOf<HeroInfo?>(null) }
     var hero by remember { mutableStateOf<HeroInfo?>(null) }
+    // À part de [hero] : l'arrivée de la fiche ne doit pas refaire le fondu de l'image.
+    var heroDetails by remember { mutableStateOf<Details?>(null) }
     LaunchedEffect(focusedHero) {
         if (hero == null) hero = focusedHero else { delay(HERO_DEBOUNCE_MS); hero = focusedHero }
-        // Arrêté sur un titre : sa fiche se charge en avance. Un titre du catalogue
-        // anime n'a ni image de fond ni résumé : la fiche les donne au bandeau.
-        focusedHero?.let { f ->
-            delay(250)
-            if (f.backdropPath != null || f.kicker != null) {
-                context.container.catalog.prefetchDetails(f.type, f.id)
-                return@let
-            }
-            val d = runCatching { context.container.catalog.info(f.type, f.id) }.getOrNull() ?: return@let
-            hero = f.copy(
-                title = d.item.title.ifBlank { f.title },
-                backdropPath = d.item.backdropPath,
-                overview = d.item.overview,
-                rating = d.item.rating,
-            )
-        }
+    }
+    // Titre affiché, choisi ou non : sa fiche donne la durée et les genres. Un titre du
+    // catalogue anime n'a ni image de fond ni résumé : elle les donne aussi.
+    LaunchedEffect(hero) {
+        val h = hero ?: return@LaunchedEffect
+        delay(250)
+        val d = runCatching { context.container.catalog.info(h.type, h.id) }.getOrNull() ?: return@LaunchedEffect
+        heroDetails = d
+        if (h.backdropPath != null || h.kicker != null) return@LaunchedEffect
+        hero = h.copy(
+            title = d.item.title.ifBlank { h.title },
+            backdropPath = d.item.backdropPath,
+            overview = d.item.overview,
+            rating = d.item.rating,
+            year = d.item.year ?: h.year,
+        )
     }
 
     // Carte arrêtée 2 s : sa bande-annonce, muette, remplace l'image du bandeau.
@@ -314,7 +319,7 @@ fun BrowseScreen(
                 onAction = vm::load,
             )
             else -> {
-                Hero(hero, trailer)
+                Hero(hero, heroDetails, trailer)
                 val density = LocalDensity.current
                 // La carte sélectionnée se cale sous le titre de sa rangée (≈ 36 dp), jamais dessus.
                 val columnSpec = remember(density) { PivotBringIntoViewSpec(with(density) { 36.dp.toPx() }) }
@@ -412,7 +417,8 @@ fun BrowseScreen(
 }
 
 @Composable
-private fun Hero(info: HeroInfo?, trailer: BannerTrailer) {
+private fun Hero(info: HeroInfo?, details: Details?, trailer: BannerTrailer) {
+    val context = LocalContext.current
     // Mode léger : changement sec, jamais deux fonds plein écran en mémoire à la fois.
     val lowRam = com.movix.tv.ui.theme.LocalLowRam.current
     Crossfade(targetState = info, animationSpec = tween(if (lowRam) 0 else 220), label = "hero") { h ->
@@ -460,6 +466,10 @@ private fun Hero(info: HeroInfo?, trailer: BannerTrailer) {
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     h.rating?.let { Text("★ " + String.format(Locale.FRANCE, "%.1f", it), style = MovixType.MetaStrong) }
                     h.year?.let { Text(it, style = MovixType.Meta) }
+                    details?.takeIf { it.item.type == h.type && it.item.id == h.id }?.let { d ->
+                        lengthText(context, h.type, (d.seasonNumbers - d.upcomingSeasons).size, d.runtime)?.let { Text(it, style = MovixType.Meta) }
+                        if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 Spacer(Modifier.height(10.dp))
                 Text(h.overview, style = MovixType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(380.dp))

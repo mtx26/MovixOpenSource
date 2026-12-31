@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import * as account from './lib/account';
 import { limit } from './lib/age';
+import { shows } from './lib/explore';
 import { focusDefault, focusRail, inRail, install, keepFocus } from './lib/focus';
 import { t } from './lib/i18n';
 import * as nav from './lib/nav';
@@ -13,15 +14,19 @@ import { PlayerScreen } from './player/screen';
 import { CodeScreen } from './screens/code';
 import { LinkScreen } from './screens/account';
 import { Browse, Collection, TitleMenu } from './screens/browse';
-import { DetailsScreen, PersonScreen, Trailer } from './screens/details';
+import { CineGraphScreen, CineMapScreen, CineWhyScreen } from './screens/cinegraph';
+import { Blocked, DetailsScreen, PersonScreen, Trailer } from './screens/details';
 import { AlertBanner, CalendarScreen, DiscoverScreen, ExploreScreen, SagaScreen, SagasScreen, SurpriseScreen, TopTenScreen } from './screens/explore';
 import { LibraryScreen, ListName, ListPicker } from './screens/library';
 import { LiveScreen } from './screens/live';
 import { PartiesScreen } from './screens/party';
 import { ProfilesScreen } from './screens/profiles';
+import { RequestScreen, RequestsScreen } from './screens/requests';
 import { Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
+import { SharedListScreen, SharedListsScreen } from './screens/shared';
+import { YearScreen } from './screens/year';
 import mark from './ui/mark.svg';
 import { Dialog, Icon, Message } from './ui/parts';
 import './ui/style.css';
@@ -30,9 +35,12 @@ const SCREENS: { [name: string]: (props: any) => any } = {
   search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
   code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
   explore: ExploreScreen, topten: TopTenScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
+  cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen,
 };
 /** Se posent sur l'écran qui les ouvre, visible derrière. */
 const OVER = ['titlemenu', 'ask', 'listname'];
+/** Page d'Explorer dont dépend une sous-page, pour la limite d'âge. */
+const PARENT: { [name: string]: string } = { cinemap: 'cinegraph', cinewhy: 'cinegraph', sharedlist: 'shared', request: 'requests' };
 
 const Rail = ({ page }: { page: string }) => {
   // Les chaînes n'ont pas de restriction d'âge ; un profil limité ne discute pas avec des inconnus.
@@ -102,7 +110,9 @@ function App() {
         const front = i === all.length - 1;
         const over = OVER.indexOf(r.name) >= 0;
         const under = i === all.length - 2 && OVER.indexOf(all[i + 1].name) >= 0;
-        const content = Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
+        // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site).
+        const closed = !shows(PARENT[r.name] || r.name, limit(), true);
+        const content = closed ? <Blocked key={r.key} age={null} /> : Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (
           <div key={i ? r.key : 'main'} class={`screen ${i ? '' : 'main'} ${over ? 'over' : ''} ${front || under ? '' : 'off'}`} data-layer={front || undefined}>

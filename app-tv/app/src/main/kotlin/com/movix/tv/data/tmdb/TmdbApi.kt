@@ -3,6 +3,8 @@ package com.movix.tv.data.tmdb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.decodeFromJsonElement
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -74,7 +76,9 @@ class TmdbApi(
         client.newCall(Request.Builder().url(url).build()).execute().use { it.code == 200 }
     }
 
-    private suspend inline fun <reified T> get(path: String, params: Map<String, String>): T {
+    internal inline fun <reified T> decode(answer: JsonElement): T = json.decodeFromJsonElement(answer)
+
+    internal suspend inline fun <reified T> get(path: String, params: Map<String, String> = emptyMap()): T {
         val key = keyProvider()?.takeIf { it.isNotBlank() } ?: throw MissingTmdbKeyException()
         val url = baseUrl.newBuilder().apply {
             addPathSegments(path.trimStart('/'))

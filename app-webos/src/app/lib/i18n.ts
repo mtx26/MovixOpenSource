@@ -47,8 +47,18 @@ export function scheduled(airDate?: string): string {
 }
 
 export function duration(minutes: number): string {
+  if (minutes >= 60 && minutes % 60 === 0) return `${minutes / 60} h`;
   return minutes < 60 ? t('duration_min', minutes) : t('duration_hm', Math.floor(minutes / 60), minutes % 60);
 }
+/** « 3 saisons » d'une série, « 2 h 45 » d'un film ; vide si la fiche ne le dit pas. */
+export function lengthText(type: string, seasons: number, minutes: number): string {
+  if (type === 'tv') return seasons === 1 ? t('season_one') : seasons ? t('seasons_count', seasons) : '';
+  return minutes > 0 ? duration(minutes) : '';
+}
+/** Texte [key], ou [name] si l'appli ne le traduit pas. */
+export const known = (key: string, name: string) => (t(key) === key ? name : t(key));
+/** Deux genres au plus : « Drame, Policier ». */
+export const genresText = (names: string[]) => names.slice(0, 2).join(', ');
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds || 0));
   const h = Math.floor(s / 3600);

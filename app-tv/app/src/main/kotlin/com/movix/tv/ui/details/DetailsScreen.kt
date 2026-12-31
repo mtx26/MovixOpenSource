@@ -83,6 +83,7 @@ import com.movix.tv.data.anime.AnimeMode
 import com.movix.tv.data.anime.AnimeWork
 import com.movix.tv.data.explore.Explore
 import com.movix.tv.data.local.Library
+import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.explore.SagaRow
 import com.movix.tv.ui.explore.outOn
 import java.time.Instant
@@ -106,9 +107,12 @@ import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.TabPill
 import com.movix.tv.ui.components.TmdbImage
+import com.movix.tv.ui.components.genresText
+import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.home.Message
+import com.movix.tv.ui.home.genreNames
 import com.movix.tv.ui.person.requestFocusSoon
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.theme.MovixColors
@@ -138,6 +142,8 @@ fun DetailsScreen(
     onPerson: (CastMember) -> Unit = {},
     /** « Voir la saga ». */
     onSaga: (Int) -> Unit = {},
+    /** Bouton « CinéGraph », avec le titre de la fiche. */
+    onCineGraph: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val container = context.container
@@ -158,14 +164,14 @@ fun DetailsScreen(
                 stringResource(R.string.action_retry),
             ) { reload++ }
         } else if (shown != null) {
-            DetailsContent(shown, onPlay, onOpen, onPerson, onSaga)
+            DetailsContent(shown, onPlay, onOpen, onPerson, onSaga, onCineGraph)
         }
     }
 }
 
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (MediaItem) -> Unit, onPerson: (CastMember) -> Unit, onSaga: (Int) -> Unit) {
+private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (MediaItem) -> Unit, onPerson: (CastMember) -> Unit, onSaga: (Int) -> Unit, onCineGraph: (String) -> Unit) {
     val context = LocalContext.current
     // Bande-annonce ou bonus lu par-dessus la fiche, dans l'appli.
     var video by remember { mutableStateOf<VideoClip?>(null) }
@@ -296,13 +302,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 item.rating?.let { Text("★ " + String.format(Locale.FRANCE, "%.1f", it), style = MovixType.MetaStrong) }
                 item.year?.let { Text(it, style = MovixType.Meta) }
                 val counted = if (animeMode) seasonNumbers.size else (seasonNumbers - d.upcomingSeasons).size
-                if (item.type == MediaType.TV && counted > 0) {
-                    Text(
-                        if (counted == 1) stringResource(R.string.season_one) else stringResource(R.string.seasons_count, counted),
-                        style = MovixType.Meta,
-                    )
-                }
-                if (item.type == MediaType.MOVIE) d.runtime?.let { Text(formatDuration(context, it), style = MovixType.Meta) }
+                lengthText(context, item.type, counted, d.runtime)?.let { Text(it, style = MovixType.Meta) }
                 d.certification?.let {
                     // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
                     val label = when {
@@ -312,7 +312,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     }
                     Text(label, style = MovixType.Meta, maxLines = 1)
                 }
-                if (d.genres.isNotEmpty()) Text(d.genres.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (item.overview.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
@@ -343,6 +343,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     { container.setMarked(item, !seen) },
                 )
                 IconPill(if (inCustomList) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(R.string.action_lists), { pickingList = true })
+                if (rememberAgeLimit() == 0) IconPill(MovixIcons.Graph, stringResource(R.string.cinegraph_title), { onCineGraph(item.title) })
                 d.trailerKey?.let { key ->
                     PillButton(stringResource(R.string.action_trailer), onClick = {
                         video = d.videos.firstOrNull { it.key == key } ?: VideoClip(key, item.title, "Trailer")
@@ -609,7 +610,3 @@ private fun videoTypeLabel(type: String): Int = when (type) {
     "Behind the Scenes", "Bloopers" -> R.string.video_behind
     else -> R.string.video_other
 }
-
-private fun formatDuration(context: android.content.Context, minutes: Int): String =
-    if (minutes >= 60) context.getString(R.string.duration_hm, minutes / 60, minutes % 60)
-    else context.getString(R.string.duration_min, minutes)
