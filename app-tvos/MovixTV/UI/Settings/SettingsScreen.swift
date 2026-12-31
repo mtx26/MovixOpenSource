@@ -36,7 +36,6 @@ struct SettingsScreen: View {
     @State private var kidResult: AccountManager.ProfileChange?
     @State private var parentalRequest: ParentalRequest?
     @State private var codeNotRemoved = false
-    @FocusState private var linkButtonFocused: Bool
     /// Bouton « Créer » ou « Changer le code » : 0 ou 1, l'autre retire le code.
     @State private var codeButton = 0
 
@@ -89,7 +88,7 @@ struct SettingsScreen: View {
                 isPresented: $confirmingLogout,
                 actions: [
                     DialogAction(label: "Annuler"),
-                    DialogAction(label: "Se déconnecter", action: signOut),
+                    DialogAction(label: "Se déconnecter") { Task { await model.sync.signOut() } },
                 ])
     }
 
@@ -193,7 +192,8 @@ struct SettingsScreen: View {
 
     @ViewBuilder
     private var accountSection: some View {
-        if let account = model.accounts.account {
+        let account = model.accounts.account
+        if let account {
             HStack(spacing: 28) {
                 ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName,
                                                      avatar: account.avatar, ageRestriction: account.ageRestriction),
@@ -218,33 +218,35 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            HStack(spacing: 20) {
-                // Le choix du profil demande le code lui-même, selon le profil choisi.
-                Button { router.overlay = .profiles } label: { Text("Changer de profil") }
-                .buttonStyle(PillButtonStyle())
-                Button { ifUnlocked { code in
-                    router.manageCode = code
-                    router.overlay = .manageProfiles
-                } } label: { Text("Gérer les profils") }
-                    .buttonStyle(PillButtonStyle())
-                Button { ifUnlocked { _ in confirmingLogout = true } } label: { Text("Se déconnecter") }
-                    .buttonStyle(PillButtonStyle())
-            }
-            .focusSection()
-            SettingsToggle(title: "Demander « Qui regarde ? » au lancement",
-                           detail: "Seulement si le compte a plusieurs profils.",
-                           isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
-                .padding(.top, 12)
         } else {
             Text("Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
-            Button { ifUnlocked { _ in router.overlay = .link } } label: {
-                Label("Connecter mon compte", systemImage: "link")
+        }
+        HStack(spacing: 20) {
+            if account != nil {
+                // Le choix du profil demande le code lui-même, selon le profil choisi.
+                Button { router.overlay = .profiles } label: { Text("Changer de profil") }
+                    .buttonStyle(PillButtonStyle())
+                Button { ifUnlocked { code in
+                    router.manageCode = code
+                    router.overlay = .manageProfiles
+                } } label: { Text("Gérer les profils") }
+                    .buttonStyle(PillButtonStyle())
+            }
+            // Un seul bouton pour relier et délier : remplacé, il perdrait le focus au profit du rail.
+            Button { ifUnlocked { _ in if account == nil { router.overlay = .link } else { confirmingLogout = true } } } label: {
+                if account == nil { Label("Connecter mon compte", systemImage: "link") } else { Text("Se déconnecter") }
             }
             .buttonStyle(PillButtonStyle())
-            .focused($linkButtonFocused)
+        }
+        .focusSection()
+        if account != nil {
+            SettingsToggle(title: "Demander « Qui regarde ? » au lancement",
+                           detail: "Seulement si le compte a plusieurs profils.",
+                           isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
+                .padding(.top, 12)
         }
     }
 
@@ -334,14 +336,6 @@ struct SettingsScreen: View {
         .font(Theme.body(26))
         .foregroundStyle(Theme.textMuted)
         .frame(maxWidth: 1100, alignment: .leading)
-    }
-
-    /// Le bouton choisi disparaît avec le compte : le focus va à « Connecter mon compte ».
-    private func signOut() {
-        Task { @MainActor in
-            await model.sync.signOut()
-            if pane == .account { await holdFocus($linkButtonFocused, on: true) }
-        }
     }
 
     // MARK: Code parental
