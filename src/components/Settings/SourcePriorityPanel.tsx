@@ -157,7 +157,7 @@ interface TabsTriggerProps {
 
 /**
  * TabsTrigger avec indicateur actif animé "shadcn-style" :
- * la pastille indigo glisse entre les triggers via `layoutId` partagé de framer-motion.
+ * la pastille glisse entre les triggers via `layoutId` partagé de framer-motion.
  * Seul l'active rend le `motion.div` ; framer-motion anime la transition
  * entre l'ancien et le nouveau trigger automatiquement grâce au `layoutId` commun.
  */
@@ -174,14 +174,14 @@ const TabsTrigger: React.FC<TabsTriggerProps> = ({ value, children, className, c
       aria-controls={controls}
       tabIndex={isActive ? 0 : -1}
       onClick={() => ctx.setValue(value)}
-      className={`relative px-4 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+      className={`relative px-4 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
         isActive ? 'text-white' : 'text-gray-300 hover:text-white'
       } ${className ?? ''}`}
     >
       {isActive && (
         <motion.div
           layoutId="priority-tabs-indicator"
-          className="absolute inset-0 bg-indigo-500 rounded-md shadow"
+          className="absolute inset-0 bg-red-600 rounded-md shadow"
           transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
         />
       )}
@@ -249,14 +249,14 @@ function Segmented<T extends string | number>({ label, options, value, onChange,
             type="button"
             aria-pressed={isActive}
             onClick={() => onChange(option.value)}
-            className={`relative flex-1 sm:flex-none px-2 sm:px-4 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+            className={`relative flex-1 sm:flex-none px-2 sm:px-4 py-1.5 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
               isActive ? 'text-white' : 'text-gray-300 hover:text-white'
             }`}
           >
             {isActive && (
               <motion.div
                 layoutId={indicatorId}
-                className="absolute inset-0 bg-indigo-500 rounded-md shadow"
+                className="absolute inset-0 bg-red-600 rounded-md shadow"
                 transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
               />
             )}
@@ -403,7 +403,7 @@ export const SourcePriorityPanel: React.FC = () => {
             </p>
             <AnimatedCollapsible
               className="rounded-lg border border-white/10"
-              summaryClassName="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
+              summaryClassName="flex items-center justify-between gap-2 px-3 py-2 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               summary={(open) => (
                 <>
                   <h5 className="text-sm font-medium text-white">
