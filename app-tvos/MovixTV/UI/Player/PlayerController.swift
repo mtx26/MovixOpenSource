@@ -586,12 +586,15 @@ final class PlayerController {
         let ending = hasNext && PlaybackRules.nearEnd(segments, at: position, duration: duration)
         let autoplay = PlaybackSettings.autoplayNext()
         // Suite automatique coupée : la carte seule, du générique au bout de la vidéo compris. Un salon garde ses règles.
-        let offered = hasNext && !autoplay && !inParty && (ending || duration > 0 && duration - position <= 1)
+        let stays = hasNext && !autoplay && !inParty
+        let offered = stays && (ending || duration > 0 && duration - position <= 1)
         if offered != nextOffered {
             nextOffered = offered
             // Vidéo déjà au bout : plus aucun passage de `tick` ne montrerait le bouton.
             menus.refreshContextualActions()
         }
+        // Juste avant la fin : tvOS ne cache pas une barre déjà montrée, et la sienne revient au bout de la vidéo.
+        menus.setTransportBar(!(stays && duration > 0 && duration - position <= 3))
         var state = nextUp
         let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: autoplay)
         // Écrit seulement s'il change : l'écran l'observe.

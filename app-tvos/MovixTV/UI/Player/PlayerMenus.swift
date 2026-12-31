@@ -44,6 +44,12 @@ final class PlayerMenus {
         refreshContextualActions()
     }
 
+    /// Au bout d'un épisode, la carte de la suite reste seule : sans titre ni barre de lecture, comme sur Android TV.
+    func setTransportBar(_ shown: Bool) {
+        guard let vc = viewController, vc.playbackControlsIncludeTransportBar != shown else { return }
+        vc.playbackControlsIncludeTransportBar = shown
+    }
+
     /// Menu Qualité d'image : automatique, ou une définition à ne pas dépasser.
     private func imageMenu(_ controller: PlayerController) -> UIMenu? {
         guard !controller.imageLevels.isEmpty else { return nil }
