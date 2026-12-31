@@ -86,14 +86,15 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
 
   // Sous une limite d'âge, rien n'est montré avant de connaître celle du titre.
   const d = full || (preview && !limit() ? stub(preview) : null);
-  if (l.error && !d) return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />;
+  if (l.error) return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />;
   if (!d) return null;
   if (full && !allows(limit(), full.age)) return <Blocked age={full.age} />;
 
   const at = tv ? library.resume(id, inMode ? null : full) : null;
   const play = (s?: number, e?: number) =>
     nav.open('player', { target: { type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, animeMode: tv ? mode : undefined } });
-  const saved = tv ? null : library.progress(library.progressKey('movie', id));
+  const film = tv ? null : library.progress(library.progressKey('movie', id));
+  const saved = film && !library.finished(film);
   const from = at || { season: seasons[0] ? seasons[0].number : 1, episode: 1 };
   const listed = shelves.has('watchlist', d);
   const liked = shelves.has('favorites', d);
@@ -152,7 +153,10 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
               icon={mode ? 'check' : 'spark'}
               label={t('action_anime_mode')}
               onOk={() => {
-                setSeason(mode && d.seasons[0] ? d.seasons[0].number : 1);
+                // La saison de l'épisode à reprendre, si l'autre découpage l'a ; sinon la première.
+                const kept = library.resume(id, mode ? full : null);
+                const there = !!kept && (mode ? d.seasons.some((s) => s.number === kept.season) : !!anime.modeEpisode(work, kept.season, kept.episode));
+                setSeason(there ? kept!.season : mode && d.seasons[0] ? d.seasons[0].number : 1);
                 setMode(!mode);
               }}
             />

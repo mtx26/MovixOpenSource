@@ -161,6 +161,8 @@
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Sous-titres</string>
     <string name="player_offset">Décalage</string>
+    <string name="player_offset_reset">Réinitialiser</string>
+    <string name="player_subtitles_failed">Ces sous-titres ne se chargent pas.</string>
     <string name="player_speed">Vitesse</string>
     <string name="player_format">Format</string>
     <string name="player_group_server">Serveur Movix</string>

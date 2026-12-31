@@ -159,6 +159,8 @@
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_offset">Offset</string>
+    <string name="player_offset_reset">Reset</string>
+    <string name="player_subtitles_failed">These subtitles won\'t load.</string>
     <string name="player_speed">Speed</string>
     <string name="player_format">Format</string>
     <string name="player_group_server">Movix server</string>

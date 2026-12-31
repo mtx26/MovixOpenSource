@@ -1229,8 +1229,14 @@ class PlayerController(
                             .apply { choice.track.headers.forEach { (k, v) -> header(k, v) } }.build()
                         container.http.newCall(req).execute().use { if (it.isSuccessful) com.movix.tv.data.subs.ExternalSubtitles.decode(it.body.bytes()) else null }
                     }.getOrNull()
-                } ?: return@launch
-                externalCues = withContext(Dispatchers.Default) { Subtitles.parse(raw) }
+                }
+                val cues = raw?.let { withContext(Dispatchers.Default) { Subtitles.parse(it) } }.orEmpty()
+                if (cues.isEmpty()) {
+                    subtitle = SubtitleChoice.Off
+                    showNotice(R.string.player_subtitles_failed)
+                    return@launch
+                }
+                externalCues = cues
                 if (translateTo != null) translateAll()
             }
         }
@@ -1279,7 +1285,7 @@ class PlayerController(
     }
 
     fun changeOffset(deltaMs: Long) {
-        subtitleOffsetMs = (subtitleOffsetMs + deltaMs).coerceIn(-10_000, 10_000)
+        subtitleOffsetMs = (subtitleOffsetMs + deltaMs).coerceIn(-30_000, 30_000)
     }
 
     fun changeSpeed(value: Float) {

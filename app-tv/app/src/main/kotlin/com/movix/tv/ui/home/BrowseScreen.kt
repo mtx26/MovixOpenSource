@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -633,15 +634,18 @@ private fun continueHero(e: ContinueEntry, context: android.content.Context) = H
     kicker = if (e.season != null) context.getString(R.string.resume_kicker, e.season, e.episode) else null,
 )
 
+/** Message plein écran, à 280 et 300 px ; [start] tient compte du menu déjà mis à gauche. */
 @Composable
-internal fun Message(title: String, body: String, action: String, onAction: () -> Unit) {
+internal fun Message(title: String, body: String, action: String? = null, start: Dp = 140.dp, onAction: () -> Unit = {}) {
     val requester = remember { FocusRequester() }
-    Column(Modifier.fillMaxSize().padding(start = 140.dp, top = 150.dp).width(520.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = start, top = 150.dp).width(520.dp)) {
         Text(title, style = MovixType.Title.copy(fontSize = MovixType.Title.fontSize * 0.8f))
         Spacer(Modifier.height(14.dp))
         Text(body, style = MovixType.Body)
-        Spacer(Modifier.height(22.dp))
-        PillButton(action, onAction, Modifier.focusRequester(requester))
+        if (action != null) {
+            Spacer(Modifier.height(22.dp))
+            PillButton(action, onAction, Modifier.focusRequester(requester))
+            LaunchedEffect(Unit) { delay(32); runCatching { requester.requestFocus() } }
+        }
     }
-    LaunchedEffect(Unit) { delay(32); runCatching { requester.requestFocus() } }
 }

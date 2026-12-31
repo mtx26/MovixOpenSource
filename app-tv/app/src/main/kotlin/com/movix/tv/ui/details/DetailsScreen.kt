@@ -165,7 +165,7 @@ fun DetailsScreen(
     val loaded = details?.getOrNull()
     val shown = loaded ?: preview?.let { Details(it, emptyList(), null, emptyList(), null, null, null) }
     Box(modifier.background(MovixColors.Ink)) {
-        if (details?.isFailure == true && preview == null) {
+        if (details?.isFailure == true) {
             Message(
                 stringResource(R.string.error_title),
                 stringResource(R.string.error_body),

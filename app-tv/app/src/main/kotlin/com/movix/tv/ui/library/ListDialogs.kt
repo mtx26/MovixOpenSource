@@ -159,7 +159,7 @@ internal fun ListNameDialog(name: String, onClose: () -> Unit, onSave: (String) 
 
 @Composable
 internal fun ListDeleteDialog(name: String, onClose: () -> Unit, onDelete: () -> Unit) =
-    ConfirmDialog(stringResource(R.string.list_delete_title), stringResource(R.string.list_delete_body, name), stringResource(R.string.list_delete), onClose, onDelete)
+    ConfirmDialog(stringResource(R.string.list_delete_title), stringResource(R.string.list_delete_body, name), stringResource(R.string.list_delete), onClose, onConfirm = onDelete)
 
 /** Le focus arrive sur « Annuler » : un double appui ne confirme rien. */
 @Composable

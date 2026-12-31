@@ -74,6 +74,7 @@ import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.components.rememberAgeLimit
+import com.movix.tv.ui.home.Message
 import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.profiles.tryFocus
 import com.movix.tv.ui.theme.MovixColors
@@ -95,9 +96,8 @@ private val CardHeight = 83.dp
 fun LiveTvScreen(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier: Modifier = Modifier) {
     val limit = rememberAgeLimit()
     if (limit == 0) return Channels(onOpen, modifier)
-    if (limit != null) Column(modifier.padding(start = 24.dp, top = 150.dp).width(520.dp)) {
-        Text(stringResource(R.string.live_blocked_title), style = MovixType.Title)
-        Text(stringResource(R.string.live_blocked_body), style = MovixType.Body, modifier = Modifier.padding(top = 14.dp))
+    if (limit != null) Box(modifier) {
+        Message(stringResource(R.string.live_blocked_title), stringResource(R.string.live_blocked_body), start = 80.dp)
     }
 }
 

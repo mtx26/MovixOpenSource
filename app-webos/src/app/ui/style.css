@@ -171,7 +171,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .ask .body { margin-top: 32px; }
 .ask .inf { margin-top: 40px; }
 .ask .btns { margin-top: 36px; }
-.ask.page { margin: 0 0 0 168px; padding: 0; background: none; }
+.ask.page { position: absolute; left: 280px; top: 300px; margin: 0; padding: 0; background: none; }
 .ask.page .tt { font: 800 80px/84px Bricolage, sans-serif; letter-spacing: -.02em; }
 .ask.page .body { margin-top: 24px; }
 .ask.page .btns { margin-top: 48px; }
@@ -395,9 +395,9 @@ svg.fill { fill: currentColor; stroke: none; }
 /* Lecteur */
 .player { background: #000; }
 .player video { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: #000; }
-.wait { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0a0a0a center / cover; display: flex; align-items: center; }
+.wait { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0a0a0a center / cover; }
 .wait::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10,10,10,.78); }
-.wait > div { position: relative; margin-left: 168px; width: 920px; }
+.wait > div { position: absolute; left: 280px; top: 300px; width: 1040px; }
 .wait .body { margin: 28px 0 36px; }
 .wait .btn { display: inline-flex; }
 .ui { position: absolute; top: 0; left: 0; right: 0; bottom: 0; transition: opacity .2s ease-out; }

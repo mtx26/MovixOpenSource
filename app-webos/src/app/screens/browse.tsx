@@ -342,8 +342,11 @@ export function Browse({ page }: { page: string }) {
   // Rangées chargées à l'approche du focus.
   useEffect(() => {
     let alive = true;
-    specs.slice(0, at + 4).forEach((s) => {
-      if (asked.current[s.id]) return;
+    let ahead = 0;
+    specs.forEach((s, n) => {
+      // Trois rangées d'avance ; une rangée en panne ne compte pas, la suivante est essayée.
+      if (n > at && rows[s.id] !== 'error') ahead++;
+      if (ahead > 3 || asked.current[s.id]) return;
       asked.current[s.id] = true;
       const marks = asked.current;
       const put = (p: Page | 'error') => marks === asked.current && setRows((r) => ({ ...r, [s.id]: p }));
@@ -353,7 +356,7 @@ export function Browse({ page }: { page: string }) {
       alive = false;
       void alive;
     };
-  }, [at, scope]);
+  }, [at, scope, rows]);
 
   const show = (info: HeroInfo) => {
     clearTimeout(timer.current);
@@ -390,7 +393,7 @@ export function Browse({ page }: { page: string }) {
     });
   }, [rows, scope]);
 
-  if (shown.slice(0, 4).every((r) => r.error)) return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
+  if (shown.every((r) => r.error)) return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
   if (shown.every((r) => r.items && !r.items.length))
     return <Message title={t('age_page_empty_title')} body={t('age_page_empty_body', limit())} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
 

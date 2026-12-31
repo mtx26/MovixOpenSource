@@ -1,6 +1,7 @@
 import { airedEpisodeCount, SeasonSummary, seasonStarted, shownSeasons } from '../../../../src/utils/tvSeasons';
 import { MediaType } from '../../shared/types';
 import * as age from './age';
+import { fold, words } from './found';
 import { known, tmdbLang } from './i18n';
 import { api, getJson, HttpError } from './service';
 import { prefs } from './store';
@@ -231,16 +232,30 @@ export async function search(query: string): Promise<Found> {
     const r = await getJson(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(slug)}.json?includeVideos=0`, { timeoutMs: 4000 });
     const ids = (r.d || []).filter((e: any) => /^tt/.test(e.id) && ['movie', 'tvMovie', 'tvSeries', 'tvMiniSeries', 'tvSpecial'].indexOf(e.qid) >= 0).slice(0, 8);
     const found = await Promise.all(ids.map((e: any) => tmdb(`/find/${e.id}`, { external_source: 'imdb_id' }).catch(() => ({}))));
-    return found.map((f: any) => (f.movie_results || []).map((x: any) => toItem(x, 'movie')).concat((f.tv_results || []).map((x: any) => toItem(x, 'tv')))[0]);
+    return found.map((f: any) => (f.movie_results || []).map((x: any) => ({ ...x, media_type: 'movie' })).concat((f.tv_results || []).map((x: any) => ({ ...x, media_type: 'tv' })))[0]).filter(Boolean);
   };
   const [first, multi] = await Promise.all([imdb().catch(() => []), tmdb('/search/multi', { query, include_adult: 'false' }).catch(() => null)]);
   if (!multi && !first.length) throw new Error('recherche');
   const raw = (multi && multi.results) || [];
-  const all = unique(first.concat(raw.map((x: any) => toItem(x))).filter((i) => i && i.poster) as Item[]);
+  const { items: all, known: voted } = mergeSearch(query, first, raw);
   const items = await allowed(all);
-  const voted = new Set(raw.filter((x: any) => (x.vote_count || 0) >= 200).map((x: any) => `${x.media_type}:${x.id}`));
-  first.forEach((i) => i && voted.add(keyOf(i)));
   return { items, known: items.filter((i) => voted.has(keyOf(i))).map((i) => i.title), hidden: all.length - items.length };
+}
+/** Le titre exact s'il est connu, puis les connus (IMDb dans son ordre, puis TMDB), puis le reste (port de `CatalogRepository.merge`). */
+export function mergeSearch(query: string, popular: any[], found: any[]): { items: Item[]; known: Set<string> } {
+  const known = new Set<string>();
+  const rated = (list: any[], votes: number) =>
+    list.map((x) => {
+      const i = toItem(x);
+      return i && i.poster && !i.adult ? { i, known: (x.vote_count || 0) >= votes } : null;
+    }).filter(Boolean) as Array<{ i: Item; known: boolean }>;
+  const seen = new Set<string>();
+  // IMDb a déjà trié les siens : il en faut moins.
+  const all = rated(popular, 10).concat(rated(found, 50)).filter(({ i }) => !seen.has(keyOf(i)) && seen.add(keyOf(i)));
+  all.forEach((x) => x.known && known.add(keyOf(x.i)));
+  const plain = (s: string) => words(fold(s)).join(' ');
+  const first = all.filter((x) => x.known).map((x) => x.i);
+  return { items: unique(first.filter((i) => plain(i.title) === plain(query)).concat(first, all.map((x) => x.i))), known };
 }
 
 export interface Credit extends Item {
