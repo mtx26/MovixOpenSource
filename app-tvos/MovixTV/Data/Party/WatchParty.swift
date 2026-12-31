@@ -298,7 +298,7 @@ final class WatchParty {
     func setPublic(_ on: Bool) { socket?.emit("room:setVisibility", ["isPublic": on]) }
     func setChat(_ on: Bool) { socket?.emit("room:toggleChat", ["enabled": on]) }
     func share(control: Bool) { socket?.emit("control:setMode", ["mode": control ? "democratic" : "host-only"]) }
-    func stopWaiting() { skippable.forEach { socket?.emit("lossless:skip", ["participantId": $0.id]) } }
+    func stopWaiting(for member: PartyMember) { socket?.emit("lossless:skip", ["participantId": member.id]) }
     func askControl() { socket?.emit("control:request") }
     func answer(_ request: PartyControl.Request, yes: Bool) {
         socket?.emit(yes ? "control:approve" : "control:deny", ["participantId": request.participantId])
@@ -472,9 +472,9 @@ final class WatchParty {
             if let playback, !apart {
                 keepUp(with: playback, player)
             } else {
-                // Saut pour soi : la personne voit où est le salon, et peut le rejoindre.
+                // Saut ou pause pour soi : la personne voit où est le salon, et peut le rejoindre.
                 let gap = playback.map { $0.position(at: serverNow) - position }
-                setGap(player.rate != 0 && gap.map { abs($0) >= 0.5 } == true ? gap : nil)
+                setGap(gap.map { abs($0) >= 0.5 } == true ? gap : nil)
             }
         }
         if room.mode == .classic, isHost, now - lastBeat >= 1000 {

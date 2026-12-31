@@ -49,7 +49,7 @@ struct PartyOverlay: View {
         guard let party = model.party else { return MenuState() }
         return MenuState(party: ObjectIdentifier(party),
                          room: [party.room.syncMode, party.room.controlMode, "\(party.room.isPublic == true)\(party.room.chatEnabled != false)",
-                                "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)\(!party.skippable.isEmpty)"].map { $0 ?? "" }
+                                "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)\(party.skippable.first?.id ?? "")\(party.waitingFor.count > 1)"].map { $0 ?? "" }
                              + party.members.map(\.id) + party.requests.map(\.id),
                          guided: controller.guided)
     }

@@ -138,9 +138,11 @@ final class PlayerMenus {
         if let party = controller.model.party, party.gap != nil {
             id = "rejoin"
             action = UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }
-        } else if let party = controller.model.party, !party.skippable.isEmpty {
-            id = "stop-waiting"
-            action = UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting() }
+        } else if let party = controller.model.party, let member = party.skippable.first {
+            let several = party.waitingFor.count > 1
+            id = "stop-waiting-\(member.id)-\(several)"
+            action = UIAction(title: several ? String(localized: "Ne plus attendre \(member.nickname)", bundle: L10n.bundle)
+                                             : String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }
         } else if controller.guided {
             // Rien à passer : la lecture est celle du salon.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(s.kind.isEnd && controller.next != nil) {
