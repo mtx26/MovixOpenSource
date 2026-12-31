@@ -4257,6 +4257,16 @@
         }
       }
     },
+    "Normale" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normal"
+          }
+        }
+      }
+    },
     "Note" : {
       "localizations" : {
         "en" : {
