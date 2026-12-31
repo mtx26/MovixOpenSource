@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// Rangée « Distribution » d'une fiche : OK sur un acteur ouvre sa filmographie.
+/// Rangée de personnes (distribution d'une fiche, recherche) : OK ouvre la filmographie.
 struct CastRow: View {
+    var title: LocalizedStringKey = "Distribution"
     let cast: [CastMember]
     @Environment(Router.self) private var router
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            RowTitle(text: Text("Distribution"))
+            RowTitle(text: Text(title))
                 .padding(.leading, -Theme.Layout.contentLeading)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 36) {

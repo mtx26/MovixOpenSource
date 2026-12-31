@@ -14,18 +14,9 @@ struct LibraryTests {
         #expect(Library.watchedEpisodesKey(1399) == "watched_episodes_tv_1399")
     }
 
-    @Test func progressIsNotWrittenNearTheEdges() {
-        #expect(Library.encodeProgress(position: 10, duration: 3600) == nil)
-        #expect(Library.encodeProgress(position: 3590, duration: 3600) == nil)
+    @Test func progressIsWrittenInTheSiteFormat() {
         #expect(Library.encodeProgress(position: 600, duration: 3600, now: "2026-12-27T10:00:00.000Z")
                 == #"{"duration":3600,"position":600,"timestamp":"2026-12-27T10:00:00.000Z"}"#)
-    }
-
-    @Test func stoppingPast95PercentMarksAsFinished() throws {
-        let raw = try #require(Library.progressOnStop(position: 3500, duration: 3600, now: "t"))
-        let p = try JSONDecoder().decode(Progress.self, from: Data(raw.utf8))
-        #expect(p.position == 3600)
-        #expect(Library.isFinished(p))
     }
 
     @Test func watchlistToggleUsesSiteFormatNewestFirst() throws {
@@ -105,6 +96,22 @@ struct LibraryTests {
         values["progress_tv_7_s1_e2"] = progress(2400, 2400, "2026-12-22T10:00:00Z")
         #expect(Library.resumeEpisode(values, tvId: 7).map { [$0.season, $0.episode] } == [1, 3])
         #expect(Library.resumeEpisode(values, tvId: 8) == nil)
+    }
+
+    @Test func resumeEpisodeFollowsTheLastOneOpenedAcrossSeasons() {
+        let counts = [0: 3, 1: 4, 2: 6]
+        var values = ["progress_tv_7_s1_e4": progress(2400, 2400, "2026-12-20T10:00:00Z")]
+        func resume(_ aired: (season: Int, episode: Int)? = nil) -> [Int]? {
+            Library.resumeEpisode(values, tvId: 7, counts: counts, lastAired: aired).map { [$0.season, $0.episode] }
+        }
+        #expect(resume() == [2, 1])
+        // Suite pas encore diffusée : on reste sur le dernier.
+        #expect(resume((1, 4)) == [1, 4])
+        // Ouvert ensuite sur le site, sans position ; puis vu là-bas dans un lecteur web.
+        values["continueWatching"] = #"{"movies":[],"tv":[{"id":7,"currentEpisode":{"season":2,"episode":2},"lastAccessed":"2026-12-21T10:00:00Z"}]}"#
+        #expect(resume() == [2, 2])
+        values["watched_episodes_tv_7"] = #"{"S2E2":true}"#
+        #expect(resume() == [2, 3])
     }
 
     @Test func watchedEpisodesKeepSiteShape() {

@@ -74,6 +74,9 @@ struct DetailsScreen: View {
                 if let saga = details.saga {
                     SagaRow(saga: saga)
                 }
+                if !clips.isEmpty {
+                    ClipsRow(clips: clips) { trailer = $0 }
+                }
                 if !details.cast.isEmpty {
                     CastRow(cast: details.cast)
                 }
@@ -140,7 +143,8 @@ struct DetailsScreen: View {
     // MARK: Boutons
 
     private var resume: (season: Int, episode: Int)? {
-        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id) : nil
+        item.type == .tv ? Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:],
+                                                 lastAired: details?.lastAired) : nil
     }
 
     private var movieProgress: Progress? {
@@ -231,7 +235,7 @@ struct DetailsScreen: View {
                 ForEach(episodes) { episode in
                     let s = season ?? 1
                     let progress = Library.progress(model.store.values, Library.episodeProgressKey(item.id, season: s, episode: episode.number))
-                    let seen = watched.contains("S\(s)E\(episode.number)") || progress.map(Library.isFinished) == true
+                    let seen = watched.contains("S\(s)E\(episode.number)")
                     Button { play(details, season: s, episode: episode) } label: {
                         EpisodeCard(
                             episode: AntiSpoiler.read(model.store.values).masked(episode, watched: seen),

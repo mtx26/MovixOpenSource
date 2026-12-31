@@ -1,26 +1,6 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
-    "%@ S%lld É%lld et %lld autres sorties aujourd'hui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ S%2$lld E%3$lld and %4$lld more out today"
-          }
-        }
-      }
-    },
-    "%@ S%lld É%lld sort aujourd'hui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ S%2$lld E%3$lld is out today"
-          }
-        }
-      }
-    },
     "%@ demande les commandes" : {
       "localizations" : {
         "en" : {
@@ -37,6 +17,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is in the cast"
+          }
+        }
+      }
+    },
+    "%@ S%lld É%lld et %lld autres sorties aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ S%2$lld E%3$lld and %4$lld more out today"
+          }
+        }
+      }
+    },
+    "%@ S%lld É%lld sort aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ S%2$lld E%3$lld is out today"
           }
         }
       }
@@ -131,6 +131,16 @@
         }
       }
     },
+    "^[%lld saison](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld season](inflect: true)"
+          }
+        }
+      }
+    },
     "A créé « %@ »" : {
       "localizations" : {
         "en" : {
@@ -201,6 +211,16 @@
         }
       }
     },
+    "Acteur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actor"
+          }
+        }
+      }
+    },
     "Acteurs fidèles" : {
       "localizations" : {
         "en" : {
@@ -221,12 +241,54 @@
         }
       }
     },
+    "Action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        }
+      }
+    },
+    "Action asiatique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asian action"
+          }
+        }
+      }
+    },
+    "Action et aventure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action and adventure"
+          }
+        }
+      }
+    },
     "Activé" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "On"
+          }
+        }
+      }
+    },
+    "Actrice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actress"
           }
         }
       }
@@ -351,6 +413,17 @@
         }
       }
     },
+    "Animation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animation"
+          }
+        }
+      }
+    },
     "Animé" : {
       "localizations" : {
         "en" : {
@@ -437,6 +510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Press and hold a channel to add it to favorites."
+          }
+        }
+      }
+    },
+    "Arrêter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
           }
         }
       }
@@ -771,12 +854,43 @@
         }
       }
     },
+    "avec %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with %@"
+          }
+        }
+      }
+    },
+    "avec %@ +%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "with %@ +%lld"
+          }
+        }
+      }
+    },
     "Avec une clé VIP, plus de sources passent par le relais Movix." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "With a VIP key, more sources go through the Movix relay."
+          }
+        }
+      }
+    },
+    "Aventure" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adventure"
           }
         }
       }
@@ -797,6 +911,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trailer in the banner"
+          }
+        }
+      }
+    },
+    "Bandes-annonces et bonus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailers and extras"
           }
         }
       }
@@ -827,6 +951,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blue"
+          }
+        }
+      }
+    },
+    "Bonus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featurette"
           }
         }
       }
@@ -1441,6 +1575,27 @@
         }
       }
     },
+    "Comédie" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comedy"
+          }
+        }
+      }
+    },
+    "Comédies" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comedies"
+          }
+        }
+      }
+    },
     "Confirme le code" : {
       "localizations" : {
         "en" : {
@@ -1481,6 +1636,16 @@
         }
       }
     },
+    "Continuer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        }
+      }
+    },
     "Contour" : {
       "localizations" : {
         "en" : {
@@ -1517,6 +1682,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Accent color"
+          }
+        }
+      }
+    },
+    "Coulisses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind the scenes"
           }
         }
       }
@@ -1591,32 +1766,22 @@
         }
       }
     },
-    "DNS chiffré 1.1.1.1" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encrypted DNS 1.1.1.1"
-          }
-        }
-      }
-    },
-    "DNS du réseau." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The network's DNS."
-          }
-        }
-      }
-    },
     "Dans ma liste" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "In My List"
+          }
+        }
+      }
+    },
+    "de %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "by %@"
           }
         }
       }
@@ -1681,6 +1846,16 @@
         }
       }
     },
+    "des membres ont moins regardé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of members watched less"
+          }
+        }
+      }
+    },
     "Des thèmes ou des genres en commun avec « %@ »" : {
       "localizations" : {
         "en" : {
@@ -1697,6 +1872,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move down"
+          }
+        }
+      }
+    },
+    "Diffusion en cours" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Airing now"
+          }
+        }
+      }
+    },
+    "Disponibles en VF" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dubbed in French"
           }
         }
       }
@@ -1721,6 +1918,36 @@
         }
       }
     },
+    "DNS chiffré 1.1.1.1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encrypted DNS 1.1.1.1"
+          }
+        }
+      }
+    },
+    "DNS du réseau." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The network's DNS."
+          }
+        }
+      }
+    },
+    "Documentaire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Documentary"
+          }
+        }
+      }
+    },
     "Documentaires" : {
       "localizations" : {
         "en" : {
@@ -1731,12 +1958,44 @@
         }
       }
     },
+    "Donghua, l’animation chinoise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donghua, Chinese animation"
+          }
+        }
+      }
+    },
     "Donne un nom au profil." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Give the profile a name."
+          }
+        }
+      }
+    },
+    "Drame" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drama"
+          }
+        }
+      }
+    },
+    "Drames" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dramas"
           }
         }
       }
@@ -1821,36 +2080,6 @@
         }
       }
     },
-    "En VF" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In VF (French dub)"
-          }
-        }
-      }
-    },
-    "En VO" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In original version"
-          }
-        }
-      }
-    },
-    "En VOSTFR" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In VOSTFR"
-          }
-        }
-      }
-    },
     "En attente" : {
       "localizations" : {
         "en" : {
@@ -1871,12 +2100,34 @@
         }
       }
     },
+    "En cours de diffusion" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the air"
+          }
+        }
+      }
+    },
     "En direct" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live"
+          }
+        }
+      }
+    },
+    "En famille" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family"
           }
         }
       }
@@ -1907,6 +2158,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Searching"
+          }
+        }
+      }
+    },
+    "En VF" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In VF (French dub)"
+          }
+        }
+      }
+    },
+    "En VO" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In original version"
+          }
+        }
+      }
+    },
+    "En VOSTFR" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In VOSTFR"
           }
         }
       }
@@ -2021,6 +2302,47 @@
         }
       }
     },
+    "extraction…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "extracting…"
+          }
+        }
+      }
+    },
+    "Extrait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip"
+          }
+        }
+      }
+    },
+    "Famille" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Family"
+          }
+        }
+      }
+    },
+    "Fantastique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fantasy"
+          }
+        }
+      }
+    },
     "Favori" : {
       "localizations" : {
         "en" : {
@@ -2047,6 +2369,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close"
+          }
+        }
+      }
+    },
+    "Feuilleton" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Soap"
           }
         }
       }
@@ -2087,6 +2419,148 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movies"
+          }
+        }
+      }
+    },
+    "Films d’action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action"
+          }
+        }
+      }
+    },
+    "Films d’action africains" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "African action"
+          }
+        }
+      }
+    },
+    "Films d’action coréens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korean action"
+          }
+        }
+      }
+    },
+    "Films d’action indiens" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indian action"
+          }
+        }
+      }
+    },
+    "Films d’action nigérians" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nigerian action"
+          }
+        }
+      }
+    },
+    "Films d’animation cultes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cult anime movies"
+          }
+        }
+      }
+    },
+    "Films d’animation japonais" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anime movies"
+          }
+        }
+      }
+    },
+    "Films d’animation récents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent anime movies"
+          }
+        }
+      }
+    },
+    "Films et séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies and TV shows"
+          }
+        }
+      }
+    },
+    "Films français" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "French movies"
+          }
+        }
+      }
+    },
+    "Films les mieux notés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top rated movies"
+          }
+        }
+      }
+    },
+    "Films populaires" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popular movies"
+          }
+        }
+      }
+    },
+    "Films récents" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New movies"
           }
         }
       }
@@ -2211,6 +2685,28 @@
         }
       }
     },
+    "Guerre" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "War"
+          }
+        }
+      }
+    },
+    "Guerre et politique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "War and politics"
+          }
+        }
+      }
+    },
     "Généralistes" : {
       "localizations" : {
         "en" : {
@@ -2227,6 +2723,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Manage profiles"
+          }
+        }
+      }
+    },
+    "Hentai" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hentai"
           }
         }
       }
@@ -2251,12 +2758,33 @@
         }
       }
     },
+    "Histoire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History"
+          }
+        }
+      }
+    },
     "Historique" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "History"
+          }
+        }
+      }
+    },
+    "Horreur" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Horror"
           }
         }
       }
@@ -2287,6 +2815,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ left"
+          }
+        }
+      }
+    },
+    "illisible sur cette télé (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "can't play on this TV (%@)"
           }
         }
       }
@@ -2411,6 +2949,16 @@
         }
       }
     },
+    "joue %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "plays %@"
+          }
+        }
+      }
+    },
     "Joue %@ dans « %@ »" : {
       "localizations" : {
         "en" : {
@@ -2501,12 +3049,12 @@
         }
       }
     },
-    "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités." : {
+    "La clé de Movix est intégrée à l'appli. Tu peux la remplacer par la tienne." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Live TV has no age rating, so it's hidden for restricted profiles."
+            "value" : "Movix's key is built into the app. You can replace it with your own."
           }
         }
       }
@@ -2521,22 +3069,22 @@
         }
       }
     },
-    "La clé de Movix est intégrée à l'appli. Tu peux la remplacer par la tienne." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movix's key is built into the app. You can replace it with your own."
-          }
-        }
-      }
-    },
     "La langue de l'appli et celle des titres et résumés." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The language of the app and of titles and summaries."
+          }
+        }
+      }
+    },
+    "La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback is paused after several episodes in a row without touching the remote."
           }
         }
       }
@@ -2557,6 +3105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume and My List stay on this Apple TV, but no longer follow the website. The VIP key is removed from the TV."
+          }
+        }
+      }
+    },
+    "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live TV has no age rating, so it's hidden for restricted profiles."
           }
         }
       }
@@ -2691,46 +3249,6 @@
         }
       }
     },
-    "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Movix server isn't responding: this profile's age limit can't be checked, so nothing is shown."
-          }
-        }
-      }
-    },
-    "Le serveur Movix ne répond pas. Nouvel essai dans quelques secondes." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Movix server isn't responding. Trying again in a few seconds."
-          }
-        }
-      }
-    },
-    "Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Movix server isn't responding. Nothing changed: try again in a moment."
-          }
-        }
-      }
-    },
-    "Le serveur Movix ne répond pas. Réessaie dans un instant." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Movix server isn't responding. Try again in a moment."
-          }
-        }
-      }
-    },
     "Le serveur a refusé ce profil : nom non accepté, ou cinq profils déjà." : {
       "localizations" : {
         "en" : {
@@ -2771,12 +3289,62 @@
         }
       }
     },
+    "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding: this profile's age limit can't be checked, so nothing is shown."
+          }
+        }
+      }
+    },
+    "Le serveur Movix ne répond pas. Nouvel essai dans quelques secondes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding. Trying again in a few seconds."
+          }
+        }
+      }
+    },
+    "Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding. Nothing changed: try again in a moment."
+          }
+        }
+      }
+    },
+    "Le serveur Movix ne répond pas. Réessaie dans un instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding. Try again in a moment."
+          }
+        }
+      }
+    },
     "Le serveur ne reconnaît pas cette clé." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "The server doesn't recognize this key."
+          }
+        }
+      }
+    },
+    "le site Movix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the Movix website"
           }
         }
       }
@@ -2831,6 +3399,17 @@
         }
       }
     },
+    "Les années 2010" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The 2010s"
+          }
+        }
+      }
+    },
     "Les autres créations de %@" : {
       "localizations" : {
         "en" : {
@@ -2871,6 +3450,17 @@
         }
       }
     },
+    "Les classiques" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classics"
+          }
+        }
+      }
+    },
     "Les deux codes sont différents. Recommence." : {
       "localizations" : {
         "en" : {
@@ -2901,6 +3491,17 @@
         }
       }
     },
+    "Les mieux notés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top rated"
+          }
+        }
+      }
+    },
     "Les personnes qui ont fait « %@ »" : {
       "localizations" : {
         "en" : {
@@ -2917,6 +3518,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Most requested"
+          }
+        }
+      }
+    },
+    "Les plus populaires" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Most popular"
           }
         }
       }
@@ -3017,6 +3629,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared lists"
+          }
+        }
+      }
+    },
+    "L’animation coréenne" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korean animation"
           }
         }
       }
@@ -3201,6 +3824,17 @@
         }
       }
     },
+    "Mini-séries" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miniseries"
+          }
+        }
+      }
+    },
     "Mise à jour" : {
       "localizations" : {
         "en" : {
@@ -3331,6 +3965,17 @@
         }
       }
     },
+    "Mystère" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mystery"
+          }
+        }
+      }
+    },
     "Même ambiance" : {
       "localizations" : {
         "en" : {
@@ -3431,6 +4076,27 @@
         }
       }
     },
+    "ne répond pas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not responding"
+          }
+        }
+      }
+    },
+    "Nollywood, le meilleur du Nigéria" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nollywood"
+          }
+        }
+      }
+    },
     "Nom" : {
       "localizations" : {
         "en" : {
@@ -3501,6 +4167,17 @@
         }
       }
     },
+    "Notre sélection du jour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This week’s picks"
+          }
+        }
+      }
+    },
     "Nouveau code dans %lld min %@" : {
       "localizations" : {
         "en" : {
@@ -3517,6 +4194,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New profile"
+          }
+        }
+      }
+    },
+    "Nouveaux animés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New anime"
           }
         }
       }
@@ -3771,6 +4459,16 @@
         }
       }
     },
+    "Personnes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
     "Piste choisie d'office quand la source en propose plusieurs." : {
       "localizations" : {
         "en" : {
@@ -3887,6 +4585,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Font"
+          }
+        }
+      }
+    },
+    "Policier" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crime"
           }
         }
       }
@@ -4017,6 +4726,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Picture quality"
+          }
+        }
+      }
+    },
+    "qualité non annoncée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "quality not reported"
           }
         }
       }
@@ -4161,12 +4880,32 @@
         }
       }
     },
+    "Regarder le générique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch the credits"
+          }
+        }
+      }
+    },
     "Regarder sur le site" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Watch on the website"
+          }
+        }
+      }
+    },
+    "regardées en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "watched in %@"
           }
         }
       }
@@ -4421,6 +5160,17 @@
         }
       }
     },
+    "Romance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Romance"
+          }
+        }
+      }
+    },
     "Rose" : {
       "localizations" : {
         "en" : {
@@ -4547,6 +5297,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore the default preferences"
+          }
+        }
+      }
+    },
+    "rôle : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "as %@"
           }
         }
       }
@@ -4711,6 +5471,28 @@
         }
       }
     },
+    "Science-fiction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Science fiction"
+          }
+        }
+      }
+    },
+    "Science-fiction et fantastique" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sci-fi and fantasy"
+          }
+        }
+      }
+    },
     "Scénario" : {
       "localizations" : {
         "en" : {
@@ -4811,6 +5593,16 @@
         }
       }
     },
+    "SF et fantastique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sci-fi & fantasy"
+          }
+        }
+      }
+    },
     "Son historique, sa reprise et Ma liste seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
       "localizations" : {
         "en" : {
@@ -4897,6 +5689,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Standard"
+          }
+        }
+      }
+    },
+    "Studio Ghibli" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio Ghibli"
           }
         }
       }
@@ -5011,6 +5814,17 @@
         }
       }
     },
+    "Séoul à l’écran" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "K-dramas"
+          }
+        }
+      }
+    },
     "Série" : {
       "localizations" : {
         "en" : {
@@ -5031,32 +5845,111 @@
         }
       }
     },
+    "Séries africaines" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "African shows"
+          }
+        }
+      }
+    },
+    "Séries animées" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animated shows"
+          }
+        }
+      }
+    },
+    "Séries françaises" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "French shows"
+          }
+        }
+      }
+    },
+    "Séries indiennes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indian shows"
+          }
+        }
+      }
+    },
+    "Séries les mieux notées" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top rated shows"
+          }
+        }
+      }
+    },
+    "Séries nigérianes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nigerian shows"
+          }
+        }
+      }
+    },
+    "Séries populaires" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Popular shows"
+          }
+        }
+      }
+    },
+    "Séries récentes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New shows"
+          }
+        }
+      }
+    },
+    "Séries terminées" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finished shows"
+          }
+        }
+      }
+    },
     "Séries · %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Series · %lld"
-          }
-        }
-      }
-    },
-    "TMDB refuse cette clé. Vérifie-la puis réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TMDB rejected this key. Check it and try again."
-          }
-        }
-      }
-    },
-    "TV en direct" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Live TV"
           }
         }
       }
@@ -5091,12 +5984,33 @@
         }
       }
     },
+    "Teaser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaser"
+          }
+        }
+      }
+    },
     "Tendances" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trending"
+          }
+        }
+      }
+    },
+    "Tendances du jour" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trending today"
           }
         }
       }
@@ -5141,6 +6055,27 @@
         }
       }
     },
+    "Thriller" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thriller"
+          }
+        }
+      }
+    },
+    "Thrillers" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thrillers"
+          }
+        }
+      }
+    },
     "Thèmes en commun : %@" : {
       "localizations" : {
         "en" : {
@@ -5181,6 +6116,16 @@
         }
       }
     },
+    "TMDB refuse cette clé. Vérifie-la puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDB rejected this key. Check it and try again."
+          }
+        }
+      }
+    },
     "Ton nom" : {
       "localizations" : {
         "en" : {
@@ -5207,6 +6152,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movix Top 10"
+          }
+        }
+      }
+    },
+    "Top 10 des animés les mieux notés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top 10 anime"
+          }
+        }
+      }
+    },
+    "Top 10 des films aujourd’hui" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top 10 movies today"
+          }
+        }
+      }
+    },
+    "Top 10 des séries aujourd’hui" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top 10 shows today"
           }
         }
       }
@@ -5247,6 +6225,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
+          }
+        }
+      }
+    },
+    "Tout le catalogue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full catalogue"
+          }
+        }
+      }
+    },
+    "Tout le catalogue anime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full anime catalogue"
           }
         }
       }
@@ -5311,6 +6311,16 @@
         }
       }
     },
+    "traduction…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "translating…"
+          }
+        }
+      }
+    },
     "Traduire" : {
       "localizations" : {
         "en" : {
@@ -5371,6 +6381,27 @@
         }
       }
     },
+    "TV en direct" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live TV"
+          }
+        }
+      }
+    },
+    "Téléréalité" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reality"
+          }
+        }
+      }
+    },
     "Une liste publique annonce %@, que l'appli ne connaît pas. Accepte seulement si c'est bien l'adresse du site que tu utilises : ton compte et ta clé VIP y seront envoyés." : {
       "localizations" : {
         "en" : {
@@ -5411,16 +6442,6 @@
         }
       }
     },
-    "VIP" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VIP"
-          }
-        }
-      }
-    },
     "Version %@" : {
       "localizations" : {
         "en" : {
@@ -5451,12 +6472,32 @@
         }
       }
     },
+    "Vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
+          }
+        }
+      }
+    },
     "Violet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Purple"
+          }
+        }
+      }
+    },
+    "VIP" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIP"
           }
         }
       }
@@ -5521,6 +6562,16 @@
         }
       }
     },
+    "volet %lld sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "part %lld of %lld"
+          }
+        }
+      }
+    },
     "Volet %lld sur %lld de la saga %@" : {
       "localizations" : {
         "en" : {
@@ -5541,6 +6592,16 @@
         }
       }
     },
+    "Vous regardez toujours ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Are you still watching?"
+          }
+        }
+      }
+    },
     "Vu" : {
       "localizations" : {
         "en" : {
@@ -5557,6 +6618,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking…"
+          }
+        }
+      }
+    },
+    "vérification…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "checking…"
           }
         }
       }
@@ -5631,162 +6702,12 @@
         }
       }
     },
-    "^[%lld saison](inflect: true)" : {
+    "Western" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "^[%lld season](inflect: true)"
-          }
-        }
-      }
-    },
-    "avec %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "with %@"
-          }
-        }
-      }
-    },
-    "avec %@ +%lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "with %@ +%lld"
-          }
-        }
-      }
-    },
-    "de %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "by %@"
-          }
-        }
-      }
-    },
-    "des membres ont moins regardé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of members watched less"
-          }
-        }
-      }
-    },
-    "extraction…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "extracting…"
-          }
-        }
-      }
-    },
-    "illisible sur cette télé (%@)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "can't play on this TV (%@)"
-          }
-        }
-      }
-    },
-    "joue %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "plays %@"
-          }
-        }
-      }
-    },
-    "le site Movix" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "the Movix website"
-          }
-        }
-      }
-    },
-    "ne répond pas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "not responding"
-          }
-        }
-      }
-    },
-    "qualité non annoncée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "quality not reported"
-          }
-        }
-      }
-    },
-    "regardées en %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "watched in %@"
-          }
-        }
-      }
-    },
-    "rôle : %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "as %@"
-          }
-        }
-      }
-    },
-    "traduction…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "translating…"
-          }
-        }
-      }
-    },
-    "volet %lld sur %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "part %lld of %lld"
-          }
-        }
-      }
-    },
-    "vérification…" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "checking…"
+            "value" : "Western"
           }
         }
       }
@@ -5817,6 +6738,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Who's watching?” at launch: on"
+          }
+        }
+      }
+    },
+    "à l'affiche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the cast"
           }
         }
       }
@@ -5881,22 +6812,32 @@
         }
       }
     },
+    "Épisode suivant dans %lld s" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode in %lld s"
+          }
+        }
+      }
+    },
+    "Épisode suivant · S%lld É%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode · S%lld E%lld"
+          }
+        }
+      }
+    },
     "Épisodes" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Episodes"
-          }
-        }
-      }
-    },
-    "à l'affiche" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "in the cast"
           }
         }
       }

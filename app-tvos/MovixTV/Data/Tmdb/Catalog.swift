@@ -300,19 +300,24 @@ actor Catalog {
     static let imdbTimeout: Duration = .seconds(3)
     static let imdbPause: TimeInterval = 10 * 60
 
-    /// Titres d'IMDb ; rien s'il échoue ou dépasse `imdbTimeout`.
-    private func popularOrEmpty(_ query: String) async -> [TmdbItem] {
-        guard imdb != nil, Date() >= imdbPausedUntil else { return [] }
-        let items: [TmdbItem]? = await withTaskGroup(of: [TmdbItem]?.self) { group in
-            group.addTask { try? await self.popular(query) }
+    /// Réponse de `work` ; `nil` s'il échoue ou dépasse `limit`.
+    static func within<T: Sendable>(_ limit: Duration, _ work: @escaping @Sendable () async throws -> T) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { try? await work() }
             group.addTask {
-                try? await Task.sleep(for: Catalog.imdbTimeout)
+                try? await Task.sleep(for: limit)
                 return nil
             }
             let first = await group.next() ?? nil
             group.cancelAll()
             return first
         }
+    }
+
+    /// Titres d'IMDb ; rien s'il échoue ou dépasse `imdbTimeout`.
+    private func popularOrEmpty(_ query: String) async -> [TmdbItem] {
+        guard imdb != nil, Date() >= imdbPausedUntil else { return [] }
+        let items = await Catalog.within(Catalog.imdbTimeout) { try await self.popular(query) }
         guard !Task.isCancelled else { return items ?? [] }
         if let items {
             imdbMisses = 0

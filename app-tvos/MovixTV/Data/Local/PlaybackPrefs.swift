@@ -9,7 +9,7 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
     /// Version préférée pour le choix de la source : « VF », « VOSTFR » ou « VO ».
     var version = "VF"
     /// Sous-titres par version : `off` ou un code de langue ; une version
-    /// absente suit la règle d'origine. Couper ceux d'une VF ne les coupe pas en VOSTFR.
+    /// absente suit la règle d'office. Couper ceux d'une VF ne les coupe pas en VOSTFR.
     var subtitles: [String: String] = [:]
     /// Les choix faits pendant la lecture deviennent les préférences.
     var remember = true
@@ -40,7 +40,7 @@ nonisolated struct PlaybackPrefs: Codable, Equatable, Sendable {
         return next
     }
 
-    /// `value` `nil` : retour à la règle d'origine pour `version`.
+    /// `value` `nil` : retour à la règle d'office pour `version`.
     func withSubtitles(_ version: Lang, _ value: String?) -> PlaybackPrefs {
         var next = self
         next.subtitles[version.rawValue] = value
@@ -95,8 +95,8 @@ nonisolated enum PlaybackSettings {
     }
 }
 
-/// Sous-titres ouverts d'office d'après la préférence (fonctions pures). Port
-/// de `SubtitleAuto.kt`.
+/// Son et sous-titres lancés d'office (fonctions pures). Même règle que
+/// `src/utils/autoTracks.ts`, qui l'explique ; cas partagés : `tests/fixtures/sous-titres.json`.
 nonisolated enum SubtitleAuto {
     enum Decision: Equatable {
         case track(SubtitleTrack)
@@ -105,28 +105,36 @@ nonisolated enum SubtitleAuto {
         case wait
     }
 
-    /// `pref` : `nil` (règle d'origine), `off` ou un code de langue.
+    /// `pref` : `nil` (règle d'office), `off` ou un code de langue.
+    /// `searched` : trouvés en ligne, les meilleurs d'abord.
     /// `audioLang` : langue du son lu, `nil` si inconnue.
     static func pick(pref: String?, source: PlaybackSource?, searched: [SubtitleTrack], audioLang: String?) -> Decision {
-        guard let source else { return .off }
+        guard let source, pref != PlaybackPrefs.off else { return .off }
+        let own = source.subtitles
         let foreign = audioLang != nil && audioLang != "fr"
-        let own = source.subtitles.filter { !$0.forced || !foreign }
-        guard let pref else {
-            // Règle d'origine : français pour une VOSTFR, une VO ou un son étranger, sinon la piste par défaut.
-            let nonForced = own.filter { !$0.forced }
-            if foreign || source.language == .vostfr || source.language == .vo {
-                if let fr = nonForced.first(where: { langOf($0.lang) == "fr" }) ?? searched.first(where: { langOf($0.lang) == "fr" }) {
-                    return .track(fr)
-                }
-                return .off
-            }
-            return own.first(where: \.isDefault).map(Decision.track) ?? .off
+        if let pref {
+            func right(_ t: SubtitleTrack) -> Bool { langOf(t.lang) == pref && !(foreign && t.forced) }
+            let found = own.first { right($0) && $0.isDefault } ?? own.first(where: right) ?? searched.first(where: right)
+            return found.map(Decision.track) ?? .wait
         }
-        if pref == PlaybackPrefs.off { return .off }
-        let wanted = own.filter { langOf($0.lang) == pref }
-        if let track = wanted.first(where: \.isDefault) ?? wanted.first { return .track(track) }
-        if let track = searched.first(where: { langOf($0.lang) == pref }) { return .track(track) }
-        return .wait
+        let vostfr = source.language == .vostfr
+        func full(_ t: SubtitleTrack) -> Bool { langOf(t.lang) == "fr" && !t.forced }
+        let found: SubtitleTrack? = if audioLang == "fr" {
+            own.first { langOf($0.lang) == "fr" && $0.forced }
+        } else if audioLang == nil, !vostfr {
+            own.first(where: \.isDefault)
+        } else {
+            // VOSTFR sans fichier : ses sous-titres sont presque toujours déjà dans l'image.
+            own.first(where: full) ?? (vostfr ? nil : searched.first(where: full))
+        }
+        return found.map(Decision.track) ?? .off
+    }
+
+    /// Piste audio à lancer, `nil` pour garder celle du lecteur. `wanted` :
+    /// langue réglée, français au départ. Une version originale sous-titrée
+    /// garde le son d'origine.
+    static func audio(_ languages: [String?], wanted: String, original: Bool) -> Int? {
+        languages.firstIndex { lang in original && wanted == "fr" ? lang != nil && lang != "fr" : lang == wanted }
     }
 
     /// Version qui sert de clé à la préférence de sous-titres : le son lu

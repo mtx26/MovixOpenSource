@@ -106,6 +106,16 @@ nonisolated struct TmdbSeasonSummary: Decodable, Sendable {
     }
 }
 
+nonisolated struct TmdbLastEpisode: Decodable, Sendable {
+    var seasonNumber: Int
+    var episodeNumber: Int
+
+    enum CodingKeys: String, CodingKey {
+        case seasonNumber = "season_number"
+        case episodeNumber = "episode_number"
+    }
+}
+
 nonisolated struct TmdbVideo: Decodable, Sendable {
     var key: String?
     var site: String?
@@ -174,6 +184,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var networks: [TmdbNamed]?
     var companies: [TmdbNamed]?
     var seasons: [TmdbSeasonSummary]?
+    var lastEpisode: TmdbLastEpisode?
     var videos: TmdbResults<TmdbVideo>?
     var contentRatings: TmdbResults<TmdbRating>?
     var releaseDates: TmdbResults<TmdbReleaseCountry>?
@@ -186,6 +197,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case id, title, name, overview, adult, status, runtime, genres, networks, seasons, videos, credits, recommendations, similar
+        case lastEpisode = "last_episode_to_air"
         case imdbId = "imdb_id"
         case externalIds = "external_ids"
         case posterPath = "poster_path"
@@ -247,6 +259,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             imdbId: [imdbId, externalIds?.imdbId].compactMap { $0 }.first { !$0.isEmpty },
             animation: (genres ?? []).contains { $0.id == 16 },
             episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
+            lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
             ended: status == "Ended" || status == "Canceled",
             saga: collection?.saga
         )
@@ -344,6 +357,8 @@ nonisolated struct Details: Sendable {
     var animation = false
     /// Épisodes de chaque saison TMDB, pour retrouver l'épisode d'anime-sama.
     var episodeCounts: [Int: Int] = [:]
+    /// Dernier épisode diffusé, hors épisodes spéciaux ; `nil` : inconnu.
+    var lastAired: (season: Int, episode: Int)?
     /// Série terminée ou annulée : aucun épisode à venir.
     var ended = false
     /// Saga du film, sans la liste de ses films.

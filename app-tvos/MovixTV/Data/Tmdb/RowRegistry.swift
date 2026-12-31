@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 nonisolated enum RowLayout: String, Decodable, Sendable {
     case poster, still, rank
@@ -57,6 +58,9 @@ nonisolated struct RowSpec: Decodable, Sendable, Identifiable, Hashable {
         collection = try c.decodeIfPresent(Bool.self, forKey: .collection) ?? false
         source = try c.decodeIfPresent(RowSource.self, forKey: .source) ?? .tmdb
     }
+
+    /// Titre dans la langue de l'appli : `title` est la clé du catalogue de textes.
+    var name: Text { Text(LocalizedStringKey(title)) }
 
     /// Paramètres prêts à envoyer : les dates glissantes sont recalculées à chaque appel.
     func resolvedParams(now: Date = Date()) -> [String: String] {

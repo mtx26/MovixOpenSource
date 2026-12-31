@@ -57,6 +57,9 @@ struct ExploreTests {
         #expect(progress.next?.id == 2)
         progress = SagaProgress(films, values: ["watched_movie": #"[{"id":1},{"id":2}]"#], year: 2026)
         #expect(progress.next == nil)
+        // « Vu » retiré d'un film regardé jusqu'au bout.
+        progress = SagaProgress(films, values: ["progress_1": #"{"position":100,"duration":100,"timestamp":"t"}"#], year: 2026)
+        #expect(progress.watched.isEmpty)
     }
 
     @Test func sagasAreSavedInTheSiteFormat() throws {
