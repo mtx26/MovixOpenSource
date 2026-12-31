@@ -47,15 +47,18 @@ const ageLimit = (raw: any) => {
   return isNaN(n) ? 7 : Math.max(0, Math.floor(n));
 };
 
-export async function checkVip(key: string): Promise<boolean> {
+/** `wanted` : relu après la réponse, pour ne pas ranger la clé d'un compte déconnecté entre-temps. */
+async function checkVip(key: string, wanted: () => boolean): Promise<boolean> {
   const r = await api('api/check-vip', { headers: { 'x-access-key': key } });
-  if (r.vip === true) store.setJson('tv_vip', { key, active: true, expiresAt: r.expiresAt || null });
+  if (r.vip === true && wanted()) store.setJson('tv_vip', { key, active: true, expiresAt: r.expiresAt || null });
   return r.vip === true;
 }
 /** Contrôle au démarrage : une clé expirée est désactivée, une panne ne change rien. */
 export async function refreshVip(): Promise<void> {
   const v = vip();
-  if (v && !(await checkVip(v.key).catch(() => true))) store.setJson('tv_vip', { ...v, active: false });
+  if (!v) return;
+  const kept = () => (vip() || { key: null }).key === v.key;
+  if (!(await checkVip(v.key, kept).catch(() => true)) && kept()) store.setJson('tv_vip', { ...v, active: false });
 }
 
 // ---------- liaison ----------
@@ -98,7 +101,7 @@ async function guarded<T>(work: Promise<T>): Promise<T> {
     throw e;
   }
 }
-/** Vide la bibliothèque du compte ; clé VIP et réglages restent. */
+/** Oublie le compte : bibliothèque et clé VIP. Les réglages de la télé restent. */
 function forget(): void {
   const a = account();
   // Avec un code parental, perdre le compte ne lève pas la limite.
@@ -109,6 +112,7 @@ function forget(): void {
   store.set(SENT_AT, null);
   store.set(CACHED, null);
   store.set('tv_account', null);
+  store.set('tv_vip', null);
 }
 function clearLibrary(): void {
   Object.keys(store.all()).filter(isSynced).forEach((k) => store.set(k, null, true));
@@ -192,7 +196,7 @@ export const switchProfile = (p: Profile): Promise<void> =>
     Object.keys(remote).filter(isSynced).forEach((k) => store.set(k, remote[k], true));
     dataCollection(remote);
     store.setJson('tv_account', { ...a, profileId: p.id, name: p.name, avatar: p.avatar, age: ageLimit(p.ageRestriction) });
-    profileVip(remote);
+    profileVip(a, remote);
   });
 
 // ---------- synchronisation ----------
@@ -295,16 +299,16 @@ async function library(profileId: string): Promise<{ [k: string]: string }> {
  * Clé VIP entre la télé et le profil, même règle qu'Android TV (`VipProfileRule.kt`) : la télé sans clé valable prend
  * celle du profil, un profil sans clé reçoit celle de la télé. Deux clés différentes : personne n'écrase l'autre.
  */
-function profileVip(remote: { [k: string]: string }): void {
+function profileVip(a: Account, remote: { [k: string]: string }): void {
   const key = (remote.access_code || '').trim().replace(/^"|"$/g, '').trim();
   const mine = vipKey();
-  if (key && !mine) checkVip(key).catch(() => {});
+  if (key && !mine) checkVip(key, () => isCurrent(a)).catch(() => {});
   else if (!key && mine) submitVip(mine).catch(() => {});
 }
 /** Vérifie une clé, puis la range dans le profil ; le serveur la recopie dans les autres profils du compte. */
 export async function submitVip(key: string): Promise<boolean> {
   const a = account();
-  const valid = await checkVip(key);
+  const valid = await checkVip(key, () => !a || isCurrent(a));
   if (valid && a && isCurrent(a)) {
     // Envoi raté : refait à la prochaine synchronisation, si le profil n'a toujours pas de clé.
     await post(a, [
@@ -334,7 +338,7 @@ export const sync = (): Promise<void> =>
     const bases: Pending = {};
     Object.keys(waiting).concat(toSend).forEach((k) => (bases[k] = k in remote ? remote[k] : null));
     store.setJson(PENDING, bases);
-    profileVip(remote);
+    profileVip(a, remote);
     // Restriction d'âge changée depuis le site.
     profiles().then((list) => {
       const mine = list.filter((p) => p.id === a.profileId)[0];

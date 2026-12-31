@@ -91,7 +91,8 @@ class SyncManagerTest {
     private suspend fun startApp() {
         val http = OkHttpClient()
         val api = AccountApi(http, json, server.url("/"))
-        accounts = AccountManager(context, store, api, VipManager(MovixApi(http, json, server.url("/")), scope, { null }, {}), json)
+        vip = VipManager(MovixApi(http, json, server.url("/")), scope, { vipKey }, { vipKey = it })
+        accounts = AccountManager(context, store, api, vip, json)
         sync = SyncManager(scope, store, api, accounts, json)
         sync.start()
     }
@@ -115,6 +116,9 @@ class SyncManagerTest {
             else -> error(name)
         }
     }
+
+    private var vipKey: String? = null
+    private lateinit var vip: VipManager
 
     private suspend fun link(profile: String) {
         accounts.onLinked(LinkPoll("approved", token = "t", userType = "oauth", userId = "u-$profile", profileId = profile))
@@ -192,7 +196,11 @@ class SyncManagerTest {
         val cases = shared("deconnexion.json").getValue("logout").jsonArray.map { it.jsonObject }
         cases.forEach { store.set(it.getValue("key").jsonPrimitive.content, it.getValue("value").toString()) }
         store.set(TvKeys.PLAYER_PREFS, "{}")
+        vipKey = "VIP-abc"
+        vip.restore()
         logout()
+        assertNull(vipKey)
+        assertNull(vip.activeKey)
         cases.forEach { assertNull(it.getValue("name").jsonPrimitive.content, store.read(it.getValue("key").jsonPrimitive.content)) }
         assertNull(store.read(TvKeys.SYNC_OUTBOX))
         assertEquals("{}", store.read(TvKeys.PLAYER_PREFS))
