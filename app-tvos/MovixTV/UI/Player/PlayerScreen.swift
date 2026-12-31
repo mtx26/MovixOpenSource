@@ -18,6 +18,8 @@ struct PlayerScreen: View {
             if let controller {
                 SystemPlayer(controller: controller)
                     .ignoresSafeArea()
+                    // Sinon la sélection passe derrière un message, sur le lecteur caché.
+                    .disabled(controller.phase != .playing || controller.nextUp.stillWatching)
                 overlay(controller)
                 if controller.phase == .playing { PartyOverlay(controller: controller) }
                 // Dans un salon, la même colonne porte aussi ses messages.
