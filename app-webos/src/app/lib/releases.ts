@@ -1,11 +1,12 @@
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
 import { sagaOrder } from '../../../../src/utils/sagaInfo';
-import { AIRING_GENRES_EXCLUDED, airingShows, hasLatinTitle } from '../../../../src/utils/calendarRules';
+import { AIRING_GENRES_EXCLUDED, airingShows, hasLatinTitle, NEW_SHOW_GENRES_EXCLUDED, releaseRegion } from '../../../../src/utils/calendarRules';
 import { alertEvents, animeEvents, CALENDAR_DAYS, Event, followedShows } from './explore';
 import { api } from './service';
 import { PROVIDERS, SAGAS } from './rows';
 import * as shelves from './shelves';
+import { tmdbLang } from './i18n';
 import { allowed, Item, keyOf, tmdb, toItem } from './tmdb';
 
 /** Données d'« Explorer », lues sur TMDB et la Main API ; un titre refusé par la limite d'âge n'en sort jamais. */
@@ -113,8 +114,8 @@ async function airing(from: string, to: string): Promise<Release[]> {
     Promise.all(Array.from({ length: pages }, (_x, n) => tmdb(path, { ...params, page: String(n + 1) }))).then((all) => all.reduce<any[]>((l, r) => l.concat(r.results || []), []));
   const dates = { 'air_date.gte': from, 'air_date.lte': to, without_genres: AIRING_GENRES_EXCLUDED };
   const [today, week, popular, known] = await Promise.all([
-    list('/tv/airing_today', 1, { region: 'FR' }),
-    list('/tv/on_the_air', 1, { region: 'FR' }),
+    list('/tv/airing_today', 1, { region: releaseRegion(tmdbLang()) }),
+    list('/tv/on_the_air', 1, { region: releaseRegion(tmdbLang()) }),
     list('/discover/tv', 2, { ...dates, sort_by: 'popularity.desc' }),
     list('/discover/tv', 2, { ...dates, sort_by: 'vote_count.desc' }),
   ]);
@@ -143,7 +144,7 @@ async function released(path: string, params: { [k: string]: string }, kind: Eve
 export async function releases(now = new Date()): Promise<{ from: string; to: string; lists: Release[][]; partial: boolean }> {
   const from = toDateKey(now);
   const to = toDateKey(new Date(now.getTime() + CALENDAR_DAYS * 86400000));
-  const movies = { region: 'FR', 'release_date.gte': from, 'release_date.lte': to };
+  const movies = { region: releaseRegion(tmdbLang()), 'release_date.gte': from, 'release_date.lte': to };
   // Une source en panne ne retire que ses lignes ; la page le dit.
   let partial = false;
   const extra = (work: Promise<Release[]>) => work.catch(() => ((partial = true), [] as Release[]));
@@ -152,8 +153,7 @@ export async function releases(now = new Date()): Promise<{ from: string; to: st
     Promise.all([
       released('/discover/movie', { ...movies, with_release_type: '3|2' }, 'cinema', 3),
       released('/discover/movie', { ...movies, with_release_type: '4|5' }, 'digital', 2),
-      // Sans les journaux, talk-shows et feuilletons quotidiens.
-      released('/discover/tv', { 'first_air_date.gte': from, 'first_air_date.lte': to, without_genres: '10763,10766,10767' }, 'series', 2),
+      released('/discover/tv', { 'first_air_date.gte': from, 'first_air_date.lte': to, without_genres: NEW_SHOW_GENRES_EXCLUDED }, 'series', 2),
     ]).catch(() => ((partial = true), null)),
     Promise.all([extra(airing(from, to)), extra(animes(from, to, now))]),
   ]);

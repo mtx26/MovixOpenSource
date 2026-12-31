@@ -5,7 +5,6 @@ import com.movix.tv.data.local.Shelf
 import com.movix.tv.data.local.ShelfEntry
 import com.movix.tv.data.local.Shelves
 import com.movix.tv.data.local.iso
-import com.movix.tv.data.tmdb.GenrePage
 import com.movix.tv.data.tmdb.Genres
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
@@ -86,7 +85,7 @@ data class DiscoverFilter(
 
     /** Même filtre pour l'autre type ; un genre sans équivalent est retiré. */
     fun with(type: MediaType): DiscoverFilter {
-        val known = Genres.of(if (type == MediaType.MOVIE) GenrePage.MOVIES else GenrePage.SERIES)
+        val known = Genres.filters(type)
         val same = if (type == MediaType.MOVIE) TO_MOVIE else TO_TV
         return copy(type = type, genres = genres.mapNotNull { if (it in known) it else same[it] }.toSet())
     }
@@ -156,9 +155,9 @@ object Explore {
 
     enum class LuckyError { DOWN, NONE }
 
-    /** Titres à tirer « Au hasard » ; une page en panne vaut `null`. Sans titre : la panne d'abord, sinon rien n'est permis à ce profil. */
+    /** Titres à tirer « Au hasard » ; une page en panne vaut `null`. Un résumé et une image, affiche ou grande image. Sans titre : la panne d'abord, sinon rien n'est permis à ce profil. */
     fun lucky(pages: List<List<MediaItem>?>): Pair<List<MediaItem>, LuckyError?> {
-        val pool = pages.filterNotNull().flatten().filter { it.overview.isNotBlank() }.distinctBy { it.key }
+        val pool = pages.filterNotNull().flatten().filter { it.overview.isNotBlank() && (it.posterPath ?: it.backdropPath) != null }.distinctBy { it.key }
         return pool to if (pool.isNotEmpty()) null else if (null in pages) LuckyError.DOWN else LuckyError.NONE
     }
 
@@ -193,6 +192,12 @@ object Explore {
 
     /** Journaux, talk-shows, téléréalité, feuilletons : diffusés chaque jour, ils noieraient le reste. */
     val AIRING_GENRES_EXCLUDED = listOf(10763, 10767, 10764, 10766)
+
+    /** Une nouvelle série sort une fois : seuls les journaux et les talk-shows sont écartés. */
+    val NEW_SHOW_GENRES_EXCLUDED = listOf(10763, 10767)
+
+    /** Pays des dates de sortie, selon la langue (`fr-FR` → `FR`) : un film ne sort pas partout le même jour. */
+    fun region(language: String): String = language.substringAfter('-', "FR")
 
     /** Chaque série coûte deux requêtes : au-delà, le calendrier met trop longtemps à s'afficher. */
     private const val MAX_AIRING_SHOWS = 40

@@ -43,7 +43,7 @@ import { getTmdbLanguage } from '../i18n';
 import { parseDateKey, toDateKey, todayKey } from '../utils/calendarEntries';
 import { readContinueWatchingShows, readWatchlist } from '../utils/calendarSources';
 import { calendarCacheKey, readCalendarWindow, writeCalendarWindow } from '../utils/calendarCache';
-import { AIRING_GENRES_EXCLUDED, airingShows, animeReleaseAt, hasLatinTitle } from '../utils/calendarRules';
+import { AIRING_GENRES_EXCLUDED, airingShows, animeReleaseAt, hasLatinTitle, NEW_SHOW_GENRES_EXCLUDED, releaseRegion } from '../utils/calendarRules';
 import { encodeId } from '../utils/idEncoder';
 import i18n from '../i18n';
 import type { CalendarCategory, CalendarOccurrence, CalendarSource } from '../types/calendar';
@@ -122,8 +122,6 @@ interface TmdbDiscoverResult {
 /** Identifiants de genres TMDB dont on tire la catégorie d'une sortie. */
 const GENRE_ANIMATION = 16;
 const GENRE_DOCUMENTARY = 99;
-/** Talk-shows et journaux télévisés : du bruit dans un calendrier de sorties. */
-const TV_GENRES_EXCLUDED = '10763,10767';
 
 /**
  * Pages de `/discover` parcourues par requête, à vingt résultats la page.
@@ -211,12 +209,7 @@ const tmdbGet = async <T>(
   }
 };
 
-/**
- * Pays des sorties, déduit de la langue TMDB (`fr-FR` → `FR`). Une date de
- * sortie n'a de sens que rapportée à un pays : « Dune 3 » ne sort pas le même
- * jour à Paris et à Los Angeles.
- */
-const tmdbRegion = (): string => getTmdbLanguage().split('-')[1] || 'FR';
+const tmdbRegion = (): string => releaseRegion(getTmdbLanguage());
 
 interface TmdbPage {
   results?: TmdbDiscoverResult[];
@@ -478,7 +471,7 @@ const newReleasesOf = async (fromKey: string, toKey: string): Promise<CalendarOc
     discoverAll('/discover/tv', {
       'first_air_date.gte': fromKey,
       'first_air_date.lte': toKey,
-      without_genres: TV_GENRES_EXCLUDED,
+      without_genres: NEW_SHOW_GENRES_EXCLUDED,
       ...common,
     }),
     discoverAll('/discover/tv', {

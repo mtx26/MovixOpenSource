@@ -129,7 +129,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
     suspend fun releases(values: Map<String, String>, hidden: Map<String, String>, now: Instant = Instant.now()): Releases = coroutineScope {
         val from = Explore.day(now)
         val to = Explore.day(now + Duration.ofDays(Explore.CALENDAR_DAYS))
-        val movies = mapOf("region" to "FR", "release_date.gte" to from, "release_date.lte" to to)
+        val movies = mapOf("region" to Explore.region(api.language()), "release_date.gte" to from, "release_date.lte" to to)
         // Une source en panne ne retire que ses lignes ; la page le dit.
         val airing = async { extra { upcoming(airing(from, to), from, to, mine = false) } }
         val anime = async { extra { animes(from, to, now) } }
@@ -139,8 +139,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
                 listOf(
                     async { released(MediaType.MOVIE, movies + ("with_release_type" to "3|2"), Kind.CINEMA, 3) },
                     async { released(MediaType.MOVIE, movies + ("with_release_type" to "4|5"), Kind.DIGITAL, 2) },
-                    // Sans les journaux, talk-shows et feuilletons quotidiens.
-                    async { released(MediaType.TV, mapOf("first_air_date.gte" to from, "first_air_date.lte" to to, "without_genres" to "10763,10766,10767"), Kind.SERIES, 2) },
+                    async { released(MediaType.TV, mapOf("first_air_date.gte" to from, "first_air_date.lte" to to, "without_genres" to Explore.NEW_SHOW_GENRES_EXCLUDED.joinToString(",")), Kind.SERIES, 2) },
                 ).awaitAll()
             }
         } catch (e: CancellationException) {
@@ -182,8 +181,8 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
     private suspend fun airing(from: String, to: String): List<Int> = coroutineScope {
         val dates = mapOf("air_date.gte" to from, "air_date.lte" to to, "without_genres" to Explore.AIRING_GENRES_EXCLUDED.joinToString(","))
         fun list(path: String, pages: Int, params: Map<String, String>) = async { (1..pages).flatMap { api.list(path, params, it).results } }
-        val today = list("/tv/airing_today", 1, mapOf("region" to "FR"))
-        val week = list("/tv/on_the_air", 1, mapOf("region" to "FR"))
+        val today = list("/tv/airing_today", 1, mapOf("region" to Explore.region(api.language())))
+        val week = list("/tv/on_the_air", 1, mapOf("region" to Explore.region(api.language())))
         val popular = list("/discover/tv", 2, dates + ("sort_by" to "popularity.desc"))
         val known = list("/discover/tv", 2, dates + ("sort_by" to "vote_count.desc"))
         Explore.airingShows(today.await(), week.await(), popular.await(), known.await())
