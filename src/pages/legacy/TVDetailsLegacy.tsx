@@ -3912,11 +3912,10 @@ const TVDetails: React.FC = () => {
                           {shouldHide('episodeNames') ? getMaskedContent(getSeasonDisplayName(season, t, details?.name), 'episodeNames') : getSeasonDisplayName(season, t, details?.name)}
                                     </h3>
                                     <div className="flex items-center gap-2 mt-1">
-                                      <span className="text-xs text-gray-300">
-                                        {[
-                                          season > 0 && tvShow && !seasonStarted(seasonMeta, tvShow) && t('details.airing.upcoming'),
-                                          details?.air_date && new Date(details.air_date).getFullYear(),
-                                        ].filter(Boolean).join(' · ')}
+                                      <span className="whitespace-nowrap text-xs text-gray-300">
+                                        {season > 0 && tvShow && !seasonStarted(seasonMeta, tvShow)
+                                          ? t('details.airing.upcoming')
+                                          : details?.air_date ? new Date(details.air_date).getFullYear() : ''}
                                       </span>
                                       <span className="text-xs text-gray-400 ml-auto">{details?.episodes?.length ?? details?.episode_count ?? 0} {t('details.episodes')}</span>
                                     </div>
