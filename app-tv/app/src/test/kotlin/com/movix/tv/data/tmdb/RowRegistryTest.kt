@@ -48,6 +48,20 @@ class RowRegistryTest {
     }
 
     @Test
+    fun chargementParEtapes() {
+        pages.values.forEach { rows ->
+            val waves = RowRegistry.waves(rows)
+            assertEquals("Toutes les rangées, une seule fois", rows.map { it.id }.toSet(), waves.flatten().map { it.id }.toSet())
+            assertEquals(rows.size, waves.sumOf { it.size })
+            // Au-delà du premier écran : dans l'ordre d'affichage, rien ne s'insère au-dessus du focus.
+            val first = RowRegistry.DEFAULT_VISIBLE_ROWS
+            assertEquals(rows.drop(first), waves.flatten().drop(first))
+        }
+        // Le premier écran n'attend que les rangées du premier palier.
+        assertEquals(listOf("films-selection", "films-top10", "action"), RowRegistry.waves(RowRegistry.movies).first().map { it.id })
+    }
+
+    @Test
     fun cheminsCommencentParUneBarre() {
         RowRegistry.all.values.forEach { spec ->
             assertTrue("Chemin invalide pour ${spec.id} : ${spec.path}", spec.path.startsWith("/"))
