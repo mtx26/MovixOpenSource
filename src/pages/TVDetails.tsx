@@ -38,7 +38,7 @@ import {
   DETAILS_FOCUS, DETAILS_GRID,
   DetailsActionButton, DetailsActionRow, DetailsAgeBlocked, DetailsBarIconButton, DetailsButton, DetailsConfirmDialog,
   DetailsFacts, DetailsHero, DetailsImagesGallery, DetailsInlineLinks, DetailsKeyFigures, DetailsMediaPreview,
-  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DetailsCarouselTitle,
+  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
   DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
   DetailsVideoModal,
@@ -1126,7 +1126,8 @@ const TVDetails = (): JSX.Element => {
               ) : recommendations.length > 0 ? (
                 <div className={DETAILS_CAROUSEL_ALIGN}>
                   <EmblaCarousel
-                    title={<DetailsCarouselTitle>{t('details.similarSeries')}</DetailsCarouselTitle>}
+                    title={t('details.similarSeries')}
+                    titleClassName={DETAILS_CAROUSEL_TITLE}
                     items={recommendations.map(show => ({
                       id: Number(show.id),
                       title: show.name,

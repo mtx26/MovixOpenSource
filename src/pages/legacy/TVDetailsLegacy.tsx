@@ -3305,54 +3305,6 @@ const TVDetails: React.FC = () => {
         .poster-card:hover img.poster {
           opacity: 0;
         }
-        .section-title {
-          font-size: 1.5rem;
-          font-weight: 700;
-          position: relative;
-          background: linear-gradient(90deg, #ffffff, #e2e2e2);
-          -webkit-background-clip: text;
-          background-clip: text;
-          color: transparent;
-          text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.3);
-          letter-spacing: 0.5px;
-          padding-bottom: 0.5rem;
-          text-transform: uppercase;
-          display: inline-block;
-          animation: fadeInTitle 0.8s ease-out forwards;
-          transition: all 0.3s ease;
-        }
-        .section-title:hover {
-          background: linear-gradient(90deg, #ff3333, #ff9999);
-          -webkit-background-clip: text;
-          background-clip: text;
-          transform: translateY(-2px);
-          text-shadow: 0px 4px 8px rgba(255, 51, 51, 0.4);
-        }
-        .section-title::after {
-          content: '';
-          position: absolute;
-          left: 0;
-          bottom: 0;
-          width: 40px;
-          height: 3px;
-          background: linear-gradient(90deg, #f11 0%, #f66 100%);
-          border-radius: 3px;
-          animation: expandWidth 0.6s ease-out forwards 0.3s;
-          transform-origin: left;
-          transition: all 0.3s ease;
-        }
-        .section-title:hover::after {
-          width: 100%;
-          background: linear-gradient(90deg, #ff3333, #ff9999);
-        }
-        @keyframes fadeInTitle {
-          0% { opacity: 0; transform: translateY(10px); }
-          100% { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes expandWidth {
-          0% { width: 0; }
-          100% { width: 40px; }
-        }
         
         /* Styles pour no-scroll (copié de MovieDetails) */
         .no-scroll {

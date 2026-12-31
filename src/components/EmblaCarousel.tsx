@@ -70,6 +70,8 @@ interface ContinueWatching {
 
 interface EmblaCarouselProps {
   title: string | React.ReactNode;
+  /** Style du titre : celui des rangées, sauf dans une fiche (`DETAILS_CAROUSEL_TITLE`). */
+  titleClassName?: string;
   items: Media[] | ContinueWatching[];
   mediaType: string;
   isHistory?: boolean;
@@ -508,6 +510,7 @@ CarouselCard.displayName = 'CarouselCard';
 
 const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
   title,
+  titleClassName = 'section-title',
   items,
   mediaType: _mediaType,
   isHistory = false,
@@ -777,7 +780,7 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
     <div className="mb-4 content-row-container -mx-3 md:-mx-4 group/carousel" style={{ position: 'relative' }}>
         <div className="flex justify-between items-center mb-2 px-4 md:px-6 relative">
           <div className={`flex items-center gap-3 ${headerExtra ? 'flex-wrap gap-y-2' : ''}`}>
-            <h2 className="section-title">{title}</h2>
+            <h2 className={titleClassName}>{title}</h2>
             {onViewAll && (
               <button
                 onClick={onViewAll}
