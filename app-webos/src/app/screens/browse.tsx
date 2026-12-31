@@ -182,16 +182,17 @@ export function usePages(spec: RowSpec | null) {
     busy.current = true;
     setState('loading');
     try {
-      // Sous une limite d'âge, une page peut ne rien laisser : on en lit quelques-unes.
+      // Sous une limite d'âge, une page peut ne rien laisser : cinq de suite au plus, comme sur Android TV.
       let fresh: Item[] = [];
       let left = true;
-      for (let i = 0; i < 4 && left && fresh.length < 12; i++) {
+      for (let i = 0; i < 5 && left && fresh.length < 12; i++) {
         const p = await list(spec, page.current + 1);
         if (mine !== run.current) return;
         page.current++;
         fresh = fresh.concat(p.items);
         left = p.more;
       }
+      if (!fresh.length) left = false;
       if (!left) page.current = -1;
       setItems((old) => {
         const seen = new Set(old.map(keyOf));
