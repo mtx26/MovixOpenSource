@@ -7,6 +7,7 @@ import com.movix.tv.AppContainer
 import com.movix.tv.data.account.HistoryApi
 import com.movix.tv.data.account.SessionRevokedException
 import com.movix.tv.data.account.toContinueEntry
+import com.movix.tv.data.age.AgeLimitUnknownException
 import com.movix.tv.data.age.TitleRef
 import com.movix.tv.data.local.ContinueEntry
 import com.movix.tv.data.local.Library
@@ -41,6 +42,15 @@ sealed interface BrowseStatus {
     data object Ready : BrowseStatus
     /** Tout a été chargé, mais la restriction d'âge du profil masque chaque rangée. */
     data object OnlyHidden : BrowseStatus
+    /** Restriction d'âge du profil impossible à lire : rien n'est montré, et la page dit pourquoi. */
+    data object UnknownLimit : BrowseStatus
+}
+
+/** Pourquoi une page n'a aucune rangée, d'après les réponses reçues. */
+internal fun emptyStatus(results: Collection<Result<*>>, limit: Int?): BrowseStatus = when {
+    results.any { it.exceptionOrNull() is AgeLimitUnknownException } -> BrowseStatus.UnknownLimit
+    (limit ?: 0) > 0 && results.isNotEmpty() && results.none { it.isFailure } -> BrowseStatus.OnlyHidden
+    else -> BrowseStatus.Error
 }
 
 /** [limit] : restriction d'âge avec laquelle ces rangées ont été filtrées (l'écran n'en montre pas d'autres). */
@@ -292,8 +302,7 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
      */
     private fun settled(rows: List<CatalogRow>, limit: Int?): BrowseState = when {
         rows.isNotEmpty() -> BrowseState(BrowseStatus.Ready, rows, limit)
-        (limit ?: 0) > 0 && fetched.isNotEmpty() && fetched.values.none { it.isFailure } -> BrowseState(BrowseStatus.OnlyHidden, limit = limit)
-        else -> BrowseState(BrowseStatus.Error, limit = limit)
+        else -> BrowseState(emptyStatus(fetched.values, limit), limit = limit)
     }
 
     private companion object {
