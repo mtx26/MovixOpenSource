@@ -430,8 +430,9 @@ struct MessageView: View {
             }
         }
         .frame(maxWidth: 1040, alignment: .leading)
-        .padding(.leading, Theme.Layout.contentLeading)
-        .padding(.top, 300)
+        // La page laisse déjà sa place au menu de gauche.
+        .padding(.leading, Theme.Layout.message.x - Theme.Layout.railWidth)
+        .padding(.top, Theme.Layout.message.y)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Bas, depuis les genres rangés au-dessus, atteint le bouton.
         .focusSection()

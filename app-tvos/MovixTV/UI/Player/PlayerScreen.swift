@@ -274,7 +274,7 @@ private struct PlayerMessage: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(alignment: .center, spacing: 120) {
+        HStack(alignment: .top, spacing: 120) {
             VStack(alignment: .leading, spacing: 28) {
                 Text(title)
                     .font(Theme.display(64))
@@ -300,9 +300,9 @@ private struct PlayerMessage: View {
                 }
             }
         }
-        .padding(.leading, Theme.Layout.pageLeading)
-        .padding(.trailing, 120)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(.leading, Theme.Layout.message.x)
+        .padding(.top, Theme.Layout.message.y)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.background)
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)

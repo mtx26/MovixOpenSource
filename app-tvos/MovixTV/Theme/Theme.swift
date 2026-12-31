@@ -18,6 +18,8 @@ nonisolated enum Theme {
         static let contentLeading: CGFloat = 48
         /// Même bord sur une page sans rail.
         static let pageLeading = railWidth + contentLeading
+        /// Coin d'un message plein écran, le même sur toutes les télés (page de style, « Places »).
+        static let message = CGPoint(x: 280, y: 300)
         static let rowSpacing: CGFloat = 28
         static let poster = CGSize(width: 184, height: 276)
         /// Grilles d'affiches : sept par ligne, comme sur les autres télés.
