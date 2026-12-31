@@ -29,6 +29,10 @@ struct BrowseScreen: View {
     private static let rowTop: CGFloat = 36
     /// La personne a déjà bougé sur la page : plus rien ne déplace son choix.
     @State private var moved = false
+    /// Place de la carte « Reprendre » choisie, partie pendant qu'un autre écran couvrait la page.
+    @State private var lostPlace: Int?
+    /// « Reprendre » est apparue pendant qu'un écran couvrait la page.
+    @State private var bornCovered = false
 
     /// Autre profil, clé ou langue : rien de l'ancien chargement ne se montre en attendant le nouveau.
     private var visibleState: LoadState {
@@ -175,6 +179,7 @@ struct BrowseScreen: View {
                     }
                     // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
                     .onChange(of: continueEntries.isEmpty) { _, empty in
+                        if !empty, covered, !moved { bornCovered = true }
                         guard !empty, let focusedCard, let first = continueEntries.first else { return }
                         guard !moved else {
                             // Sinon la rangée choisie reste à sa place : la nouvelle la pousserait hors de l'écran.
@@ -184,6 +189,28 @@ struct BrowseScreen: View {
                         scroll.scrollTo(ContinueRow.rowID, anchor: .top)
                         // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
                         Task { @MainActor in self.focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
+                    }
+                    // Carte choisie partie (film fini, retirée) : sans ça plus rien n'a le focus, et Retour quitte l'appli.
+                    .onChange(of: continueEntries.map(\.mediaKey)) { old, new in
+                        guard let key = heroKey, let place = old.firstIndex(where: { key == "\(ContinueRow.rowID)|\($0)" }),
+                              !new.contains(old[place]) else { return }
+                        if covered { lostPlace = place; return }
+                        // Partie d'elle-même pendant que la personne est dans le rail : elle y reste.
+                        if case .rail = rootFocus?.wrappedValue { return }
+                        Task { await focusNeighbour(of: place, rows) }
+                    }
+                    .onChange(of: covered) { _, covered in
+                        guard !covered, lostPlace != nil || bornCovered else { return }
+                        // Rangée née sous le lecteur, sans qu'une carte ait été choisie avant : la page s'ouvre sur elle.
+                        let place = lostPlace ?? 0, toRow = bornCovered
+                        (lostPlace, bornCovered) = (nil, false)
+                        Task {
+                            // Le temps que l'écran du dessus se ferme.
+                            try? await Task.sleep(for: .milliseconds(450))
+                            guard !self.covered else { return }
+                            if toRow { scroll.scrollTo(ContinueRow.rowID, anchor: .top) }
+                            await focusNeighbour(of: place, rows)
+                        }
                     }
                     // Rangée née pendant que le lecteur couvrait la page : au retour, tvOS y pose le focus sans défiler jusqu'à elle.
                     .onChange(of: focusedCard) { old, key in
@@ -206,6 +233,18 @@ struct BrowseScreen: View {
             }
             // Les cartes, elles, s'arrêtent au rail.
             .clipped()
+        }
+    }
+
+    /// Un lecteur ou une fiche est par-dessus la page.
+    private var covered: Bool { router.overlay != nil || !router.path.isEmpty }
+
+    /// La carte qui a pris la place de celle qui est partie, sinon la dernière, sinon la première des autres rangées.
+    private func focusNeighbour(of place: Int, _ rows: [CatalogRow]) async {
+        if !continueEntries.isEmpty {
+            await holdFocus($focusedCard, on: "\(ContinueRow.rowID)|\(continueEntries[min(place, continueEntries.count - 1)].mediaKey)")
+        } else if let row = rows.first(where: { !$0.items.isEmpty }) {
+            await holdFocus($focusedCard, on: "\(row.id)|\(row.items[0].key)")
         }
     }
 
