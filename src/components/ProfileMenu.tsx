@@ -13,6 +13,8 @@ import { useVipModal } from '../context/VipModalContext';
 import { isUserVip } from '../utils/authUtils';
 import { checkVipStatus } from '../utils/vipUtils';
 import { useProfile } from '../context/ProfileContext';
+import { useParentalCode } from '../context/ParentalCodeContext';
+import { limitOf, loosens } from '../utils/parentalCode';
 import { endSession, sendPendingSync, waitBeforeLogout } from '../utils/accountAuth';
 import { readLocalStorage } from '../utils/browserStorage';
 import { isTvPlatform } from '../utils/tvPlatform';
@@ -108,6 +110,8 @@ const ProfileMenu: React.FC = () => {
   } catch {
     // ProfileProvider might not be available yet
   }
+
+  const { hasCode, askCode } = useParentalCode();
 
   const profileImage = currentProfile?.avatar || DEFAULT_AVATAR;
   const username = currentProfile?.name || '';
@@ -243,6 +247,8 @@ const ProfileMenu: React.FC = () => {
   useSheetScrollLock(isOpen && !isDesktopNav, scrollerRef);
 
   const handleLogout = async () => {
+    // Se déconnecter fait sortir de la limite d'âge : même règle que les télés.
+    if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
     await sendPendingSync();
     const sessionId = localStorage.getItem('session_id');
     const token = localStorage.getItem('auth_token');
