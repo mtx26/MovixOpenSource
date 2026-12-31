@@ -203,9 +203,13 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const visible = shown || !playing || (p!.paused && !tucked && !cardLast);
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
+  const running = playing && !p!.paused;
+  useEffect(() => {
+    if (wrongFormat && running) p!.pause();
+  }, [wrongFormat, running]);
   const back = () => {
     if (still) nav.close();
-    else if (wrongFormat) setFormatOk(p!.current!.id);
+    else if (wrongFormat) keepFormat();
     else if (panel !== null) setPanel(panel === 'episodes' ? null : parentOf(panel));
     else if (ending && !p!.ended) setDismissed(true);
     else if (ending) nav.close();
@@ -215,6 +219,11 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     } else if (segment) setPassed(segment.start);
     else nav.close();
     setTimeout(keepFocus, 0);
+  };
+  /** « Fermer » : on reste sur cette source, et la lecture reprend. */
+  const keepFormat = () => {
+    setFormatOk(p!.current!.id);
+    p!.continue();
   };
   const press = (code: number): boolean => {
     if (!p) return false;
@@ -459,7 +468,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
                   setPanel('source');
                 }}
               />
-              <Button label={t('player_format_close')} onOk={() => setFormatOk(p!.current!.id)} />
+              <Button label={t('player_format_close')} onOk={keepFormat} />
             </div>
           </div>
         </div>

@@ -280,6 +280,8 @@ class PlayerController(
     private var subsManual = false
     /** L'automatisme a trouvé une piste dans la langue voulue : il s'arrête là. */
     private var subsAutoDone = false
+    /** Langue choisie à la main sur une source précédente : cherchée dans la nouvelle. */
+    private var subsLang: String? = null
     /** Son d'office déjà décidé pour la source en cours. */
     private var audioAutoDone = false
 
@@ -349,7 +351,6 @@ class PlayerController(
             val parsing = error.errorCode in PARSING_ERRORS
             val s = current ?: return
             if (error.errorCode in DECODER_ERRORS) {
-                // Pas de bascule automatique : on dit pourquoi et on laisse choisir.
                 val format = (error as? ExoPlaybackException)?.rendererFormat
                 val name = Codecs.displayName(format?.sampleMimeType, format?.codecs)
                 val video = format?.sampleMimeType?.let(Codecs::isVideo) ?: (error.errorCode != PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED)
@@ -435,7 +436,7 @@ class PlayerController(
         skipSettings = SkipSettings.of(container.store.values.value[SkipSettings.KEY]); autoSkipped.clear()
         segmentsRequested = false; metaWritten = false; formatIssue = null; stillWatching = false
         // Nouvel épisode : les préférences décident à nouveau (un choix manuel ne vaut que pour l'épisode).
-        subsManual = false; subsAutoDone = false
+        subsManual = false; subsAutoDone = false; subsLang = null
         applySubtitle(SubtitleChoice.Off)
         subtitleOffsetMs = 0L
         preferredVersion = SourceSelector.versionOf(prefs().version)
@@ -1166,23 +1167,27 @@ class PlayerController(
     fun chooseSubtitle(choice: SubtitleChoice) {
         subsManual = true
         applySubtitle(choice)
-        val lang = when (choice) {
-            SubtitleChoice.Off -> SubtitleAuto.OFF
-            is SubtitleChoice.External -> SubtitleAuto.langOf(choice.track.lang)
-            is SubtitleChoice.Embedded -> SubtitleAuto.langOf(choice.option.language)
-        } ?: return // langue inconnue : rien à retenir
+        val lang = subtitleLang(choice) ?: return // langue inconnue : rien à retenir
         val version = subtitleVersion().name
         rememberChoice { it.withSubtitles(version, lang) }
+    }
+
+    private fun subtitleLang(choice: SubtitleChoice): String? = when (choice) {
+        SubtitleChoice.Off -> SubtitleAuto.OFF
+        is SubtitleChoice.External -> SubtitleAuto.langOf(choice.track.lang)
+        is SubtitleChoice.Embedded -> SubtitleAuto.langOf(choice.option.language)
     }
 
     /**
      * Nouvelle source : un choix manuel encore valable (sous-titres coupés,
      * fichier trouvé en ligne, le même pour toutes les sources) est gardé ;
-     * sinon l'automatisme repart de zéro.
+     * sinon sa langue est cherchée dans la nouvelle source. Sans choix
+     * manuel, l'automatisme repart de zéro.
      */
     private fun startAutoSubtitles() {
         val s = subtitle
         if (subsManual && (s == SubtitleChoice.Off || (s is SubtitleChoice.External && s.track.source != null))) return
+        if (subsManual) subsLang = subtitleLang(s)
         subsManual = false
         subsAutoDone = false
         if (s != SubtitleChoice.Off) applySubtitle(SubtitleChoice.Off)
@@ -1197,7 +1202,7 @@ class PlayerController(
     private fun autoSubtitles() {
         if (subsManual || subsAutoDone) return
         val source = current ?: return
-        val pref = prefs().subtitlesFor(subtitleVersion().name)
+        val pref = subsLang ?: prefs().subtitlesFor(subtitleVersion().name)
         when (val pick = SubtitleAuto.pick(pref, source, embeddedTextTracks, searchedSubtitles, selectedAudio?.language)) {
             null -> Unit
             SubtitleChoice.Off -> if (subtitle != SubtitleChoice.Off) applySubtitle(SubtitleChoice.Off)
@@ -1270,6 +1275,7 @@ class PlayerController(
     /** Traduit les sous-titres vers [lang] (« fr »…), ou coupe la traduction avec `null`. */
     fun setTranslation(lang: String?) {
         translateTo = lang
+        translationFailed = false
         translateJob?.cancel()
         translations.clear(); pendingTranslations.clear()
         if (lang == null) return
@@ -1291,9 +1297,19 @@ class PlayerController(
             for (chunk in ordered.map { it.text }.distinct().filter { it !in translations }.chunked(60)) {
                 val done = container.subtitleTranslator.translate(chunk, lang)
                 if (translateTo != lang) return@launch
-                translations.putAll(done)
+                keepTranslations(done)
             }
         }
+    }
+
+    private var translationFailed = false
+
+    /** Rien en retour : le texte d'origine reste, et on le dit une fois. */
+    private fun keepTranslations(done: Map<String, String>) {
+        translations.putAll(done)
+        if (done.isNotEmpty() || translationFailed) return
+        translationFailed = true
+        showNotice(com.movix.tv.R.string.player_translate_failed)
     }
 
     /** Réplique affichée pas encore traduite : demandée seule, tout de suite. */
@@ -1302,7 +1318,7 @@ class PlayerController(
         if (text in translations || !pendingTranslations.add(text)) return
         scope.launch {
             val done = container.subtitleTranslator.translate(listOf(text), lang)
-            if (translateTo == lang) translations.putAll(done)
+            if (translateTo == lang) keepTranslations(done)
             pendingTranslations.remove(text)
         }
     }
@@ -1386,6 +1402,12 @@ class PlayerController(
 
     private fun reportFormatIssue(issue: FormatIssue) {
         Log.w("MovixPlayer", "format illisible sur ${current?.label} : $issue")
+        // Une autre source peut se lire ici : elle part toute seule. Sinon on dit pourquoi et on laisse choisir.
+        val id = current?.id
+        if (sources.any { it.id != id && it.id !in failed }) {
+            failOver()
+            return
+        }
         formatIssue = issue
         player.playWhenReady = false
     }

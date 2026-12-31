@@ -40,6 +40,8 @@ test('sous-titres : SRT, WebVTT et répliques qui se chevauchent', () => {
   eq(parseSubtitles('WEBVTT\n\n01:02.500 --> 01:03.000 line:90%\nA &amp; B')[0].text, 'A & B');
   eq(langOf('fre'), 'fr');
   eq(langOf('fr-CA'), 'fr');
+  eq(langOf('Spanish'), 'es');
+  for (const x of ['und', 'mul', 'zxx', 'unk', 'mis', '', null]) eq(langOf(x), '', String(x));
 });
 for (const c of auto.subtitles as any[])
   test(`sous-titres d’office : ${c.name}`, () => {
