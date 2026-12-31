@@ -8,6 +8,7 @@ struct RequestsScreen: View {
     @State private var filter = RequestFilter()
     @State private var feed = RequestFeed()
     @State private var attempt = 0
+    @FocusState private var card: Int?
 
     private var query: RequestFeed.Query {
         RequestFeed.Query(scope: scope, filter: scope == .all ? filter : RequestFilter(), profile: model.accounts.account?.profileId, attempt: attempt)
@@ -49,6 +50,7 @@ struct RequestsScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        .opensOnCard(feed.items?.first?.id, $card)
         .onChange(of: model.accounts.account == nil) { scope = .all }
         .task(id: query) { await feed.load(query, from: model.accounts) }
     }
@@ -65,6 +67,7 @@ struct RequestsScreen: View {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
                         Button { router.path.append(.explore(.request(request))) } label: { RequestCard(request: request) }
                             .buttonStyle(CardButtonStyle())
+                            .focused($card, equals: request.id)
                             .onAppear { if index >= requests.count - 8 { Task { await feed.more(from: model.accounts) } } }
                     }
                 }
@@ -127,6 +130,7 @@ struct RequestScreen: View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
             HeroBackdrop(path: item?.backdropPath)
+            ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 28) {
                 StatusBadge(status: request.status, size: 30)
                 Text(verbatim: item?.title ?? " ")
@@ -144,14 +148,20 @@ struct RequestScreen: View {
                 .foregroundStyle(Theme.textMuted)
                 Button { router.open(item ?? MediaItem(id: request.tmdbId, type: request.type, title: "", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)) } label: { Text("Voir la fiche") }
                     .buttonStyle(PillButtonStyle())
+                if let overview = item?.overview, !overview.isEmpty {
+                    Text(verbatim: overview).foregroundStyle(Theme.text.opacity(0.85)).lineLimit(4)
+                }
+                if request.status == .rejected, let reason = request.history.last(where: { $0.status == .rejected })?.reason {
+                    section("Raison du refus") { Text(verbatim: reason).foregroundStyle(Theme.text) }
+                }
                 if !request.notes.isEmpty {
                     section("Note de l'équipe") {
-                        ForEach(Array(request.notes.prefix(3).enumerated()), id: \.offset) { Text(verbatim: $1).foregroundStyle(Theme.text).lineLimit(3) }
+                        ForEach(Array(request.notes.enumerated()), id: \.offset) { Text(verbatim: $1).foregroundStyle(Theme.text) }
                     }
                 }
                 if !request.history.isEmpty {
                     section("Historique") {
-                        ForEach(Array(request.history.enumerated().reversed().prefix(5)), id: \.offset) { _, step in
+                        ForEach(Array(request.history.enumerated().reversed()), id: \.offset) { _, step in
                             HStack(spacing: 20) {
                                 StatusBadge(status: step.status, size: 24)
                                 if let date = step.date { Text(date, format: .dateTime.day().month().year()).foregroundStyle(Theme.textMuted) }
@@ -165,7 +175,10 @@ struct RequestScreen: View {
             .font(Theme.body(26))
             .frame(maxWidth: 1200, alignment: .leading)
             .padding(.leading, 168)
-            .padding(.top, 100)
+            .padding(.vertical, 100)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollClipDisabled()
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
@@ -182,6 +195,9 @@ struct RequestScreen: View {
             Text(title).font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text)
             content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 12)
+        // Atteignable à la télécommande, pour que la page défile jusqu'ici.
+        .focusable()
     }
 }

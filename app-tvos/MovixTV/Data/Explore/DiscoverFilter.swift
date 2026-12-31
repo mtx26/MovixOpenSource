@@ -122,6 +122,21 @@ nonisolated enum GenreNames {
         10763: "Actualités", 10767: "Talk-show", 10770: "Téléfilm",
     ]
 
+    /// Genre d'un nom écrit par TMDB, en français ou en anglais (« Science-Fiction & Fantastique »).
+    static func id(of tmdb: String) -> Int? {
+        let key = tmdb.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX")).filter { $0.isASCII && $0.isLetter }
+        return byName[key]
+    }
+
+    private static let byName: [String: Int] = [
+        "action": 28, "aventure": 12, "adventure": 12, "comedie": 35, "comedy": 35, "drame": 18, "drama": 18, "horreur": 27, "horror": 27,
+        "thriller": 53, "sciencefiction": 878, "romance": 10749, "animation": 16, "crime": 80, "fantastique": 14, "fantasy": 14,
+        "familial": 10751, "family": 10751, "mystere": 9648, "mystery": 9648, "documentaire": 99, "documentary": 99, "guerre": 10752, "war": 10752,
+        "histoire": 36, "history": 36, "musique": 10402, "music": 10402, "western": 37, "actionadventure": 10759, "actionaventure": 10759,
+        "scififantasy": 10765, "sciencefictionfantastique": 10765, "kids": 10762, "reality": 10764, "soap": 10766, "warpolitics": 10768,
+        "guerrepolitique": 10768, "news": 10763, "talk": 10767, "telefilm": 10770, "tvmovie": 10770,
+    ]
+
     /// Un genre absent de la table garde le nom de TMDB.
     static func name(_ id: Int?, tmdb: String? = nil, bundle: Bundle = L10n.bundle) -> String {
         id.flatMap { all[$0] }.map { bundle.localizedString(forKey: $0.key, value: nil, table: nil) } ?? tmdb ?? ""

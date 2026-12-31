@@ -9,6 +9,7 @@ struct SharedListsScreen: View {
     @State private var query = ""
     @State private var opening = false
     @State private var unknown = false
+    @FocusState private var card: String?
 
     private let columns = Array(repeating: GridItem(.fixed(536), spacing: 32, alignment: .top), count: 3)
 
@@ -51,6 +52,7 @@ struct SharedListsScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        .opensOnCard(lists?.first?.id, $card)
         .onChange(of: query) { unknown = false }
         .task { if lists == nil { await load() } }
     }
@@ -68,6 +70,7 @@ struct SharedListsScreen: View {
                 ForEach(shown) { list in
                     Button { router.path.append(.explore(.sharedList(list))) } label: { SharedListCard(list: list) }
                         .buttonStyle(CardButtonStyle())
+                        .focused($card, equals: list.id)
                 }
             }
             .focusSection()
@@ -152,6 +155,13 @@ struct SharedListScreen: View {
                 .focusSection()
                 if titles == nil {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                } else if !list.sagas.isEmpty, model.accounts.ageLimit == 0 {
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: Theme.Layout.rowSpacing) { ForEach(list.sagas) { SagaButton(saga: $0) } }
+                            .padding(.vertical, 20)
+                    }
+                    .scrollClipDisabled()
+                    .focusSection()
                 } else if titles?.isEmpty == true {
                     Text("Aucun titre à montrer.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
                 }

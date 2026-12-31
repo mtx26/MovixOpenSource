@@ -29,6 +29,7 @@ struct CalendarScreen: View {
     @State private var scope = Scope.all
     @State private var lists: [[CalendarEvent]] = []
     @State private var state = LoadState.loading
+    @FocusState private var card: String?
 
     private enum LoadState { case loading, done, failed }
 
@@ -71,6 +72,7 @@ struct CalendarScreen: View {
                                     ForEach(events) { event in
                                         Button { router.open(event.item) } label: { CalendarCard(event: event) }
                                             .buttonStyle(CardButtonStyle())
+                                            .focused($card, equals: event.id)
                                             .titleMenu(event.item)
                                     }
                                 }
@@ -88,6 +90,7 @@ struct CalendarScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        .opensOnCard(days.first?.events.first?.id, $card)
         .task(id: model.catalogRevision) { await load() }
     }
 

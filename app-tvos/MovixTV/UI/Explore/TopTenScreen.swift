@@ -8,6 +8,7 @@ struct TopTenScreen: View {
     @State private var period = TopTen.Period.week
     @State private var items: [MediaItem]?
     @State private var failed = false
+    @FocusState private var card: String?
 
     private let columns = Array(repeating: GridItem(.fixed(314), spacing: 24, alignment: .bottomTrailing), count: 5)
 
@@ -39,6 +40,7 @@ struct TopTenScreen: View {
                             ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
                                 Button { router.open(item) } label: { RankCard(item: item, rank: index + 1, size: 128, gap: 26) }
                                     .buttonStyle(CardButtonStyle())
+                                    .focused($card, equals: item.key)
                                     .titleMenu(item)
                             }
                         }
@@ -55,6 +57,7 @@ struct TopTenScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        .opensOnCard(items?.first?.key, $card)
         .task(id: "\(kind)|\(period)|\(model.catalogRevision)") { await load() }
     }
 

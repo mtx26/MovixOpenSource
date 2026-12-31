@@ -81,9 +81,6 @@ struct DetailsScreen: View {
                 if let saga = details.saga {
                     SagaRow(saga: saga)
                 }
-                if !details.cast.isEmpty {
-                    CastRow(cast: details.cast)
-                }
                 if !clips.isEmpty {
                     ClipsRow(clips: clips) { trailer = $0 }
                 }
@@ -104,6 +101,9 @@ struct DetailsScreen: View {
                         .scrollClipDisabled()
                     }
                     .focusSection()
+                }
+                if !details.cast.isEmpty {
+                    CastRow(cast: details.cast)
                 }
             }
             .padding(.leading, 168)
@@ -167,13 +167,6 @@ struct DetailsScreen: View {
             .buttonStyle(PillButtonStyle())
             .focused($focusedPlay)
 
-            if let clip = trailerClip(details) {
-                Button { trailer = clip } label: {
-                    Label("Bande-annonce", systemImage: "film")
-                }
-                .buttonStyle(PillButtonStyle())
-            }
-
             Button { model.toggleWatchlist(details.item) } label: {
                 Label(inList ? "Dans « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
             }
@@ -181,6 +174,13 @@ struct DetailsScreen: View {
 
             TitleActions(item: details.item)
             CineGraphButton(entity: CineEntity(details.item))
+
+            if let clip = trailerClip(details) {
+                Button { trailer = clip } label: {
+                    Label("Bande-annonce", systemImage: "film")
+                }
+                .buttonStyle(PillButtonStyle())
+            }
 
             // Comme le site : revenir aux saisons TMDB si des épisodes manquent.
             if anime != nil {
