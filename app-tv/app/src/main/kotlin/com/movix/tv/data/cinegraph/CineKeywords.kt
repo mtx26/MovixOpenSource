@@ -24,10 +24,9 @@ class CineKeywords(private val ignored: Set<String> = emptySet(), private val fr
         val century = CENTURY.matchEntire(key)?.groupValues?.get(1)?.toInt()?.takeIf { it in 1..21 } ?: return trimmed
         return if (century == 1) "Ier siècle" else "${"X".repeat(century / 10)}${UNITS[century % 10]}e siècle"
     }
-
-    private companion object {
-        val DECADE = Regex("""(\d{3}0)s""")
-        val CENTURY = Regex("""(\d{1,2})(?:st|nd|rd|th) century""")
-        val UNITS = listOf("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
-    }
 }
+
+// Hors de la classe : un `companion` privé rendrait son décodage impossible depuis un autre paquet.
+private val DECADE = Regex("""(\d{3}0)s""")
+private val CENTURY = Regex("""(\d{1,2})(?:st|nd|rd|th) century""")
+private val UNITS = listOf("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")

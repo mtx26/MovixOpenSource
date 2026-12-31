@@ -1,15 +1,12 @@
 package com.movix.tv.ui.explore
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -28,7 +25,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,7 +42,6 @@ import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.profiles.AvatarFace
-import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.profiles.avatarUrl
 import com.movix.tv.ui.profiles.rememberSiteHost
 import com.movix.tv.ui.theme.MovixColors
@@ -97,9 +92,7 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
                 Text(stringResource(R.string.shared_title), style = MovixType.Title, modifier = Modifier.padding(bottom = 14.dp))
                 if (load.failed) Failed(R.string.shared_error, load.retry, focus.at("retry", default = true), start = 0.dp)
                 else Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(focus.at("field", default = all?.isEmpty() == true).width(400.dp).focusGroup()) {
-                        NameField(query, { query = it }, stringResource(R.string.shared_search), KeyboardCapitalization.None)
-                    }
+                    SearchField(query, { query = it }, R.string.shared_search, ready = all != null, focus.at("field", default = all?.isEmpty() == true))
                     if (code != null) PillButton(stringResource(R.string.shared_open), { find(code) }, focus.at("open"))
                 }
                 when {
