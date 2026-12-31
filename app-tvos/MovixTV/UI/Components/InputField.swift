@@ -8,7 +8,10 @@ struct InputField: View {
     let label: String
     @Binding var text: String
     var capitals: UITextAutocapitalizationType = .sentences
+    /// Choisi à l'ouverture de l'écran.
+    var first = false
     @State private var editing = false
+    @Environment(\.rootFocus) private var rootFocus
 
     var body: some View {
         Button { editing = true } label: {
@@ -17,6 +20,8 @@ struct InputField: View {
                 .lineLimit(1)
         }
         .buttonStyle(FieldStyle())
+        // Sur le bouton même : posée autour du clavier caché, la demande de focus se perd dans le menu.
+        .prefersRootFocus(first, in: rootFocus)
         .background { Keyboard(label: label, text: $text, capitals: capitals, editing: $editing).opacity(0.01).accessibilityHidden(true) }
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: text))

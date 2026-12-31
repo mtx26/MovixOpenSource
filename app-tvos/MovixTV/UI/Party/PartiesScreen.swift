@@ -10,7 +10,6 @@ struct PartiesScreen: View {
     @State private var failed = false
     @State private var joining: String?
     @State private var problem: String?
-    @Environment(\.rootFocus) private var rootFocus
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
@@ -55,8 +54,7 @@ struct PartiesScreen: View {
     private var entry: some View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 24) {
-                InputField(label: String(localized: "Code du salon", bundle: L10n.bundle), text: $code, capitals: .allCharacters)
-                    .prefersRootFocus(true, in: rootFocus)
+                InputField(label: String(localized: "Code du salon", bundle: L10n.bundle), text: $code, capitals: .allCharacters, first: true)
                     .frame(width: 480, height: 92)
                 InputField(label: String(localized: "Ton nom", bundle: L10n.bundle), text: $name)
                     .frame(width: 480, height: 92)
