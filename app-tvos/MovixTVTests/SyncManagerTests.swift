@@ -126,6 +126,42 @@ struct SyncManagerTests {
         #expect(sync.pendingKeys.isEmpty)
     }
 
+    @Test func dataCollectionRefusalFollowsTheProfile() async {
+        SyncStubServer.reset([
+            "/api/profiles/p1/data": .init(body: #"{"data":{"privacy_data_collection":false}}"#),
+            "/api/profiles/p2/data": .init(body: #"{"data":{"watched_tv":"[]"}}"#),
+        ])
+        // Choix pas encore reçu : rien n'est envoyé.
+        #expect(!Library.collectsData(store.values))
+        await sync.pull(force: true)
+        #expect(store[Library.dataCollectionKey] == "false")
+        // Profil vide (serveur en panne) : le refus connu reste.
+        SyncStubServer.lock.withLock { SyncStubServer.replies["/api/profiles/p1/data"] = .init(body: #"{"data":{}}"#) }
+        await sync.pull(force: true)
+        #expect(store[Library.dataCollectionKey] == "false")
+        #expect(await sync.switchProfile(LinkedProfile(id: "p2", name: "Léa")))
+        #expect(Library.collectsData(store.values))
+        #expect(SyncStubServer.syncOps.isEmpty)
+    }
+
+    @Test func watchedTimeIsPostedLikeTheSite() async throws {
+        let view = WrappedView.of(PlayRequest(type: .tv, tmdbId: 1399, season: 2, episode: 3))
+        let now = try #require(DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 5, hour: 21).date)
+        #expect(await accounts.api.track(Self.account, view, seconds: 30, now: now))
+        let sent = try #require(SyncStubServer.lock.withLock { SyncStubServer.received.first })
+        #expect(sent.path == "/api/wrapped/track")
+        let expected: [String: Any] = [
+            "userId": "42", "profileId": "p1", "type": "viewing", "month": 12, "year": 2026, "hourOfDay": 21, "duration": 30,
+            "contentType": "tv", "contentId": "1399", "seasonNumber": 2, "episodeNumber": 3,
+        ]
+        #expect(NSDictionary(dictionary: sent.body) == NSDictionary(dictionary: expected))
+        for (status, settled) in [401: true, 403: true, 429: false, 503: false] {
+            SyncStubServer.reset(["/api/wrapped/track": .init(status: status, body: "{}")])
+            #expect(await accounts.api.track(Self.account, view, seconds: 30) == settled, "\(status)")
+        }
+        #expect(accounts.account != nil)
+    }
+
     @Test func answerWithoutDataErasesNothing() async {
         store.setAll(["progress_1": "{}", "watchlist_movie": "[]"], notify: false)
         await sync.pull(force: true)

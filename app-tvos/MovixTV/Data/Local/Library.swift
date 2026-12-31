@@ -46,6 +46,7 @@ nonisolated enum Library {
     static let continueKey = "continueWatching"
     /// Réglage « désactiver l'historique » du site.
     static let historyDisabledKey = "settings_disable_history"
+    static let dataCollectionKey = "privacy_data_collection"
     /// Plus court : la vidéo d'une source en erreur, pas un titre (comme le site et le serveur).
     private static let minDuration = 60.0
 
@@ -95,6 +96,14 @@ nonisolated enum Library {
     }
 
     static func historyDisabled(_ values: [String: String]) -> Bool { values[historyDisabledKey] == "true" }
+
+    /// Collecte de données acceptée. Choix pas encore reçu du profil : non.
+    static func collectsData(_ values: [String: String]) -> Bool { values[dataCollectionKey] == "true" }
+
+    /// Choix lu dans un profil : acceptée, sauf refus. Profil vide (serveur en panne) : rien à retenir.
+    static func dataCollection(in remote: [String: String]) -> [String: String?] {
+        remote.isEmpty ? [:] : [dataCollectionKey: remote[dataCollectionKey] == "false" ? "false" : "true"]
+    }
 
     // MARK: Ma liste
 

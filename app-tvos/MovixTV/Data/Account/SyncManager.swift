@@ -217,7 +217,7 @@ final class SyncManager {
             // Profil changé pendant le tirage : ces données sont celles de l'ancien.
             guard accounts.account?.profileId == account.profileId else { return false }
             let result = SyncMerge.merge(local: store.values, remote: remote, pending: Set(outbox), base: base)
-            store.setAll(result.applyLocal, notify: false)
+            store.setAll(result.applyLocal.merging(Library.dataCollection(in: remote)) { $1 }, notify: false)
             for key in result.push.union(outbox) { base[key] = remote[key] }
             enqueue(result.push.sorted())
             log.info("profil fusionné : \(result.applyLocal.count) reçue(s), \(result.push.count) à envoyer")
@@ -259,7 +259,7 @@ final class SyncManager {
             var changes: [String: String?] = [:]
             for key in store.values.keys where SyncMerge.isSynced(key) { changes[key] = .some(nil) }
             for (key, value) in remote where SyncMerge.isSynced(key) { changes[key] = value }
-            store.setAll(changes, notify: false)
+            store.setAll(changes.merging(Library.dataCollection(in: remote)) { $1 }, notify: false)
             accounts.use(profile)
             claimLibrary()
             lastPullAt = .now
@@ -318,10 +318,18 @@ final class SyncManager {
 }
 
 /// Délai demandé au système pour finir l'envoi ; rendu une seule fois.
-nonisolated private final class BackgroundTask: @unchecked Sendable {
+nonisolated final class BackgroundTask: @unchecked Sendable {
     private let lock = NSLock()
     private var ended = false
     var id = UIBackgroundTaskIdentifier.invalid
+
+    /// Garde l'appli éveillée le temps de `work`.
+    @MainActor static func hold<T>(_ name: String, _ work: () async -> T) async -> T {
+        let background = BackgroundTask()
+        background.id = UIApplication.shared.beginBackgroundTask(withName: name) { background.end() }
+        defer { background.end() }
+        return await work()
+    }
 
     func end() {
         let id: UIBackgroundTaskIdentifier? = lock.withLock {

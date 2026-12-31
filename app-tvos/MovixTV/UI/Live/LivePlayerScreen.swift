@@ -27,6 +27,7 @@ struct LivePlayerScreen: View {
         }
         .task {
             let made = LiveController(target: target, movix: model.movix, vipKey: model.vip.activeKey)
+            made.watched = WatchedTime(player: made.player, store: model.store, accounts: model.accounts)
             controller = made
             made.start()
         }
@@ -35,8 +36,10 @@ struct LivePlayerScreen: View {
             case .background:
                 wasInBackground = true
                 controller?.player.pause()
+                controller?.watched?.setVisible(false)
             case .active where wasInBackground:
                 wasInBackground = false
+                controller?.watched?.setVisible(true)
                 controller?.resume()
             default: break
             }

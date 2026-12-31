@@ -27,8 +27,8 @@ struct SyncMergeTests {
         #expect(!SyncMerge.isSynced(TvKeys.watchMeta))
     }
 
-    @Test func historySettingIsReceivedNeverSent() {
-        let key = "settings_disable_history"
+    @Test(arguments: ["settings_disable_history", "privacy_data_collection"])
+    func siteSettingIsReceivedNeverSent(key: String) {
         let r = SyncMerge.merge(local: [key: "false"], remote: [key: "true"], pending: [key])
         #expect(r.applyLocal == [key: "true"])
         #expect(r.push.isEmpty)
