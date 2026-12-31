@@ -361,6 +361,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .pin .kl { margin-bottom: 16px; }
 .pin .key { height: 88px; margin-right: 16px; }
 .pin .key.none { background: none; }
+.pin .forgot { margin-top: 28px; }
 
 /* Écran de veille */
 .saver { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 40; background: #000; overflow: hidden; animation: fade .8s linear; }

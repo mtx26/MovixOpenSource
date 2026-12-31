@@ -1,7 +1,7 @@
 import { limit } from './age';
 import { tmdbLang } from './i18n';
 import { Continue, continueWatching, progress, progressKey } from './library';
-import { hasCode, limitAfterSignOut } from './parental';
+import { hasCode, limitAfterSignOut, noteAccountCode, noteUnlinked } from './parental';
 import { HttpError, api, site } from './service';
 import * as store from './store';
 import { isRefused } from '../../../../src/utils/syncOps';
@@ -105,6 +105,7 @@ function forget(): void {
   store.set(PENDING, null);
   store.set(CACHED, null);
   store.set('tv_account', null);
+  noteUnlinked();
 }
 function clearLibrary(): void {
   Object.keys(store.all()).filter(isSynced).forEach((k) => store.set(k, null, true));
@@ -134,6 +135,7 @@ export async function profiles(): Promise<Profile[]> {
   const r = await guarded(api('api/profiles', { headers: bearer() }));
   const list = (r.profiles || []).filter((p: any) => p && p.id).map((p: any) => ({ id: p.id, name: p.name || '', avatar: p.avatar || null, ageRestriction: p.ageRestriction }));
   store.setJson(CACHED, list);
+  noteAccountCode(r.parentalCode === true);
   return list;
 }
 
@@ -146,9 +148,13 @@ export function failure(e: any): Failure {
 }
 export type Draft = { name?: string; avatar?: string | null; ageRestriction?: number };
 const path = (id: string) => `api/profiles/${encodeURIComponent(id)}`;
+/** Le serveur demande le code parental : pas encore donné, ou changé depuis. */
+export const wantsCode = (e: any) => e instanceof HttpError && (e.reason === 'PARENTAL_CODE_REQUIRED' || e.reason === 'PARENTAL_CODE_WRONG');
+/** Code parental du compte : créer ou changer (PUT), retirer (DELETE), essayer (POST). */
+export const parentalRequest = (method: string, body: any): Promise<any> => guarded(api(`api/profiles/parental${method === 'POST' ? '/check' : ''}`, { method, headers: bearer(), body }));
 /** Modifie un profil : seuls les champs de [changes] partent. */
-export async function updateProfile(id: string, changes: Draft): Promise<void> {
-  await guarded(api(path(id), { method: 'PUT', headers: bearer(), body: changes }));
+export async function updateProfile(id: string, changes: Draft, parentalCode?: string): Promise<void> {
+  await guarded(api(path(id), { method: 'PUT', headers: bearer(), body: { ...changes, parentalCode } }));
   const a = account();
   if (a && a.profileId === id)
     store.setJson('tv_account', {
@@ -159,10 +165,10 @@ export async function updateProfile(id: string, changes: Draft): Promise<void> {
     });
   store.setJson(CACHED, cachedProfiles().map((p) => (p.id === id ? { ...p, ...changes } : p)));
 }
-export const createProfile = (draft: Draft): Promise<any> => guarded(api('api/profiles', { method: 'POST', headers: bearer(), body: draft }));
-export async function deleteProfile(id: string): Promise<void> {
+export const createProfile = (draft: Draft, parentalCode?: string): Promise<any> => guarded(api('api/profiles', { method: 'POST', headers: bearer(), body: { ...draft, parentalCode } }));
+export async function deleteProfile(id: string, parentalCode?: string): Promise<void> {
   // 404 : déjà supprimé ailleurs.
-  await guarded(api(path(id), { method: 'DELETE', headers: bearer() })).catch((e) => {
+  await guarded(api(path(id), { method: 'DELETE', headers: bearer(), body: { parentalCode } })).catch((e) => {
     if (!(e instanceof HttpError && e.status === 404)) throw e;
   });
   store.setJson(CACHED, cachedProfiles().filter((p) => p.id !== id));
