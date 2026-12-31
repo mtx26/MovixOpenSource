@@ -86,7 +86,7 @@ const Meta = ({ e, genres = [] }: { e: MapEntity; genres?: string[] }) => (
 );
 
 /** Une raison, à sa couleur ; le lien précis de la vignette choisie remplace la description. */
-const Zone = ({ zone, map, first }: { zone: MapZone; map: CineMap; first: boolean }) => {
+const Zone = ({ zone, map }: { zone: MapZone; map: CineMap }) => {
   const [on, setOn] = useState<MapItem | null>(null);
   return (
     <div class="cgz" style={{ color: ZONE_COLORS[zone.kind] }} data-block>
@@ -96,13 +96,12 @@ const Zone = ({ zone, map, first }: { zone: MapZone; map: CineMap; first: boolea
       </h2>
       <div class="mt cut">{on ? whyOf(on, map)[0] : aboutOf(zone, map)}</div>
       <div class="strip" data-row data-pin data-sx="168" onBlurCapture={() => setOn(null)}>
-        {zone.items.map((key, n) => (
+        {zone.items.map((key) => (
           <Card
             key={key}
             e={map.items[key]}
             sub={chipOf(map.items[key])}
             color={ZONE_COLORS[zone.kind]}
-            auto={first && n === 0}
             onFocus={() => setTimeout(() => setOn(map.items[key]), 0)}
             onOk={() => nav.open('cinewhy', { map, start: key })}
           />
@@ -140,13 +139,13 @@ export function CineMapScreen({ center }: { center: Center }) {
           <h1 class="tt clamp two">{map.root.title}</h1>
           <Meta e={map.root} genres={map.root.genres} />
           <div class="btns" data-row>
-            <Button auto={!map.zones.length} label={t(map.root.type === 'person' ? 'cinegraph_open_person' : 'cinegraph_open_title')} onOk={() => openPage(map.root)} />
+            <Button auto label={t(map.root.type === 'person' ? 'cinegraph_open_person' : 'cinegraph_open_title')} onOk={() => openPage(map.root)} />
           </div>
         </div>
       </div>
       {!map.zones.length && <p class="body say2">{t('cinegraph_emptyMap', map.root.title)}</p>}
-      {map.zones.map((z, n) => (
-        <Zone key={z.kind} zone={z} map={map} first={n === 0} />
+      {map.zones.map((z) => (
+        <Zone key={z.kind} zone={z} map={map} />
       ))}
       <div style={{ height: '96px' }} />
     </div>
