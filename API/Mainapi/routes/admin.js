@@ -121,7 +121,7 @@ const checkVipRateLimit = rateLimit({
 // télés effacent la clé, et la synchro la retire de tous les profils.
 const sendVipUnavailable = (res) => res.status(503).json({
   success: false,
-  error: 'Vérification momentanément indisponible. Réessayez plus tard.'
+  error: 'Vérification momentanément indisponible. Réessaie plus tard.'
 });
 
 // === PUBLIC ROUTES (no authentication) ===
