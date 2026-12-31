@@ -203,9 +203,9 @@ export class AlertService {
       }
     });
 
-    // La première sortie d'abord, comme sur les télés.
-    alertsToShow.sort((a, b) => a.airDate.slice(0, 10).localeCompare(b.airDate.slice(0, 10))
-      || a.showName.localeCompare(b.showName) || a.season - b.season || a.episode - b.episode);
+    // La première sortie est la seule nommée ; le même jour, l'ordre des numéros, comme sur les télés.
+    const rank = (alert: NotificationData) => alert.airDate.slice(0, 10) + alert.id;
+    alertsToShow.sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
 
     debugAlertLog('Final result:', { alertsToShow, alertsToRemove });
     return { alertsToShow, alertsToRemove };
