@@ -2723,49 +2723,49 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                     {/* Natural OLED */}
                     <button
                       onClick={() => handleVideoOledChange('natural')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'natural' ? 'bg-gray-800 border-l-4 border-emerald-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'natural' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={videoOledMode === 'natural' ? 'text-emerald-400 font-medium' : 'text-white'}>{t('watch.oledNatural')}</span>
+                        <span className={videoOledMode === 'natural' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.oledNatural')}</span>
                         <span className="text-xs text-gray-500">{t('watch.oledNaturalDesc')}</span>
                       </div>
-                      {videoOledMode === 'natural' && <span className="text-xs px-2 py-1 bg-emerald-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {videoOledMode === 'natural' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Cinema OLED */}
                     <button
                       onClick={() => handleVideoOledChange('cinema')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'cinema' ? 'bg-gray-800 border-l-4 border-amber-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'cinema' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={videoOledMode === 'cinema' ? 'text-amber-400 font-medium' : 'text-white'}>{t('watch.oledCinema')}</span>
+                        <span className={videoOledMode === 'cinema' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.oledCinema')}</span>
                         <span className="text-xs text-gray-500">{t('watch.oledCinemaDesc')}</span>
                       </div>
-                      {videoOledMode === 'cinema' && <span className="text-xs px-2 py-1 bg-amber-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {videoOledMode === 'cinema' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Vivid OLED */}
                     <button
                       onClick={() => handleVideoOledChange('vivid')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'vivid' ? 'bg-gray-800 border-l-4 border-pink-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'vivid' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={videoOledMode === 'vivid' ? 'text-pink-400 font-medium' : 'text-white'}>{t('watch.oledVivid')}</span>
+                        <span className={videoOledMode === 'vivid' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.oledVivid')}</span>
                         <span className="text-xs text-gray-500">{t('watch.oledVividDesc')}</span>
                       </div>
-                      {videoOledMode === 'vivid' && <span className="text-xs px-2 py-1 bg-pink-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {videoOledMode === 'vivid' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Custom OLED */}
                     <button
                       onClick={() => handleVideoOledChange('custom')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'custom' ? 'bg-gray-800 border-l-4 border-cyan-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${videoOledMode === 'custom' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={videoOledMode === 'custom' ? 'text-cyan-400 font-medium' : 'text-white'}>{t('watch.oledCustom')}</span>
+                        <span className={videoOledMode === 'custom' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.oledCustom')}</span>
                         <span className="text-xs text-gray-500">{t('watch.oledCustomDesc')}</span>
                       </div>
-                      {videoOledMode === 'custom' && <span className="text-xs px-2 py-1 bg-cyan-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {videoOledMode === 'custom' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Custom OLED Sliders */}
@@ -2842,7 +2842,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         className="mt-4 p-3 bg-gradient-to-r from-gray-800/80 to-gray-900/80 rounded-lg border border-gray-700/50"
                       >
                         <div className="flex items-center gap-2 mb-2">
-                          <div className={`w-2 h-2 rounded-full animate-pulse ${videoOledMode === 'natural' ? 'bg-emerald-500' : videoOledMode === 'cinema' ? 'bg-amber-500' : videoOledMode === 'custom' ? 'bg-cyan-500' : 'bg-pink-500'}`} />
+                          <div className="w-2 h-2 rounded-full animate-pulse bg-red-500" />
                           <span className="text-xs font-medium text-white">{t('watch.activeFilter')}</span>
                         </div>
                         <p className="text-xs text-gray-400 font-mono">
