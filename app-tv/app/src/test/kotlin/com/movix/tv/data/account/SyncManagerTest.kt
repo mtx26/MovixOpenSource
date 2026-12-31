@@ -3,6 +3,7 @@ package com.movix.tv.data.account
 import android.content.Context
 import android.content.ContextWrapper
 import com.movix.tv.data.local.LocalStore
+import com.movix.tv.data.local.Shelves
 import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.movix.MovixApi
 import com.movix.tv.data.movix.VipManager
