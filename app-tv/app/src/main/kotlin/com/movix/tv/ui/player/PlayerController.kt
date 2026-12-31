@@ -1239,7 +1239,7 @@ class PlayerController(
                 val cues = raw?.let { withContext(Dispatchers.Default) { Subtitles.parse(it) } }.orEmpty()
                 if (cues.isEmpty()) {
                     subtitle = SubtitleChoice.Off
-                    showNotice(R.string.player_subtitles_failed)
+                    showNotice(com.movix.tv.R.string.player_subtitles_failed)
                     return@launch
                 }
                 externalCues = cues
