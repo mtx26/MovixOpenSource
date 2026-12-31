@@ -107,8 +107,7 @@ export function SearchScreen() {
         else if (code === 13 && typing.current && some) {
           typing.current = false;
           return firstResult();
-        }
-        else if (e.key && e.key.length === 1) type(e.key.toLowerCase());
+        } else if (e.key && e.key.length === 1) type(e.key.toLowerCase());
         else {
           typing.current = false;
           return false;
