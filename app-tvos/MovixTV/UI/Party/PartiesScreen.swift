@@ -10,38 +10,40 @@ struct PartiesScreen: View {
     @State private var failed = false
     @State private var joining: String?
     @State private var problem: String?
-    @FocusState private var codeFocused: Bool
+    @Environment(\.rootFocus) private var rootFocus
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
-        ZStack {
-            Theme.background.ignoresSafeArea()
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 56) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        ScreenTitle(text: Text(verbatim: "WatchParty"))
-                        Text("Regarde à plusieurs, chacun chez soi : la lecture reste commune, avec l'appli comme avec le site. Pour ouvrir un salon, lance un film ou un épisode, puis « Regarder ensemble » dans la barre de lecture.")
-                            .font(Theme.body(28))
-                            .foregroundStyle(Theme.textMuted)
-                            .frame(maxWidth: 1300, alignment: .leading)
-                    }
-                    entry
-                    publicRooms
-                }
-                .padding(.leading, 120)
-                .padding(.trailing, 80)
-                .padding(.vertical, 72)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .scrollClipDisabled()
+        if model.accounts.ageLimit != 0 {
+            MessageView(title: "Pas pour ce profil", message: "WatchParty réunit des inconnus : elle est masquée pour les profils limités.")
+        } else {
+            layout
         }
-        .ignoresSafeArea()
-        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var layout: some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: 56) {
+                VStack(alignment: .leading, spacing: 20) {
+                    ScreenTitle(text: Text(verbatim: "WatchParty"))
+                    Text("Regarde à plusieurs, chacun chez soi : la lecture reste commune, avec l'appli comme avec le site. Pour ouvrir un salon, lance un film ou un épisode, puis « Regarder ensemble » dans la barre de lecture.")
+                        .font(Theme.body(28))
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(maxWidth: 1300, alignment: .leading)
+                }
+                entry
+                publicRooms
+            }
+            .padding(.leading, Theme.Layout.contentLeading)
+            .padding(.trailing, 80)
+            .padding(.vertical, 72)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollClipDisabled()
+        .claimRootFocus(on: 0)
         .task {
             if name.isEmpty { name = model.partyName }
-            await Task.yield()
-            codeFocused = true
             await load()
         }
     }
@@ -50,12 +52,14 @@ struct PartiesScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 32) {
                 TextField("Code du salon", text: $code)
+                    .font(Theme.body(28))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                    .focused($codeFocused)
+                    .prefersRootFocus(true, in: rootFocus)
                     .accessibilityLabel(Text("Code du salon"))
                     .frame(width: 520)
                 TextField("Ton nom", text: $name)
+                    .font(Theme.body(28))
                     .autocorrectionDisabled()
                     .accessibilityLabel(Text("Ton nom"))
                     .frame(width: 520)
@@ -74,7 +78,7 @@ struct PartiesScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             Text("Salons publics").font(Theme.display(38)).foregroundStyle(Theme.text)
             if let rooms, !rooms.isEmpty {
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(540), spacing: 32, alignment: .top), count: 3), alignment: .leading, spacing: 32) {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(540), spacing: 24, alignment: .top), count: 3), alignment: .leading, spacing: 32) {
                     ForEach(rooms) { room in
                         Button { join(room.code) } label: { RoomCard(room: room, joining: joining == room.code) }
                             .buttonStyle(CardButtonStyle())

@@ -3,8 +3,6 @@ import SwiftUI
 /// Pages ouvertes depuis « Explorer ».
 enum ExplorePage: Hashable {
     case topTen, sagas, calendar, surprise
-    /// Regarder à plusieurs : salons publics et entrée par code.
-    case parties
     case discover(DiscoverFilter)
     case saga(Saga)
     /// Carte des liens autour d'un titre ou d'un artiste ; `nil` : choix du point de départ.
@@ -21,7 +19,7 @@ enum ExplorePage: Hashable {
     /// Sans restriction d'âge côté serveur : fermées à un profil limité.
     var closedUnderLimit: Bool {
         switch self {
-        case .sharedLists, .sharedList, .requests, .request, .parties, .cineGraph, .year: true
+        case .sharedLists, .sharedList, .requests, .request, .cineGraph, .year: true
         case .topTen, .sagas, .calendar, .surprise, .discover, .saga: false
         }
     }
@@ -39,7 +37,6 @@ struct ExploreDestination: View {
         case .sagas: SagasScreen()
         case .calendar: CalendarScreen()
         case .surprise: SurpriseScreen()
-        case .parties: PartiesScreen()
         case .discover(let filter): DiscoverScreen(filter: filter)
         case .saga(let saga): SagaScreen(saga: saga)
         case .cineGraph(let center): CineGraphScreen(center: center)
@@ -65,7 +62,6 @@ struct ExploreScreen: View {
         (.calendar, "Calendrier", "calendar"),
         (.surprise, "Au hasard", "dice"),
         (.discover(DiscoverFilter()), "Filtrer", "slider.horizontal.3"),
-        (.parties, "WatchParty", "play.square.stack"),
         (.cineGraph(nil), "CinéGraph", "point.3.connected.trianglepath.dotted"),
         (.sharedLists, "Listes partagées", "person.2"),
         (.year, "Mon année", "chart.bar"),
