@@ -79,6 +79,7 @@ class SyncManagerTest {
                     body.getValue("ops").jsonArray.forEach { apply(data, it.jsonObject) }
                     return MockResponse(body = "{}")
                 }
+                if (path == "/api/check-vip") return MockResponse(body = """{"vip":true}""")
                 if (path == "/api/profiles") return MockResponse(body = """{"profiles":[{"id":"p1","name":"A"},{"id":"p2","name":"B"}],"parentalCode":true}""")
                 val asked = path.split('/')[3]
                 if (asked == "p1" && p1Status != 200) return MockResponse(code = p1Status)
@@ -197,6 +198,26 @@ class SyncManagerTest {
         link("p2")
         assertEquals(setOf(1, 2), ids(profiles.getValue("p2")[LIST]))
         assertEquals(setOf(1, 2), ids(store.read(LIST)))
+    }
+
+    @Test
+    fun `une clé VIP supprimée hors ligne quitte le profil et ne revient pas`() = runBlocking {
+        link("p1")
+        accounts.submitVip("VIP-abc")
+        assertEquals("VIP-abc", p1["access_code"])
+        offline = true
+        accounts.removeVip()
+        offline = false
+        repeat(2) {
+            sync.pull(force = true)
+            assertNull(vipKey)
+            assertNull(p1["access_code"])
+        }
+        assertNull(store.read(TvKeys.VIP_REMOVED))
+        // Remise sur le site ensuite : la télé la reprend.
+        p1["access_code"] = "VIP-abc"
+        sync.pull(force = true)
+        assertEquals("VIP-abc", vip.activeKey)
     }
 
     /** Cas communs à toutes les plateformes : `tests/fixtures/deconnexion.json`, à la racine du dépôt. */

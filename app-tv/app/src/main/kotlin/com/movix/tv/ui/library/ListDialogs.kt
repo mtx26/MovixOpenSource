@@ -163,13 +163,13 @@ internal fun ListDeleteDialog(name: String, onClose: () -> Unit, onDelete: () ->
 
 /** Le focus arrive sur « Annuler » : un double appui ne confirme rien. */
 @Composable
-internal fun ConfirmDialog(title: String, body: String, action: String, onClose: () -> Unit, onConfirm: () -> Unit) {
+internal fun ConfirmDialog(title: String, body: String, action: String, onClose: () -> Unit, onConfirm: () -> Unit, cancelLabel: String = stringResource(R.string.list_cancel)) {
     val cancel = remember { FocusRequester() }
     ListPanel(title, onClose) {
         Text(body, style = MovixType.Body)
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(stringResource(R.string.list_cancel), onClose, Modifier.focusRequester(cancel))
+            PillButton(cancelLabel, onClose, Modifier.focusRequester(cancel))
             PillButton(action, { onConfirm(); onClose() })
         }
     }

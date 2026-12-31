@@ -371,7 +371,10 @@ class AccountManager(
         fun same() = current?.token == account.token
         if (!same()) return
         val key = VipProfileRule.profileKey(raw)
-        when (VipProfileRule.action(vip.state.value, key)) {
+        val removed = store.read(TvKeys.VIP_REMOVED)
+        if (removed != null && removed != key) store.set(TvKeys.VIP_REMOVED, null)
+        when (VipProfileRule.action(vip.state.value, key, removed)) {
+            VipProfileRule.Action.REMOVE -> sendVip(account, VipProfileRule.removeOps)
             VipProfileRule.Action.IMPORT -> runCatching { vip.submit(key!!, ::same) }
             VipProfileRule.Action.SHARE -> shareVip()
             VipProfileRule.Action.NONE -> Unit
@@ -381,8 +384,23 @@ class AccountManager(
     /** Clé tapée dans les réglages : vérifiée, puis rangée dans le profil pour tout le compte. */
     suspend fun submitVip(raw: String): VipSubmitResult {
         val result = vip.submit(raw)
-        if (result == VipSubmitResult.OK) shareVip()
+        if (result == VipSubmitResult.OK) {
+            store.set(TvKeys.VIP_REMOVED, null)
+            shareVip()
+        }
         return result
+    }
+
+    /**
+     * « Supprimer la clé » : retirée aussi du profil, sinon la synchronisation la
+     * remettrait. Notée jusqu'à ce que le profil ne l'ait plus : le serveur peut ne pas répondre.
+     */
+    suspend fun removeVip() {
+        val key = vip.state.value.key
+        vip.clear()
+        val account = current ?: return
+        store.set(TvKeys.VIP_REMOVED, key)
+        sendVip(account, VipProfileRule.removeOps)
     }
 
     /**
@@ -392,7 +410,10 @@ class AccountManager(
      */
     private suspend fun shareVip() {
         val account = current ?: return
-        val ops = VipProfileRule.shareOps(vip.state.value).takeIf { it.isNotEmpty() } ?: return
+        sendVip(account, VipProfileRule.shareOps(vip.state.value))
+    }
+
+    private suspend fun sendVip(account: Account, ops: List<SyncOp>) {
         try {
             api.sync(account.token, account.userType, account.userId, account.profileId, ops)
         } catch (e: CancellationException) {
@@ -413,7 +434,7 @@ class AccountManager(
         val account = current ?: return
         if (remote) account.sessionId?.let { api.deleteSession(account.token, it) }
         if (parental.hasCode.value) saveLocalLimit(ParentalRules.limitAfterSignOut(account.ageRestriction, localLimit))
-        store.writeAll(SyncManager.libraryKeys(store.snapshot()).plus(listOf(TvKeys.ACCOUNT, PROFILES_CACHE)).associateWith { null })
+        store.writeAll(SyncManager.libraryKeys(store.snapshot()).plus(listOf(TvKeys.ACCOUNT, TvKeys.VIP_REMOVED, PROFILES_CACHE)).associateWith { null })
         parental.noteUnlinked()
         publish(null)
         vip.clear()

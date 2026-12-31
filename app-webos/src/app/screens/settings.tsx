@@ -397,21 +397,18 @@ const VipPane = () => {
   const save = async () => {
     if (!key || busy) return;
     setBusy(true);
-    try {
-      setBad((await account.submitVip(key)) ? '' : t('settings_vip_bad'));
-    } catch (e) {
-      setBad(t('settings_vip_network'));
-    }
+    const problem = await account.submitVip(key);
+    setBad(problem && t(problem));
     setBusy(false);
   };
   const end = v ? account.expiry(v) : 0;
-  const state = !v ? t('settings_vip_none') : !account.vipKey() ? '' : end ? t('settings_vip_until', new Date(end).toLocaleDateString(uiLang())) : t('settings_vip_lifetime');
+  const state = !v ? t('settings_vip_none') : !account.vipKey() ? '' : end ? t('settings_vip_until', new Date(end).toLocaleDateString(uiLang(), { day: 'numeric', month: 'short', year: 'numeric' })) : t('settings_vip_lifetime');
   const error = bad || (v && !account.vipKey() ? t('settings_vip_bad') : '');
   return (
     <Scroll>
       <h2 class="pt">{t('settings_vip_title')}</h2>
       <p class="body">{t('settings_vip_body')}</p>
-      <Field value={key} onInput={(s) => setKey(s.replace(/[^\w-]/g, ''))} />
+      <Field hidden value={key} onInput={(s) => setKey(s.replace(/[^\w-]/g, ''))} />
       <div class="btns">
         <Button label={t('settings_vip_save')} onOk={save} />
         {v && (
@@ -420,7 +417,7 @@ const VipPane = () => {
             onOk={() => {
               setKey('');
               setBad('');
-              store.set('tv_vip', null);
+              account.removeVip();
             }}
           />
         )}
@@ -453,7 +450,7 @@ const TmdbPane = () => {
     <Scroll>
       <h2 class="pt">{t('settings_tmdb_title')}</h2>
       <p class="body">{t('settings_tmdb_body')}</p>
-      <Field value={key} onInput={(s) => setKey(s.replace(/[^\w-]/g, ''))} />
+      <Field hidden value={key} onInput={(s) => setKey(s.replace(/[^\w-]/g, ''))} />
       <div class="btns">
         <Button label={t('settings_tmdb_save')} onOk={save} />
       </div>

@@ -47,18 +47,21 @@ const ageLimit = (raw: any) => {
   return isNaN(n) ? 7 : Math.max(0, Math.floor(n));
 };
 
-/** `wanted` : relu après la réponse, pour ne pas ranger la clé d'un compte déconnecté entre-temps. */
-async function checkVip(key: string, wanted: () => boolean): Promise<boolean> {
+/** Clé supprimée sur la télé, tant que le profil l'a encore : elle n'est pas reprise. */
+const REMOVED = 'tv_vip_removed';
+/** Phrase qui explique le refus du serveur ; vide : clé acceptée. `wanted` : relu après la réponse, pour ne pas ranger la clé d'un compte déconnecté entre-temps. */
+async function checkVip(key: string, wanted: () => boolean): Promise<string> {
   const r = await api('api/check-vip', { headers: { 'x-access-key': key } });
   if (r.vip === true && wanted()) store.setJson('tv_vip', { key, active: true, expiresAt: r.expiresAt || null });
-  return r.vip === true;
+  if (r.vip === true) return '';
+  return r.reason === 'key_expired' ? 'settings_vip_expired' : r.reason === 'key_inactive' ? 'settings_vip_inactive' : 'settings_vip_unknown';
 }
-/** Contrôle au démarrage : une clé expirée est désactivée, une panne ne change rien. */
+/** Contrôle au démarrage, puis toutes les 10 min : une clé expirée est désactivée, une panne ne change rien. */
 export async function refreshVip(): Promise<void> {
   const v = vip();
   if (!v) return;
   const kept = () => (vip() || { key: null }).key === v.key;
-  if (!(await checkVip(v.key, kept).catch(() => true)) && kept()) store.setJson('tv_vip', { ...v, active: false });
+  if ((await checkVip(v.key, kept).catch(() => '')) && kept()) store.setJson('tv_vip', { ...v, active: false });
 }
 
 // ---------- liaison ----------
@@ -113,6 +116,7 @@ function forget(): void {
   store.set(CACHED, null);
   store.set('tv_account', null);
   store.set('tv_vip', null);
+  store.set(REMOVED, null);
   noteUnlinked();
 }
 function clearLibrary(): void {
@@ -305,26 +309,43 @@ async function library(profileId: string): Promise<{ [k: string]: string }> {
 /**
  * Clé VIP entre la télé et le profil, même règle qu'Android TV (`VipProfileRule.kt`) : la télé sans clé valable prend
  * celle du profil, un profil sans clé reçoit celle de la télé. Deux clés différentes : personne n'écrase l'autre.
+ * Une clé supprimée sur la télé et encore dans le profil en est retirée.
  */
 function profileVip(a: Account, remote: { [k: string]: string }): void {
   const key = (remote.access_code || '').trim().replace(/^"|"$/g, '').trim();
   const mine = vipKey();
+  const removed = store.get(REMOVED);
+  if (removed && removed === key) return void unshareVip(a);
+  if (removed) store.set(REMOVED, null);
   if (key && !mine) checkVip(key, () => isCurrent(a)).catch(() => {});
   else if (!key && mine) submitVip(mine).catch(() => {});
 }
-/** Vérifie une clé, puis la range dans le profil ; le serveur la recopie dans les autres profils du compte. */
-export async function submitVip(key: string): Promise<boolean> {
+/** Vérifie une clé, puis la range dans le profil ; rend la phrase du refus, vide si elle est acceptée ; le serveur la recopie dans les autres profils du compte. */
+export async function submitVip(key: string): Promise<string> {
   const a = account();
-  const valid = await checkVip(key, () => !a || isCurrent(a));
-  if (valid && a && isCurrent(a)) {
+  const problem = await checkVip(key, () => !a || isCurrent(a)).catch((e) => (e instanceof HttpError ? 'settings_vip_unavailable' : 'settings_vip_network'));
+  if (!problem) store.set(REMOVED, null);
+  if (!problem && a && isCurrent(a)) {
+    const end = expiry(vip()!);
     // Envoi raté : refait à la prochaine synchronisation, si le profil n'a toujours pas de clé.
     await post(a, [
       { op: 'set', key: 'access_code', value: key },
-      { op: 'set', key: 'access_code_expires', value: String(vip()!.expiresAt || 'never') },
+      { op: 'set', key: 'access_code_expires', value: end ? new Date(end).toISOString() : 'never' },
       { op: 'set', key: 'is_vip', value: 'true' },
     ]).catch(() => {});
   }
-  return valid;
+  return problem;
+}
+
+const unshareVip = (a: Account) => post(a, ['access_code', 'access_code_expires', 'is_vip'].map((key) => ({ op: 'remove' as const, key }))).catch(() => {});
+/** « Supprimer la clé » : retirée aussi du profil, sinon la synchronisation la remettrait ; notée jusqu'à ce qu'il ne l'ait plus. */
+export async function removeVip(): Promise<void> {
+  const a = account();
+  const v = vip();
+  store.set('tv_vip', null);
+  if (!a || !v) return;
+  store.set(REMOVED, v.key);
+  await unshareVip(a);
 }
 
 /** Collecte de données : acceptée sauf refus, mais inconnue (donc rien d'envoyé) tant que le profil n'a pas été lu. */

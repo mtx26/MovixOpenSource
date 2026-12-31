@@ -119,6 +119,10 @@
     <string name="settings_logout_body">History and lists will be erased from this TV, not from your account. The VIP key is removed from the TV.</string>
     <string name="settings_account_synced">Resume, history and watchlist are synced with the website.</string>
 
+    <string name="address_title">New Movix address?</string>
+    <string name="address_body">A public list announces %1$s, which the app doesn\'t know. Accept only if it really is the address of the site you use: your account and VIP key will be sent there.</string>
+    <string name="address_use">Use %1$s</string>
+    <string name="address_later">Later</string>
     <string name="settings_vip_title">VIP key</string>
     <string name="settings_vip_body">Your Movix VIP key (VIP-…). The TV plays every source, with or without a key.</string>
     <string name="settings_vip_save">Check and save</string>
@@ -127,6 +131,10 @@
     <string name="settings_vip_lifetime">VIP active, no end date.</string>
     <string name="settings_vip_none">No VIP key.</string>
     <string name="settings_vip_bad">This key isn\'t VIP, or it has expired.</string>
+    <string name="settings_vip_unknown">The server doesn\'t recognise this key.</string>
+    <string name="settings_vip_expired">This key has expired.</string>
+    <string name="settings_vip_inactive">This key is no longer active.</string>
+    <string name="settings_vip_unavailable">Service temporarily unavailable.</string>
     <string name="settings_vip_network">The Movix server isn\'t responding. Check the connection.</string>
 
     <string name="player_extracting">Extracting the player on the TV…</string>

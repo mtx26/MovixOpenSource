@@ -42,12 +42,16 @@ let during: (() => void) | null = null;
   const { url, body } = JSON.parse(o.body);
   if (status !== 200 && /api\/sync$|\/a\/data$/.test(url)) return { ok: true, json: async () => ({ status, body: '{}' }) };
   let out: any = {};
-  if (url.endsWith('api/check-vip')) out = { vip: o.body.indexOf('CLE-') >= 0, expiresAt: '2030-01-01' };
+  if (url.endsWith('api/check-vip')) out = { vip: o.body.indexOf('CLE-') >= 0, expiresAt: '2030-01-01', reason: o.body.indexOf('finie') >= 0 ? 'key_expired' : undefined };
   else if (url.endsWith('/data')) out = { data: raw(server[url.split('/').slice(-2)[0]]) };
   else if (url.endsWith('api/sync')) {
     const b = JSON.parse(body);
     const data = server[b.profileId];
     for (const op of b.ops as SyncOp[]) {
+      if (op.op === 'remove') {
+        delete data[op.key];
+        continue;
+      }
       const list = (data[op.key] || []).filter((x: any) => !op.value || x.id !== op.value.id);
       if (op.op === 'arrayAdd') data[op.key] = list.concat(op.value);
       else if (op.op === 'arrayRemove') data[op.key] = list;
@@ -168,10 +172,11 @@ test('historique désactivé sur le compte : ni « Vu » ni « Reprendre » sur 
 test('clé VIP : tapée sur la télé, elle rejoint le profil ; refusée, non', async () => {
   await link([1]);
   store.set('tv_vip', null);
-  eq(await account.submitVip('fausse'), false);
+  eq(await account.submitVip('fausse'), 'settings_vip_unknown');
+  eq(await account.submitVip('finie'), 'settings_vip_expired');
   eq(server.a.access_code, undefined);
-  eq(await account.submitVip('CLE-TV'), true);
-  same([server.a.access_code, server.a.access_code_expires, server.a.is_vip], ['CLE-TV', '2030-01-01', 'true']);
+  eq(await account.submitVip('CLE-TV'), '');
+  same([server.a.access_code, server.a.access_code_expires, server.a.is_vip], ['CLE-TV', '2030-01-01T00:00:00.000Z', 'true']);
 });
 test('clé VIP : un profil sans clé reçoit celle de la télé, une autre clé n’est pas écrasée', async () => {
   await link([1]);
@@ -186,6 +191,25 @@ test('clé VIP : un profil sans clé reçoit celle de la télé, une autre clé 
   eq(account.vipKey(), 'CLE-TV');
   await account.logout();
   eq(store.get('tv_vip'), null);
+});
+test('clé VIP : supprimée, elle quitte aussi le profil, même si le serveur ne répondait pas', async () => {
+  await link([1]);
+  await account.submitVip('CLE-TV');
+  down = true;
+  eq(await account.submitVip('CLE-2'), 'settings_vip_network');
+  await account.removeVip();
+  down = false;
+  for (let i = 0; i < 2; i++) {
+    await account.sync();
+    await new Promise((r) => setTimeout(r, 20));
+    same([account.vip(), server.a.access_code, server.a.access_code_expires, server.a.is_vip], [null, undefined, undefined, undefined]);
+  }
+  // Remise sur le site ensuite : la télé la reprend.
+  server.a.access_code = 'CLE-TV';
+  await account.sync();
+  await new Promise((r) => setTimeout(r, 20));
+  eq(account.vipKey(), 'CLE-TV');
+  await account.logout();
 });
 test('clé VIP : une vérification en retard ne la remet pas après la déconnexion', async () => {
   await link([1]);

@@ -121,6 +121,10 @@
     <string name="settings_logout_body">L\'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé.</string>
     <string name="settings_account_synced">Reprise, historique et « À voir » synchronisés avec le site.</string>
 
+    <string name="address_title">Nouvelle adresse de Movix ?</string>
+    <string name="address_body">Une liste publique annonce %1$s, que l\'appli ne connaît pas. Accepte seulement si c\'est bien l\'adresse du site que tu utilises : ton compte et ta clé VIP y seront envoyés.</string>
+    <string name="address_use">Utiliser %1$s</string>
+    <string name="address_later">Plus tard</string>
     <string name="settings_vip_title">Clé VIP</string>
     <string name="settings_vip_body">Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.</string>
     <string name="settings_vip_save">Vérifier et enregistrer</string>
@@ -129,6 +133,10 @@
     <string name="settings_vip_lifetime">VIP actif, sans date de fin.</string>
     <string name="settings_vip_none">Aucune clé VIP.</string>
     <string name="settings_vip_bad">Cette clé n\'est pas VIP, ou elle a expiré.</string>
+    <string name="settings_vip_unknown">Le serveur ne reconnaît pas cette clé.</string>
+    <string name="settings_vip_expired">Cette clé a expiré.</string>
+    <string name="settings_vip_inactive">Cette clé n\'est plus active.</string>
+    <string name="settings_vip_unavailable">Service temporairement indisponible.</string>
     <string name="settings_vip_network">Le serveur Movix ne répond pas. Vérifie la connexion.</string>
 
     <string name="player_extracting">Extraction du lecteur sur la télé…</string>

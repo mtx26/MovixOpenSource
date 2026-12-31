@@ -7,11 +7,12 @@ import { shows } from './lib/explore';
 import { focusDefault, focusRail, inRail, install, keepFocus } from './lib/focus';
 import { t } from './lib/i18n';
 import * as nav from './lib/nav';
-import { connect, site } from './lib/service';
+import { locked } from './lib/parental';
+import { acceptAddress, connect, onNewAddress, site } from './lib/service';
 import { ACCENTS, get, prefs, set, useStore } from './lib/store';
 import { LivePlayerScreen } from './player/liveScreen';
 import { PlayerScreen } from './player/screen';
-import { CodeScreen } from './screens/code';
+import { CodeScreen, withCode } from './screens/code';
 import { LinkScreen } from './screens/account';
 import { Browse, Collection, TitleMenu } from './screens/browse';
 import { CineGraphScreen, CineMapScreen, CineWhyScreen } from './screens/cinegraph';
@@ -22,7 +23,7 @@ import { LiveScreen } from './screens/live';
 import { PartiesScreen } from './screens/party';
 import { ProfilesScreen } from './screens/profiles';
 import { RequestScreen, RequestsScreen } from './screens/requests';
-import { Saver } from './screens/saver';
+import { PLAYING, Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import { SharedListScreen, SharedListsScreen } from './screens/shared';
@@ -64,6 +65,28 @@ const Rail = ({ page }: { page: string }) => {
     </div>
   );
 };
+
+/** Proposée une seule fois par lancement, jamais pendant une lecture. */
+const offered: string[] = [];
+onNewAddress((domain) => {
+  if (!nav.top() || offered.indexOf(domain) >= 0 || nav.routes().some((r) => PLAYING.indexOf(r.name) >= 0 || r.name === 'ask')) return;
+  offered.push(domain);
+  const accept = () => acceptAddress(domain).then(() => Promise.all([account.sync(), account.refreshVip(), site()])).catch(() => {});
+  nav.open('ask', {
+    title: t('address_title'),
+    body: t('address_body', domain),
+    actions: [
+      { label: t('address_later'), onOk: () => nav.close() },
+      {
+        label: t('address_use', domain),
+        onOk: () => {
+          nav.close();
+          withCode(locked(), accept);
+        },
+      },
+    ],
+  });
+});
 
 function App() {
   useStore();
@@ -142,4 +165,5 @@ document.addEventListener('visibilitychange', () => {
 });
 // Ce qu'un autre appareil change pendant que la télé reste allumée.
 setInterval(() => document.hidden || account.sync().catch(() => {}), 5 * 60000);
+setInterval(() => document.hidden || account.refreshVip().catch(() => {}), 10 * 60000);
 render(<App />, document.getElementById('app')!);

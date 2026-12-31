@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.movix.tv.R
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.movix.tv.data.account.VipProfileRule
 import com.movix.tv.container
 import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.local.UiKeys
@@ -288,7 +291,10 @@ private fun VipPane() {
         scope.launch {
             vipMessage = when (container.accounts.submitVip(vipInput)) {
                 VipSubmitResult.OK -> null
-                VipSubmitResult.INVALID -> R.string.settings_vip_bad
+                VipSubmitResult.UNKNOWN -> R.string.settings_vip_unknown
+                VipSubmitResult.EXPIRED -> R.string.settings_vip_expired
+                VipSubmitResult.INACTIVE -> R.string.settings_vip_inactive
+                VipSubmitResult.UNAVAILABLE -> R.string.settings_vip_unavailable
                 VipSubmitResult.NETWORK -> R.string.settings_vip_network
             }
             vipBusy = false
@@ -301,13 +307,13 @@ private fun VipPane() {
         Text(stringResource(R.string.settings_vip_body), style = MovixType.Body)
         Spacer(Modifier.height(12.dp))
         // Clé VIP : lettres, chiffres et tirets (`VIP-…`).
-        KeyField(vipInput, { vipInput = it.filter { c -> c.isLetterOrDigit() || c == '-' || c == '_' } }, ::saveVip)
+        KeyField(vipInput, { vipInput = it.filter { c -> c.code < 128 && c.isLetterOrDigit() || c == '-' || c == '_' } }, ::saveVip, hidden = true)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(stringResource(R.string.settings_vip_save), ::saveVip)
             if (vip.key != null) {
                 PillButton(stringResource(R.string.settings_vip_remove), {
-                    scope.launch { container.vip.clear(); vipInput = ""; vipMessage = null }
+                    container.appScope.launch { container.accounts.removeVip() }; vipInput = ""; vipMessage = null
                 })
             }
         }
@@ -316,9 +322,10 @@ private fun VipPane() {
             vipMessage != null -> stringResource(vipMessage!!)
             vip.vip && vip.expiresAt != null -> stringResource(R.string.settings_vip_until, formatDate(vip.expiresAt!!, Locale.forLanguageTag(appLanguage())))
             vip.vip -> stringResource(R.string.settings_vip_lifetime)
+            vip.refused -> stringResource(R.string.settings_vip_bad)
             else -> stringResource(R.string.settings_vip_none)
         }
-        Text(vipStatus, style = MovixType.Body.copy(color = if (vipMessage != null) MovixColors.Red else MovixColors.Text))
+        Text(vipStatus, style = MovixType.Body.copy(color = if (vipMessage != null || vip.refused) MovixColors.Red else MovixColors.Text))
         Spacer(Modifier.height(24.dp))
     }
 }
@@ -362,7 +369,7 @@ private fun TmdbPane() {
 }
 
 @Composable
-private fun KeyField(value: String, onChange: (String) -> Unit, onDone: () -> Unit) {
+private fun KeyField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, hidden: Boolean = false) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     BasicTextField(
@@ -374,6 +381,7 @@ private fun KeyField(value: String, onChange: (String) -> Unit, onDone: () -> Un
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         interactionSource = source,
+        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = Modifier
             .fillMaxWidth()
             .background(MovixColors.Panel, RoundedCornerShape(10.dp))
@@ -387,11 +395,6 @@ private fun KeyField(value: String, onChange: (String) -> Unit, onDone: () -> Un
  * est un BIGINT) ; la chaîne brute si elle ne se lit pas.
  */
 private fun formatDate(iso: String, locale: Locale): String = runCatching {
-    // La base garde `expires_at` en secondes ou en millisecondes selon la clé :
-    // sous 10^12, c'est des secondes (sinon la date tombe en janvier 1970).
-    val date = iso.toLongOrNull()
-        ?.let { if (it < 1_000_000_000_000L) it * 1000 else it }
-        ?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
-        ?: OffsetDateTime.parse(iso).toLocalDate()
+    val date = OffsetDateTime.parse(VipProfileRule.isoExpiry(iso)).atZoneSameInstant(java.time.ZoneId.systemDefault())
     date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 }.getOrDefault(iso.take(10))

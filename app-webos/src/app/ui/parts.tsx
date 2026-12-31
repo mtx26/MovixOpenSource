@@ -117,10 +117,12 @@ interface FieldProps {
   hint?: string;
   max?: number;
   auto?: boolean;
+  /** Cache ce qui est écrit par des points. */
+  hidden?: boolean;
   onInput: (value: string) => void;
 }
 /** Champ de texte : OK ouvre le clavier de la télé, OK ou Retour le referme. */
-export const Field = ({ value, hint, max, auto, onInput }: FieldProps) => {
+export const Field = ({ value, hint, max, auto, hidden, onInput }: FieldProps) => {
   const [editing, setEditing] = useState(false);
   const el = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -138,6 +140,8 @@ export const Field = ({ value, hint, max, auto, onInput }: FieldProps) => {
     <input
       ref={el}
       class="field"
+      // Preact ne type `text` que sans l'attribut.
+      type={(hidden ? 'password' : 'text') as 'password'}
       data-f
       data-auto={auto || undefined}
       tabIndex={-1}

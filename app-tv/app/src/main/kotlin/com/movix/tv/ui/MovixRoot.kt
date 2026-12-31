@@ -76,7 +76,11 @@ import com.movix.tv.ui.explore.SurpriseScreen
 import com.movix.tv.ui.explore.TopTenScreen
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.TitleMenu
+import com.movix.tv.ui.library.ConfirmDialog
 import com.movix.tv.ui.library.ListPicker
+import com.movix.tv.ui.components.rememberParentalGate
+import com.movix.tv.R
+import androidx.compose.ui.res.stringResource
 import com.movix.tv.ui.nav.ExplorePage
 import com.movix.tv.data.local.ShelfEntry
 import com.movix.tv.data.tmdb.MediaItem
@@ -151,6 +155,17 @@ fun MovixRoot(onExit: () -> Unit) {
     var listing by remember { mutableStateOf<ShelfEntry?>(null) }
     held?.let { m -> TitleMenu(m, onPlay = { nav.push(Route.Player(it)) }, onLists = { listing = it }, onClose = { held = null }) }
     listing?.let { ListPicker(it) { listing = null } }
+    // Movix annonce une adresse que l'appli ne connaît pas : le compte n'y va qu'avec l'accord de la personne.
+    val newDomain by container.apiHost.proposed.collectAsStateWithLifecycle()
+    val gate = rememberParentalGate()
+    newDomain?.takeIf { started && nav.current !is Route.Player && nav.current !is Route.Channel }?.let { domain ->
+        ConfirmDialog(
+            stringResource(R.string.address_title), stringResource(R.string.address_body, domain), stringResource(R.string.address_use, domain),
+            onClose = { container.apiHost.refuse(domain) },
+            onConfirm = { gate.ask(container.accounts.parental.locks(ageLimit)) { container.acceptDomain(domain) } },
+            cancelLabel = stringResource(R.string.address_later),
+        )
+    }
     CompositionLocalProvider(LocalTitleMenu provides { held = it }) {
     if (!started) {
         Box(Modifier.fillMaxSize().background(MovixColors.Ink))

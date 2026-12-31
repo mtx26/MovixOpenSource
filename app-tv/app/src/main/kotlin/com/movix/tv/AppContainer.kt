@@ -141,6 +141,15 @@ class AppContainer(context: Context) {
     private val vodixSources = com.movix.tv.data.movix.VodixSources(movix, http, json) { codecSupport.decodes2160p }
     val sources = SourceRepository(movix, json, animeSources::load, vodixSources::load)
     val sync = SyncManager(appScope, store, accountApi, accounts, json)
+
+    /** Nouvelle adresse de Movix acceptée : le compte et la clé VIP y sont relus. */
+    fun acceptDomain(domain: String) {
+        appScope.launch(Dispatchers.IO) {
+            apiHost.accept(domain)
+            sync.onForeground()
+            vip.refresh()
+        }
+    }
     val swiftflux = SwiftFluxClient(http, json, movix.baseUrl)
     val voltaflux = VoltaFluxClient(http, json, movix.baseUrl)
     /** Rangée « Reprendre » lue sur le serveur (historique en base). */
