@@ -289,7 +289,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   // Dans un salon, la vidéo finie reste ouverte : la fermer ferait quitter le salon.
   useEffect(() => {
     if (end === 'ferme' && !choosing && !together) nav.close();
-  }, [end, choosing]);
+  }, [end, choosing, !!together]);
 
   const at = seekTo !== null ? seekTo : p ? p.position : 0;
   const pct = (n: number) => `${p && p.duration ? Math.min(100, (n / p.duration) * 100) : 0}%`;
