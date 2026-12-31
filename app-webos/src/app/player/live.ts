@@ -10,6 +10,8 @@ const PATIENCE_MS = 12000;
 const LAST_PATIENCE_MS = 25000;
 /** Le son joue depuis ce temps sans image : elle ne viendra pas. */
 const BLIND_MS = 4000;
+/** En retard au-delà : une chaîne avance par morceaux, un écart plus court est normal (même valeur sur Android TV). */
+const BEHIND_S = 15;
 
 /** Lecture d'une chaîne : ses serveurs essayés l'un après l'autre, et le zapping. */
 export class LivePlayer {
@@ -35,6 +37,11 @@ export class LivePlayer {
   get paused(): boolean {
     return this.video.paused;
   }
+  /** En retard sur le direct. Faux avec le lecteur de la télé, qui ne dit pas où il en est. */
+  get behind(): boolean {
+    const now = this.hls && this.hls.liveSyncPosition;
+    return this.phase === 'playing' && !!now && now - this.video.currentTime > BEHIND_S;
+  }
   get height(): number {
     return this.video.videoHeight;
   }
@@ -58,8 +65,12 @@ export class LivePlayer {
     if (n > 1) this.open(this.channels[(at + way + n) % n]);
   }
   toggle(): void {
-    if (!this.paused) return this.video.pause();
-    // Le direct reprend au présent.
+    // La lecture reprend où elle en était ; hls.js revient seul au direct si la chaîne ne garde plus ce passage.
+    if (this.paused) this.start();
+    else this.video.pause();
+  }
+  /** « Revenir au direct ». */
+  live(): void {
     const now = this.hls && this.hls.liveSyncPosition;
     if (now) this.video.currentTime = now;
     this.start();
@@ -143,11 +154,17 @@ export class LivePlayer {
     let repaired = 0;
     this.hls = hls;
     hls.on(Hls.Events.MANIFEST_PARSED, () => this.start());
+    // En pause, le retard grandit sans que la vidéo bouge.
+    hls.on(Hls.Events.LEVEL_UPDATED, () => this.changed());
     hls.on(Hls.Events.ERROR, (_e, data) => {
       if (!data.fatal || hls !== this.hls) return;
       console.warn('direct', data.type, data.details);
       if (this.phase === 'playing' && repaired++ < 2) {
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) return hls.startLoad();
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          // Passage que la chaîne ne garde plus : retour au direct.
+          if (this.behind) this.live();
+          return hls.startLoad();
+        }
         if (data.type === Hls.ErrorTypes.MEDIA_ERROR) return hls.recoverMediaError();
         return hls.loadSource(url);
       }

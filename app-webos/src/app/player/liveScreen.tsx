@@ -86,7 +86,8 @@ function Live({ channels, channel }: Props) {
     window.addEventListener('mousemove', wake);
     return () => window.removeEventListener('mousemove', wake);
   }, []);
-  useEffect(keepFocus, [visible, panel, p && p.phase]);
+  const behind = !!p && p.behind;
+  useEffect(keepFocus, [visible, panel, p && p.phase, behind]);
 
   const now = p ? p.channel : channel;
   const at = channels.findIndex((c) => c.id === now.id);
@@ -127,6 +128,7 @@ function Live({ channels, channel }: Props) {
               <div class="lf">
                 <span class="lab dir">{t('live_now')}</span>
                 {p!.height > 0 && <span class="lab">{quality(p!.height)}</span>}
+                {behind && <Button label={t('live_back_to_live')} onOk={() => p!.live()} />}
               </div>
               <div class="mid">
                 <F class="cb" onOk={() => p!.zap(-1)}>
