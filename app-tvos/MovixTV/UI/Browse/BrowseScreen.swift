@@ -23,6 +23,8 @@ struct BrowseScreen: View {
     @State private var allowedContinue: [ContinueEntry] = []
     @State private var allowedRevision: Int?
     @FocusState private var focusedCard: String?
+    /// Dans chaque rangée plutôt qu'en tête de liste : amenée en haut par `scrollTo`, elle garde son titre sous le fondu.
+    private static let rowTop: CGFloat = 36
     /// La personne a déjà bougé sur la page : plus rien ne déplace son choix.
     @State private var moved = false
 
@@ -142,25 +144,31 @@ struct BrowseScreen: View {
 
                 ScrollViewReader { scroll in
                     ScrollView(.vertical) {
-                        LazyVStack(alignment: .leading, spacing: 56) {
+                        LazyVStack(alignment: .leading, spacing: 56 - Self.rowTop) {
                             if !continueEntries.isEmpty {
                                 ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
+                                    .padding(.top, Self.rowTop)
                                     .id(ContinueRow.rowID)
                             }
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                                 MediaRow(row: row, focus: $focusedCard,
                                          firstFocus: index == 0 && continueEntries.isEmpty)
+                                    .padding(.top, Self.rowTop)
                             }
                         }
-                        .padding(.top, 36)
                         .padding(.bottom, 120)
                     }
                     // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
                     .onChange(of: continueEntries.isEmpty) { _, empty in
-                        guard !empty, !moved, focusedCard != nil, let first = continueEntries.first else { return }
+                        guard !empty, let focusedCard, let first = continueEntries.first else { return }
+                        guard !moved else {
+                            // Sinon la rangée choisie reste à sa place : la nouvelle la pousserait hors de l'écran.
+                            if let row = focusedCard.split(separator: "|").first { scroll.scrollTo(String(row), anchor: .top) }
+                            return
+                        }
                         scroll.scrollTo(ContinueRow.rowID, anchor: .top)
                         // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
-                        Task { @MainActor in focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
+                        Task { @MainActor in self.focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
                     }
                 }
                 // Sur les côtés, la carte qui a le focus déborde librement ; en
