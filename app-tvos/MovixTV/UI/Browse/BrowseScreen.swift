@@ -348,34 +348,26 @@ struct HeroInfo: View {
 struct MetaLine: View {
     let item: MediaItem
     let details: Details?
-    /// Fiche : avec les épisodes sortis, l'âge et le statut, comme le site.
+    /// Fiche : l'ordre et les infos du site, avec l'âge, les épisodes sortis et le statut.
     var full = false
     @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 28) {
-            if let rating = item.rating {
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill").font(.system(size: 22))
-                    Text(verbatim: Format.rating(rating, locale: locale))
-                }
-                .foregroundStyle(Theme.text)
+            if full {
+                year
+                certification
+                rating
+            } else {
+                rating
+                year
             }
-            if let year = item.year { Text(verbatim: year) }
             if let details {
                 if item.type == .tv, !details.startedSeasons.isEmpty {
                     Text("^[\(details.startedSeasons.count) saison](inflect: true)")
                     if full, details.airedCount > 0 { Text("^[\(details.airedCount) épisode](inflect: true)") }
                 } else if item.type == .movie, let runtime = details.runtime, runtime > 0 {
                     Text(verbatim: Format.duration(minutes: runtime))
-                }
-                if full, let cert = details.certification {
-                    // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
-                    if AgeRules.certificationAge(cert) == 0 {
-                        Text("Tous publics")
-                    } else {
-                        Text(verbatim: cert.hasSuffix("+") || Int(cert) == nil ? cert : "\(cert)+")
-                    }
                 }
                 if !details.genres.isEmpty {
                     Text(verbatim: Self.genres(details.genres))
@@ -386,6 +378,34 @@ struct MetaLine: View {
         .font(Theme.body(27, weight: .medium))
         .foregroundStyle(Theme.textMuted)
         .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var rating: some View {
+        if let rating = item.rating {
+            HStack(spacing: 6) {
+                Image(systemName: "star.fill").font(.system(size: 22))
+                Text(verbatim: Format.rating(rating, locale: locale))
+            }
+            .foregroundStyle(Theme.text)
+        }
+    }
+
+    @ViewBuilder
+    private var year: some View {
+        if let year = item.year { Text(verbatim: year) }
+    }
+
+    @ViewBuilder
+    private var certification: some View {
+        if let cert = details?.certification {
+            // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
+            if AgeRules.certificationAge(cert) == 0 {
+                Text("Tous publics")
+            } else {
+                Text(verbatim: cert.hasSuffix("+") || Int(cert) == nil ? cert : "\(cert)+")
+            }
+        }
     }
 
     /// Statut d'une série, avec les mots du site.
