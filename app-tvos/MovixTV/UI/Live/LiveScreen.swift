@@ -293,12 +293,8 @@ private struct EventLine: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        TimelineView(.everyMinute) { context in line(at: context.date) }
-    }
-
-    private func line(at now: Date) -> some View {
         HStack(spacing: 10) {
-            if event.isLive(at: now) {
+            if event.live {
                 Text("En direct").foregroundStyle(Theme.accent)
                 if let score = event.score { Text(verbatim: score).foregroundStyle(Theme.accent) }
             } else if let start = event.start {

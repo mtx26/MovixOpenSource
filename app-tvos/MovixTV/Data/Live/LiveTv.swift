@@ -49,14 +49,12 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
     struct Event: Sendable, Hashable {
         var start: Date?
         var competition: String?
+        /// Dit par le serveur seul : certaines rencontres « à venir » gardent une heure passée.
         var live: Bool
         /// Serveurs annoncés : sans aucun, rien à lire.
         var servers: Int
         /// « 2 - 1 », quand le serveur le donne.
         var score: String?
-
-        /// Commencée : dite par le serveur, ou l'heure du coup d'envoi est passée. Une rencontre finie quitte la liste.
-        func isLive(at now: Date) -> Bool { live || start.map { $0 <= now } ?? false }
     }
 
     var playable: Bool { event.map { $0.servers > 0 } ?? true }
