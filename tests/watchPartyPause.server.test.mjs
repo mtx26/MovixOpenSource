@@ -97,3 +97,21 @@ test('pause minutée annulée : rien ne repart tout seul', { skip }, async (t) =
   host.emit('pause:cancel');
   assert.equal(await restarted, false);
 });
+
+test('pause minutée : personne ne relance le salon d’un geste, annuler le permet', { skip }, async (t) => {
+  const { host, guest } = await roomPlayingFor1s(t, { syncMode: 'pro' });
+  const stopped = pausedState(guest);
+  host.emit('pause:start', { duration: 60 });
+  const { position } = await stopped;
+
+  const back = waitFor(host, 'playback:state', (s) => !s.isPlaying && Math.abs(s.position - position) < 0.2);
+  const relayed = waitFor(guest, 'playback:state', (s) => s.isPlaying, 1500).then(() => true, () => false);
+  host.emit('playback:update', { isPlaying: true, position: 300, reason: 'play' });
+  await back;
+  assert.equal(await relayed, false, 'le salon est reparti');
+
+  const playing = waitFor(guest, 'playback:state', (s) => s.isPlaying);
+  host.emit('pause:cancel');
+  host.emit('playback:update', { isPlaying: true, position, reason: 'play' });
+  await playing;
+});

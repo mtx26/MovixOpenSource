@@ -1339,6 +1339,13 @@ watchpartyIO.on('connection', (socket) => {
     const reason = ['play', 'pause', 'seek', 'heartbeat', 'ended'].includes(data?.reason)
       ? data.reason
       : 'heartbeat';
+    // Pause minutée : le salon repart au bout du temps ou quand on l'annule, pas
+    // d'un geste. L'auteur est remis dans l'état du salon.
+    if (r.pauseTimer && r.pauseTimer.endTime > playbackUpdate.updatedAt) {
+      settle();
+      if (reason !== 'heartbeat') socket.emit('playback:state', currentPlaybackState(r.playbackState, playbackUpdate.updatedAt));
+      return;
+    }
     const engine = usesSyncEngine(r.syncMode);
     // Modes à moteur : pas de battement. La lecture du salon est celle des gestes
     // et des reprises, que chacun suit, hôte compris.
