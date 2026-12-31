@@ -15,6 +15,8 @@ struct BrowseScreen: View {
     @State private var state: LoadState = .loading
     /// `catalogRevision` pour laquelle `state` a été chargé.
     @State private var loadedRevision: Int?
+    /// `tasteProfile` pour lequel `state` a été chargé.
+    @State private var loadedProfile: String?
     @State private var heroKey: String?
     /// Genre choisi en haut de la page ; `nil` : les rangées.
     @State private var genre: Int?
@@ -28,7 +30,12 @@ struct BrowseScreen: View {
 
     /// Autre profil, clé ou langue : rien de l'ancien chargement ne se montre en attendant le nouveau.
     private var visibleState: LoadState {
-        loadedRevision == model.catalogRevision ? state : .loading
+        loadedRevision == model.catalogRevision && loadedProfile == tasteProfile ? state : .loading
+    }
+
+    /// Profil dont l'accueil montre les recommandations : un autre profil, même sans restriction, ne les voit jamais.
+    private var tasteProfile: String? {
+        page == .home && Recommendations.enabled(model.store.values) ? model.accounts.account?.profileId : nil
     }
 
     var body: some View {
@@ -71,7 +78,7 @@ struct BrowseScreen: View {
                 if page != .home { GenreBar(page: page, genre: $genre) }
             }
         }
-        .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil)) { await load() }
+        .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil, profile: tasteProfile)) { await load() }
         .task(id: ContinueFilterKey(entries: model.continueWatching, revision: model.catalogRevision)) {
             guard page == .home, model.accounts.ageLimit != 0 else { return }
             let revision = model.catalogRevision
@@ -250,6 +257,7 @@ struct BrowseScreen: View {
     private func load() async {
         if case .loaded = visibleState {} else { state = .loading }
         loadedRevision = model.catalogRevision
+        loadedProfile = tasteProfile
         // Accueil : rangées choisies dans les réglages.
         let specs = page == .home
             ? model.registry.homeRows(model.homeRows, month: Calendar.current.component(.month, from: .now))
@@ -318,6 +326,7 @@ private struct GenreContent: View {
 private struct LoadKey: Equatable {
     var revision: Int
     var homeRows: HomeRows?
+    var profile: String?
 }
 
 /// Ce qui relance le filtrage de « Reprendre » : la liste ou le profil.
