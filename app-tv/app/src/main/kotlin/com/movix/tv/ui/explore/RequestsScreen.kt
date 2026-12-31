@@ -3,13 +3,20 @@ package com.movix.tv.ui.explore
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -17,12 +24,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -165,6 +174,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
         RequestFeed(page(1), page)
     }
     val focus = rememberReturnFocus()
+    val card = rememberCardFocus(load.failed || !load.value?.items.isNullOrEmpty(), focus, if (member == null) "${Sort.VOTES}" else "${RequestScope.ALL}")
     val columns = rememberGridColumns()
     val tasks = rememberCoroutineScope()
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 48.dp)) {
@@ -189,7 +199,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
         }
         val feed = load.value
         when {
-            load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry) }
+            load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry, card("retry")) }
             feed == null -> item(key = "loading") { Note(stringResource(R.string.grid_loading)) }
             feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.requests_empty)) }
             else -> {
@@ -198,7 +208,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
                     Row(Modifier.padding(start = ContentStart, top = 22.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         row.forEach { r ->
                             key(r.id) {
-                                RequestCard(r, focus.at("request:${r.id}"), { onOpen(r) }) {
+                                RequestCard(r, "request:${r.id}".let { if (r == all.first()) card(it) else focus.at(it) }, { onOpen(r) }) {
                                     if (all.indexOf(r) >= all.size - 2 * columns) tasks.launch { feed.next() }
                                 }
                             }
@@ -223,7 +233,23 @@ private fun RequestCard(r: TitleRequest, modifier: Modifier, onClick: () -> Unit
     }
 }
 
-/** Une demande : son état, ce qu'en dit l'équipe, son historique. */
+/** Se choisit à la télécommande, pour que la page défile jusqu'ici. */
+@Composable
+private fun Block(title: Int?, content: @Composable ColumnScope.() -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    Column(
+        Modifier.offset(x = (-20).dp).fillMaxWidth()
+            .background(if (focused) MovixColors.Panel else Color.Transparent, RoundedCornerShape(7.dp))
+            .focusable(interactionSource = source)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+    ) {
+        if (title != null) Text(stringResource(title), style = MovixType.Row)
+        content()
+    }
+}
+
+/** Une demande : son état, le résumé du titre, ce qu'en dit l'équipe, son historique. */
 @Composable
 fun RequestScreen(r: TitleRequest, onOpen: (MediaItem) -> Unit, modifier: Modifier = Modifier) {
     val item = rememberTitle(r)
@@ -239,17 +265,20 @@ fun RequestScreen(r: TitleRequest, onOpen: (MediaItem) -> Unit, modifier: Modifi
                 Text(r.season?.let { stringResource(R.string.season_n, it) } ?: stringResource(if (r.type == MediaType.MOVIE) R.string.badge_movie else R.string.request_show), style = MovixType.Meta)
                 Votes(r, MovixType.Meta)
             }
+            if (item.overview.isNotBlank()) Text(item.overview, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(460.dp).padding(bottom = 16.dp))
             PillButton(stringResource(R.string.action_open), { onOpen(item) }, focus.at("open", default = true), icon = MovixIcons.Info)
-            if (r.notes.isNotEmpty()) Text(stringResource(R.string.request_note), style = MovixType.Row, modifier = Modifier.padding(top = 22.dp))
-            r.notes.take(3).forEach { Text(it, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp)) }
-            if (r.history.isNotEmpty()) Text(stringResource(R.string.request_history), style = MovixType.Row, modifier = Modifier.padding(top = 22.dp))
-            r.history.takeLast(5).reversed().forEach { h ->
+            Spacer(Modifier.height(12.dp))
+            r.refusal?.let { Block(R.string.request_reason) { Text(it, style = MovixType.Body, modifier = Modifier.padding(top = 6.dp)) } }
+            r.notes.forEachIndexed { i, note ->
+                Block(R.string.request_note.takeIf { i == 0 }) { Text(note, style = MovixType.Body, modifier = Modifier.padding(top = if (i == 0) 6.dp else 0.dp)) }
+            }
+            if (r.history.isNotEmpty()) Block(R.string.request_history) { r.history.reversed().forEach { h ->
                 Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(h.status)
                     h.date?.let(::date)?.let { Text(it, style = MovixType.Meta, maxLines = 1) }
                     h.reason?.let { Text(it, style = MovixType.Meta.copy(color = MovixColors.Text), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
-            }
+            } }
         }
     }
 }

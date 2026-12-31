@@ -167,6 +167,9 @@ data class TitleRequest(
     val notes: List<String>,
     val history: List<Step>,
 ) {
+    /** Raison du refus, pour une demande encore refusée. */
+    val refusal: String? get() = if (status == Status.REJECTED) history.lastOrNull { it.status == Status.REJECTED }?.reason else null
+
     enum class Status(val key: String) {
         PENDING("pending"), SEARCHING("searching"), ADDED("added"), REJECTED("rejected"), NOT_FOUND("not_found"), TOO_RECENT("not_found_recent");
 

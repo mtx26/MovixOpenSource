@@ -753,7 +753,12 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .rq { width: 1200px; padding-bottom: 96px; }
 .rq > .rqs { padding: 6px 20px; font-size: 26px; line-height: 34px; }
 .rq > .rqs svg.i { width: 26px; height: 26px; margin-right: 10px; }
-.rq h2 { margin-top: 44px; font: 700 30px/36px Bricolage, sans-serif; }
+.rq .btns { margin-bottom: 24px; }
+.rq > .body { width: 920px; }
+.rqb { margin: 0 0 0 -40px; padding: 20px 40px; border-radius: 14px; }
+.rqb:focus { background: var(--panel); }
+.rqb p.body:first-child { margin-top: 0; }
+.rq h2 { font: 700 30px/36px Bricolage, sans-serif; }
 .rq .body { margin-top: 12px; }
 .rqh { display: flex; align-items: center; margin-top: 14px; font: 400 26px/34px Instrument, sans-serif; }
 .rqh > * { margin-right: 24px; }

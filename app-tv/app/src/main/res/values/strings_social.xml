@@ -64,6 +64,7 @@
     <string name="request_not_found">Introuvable</string>
     <string name="request_not_found_recent">Trop récent</string>
     <string name="request_show">Toute la série</string>
+    <string name="request_reason">Raison du refus</string>
     <string name="request_note">Note de l\'équipe</string>
     <string name="request_history">Historique</string>
 </resources>

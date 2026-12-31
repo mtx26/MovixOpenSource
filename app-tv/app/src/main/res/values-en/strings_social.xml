@@ -64,6 +64,7 @@
     <string name="request_not_found">Not found</string>
     <string name="request_not_found_recent">Too recent</string>
     <string name="request_show">Whole show</string>
+    <string name="request_reason">Reason for declining</string>
     <string name="request_note">Note from the team</string>
     <string name="request_history">History</string>
 </resources>

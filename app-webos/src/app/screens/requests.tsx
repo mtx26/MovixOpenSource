@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { account } from '../lib/account';
 import { t, tmdbLang } from '../lib/i18n';
-import { ownRequests, Request, requests, SORTS, STATUSES } from '../lib/members';
+import { ownRequests, refusal, Request, requests, SORTS, STATUSES } from '../lib/members';
 import * as nav from '../lib/nav';
 import { details, image, Item } from '../lib/tmdb';
-import { bgImage, Button, Chip, Icon, Message, Poster, Spinner, useLoad } from '../ui/parts';
+import { bgImage, Button, Chip, F, Icon, Message, Poster, Spinner, useFirstCard, useLoad } from '../ui/parts';
 import { openItem } from './browse';
 
 const ICONS: { [status: string]: string } = { pending: 'clock', searching: 'search', added: 'check', rejected: 'x', not_found: 'question', not_found_recent: 'hourglass' };
@@ -24,11 +24,11 @@ const Votes = ({ r }: { r: Request }) => (
 const useTitle = (r: Request): Item =>
   useLoad(() => details(r.type, r.tmdbId), [r.type, r.tmdbId]).value || { id: r.tmdbId, type: r.type, title: '', poster: null, backdrop: null, overview: '', year: '', rating: 0 };
 
-const Card = ({ r, onFocus }: { r: Request; onFocus: () => void }) => {
+const Card = ({ r, auto, onFocus }: { r: Request; auto: boolean; onFocus: () => void }) => {
   const item = useTitle(r);
   return (
     <div class="nc">
-      <Poster item={item} onOk={() => nav.open('request', { r })} onFocus={onFocus} />
+      <Poster item={item} auto={auto} onOk={() => nav.open('request', { r })} onFocus={onFocus} />
       <Status status={r.status} />
       <div class="cs">
         <Votes r={r} />
@@ -55,6 +55,7 @@ export function RequestsScreen() {
     busy.current = false;
   }, [first]);
   const rest = next && next.of === first ? next : null;
+  useFirstCard(!!first || l.error);
   const all = first ? first.items.concat(rest ? rest.items : []) : [];
   const more = async () => {
     if (busy.current || !first || !(rest ? rest.more : first.more)) return;
@@ -88,18 +89,18 @@ export function RequestsScreen() {
       {first && !all.length && <p class="body none">{t('requests_empty')}</p>}
       <div class="grid named rqg">
         {all.map((r, n) => (
-          <Card key={r.id} r={r} onFocus={() => n > all.length - 15 && more()} />
+          <Card key={r.id} r={r} auto={n === 0} onFocus={() => n > all.length - 15 && more()} />
         ))}
       </div>
     </div>
   );
 }
 
-/** Une demande : son état, ce qu'en dit l'équipe, son historique. */
+/** Une demande : son état, le résumé du titre, ce qu'en dit l'équipe, son historique. */
 export function RequestScreen({ r }: { r: Request }) {
   const item = useTitle(r);
   return (
-    <div class="scroll">
+    <div class="scroll" data-sy>
       <div class="dbg" style={bgImage(image(item.backdrop, 'w1280'))} />
       <div class="det rq">
         <Status status={r.status} />
@@ -110,23 +111,35 @@ export function RequestScreen({ r }: { r: Request }) {
             <Votes r={r} />
           </span>
         </div>
+        {item.overview && <p class="body clamp three">{item.overview}</p>}
         <div class="btns" data-row>
           <Button auto icon="info" label={t('action_open')} onOk={() => openItem(item)} />
         </div>
-        {r.notes.length > 0 && <h2>{t('request_note')}</h2>}
-        {r.notes.slice(0, 3).map((n, i) => (
-          <p class="body clamp three" key={i}>
-            {n}
-          </p>
+        {/* Chaque bloc se choisit à la télécommande, pour que la page défile jusqu'à lui. */}
+        {refusal(r) && (
+          <F class="rqb">
+            <h2>{t('request_reason')}</h2>
+            <p class="body">{refusal(r)}</p>
+          </F>
+        )}
+        {r.notes.map((n, i) => (
+          <F class="rqb" key={i}>
+            {!i && <h2>{t('request_note')}</h2>}
+            <p class="body">{n}</p>
+          </F>
         ))}
-        {r.history.length > 0 && <h2>{t('request_history')}</h2>}
-        {r.history.slice(-5).reverse().map((h, i) => (
-          <div class="rqh" key={i}>
-            <Status status={h.status} />
-            {h.date && <span class="mt">{new Date(h.date).toLocaleDateString(tmdbLang(), { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
-            {h.reason && <span class="cut">{h.reason}</span>}
-          </div>
-        ))}
+        {r.history.length > 0 && (
+          <F class="rqb">
+            <h2>{t('request_history')}</h2>
+            {r.history.slice().reverse().map((h, i) => (
+              <div class="rqh" key={i}>
+                <Status status={h.status} />
+                {h.date && <span class="mt">{new Date(h.date).toLocaleDateString(tmdbLang(), { day: 'numeric', month: 'long', year: 'numeric' })}</span>}
+                {h.reason && <span class="cut">{h.reason}</span>}
+              </div>
+            ))}
+          </F>
+        )}
       </div>
     </div>
   );

@@ -98,6 +98,9 @@ export const toRequests = (r: any): { items: Request[]; more: boolean } => ({
     })),
   more: r.has_more === true,
 });
+/** Raison du refus, pour une demande encore refusée. */
+export const refusal = (r: Request): string | null =>
+  r.status === 'rejected' ? r.history.filter((h) => h.status === 'rejected').map((h) => h.reason).pop() || null : null;
 /** Voter demande la vérification anti-robot du site, absente ici. */
 export async function requests(sort: string, status: string, page: number) {
   const a = account();

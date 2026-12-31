@@ -384,5 +384,53 @@
    ],
    "more": true
   }
+ ],
+ "refusal": [
+  {
+   "name": "demande refusée : la dernière raison",
+   "request": {
+    "id": 1,
+    "tmdb_id": 5,
+    "media_type": "movie",
+    "status": "rejected",
+    "statusHistory": [
+     {
+      "status": "rejected",
+      "reason": "Déjà au catalogue"
+     },
+     {
+      "status": "pending"
+     },
+     {
+      "status": "rejected",
+      "reason": "Titre introuvable"
+     }
+    ]
+   },
+   "reason": "Titre introuvable"
+  },
+  {
+   "name": "demande reprise depuis : plus de raison",
+   "request": {
+    "id": 1,
+    "tmdb_id": 5,
+    "media_type": "movie",
+    "status": "searching",
+    "statusHistory": [
+     {
+      "status": "rejected",
+      "reason": "Déjà au catalogue"
+     },
+     {
+      "status": "pending"
+     },
+     {
+      "status": "rejected",
+      "reason": "Titre introuvable"
+     }
+    ]
+   },
+   "reason": null
+  }
  ]
 }

@@ -76,7 +76,7 @@ export function TopTenScreen() {
   const [kind, setKind] = useState('movies');
   const [period, setPeriod] = useState('week');
   const l = useLoad(() => topTen(kind, period), [kind, period, limit()]);
-  useFirstCard(!!l.error);
+  useFirstCard(!!l.value || l.error);
   return (
     <div class="scroll sub" data-sy="row" data-off="240">
       <h1 class="tt">{t('topten_title')}</h1>
@@ -94,7 +94,7 @@ export function TopTenScreen() {
       {l.value && !l.value.length && <p class="body none">{t('topten_empty')}</p>}
       <div class="grid tops">
         {(l.value || []).map((i, n) => (
-          <TitlePoster key={keyOf(i)} item={i} rank={n + 1} />
+          <TitlePoster key={keyOf(i)} item={i} rank={n + 1} auto={n === 0} />
         ))}
       </div>
     </div>
@@ -244,7 +244,7 @@ const eventText = (e: Release) => {
 export function CalendarScreen() {
   const [scope, setScope] = useState('all');
   const l = useLoad(() => releases(), [limit()]);
-  useFirstCard(!!l.error);
+  useFirstCard(!!l.value || l.error);
   const r = l.value;
   const days = r ? calendar(r.lists.map((x) => x.filter(SCOPES[scope][1])), r.from, r.to) : [];
   return (
@@ -258,7 +258,7 @@ export function CalendarScreen() {
       {!r && !l.error && <Spinner />}
       {l.error && <Failed title="calendar_error" onOk={l.retry} />}
       {r && !days.length && <p class="body none">{t(scope === 'all' ? 'calendar_empty' : 'calendar_empty_filter')}</p>}
-      {days.map(({ day, events }) => {
+      {days.map(({ day, events }, d) => {
         const name = day === r!.from ? t('calendar_today') : dayName(day, 'long');
         return (
           <div class="row day" key={day} data-block>
@@ -266,9 +266,9 @@ export function CalendarScreen() {
               <h2 class={day === r!.from ? 'red' : ''}>{name.charAt(0).toUpperCase() + name.slice(1)}</h2>
             </div>
             <div class="strip" data-row data-pin data-sx="168">
-              {events.map((e) => (
+              {events.map((e, n) => (
                 <div class="nc" key={`${keyOf(e.item)}${e.season}${e.episode}${e.label}${e.lang}`}>
-                  <TitlePoster item={e.item}>
+                  <TitlePoster item={e.item} auto={!d && !n}>
                     {e.mine && (
                       <span class="mine">
                         <Icon name="mark" full />
@@ -379,6 +379,7 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
   const [part, setPart] = useState('');
   const all = useLoad(() => providers(f.type), [f.type]).value || [];
   const pages = usePages(discover(f));
+  useFirstCard(pages.items.length > 0);
   const genres = f.genres || [];
   const names = genres.map((g) => t(`genre_${g}`));
   const provider = all.filter((p) => p.id === f.provider)[0];
@@ -405,7 +406,7 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
     <div class="scroll sub disc" data-sy>
       <h1 class="tt cut">{(provider && provider.name) || names[0] || nameOf(f.type)}</h1>
       <div class="chips fil" data-row data-sx="24">
-        <Button auto icon="swap" label={nameOf(f.type)} onOk={() => setF(withType(f, f.type === 'movie' ? 'tv' : 'movie'))} />
+        <Button icon="swap" label={nameOf(f.type)} onOk={() => setF(withType(f, f.type === 'movie' ? 'tv' : 'movie'))} />
         {PARTS.map((p) => (
           <F key={p} class={`btn ${part === p ? 'open' : ''} ${values[p] ? 'set' : ''}`} onOk={() => setPart(part === p ? '' : p)}>
             <span>{values[p] || t(`filter_${p}`)}</span>
@@ -421,7 +422,7 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
           ))}
         </div>
       )}
-      <PosterGrid pages={pages} auto={false} onFocus={() => {}} />
+      <PosterGrid pages={pages} auto onFocus={() => {}} />
     </div>
   );
 }
