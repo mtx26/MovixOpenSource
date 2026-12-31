@@ -234,12 +234,13 @@ const Subtitles = () => {
   );
   return (
     <div>
+      <Head title={t('settings_section_subtitles')} />
       <div class="prev" style={l.value ? bgImage(image(l.value.backdrop, 'w1280')) : {}}>
         <div class="subt" style={{ ...style.box, bottom: sub.position === 'raised' ? '80px' : '24px' }}>
           <span style={{ ...style.text, display: 'inline-block', padding: '6px 16px' }}>{t('subs_preview_line')}</span>
         </div>
       </div>
-      <Scroll top={324}>
+      <Scroll top={390}>
         {(['size', 'color', 'font', 'background', 'position', 'outline'] as const).map(row)}
         <div class="btns" style={{ marginTop: '24px' }}>
           <Button label={t('subs_reset')} onOk={() => store.setPrefs({ sub: store.SUB_STYLE })} />
@@ -265,6 +266,7 @@ const Home = () => {
   };
   return (
     <Scroll>
+      <Head title={t('settings_section_home')} />
       <Toggle title={t('home_banner_video')} body={t('home_banner_video_body')} on={p.banner} onOk={() => store.setPrefs({ banner: !p.banner })} />
       <Block title={t('home_screensaver')} body={t('home_screensaver_body')}>
         <Choice

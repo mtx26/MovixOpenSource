@@ -261,6 +261,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .pane .pt { margin-bottom: 8px; }
 .pane .body + .btns, .pane .body + .tog { margin-top: 24px; }
 .ph2 { margin-bottom: 24px; }
+.pane .ph2 .pt:last-child { margin-bottom: 0; }
 .tog, .blk { border-radius: 24px; background: var(--panel); padding: 20px 28px; margin-bottom: 16px; }
 .tog { display: flex; align-items: center; min-height: 86px; }
 .tog > div { flex: 1; min-width: 0; }

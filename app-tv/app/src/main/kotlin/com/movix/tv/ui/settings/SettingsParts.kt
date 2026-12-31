@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.movix.tv.ui.components.MovixIcons
@@ -92,9 +93,9 @@ internal fun SettingsTab(text: String, selected: Boolean, onFocused: () -> Unit,
 
 /** Titre et texte d'introduction d'un groupe de réglages. */
 @Composable
-internal fun PaneHeader(title: String, body: String? = null) {
+internal fun PaneHeader(title: String, body: String? = null, bottom: Dp = 12.dp) {
     // D'un seul bloc : les sections qui espacent leurs lignes n'écartent pas le titre de sa phrase.
-    Column(Modifier.padding(bottom = 12.dp)) {
+    Column(Modifier.padding(bottom = bottom)) {
         Text(title, style = MovixType.Panel)
         if (body != null) Text(body, style = MovixType.Body, modifier = Modifier.padding(top = 4.dp))
     }

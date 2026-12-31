@@ -228,7 +228,7 @@ private fun AccountPane(
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.settings_account_title), style = MovixType.Panel)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         val linked = account
         if (linked == null) {
             Text(stringResource(R.string.settings_account_none), style = MovixType.Body)
@@ -297,7 +297,7 @@ private fun VipPane() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.settings_vip_title), style = MovixType.Panel)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.settings_vip_body), style = MovixType.Body)
         Spacer(Modifier.height(12.dp))
         // Clé VIP : lettres, chiffres et tirets (`VIP-…`).
@@ -347,7 +347,7 @@ private fun TmdbPane() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Text(stringResource(R.string.settings_tmdb_title), style = MovixType.Panel)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.settings_tmdb_body), style = MovixType.Body)
         Spacer(Modifier.height(12.dp))
         KeyField(key, { key = it.filter { c -> c.isLetterOrDigit() } }, ::save)
