@@ -48,6 +48,8 @@ final class PlayerController {
     @ObservationIgnored var imageLimit: Int?
     /// Message bref par-dessus la vidéo (extraction ratée).
     private(set) var notice: String?
+    /// Barre de lecture de tvOS à l'écran : elle cache les boutons posés sur la vidéo.
+    var barVisible = false
 
     @ObservationIgnored let model: AppModel
     @ObservationIgnored private let onFinish: () -> Void

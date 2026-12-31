@@ -19,6 +19,7 @@ struct PartyOverlay: View {
         ZStack {
             if let party = model.party {
                 notices(party)
+                if let member = named(party) { target(member) }
                 if model.partyPanel { PartyInvitation(party: party, host: model.accounts.siteHost).transition(.move(edge: .trailing).combined(with: .opacity)) }
             }
         }
@@ -88,6 +89,19 @@ struct PartyOverlay: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.leading, 80)
         .padding(.top, 60)
+    }
+
+    /// Qui « Ne plus attendre » vise, quand le salon attend plusieurs personnes. tvOS cache ce bouton sous sa barre de lecture : le nom aussi.
+    private func named(_ party: WatchParty) -> PartyMember? {
+        party.waitingFor.count > 1 && party.gap == nil && !controller.barVisible ? party.skippable.first : nil
+    }
+
+    /// Juste au-dessus du bouton du lecteur, en bas à droite.
+    private func target(_ member: PartyMember) -> some View {
+        pill(Text(verbatim: member.nickname))
+            .frame(maxWidth: 900, alignment: .trailing)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .padding(.bottom, 99)
     }
 
     private func line(_ message: PartyMessage) -> AttributedString {

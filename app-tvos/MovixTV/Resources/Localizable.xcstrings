@@ -3441,16 +3441,6 @@
         }
       }
     },
-    "Ne plus attendre %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stop waiting for %@"
-          }
-        }
-      }
-    },
     "Ne plus me prévenir" : {
       "localizations" : {
         "en" : {
