@@ -81,7 +81,7 @@ struct PartyTests {
     @Test func theRoomNamesItsTitle() throws {
         func media(_ json: String) throws -> PartyMedia { try JSONDecoder().decode(PartyMedia.self, from: Data(json.utf8)) }
         let episode = try media(#"{"title":"A","mediaType":"tv","mediaId":"94997","seasonNumber":2,"episodeNumber":3,"isAnime":false}"#).request
-        #expect(episode == PlayRequest(type: .tv, tmdbId: 94997, season: 2, episode: 3))
+        #expect(episode == PlayRequest(type: .tv, tmdbId: 94997, season: 2, episode: 3, anime: false))
         #expect(try media(#"{"title":"A","mediaType":"movie","mediaId":"27205","seasonNumber":null}"#).request == PlayRequest(type: .movie, tmdbId: 27205))
         #expect(try media(#"{"title":"A","mediaType":"movie","mediaId":null}"#).request == nil)
         var known = PlayRequest(type: .movie, tmdbId: 27205)
