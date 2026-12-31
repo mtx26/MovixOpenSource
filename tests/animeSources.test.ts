@@ -59,3 +59,13 @@ test("ouvrir ou quitter un anime n'écrit aucune marque « Vu »", () => {
   const page = readFileSync(new URL(`../${PAGE}`, import.meta.url), 'utf8');
   assert.doesNotMatch(page, /useWatchStatus|toggleWatched|beforeunload/);
 });
+
+test('anime : ni sous-titres en ligne ni passages, rangés selon les numéros de TMDB', () => {
+  const query = (isAnime: boolean) => sourceFunction('src/components/HLSPlayer.tsx', 'externalQuery', {
+    useMemo: (make: () => unknown) => make(), isAnime, tvShowId: '37854', seasonNumber: 2, episodeNumber: 1, movieId: undefined,
+  });
+  assert.equal(query(true), null);
+  assert.deepEqual(query(false), { type: 'tv', tmdbId: '37854', season: 2, episode: 1 });
+  const player = readFileSync(new URL('../src/components/HLSPlayer.tsx', import.meta.url), 'utf8');
+  assert.match(player, /enabled: !isWatchPartyGuest && !disableSegmentSkips && !isAnime,/);
+});

@@ -1868,6 +1868,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // Sous-titres externes : la recherche vit desormais dans le registre de
   // providers (src/services/subtitles). Le panneau filtre en local.
   const externalQuery = useMemo(() => {
+    // Numéros d'anime-sama : les sous-titres du même numéro TMDB seraient ceux d'un autre épisode.
+    if (isAnime) return null;
     if (tvShowId && seasonNumber != null && episodeNumber != null) {
       return {
         type: 'tv' as const,
@@ -1880,7 +1882,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
       return { type: 'movie' as const, tmdbId: String(movieId) };
     }
     return null;
-  }, [movieId, tvShowId, seasonNumber, episodeNumber]);
+  }, [isAnime, movieId, tvShowId, seasonNumber, episodeNumber]);
 
   const preferredSubtitleLang = (i18n.language || 'fr').split('-')[0];
   const {
@@ -8379,8 +8381,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     currentTime,
     playbackStarted,
     // Un invité de watch party ne pilote pas la lecture : lui proposer un saut
-    // désynchroniserait la salle.
-    enabled: !isWatchPartyGuest && !disableSegmentSkips,
+    // désynchroniserait la salle. Un anime suit les numéros d'anime-sama, les
+    // passages ceux de TMDB : ils viendraient d'un autre épisode.
+    enabled: !isWatchPartyGuest && !disableSegmentSkips && !isAnime,
   });
 
   // Courbe « moments les plus vus », demandée une fois la lecture lancée.
