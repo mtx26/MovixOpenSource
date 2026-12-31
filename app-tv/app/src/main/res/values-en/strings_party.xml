@@ -44,6 +44,8 @@
     <string name="party_write">Write a message</string>
     <string name="party_message">Message</string>
     <string name="party_send">Send</string>
+    <string name="party_last">Latest messages</string>
+    <string name="party_you">You</string>
     <string name="party_settings">Room settings</string>
     <string name="party_mode">Mode</string>
     <string name="party_shared">Everyone has control</string>

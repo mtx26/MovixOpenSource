@@ -602,6 +602,9 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .side .emo { font-size: 40px; line-height: 48px; }
 .side.s .field { margin-top: 0; }
 .side.s .btn { display: inline-flex; }
+.last p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: break-word; margin: 0 24px 22px; font: 500 27px/38px Instrument, sans-serif; }
+.last b { margin-right: 14px; color: var(--red); font-weight: 600; }
+.last .me { color: var(--dim); }
 .side .bad .nmb { color: var(--err); }
 .side .bad:focus .nmb { color: inherit; }
 
