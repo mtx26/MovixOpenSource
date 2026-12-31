@@ -153,10 +153,10 @@ object SourceSelector {
     /**
      * Vrai s'il faut dire « Pas de VF, lecture en VOSTFR. » : la source lancée est
      * dans une autre langue, et aucune source trouvée ([known], même illisible ici)
-     * n'est dans la langue voulue. Même règle que `missingLanguage.ts`.
+     * n'est, ou ne peut être, dans la langue voulue. Même règle que `missingLanguage.ts`.
      */
     fun languageMissing(prefer: Lang, launched: Lang, known: Collection<Lang>): Boolean =
-        launched != prefer && launched != Lang.UNKNOWN && prefer !in known
+        launched != prefer && launched != Lang.UNKNOWN && prefer !in known && Lang.UNKNOWN !in known
 
     /** Hauteur équivalente (voir [HlsMaster.equivalentHeight]) à partir de laquelle une source est « HD ». */
     const val HD_HEIGHT = 720

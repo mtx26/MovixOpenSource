@@ -4,6 +4,7 @@
     {"name": "Pas de VOSTFR, lecture en VO", "prefer": "VOSTFR", "launched": "VO", "known": ["VO", "VF"], "expected": true},
     {"name": "Lancée dans la langue voulue : rien à dire", "prefer": "VF", "launched": "VF", "known": ["VF", "VOSTFR"], "expected": false},
     {"name": "Une VF existe mais ne se lit pas : on ne dit pas qu'il n'y en a pas", "prefer": "VF", "launched": "VOSTFR", "known": ["VOSTFR", "VF"], "expected": false},
+    {"name": "Une source ne dit pas sa langue : elle est peut-être en VF", "prefer": "VF", "launched": "VOSTFR", "known": ["VOSTFR", "UNKNOWN"], "expected": false},
     {"name": "Langue de la source inconnue : rien à dire", "prefer": "VF", "launched": "UNKNOWN", "known": ["UNKNOWN"], "expected": false}
   ],
   "order": [
