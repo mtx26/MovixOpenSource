@@ -28,6 +28,7 @@ import com.movix.tv.data.local.SubtitleStyle
 import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.local.UiKeys
 import com.movix.tv.data.local.UiPrefs
+import com.movix.tv.data.local.WatchMarks
 import com.movix.tv.data.local.WatchMeta
 import com.movix.tv.data.movix.Lang
 import com.movix.tv.data.movix.PlayRequest
@@ -801,7 +802,7 @@ class PlayerController(
                 // Même liste « Reprendre » que le site (synchronisée) : le titre et
                 // l'épisode ouverts sur la télé y remontent en tête.
                 val req = target.request
-                container.store.set(
+                if (!Library.historyDisabled(values)) container.store.set(
                     Library.CONTINUE_KEY,
                     Library.touchContinue(container.store.values.value, req.type, req.tmdbId, req.season, req.episode),
                 )
@@ -922,16 +923,21 @@ class PlayerController(
     fun saveProgress(ended: Boolean = false) {
         if (phase != PlayerPhase.PLAYING) return
         val dur = (player.duration.takeIf { it > 0 } ?: return) / 1000.0
-        val pos = if (ended) dur else player.currentPosition / 1000.0
+        val credits = segments.firstOrNull { isClosing(it) }?.let { it.range.first / 1000.0 }
+        val pos = Library.positionToSave(player.currentPosition / 1000.0, dur, ended, credits) ?: return
         val key = progressKey
         val req = target.request
+        val title = target.title
         // Portée de l'appli : l'écriture finit même quand l'écran se ferme.
         container.appScope.launch {
             val values = container.store.values.value
-            Library.progressOnStop(pos, dur)?.let { container.store.set(key, it) }
+            container.store.set(key, Library.encodeProgress(pos, dur))
             if (req.isTv) {
                 Library.markOnFinish(values, req.tmdbId, req.season ?: 1, req.episode ?: 1, pos, dur)
                     ?.let { container.store.set(Library.watchedEpisodesKey(req.tmdbId), it) }
+            } else if (Library.crossesFinish(values, key, pos, dur)) {
+                WatchMarks.mark(values, MediaType.MOVIE, WatchMarks.Title(req.tmdbId, title, null), emptyList())
+                    .forEach { (k, v) -> container.store.set(k, v) }
             }
         }
     }

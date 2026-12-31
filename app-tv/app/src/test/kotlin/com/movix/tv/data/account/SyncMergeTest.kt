@@ -14,6 +14,7 @@ class SyncMergeTest {
         assertTrue(SyncMerge.isSynced("progress_tv_1396_s1_e2"))
         assertTrue(SyncMerge.isSynced("watchlist_tv"))
         assertTrue(SyncMerge.isSynced("watched_episodes_tv_1396"))
+        assertTrue(SyncMerge.isSynced("anti_spoiler"))
         assertFalse(SyncMerge.isSynced("movix_tv_vip_key"))
         assertFalse(SyncMerge.isSynced("access_code"))
         assertFalse(SyncMerge.isSynced("progress_abc"))
@@ -100,6 +101,17 @@ class SyncMergeTest {
         )
         assertEquals(12, ops("watched_episodes_tv_9", (1..1150).joinToString(",", "{", "}") { """"S1E$it":true""" }, null).size)
         assertTrue(ops("watchlist_tv", "[]", "[]").isEmpty())
+    }
+
+    @Test
+    fun historySettingIsReceivedNeverSent() {
+        val key = "settings_disable_history"
+        val r = SyncMerge.merge(mapOf(key to "false"), mapOf(key to "true"), mapOf(key to null))
+        assertEquals(mapOf(key to "true"), r.applyLocal)
+        assertTrue(r.push.isEmpty())
+        assertTrue(SyncMerge.merge(mapOf(key to "true"), emptyMap(), emptyMap()).applyLocal.isEmpty())
+        assertTrue(SyncMerge.ops(key, "false", null).isEmpty())
+        assertTrue(SyncMerge.ops(key, null, "true").isEmpty())
     }
 
     @Test

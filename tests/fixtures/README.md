@@ -15,3 +15,23 @@ Cas partagés : `synchro.json` et `refus.json`. Code du site et de LG : `src/uti
 - Se déconnecter d'une télé envoie d'abord ce qui attend, puis efface l'historique et les listes de la télé, jamais du compte (`deconnexion.json`).
 - Profil entièrement vide reçu du serveur : les reprises de l'appareil sont gardées.
 - « Historique désactivé » vient du compte. Les télés le suivent, sans le modifier.
+
+## « Vu » et reprise
+
+Cas partagés : `vu.json`. Code du site et de LG : `src/utils/watchProgress.ts`. Épisode suivant de LG : `API/Mainapi/utils/historyRules.js`.
+
+- Un titre est « Vu » au début du générique de fin, à 95 % ou à la fin réelle. Jamais sous 60 secondes, ni quand l'historique est désactivé.
+- Le marquage se fait une seule fois, au passage du seuil : un « Vu » retiré ne revient pas tout seul.
+- La coche suit les marques seules, pas la position de lecture.
+- La position n'est pas enregistrée dans les 30 premières ni les 30 dernières secondes. Un titre fini est enregistré à sa durée.
+- « Reprendre » montre la rangée du serveur, avec seulement ce que l'appareil a changé depuis : un titre retiré ailleurs ne revient pas. Historique désactivé : rien, même sans réseau (`reprendre.json`).
+- La fiche d'une série propose le dernier épisode regardé. S'il est fini, elle propose le suivant, saison suivante comprise, seulement s'il est déjà diffusé.
+
+## « Vu » à la main, « Reprendre » et anti-spoil
+
+Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profile/watchMarks.ts`.
+
+- Une série est vue quand tous ses épisodes diffusés le sont. La marquer marque ces épisodes ; la démarquer les démarque.
+- Un épisode pas encore diffusé ne peut pas être marqué.
+- Un titre retiré de « Reprendre » revient s'il est regardé à nouveau.
+- L'anti-spoil est éteint au départ. Allumé, il masque seulement les épisodes pas encore vus.
