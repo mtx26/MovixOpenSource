@@ -6620,7 +6620,6 @@
     "quality": "Quality:",
     "uploadedBy": "Uploaded by:",
     "loadingDetails": "Loading details...",
-    "errorLoadingDetails": "Error loading details",
     "enterValidEpisode": "Please enter a valid episode number",
     "notFoundOnSource": "Could not find the ID on our download source",
     "noLinksFound": "No download links found for this episode",

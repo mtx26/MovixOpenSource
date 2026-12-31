@@ -885,7 +885,7 @@ const DownloadPage: React.FC = () => {
           setSeasons(response.data.seasons);
         }
       } catch (err) {
-        setError(t('download.errorLoadingDetails'));
+        setError(t('errors.serverSilent'));
       } finally {
         setLoading(false);
       }

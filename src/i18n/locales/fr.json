@@ -6629,7 +6629,6 @@
     "quality": "Qualité:",
     "uploadedBy": "Uploadé par:",
     "loadingDetails": "Chargement des détails...",
-    "errorLoadingDetails": "Erreur lors du chargement des détails",
     "enterValidEpisode": "Veuillez entrer un numéro d'épisode valide",
     "notFoundOnSource": "Impossible de trouver l'ID Sur notre source de téléchargement",
     "noLinksFound": "Aucun lien de téléchargement trouvé pour cet épisode",
