@@ -328,6 +328,12 @@ nonisolated enum Library {
         return lastAired.map { next <= $0 } == false ? nil : next
     }
 
+    /// Épisode suivant quand la fiche n'a pas pu être lue : dans la même saison, et déjà sorti.
+    static func nextUnread(_ list: [Episode], season: Int, episode: Int, today: String = RowSpec.isoDay(Date())) -> (season: Int, episode: Int)? {
+        guard let day = list.first(where: { $0.number == episode + 1 })?.airDate, !day.isEmpty, day <= today else { return nil }
+        return (season, episode + 1)
+    }
+
     /// Épisode à proposer sur la fiche : le dernier regardé ou ouvert, le suivant
     /// s'il est terminé (au dernier diffusé, on y reste) ; nil : on propose le
     /// début. `counts` vide (fiche pas encore lue) : le numéro suivant.

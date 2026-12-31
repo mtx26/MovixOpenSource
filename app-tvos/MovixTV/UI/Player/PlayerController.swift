@@ -308,9 +308,15 @@ final class PlayerController {
             next = AnimeMode.resume(work, season: season, episode: episode + 1)
             return refreshControls()
         }
-        guard let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
-        upcomingSeasons = show.upcomingSeasons
-        next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
+        if let show = try? await model.catalog.details(type: .tv, id: request.tmdbId) {
+            guard request == target.request else { return }
+            upcomingSeasons = show.upcomingSeasons
+            next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
+        } else {
+            let list = (try? await model.catalog.episodes(tvId: request.tmdbId, season: season)) ?? []
+            guard request == target.request else { return }
+            next = Library.nextUnread(list, season: season, episode: episode)
+        }
         refreshControls()
     }
 
