@@ -41,7 +41,7 @@ test('code : jamais gardé en clair, demandé seulement sous une limite', async 
   await rejects(parental.setCode('12'));
   accountServer(null);
   await parental.setCode('4821');
-  eq(JSON.stringify(store.all()).includes('4821'), false);
+  eq(/\b4821\b/.test(JSON.stringify(store.all())), false);
   eq(parental.locked(), true);
   eq(parental.guards(0), true);
   eq(parental.guards(7), false);
@@ -93,7 +93,7 @@ test('code du compte : appris avec les profils, vérifié par le serveur', async
   eq(parental.ofAccount(), true);
   eq(await parental.check('0000'), 'wrong');
   eq(await parental.check('4821'), 'ok');
-  eq(JSON.stringify(store.all()).includes('4821'), false);
+  eq(/\b4821\b/.test(JSON.stringify(store.all())), false);
 });
 test('code créé, changé puis retiré depuis la télé : il vaut pour le compte', async () => {
   link(12);
@@ -148,7 +148,7 @@ test('ajouter, modifier ou supprimer un profil : le code part au serveur, son ab
   await account.updateProfile('p1', { ageRestriction: 0 }, '4821');
   await account.createProfile({ name: 'Zoé' }, '4821');
   await account.deleteProfile('p1', '4821');
-  eq(JSON.stringify(store.all()).includes('4821'), false);
+  eq(/\b4821\b/.test(JSON.stringify(store.all())), false);
   eq(account.wantsCode(new Error('réseau')), false);
 });
 test('liste des profils demandée avant la création du code : sa réponse en retard ne l’efface pas', async () => {

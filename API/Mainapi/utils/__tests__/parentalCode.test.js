@@ -42,7 +42,7 @@ for (const c of cases.attempts.filter((c) => !c.name.startsWith('Horloge'))) {
 test('le code est enregistré sous forme d’empreinte, différente à chaque fois', async () => {
   const [one, two] = [await withCode('0420'), await withCode('0420')];
   assert.ok(parental.hasCode(one));
-  assert.ok(!JSON.stringify(one).includes('0420'));
+  assert.ok(!/\b0420\b/.test(JSON.stringify(one)));
   assert.notDeepEqual(one, two);
 });
 

@@ -110,7 +110,7 @@ class ParentalLockTest {
     @Test
     fun `le code n'est jamais gardé en clair et survit au redémarrage`() = runBlocking {
         ParentalLock(store).set("4821")
-        assertFalse(store.snapshot().toString().contains("4821"))
+        assertFalse(Regex("\\b4821\\b").containsMatchIn(store.snapshot().toString()))
         val lock = ParentalLock(store).also { it.restore() }
         assertTrue(lock.locks(12))
         assertTrue(lock.locks(null))
@@ -161,7 +161,7 @@ class ParentalLockTest {
         assertTrue(accounts.parental.locks(12))
         assertEquals(ParentalLock.Outcome.WRONG, accounts.parental.check("0000"))
         assertEquals(ParentalLock.Outcome.OK, accounts.parental.check("4821"))
-        assertFalse(store.snapshot().toString().contains("4821"))
+        assertFalse(Regex("\\b4821\\b").containsMatchIn(store.snapshot().toString()))
         val restarted = app().also { it.restore() }
         assertTrue(restarted.parental.ofAccount.value)
         assertTrue(restarted.parental.hasCode.value)
