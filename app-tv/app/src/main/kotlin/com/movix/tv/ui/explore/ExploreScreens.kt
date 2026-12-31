@@ -44,10 +44,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
 import com.movix.tv.R
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movix.tv.container
 import com.movix.tv.data.explore.DiscoverFilter
 import com.movix.tv.data.explore.DiscoverOrigin
@@ -116,7 +116,7 @@ private val PAGES: List<Triple<ExplorePage?, ImageVector, Int>> = listOf(
 )
 
 /** Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur, et le bilan demande un compte. */
-internal fun exploreShows(page: ExplorePage?, ageLimit: Int, linked: Boolean): Boolean = when (page) {
+internal fun exploreShows(page: ExplorePage?, ageLimit: Int?, linked: Boolean): Boolean = when (page) {
     ExplorePage.CINEGRAPH, ExplorePage.SHARED, ExplorePage.REQUESTS -> ageLimit == 0
     ExplorePage.YEAR -> ageLimit == 0 && linked
     else -> true
