@@ -20,6 +20,9 @@ import { positionToSave } from '../../src/utils/watchProgress';
 import { langOf, parseSubtitles, textAt } from '../src/app/lib/subs';
 import { AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../../src/utils/autoTracks';
 import auto from '../../tests/fixtures/sous-titres.json';
+import passer from '../../tests/fixtures/passer.json';
+import { applyProviderPreferences, mergeTrustedProposals } from '../../src/utils/segmentConsensus';
+import { parseSkipSettings, resolveSegmentMode } from '../../src/utils/skipSegmentPrefs';
 
 const src = (o: Partial<Source>): Source => ({ id: Math.random().toString(), provider: 'FSTREAM', label: '', language: 'VF', kind: 'hls', headers: {}, subtitles: [], ...o } as Source);
 
@@ -180,3 +183,13 @@ test('profils : la même couleur sur chaque télé', () => {
   eq(colorIndex('3f2504e0-4f89-41d3-9a0c-0305e82c3301'), 5);
   eq(colorIndex('1b4e28ba-2fa1-41d2-883f-0016d3cca427'), 1);
 });
+
+const skipSettings = (value: any) => parseSkipSettings(value === null ? null : JSON.stringify(value));
+for (const c of passer.mode as any[]) test(`passer, mode : ${c.name}`, () => eq(resolveSegmentMode(skipSettings(c.settings), c.kind), c.mode));
+for (const c of passer.segments as any[])
+  test(`passer : ${c.name}`, () => {
+    const settings = skipSettings(c.settings);
+    let found = applyProviderPreferences(c.segments, settings, c.duration);
+    if (settings.trustPendingProposals) found = mergeTrustedProposals(found, c.community, settings, c.duration);
+    eq(JSON.stringify(found.filter((s) => resolveSegmentMode(settings, s.type) !== 'off').map((s) => [s.type, s.start, s.end])), JSON.stringify(c.expected));
+  });

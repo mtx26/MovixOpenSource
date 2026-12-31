@@ -125,6 +125,16 @@ Cas partagés : `watchparty-tv.json` (télés) et `watchpartySyncPolicy.json` (s
 - Un salon réunit des inconnus : les télés masquent la WatchParty pour un profil limité, et quittent le salon si la limite arrive en cours de route.
 - Restent sur le site : exclure quelqu'un, reprendre les commandes, le minuteur et le vote de pause.
 
+## Passer l'intro
+
+Cas partagés : `passer.json`. Code du site et de LG : `src/utils/segmentConsensus.ts` et `src/utils/skipSegmentPrefs.ts`.
+
+- Les choix se font sur le site ; les télés les reçoivent du compte et ne les envoient jamais.
+- Rien, bouton ou saut tout seul, type par type. Sans choix : le bouton.
+- Un passage est sauté tout seul une fois ; revenir en arrière permet de le revoir.
+- Un type coupé n'a ni bouton, ni marque sur la barre, et n'annonce plus la fin de l'épisode.
+- Salon conduit par quelqu'un d'autre : rien n'est sauté.
+
 ## Recherche d'une saga ou d'une personne
 
 Cas partagés : `recherche.json`.
