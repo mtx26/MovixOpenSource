@@ -16,8 +16,16 @@ nonisolated enum Theme {
         static let railWidth: CGFloat = 120
         /// Bord gauche du contenu (titres, première carte).
         static let contentLeading: CGFloat = 48
+        /// Même bord sur une page sans rail.
+        static let pageLeading = railWidth + contentLeading
+        /// Coin d'un message plein écran, le même sur toutes les télés (page de style, « Places »).
+        static let message = CGPoint(x: 280, y: 300)
         static let rowSpacing: CGFloat = 28
         static let poster = CGSize(width: 184, height: 276)
+        /// Grilles d'affiches : sept par ligne, comme sur les autres télés.
+        static var posterColumns: [GridItem] {
+            Array(repeating: GridItem(.fixed(poster.width), spacing: rowSpacing, alignment: .top), count: 7)
+        }
         static let landscape = CGSize(width: 376, height: 204)
         static let still = CGSize(width: 392, height: 220)
         static let cornerRadius: CGFloat = 12

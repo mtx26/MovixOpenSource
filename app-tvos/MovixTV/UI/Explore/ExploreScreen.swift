@@ -7,6 +7,16 @@ enum ExplorePage: Hashable {
     case parties
     case discover(DiscoverFilter)
     case saga(Saga)
+    /// Carte des liens autour d'un titre ou d'un artiste ; `nil` : choix du point de départ.
+    case cineGraph(CineEntity?)
+    /// Listes publiées par les membres, et l'une d'elles.
+    case sharedLists
+    case sharedList(SharedList)
+    /// Bilan de l'année du profil.
+    case year
+    /// Titres demandés par les membres, et l'une de ces demandes.
+    case requests
+    case request(TitleRequest)
 }
 
 struct ExploreDestination: View {
@@ -21,6 +31,12 @@ struct ExploreDestination: View {
         case .parties: PartiesScreen()
         case .discover(let filter): DiscoverScreen(filter: filter)
         case .saga(let saga): SagaScreen(saga: saga)
+        case .cineGraph(let center): CineGraphScreen(center: center)
+        case .sharedLists: SharedListsScreen()
+        case .sharedList(let list): SharedListScreen(list: list)
+        case .year: YearScreen()
+        case .requests: RequestsScreen()
+        case .request(let request): RequestScreen(request: request)
         }
     }
 }
@@ -31,8 +47,6 @@ struct ExploreScreen: View {
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
     @State private var providers: [StreamingProvider] = []
-    @State private var movieGenres: [Genre] = []
-    @State private var tvGenres: [Genre] = []
 
     private static let pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] = [
         (.topTen, "Top 10 de Movix", "trophy"),
@@ -41,11 +55,22 @@ struct ExploreScreen: View {
         (.surprise, "Au hasard", "dice"),
         (.discover(DiscoverFilter()), "Filtrer", "slider.horizontal.3"),
         (.parties, "WatchParty", "play.square.stack"),
+        (.cineGraph(nil), "CinéGraph", "point.3.connected.trianglepath.dotted"),
+        (.sharedLists, "Listes partagées", "person.2"),
+        (.year, "Mon année", "chart.bar"),
+        (.requests, "Demandes", "text.badge.plus"),
     ]
 
-    /// Les salons n'ont pas de restriction d'âge côté serveur : pas pour un profil limité.
+    /// Pages ouvertes à ce profil.
     private var pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] {
-        Self.pages.filter { $0.page != .parties || model.accounts.ageLimit == 0 }
+        Self.pages.filter {
+            switch $0.page {
+            // Sans restriction d'âge côté serveur.
+            case .sharedLists, .requests, .parties, .cineGraph: model.accounts.ageLimit == 0
+            case .year: model.accounts.account != nil && model.accounts.ageLimit == 0
+            default: true
+            }
+        }
     }
 
     var body: some View {
@@ -70,8 +95,8 @@ struct ExploreScreen: View {
                         }
                     }
                 }
-                genres("Genres de films", movieGenres, .movie)
-                genres("Genres de séries", tvGenres, .tv)
+                genres("Genres de films", .movie)
+                genres("Genres de séries", .tv)
                 row("Origines") {
                     ForEach(DiscoverOrigin.allCases, id: \.self) { origin in
                         Button { open(DiscoverFilter(type: .tv, origin: origin)) } label: { Text(origin.label) }
@@ -85,26 +110,18 @@ struct ExploreScreen: View {
         .scrollClipDisabled()
         .claimRootFocus(on: 0)
         .task(id: model.catalogRevision) {
-            async let platforms = model.api.providers()
-            async let movies = model.api.genres(.movie)
-            async let series = model.api.genres(.tv)
             // Sans clé ou sans réseau, les pages du haut restent ouvertes.
-            providers = (try? await platforms) ?? []
-            movieGenres = (try? await movies) ?? []
-            tvGenres = (try? await series) ?? []
+            providers = (try? await model.api.providers()) ?? []
         }
     }
 
     private func open(_ filter: DiscoverFilter) { router.path.append(.explore(.discover(filter))) }
 
-    @ViewBuilder
-    private func genres(_ title: LocalizedStringKey, _ list: [Genre], _ type: MediaType) -> some View {
-        if !list.isEmpty {
-            row(title) {
-                ForEach(list) { genre in
-                    Button { open(DiscoverFilter(type: type, genres: [genre.id])) } label: { Text(verbatim: genre.name) }
-                        .buttonStyle(PillButtonStyle())
-                }
+    private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
+        row(title) {
+            ForEach(GenreNames.sorted(type)) { genre in
+                Button { open(DiscoverFilter(type: type, genres: [genre.id])) } label: { Text(verbatim: genre.name) }
+                    .buttonStyle(PillButtonStyle())
             }
         }
     }

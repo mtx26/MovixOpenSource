@@ -46,6 +46,8 @@ final class PlayerController {
     var extractingId: String?
     /// Épisodes de la série par saison, pour le menu Épisodes (gardés d'un épisode à l'autre).
     private(set) var seasonEpisodes: [Int: [Episode]] = [:]
+    /// Saisons montrées dont le premier épisode n'est pas sorti.
+    private(set) var upcomingSeasons: Set<Int> = []
     /// Définitions du flux lu ; vide quand il n'y en a qu'une.
     var imageLevels: [ImageLevel] = []
     @ObservationIgnored var imageLimit: Int?
@@ -96,6 +98,10 @@ final class PlayerController {
     /// Au retour, la source se recharge sans se lancer : le film était en pause.
     @ObservationIgnored private var staysPaused = false
     @ObservationIgnored private var playTask: Task<Void, Never>?
+    /// La source en cours passe par le relais local.
+    @ObservationIgnored private var relayed = false
+    /// Sources qu'AVPlayer n'a pas jointes seul : reprises par le relais, qui suit le DNS de l'appli.
+    @ObservationIgnored private var viaRelay: Set<String> = []
     @ObservationIgnored let extractions = DeviceExtractions()
     /// Préférences de lecture du profil, lues à chaque titre.
     @ObservationIgnored var prefs = PlaybackPrefs()
@@ -304,8 +310,15 @@ final class PlayerController {
             next = AnimeMode.resume(work, season: season, episode: episode + 1)
             return refreshControls()
         }
-        guard let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
-        next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
+        if let show = try? await model.catalog.details(type: .tv, id: request.tmdbId) {
+            guard request == target.request else { return }
+            upcomingSeasons = show.upcomingSeasons
+            next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
+        } else {
+            let list = (try? await model.catalog.episodes(tvId: request.tmdbId, season: season)) ?? []
+            guard request == target.request else { return }
+            next = Library.nextUnread(list, season: season, episode: episode)
+        }
         refreshControls()
     }
 
@@ -374,7 +387,8 @@ final class PlayerController {
             raw = stream?.url
         }
         guard let raw, let url = URL(string: raw) else { return nil }
-        guard source.provider == .vodix || !source.headers.isEmpty else { return url }
+        relayed = source.provider == .vodix || !source.headers.isEmpty || viaRelay.contains(source.id)
+        guard relayed else { return url }
         do {
             let local = try await LocalProxy.shared.url(for: url, headers: source.headers)
             #if DEBUG
@@ -512,6 +526,11 @@ final class PlayerController {
         if renew, source.onDemand, renewedAt.map({ abs(position - $0) >= 10 }) ?? true {
             renewedAt = position
             player.replaceCurrentItem(with: nil)
+            await play(source, at: position)
+            return
+        }
+        // AVPlayer résout lui-même les adresses, sans le DNS de l'appli : le relais, lui, le suit.
+        if !relayed, !started, item?.status == .failed, EncryptedDns.shared.state == .on, viaRelay.insert(source.id).inserted {
             await play(source, at: position)
             return
         }
