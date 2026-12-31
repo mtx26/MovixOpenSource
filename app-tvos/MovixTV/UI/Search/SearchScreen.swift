@@ -114,7 +114,7 @@ struct SearchScreen: View {
         case .idle: "Tape ou dicte un titre."
         case .searching: "Recherche…"
         case .done: "Aucun résultat."
-        case .missingKey: "Ajoute ta clé TMDB dans les réglages pour chercher."
+        case .missingKey: "Ajoute ta clé TMDB dans les paramètres pour chercher."
         case .failed: "Recherche impossible. Vérifie la connexion."
         }
     }

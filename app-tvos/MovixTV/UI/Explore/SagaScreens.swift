@@ -145,7 +145,7 @@ struct SagaScreen: View {
                 Button {
                     router.play(PlayTarget(request: PlayRequest(type: .movie, tmdbId: next.id), title: next.title, backdropPath: next.backdropPath))
                 } label: {
-                    Label { Text("Lire \(next.title)").lineLimit(1) } icon: { Image(systemName: "play.fill") }
+                    Label { Text("Regarder \(next.title)").lineLimit(1) } icon: { Image(systemName: "play.fill") }
                 }
                 .buttonStyle(PillButtonStyle())
             }

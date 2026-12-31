@@ -35,8 +35,8 @@ struct BrowseScreen: View {
             case .missingKey:
                 MessageView(
                     title: "Ajoute ta clé TMDB",
-                    message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages.",
-                    action: "Ouvrir les réglages"
+                    message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres.",
+                    action: "Ouvrir les paramètres"
                 ) { router.show(.settings) }
             case .failed:
                 MessageView(

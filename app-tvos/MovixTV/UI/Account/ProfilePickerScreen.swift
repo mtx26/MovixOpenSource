@@ -116,7 +116,7 @@ struct ProfilePickerScreen: View {
     private var subtitle: some View {
         switch step {
         case .signedOut:
-            Text("La télé n'est plus reliée à ton compte. Relie-la depuis les réglages.")
+            Text("La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres.")
         case .list:
             if managing {
                 Text("Choisis le profil à modifier. Les changements valent aussi sur le site.")

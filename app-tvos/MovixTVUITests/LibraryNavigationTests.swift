@@ -73,7 +73,7 @@ final class LibraryNavigationTests: XCTestCase {
         press(.right)
         press(.select)
         snapshot("vus")
-        XCTAssertEqual(focused(app), "Déjà vus")
+        XCTAssertEqual(focused(app), "Déjà vu")
         press(.down)
         snapshot("vus-affiche")
         XCTAssertTrue(focused(app).hasPrefix("Arcane"))

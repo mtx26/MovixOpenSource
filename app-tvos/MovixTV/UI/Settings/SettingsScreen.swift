@@ -41,7 +41,7 @@ struct SettingsScreen: View {
         HStack(alignment: .top, spacing: 16) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ScreenTitle(text: Text("Réglages"))
+                    ScreenTitle(text: Text("Paramètres"))
                         .padding(.bottom, 24)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
@@ -164,7 +164,7 @@ struct SettingsScreen: View {
             HStack(spacing: 16) {
                 Button { editingVip = true } label: { Label("Changer de clé", systemImage: "crown") }
                     .buttonStyle(PillButtonStyle())
-                Button { model.vip.clear() } label: { Text("Retirer la clé") }
+                Button { model.vip.clear() } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
             }
         } else {

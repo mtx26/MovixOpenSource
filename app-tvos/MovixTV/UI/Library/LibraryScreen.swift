@@ -159,7 +159,7 @@ struct LibraryScreen: View {
         switch tab {
         case .shelf(.watchlist): Text("Ma liste")
         case .shelf(.favorites): Text("Favoris")
-        case .shelf(.watched): Text("Déjà vus")
+        case .shelf(.watched): Text("Déjà vu")
         case .list(let id): Text(verbatim: model.customLists.first { $0.id == id }?.name ?? "")
         }
     }

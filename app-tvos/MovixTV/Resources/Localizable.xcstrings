@@ -163,7 +163,7 @@
         }
       }
     },
-    "Ajoute ta clé TMDB dans les réglages pour chercher." : {
+    "Ajoute ta clé TMDB dans les paramètres pour chercher." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -314,12 +314,12 @@
         }
       }
     },
-    "Anti-spoiler" : {
+    "Anti-spoil" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Spoiler protection"
+            "value" : "Anti-spoiler"
           }
         }
       }
@@ -675,7 +675,7 @@
         }
       }
     },
-    "Cache les entrées dont tu ne te sers pas. Réglages reste toujours là." : {
+    "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1500,7 +1500,7 @@
         }
       }
     },
-    "Déjà vus" : {
+    "Déjà vu" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2359,7 +2359,7 @@
         }
       }
     },
-    "La télé n'est plus reliée à ton compte. Relie-la depuis les réglages." : {
+    "La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2399,7 +2399,7 @@
         }
       }
     },
-    "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages." : {
+    "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2693,22 +2693,22 @@
         }
       }
     },
-    "Lire" : {
+    "Regarder" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play"
+            "value" : "Watch"
           }
         }
       }
     },
-    "Lire %@" : {
+    "Regarder %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play %@"
+            "value" : "Watch %@"
           }
         }
       }
@@ -2764,7 +2764,7 @@
         }
       }
     },
-    "Marquer la saison non vue" : {
+    "Marquer la saison comme non vue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2774,7 +2774,7 @@
         }
       }
     },
-    "Marquer la saison vue" : {
+    "Marquer la saison comme vue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3299,7 +3299,7 @@
         }
       }
     },
-    "Ouvrir les réglages" : {
+    "Ouvrir les paramètres" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3369,7 +3369,7 @@
         }
       }
     },
-    "Passer le récap" : {
+    "Passer le résumé" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3970,16 +3970,6 @@
         }
       }
     },
-    "Retirer la clé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove key"
-          }
-        }
-      }
-    },
     "Retirer le code" : {
       "localizations" : {
         "en" : {
@@ -4101,7 +4091,7 @@
         }
       }
     },
-    "Réglages" : {
+    "Paramètres" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4111,7 +4101,7 @@
         }
       }
     },
-    "Réglages du salon" : {
+    "Paramètres du salon" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4196,7 +4186,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collection"
+            "value" : "Saga"
           }
         }
       }
@@ -4206,7 +4196,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collections"
+            "value" : "Sagas"
           }
         }
       }
@@ -4338,7 +4328,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out"
+            "value" : "Log out"
           }
         }
       }
@@ -4348,7 +4338,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out?"
+            "value" : "Log out?"
           }
         }
       }
@@ -4458,7 +4448,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or sign out. Forgot the code? Reinstall the app."
+            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or log out. Forgot the code? Reinstall the app."
           }
         }
       }
@@ -4891,7 +4881,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More like this"
+            "value" : "Similar titles"
           }
         }
       }
@@ -5247,7 +5237,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "View collection"
+            "value" : "View saga"
           }
         }
       }

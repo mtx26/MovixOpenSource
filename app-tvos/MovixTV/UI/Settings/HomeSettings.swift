@@ -122,7 +122,7 @@ struct RailSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Cache les entrées dont tu ne te sers pas. Réglages reste toujours là.")
+            Text("Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là.")
                 .font(Theme.body(24))
                 .foregroundStyle(Theme.textMuted)
             VStack(alignment: .leading, spacing: 12) {

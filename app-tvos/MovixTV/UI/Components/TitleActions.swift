@@ -82,8 +82,8 @@ private struct EpisodeMenu: ViewModifier {
                     Label("Marquer vu jusqu'ici", systemImage: "checkmark.circle")
                 }
             }
-            Button { set(true, aired) } label: { Label("Marquer la saison vue", systemImage: "checkmark.circle.fill") }
-            Button { set(false, episodes) } label: { Label("Marquer la saison non vue", systemImage: "circle") }
+            Button { set(true, aired) } label: { Label("Marquer la saison comme vue", systemImage: "checkmark.circle.fill") }
+            Button { set(false, episodes) } label: { Label("Marquer la saison comme non vue", systemImage: "circle") }
         }
     }
 
