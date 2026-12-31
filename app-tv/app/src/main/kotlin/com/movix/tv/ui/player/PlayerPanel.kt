@@ -153,7 +153,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
             if (page != PanelPage.MAIN) {
                 SubPanel(
                     context.getString(page.title), options(c, page, context, onClose, onPage, style),
-                    Modifier.width(320.dp).background(Color(0xF70E0E0E))
+                    Modifier.width(320.dp).background(MovixColors.Panel.copy(alpha = 0.97f))
                         .onPreviewKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (e.key) {
@@ -167,7 +167,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
             }
             MainPanel(
                 c, page, onPage, requesters, style,
-                Modifier.width(300.dp).background(Color(0xF7121212))
+                Modifier.width(300.dp).background(MovixColors.Panel.copy(alpha = 0.97f))
                     .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && page == PanelPage.MAIN) { onClose(); true } else false },
             )
         }
@@ -224,10 +224,10 @@ private fun OptRow(title: String, value: String, selected: Boolean, onClick: () 
         Spacer(Modifier.weight(1f))
         Text(
             value, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) Color(0xFF444444) else MovixColors.Muted),
+            style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted),
             modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
         )
-        Icon(MovixIcons.Chevron, if (focused) Color(0xFF444444) else MovixColors.Muted, 14)
+        Icon(MovixIcons.Chevron, if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted, 14)
     }
 }
 
@@ -311,7 +311,7 @@ private fun SourceRow(o: Option, modifier: Modifier) {
                     )
                 }
                 o.subtitle?.let {
-                    Text(it, style = MovixType.CardSub.copy(fontSize = 11.5.sp, color = if (focused) Color(0xFF555555) else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = MovixType.CardSub.copy(fontSize = 11.5.sp, color = if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

@@ -2,6 +2,7 @@ import './setup';
 import { deepStrictEqual as same, strictEqual as eq } from 'node:assert';
 import { test } from 'node:test';
 import { Source } from '../src/shared/types';
+import { colorIndex } from '../src/app/lib/account';
 import { ageOf, allows, certificationAge } from '../src/app/lib/age';
 import * as library from '../src/app/lib/library';
 import * as store from '../src/app/lib/store';
@@ -172,4 +173,10 @@ test('« Vu » à la main, « Reprendre » et anti-spoiler : cas communs', () =>
 test('lecteurs : une vidéo disparue se distingue d’un hébergeur en panne', () => {
   ['Vidara: HTTP 404', 'VOE: No M3U8 source found', 'Uqload: File was deleted'].forEach((e) => eq(isGone(e), true, e));
   ['LuluStream: HTTP 521', 'DoodStream: HTTP 403', 'timeout', null].forEach((e) => eq(isGone(e), false, String(e)));
+});
+// Mêmes cas que ProfileVisualsTest.kt (Android TV) et ProfileManagementTests.swift (Apple TV).
+test('profils : la même couleur sur chaque télé', () => {
+  eq(colorIndex('p1'), 0);
+  eq(colorIndex('3f2504e0-4f89-41d3-9a0c-0305e82c3301'), 5);
+  eq(colorIndex('1b4e28ba-2fa1-41d2-883f-0016d3cca427'), 1);
 });
