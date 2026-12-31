@@ -173,7 +173,12 @@ fun MovixRoot(onExit: () -> Unit) {
                 // Réglages : sans titre, leur état ne dépend pas du profil.
                 saveable.SaveableStateProvider(if (route.section == Section.SETTINGS) route.section.name else "${route.section.name}|$age") {
                     when (route.section) {
-                        Section.SEARCH -> SearchScreen(onOpen = { nav.push(Route.Details(it.type, it.id, it)) }, modifier = contentModifier.padding(start = 60.dp))
+                        Section.SEARCH -> SearchScreen(
+                            onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
+                            onSaga = { if (nav.current == route) nav.push(Route.Saga(it)) },
+                            onPerson = { if (nav.current == route) nav.push(Route.Person(it.id, it.name, it.profilePath)) },
+                            modifier = contentModifier.padding(start = 60.dp),
+                        )
                         Section.SETTINGS -> SettingsScreen(
                             onLinkAccount = { nav.push(Route.Link) },
                             modifier = contentModifier.padding(start = 60.dp),

@@ -97,7 +97,7 @@ export function TopTenScreen() {
   );
 }
 
-const Watched = ({ s, watched }: { s: Saga; watched: number[] }) => <span>{t('saga_watched', watched.length, s.films.length)}</span>;
+export const Watched = ({ s, watched }: { s: Saga; watched: number[] }) => <span>{t('saga_watched', watched.length, s.films.length)}</span>;
 export function SagasScreen() {
   store.useStore();
   const l = useLoad(sagas, [limit()]);

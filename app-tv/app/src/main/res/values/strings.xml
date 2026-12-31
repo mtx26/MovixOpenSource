@@ -71,6 +71,11 @@
     <string name="search_voice">Recherche vocale</string>
     <string name="search_voice_prompt">Dis le titre d\'un film ou d\'une série</string>
     <string name="search_loading">Recherche…</string>
+    <string name="search_people">Personnes</string>
+    <string name="search_titles">Films et séries</string>
+    <string name="search_job_actress">Actrice</string>
+    <string name="search_job_actor">Acteur</string>
+    <string name="search_job_directing">Réalisation</string>
     <string name="search_recent">Recherches récentes</string>
     <string name="search_recent_clear">Effacer l\'historique</string>
     <string name="search_start">Tape un titre avec le clavier. Les lettres accentuées sont dans l\'onglet « àéç », les chiffres et symboles dans « 123 &amp;? ».</string>

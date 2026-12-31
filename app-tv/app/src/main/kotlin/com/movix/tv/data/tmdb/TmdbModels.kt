@@ -48,6 +48,20 @@ data class TmdbCollection(
     val parts: List<TmdbItem> = emptyList(),
 )
 
+/** Personne trouvée par `/search/person`. */
+@Serializable
+data class TmdbPersonHit(
+    val id: Int = 0,
+    val name: String = "",
+    val gender: Int = 0,
+    @SerialName("profile_path") val profilePath: String? = null,
+    @SerialName("known_for_department") val department: String? = null,
+    @SerialName("known_for") val knownFor: List<TmdbItem> = emptyList(),
+)
+
+@Serializable
+data class TmdbPeople(val results: List<TmdbPersonHit> = emptyList())
+
 @Serializable
 data class TmdbProvider(
     @SerialName("provider_id") val id: Int,

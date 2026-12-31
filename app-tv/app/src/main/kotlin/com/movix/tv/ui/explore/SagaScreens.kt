@@ -81,14 +81,17 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
             load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, load.retry, focus.at("retry", default = true), start = 0.dp) }
             sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
             else -> items(sagas, key = { it.id }) { s ->
-                Column {
-                    PosterCard(TmdbImage.poster(s.poster), { onOpen(s.id) }, {}, focus.at("${s.id}", default = s == sagas.first()))
-                    Text(s.name, style = MovixType.CardTitle.copy(lineHeight = MovixType.CardSub.lineHeight), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
-                    WatchedCount(s, values)
-                }
+                SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first()), minLines = 2)
             }
         }
     }
+}
+
+@Composable
+internal fun SagaCard(s: Saga, values: Map<String, String>, onClick: () -> Unit, modifier: Modifier = Modifier, minLines: Int = 1) = Column(Modifier.width(92.dp)) {
+    PosterCard(TmdbImage.poster(s.poster), onClick, {}, modifier)
+    Text(s.name, style = MovixType.CardTitle.copy(lineHeight = MovixType.CardSub.lineHeight), minLines = minLines, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
+    WatchedCount(s, values)
 }
 
 @Composable

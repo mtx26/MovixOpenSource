@@ -563,7 +563,7 @@ private val CastMember.rowKey: String get() = name + character
 
 /** Acteur : photo ronde, nom, rôle. OK ouvre sa filmographie ; anneau blanc au focus. */
 @Composable
-private fun CastCard(c: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun CastCard(c: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val press = pressProgress(source)

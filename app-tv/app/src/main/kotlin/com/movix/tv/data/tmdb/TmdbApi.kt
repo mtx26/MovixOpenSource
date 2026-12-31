@@ -59,6 +59,9 @@ class TmdbApi(
     suspend fun person(id: Int): TmdbPerson =
         get("/person/$id", mapOf("append_to_response" to "combined_credits,translations"))
 
+    suspend fun searchPeople(query: String): List<TmdbPersonHit> =
+        get<TmdbPeople>("/search/person", mapOf("query" to query, "include_adult" to "false")).results
+
     /** Classifications d'un film, par pays (restriction d'âge des profils enfant). */
     suspend fun releaseDates(movieId: Int): TmdbReleaseDates = get("/movie/$movieId/release_dates", emptyMap())
 
