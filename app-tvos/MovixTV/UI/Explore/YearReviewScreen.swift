@@ -34,7 +34,7 @@ struct YearScreen: View {
                     } else if failed {
                         LoadFailure("Bilan injoignable") { attempt += 1 }
                     } else if let answer {
-                        if let review = answer.wrapped { content(review) } else { notYet(answer.progress?.completionPercent ?? 0) }
+                        if let review = answer.wrapped { content(review) } else { notYet(answer.progress) }
                     } else {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 400)
                     }
@@ -62,11 +62,31 @@ struct YearScreen: View {
         }
     }
 
-    private func notYet(_ percent: Int) -> some View {
-        VStack(alignment: .leading, spacing: 24) {
+    @ViewBuilder
+    private func requirement(_ label: LocalizedStringKey, _ have: String, _ need: String) -> some View {
+        HStack {
+            Text(label).foregroundStyle(Theme.textMuted)
+            Spacer()
+            Text(verbatim: "\(have) / \(need)").monospacedDigit().foregroundStyle(Theme.text)
+        }
+        .font(Theme.body(26))
+        .frame(width: 600)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func notYet(_ progress: YearAnswer.Progress?) -> some View {
+        let percent = progress?.completionPercent ?? 0
+        return VStack(alignment: .leading, spacing: 24) {
             Text("Pas encore de bilan").font(Theme.display(44)).foregroundStyle(Theme.text)
             Text("Il faut avoir regardé un peu plus de titres cette année-là.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             ProgressBar(ratio: Double(percent) / 100, height: 10).frame(width: 600).accessibilityLabel(Text("Avancement"))
+            Text("Progression : \(percent) %").font(Theme.body(26)).foregroundStyle(Theme.textMuted)
+            if let have = progress?.current, let need = progress?.requirements {
+                requirement("Temps regardé", duration(Int(have.minutes)), duration(Int(need.minutes)))
+                requirement("Titres uniques", "\(have.uniqueTitles)", "\(need.uniqueTitles)")
+                requirement("Séances", "\(have.sessions)", "\(need.sessions)")
+                requirement("Jours actifs", "\(have.activeDays)", "\(need.activeDays)")
+            }
         }
         .padding(.top, 60)
     }
@@ -85,13 +105,15 @@ struct YearScreen: View {
             if let streak = review.stats.longestStreak { number(streak, "Jours d'affilée") }
             if let percentile = review.stats.percentile { number(percentile, "des membres ont moins regardé", suffix: " %") }
         }
-        // Le serveur n'écrit le profil qu'en français.
-        if let persona = review.persona, locale.language.languageCode == .french {
+        if let persona = review.persona {
             HStack(spacing: 28) {
                 Text(verbatim: persona.emoji).font(.system(size: 60)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: persona.title).font(Theme.display(38)).foregroundStyle(Theme.text)
-                    Text(verbatim: persona.subtitle).font(Theme.body(26)).foregroundStyle(Theme.textMuted)
+                    Text(verbatim: personaName(persona)).font(Theme.display(38)).foregroundStyle(Theme.text)
+                    // Le serveur n'écrit cette phrase qu'en français.
+                    if locale.language.languageCode == .french {
+                        Text(verbatim: persona.subtitle).font(Theme.body(26)).foregroundStyle(Theme.textMuted)
+                    }
                 }
             }
             .accessibilityElement(children: .combine)
@@ -120,6 +142,11 @@ struct YearScreen: View {
             }
             .focusable()
         }
+    }
+
+    /// Mêmes noms que sur le site ; un profil inconnu garde celui du serveur.
+    private func personaName(_ persona: YearReview.Persona) -> String {
+        persona.id.map { L10n.bundle.localizedString(forKey: "persona-\($0)", value: persona.title, table: nil) } ?? persona.title
     }
 
     private func number(_ value: Int, _ label: LocalizedStringKey, suffix: String = "") -> some View {
@@ -157,7 +184,7 @@ struct YearScreen: View {
             ForEach(Array(genres.enumerated()), id: \.offset) { _, genre in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(verbatim: genre.name)
+                        Text(verbatim: GenreNames.name(GenreNames.id(of: genre.name), tmdb: genre.name))
                         Spacer()
                         Text(verbatim: "\(genre.percent) %").monospacedDigit().foregroundStyle(Theme.textMuted)
                     }

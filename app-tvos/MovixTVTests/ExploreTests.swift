@@ -148,6 +148,33 @@ struct ExploreTests {
         #expect(!on.toggled().enabled && on.toggled().episodeNames)
     }
 
+    /// Résumé de la série et noms de saisons : cachés avec les réglages des épisodes, comme sur le site.
+    @Test func showOverviewAndSeasonNamesFollowTheEpisodeSettings() {
+        let on = AntiSpoiler().toggled()
+        #expect(on.hidesShowOverview && on.hidesSeasonNames)
+        #expect(!AntiSpoiler().hidesShowOverview && !AntiSpoiler().hidesSeasonNames)
+    }
+
+    // MARK: Heure exacte de sortie
+
+    @Test func exactAirTimeComesFromTvmaze() throws {
+        let list = Data(#"[{"season":1,"number":2,"airdate":"2026-05-01","airtime":"21:00","airstamp":"2026-05-02T01:00:00+00:00"},{"season":1,"number":3,"airdate":"2026-05-08","airtime":"","airstamp":"2026-05-08T16:00:00+00:00"},"oops"]"#.utf8)
+        let instant = try #require(Airing.instant(in: list, season: 1, episode: 2, day: "2026-05-01"))
+        #expect(instant == ISO8601DateFormatter().date(from: "2026-05-02T01:00:00Z"))
+        // Autre découpage que TMDB, ou heure inconnue : la date seule décide.
+        #expect(Airing.instant(in: list, season: 1, episode: 2, day: "2026-05-02") == nil)
+        #expect(Airing.instant(in: list, season: 1, episode: 3, day: "2026-05-08") == nil)
+        let fr = Locale(identifier: "fr")
+        #expect(Airing.upcoming(instant, now: instant.addingTimeInterval(-60), locale: fr, bundle: .main) != nil)
+        #expect(Airing.upcoming(instant, now: instant, locale: fr, bundle: .main) == nil)
+    }
+
+    @Test func airTimeIsOnlyAskedAroundTheDay() throws {
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-05-10T12:00:00Z"))
+        #expect(Airing.matters("2026-05-09", now: now) && Airing.matters("2026-05-10", now: now) && Airing.matters("2026-05-11", now: now))
+        #expect(!Airing.matters("2026-05-20", now: now) && !Airing.matters("2026-04-20", now: now) && !Airing.matters(nil, now: now))
+    }
+
     @Test func alertBannerSaysTheDay() throws {
         let now = try #require(ISO8601DateFormatter().date(from: "2026-05-01T12:00:00Z"))
         func out(_ day: String) -> String { ReleaseCalendar.outOn(day, now: now, locale: Locale(identifier: "fr"), bundle: .main) }

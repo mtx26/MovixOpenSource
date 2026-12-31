@@ -6,8 +6,11 @@ struct PosterGrid<Header: View>: View {
     var onReachEnd: (() -> Void)?
     /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
+    /// Affiche qui a le focus.
+    var onFocus: ((MediaItem) -> Void)?
     @ViewBuilder var header: () -> Header
 
+    @FocusState private var focused: String?
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
 
@@ -22,6 +25,7 @@ struct PosterGrid<Header: View>: View {
                             Button { router.open(item) } label: { PosterCard(item: item) }
                             .buttonStyle(CardButtonStyle())
                             .titleMenu(item)
+                            .focused($focused, equals: item.key)
                             .prefersRootFocus(index == 0, in: rootFocus)
                             .onAppear {
                                 if index >= items.count - 8 { onReachEnd?() }
@@ -49,6 +53,7 @@ struct PosterGrid<Header: View>: View {
             .padding(.bottom, 120)
         }
         .scrollClipDisabled()
+        .onChange(of: focused) { if let onFocus, let item = items.first(where: { $0.key == focused }) { onFocus(item) } }
     }
 }
 
@@ -67,9 +72,30 @@ struct ScreenTitle: View {
 /// « Voir tout » d'une rangée : la liste complète, paginée.
 struct CollectionScreen: View {
     let spec: RowSpec
+    @State private var chosen: MediaItem?
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        PagedGrid(spec: spec) { ScreenTitle(text: spec.name) }
+        ZStack(alignment: .topLeading) {
+            Theme.background.ignoresSafeArea()
+            PagedGrid(spec: spec, onFocus: { chosen = $0 }) { EmptyView() }
+                .padding(.top, 150)
+                // Les affiches passées s'effacent sous le titre.
+                .mask { Color.black.padding(.top, 206).ignoresSafeArea() }
+            VStack(alignment: .leading, spacing: 10) {
+                ScreenTitle(text: spec.name)
+                // Les affiches n'ont pas de nom : celui du titre choisi, son année et sa note.
+                Text(verbatim: chosen.map { item in
+                    [item.title, item.year, item.rating.map { "★ " + Format.rating($0, locale: locale) }].compactMap { $0 }.joined(separator: " · ")
+                } ?? " ")
+                .font(Theme.body(27, weight: .medium))
+                .foregroundStyle(Theme.textMuted)
+                .lineLimit(1)
+            }
+            .padding(.top, 60)
+            .padding(.leading, Theme.Layout.railWidth + Theme.Layout.contentLeading)
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -78,6 +104,10 @@ struct PagedGrid<Header: View>: View {
     let spec: RowSpec
     /// Marge ajoutée à gauche, à la place du rail ; 0 à côté du rail.
     var leading = Theme.Layout.railWidth
+    var onFocus: ((MediaItem) -> Void)?
+    /// Premiers titres reçus.
+    var onLoad: (([MediaItem]) -> Void)?
+    var background = Theme.background
     @ViewBuilder var header: () -> Header
 
     @Environment(AppModel.self) private var model
@@ -91,9 +121,9 @@ struct PagedGrid<Header: View>: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            background.ignoresSafeArea()
             PosterGrid(items: items, onReachEnd: { Task { await loadMore() } },
-                       onRetry: failed ? { Task { await loadMore() } } : nil) {
+                       onRetry: failed ? { Task { await loadMore() } } : nil, onFocus: onFocus) {
                 header()
                 if items.isEmpty, !failed {
                     if loading || hasMore {
@@ -139,6 +169,7 @@ struct PagedGrid<Header: View>: View {
                 let known = Set(items.map(\.key))
                 let fresh = next.items.filter { !known.contains($0.key) }
                 items += fresh
+                if added == 0, !fresh.isEmpty, items.count == fresh.count { onLoad?(items) }
                 added += fresh.count
                 page += 1
                 tries += 1

@@ -61,6 +61,10 @@ final class LiveController {
         player.allowsExternalPlayback = false
     }
 
+    /// Relances du serveur en cours, comme sur Android TV et LG.
+    @ObservationIgnored private var repairs = 0
+    private static let maxRepairs = 2
+
     func start() { open(channel) }
 
     func open(_ next: LiveChannel) {
@@ -156,6 +160,7 @@ final class LiveController {
 
     /// `anySound` : même si le son ne suit pas l'image.
     private func play(_ next: Server, anySound: Bool = false) async {
+        if server?.id != next.id { repairs = 0 }
         server = next
         tried.insert(next.id)
         onChange?()
@@ -268,7 +273,15 @@ final class LiveController {
     private func failed(_ item: AVPlayerItem, reason: String) {
         guard player.currentItem === item else { return }
         log.warning("serveur en échec : \(reason, privacy: .public)")
-        // Coupée après avoir marché : les serveurs déjà essayés ont droit à un nouvel essai.
+        // Coupée après avoir marché : le même serveur est relancé deux fois avant de passer au suivant.
+        if phase == .playing, repairs < Self.maxRepairs, let server {
+            repairs += 1
+            phase = .loading
+            task?.cancel()
+            task = Task { await self.play(server) }
+            return
+        }
+        // Les serveurs déjà essayés ont droit à un nouvel essai.
         if phase == .playing { tried = Set([server?.id].compactMap { $0 }) }
         phase = .loading
         task?.cancel()

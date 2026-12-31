@@ -108,7 +108,12 @@ struct LiveScreen: View {
         .scrollClipDisabled()
         .claimRootFocus(on: catalogs.isEmpty)
         .task(id: "\(attempt)|\(model.vip.activeKey != nil)") { await loadCatalogs() }
-        .task(id: LoadKey(catalog: catalog, attempt: attempt)) { await loadChannels() }
+        .task(id: LoadKey(catalog: catalog, attempt: attempt)) {
+            repeat {
+                await loadChannels()
+                try? await Task.sleep(for: LiveTv.refresh)
+            } while !Task.isCancelled
+        }
     }
 
     private func grid(_ channels: [LiveChannel], in list: [LiveChannel]) -> some View {
@@ -287,8 +292,12 @@ private struct EventLine: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
+        TimelineView(.everyMinute) { context in line(at: context.date) }
+    }
+
+    private func line(at now: Date) -> some View {
         HStack(spacing: 10) {
-            if event.live {
+            if event.isLive(at: now) {
                 Text("En direct").foregroundStyle(Theme.accent)
             } else if let start = event.start {
                 Text(verbatim: start.formatted((Calendar.current.isDateInToday(start) ? Date.FormatStyle.dateTime : .dateTime.day().month())

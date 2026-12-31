@@ -91,6 +91,16 @@
         }
       }
     },
+    "%lld ans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld years old"
+          }
+        }
+      }
+    },
     "%lld chiffres sur %lld" : {
       "localizations" : {
         "en" : {
@@ -107,6 +117,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
+    "À venir · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · %@"
+          }
+        }
+      }
+    },
+    "À venir · aujourd'hui à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · today at %@"
+          }
+        }
+      }
+    },
+    "À venir · demain à %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · tomorrow at %@"
           }
         }
       }
@@ -354,16 +394,6 @@
         }
       }
     },
-    "Admin" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Admin"
-          }
-        }
-      }
-    },
     "Ajoute ta clé TMDB" : {
       "localizations" : {
         "en" : {
@@ -551,16 +581,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anti-spoiler"
-          }
-        }
-      }
-    },
-    "Anonyme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anonymous"
           }
         }
       }
@@ -1226,6 +1246,26 @@
         }
       }
     },
+    "Ces sous-titres ne se chargent pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These subtitles won't load."
+          }
+        }
+      }
+    },
+    "Cet appareil ne sait pas lire cette source, essai de la suivante…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device can't play this source, trying the next one…"
+          }
+        }
+      }
+    },
     "Cette chaîne n'envoie pas d'image lisible ici." : {
       "localizations" : {
         "en" : {
@@ -1272,6 +1312,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This list is empty. Add a title from its page, with the “Lists” button."
+          }
+        }
+      }
+    },
+    "Cette source ne marche pas, essai de la suivante…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This source isn't working, trying the next one…"
           }
         }
       }
@@ -1612,16 +1662,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Parental code"
-          }
-        }
-      }
-    },
-    "Commentaires · %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comments · %lld"
           }
         }
       }
@@ -2490,6 +2530,16 @@
         }
       }
     },
+    "Film à venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming movie"
+          }
+        }
+      }
+    },
     "Film, série, artiste" : {
       "localizations" : {
         "en" : {
@@ -2648,6 +2698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New movies"
+          }
+        }
+      }
+    },
+    "Films vus : %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies watched: %lld"
           }
         }
       }
@@ -3040,16 +3100,6 @@
         }
       }
     },
-    "J'aime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like"
-          }
-        }
-      }
-    },
     "Japonaises" : {
       "localizations" : {
         "en" : {
@@ -3066,16 +3116,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yellow"
-          }
-        }
-      }
-    },
-    "Je n'aime pas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dislike"
           }
         }
       }
@@ -3440,6 +3480,16 @@
         }
       }
     },
+    "Le serveur Movix ne répond pas. Vérifie la connexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding. Check the connection."
+          }
+        }
+      }
+    },
     "Le serveur a refusé ce profil : nom non accepté, ou cinq profils déjà." : {
       "localizations" : {
         "en" : {
@@ -3730,6 +3780,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Age limit"
+          }
+        }
+      }
+    },
+    "Raison du refus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reason for refusal"
           }
         }
       }
@@ -4600,6 +4660,16 @@
         }
       }
     },
+    "Pas de %@, lecture en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No %1$@, playing in %2$@."
+          }
+        }
+      }
+    },
     "Pas encore de bilan" : {
       "localizations" : {
         "en" : {
@@ -4616,6 +4686,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not for this profile"
+          }
+        }
+      }
+    },
+    "Pas sorti · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not released · %@"
           }
         }
       }
@@ -4921,6 +5001,16 @@
         }
       }
     },
+    "Progression : %lld %%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progress: %lld%%"
+          }
+        }
+      }
+    },
     "Propres au profil %@ sur cette télé." : {
       "localizations" : {
         "en" : {
@@ -5161,6 +5251,16 @@
         }
       }
     },
+    "Reporté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delayed"
+          }
+        }
+      }
+    },
     "Reprendre" : {
       "localizations" : {
         "en" : {
@@ -5377,6 +5477,16 @@
         }
       }
     },
+    "Rien à afficher avec ces filtres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to show with these filters."
+          }
+        }
+      }
+    },
     "Romance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5434,6 +5544,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Directing"
+          }
+        }
+      }
+    },
+    "Réalisation · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Directing · %lld"
           }
         }
       }
@@ -5574,6 +5694,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld E%lld, %@ left"
+          }
+        }
+      }
+    },
+    "S%lld É%lld–É%lld · %lld épisodes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%1$lld E%2$lld–E%3$lld · %4$lld episodes"
           }
         }
       }
@@ -5740,6 +5870,16 @@
         }
       }
     },
+    "Scénario · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing · %lld"
+          }
+        }
+      }
+    },
     "Se déconnecter" : {
       "localizations" : {
         "en" : {
@@ -5900,6 +6040,16 @@
         }
       }
     },
+    "Sortie prévue le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release scheduled for %@"
+          }
+        }
+      }
+    },
     "Source" : {
       "localizations" : {
         "en" : {
@@ -5936,26 +6086,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtitles, audio language and version picked during playback become the preferences."
-          }
-        }
-      }
-    },
-    "Spoiler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler"
-          }
-        }
-      }
-    },
-    "Spoiler : appuie pour lire" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler: press to read"
           }
         }
       }
@@ -6097,6 +6227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System"
+          }
+        }
+      }
+    },
+    "Séances" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions"
           }
         }
       }
@@ -6282,6 +6422,16 @@
         }
       }
     },
+    "Temps regardé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch time"
+          }
+        }
+      }
+    },
     "Terminée" : {
       "localizations" : {
         "en" : {
@@ -6308,6 +6458,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TMDB rejected this key. Check it and try again."
+          }
+        }
+      }
+    },
+    "Titres uniques" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unique titles"
           }
         }
       }
@@ -7337,6 +7497,560 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "^[%lld episode](inflect: true)"
+          }
+        }
+      }
+    },
+    "Prévu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected"
+          }
+        }
+      }
+    },
+    "persona-action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The adrenaline seeker"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accro à l’adrénaline"
+          }
+        }
+      }
+    },
+    "persona-animation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The young at heart"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le grand enfant"
+          }
+        }
+      }
+    },
+    "persona-anime-fan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The anime fan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’anime fan"
+          }
+        }
+      }
+    },
+    "persona-binger" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The binge watcher"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dévoreur de séries"
+          }
+        }
+      }
+    },
+    "persona-cinephile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The cinephile"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le cinéphile"
+          }
+        }
+      }
+    },
+    "persona-comedy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The comedy lover"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le roi du rire"
+          }
+        }
+      }
+    },
+    "persona-comfort-watcher" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The comfort watcher"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’amateur de classiques"
+          }
+        }
+      }
+    },
+    "persona-critic" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The critic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le critique"
+          }
+        }
+      }
+    },
+    "persona-default" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The story lover"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’amoureux des histoires"
+          }
+        }
+      }
+    },
+    "persona-documentary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The curious mind"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’éternel curieux"
+          }
+        }
+      }
+    },
+    "persona-drama" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sensitive soul"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’âme sensible"
+          }
+        }
+      }
+    },
+    "persona-early-bird" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The early bird"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le lève-tôt"
+          }
+        }
+      }
+    },
+    "persona-elite-1pct" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The super viewer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le super spectateur"
+          }
+        }
+      }
+    },
+    "persona-explorer" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The explorer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’explorateur"
+          }
+        }
+      }
+    },
+    "persona-explorer-elite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The seasoned explorer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’explorateur d’élite"
+          }
+        }
+      }
+    },
+    "persona-horror" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The thrill seeker"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accro aux frissons"
+          }
+        }
+      }
+    },
+    "persona-legend" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The living legend"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La légende vivante"
+          }
+        }
+      }
+    },
+    "persona-live-watcher" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The live viewer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléspectateur"
+          }
+        }
+      }
+    },
+    "persona-marathon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The marathon watcher"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le marathonien"
+          }
+        }
+      }
+    },
+    "persona-movie-lover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The movie lover"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’amoureux du cinéma"
+          }
+        }
+      }
+    },
+    "persona-night-owl" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The night owl"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’oiseau de nuit"
+          }
+        }
+      }
+    },
+    "persona-omnivore" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The all-rounder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le touche-à-tout"
+          }
+        }
+      }
+    },
+    "persona-otaku" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The proud otaku"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’otaku assumé"
+          }
+        }
+      }
+    },
+    "persona-romance" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The hopeless romantic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le grand romantique"
+          }
+        }
+      }
+    },
+    "persona-scifi" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The voyager"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le voyageur"
+          }
+        }
+      }
+    },
+    "persona-series-addict" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The series addict"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’accro aux séries"
+          }
+        }
+      }
+    },
+    "persona-snacker" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The short-session fan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le grignoteur"
+          }
+        }
+      }
+    },
+    "persona-streak-machine" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The regular"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fidèle au rendez-vous"
+          }
+        }
+      }
+    },
+    "persona-superfan" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The superfan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le superfan"
+          }
+        }
+      }
+    },
+    "persona-thriller" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The profiler"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le profiler"
+          }
+        }
+      }
+    },
+    "persona-tv-enthusiast" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The series enthusiast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le passionné de séries"
+          }
+        }
+      }
+    },
+    "persona-weeb-supreme" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The anime devotee"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le passionné d’anime"
           }
         }
       }

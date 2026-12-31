@@ -38,6 +38,7 @@ private struct CineStartScreen: View {
     @State private var found: [CineEntity]?
     @State private var failed = false
     @State private var attempt = 0
+    @FocusState private var card: String?
 
     private var typed: String { query.trimmingCharacters(in: .whitespaces) }
 
@@ -67,16 +68,26 @@ private struct CineStartScreen: View {
             .padding(.vertical, 72)
         }
         .scrollClipDisabled()
+        .opensOnCard(trending.first?.id, $card)
         .task(id: "\(typed)|\(attempt)|\(model.catalogRevision)") { await load() }
+    }
+
+    /// Type, année et note : un film et une série du même nom ne se confondent plus.
+    private func caption(_ entity: CineEntity) -> String {
+        if entity.kind == .person { return entity.knownFor ?? "" }
+        let type = entity.kind == .tv ? String(localized: "Série", bundle: L10n.bundle) : String(localized: "Film", bundle: L10n.bundle)
+        let rating = entity.rating.flatMap { $0 > 0 ? "★ " + Format.rating($0, locale: L10n.locale) : nil }
+        return [type, entity.year, rating].compactMap { $0 }.joined(separator: " · ")
     }
 
     private func grid(_ entities: [CineEntity]) -> some View {
         LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridSpacing) {
             ForEach(entities) { entity in
                 Button { router.path.append(.explore(.cineGraph(entity))) } label: {
-                    CineCard(entity: entity, caption: entity.knownFor ?? entity.year ?? "", color: Theme.textMuted)
+                    CineCard(entity: entity, caption: caption(entity), color: Theme.textMuted)
                 }
                 .buttonStyle(CardButtonStyle())
+                .focused($card, equals: entity.id)
             }
         }
         .focusSection()

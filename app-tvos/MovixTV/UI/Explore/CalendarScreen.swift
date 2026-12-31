@@ -29,6 +29,7 @@ struct CalendarScreen: View {
     @State private var scope = Scope.all
     @State private var lists: [[CalendarEvent]] = []
     @State private var state = LoadState.loading
+    @FocusState private var card: String?
 
     private enum LoadState { case loading, done, failed }
 
@@ -56,7 +57,7 @@ struct CalendarScreen: View {
                         case .failed:
                             LoadFailure("Calendrier injoignable") { Task { await load() } }
                         case .done:
-                            Text("Rien de prévu dans les trente prochains jours.")
+                            Text(lists.allSatisfy(\.isEmpty) ? "Rien de prévu dans les trente prochains jours." : "Rien à afficher avec ces filtres.")
                                 .font(Theme.body(30))
                                 .foregroundStyle(Theme.textMuted)
                         }
@@ -71,6 +72,7 @@ struct CalendarScreen: View {
                                     ForEach(events) { event in
                                         Button { router.open(event.item) } label: { CalendarCard(event: event) }
                                             .buttonStyle(CardButtonStyle())
+                                            .focused($card, equals: event.id)
                                             .titleMenu(event.item)
                                     }
                                 }
@@ -88,14 +90,16 @@ struct CalendarScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        .opensOnCard(days.first?.events.first?.id, $card)
         .task(id: model.catalogRevision) { await load() }
     }
 
     private func load() async {
         state = .loading
         let (from, to) = window
-        async let episodes = model.catalog.upcomingEpisodes(model.followedShows, from: from, to: to)
-        let followed = Set((model.entries(.watchlist) + model.entries(.favorites)).map { "\($0.type):\($0.id)" })
+        let shows = model.followedShows
+        async let episodes = model.catalog.upcomingEpisodes(shows, from: from, to: to)
+        let followed = Set(model.entries(.watchlist).map { "\($0.type):\($0.id)" })
         do {
             let releases = try await model.catalog.releases(from: from, to: to).map { list in
                 list.map { event in
@@ -108,12 +112,33 @@ struct CalendarScreen: View {
             guard !Task.isCancelled else { return }
             lists = [mine] + releases
             state = .done
+            await loadMore(shows, from: from, to: to)
         } catch {
             let mine = await episodes
             guard !Task.isCancelled else { return }
             lists = [mine]
             state = mine.isEmpty ? .failed : .done
         }
+    }
+
+    /// Le plus long, une fois la page déjà montrée : alertes, animés et séries populaires non suivies.
+    private func loadMore(_ shows: [Int], from: String, to: String) async {
+        let alerts = Library.alerts(model.store.values).filter { !shows.contains($0.showId) }
+        let ids = Set(alerts.map(\.id))
+        let alerted = await model.catalog.upcomingEpisodes(Array(Set(alerts.map(\.showId))).sorted(), from: from, to: to).filter { event in
+            guard case .episode(let season, let number, _, _) = event.kind else { return false }
+            return ids.contains(Library.alertId(event.item.id, season, number))
+        }
+        guard !Task.isCancelled else { return }
+        lists.append(alerted)
+        let planned = await model.movix.animePlanning(from: Date(), to: Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400)) ?? []
+        let animes = await model.catalog.animeReleases(planned, from: from, to: to)
+        guard !Task.isCancelled else { return }
+        lists.append(animes)
+        let others = await model.catalog.airingShows(from: from, to: to).filter { !shows.contains($0) }
+        let airing = await model.catalog.upcomingEpisodes(others, from: from, to: to, mine: false)
+        guard !Task.isCancelled else { return }
+        lists.append(airing)
     }
 }
 
@@ -137,6 +162,7 @@ private struct CalendarCard: View {
             }
             .font(Theme.body(22, weight: .medium))
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .frame(width: Theme.Layout.poster.width, alignment: .leading)
             .offset(y: state.focused ? 14 : 0)
         }
@@ -147,7 +173,15 @@ private struct CalendarCard: View {
         case .cinema: Text("Au cinéma")
         case .digital: Text("En numérique")
         case .series: Text("Nouvelle série")
-        case .episode(let season, let number, _): Text("S\(season) É\(number)")
+        case .episode(let season, let number, _, let last?) where last > number:
+            Text("S\(season) É\(number)–É\(last) · \(last - number + 1) épisodes")
+        case .episode(let season, let number, _, _): Text("S\(season) É\(number)")
+        case .anime(_, let note, let time, let label):
+            switch note {
+            case .delayed: Text("Reporté") + Text(verbatim: " · \(label)")
+            case .estimated: Text("Prévu") + Text(verbatim: " · \([time, label].compactMap { $0 }.joined(separator: " · "))")
+            case nil: Text(verbatim: [time, label].compactMap { $0 }.joined(separator: " · "))
+            }
         }
     }
 }

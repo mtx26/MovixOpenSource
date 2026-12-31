@@ -73,7 +73,8 @@ nonisolated struct SagaProgress: Equatable, Sendable {
 extension Catalog {
     /// Sagas toujours proposées, celles du site.
     static let popularSagas = [10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359,
-                               2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710]
+                               2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710,
+                               623, 8250, 945, 8917]
 
     /// Saga et ses films visibles pour le profil qui regarde.
     func saga(_ id: Int) async throws -> Saga {
@@ -87,7 +88,9 @@ extension Catalog {
     func runtime(of saga: Saga) async -> Int {
         await withTaskGroup(of: Int.self) { group in
             for film in saga.films { group.addTask { (try? await self.details(type: .movie, id: film.id))?.runtime ?? 0 } }
-            return await group.reduce(0, +)
+            var total = 0
+            for await minutes in group { total += minutes }
+            return total
         }
     }
 

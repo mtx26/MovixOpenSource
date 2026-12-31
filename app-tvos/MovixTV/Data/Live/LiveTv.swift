@@ -52,6 +52,9 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
         var live: Bool
         /// Serveurs annoncés : sans aucun, rien à lire.
         var servers: Int
+
+        /// Commencée : dite par le serveur, ou l'heure du coup d'envoi est passée. Une rencontre finie quitte la liste.
+        func isLive(at now: Date) -> Bool { live || start.map { $0 <= now } ?? false }
     }
 
     var playable: Bool { event.map { $0.servers > 0 } ?? true }
@@ -65,6 +68,9 @@ nonisolated struct LiveStream: Sendable, Hashable {
 }
 
 nonisolated enum LiveTv {
+    /// Une liste ouverte est relue à ce rythme : le serveur garde la sienne aussi longtemps.
+    static let refresh: Duration = .seconds(60)
+
     /// Listes lisibles sans navigateur : chaînes en HLS direct, et rencontres
     /// relayées par le serveur avec une clé VIP. Les lecteurs web n'y sont pas.
     static func catalogs(_ data: Data, vip: Bool) -> [LiveCatalog] {

@@ -62,12 +62,9 @@ struct BrowseScreen: View {
                 ) { Task { await load() } }
             case .loaded(let rows):
                 if let genre {
-                    PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
-                        .padding(.top, 80)
-                        // Les affiches passées s'effacent sous les pastilles.
-                        .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
-                        // Autre profil : la grille ne garde rien de l'ancien.
-                        .id(model.catalogRevision)
+                    GenreContent(spec: GenrePages.spec(page, genre: genre))
+                        // Autre genre ou autre profil : rien de l'ancien ne reste, ni la grille ni le bandeau.
+                        .id("\(genre)|\(model.catalogRevision)")
                 } else {
                     loaded(rows)
                 }
@@ -247,6 +244,32 @@ struct BrowseScreen: View {
     }
 }
 
+/// Genre choisi : le bandeau garde le premier titre du genre, comme sur Android TV et LG ; il défile avec la grille.
+private struct GenreContent: View {
+    let spec: RowSpec
+    @Environment(AppModel.self) private var model
+    @State private var hero: MediaItem?
+    @State private var details: Details?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            HeroBackdrop(path: hero?.backdropPath)
+                .frame(width: 1920 - Theme.Layout.railWidth, alignment: .trailing)
+            PagedGrid(spec: spec, leading: 0, onLoad: { hero = $0.first }, background: .clear) {
+                HeroInfo(item: hero, details: details)
+                    .frame(height: 330, alignment: .bottomLeading)
+            }
+            .padding(.top, 60)
+            // Les affiches passées s'effacent sous les pastilles.
+            .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
+        }
+        .task(id: hero?.key) {
+            guard let hero, let found = try? await model.catalog.details(type: hero.type, id: hero.id), !Task.isCancelled else { return }
+            details = found
+        }
+    }
+}
+
 /// Ce qui recharge la page : nouvelle clé, langue ou profil, ou autres rangées d'accueil.
 private struct LoadKey: Equatable {
     var revision: Int
@@ -373,6 +396,9 @@ struct MetaLine: View {
                     Text(verbatim: Self.genres(details.genres))
                 }
                 if full, let status = Self.status(details.status) { Text(status) }
+                if full, item.type == .movie, let day = ReleaseCalendar.shortDate(details.item.releasedOn, after: RowSpec.isoDay(Date()), locale: locale) {
+                    Text("Pas sorti · \(day)")
+                }
             }
         }
         .font(Theme.body(27, weight: .medium))

@@ -250,7 +250,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
                 .dates?.first { !($0.certification ?? "").isEmpty }?.certification
         }
         let youtube = (videos?.results ?? []).filter { $0.site == "YouTube" && !($0.key ?? "").isEmpty }
-        let trailer = (youtube.first { $0.type == "Trailer" } ?? youtube.first)?.key
+        let trailer = (youtube.first { $0.type == "Trailer" } ?? youtube.first { $0.type == "Teaser" })?.key
         let pool = (recommendations?.results ?? []).isEmpty ? (similar?.results ?? []) : (recommendations?.results ?? [])
         var seenSimilar = Set<String>()
         let similarItems = pool

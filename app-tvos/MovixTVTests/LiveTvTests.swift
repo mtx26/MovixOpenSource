@@ -59,6 +59,15 @@ struct LiveTvTests {
         #expect(LiveTv.search(channels, " ").count == 4)
     }
 
+    /// Le coup d'envoi passé suffit, sans attendre la prochaine lecture de la liste.
+    @Test func eventsGoLiveWithTheClock() {
+        let start = Date(timeIntervalSince1970: 1_000)
+        let event = LiveChannel.Event(start: start, competition: nil, live: false, servers: 1)
+        #expect(!event.isLive(at: start.addingTimeInterval(-1)) && event.isLive(at: start))
+        #expect(LiveChannel.Event(start: nil, competition: nil, live: true, servers: 1).isLive(at: start))
+        #expect(!LiveChannel.Event(start: nil, competition: nil, live: false, servers: 1).isLive(at: start))
+    }
+
     @Test func favoritesCoverEveryServer() throws {
         let channel = LiveTv.group([LiveChannel(id: "vavoo_1", name: "TF1 (1)"), LiveChannel(id: "vavoo_2", name: "TF1 FHD (7)")])[0]
         // Ajoutée sur le site par un autre serveur, avec un favori que l'appli ne lit pas.

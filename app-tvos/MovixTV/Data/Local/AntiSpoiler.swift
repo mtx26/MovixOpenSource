@@ -48,6 +48,11 @@ nonisolated struct AntiSpoiler: Codable, Equatable, Sendable {
         return next
     }
 
+    /// Un nom de saison peut en dire trop : son numéro à la place.
+    var hidesSeasonNames: Bool { enabled && episodeNames }
+    /// Le résumé d'une série raconte aussi la suite.
+    var hidesShowOverview: Bool { enabled && episodeOverviews }
+
     func hidesName(watched: Bool) -> Bool { enabled && episodeNames && !watched }
 
     /// Annonce de l'épisode suivant : son réglage masque aussi le nom et l'image.

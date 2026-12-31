@@ -507,7 +507,7 @@ struct VipKeySheet: View {
         case .expired: "Cette clé a expiré."
         case .inactive: "Cette clé n'est plus active."
         case .unavailable: "Service temporairement indisponible."
-        case .network: "Le serveur Movix ne répond pas. Réessaie dans un instant."
+        case .network: "Le serveur Movix ne répond pas. Vérifie la connexion."
         case .ok, nil: nil
         }
     }

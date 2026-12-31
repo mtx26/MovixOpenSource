@@ -6,13 +6,13 @@ struct RowTitle: View {
 
     var body: some View {
         text
-            .font(Theme.body(30, weight: .semibold))
+            .font(Theme.display(30))
             .foregroundStyle(Theme.text)
             .padding(.leading, Theme.Layout.contentLeading)
     }
 }
 
-/// Rangée TMDB : affiches (ou classement), carte « Voir tout » si la rangée a une collection.
+/// Rangée TMDB : affiches (ou classement), et « Voir tout » au bout, sauf pour un classement, déjà entier.
 struct MediaRow: View {
     let row: CatalogRow
     var focus: FocusState<String?>.Binding
@@ -39,7 +39,7 @@ struct MediaRow: View {
                         .focused(focus, equals: "\(row.id)|\(item.key)")
                         .prefersRootFocus(firstFocus && index == 0, in: rootFocus)
                     }
-                    if row.spec.collection {
+                    if row.spec.layout != .rank {
                         Button { router.path.append(.collection(row.spec)) } label: { SeeAllCard() }
                             .buttonStyle(CardButtonStyle())
                     }
@@ -96,11 +96,11 @@ private struct ContinueItem: View {
         Button {
             // Reprise directe dans le lecteur, comme sur Android TV.
             let request = PlayRequest(type: entry.type, tmdbId: entry.id, season: entry.season, episode: entry.episode)
-            router.play(PlayTarget(request: request,
+            router.launch(PlayTarget(request: request,
                                    title: entry.meta?.title ?? details?.item.title ?? "",
                                    backdropPath: entry.meta?.backdropPath ?? details?.item.backdropPath,
                                    episodeTitle: entry.meta?.episodeName,
-                                   seasons: details?.seasonNumbers ?? []))
+                                   seasons: details?.seasonNumbers ?? []), model: model)
         } label: {
             ContinueCard(entry: entry,
                          title: entry.meta?.title ?? details?.item.title ?? "",

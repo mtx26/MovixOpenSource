@@ -48,6 +48,9 @@ nonisolated struct SubtitleTrack: Sendable, Hashable {
     var headers: [String: String] = [:]
     /// Sous-titres « forcés » : seuls les passages en langue étrangère sont traduits.
     var forced = false
+
+    /// Rang d'une piste contenue dans la vidéo, donné par le lecteur seul ; `nil` pour un fichier.
+    var embeddedIndex: Int?
 }
 
 /// Une source de lecture. `streamUrl` est un flux que le lecteur sait lire tout

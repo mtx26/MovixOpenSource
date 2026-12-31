@@ -120,6 +120,8 @@ final class Router {
     var overlay: Overlay?
     /// Chaque hausse recrée le rail (voir `focusSearch`).
     private(set) var railResets = 0
+    /// Page choisie dans le menu : le focus y reste jusqu'à ce que la personne en sorte, comme sur Android TV et LG.
+    var keepsRail = false
     /// Rail hors d'atteinte du focus, le temps que le clavier le prenne.
     private(set) var railLocked = false
 
@@ -146,6 +148,20 @@ final class Router {
         overlay = .player(target)
     }
 
+    /// Titre pas encore sorti, le temps de la question.
+    struct Upcoming { var day: String; var target: PlayTarget }
+    private(set) var upcoming: Upcoming?
+    var askingUpcoming = false
+
+    /// Lit le titre ; pas encore sorti, on demande d'abord, comme sur le site.
+    func launch(_ target: PlayTarget, model: AppModel) {
+        Task {
+            guard let day = await model.unreleased(target.request) else { return play(target) }
+            upcoming = Upcoming(day: day, target: target)
+            askingUpcoming = true
+        }
+    }
+
     func show(_ section: Section) {
         path = []
         self.section = section
@@ -170,6 +186,7 @@ extension EnvironmentValues {
 private struct ClaimRootFocus<Trigger: Equatable>: ViewModifier {
     let trigger: Trigger
     @Environment(\.rootFocus) private var rootFocus
+    @Environment(Router.self) private var router: Router?
 
     func body(content: Content) -> some View {
         content
@@ -179,6 +196,7 @@ private struct ClaimRootFocus<Trigger: Equatable>: ViewModifier {
 
     private func claim() {
         guard let rootFocus else { return }
+        if router?.keepsRail == true, case .rail = rootFocus.wrappedValue { return }
         // Un tour de boucle : l'élément visé doit déjà être dans la hiérarchie.
         Task { @MainActor in rootFocus.wrappedValue = .content }
     }

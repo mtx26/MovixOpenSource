@@ -20,7 +20,7 @@ struct PlayerScreen: View {
                     .ignoresSafeArea()
                 overlay(controller)
                 if controller.phase == .playing { PartyOverlay(controller: controller) }
-                if controller.phase == .playing, let notice = controller.notice {
+                if controller.phase == .playing || controller.phase == .loading, let notice = controller.notice {
                     PlayerNotice(text: notice)
                 }
                 if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
@@ -147,8 +147,9 @@ private struct PlayerNotice: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 18)
             .background(.black.opacity(0.75), in: Capsule())
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.top, 60)
+            .padding(.leading, 80)
             .allowsHitTesting(false)
             .transition(.opacity)
     }
@@ -223,7 +224,7 @@ private struct StillWatching: View {
         }
         .padding(.leading, Theme.Layout.pageLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(Theme.background.opacity(0.86))
+        .background(Theme.background.opacity(0.8))
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
         .task {
