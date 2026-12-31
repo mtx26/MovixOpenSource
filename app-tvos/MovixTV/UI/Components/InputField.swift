@@ -10,24 +10,19 @@ struct InputField: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
-    func makeUIView(context: Context) -> UITextField {
-        let field = Field()
-        field.font = UIFont(name: Theme.FontName.bodySemiBold, size: 30)
-        field.attributedPlaceholder = NSAttributedString(string: label, attributes: [.foregroundColor: UIColor(Theme.textMuted)])
-        field.accessibilityLabel = label
-        field.autocapitalizationType = capitals
-        field.autocorrectionType = .no
-        field.textColor = UIColor(Theme.text)
-        field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: [.editingChanged, .editingDidEnd])
-        return field
+    func makeUIView(context: Context) -> InputBox {
+        let box = InputBox(label: label)
+        box.input.autocapitalizationType = capitals
+        box.input.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: [.editingChanged, .editingDidEnd])
+        return box
     }
 
-    func updateUIView(_ field: UITextField, context: Context) {
+    func updateUIView(_ box: InputBox, context: Context) {
         context.coordinator.text = $text
-        if field.text != text { field.text = text }
+        box.show(text)
     }
 
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextField, context: Context) -> CGSize? {
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: InputBox, context: Context) -> CGSize? {
         CGSize(width: proposal.width ?? 520, height: 92)
     }
 
@@ -37,48 +32,80 @@ struct InputField: UIViewRepresentable {
         init(text: Binding<String>) { self.text = text }
         @objc func changed(_ field: UITextField) { text.wrappedValue = field.text ?? "" }
     }
+}
 
-    private final class Field: UITextField {
-        private static let line = UIColor(Color(hex: 0x2A2A2A))
-        private let hint = UILabel()
+/// Le champ d'Apple, une fois choisi, impose son cadre gris et assombrit son texte : il reste caché
+/// et ne sert qu'à ouvrir le clavier. Ce qui se voit et prend le focus est dessiné ici.
+final class InputBox: UIControl {
+    private static let line = UIColor(Color(hex: 0x2A2A2A))
 
-        override init(frame: CGRect) {
-            super.init(frame: frame)
-            borderStyle = .none
-            backgroundColor = UIColor(Color(hex: 0x151515))
-            layer.cornerRadius = 20
-            layer.borderWidth = 4
-            layer.borderColor = Self.line.cgColor
-            hint.text = String(localized: "OK pour modifier", bundle: L10n.bundle)
-            hint.font = UIFont(name: Theme.FontName.bodyMedium, size: 25)
-            hint.textColor = UIColor(Theme.textMuted)
-            hint.isAccessibilityElement = false
-            rightView = hint
-            rightViewMode = .never
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("init(coder:)") }
-
-        override func textRect(forBounds bounds: CGRect) -> CGRect { inside(bounds) }
-        override func editingRect(forBounds bounds: CGRect) -> CGRect { inside(bounds) }
-        override func placeholderRect(forBounds bounds: CGRect) -> CGRect { inside(bounds) }
-
-        override func rightViewRect(forBounds bounds: CGRect) -> CGRect {
-            let size = hint.intrinsicContentSize
-            return CGRect(x: bounds.maxX - 28 - size.width, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
-        }
-
-        private func inside(_ bounds: CGRect) -> CGRect {
-            var rect = bounds.insetBy(dx: 28, dy: 4)
-            if rightViewMode == .always { rect.size.width -= hint.intrinsicContentSize.width + 16 }
-            return rect
-        }
-
-        override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
-            super.didUpdateFocus(in: context, with: coordinator)
-            layer.borderColor = (isFocused ? UIColor(Theme.text) : Self.line).cgColor
-            rightViewMode = isFocused ? .always : .never
-        }
+    /// Hors du parcours du focus, que seule la boîte reçoit.
+    private final class Hidden: UITextField {
+        override var canBecomeFocused: Bool { false }
     }
+
+    let input: UITextField = Hidden()
+    private let content = UILabel()
+    private let hint = UILabel()
+    private let label: String
+
+    init(label: String) {
+        self.label = label
+        super.init(frame: .zero)
+        backgroundColor = UIColor(Color(hex: 0x151515))
+        layer.cornerRadius = 20
+        layer.borderWidth = 4
+        layer.borderColor = Self.line.cgColor
+
+        input.placeholder = label
+        input.autocorrectionType = .no
+        input.alpha = 0
+        content.font = UIFont(name: Theme.FontName.bodySemiBold, size: 30)
+        hint.text = String(localized: "OK pour modifier", bundle: L10n.bundle)
+        hint.font = UIFont(name: Theme.FontName.bodyMedium, size: 25)
+        hint.textColor = UIColor(Theme.textMuted)
+        hint.isHidden = true
+        for view in [input, content, hint] { addSubview(view) }
+
+        isAccessibilityElement = true
+        accessibilityLabel = label
+        accessibilityTraits = .button
+        show("")
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:)") }
+
+    func show(_ text: String) {
+        if input.text != text { input.text = text }
+        content.text = text.isEmpty ? label : text
+        content.textColor = UIColor(text.isEmpty ? Theme.textMuted : Theme.text)
+        accessibilityValue = text
+    }
+
+    override var canBecomeFocused: Bool { isEnabled && isUserInteractionEnabled }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let inside = bounds.insetBy(dx: 28, dy: 4)
+        let size = hint.intrinsicContentSize
+        hint.frame = CGRect(x: inside.maxX - size.width, y: bounds.midY - size.height / 2, width: size.width, height: size.height)
+        content.frame = inside
+        if !hint.isHidden { content.frame.size.width = max(0, inside.width - size.width - 16) }
+        input.frame = bounds
+    }
+
+    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
+        super.didUpdateFocus(in: context, with: coordinator)
+        layer.borderColor = (isFocused ? UIColor(Theme.text) : Self.line).cgColor
+        hint.isHidden = !isFocused
+        setNeedsLayout()
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        guard presses.contains(where: { $0.type == .select }) else { return super.pressesEnded(presses, with: event) }
+        input.becomeFirstResponder()
+    }
+
+    override func accessibilityActivate() -> Bool { input.becomeFirstResponder() }
 }

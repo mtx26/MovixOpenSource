@@ -77,6 +77,12 @@ struct ProfilePickerScreen: View {
                     editorEntry = .avatar
                     pickingAvatar = false
                 }
+            } else if step == .signedOut {
+                // Sans menu à gauche : le message garde la même place que sur les autres pages.
+                MessageView(title: "Plus de compte relié", message: "La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres.",
+                            action: "Fermer", perform: onDone)
+                    .padding(.leading, Theme.Layout.railWidth)
+                    .focused($focus, equals: .close)
             } else {
                 VStack(spacing: 24) {
                     title
@@ -110,7 +116,7 @@ struct ProfilePickerScreen: View {
     @ViewBuilder
     private var title: some View {
         switch step {
-        case .signedOut: Text("Plus de compte relié")
+        case .signedOut: EmptyView()
         case .list: managing ? Text("Gérer les profils") : Text("Qui regarde ?")
         case .editor, .avatars: draft?.original == nil ? Text("Nouveau profil") : Text("Modifier le profil")
         case .confirmDelete: Text("Supprimer « \(draft?.original?.name ?? "") » ?")
@@ -121,7 +127,7 @@ struct ProfilePickerScreen: View {
     private var subtitle: some View {
         switch step {
         case .signedOut:
-            Text("La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres.")
+            EmptyView()
         case .list:
             if managing {
                 Text("Choisis le profil à modifier. Les changements valent aussi sur le site.")
@@ -147,11 +153,7 @@ struct ProfilePickerScreen: View {
     @ViewBuilder
     private var content: some View {
         switch step {
-        case .signedOut:
-            Button(action: onDone) { Text("Fermer") }
-                .buttonStyle(PillButtonStyle())
-                .focused($focus, equals: .close)
-        case .avatars:
+        case .signedOut, .avatars:
             EmptyView()
         case .confirmDelete:
             if let target = draft?.original {

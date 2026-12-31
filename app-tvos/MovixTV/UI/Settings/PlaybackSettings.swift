@@ -22,7 +22,7 @@ struct PlaybackSettingsView: View {
             }
             SpoilerSettings()
             if let account = model.accounts.account {
-                heading("Propres au profil \(account.profileName) sur cette télé.")
+                heading("Propres au profil \(account.profileName).")
             } else {
                 heading("Propres à cette télé.")
             }

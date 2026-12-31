@@ -211,7 +211,18 @@ struct BrowseScreen: View {
                         Task { await focusNeighbour(of: place, rows) }
                     }
                     .onChange(of: covered) { _, covered in
-                        guard !covered, lostPlace != nil || bornCovered else { return }
+                        guard !covered else { return }
+                        guard lostPlace != nil || bornCovered else {
+                            // Épisode fini : sa carte est passée devant les autres, et tvOS ne lui rend pas toujours le focus.
+                            guard let key = heroKey, key.hasPrefix("\(ContinueRow.rowID)|") else { return }
+                            Task {
+                                try? await Task.sleep(for: .milliseconds(450))
+                                if case .rail = rootFocus?.wrappedValue { return }
+                                guard !self.covered, focusedCard == nil, title(of: key) != nil else { return }
+                                await holdFocus($focusedCard, on: key)
+                            }
+                            return
+                        }
                         // Rangée née sous le lecteur, sans qu'une carte ait été choisie avant : la page s'ouvre sur elle.
                         let place = lostPlace ?? 0, toRow = bornCovered
                         (lostPlace, bornCovered) = (nil, false)
@@ -234,8 +245,9 @@ struct BrowseScreen: View {
                 .scrollClipDisabled()
                 .mask {
                     VStack(spacing: 0) {
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                            .frame(height: 36)
+                        // Transparent jusqu'au bas de la rangée passée, plein dès le titre de la rangée choisie.
+                        LinearGradient(stops: [.init(color: .clear, location: 0.8), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 42)
                         Color.black
                     }
                     .padding(.horizontal, -400)

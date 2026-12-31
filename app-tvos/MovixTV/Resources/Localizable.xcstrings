@@ -4867,12 +4867,12 @@
         }
       }
     },
-    "Propres au profil %@ sur cette télé." : {
+    "Propres au profil %@." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "For the %@ profile on this TV."
+            "value" : "For the %@ profile."
           }
         }
       }
