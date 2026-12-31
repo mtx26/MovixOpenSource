@@ -12,7 +12,7 @@ import { useSafeRemarkGfm } from '../utils/markdownPlugins';
 import remarkEmoji from 'remark-emoji';
 import { useTranslation } from 'react-i18next';
 import HLSPlayer, { HLSPlayerRef } from '../components/HLSPlayer';
-import { SocketState, ChatMessage, Participant, PlaybackState, WatchPartyRoom as RoomInfo, getShareLink, ControlRequest, ControlState, PauseTimer, ParticipantSyncStatus, ScheduledPlaybackEvent, SyncMode, SyncProbeResult, getRoomToken, storeRoomToken, clearRoomToken, getRoomSeat, saveRoomSeat } from '../utils/watchparty';
+import { SocketState, ChatMessage, Participant, PlaybackState, WatchPartyRoom as RoomInfo, getShareLink, ControlRequest, ControlState, PauseTimer, ParticipantSyncStatus, ScheduledPlaybackEvent, SyncMode, SyncProbeResult, getRoomToken, storeRoomToken, clearRoomToken, getRoomSeat, saveRoomSeat, partyProblem } from '../utils/watchparty';
 import { FloatingReactionsContainer, REACTION_EMOJIS, extractReactionEmojis } from '../components/FloatingReaction';
 import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import { WATCHPARTY_API } from '../config/runtime';
@@ -365,6 +365,8 @@ const WatchPartyRoom: React.FC = () => {
   const initialFetchDoneRef = useRef(false);
   const continuousSyncIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const attemptReconnectRef = useRef<NodeJS.Timeout | null>(null);
+  // Sortie décidée par le serveur : la déconnexion qui suit n'en efface pas la raison.
+  const endedRef = useRef(false);
   // Connexion en cours : une connexion lancée avant un démontage ne doit plus s'ouvrir.
   const connectAttemptRef = useRef(0);
   const lastKnownMainMediaIdentity = useRef<string | null>(null); // Ref to track main media identity
@@ -1130,6 +1132,7 @@ const WatchPartyRoom: React.FC = () => {
     const mounted = true;
     initialFetchDoneRef.current = false;
     setError(null); // Clear previous errors on new connection attempt
+    endedRef.current = false;
     setSocketState(SocketState.CONNECTING);
 
     // Le serveur exige un token de room (délivré par /create ou /join) pour lire
@@ -1229,7 +1232,7 @@ const WatchPartyRoom: React.FC = () => {
       });
 
       socket.on('disconnect', (reason) => {
-        if (!mounted) return;
+        if (!mounted || endedRef.current) return;
         lostAt = Math.min(Date.now(), lastPingAt + pingGapMs);
         setSocketState(SocketState.DISCONNECTED);
         console.log('Socket disconnected:', reason);
@@ -1254,11 +1257,10 @@ const WatchPartyRoom: React.FC = () => {
       socket.on('error', (err) => { // Generic socket error
         if (!mounted) return;
         console.error('Generic socket error event:', err);
-        // Avoid overriding specific disconnect/connect_error messages unless it's a new error
-        if (!error) {
-          setError(err.message || t('watchParty.serverCommError'));
-          setSocketState(SocketState.ERROR);
-        }
+        // Salon disparu, jeton refusé ou salon plein : se reconnecter n'y changerait rien.
+        endedRef.current = true;
+        setError(t('watchParty.roomRefused'));
+        setSocketState(SocketState.ERROR);
       });
 
       socket.on('room:info', (updatedRoomInfo: RoomInfo) => {
@@ -1482,10 +1484,11 @@ const WatchPartyRoom: React.FC = () => {
         console.log('[WatchPartyRoom] Control revoked - user is no longer co-host');
       });
 
-      socket.on('room:closed', (reason: string) => {
+      socket.on('room:closed', () => {
         if (!mounted) return;
-        setError(t('watchParty.partyEnded', { reason }));
-        setSocketState(SocketState.DISCONNECTED);
+        endedRef.current = true;
+        setError(t('watchParty.roomClosed'));
+        setSocketState(SocketState.ERROR);
         if (socketRef.current) socketRef.current.disconnect();
         setTimeout(() => navigate('/'), 5000);
       });
@@ -1502,8 +1505,8 @@ const WatchPartyRoom: React.FC = () => {
         initialFetchDoneRef.current = true;
         return;
       }
-      const errorMessage = err instanceof Error ? err.message : t('watchParty.unableToJoinRoom');
-      setError(errorMessage);
+      endedRef.current = axios.isAxiosError(err) && err.response?.status === 404;
+      setError(t(endedRef.current ? 'watchParty.roomRefused' : partyProblem(err)));
       setSocketState(SocketState.ERROR);
       initialFetchDoneRef.current = true; // Mark fetch as done even if erroring to allow error display
     }
@@ -1930,6 +1933,7 @@ const WatchPartyRoom: React.FC = () => {
   useEffect(() => {
     if (socketRef.current) {
       socketRef.current.on('room:kicked', () => {
+        endedRef.current = true;
         setError(t('watchParty.kickedByHost'));
         setSocketState(SocketState.ERROR);
         // Le serveur a révoqué le token : inutile de le garder côté client.
@@ -2322,9 +2326,7 @@ const WatchPartyRoom: React.FC = () => {
   }
 
   if (error && socketState === SocketState.ERROR) {
-    // Allow retry only if the error is not a room closure type error
-    const canRetry = !error.toLowerCase().includes("terminée") && !error.toLowerCase().includes("closed");
-    return <ErrorDisplay message={error} onRetry={canRetry ? connectSocket : undefined} />;
+    return <ErrorDisplay message={error} onRetry={endedRef.current ? undefined : connectSocket} />;
   }
 
   if (!roomInfo) { // Should ideally be covered by initialFetchDone or error state

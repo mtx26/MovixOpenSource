@@ -334,3 +334,9 @@ export const shouldSyncPlayback = (
     difference
   };
 }; 
+
+/** Phrase d'un refus du serveur (clé de traduction), la même que sur les télés ; jamais son texte anglais. */
+export function partyProblem(error: unknown): string {
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  return status && [400, 404, 429, 503].includes(status) ? `watchParty.problem.${status}` : 'watchParty.problem.other';
+}
