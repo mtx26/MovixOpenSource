@@ -233,6 +233,16 @@ fun BrowseScreen(
 
     // Position des rangées (ou de la grille) gardée au retour d'une fiche.
     val listState = rememberLazyListState()
+    // « Reprendre » arrive parfois après les autres rangées : la liste garde sa place, il naîtrait
+    // au-dessus de l'écran. Rien touché depuis l'ouverture : la page s'ouvre quand même dessus, comme sur LG.
+    val openedAt = remember { if (focusedOnce) null else android.os.SystemClock.uptimeMillis() }
+    LaunchedEffect(continueRow.isEmpty()) {
+        if (openedAt == null || continueRow.isEmpty() || !Screensaver.untouched(openedAt)) return@LaunchedEffect
+        focusedOnce = false
+        listState.scrollToItem(0)
+        delay(32)
+        if (runCatching { firstCard.requestFocus() }.isSuccess) focusedOnce = true
+    }
     val scope = rememberCoroutineScope()
     val chipRequester = remember { FocusRequester() }
     // Genre choisi : le bandeau prend son premier titre dès qu'il arrive.
