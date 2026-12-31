@@ -645,6 +645,16 @@
         }
       }
     },
+    "Bandes-annonces et bonus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trailers and extras"
+          }
+        }
+      }
+    },
     "Blanc" : {
       "localizations" : {
         "en" : {
@@ -661,6 +671,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blue"
+          }
+        }
+      }
+    },
+    "Bonus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Featurette"
           }
         }
       }
@@ -1276,6 +1296,16 @@
         }
       }
     },
+    "Coulisses" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behind the scenes"
+          }
+        }
+      }
+    },
     "Crochets du focus, progression de lecture et repères du menu." : {
       "localizations" : {
         "en" : {
@@ -1728,6 +1758,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Extraction on the TV"
+          }
+        }
+      }
+    },
+    "Extrait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clip"
           }
         }
       }
@@ -4744,6 +4784,16 @@
         }
       }
     },
+    "Teaser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teaser"
+          }
+        }
+      }
+    },
     "TMDB refuse cette clé. Vérifie-la puis réessaie." : {
       "localizations" : {
         "en" : {
@@ -5138,6 +5188,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use a VIP key"
+          }
+        }
+      }
+    },
+    "Vidéo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Video"
           }
         }
       }

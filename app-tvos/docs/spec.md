@@ -58,7 +58,7 @@ Ce que tvOS change par rapport à Android TV :
    (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés.
 3. **Fiche** : titre, infos, résumé, boutons Reprendre / Ma liste / Favori /
    Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
-   progression, distribution, titres similaires. Appui long sur un épisode :
+   progression, bandes-annonces et bonus, distribution, titres similaires. Appui long sur un épisode :
    le marquer vu, avec ceux d'avant ou avec sa saison.
 4. **Acteur** : photo, biographie, films et séries avec le rôle.
 5. **Recherche** : écran de recherche du système (clavier et dictée),

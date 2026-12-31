@@ -74,6 +74,9 @@ struct DetailsScreen: View {
                 if let saga = details.saga {
                     SagaRow(saga: saga)
                 }
+                if !clips.isEmpty {
+                    ClipsRow(clips: clips) { trailer = $0 }
+                }
                 if !details.cast.isEmpty {
                     CastRow(cast: details.cast)
                 }
