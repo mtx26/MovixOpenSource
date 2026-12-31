@@ -80,7 +80,8 @@ nonisolated struct TmdbItem: Decodable, Sendable {
             overview: overview ?? "",
             rating: voteAverage.flatMap { $0 > 0 ? $0 : nil },
             year: Self.year(releaseDate ?? firstAirDate),
-            adult: adult ?? false
+            adult: adult ?? false,
+            releasedOn: releaseDate ?? firstAirDate
         )
     }
 
@@ -315,6 +316,8 @@ nonisolated struct MediaItem: Hashable, Sendable, Identifiable {
     var rating: Double?
     var year: String?
     var adult: Bool = false
+    /// Jour de sortie (`AAAA-MM-JJ`), quand TMDB le donne avec la liste.
+    var releasedOn: String?
 
     /// Clé stable des listes : un film et une série peuvent partager un id TMDB.
     var key: String { "\(type.path):\(id)" }

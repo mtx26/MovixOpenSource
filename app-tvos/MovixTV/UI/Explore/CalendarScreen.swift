@@ -183,10 +183,11 @@ struct AlertBanner: ViewModifier {
             .overlay(alignment: .top) {
                 if active, let first = shown.first {
                     Label {
-                        if shown.count > 1 {
-                            Text("\(first.showName) S\(first.season) É\(first.episode) et \(shown.count - 1) autres sorties aujourd'hui")
-                        } else {
-                            Text("\(first.showName) S\(first.season) É\(first.episode) sort aujourd'hui")
+                        let out = ReleaseCalendar.outOn(first.airDate)
+                        switch shown.count {
+                        case 1: Text("\(first.showName) S\(first.season) É\(first.episode) \(out)")
+                        case 2: Text("\(first.showName) S\(first.season) É\(first.episode) \(out), et une autre sortie")
+                        default: Text("\(first.showName) S\(first.season) É\(first.episode) \(out), et \(shown.count - 1) autres sorties")
                         }
                     } icon: { Image(systemName: "bell.fill").foregroundStyle(Theme.accent) }
                     .font(Theme.body(28, weight: .semibold))

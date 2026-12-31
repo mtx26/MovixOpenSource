@@ -260,7 +260,7 @@ private struct StillWatching: View {
         let watched = Library.watchedEpisodes(controller.libraryValues, request.tmdbId)
         return controller.seasonEpisodes[next.season]?.first { $0.number == next.episode }.map {
             // Le nom d'anime-sama (« Episode 62 ») ne dévoile rien.
-            request.isAnimeMode ? $0 : AntiSpoiler.read(controller.libraryValues).masked($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
+            request.isAnimeMode ? $0 : AntiSpoiler.read(controller.libraryValues).maskedNext($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
         }
     }
 }

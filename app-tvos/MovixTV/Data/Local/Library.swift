@@ -303,9 +303,13 @@ nonisolated enum Library {
         let newer = local.filter { $0.progress.timestamp > readAt }
         let changed = Set(newer.map(\.mediaKey))
         return newer + server.filter { !changed.contains($0.mediaKey) }.compactMap { entry in
-            guard let p = progress(values, entry.key), p.timestamp > readAt, isFinished(p) else { return entry }
+            // Position de la télé plus récente que celle du serveur, même d'avant la lecture : la synchro ne l'a pas encore envoyée.
+            guard let p = progress(values, entry.key), p.timestamp.prefix(19) > entry.progress.timestamp.prefix(19) else { return entry }
             // Fini depuis : l'épisode suivant, ou rien pour un film.
-            return local.first { $0.mediaKey == entry.mediaKey }
+            if isFinished(p) { return local.first { $0.mediaKey == entry.mediaKey } }
+            var updated = entry
+            updated.progress = p
+            return updated
         }
     }
 
