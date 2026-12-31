@@ -286,11 +286,12 @@ private fun VipPane() {
     var vipBusy by remember { mutableStateOf(false) }
 
     fun saveVip() {
-        if (vipBusy) return
+        if (vipBusy || vipInput.isEmpty()) return
         vipBusy = true
         scope.launch {
             vipMessage = when (container.accounts.submitVip(vipInput)) {
-                VipSubmitResult.OK -> null
+                // Le serveur a pu corriger la clé tapée.
+                VipSubmitResult.OK -> { vipInput = container.vip.state.value.key.orEmpty(); null }
                 VipSubmitResult.UNKNOWN -> R.string.settings_vip_unknown
                 VipSubmitResult.EXPIRED -> R.string.settings_vip_expired
                 VipSubmitResult.INACTIVE -> R.string.settings_vip_inactive
@@ -310,7 +311,7 @@ private fun VipPane() {
         NameField(vipInput, { vipInput = it.filter { c -> c.code < 128 && c.isLetterOrDigit() || c == '-' || c == '_' } }, "", KeyboardCapitalization.None, hidden = true, onDone = ::saveVip)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillButton(stringResource(R.string.settings_vip_save), ::saveVip)
+            PillButton(stringResource(R.string.settings_vip_save), ::saveVip, enabled = vipInput.isNotEmpty())
             if (vip.key != null) {
                 PillButton(stringResource(R.string.settings_vip_remove), { removingVip = true })
             }

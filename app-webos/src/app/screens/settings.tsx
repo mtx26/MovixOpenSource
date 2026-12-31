@@ -417,6 +417,9 @@ const VipPane = () => {
     if (!key || busy) return;
     setBusy(true);
     const problem = await account.submitVip(key);
+    // Le serveur a pu corriger la clé tapée.
+    const saved = account.vip();
+    if (!problem && saved) setKey(saved.key);
     setBad(problem && t(problem));
     setBusy(false);
   };
@@ -429,7 +432,7 @@ const VipPane = () => {
       <p class="body">{t('settings_vip_body')}</p>
       <Field hidden value={key} onInput={(s) => setKey(s.replace(/[^\w-]/g, ''))} />
       <div class="btns">
-        <Button label={t('settings_vip_save')} onOk={save} />
+        <Button label={t('settings_vip_save')} class={key ? '' : 'no'} onOk={save} />
         {v && (
           <Button
             label={t('settings_vip_remove')}

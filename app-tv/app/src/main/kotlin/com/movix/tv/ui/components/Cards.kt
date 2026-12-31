@@ -214,6 +214,8 @@ fun PillButton(
     trailing: ImageVector? = null,
     /** Fond hors focus. */
     idle: Color = MovixColors.Chip,
+    /** Faux : grisé et sans effet, mais la télécommande passe toujours dessus. */
+    enabled: Boolean = true,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -221,14 +223,14 @@ fun PillButton(
         focused -> MovixColors.Text
         else -> idle
     }
-    val fg = if (focused) MovixColors.Ink else MovixColors.Text
+    val fg = if (!enabled) MovixColors.Dim else if (focused) MovixColors.Ink else MovixColors.Text
     val press = pressProgress(source)
     Row(
         modifier
             .pressScale(press)
             .clip(RoundedCornerShape(999.dp))
             .background(bg)
-            .clickable(interactionSource = source, indication = null, onClick = onClick)
+            .clickable(interactionSource = source, indication = null, onClick = { if (enabled) onClick() })
             .height(36.dp)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

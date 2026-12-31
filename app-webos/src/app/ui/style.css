@@ -165,6 +165,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .btn { flex: none; display: flex; align-items: center; height: 72px; padding: 0 32px; margin-right: 20px; border-radius: 40px; font: 600 27px/34px Instrument, sans-serif; background: var(--chip); color: var(--text); white-space: nowrap; }
 .btn svg.i { width: 32px; height: 32px; margin-right: 16px; }
 .btn:focus { background: var(--text); color: var(--ink); }
+/* Sans effet pour l'instant : grisé, mais la télécommande passe toujours dessus. */
+.btn.no { color: var(--dim); }
 .msg { position: absolute; left: 280px; top: 300px; width: 1040px; z-index: 2; }
 .msg .tt { font-size: 64px; line-height: 68px; }
 .msg .body { margin-top: 28px; }
