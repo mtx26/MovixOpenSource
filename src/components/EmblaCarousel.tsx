@@ -19,9 +19,8 @@ import { useImageQuality } from '@/hooks/useImageQuality';
 import { getTmdbImageProps } from '@/utils/tmdbImages';
 import { useEmblaScrollSuppress } from '../hooks/useEmblaScrollSuppress';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
+import { posterFallback } from '../utils/posterFallback';
 import './EmblaCarousel.css';
-
-const POSTER_FALLBACK = `data:image/svg+xml,${encodeURIComponent('<svg width="500" height="750" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#111"/><text x="50%" y="50%" fill="#444" font-size="36" font-family="sans-serif" text-anchor="middle" dy=".3em">MOVIX</text></svg>')}`;
 
 // Stable frozen constant for non-history carousel items — prevents fresh object
 // identity inside limitedItems.map() from defeating CarouselCard memo. — perf
@@ -253,7 +252,7 @@ export const CarouselCard = React.memo<{
   // était en `language=fr-FR`).
   const posterSrc = preview?.posterSrc ?? posterUrl ?? (item.poster_path
     ? `https://image.tmdb.org/t/p/w342${item.poster_path}`
-    : POSTER_FALLBACK);
+    : posterFallback(title));
   const { loadedSource, onSourceLoad } = useMediaImageSource(posterSrc);
   const cataloguePalette = useMediaColor('cards', preview ? null : posterSrc, !preview && renderContent, isInViewport || hasFocus, loadedSource);
   const palette = preview ? preview.palette : cataloguePalette;
@@ -405,7 +404,7 @@ export const CarouselCard = React.memo<{
             {...posterImage}
             alt={title || t('common.poster')}
             className="rounded-xl w-full h-full"
-            placeholder={POSTER_FALLBACK}
+            placeholder={posterFallback(title)}
             priority={priority}
             customImage={preview?.customImage}
             requireImageCors={preview?.requireImageCors}
