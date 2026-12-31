@@ -61,8 +61,8 @@ la garde.
 Télé reliée à un compte : choisis-en un nouveau sur le site Movix, dans « Gérer
 les profils ».
 
-Télé sans compte : désinstalle l'appli puis réinstalle-la : le code part avec les données de
-l'appli, et le compte est à relier.
+Télé sans compte : désinstalle l'appli puis réinstalle-la, le code part avec ses
+données.
 
 ## Pas encore là
 
