@@ -277,8 +277,10 @@ svg.fill { fill: currentColor; stroke: none; }
 .sw svg.i { width: 40px; height: 40px; }
 .prev { position: relative; height: 300px; margin-bottom: 24px; border-radius: 20px; overflow: hidden; background: linear-gradient(180deg, #3a4a5c, #1c232b, #2b2118); background-size: cover; background-position: center; }
 .prev .subt { left: 32px; right: 32px; line-height: 1.25; }
-.field { display: block; width: 100%; height: 92px; border-radius: 20px; border: 4px solid var(--line); background: var(--panel); color: var(--text); font: 600 30px/40px Instrument, sans-serif; padding: 0 28px; margin: 24px 0; outline: 0; }
-.field:focus { border-color: var(--text); }
+.field { display: flex; align-items: center; width: 100%; height: 92px; border-radius: 20px; border: 4px solid var(--line); background: var(--panel); font: 600 30px/40px Instrument, sans-serif; padding: 0 28px; margin: 24px 0; }
+.field.on { border-color: var(--text); }
+.field input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+.field .mt { flex: none; margin-left: 16px; }
 .agebadge { flex: none; font: 600 22px/28px Instrument, sans-serif; color: #fff; background: #dc2626; border-radius: 40px; padding: 4px 14px; }
 
 /* Liaison */

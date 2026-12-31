@@ -103,6 +103,7 @@ interface FieldProps {
 /** Champ de texte : OK ouvre le clavier de la télé, OK ou Retour le referme. */
 export const Field = ({ value, hint, max, auto, onInput }: FieldProps) => {
   const [editing, setEditing] = useState(false);
+  const [focused, setFocused] = useState(false);
   const el = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!editing || !el.current) return;
@@ -116,20 +117,26 @@ export const Field = ({ value, hint, max, auto, onInput }: FieldProps) => {
     });
   }, [editing]);
   return (
-    <input
-      ref={el}
-      class="field"
-      data-f
-      data-auto={auto || undefined}
-      tabIndex={-1}
-      readOnly={!editing}
-      value={value}
-      placeholder={hint}
-      maxLength={max || 200}
-      onClick={() => setEditing(true)}
-      onBlur={(e) => e.relatedTarget && setEditing(false)}
-      onInput={(e) => onInput((e.target as HTMLInputElement).value)}
-    />
+    <div class={focused ? 'field on' : 'field'}>
+      <input
+        ref={el}
+        data-f
+        data-auto={auto || undefined}
+        tabIndex={-1}
+        readOnly={!editing}
+        value={value}
+        placeholder={hint}
+        maxLength={max || 200}
+        onClick={() => setEditing(true)}
+        onFocus={() => setFocused(true)}
+        onBlur={(e) => {
+          setFocused(false);
+          if (e.relatedTarget) setEditing(false);
+        }}
+        onInput={(e) => onInput((e.target as HTMLInputElement).value)}
+      />
+      {focused && !editing && <span class="mt">{t('profiles_name_hint')}</span>}
+    </div>
   );
 };
 
