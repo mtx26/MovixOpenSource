@@ -104,7 +104,7 @@ fun YearScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier =
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 48.dp)) {
         item(key = "title") { PageTitle(stringResource(R.string.year_title)) }
         item(key = "years") {
-            Strip(6.dp, inset = ContentStart - 12.dp, vertical = 0.dp) {
+            Strip(6.dp, inset = ContentStart - 12.dp, modifier = Modifier.padding(top = 8.dp), vertical = 0.dp) {
                 items(YearReview.years(), key = { it }) { y -> TabPill("$y", y == year, { year = y }, modifier = focus.at("$y", default = y == year)) }
             }
         }

@@ -249,7 +249,7 @@ export function CalendarScreen() {
   const r = l.value;
   const days = r ? calendar(r.lists.map((x) => x.filter(SCOPES[scope][1])), r.from, r.to) : [];
   return (
-    <div class="scroll sub" data-sy="row" data-off="240">
+    <div class="scroll sub" data-sy="row" data-off="260">
       <h1 class="tt">{t('calendar_title')}</h1>
       <div class="chips" data-row data-sx="24" data-block>
         {Object.keys(SCOPES).map((x) => (

@@ -119,7 +119,7 @@ export function YearScreen() {
   const l = useLoad(async () => (a ? review(year) : null), [year, a && a.profileId]);
   const r = l.value;
   return (
-    <div class="scroll sub" data-sy="row" data-off="240">
+    <div class="scroll sub" data-sy="row" data-off="260">
       <h1 class="tt">{t('year_title')}</h1>
       <div class="chips" data-row data-sx="24" data-block>
         {years().map((y) => (
