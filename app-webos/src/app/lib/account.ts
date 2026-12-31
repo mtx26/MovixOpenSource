@@ -2,6 +2,7 @@ import { tmdbLang } from './i18n';
 import { MediaType } from '../../shared/types';
 import { Continue, continueSince, continueWatching, hideLocally, progressKey } from './library';
 import { HttpError, api, site } from './service';
+import { LISTS } from './shelves';
 import * as store from './store';
 import { isRefused } from '../../../../src/utils/syncOps';
 import { isSent, isSynced, merge, ops } from './syncMerge';
@@ -220,11 +221,18 @@ const isCurrent = (a: Account) => {
   return !!now && now.token === a.token && now.profileId === a.profileId;
 };
 
+/** Refus définitif (profil supprimé…) : gardé, l'envoi bloquerait la file et le changement de profil. */
+const dropRefused = (e: any) => {
+  if (!(e instanceof HttpError && isRefused(e.status))) throw e;
+};
+
 export const push = (): Promise<void> => inTurn(send);
 /** Envoie ce que la télé a changé dans chaque clé en attente. */
 async function send(): Promise<void> {
   const a = account();
   if (!a) return;
+  if (LISTS in pending()) await refreshLists(a).catch(dropRefused);
+  if (!isCurrent(a)) return;
   const at = new Date().toISOString();
   const waiting = pending();
   const keys = Object.keys(waiting);
@@ -235,10 +243,7 @@ async function send(): Promise<void> {
     all.push(...ops(k, sent[k], waiting[k]));
   });
   for (let i = 0; i < all.length; i += 100) {
-    await guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops: all.slice(i, i + 100) } })).catch((e) => {
-      // Refus définitif (profil supprimé…) : gardé, ce lot bloquerait la file et le changement de profil.
-      if (!(e instanceof HttpError && isRefused(e.status))) throw e;
-    });
+    await guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops: all.slice(i, i + 100) } })).catch(dropRefused);
     if (!isCurrent(a)) return;
   }
   // Une clé réécrite pendant l'envoi reste à envoyer, depuis ce que le serveur a maintenant.
@@ -249,6 +254,21 @@ async function send(): Promise<void> {
   });
   store.setJson(PENDING, left);
   if (!Object.keys(left).length) store.set(SENT_AT, at);
+}
+
+/**
+ * Le serveur remplace une liste perso entière : elle est réunie à sa version du moment juste avant l'envoi,
+ * sinon un titre ajouté ailleurs serait perdu.
+ */
+async function refreshLists(a: Account): Promise<void> {
+  const remote = await library(a.profileId);
+  const waiting = pending();
+  // Profil entièrement vide : le serveur n'a pas pu lire son fichier.
+  if (!isCurrent(a) || !(LISTS in waiting) || !Object.keys(remote).length) return;
+  const pick = (values: { [k: string]: string }): { [k: string]: string } => (values[LISTS] === undefined ? {} : { [LISTS]: values[LISTS] });
+  const { apply } = merge(pick(store.all()), pick(remote), waiting);
+  if (LISTS in apply) store.set(LISTS, apply[LISTS], true);
+  store.setJson(PENDING, { ...waiting, [LISTS]: LISTS in remote ? remote[LISTS] : null });
 }
 
 /** Données d'un profil sur le serveur. */

@@ -45,11 +45,15 @@ class LocalStore(context: Context, scope: CoroutineScope) {
      */
     @Volatile var onWrite: ((key: String, before: String?) -> Unit)? = null
 
-    suspend fun set(key: String, value: String?) {
+    suspend fun set(key: String, value: String?) = update(key) { value }
+
+    /** Nouvelle valeur tirée de celle d'avant, d'un seul tenant : deux appuis rapprochés comptent tous les deux. */
+    suspend fun update(key: String, change: (String?) -> String?) {
         var before: String? = null
         store.edit { prefs ->
             val k = stringPreferencesKey(key)
             before = prefs[k]
+            val value = change(before)
             if (value == null) prefs.remove(k) else prefs[k] = value
         }
         onWrite?.invoke(key, before)
@@ -94,6 +98,8 @@ object TvKeys {
     const val KID_LIMIT = "movix_tv_kid_limit"
     /** Recherches récentes (liste JSON, la plus récente d'abord). Restent sur la télé. */
     const val SEARCH_RECENT = "movix_tv_search_recent"
+    /** TV en direct : dernière liste ouverte. */
+    const val LIVE_CATALOG = "movix_tv_live_catalog"
     /** Mise à jour : dernière vérification (ms). */
     const val UPDATE_LAST_CHECK = "movix_tv_update_last_check"
     /** Mise à jour : dernier manifeste plus récent que l'appli, pour la proposer sans attendre le réseau. */
