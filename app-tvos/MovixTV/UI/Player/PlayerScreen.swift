@@ -20,7 +20,7 @@ struct PlayerScreen: View {
                     .ignoresSafeArea()
                 overlay(controller)
                 if controller.phase == .playing { PartyOverlay(controller: controller) }
-                if controller.phase == .playing, let notice = controller.notice {
+                if controller.phase == .playing || controller.phase == .loading, let notice = controller.notice {
                     PlayerNotice(text: notice)
                 }
                 if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
@@ -107,6 +107,7 @@ struct PlayerScreen: View {
                 title: "Catalogue injoignable",
                 message: "Vérifie la connexion de la télé, puis réessaie.",
                 siteURL: nil,
+                onRetry: { Task { await controller.start() } },
                 onClose: close
             )
         case .failed:
@@ -161,8 +162,9 @@ private struct PlayerNotice: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 18)
             .background(.black.opacity(0.75), in: Capsule())
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(.top, 60)
+            .padding(.leading, 80)
             .allowsHitTesting(false)
             .transition(.opacity)
     }
@@ -218,7 +220,8 @@ private struct StillWatching: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Vous regardez toujours ?")
-                .font(Theme.display(64))
+                .font(Theme.display(80, extraBold: true))
+                .tracking(-80 * 0.02)
                 .foregroundStyle(Theme.text)
             Text("La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande.")
                 .font(Theme.body(30))
@@ -234,9 +237,9 @@ private struct StillWatching: View {
             .buttonStyle(PillButtonStyle())
             .padding(.top, 52)
         }
-        .padding(120)
+        .padding(.leading, Theme.Layout.pageLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(Theme.background.opacity(0.86))
+        .background(Theme.background.opacity(0.8))
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
         .task {
@@ -342,6 +345,7 @@ private struct PlayerMessage: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
     let siteURL: String?
+    var onRetry: (() -> Void)?
     let onClose: () -> Void
     @FocusState private var focused: Bool
 
@@ -355,10 +359,18 @@ private struct PlayerMessage: View {
                     .font(Theme.body(30))
                     .foregroundStyle(Theme.textMuted)
                     .frame(maxWidth: 900, alignment: .leading)
-                Button(action: onClose) { Text("Fermer") }
-                    .buttonStyle(PillButtonStyle())
-                    .focused($focused)
-                    .padding(.top, 12)
+                HStack(spacing: 24) {
+                    if let onRetry {
+                        Button(action: onRetry) { Text("Réessayer") }
+                            .focused($focused)
+                        Button(action: onClose) { Text("Fermer") }
+                    } else {
+                        Button(action: onClose) { Text("Fermer") }
+                            .focused($focused)
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
+                .padding(.top, 12)
             }
             if let siteURL {
                 VStack(spacing: 24) {

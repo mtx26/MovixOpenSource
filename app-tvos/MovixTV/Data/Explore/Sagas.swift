@@ -10,6 +10,14 @@ nonisolated struct Saga: Sendable, Identifiable, Hashable {
     /// Films dans l'ordre de sortie.
     var films: [MediaItem] = []
 
+    /// Nom à afficher, sans le suffixe de TMDB (« Avatar - Saga »), comme `stripSagaSuffix` du site.
+    /// Les listes enregistrées gardent le nom complet.
+    var title: String {
+        let short = name.replacing(/\s*(?:[-–—:]\s*(?:saga|collection)|\s+collection)\s*$/.ignoresCase(), with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? name : short
+    }
+
     var listItem: CustomList.Item { CustomList.Item(id: id, type: "collection", title: name, posterPath: posterPath) }
 }
 
@@ -36,6 +44,21 @@ nonisolated struct TmdbSaga: Decodable, Sendable {
     }
 }
 
+/// Années et note moyenne d'une saga, avec les règles du site.
+nonisolated struct SagaFacts: Equatable, Sendable {
+    /// « 2001 – 2011 », ou une seule année ; `nil` sans date connue.
+    var years: String?
+    /// Moyenne des films notés : un film pas sorti ne la tire pas vers le bas.
+    var rating: Double?
+
+    init(_ films: [MediaItem]) {
+        let known = films.compactMap { $0.year.flatMap(Int.init) }
+        if let first = known.min(), let last = known.max() { years = first == last ? "\(first)" : "\(first) – \(last)" }
+        let ratings = films.compactMap(\.rating).filter { $0 > 0 }
+        if !ratings.isEmpty { rating = ratings.reduce(0, +) / Double(ratings.count) }
+    }
+}
+
 /// Avancement d'une saga : films vus, et le prochain à voir.
 nonisolated struct SagaProgress: Equatable, Sendable {
     var watched: Set<Int>
@@ -48,16 +71,29 @@ nonisolated struct SagaProgress: Equatable, Sendable {
 }
 
 extension Catalog {
-    /// Sagas toujours proposées, celles du site.
-    static let popularSagas = [10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359,
-                               2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710]
+    /// Sagas toujours proposées, les mêmes que sur le site et les autres télés.
+    static let popularSagas = RowRegistry.bundled.sagas
+    /// Sagas de la rangée de l'accueil.
+    static let homeSagas = 20
 
     /// Saga et ses films visibles pour le profil qui regarde.
     func saga(_ id: Int) async throws -> Saga {
         let found: TmdbSaga = try await client.get("/collection/\(id)", [:])
+        // Avant le filtre d'âge et le tri des affiches, qui retirent des films.
+        if Found.sagaAdult((found.parts ?? []).compactMap(\.value).map(\.adult)) { throw URLError(.resourceUnavailable) }
         var saga = found.saga
         saga.films = await allowedOnly(saga.films) { TitleRef(type: .movie, id: $0.id, adult: $0.adult) }
         return saga
+    }
+
+    /// Durée totale des films en minutes, ceux dont la durée est connue ; elle n'est que sur leurs fiches.
+    func runtime(of saga: Saga) async -> Int {
+        await withTaskGroup(of: Int.self) { group in
+            for film in saga.films { group.addTask { (try? await self.details(type: .movie, id: film.id))?.runtime ?? 0 } }
+            var total = 0
+            for await minutes in group { total += minutes }
+            return total
+        }
     }
 
     /// Sagas à parcourir, dans l'ordre donné ; celles dont aucun film n'est permis au profil sont absentes.
@@ -93,6 +129,14 @@ nonisolated extension Library {
             return Saga(id: id, name: entry["name"] as? String ?? entry["title"] as? String ?? "", posterPath: entry["poster_path"] as? String,
                         backdropPath: entry["backdrop_path"] as? String)
         }
+    }
+
+    /// Sagas gardées et leur date d'ajout, la dernière ajoutée d'abord.
+    static func datedSagas(_ values: [String: String], _ shelf: Shelf) -> [(saga: Saga, added: String)] {
+        let dates = Dictionary(array(values[sagaKey(shelf)]).compactMap { element in
+            idOf(element).map { ($0, (element as? [String: Any])?["addedAt"] as? String ?? "") }
+        }, uniquingKeysWith: { first, _ in first })
+        return sagas(values, shelf).map { ($0, dates[$0.id] ?? "") }.sorted { $0.1 > $1.1 }
     }
 
     static func toggleSaga(_ values: [String: String], _ shelf: Shelf, _ saga: Saga, now: String = now()) -> [String: String?] {

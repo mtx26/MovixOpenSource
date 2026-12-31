@@ -52,12 +52,12 @@ struct LibraryScreen: View {
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
         // Sans restriction : la liste telle quelle, sans attendre.
         let items = model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
-        PosterGrid(items: items ?? []) {
+        PosterGrid(items: items ?? [], sagas: items == nil ? [] : sagas) {
             header(empty: items?.isEmpty != false)
             if items == nil {
                 ProgressView().frame(maxWidth: .infinity, minHeight: 400)
             } else if items?.isEmpty == true, sagas.isEmpty {
-                Text(emptyMessage)
+                Text(all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
                     .font(Theme.body(30))
                     .foregroundStyle(Theme.textMuted)
                     .padding(.top, 40)
@@ -96,24 +96,38 @@ struct LibraryScreen: View {
                 ])
     }
 
-    /// Sagas rangées dans la liste ouverte ; leurs films sont filtrés à l'ouverture.
-    private var sagas: [Saga] {
+    /// Sagas rangées dans la liste ouverte, à leur place dans l'ordre d'ajout ; leurs films sont filtrés à l'ouverture.
+    private var sagas: [PlacedSaga] {
         guard model.accounts.ageLimit == 0 else { return [] }
-        return switch tab {
-        case .shelf(.watched): []
-        case .shelf(let shelf): Library.sagas(model.store.values, shelf)
-        case .list: (list?.items ?? []).filter { $0.type == "collection" }.map { Saga(id: $0.id, name: $0.title, posterPath: $0.posterPath) }
+        switch tab {
+        case .shelf(.watched):
+            return []
+        case .shelf(let shelf):
+            let dates = model.entries(shelf).filter { MediaType(rawValue: $0.type) != nil }.map(\.addedAt)
+            return Library.datedSagas(model.store.values, shelf).map { saga, added in
+                PlacedSaga(before: dates.firstIndex { $0 < added } ?? dates.count, saga: saga)
+            }
+        case .list:
+            var titles = 0, placed: [PlacedSaga] = []
+            for item in list?.items ?? [] {
+                if item.type == "collection" {
+                    placed.append(PlacedSaga(before: titles, saga: Saga(id: item.id, name: item.title, posterPath: item.posterPath)))
+                } else if MediaType(rawValue: item.type) != nil {
+                    titles += 1
+                }
+            }
+            return placed
         }
     }
 
     // MARK: En-tête
 
     private func header(empty: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: 16) {
             ScreenTitle(text: title(tab))
                 .lineLimit(1)
             ScrollView(.horizontal) {
-                HStack(spacing: 16) {
+                HStack(spacing: Theme.Layout.choiceSpacing) {
                     ForEach(Shelf.allCases, id: \.self) { shelf in
                         pill(.shelf(shelf))
                             .focused($focusedShelf, equals: shelf)
@@ -121,22 +135,12 @@ struct LibraryScreen: View {
                     }
                     ForEach(model.customLists) { pill(.list($0.id)) }
                     Button { creating = true } label: { Label("Nouvelle liste", systemImage: "plus") }
-                        .buttonStyle(PillButtonStyle(selected: false))
+                        .buttonStyle(PillButtonStyle(selected: false, compact: true))
                 }
                 .padding(.vertical, 12)
             }
             .scrollClipDisabled()
             .focusSection()
-            if !sagas.isEmpty {
-                ScrollView(.horizontal) {
-                    HStack(alignment: .top, spacing: Theme.Layout.rowSpacing) {
-                        ForEach(sagas) { SagaButton(saga: $0) }
-                    }
-                    .padding(.vertical, 20)
-                }
-                .scrollClipDisabled()
-                .focusSection()
-            }
             if list != nil {
                 HStack(spacing: 16) {
                     Button { renaming = true } label: { Label("Renommer", systemImage: "pencil") }
@@ -150,12 +154,12 @@ struct LibraryScreen: View {
 
     private func pill(_ value: Tab) -> some View {
         Button { tab = value } label: { title(value).lineLimit(1) }
-            .buttonStyle(PillButtonStyle(selected: value == tab))
+            .buttonStyle(PillButtonStyle(selected: value == tab, compact: true))
     }
 
     private func title(_ tab: Tab) -> Text {
         switch tab {
-        case .shelf(.watchlist): Text("Ma liste")
+        case .shelf(.watchlist): Text("À voir")
         case .shelf(.favorites): Text("Favoris")
         case .shelf(.watched): Text("Déjà vu")
         case .list(let id): Text(verbatim: model.customLists.first { $0.id == id }?.name ?? "")
@@ -164,7 +168,7 @@ struct LibraryScreen: View {
 
     private var emptyMessage: LocalizedStringKey {
         switch tab {
-        case .shelf(.watchlist): "Ajoute un film ou une série depuis sa fiche avec le bouton « Ma liste »."
+        case .shelf(.watchlist): "Ta liste est vide. Ajoute un film ou une série depuis sa fiche."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
         case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."

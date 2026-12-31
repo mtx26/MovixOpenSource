@@ -29,7 +29,7 @@ struct ExploreTests {
         #expect(p["with_origin_country"] == "KR")
         #expect(p["with_watch_providers"] == "8" && p["watch_region"] == "FR")
         filter = DiscoverFilter(sort: .newest)
-        #expect(filter.spec.params["primary_release_date.lte"] == "@today")
+        #expect(filter.spec.params["primary_release_date.lte"] == "-0")
         #expect(DiscoverFilter().spec.params["vote_count.gte"] == nil)
     }
 
@@ -75,6 +75,14 @@ struct ExploreTests {
         #expect(Library.toggleSaga(values, .watchlist, saga)["watchlist_collections"] == "[]")
     }
 
+    @Test func sagasKeepTheirDateTheLastAddedFirst() throws {
+        let first = try #require(Library.toggleSaga([:], .watchlist, Saga(id: 10, name: "A", posterPath: nil), now: "2026-01-01")["watchlist_collections"] ?? nil)
+        let both = try #require(Library.toggleSaga(["watchlist_collections": first], .watchlist, Saga(id: 11, name: "B", posterPath: nil), now: "2026-02-01")["watchlist_collections"] ?? nil)
+        let dated = Library.datedSagas(["watchlist_collections": both], .watchlist)
+        #expect(dated.map(\.saga.id) == [11, 10])
+        #expect(dated.map(\.added) == ["2026-02-01", "2026-01-01"])
+    }
+
     // MARK: Top 10
 
     @Test func topTenIgnoresUnreadableEntries() throws {
@@ -95,6 +103,9 @@ struct ExploreTests {
                                          from: "2026-01-01", to: "2026-01-31")
         #expect(days.map(\.day) == ["2026-01-01", "2026-01-02"])
         #expect(days[1].events.map(\.item.id) == [3, 1])
+        let named = { Saga(id: 1, name: $0).title }
+        #expect(named("Harry Potter - Saga") == "Harry Potter" && named("Star Wars - Collection") == "Star Wars" && named("Alien Collection") == "Alien")
+        #expect(named("La Saga du siècle") == "La Saga du siècle" && named("Collection") == "Collection")
         #expect(ReleaseCalendar.label("2026-12-30", locale: Locale(identifier: "fr_FR")) == "Mercredi 30 décembre")
     }
 
@@ -143,6 +154,61 @@ struct ExploreTests {
         let partial = AntiSpoiler.read([AntiSpoiler.key: #"{"enabled":true,"episodeNames":true}"#])
         #expect(partial.masked(episode(1), watched: false).stillPath != nil)
         #expect(!on.toggled().enabled && on.toggled().episodeNames)
+    }
+
+    /// Résumé de la série et noms de saisons : cachés avec les réglages des épisodes, comme sur le site.
+    @Test func showOverviewAndSeasonNamesFollowTheEpisodeSettings() {
+        let on = AntiSpoiler().toggled()
+        #expect(on.hidesShowOverview && on.hidesSeasonNames)
+        #expect(!AntiSpoiler().hidesShowOverview && !AntiSpoiler().hidesSeasonNames)
+    }
+
+    // MARK: Heure exacte de sortie
+
+    @Test func exactAirTimeComesFromTvmaze() throws {
+        let list = Data(#"[{"season":1,"number":2,"airdate":"2026-05-01","airtime":"21:00","airstamp":"2026-05-02T01:00:00+00:00"},{"season":1,"number":3,"airdate":"2026-05-08","airtime":"","airstamp":"2026-05-08T16:00:00+00:00"},"oops"]"#.utf8)
+        let instant = try #require(Airing.instant(in: list, season: 1, episode: 2, day: "2026-05-01"))
+        #expect(instant == ISO8601DateFormatter().date(from: "2026-05-02T01:00:00Z"))
+        // Autre découpage que TMDB, ou heure inconnue : la date seule décide.
+        #expect(Airing.instant(in: list, season: 1, episode: 2, day: "2026-05-02") == nil)
+        #expect(Airing.instant(in: list, season: 1, episode: 3, day: "2026-05-08") == nil)
+        let fr = Locale(identifier: "fr")
+        #expect(Airing.upcoming(instant, now: instant.addingTimeInterval(-60), locale: fr, bundle: .main) != nil)
+        #expect(Airing.upcoming(instant, now: instant, locale: fr, bundle: .main) == nil)
+    }
+
+    /// Cas communs : `tests/fixtures/heure-de-sortie.json`.
+    @Test func sharedAirTimes() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "tests/fixtures/heure-de-sortie.json"))
+        let zone = try #require(TimeZone(identifier: "Europe/Brussels"))
+        for c in try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]]) {
+            let name = c["name"] as? String ?? "", day = c["airDate"] as? String
+            let now = try Date(#require(c["now"] as? String), strategy: .iso8601)
+            #expect(Airing.matters(day, now: now, zone: zone) == c["needsTime"] as? Bool, "\(name)")
+            let instant = c["needsTime"] as? Bool == true ? Airing.exact(c["airtime"] as? String, c["airstamp"] as? String) : nil
+            for (code, region) in [("fr", "fr_FR"), ("en", "en_US")] {
+                let bundle = try #require(Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)))
+                let locale = Locale(identifier: region)
+                let said = instant.map { Airing.upcoming($0, now: now, zone: zone, locale: locale, bundle: bundle) }
+                    ?? ReleaseCalendar.scheduled(day, today: RowSpec.isoDay(now, in: zone), locale: locale, bundle: bundle)
+                #expect(said?.replacing("\u{202F}", with: " ") == c[code] as? String, "\(name)")
+            }
+        }
+    }
+
+    /// Mêmes cas que « missing » dans `sources.json`.
+    @Test func languageIsMissingOnlyWhenEverySourceSaysItsOwn() {
+        #expect(Lang.missing(.vf, launched: .vostfr, known: [.vostfr, .vo]))
+        #expect(!Lang.missing(.vf, launched: .vostfr, known: [.vostfr, .vf]))
+        #expect(!Lang.missing(.vf, launched: .vostfr, known: [.vostfr, .unknown]))
+        #expect(!Lang.missing(.vf, launched: .unknown, known: [.unknown]) && !Lang.missing(.vf, launched: .vf, known: [.vf]))
+    }
+
+    @Test func airTimeIsOnlyAskedAroundTheDay() throws {
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-05-10T12:00:00Z"))
+        #expect(Airing.matters("2026-05-09", now: now) && Airing.matters("2026-05-10", now: now) && Airing.matters("2026-05-11", now: now))
+        #expect(!Airing.matters("2026-05-20", now: now) && !Airing.matters("2026-04-20", now: now) && !Airing.matters(nil, now: now))
     }
 
     @Test func alertBannerSaysTheDay() throws {

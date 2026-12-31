@@ -53,6 +53,9 @@ nonisolated enum Found {
         Array(found.filter { $0.posterPath != nil }.map(\.id).prefix(maxSagas))
     }
 
+    /// Drapeau `adult` de chaque film : TMDB ne marque pas la saga elle-même, un seul suffit à l'écarter, quel que soit le profil.
+    static func sagaAdult(_ films: [Bool?]) -> Bool { films.contains(true) }
+
     /// Affiches des films permis au profil : une saga d'un seul film n'apprend rien de plus que le film.
     static func sagaShown(_ posters: [String?]) -> Bool {
         posters.count { $0 != nil } >= 2

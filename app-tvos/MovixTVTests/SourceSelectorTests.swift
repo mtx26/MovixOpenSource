@@ -34,6 +34,19 @@ struct SourceSelectorTests {
         #expect(SourceSelector.deferringUHD(list, hdr: true).map(\.quality) == ["2160p", "1080p", nil])
     }
 
+    @Test func launchWaitsForAGoodSourceInTheWantedLanguage() {
+        #expect(SourceSelector.ready([src(.purstream)], prefer: .vf, isTv: false))
+        #expect(!SourceSelector.ready([src(.purstream, .vostfr), src(.coflix), src(.kisskh)], prefer: .vf, isTv: false))
+        #expect(!SourceSelector.ready([src(.fstream, stream: .some(nil))], prefer: .vf, isTv: false))
+        #expect(SourceSelector.ready([src(.kisskh)], prefer: .vf, isTv: true))
+    }
+
+    /// L'ordre est celui des routes, pas celui des réponses.
+    @Test func partsAreJoinedInRouteOrder() {
+        let parts = [SourceRepository.Part(order: 2, sources: [src(.vodix)]), .init(order: 0, sources: [src(.links)])]
+        #expect(SourceRepository.joined(parts).map(\.provider) == [.links, .vodix])
+    }
+
     @Test func vfBeforeVostfrWhateverTheRoute() {
         let list = SourceSelector.playable([src(.fstream, .vostfr), src(.purstream, embed: .some(nil))])
         #expect(list.first?.provider == .purstream)

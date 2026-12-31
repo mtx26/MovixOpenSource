@@ -7,10 +7,11 @@ struct DiscoverScreen: View {
     @Environment(AppModel.self) private var model
     @State private var providers: [StreamingProvider] = []
     @State private var opened: DiscoverPart?
+    @FocusState private var onType: Bool
 
     var body: some View {
         PagedGrid(spec: filter.spec) {
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: 16) {
                 ScreenTitle(text: title)
                 ScrollView(.horizontal) {
                     HStack(spacing: 16) { controls }
@@ -40,6 +41,7 @@ struct DiscoverScreen: View {
             Label(filter.type == .movie ? "Films" : "Séries", systemImage: "arrow.left.arrow.right")
         }
         .buttonStyle(PillButtonStyle())
+        .focused($onType)
         ForEach(DiscoverPart.allCases, id: \.self) { part in
             Button { opened = opened == part ? nil : part } label: {
                 HStack(spacing: 12) {
@@ -48,13 +50,22 @@ struct DiscoverScreen: View {
                 }
             }
             // Filtre déjà réglé : gris plus clair, comme sur Android TV.
-            .buttonStyle(PillButtonStyle(selected: value(part) != nil ? true : nil, idle: value(part) == nil ? Theme.chip : Theme.text.opacity(0.28)))
+            .buttonStyle(PillButtonStyle(selected: isSet(part) ? true : nil, idle: isSet(part) ? Theme.text.opacity(0.28) : Theme.chip))
             .accessibilityLabel(Text(part.label))
         }
         if filter != DiscoverFilter(type: filter.type) {
-            Button { filter = DiscoverFilter(type: filter.type) } label: { Label("Effacer", systemImage: "xmark") }
+            // « Effacer » disparaît : le premier bouton prend le focus.
+            Button {
+                onType = true
+                filter = DiscoverFilter(type: filter.type)
+            } label: { Label("Effacer (filtres)", systemImage: "xmark") }
                 .buttonStyle(PillButtonStyle())
         }
+    }
+
+    /// Une plateforme absente de l'autre type n'a plus de nom à montrer, mais filtre toujours.
+    private func isSet(_ part: DiscoverPart) -> Bool {
+        value(part) != nil || (part == .provider && filter.provider != nil)
     }
 
     /// Valeur choisie pour une partie du filtre ; `nil` quand elle ne filtre rien.
@@ -102,10 +113,10 @@ struct DiscoverScreen: View {
     /// Choix de la partie ouverte, sous les filtres. La rangée reste ouverte : le focus ne bouge pas.
     private func choiceRow(_ part: DiscoverPart) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(Array(choices(part).enumerated()), id: \.offset) { _, choice in
                     Button { choice.apply(&filter) } label: { choice.label.lineLimit(1) }
-                        .buttonStyle(PillButtonStyle(selected: choice.selected))
+                        .buttonStyle(PillButtonStyle(selected: choice.selected, compact: true))
                 }
             }
             .padding(.vertical, 12)

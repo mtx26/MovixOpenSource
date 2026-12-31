@@ -2,13 +2,11 @@ import SwiftUI
 
 /// Avatar rond d'un profil : l'image du site (`/avatars/…`, servie par le
 /// domaine actuel du site) ou, sans image, l'initiale du nom sur une couleur
-/// tirée de l'identifiant (la même à chaque lancement). `isCurrent` ajoute la
-/// pastille « profil actuel ».
+/// tirée de l'identifiant (la même à chaque lancement).
 struct ProfileAvatar: View {
     let profile: LinkedProfile
     let siteHost: String?
     var size: CGFloat = 220
-    var isCurrent = false
 
     var body: some View {
         ZStack {
@@ -22,18 +20,6 @@ struct ProfileAvatar: View {
             }
         }
         .frame(width: size, height: size)
-        .overlay(alignment: .bottomTrailing) {
-            if isCurrent {
-                Image(systemName: "checkmark")
-                    .font(.system(size: size * 0.11, weight: .bold))
-                    .foregroundStyle(Theme.text)
-                    .frame(width: size * 0.24, height: size * 0.24)
-                    .background(Circle().fill(Theme.accent))
-                    .overlay(Circle().stroke(Theme.background, lineWidth: size * 0.025))
-                    .offset(x: -size * 0.02, y: -size * 0.02)
-                    .accessibilityLabel(Text("Profil actuel"))
-            }
-        }
     }
 
     /// Adresse de l'avatar : complète telle quelle, chemin du site sur son domaine actuel.
@@ -70,11 +56,11 @@ struct ProfileAgeBadge: View {
 
     var body: some View {
         Text(verbatim: "\(limit)+")
-            .font(Theme.body(22, weight: .bold))
-            .foregroundStyle(Theme.text)
+            .font(Theme.body(22, weight: .semibold))
+            .foregroundStyle(.white)
             .padding(.horizontal, 14)
             .padding(.vertical, 4)
-            .background(Capsule().fill(Theme.chip))
+            .background(Capsule().fill(Color(hex: 0xDC2626)))
             .accessibilityLabel(Text("Profil limité aux \(limit) ans"))
     }
 }

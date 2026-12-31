@@ -7,7 +7,7 @@ struct CastRow: View {
     @Environment(Router.self) private var router
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
             RowTitle(text: Text(title))
                 .padding(.leading, -Theme.Layout.contentLeading)
             ScrollView(.horizontal) {
@@ -34,29 +34,29 @@ struct CastRow: View {
 /// Photo ronde, nom et personnage.
 struct CastCard: View {
     let person: CastMember
-    static let photo: CGFloat = 168
+    static let photo: CGFloat = 192
     @Environment(\.cardState) private var state
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             PersonPhoto(name: person.name, path: person.profilePath, size: Self.photo)
                 .scaleEffect(state.pressed ? 0.95 : (state.focused ? 1.08 : 1))
                 .overlay(Circle().stroke(Theme.text, lineWidth: state.focused ? 4 : 0).scaleEffect(state.focused ? 1.08 : 1))
                 .animation(.spring(response: 0.25, dampingFraction: 0.7), value: state)
             VStack(spacing: 4) {
                 Text(verbatim: person.name)
-                    .font(Theme.body(23, weight: .semibold))
+                    .font(Theme.body(24, weight: .semibold))
                     .foregroundStyle(state.focused ? Theme.text : Theme.text.opacity(0.85))
                     .lineLimit(2)
                 if let character = person.character {
                     Text(verbatim: character)
-                        .font(Theme.body(20))
+                        .font(Theme.body(22))
                         .foregroundStyle(Theme.textMuted)
                         .lineLimit(1)
                 }
             }
             .multilineTextAlignment(.center)
-            .frame(width: Self.photo + 24)
+            .frame(width: Self.photo + 32)
             .offset(y: state.focused ? 8 : 0)
             .animation(.easeOut(duration: 0.15), value: state.focused)
         }

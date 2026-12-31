@@ -31,7 +31,7 @@ struct IconAction: View {
         Button(action: action) {
             IconActionLabel(title: title, icon: icon)
         }
-        .buttonStyle(PillButtonStyle())
+        .buttonStyle(PillButtonStyle(round: true))
         .accessibilityLabel(Text(title))
     }
 }
@@ -70,7 +70,8 @@ private struct EpisodeMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             let isAired = aired.contains(episode)
-            if !isAired {
+            // Sans date, rien à annoncer : ni alerte, ni « vu ».
+            if !isAired, episode.airDate != nil {
                 let alerted = model.hasAlert(show, season: season, episode: episode.number)
                 Button { model.toggleAlert(show, season: season, episode: episode) } label: {
                     Label(alerted ? "Ne plus me prévenir" : "Me prévenir de la sortie", systemImage: alerted ? "bell.slash" : "bell")

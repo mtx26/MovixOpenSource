@@ -15,6 +15,8 @@ struct BrowseScreen: View {
     @State private var state: LoadState = .loading
     /// `catalogRevision` pour laquelle `state` a été chargé.
     @State private var loadedRevision: Int?
+    /// `tasteProfile` pour lequel `state` a été chargé.
+    @State private var loadedProfile: String?
     @State private var heroKey: String?
     /// Genre choisi en haut de la page ; `nil` : les rangées.
     @State private var genre: Int?
@@ -36,7 +38,12 @@ struct BrowseScreen: View {
 
     /// Autre profil, clé ou langue : rien de l'ancien chargement ne se montre en attendant le nouveau.
     private var visibleState: LoadState {
-        loadedRevision == model.catalogRevision ? state : .loading
+        loadedRevision == model.catalogRevision && loadedProfile == tasteProfile ? state : .loading
+    }
+
+    /// Profil dont l'accueil montre les recommandations : un autre profil, même sans restriction, ne les voit jamais.
+    private var tasteProfile: String? {
+        page == .home && Recommendations.enabled(model.store.values) ? model.accounts.account?.profileId : nil
     }
 
     var body: some View {
@@ -70,19 +77,16 @@ struct BrowseScreen: View {
                 ) { Task { await load() } }
             case .loaded(let rows):
                 if let genre {
-                    PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
-                        .padding(.top, 80)
-                        // Les affiches passées s'effacent sous les pastilles.
-                        .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
-                        // Autre profil : la grille ne garde rien de l'ancien.
-                        .id(model.catalogRevision)
+                    GenreContent(spec: GenrePages.spec(page, genre: genre))
+                        // Autre genre ou autre profil : rien de l'ancien ne reste, ni la grille ni le bandeau.
+                        .id("\(genre)|\(model.catalogRevision)")
                 } else {
                     loaded(rows)
                 }
                 if page != .home { GenreBar(page: page, genre: $genre) }
             }
         }
-        .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil)) { await load() }
+        .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil, profile: tasteProfile)) { await load() }
         .task(id: ContinueFilterKey(entries: model.continueWatching, revision: model.catalogRevision)) {
             guard page == .home, model.accounts.ageLimit != 0 else { return }
             let revision = model.catalogRevision
@@ -95,7 +99,8 @@ struct BrowseScreen: View {
         .onChange(of: focusedCard) { old, key in
             // « Qui regarde ? » ou un avis passé par-dessus la page n'est pas un geste sur elle.
             if old != nil, case .loaded = visibleState, router.overlay?.returnsToCard != false { moved = true }
-            guard let key else { return }
+            // Une plateforme ou une saga ne change pas la bannière.
+            guard let key, title(of: key) != nil else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
         }
         .task(id: heroItem.map { $0.resume?.key ?? $0.item.key }) {
@@ -163,16 +168,22 @@ struct BrowseScreen: View {
 
                 ScrollViewReader { scroll in
                     ScrollView(.vertical) {
-                        LazyVStack(alignment: .leading, spacing: 56 - Self.rowTop) {
+                        LazyVStack(alignment: .leading, spacing: Theme.Layout.rowGap - Self.rowTop) {
                             if !continueEntries.isEmpty {
                                 ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
                                     .padding(.top, Self.rowTop)
                                     .id(ContinueRow.rowID)
                             }
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                                MediaRow(row: row, focus: $focusedCard,
-                                         firstFocus: index == 0 && continueEntries.isEmpty)
-                                    .padding(.top, Self.rowTop)
+                                let first = index == 0 && continueEntries.isEmpty
+                                Group {
+                                    switch row.spec.source {
+                                    case .providers: ProviderRow(row: row, focus: $focusedCard, firstFocus: first)
+                                    case .sagas: HomeSagaRow(spec: row.spec, focus: $focusedCard)
+                                    default: MediaRow(row: row, focus: $focusedCard, firstFocus: first)
+                                    }
+                                }
+                                .padding(.top, Self.rowTop)
                             }
                         }
                         .padding(.bottom, 120)
@@ -263,44 +274,84 @@ struct BrowseScreen: View {
     /// Titre de la carte qui a le focus, sinon le premier de la page.
     private var heroItem: HeroItem? {
         guard case .loaded(let rows) = visibleState else { return nil }
-        if let key = heroKey {
-            let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
-            if parts.count == 2 {
-                if parts[0] == ContinueRow.rowID, let entry = continueEntries.first(where: { $0.mediaKey == parts[1] }) {
-                    return HeroItem(item: entry.placeholderItem, resume: entry)
-                }
-                if let item = rows.first(where: { $0.id == parts[0] })?.items.first(where: { $0.key == parts[1] }) {
-                    return HeroItem(item: item)
-                }
-            }
-        }
+        if let found = heroKey.flatMap({ title(of: $0) }) { return found }
         if let entry = continueEntries.first { return HeroItem(item: entry.placeholderItem, resume: entry) }
-        return rows.first?.items.first.map { HeroItem(item: $0) }
+        return rows.first { !$0.items.isEmpty }?.items.first.map { HeroItem(item: $0) }
+    }
+
+    /// Titre d'une carte, d'après sa clé « rangée|titre ».
+    private func title(of key: String) -> HeroItem? {
+        guard case .loaded(let rows) = visibleState else { return nil }
+        let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        if parts[0] == ContinueRow.rowID {
+            return continueEntries.first { $0.mediaKey == parts[1] }.map { HeroItem(item: $0.placeholderItem, resume: $0) }
+        }
+        return rows.first { $0.id == parts[0] }?.items.first { $0.key == parts[1] }.map { HeroItem(item: $0) }
     }
 
     // MARK: Chargement
+
+    /// Rangées demandées d'abord : celles du premier écran.
+    private static let firstWave = 6
+
+    private func personalRows(_ specs: [RowSpec]) async -> [String: [CatalogRow]] {
+        let model = model
+        let found = await Catalog.within(.seconds(3)) { await model.recommendations() }
+        guard let found = found ?? nil else { return [:] }
+        return await model.catalog.recommended(specs, registry: model.registry, from: found)
+    }
+
+    private func providers() async -> [StreamingProvider] {
+        let all = (try? await model.api.providers(limit: .max)) ?? []
+        return model.registry.providers.compactMap { id in all.first { $0.id == id } }
+    }
+
+    /// Rangées dans l'ordre de l'accueil ; les sagas chargent elles-mêmes leurs cartes.
+    nonisolated static func arrange(_ specs: [RowSpec], _ loaded: [CatalogRow], providers: [StreamingProvider] = [],
+                                    personal: [String: [CatalogRow]] = [:]) -> [CatalogRow] {
+        let byId = Dictionary(loaded.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return specs.flatMap { spec -> [CatalogRow] in
+            switch spec.source {
+            case .tmdb, .animeCatalogue: byId[spec.id].map { [$0] } ?? []
+            case .providers: providers.isEmpty ? [] : [CatalogRow(spec: spec, items: [], providers: providers)]
+            case .sagas: [CatalogRow(spec: spec, items: [])]
+            case .because, .genres, .also: personal[spec.id] ?? []
+            }
+        }
+    }
 
     private func load() async {
         if case .loaded = visibleState {} else { state = .loading }
         if loadedRevision != model.catalogRevision { moved = false }
         loadedRevision = model.catalogRevision
+        loadedProfile = tasteProfile
         // Accueil : rangées choisies dans les réglages.
-        let specs = page == .home ? model.registry.homeRows(model.homeRows) : model.registry.rows(for: page)
+        let specs = page == .home
+            ? model.registry.homeRows(model.homeRows, month: Calendar.current.component(.month, from: .now))
+            : model.registry.rows(for: page)
+        let personal = specs.filter { [.because, .genres, .also].contains($0.source) }
+        // Demandées en même temps que le catalogue, attendues peu : le premier calcul du serveur peut être long.
+        async let platforms = specs.contains { $0.source == .providers } ? providers() : []
+        async let recommended = personal.isEmpty ? [:] : personalRows(personal)
         do {
             // Première vague : les rangées du premier écran, puis toutes (déjà en cache pour les premières).
-            let first = specs.filter { $0.tier == 1 }
-            if !first.isEmpty, first.count < specs.count {
+            let titles = specs.filter { $0.source == .tmdb || $0.source == .animeCatalogue }
+            let first = Array(titles.prefix(Self.firstWave))
+            if first.count < titles.count {
                 // En échec, la seconde vague décide du message.
                 let rows = (try? await model.catalog.load(first)) ?? []
                 guard !Task.isCancelled else { return }
-                if !rows.isEmpty { state = .loaded(rows) }
+                if !rows.isEmpty { state = .loaded(Self.arrange(specs, rows, providers: await platforms)) }
             }
-            let rows = try await model.catalog.load(specs)
+            let rows = try await model.catalog.load(titles)
             guard !Task.isCancelled else { return }
             if rows.isEmpty {
                 state = (model.accounts.ageLimit ?? 0) > 0 ? .emptyForProfile : .failed
             } else {
-                state = .loaded(rows)
+                let mine = await recommended
+                guard !Task.isCancelled else { return }
+                state = .loaded(Self.arrange(specs, rows, providers: await platforms, personal: mine))
             }
         } catch {
             guard !Task.isCancelled else { return }
@@ -313,10 +364,37 @@ struct BrowseScreen: View {
     }
 }
 
+/// Genre choisi : le bandeau garde le premier titre du genre, comme sur Android TV et LG ; il défile avec la grille.
+private struct GenreContent: View {
+    let spec: RowSpec
+    @Environment(AppModel.self) private var model
+    @State private var hero: MediaItem?
+    @State private var details: Details?
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            HeroBackdrop(path: hero?.backdropPath)
+                .frame(width: 1920 - Theme.Layout.railWidth, alignment: .trailing)
+            PagedGrid(spec: spec, leading: 0, onLoad: { hero = $0.first }, background: .clear) {
+                HeroInfo(item: hero, details: details)
+                    .frame(height: 330, alignment: .bottomLeading)
+            }
+            .padding(.top, 60)
+            // Les affiches passées s'effacent sous les pastilles.
+            .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
+        }
+        .task(id: hero?.key) {
+            guard let hero, let found = try? await model.catalog.details(type: hero.type, id: hero.id), !Task.isCancelled else { return }
+            details = found
+        }
+    }
+}
+
 /// Ce qui recharge la page : nouvelle clé, langue ou profil, ou autres rangées d'accueil.
 private struct LoadKey: Equatable {
     var revision: Int
     var homeRows: HomeRows?
+    var profile: String?
 }
 
 /// Ce qui relance le filtrage de « Reprendre » : la liste ou le profil.
@@ -399,6 +477,7 @@ struct HeroInfo: View {
                 MetaLine(item: details?.item ?? item, details: details)
                 Text(verbatim: overview ?? (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)
                     .font(Theme.body(27))
+                    .lineSpacing(9)
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(2, reservesSpace: true)
                     .frame(maxWidth: 860, alignment: .leading)
@@ -413,41 +492,86 @@ struct HeroInfo: View {
 struct MetaLine: View {
     let item: MediaItem
     let details: Details?
-    var showCertification = false
+    /// Fiche : l'ordre et les infos du site, avec l'âge, les épisodes sortis et le statut.
+    var full = false
+    /// Mode anime : ses propres épisodes, à la place de ceux de TMDB.
+    var episodes: Int?
     @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 28) {
-            if let rating = item.rating {
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill").font(.system(size: 22))
-                    Text(verbatim: Format.rating(rating, locale: locale))
-                }
-                .foregroundStyle(Theme.text)
+            if full {
+                year
+                certification
+                rating
+            } else {
+                rating
+                year
             }
-            if let year = item.year { Text(verbatim: year) }
             if let details {
                 if item.type == .tv, !details.startedSeasons.isEmpty {
                     Text("^[\(details.startedSeasons.count) saison](inflect: true)")
+                    let count = episodes ?? details.airedCount
+                    if full, count > 0 { Text("^[\(count) épisode](inflect: true)") }
                 } else if item.type == .movie, let runtime = details.runtime, runtime > 0 {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
-                if showCertification, let cert = details.certification {
-                    // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
-                    if AgeRules.certificationAge(cert) == 0 {
-                        Text("Tous publics")
-                    } else {
-                        Text(verbatim: cert.hasSuffix("+") || Int(cert) == nil ? cert : "\(cert)+")
-                    }
-                }
                 if !details.genres.isEmpty {
                     Text(verbatim: Self.genres(details.genres))
+                }
+                if full, let status = details.status, !status.isEmpty {
+                    // Un statut inconnu s'écrit tel quel, comme partout.
+                    Self.status(status).map { Text($0) } ?? Text(verbatim: status)
+                }
+                if full, item.type == .movie, let day = ReleaseCalendar.shortDate(details.item.releasedOn, after: RowSpec.isoDay(Date()), locale: locale) {
+                    Text("Pas sorti · \(day)")
                 }
             }
         }
         .font(Theme.body(27, weight: .medium))
         .foregroundStyle(Theme.textMuted)
         .lineLimit(1)
+    }
+
+    @ViewBuilder
+    private var rating: some View {
+        if let rating = item.rating {
+            HStack(spacing: 6) {
+                Image(systemName: "star.fill").font(.system(size: 22))
+                Text(verbatim: Format.rating(rating, locale: locale))
+            }
+            .foregroundStyle(Theme.text)
+        }
+    }
+
+    @ViewBuilder
+    private var year: some View {
+        if let year = item.year { Text(verbatim: year) }
+    }
+
+    @ViewBuilder
+    private var certification: some View {
+        if let cert = details?.certification {
+            // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
+            if AgeRules.certificationAge(cert) == 0 {
+                Text("Tous publics")
+            } else {
+                Text(verbatim: cert.hasSuffix("+") || Int(cert) == nil ? cert : "\(cert)+")
+            }
+        }
+    }
+
+    /// Statut d'une série, avec les mots du site.
+    static func status(_ tmdb: String?) -> LocalizedStringKey? {
+        switch tmdb {
+        case "Returning Series": "Série en cours"
+        case "Ended": "Terminée"
+        case "Canceled": "Annulée"
+        case "In Production": "En production"
+        case "Planned": "Planifié"
+        case "Pilot": "Pilote"
+        default: nil
+        }
     }
 
     /// Deux genres au plus, « Drame, Policier », comme sur le site.

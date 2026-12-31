@@ -70,6 +70,24 @@ extension View {
     }
 }
 
+/// « Réduire les animations » de l'Apple TV : tout change d'un coup, cartes et réglages compris.
+private struct ReducedMotion: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    func body(content: Content) -> some View {
+        content.transaction {
+            guard reduced else { return }
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
+    }
+}
+
+extension View {
+    /// À poser sur chaque écran plein ou poussé : une présentation ne reçoit pas la règle de l'écran d'en dessous.
+    func followsReducedMotion() -> some View { modifier(ReducedMotion()) }
+}
+
 /// Focus et appui d'une carte, transmis au contenu : seule l'image porte les
 /// crochets et le zoom, pas le titre dessous.
 struct CardState: Equatable {
@@ -117,28 +135,33 @@ extension View {
 
 /// Bouton « pastille » de la maquette : blanc et texte noir au focus, gris au
 /// repos. Dans une liste de choix (`selected` donné), seul le choix en cours
-/// garde le fond gris.
+/// garde le fond gris. `compact` : les pastilles d'une ligne de choix.
 struct PillButtonStyle: ButtonStyle {
     var selected: Bool?
     /// Fond sans le focus.
     var idle = Theme.chip
+    var compact = false
+    /// Bouton à icône seule : un rond, qui s'élargit au focus pour montrer son nom.
+    var round = false
 
     func makeBody(configuration: Configuration) -> some View {
-        PillBody(configuration: configuration, selected: selected, idle: idle)
+        PillBody(configuration: configuration, selected: selected, idle: idle, compact: compact, round: round)
     }
 
     private struct PillBody: View {
         let configuration: ButtonStyleConfiguration
         let selected: Bool?
         let idle: Color
+        let compact: Bool
+        let round: Bool
         @Environment(\.isFocused) private var focused
 
         var body: some View {
             configuration.label
-                .font(Theme.body(27, weight: .semibold))
+                .font(Theme.body(compact ? 26 : 27, weight: .semibold))
                 .foregroundStyle(focused ? Theme.background : (selected == false ? Theme.textMuted : Theme.text))
-                .padding(.horizontal, 32)
-                .frame(minHeight: 72)
+                .padding(.horizontal, round && !focused ? 0 : (compact ? 24 : 32))
+                .frame(minWidth: round ? 72 : nil, minHeight: compact ? 56 : 72)
                 .background(
                     Capsule().fill(focused ? Theme.text : (selected == false ? .clear : idle))
                 )

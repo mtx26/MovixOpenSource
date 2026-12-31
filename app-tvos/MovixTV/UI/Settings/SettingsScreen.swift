@@ -1,23 +1,34 @@
 import SwiftUI
 
-/// Sections des réglages, dans l'ordre de la colonne de gauche.
+/// Sections des réglages, dans l'ordre de la colonne de gauche : celui d'Android TV et LG,
+/// plus Langue et Mise à jour, propres à l'Apple TV.
 private enum SettingsPane: CaseIterable {
-    case account, kids, playback, subtitles, accent, home, rail, vip, tmdb, language, update, about
+    case account, kids, appearance, subtitles, home, rail, playback, vip, tmdb, language, update, about
 
     var title: LocalizedStringKey {
         switch self {
         case .account: "Compte"
         case .kids: "Mode enfant"
-        case .playback: "Lecture"
+        case .appearance: "Apparence"
         case .subtitles: "Sous-titres"
-        case .accent: "Couleur d'accent"
-        case .home: "Rangées de l'accueil"
+        case .home: "Accueil"
         case .rail: "Menu de gauche"
-        case .vip: "VIP"
+        case .playback: "Lecture"
+        case .vip: "Clé VIP"
         case .tmdb: "Clé TMDB"
         case .language: "Langue"
         case .update: "Mise à jour"
         case .about: "À propos"
+        }
+    }
+
+    /// Phrase sous le titre de la page ouverte à droite.
+    var detail: LocalizedStringKey? {
+        switch self {
+        case .appearance: "Crochets du focus, progression de lecture et repères du menu."
+        case .kids: "Ne propose que les films et séries classés pour l'âge choisi."
+        case .rail: "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là."
+        default: nil
         }
     }
 }
@@ -30,7 +41,9 @@ struct SettingsScreen: View {
     @State private var pane = SettingsPane.account
     @FocusState private var focusedPane: SettingsPane?
     @State private var editingKey = false
+    @State private var keyAccepted = false
     @State private var confirmingLogout = false
+    @State private var confirmingVipRemoval = false
     @State private var editingVip = false
     @State private var kidBusy = false
     @State private var kidResult: AccountManager.ProfileChange?
@@ -40,33 +53,32 @@ struct SettingsScreen: View {
     @State private var codeButton = 0
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .top, spacing: 0) {
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     ScreenTitle(text: Text("Paramètres"))
                         // La colonne est étroite : le mot rétrécit un peu au lieu d'être coupé.
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .padding(.bottom, 24)
+                        .padding(.bottom, 36)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
                 .padding(.leading, Theme.Layout.contentLeading)
-                .padding(.trailing, 24)
+                .padding(.trailing, 48)
                 .padding(.top, 72)
                 .padding(.bottom, 60)
             }
-            .frame(width: 460)
+            .frame(width: SettingsLayout.contentX - Theme.Layout.railWidth - 24)
             .focusSection()
 
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(pane.title)
-                        .font(Theme.display(36))
-                        .foregroundStyle(Theme.text)
+                VStack(alignment: .leading, spacing: 24) {
+                    SettingsHeading(title: pane.title, detail: pane.detail)
                     content
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 72)
+                // À la hauteur du premier onglet.
+                .padding(.top, 208)
                 .padding(.bottom, 120)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -77,12 +89,19 @@ struct SettingsScreen: View {
         .onChange(of: focusedPane) { if let focusedPane { pane = focusedPane } }
         .claimRootFocus(on: 0)
         .sheet(isPresented: $editingKey) {
-            TmdbKeySheet()
+            TmdbKeySheet { keyAccepted = true }
         }
         .sheet(isPresented: $editingVip) {
             VipKeySheet()
         }
         .parentalGate($parentalRequest)
+        .dialog("Supprimer la clé VIP ?",
+                message: "Elle est retirée de cette télé et de ton profil. Garde-la si tu veux la saisir de nouveau.",
+                isPresented: $confirmingVipRemoval,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Supprimer la clé") { Task { await model.removeVip() } },
+                ])
         .dialog("Se déconnecter ?",
                 message: "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé.",
                 isPresented: $confirmingLogout,
@@ -111,27 +130,29 @@ struct SettingsScreen: View {
         switch pane {
         case .account: accountSection
         case .kids: kidsSection
-        case .playback: PlaybackSettingsView()
+        case .appearance: AccentSettingsView()
         case .subtitles: SubtitleStyleSettingsView()
-        case .accent: AccentSettingsView()
         case .home:
-            HomeRowsSettingsView()
             BannerTrailerToggle()
+            HomeRowsSettingsView()
         case .rail: RailSettingsView()
+        case .playback: PlaybackSettingsView()
         case .vip: vipSection
         case .tmdb:
-            Text(keyStatus)
+            Text(keyAccepted ? "Clé acceptée." : keyStatus)
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
-            Button { editingKey = true } label: {
-                Label(keyAction, systemImage: "key")
+            Button {
+                keyAccepted = false
+                editingKey = true
+            } label: {
+                Text(keyAction)
             }
             .buttonStyle(PillButtonStyle())
         case .language:
-            HStack(spacing: 16) {
+            SettingsChoiceRow {
                 ForEach(AppLanguage.allCases, id: \.self) { language in
-                    Button { model.setLanguage(language) } label: { Text(language.label) }
-                        .buttonStyle(PillButtonStyle(selected: model.language == language))
+                    SettingsChoice(label: Text(language.label), selected: model.language == language) { model.setLanguage(language) }
                 }
             }
             Text("La langue de l'appli et celle des titres et résumés.")
@@ -144,7 +165,7 @@ struct SettingsScreen: View {
             }
         case .about:
             Group {
-                Text("Movix pour Apple TV, version \(Self.version).")
+                Text("Version \(UpdateSettingsRow.installedVersion)")
                 Text("Ce produit utilise l'API de TMDB sans être approuvé ni certifié par TMDB.")
                 Text("Code ouvert sous licence CC BY-NC 4.0.")
             }
@@ -157,69 +178,62 @@ struct SettingsScreen: View {
     private var vipSection: some View {
         let state = model.vip.state
         if state.vip {
-            if let end = state.expiresAt.flatMap(Self.parseDate) {
-                Text("Clé VIP active jusqu'au \(end.formatted(date: .long, time: .omitted)).")
+            if let end = state.expiry {
+                Text("VIP actif jusqu'au \(end.formatted(.dateTime.day().month(.abbreviated).year().locale(model.language.locale))).")
                     .font(Theme.body(28))
                     .foregroundStyle(Theme.textMuted)
             } else {
-                Text("Clé VIP active.")
+                Text("VIP actif, sans date de fin.")
                     .font(Theme.body(28))
                     .foregroundStyle(Theme.textMuted)
             }
             HStack(spacing: 16) {
-                Button { editingVip = true } label: { Label("Changer de clé", systemImage: "crown") }
+                Button { editingVip = true } label: { Text("Changer de clé") }
                     .buttonStyle(PillButtonStyle())
-                Button { model.vip.clear() } label: { Text("Supprimer la clé") }
+                Button { confirmingVipRemoval = true } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
             }
         } else {
-            Text("Avec une clé VIP, plus de sources passent par le relais Movix.")
+            Text("Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
-            Button { editingVip = true } label: { Label("Saisir une clé VIP", systemImage: "crown") }
+            if model.vip.refused {
+                Text("Cette clé n'est pas VIP, ou elle a expiré.")
+                    .font(Theme.body(26))
+                    .foregroundStyle(Theme.accent)
+            }
+            Button { editingVip = true } label: { Text("Saisir une clé VIP") }
                 .buttonStyle(PillButtonStyle())
         }
-    }
-
-    private static func parseDate(_ raw: String) -> Date? {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = f.date(from: raw) { return d }
-        f.formatOptions = [.withInternetDateTime]
-        return f.date(from: raw)
     }
 
     @ViewBuilder
     private var accountSection: some View {
         let account = model.accounts.account
         if let account {
-            HStack(spacing: 28) {
-                ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName,
-                                                     avatar: account.avatar, ageRestriction: account.ageRestriction),
-                              siteHost: model.accounts.siteHost, size: 96)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Profil \(account.profileName)")
-                        .font(Theme.body(30).weight(.semibold))
-                        .foregroundStyle(Theme.text)
-                    Text("Reprise, historique et Ma liste synchronisés avec le site.")
-                        .font(Theme.body(26))
-                        .foregroundStyle(Theme.textMuted)
-                    if let limit = model.accounts.ageLimit {
-                        if limit > 0 {
-                            Text("Profil limité aux \(limit) ans : les autres titres sont masqués.")
-                                .font(Theme.body(26))
-                                .foregroundStyle(Theme.textMuted)
-                        }
-                    } else {
-                        Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
-                            .font(Theme.body(26))
-                            .foregroundStyle(Theme.accent)
+            Text("Profil \(account.profileName)")
+                .font(Theme.body(27))
+                .foregroundStyle(Theme.text)
+            if let limit = model.accounts.ageLimit {
+                if limit > 0 {
+                    HStack(spacing: 16) {
+                        ProfileAgeBadge(limit: limit)
+                        Text("Profil limité aux \(limit) ans : les autres titres sont masqués.")
+                            .font(Theme.body(27))
+                            .foregroundStyle(Theme.textMuted)
                     }
                 }
+            } else {
+                Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
+                    .font(Theme.body(27))
+                    .foregroundStyle(Theme.accent)
             }
+            Text("Reprise, historique et « À voir » synchronisés avec le site.")
+                .font(Theme.body(27))
+                .foregroundStyle(Theme.textMuted)
         } else {
-            Text("Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site.")
+            Text("Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
@@ -237,13 +251,13 @@ struct SettingsScreen: View {
             }
             // Un seul bouton pour relier et délier : remplacé, il perdrait le focus au profit du rail.
             Button { ifUnlocked { _ in if account == nil { router.overlay = .link } else { confirmingLogout = true } } } label: {
-                if account == nil { Label("Connecter mon compte", systemImage: "link") } else { Text("Se déconnecter") }
+                if account == nil { Text("Connecter mon compte") } else { Text("Se déconnecter") }
             }
             .buttonStyle(PillButtonStyle())
         }
         .focusSection()
         if account != nil {
-            SettingsToggle(title: "Demander « Qui regarde ? » au lancement",
+            SettingsToggle(title: Text("Demander « Qui regarde ? » au lancement"),
                            detail: "Seulement si le compte a plusieurs profils.",
                            isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
                 .padding(.top, 12)
@@ -255,14 +269,11 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var kidsSection: some View {
         let limit = model.accounts.ageLimit
-        explanation("Ne propose que les films et séries classés pour l'âge choisi.")
-        HStack(spacing: 16) {
+        SettingsChoiceRow {
             ForEach(AgeRules.choicesFor(limit), id: \.self) { value in
-                Button { chooseLimit(value) } label: {
-                    if value == 0 { Text("Désactivé") } else { Text(verbatim: "\(value)+") }
-                }
-                // Pas désactivé pendant l'envoi (`chooseLimit` l'ignore) : le focus partirait dans le rail.
-                .buttonStyle(PillButtonStyle(selected: value == limit))
+                // Pas désactivée pendant l'envoi (`chooseLimit` l'ignore) : le focus partirait dans le rail.
+                SettingsChoice(label: value == 0 ? Text("Désactivé") : Text(verbatim: "\(value)+"),
+                               selected: value == limit) { chooseLimit(value) }
             }
         }
         Group {
@@ -332,7 +343,7 @@ struct SettingsScreen: View {
                     if id != codeButton {
                         Text("Retirer le code")
                     } else {
-                        Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
+                        Text(parental.hasCode ? "Changer le code" : "Créer un code")
                     }
                 }
                 .buttonStyle(PillButtonStyle())
@@ -420,16 +431,12 @@ struct SettingsScreen: View {
         }
     }
 
-    static var version: String {
-        let info = Bundle.main.infoDictionary
-        return "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
-    }
 }
 
 extension AppLanguage {
     var label: LocalizedStringKey {
         switch self {
-        case .system: "Celle de l'Apple TV"
+        case .system: "Langue de la télé"
         case .fr: "Français"
         case .en: "English"
         }
@@ -438,6 +445,7 @@ extension AppLanguage {
 
 /// Saisie de la clé TMDB, vérifiée auprès de TMDB avant d'être gardée.
 private struct TmdbKeySheet: View {
+    let onAccepted: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
@@ -452,12 +460,10 @@ private struct TmdbKeySheet: View {
             Text("Crée une clé gratuite (API v3) sur themoviedb.org, dans les paramètres de ton compte, rubrique API.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
-            TextField("Clé API v3", text: $key)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .frame(maxWidth: 1000)
+            InputField(label: String(localized: "Clé API v3", bundle: L10n.bundle), text: $key, capitals: .none)
+                .frame(width: 1000, height: 92)
             if refused || unreachable {
-                Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "Vérifie la connexion de la télé, puis réessaie.")
+                Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "TMDB ne répond pas. Vérifie la connexion.")
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.accent)
             }
@@ -465,7 +471,7 @@ private struct TmdbKeySheet: View {
                 Button {
                     Task { await save() }
                 } label: {
-                    if checking { ProgressView() } else { Text("Vérifier et enregistrer") }
+                    if checking { ProgressView() } else { Text("Tester et enregistrer") }
                 }
                 .buttonStyle(PillButtonStyle())
                 .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || checking)
@@ -497,6 +503,7 @@ private struct TmdbKeySheet: View {
         do {
             if try await model.api.validate(key: candidate) {
                 model.saveTmdbKey(candidate)
+                onAccepted()
                 dismiss()
             } else {
                 refused = true
@@ -522,21 +529,12 @@ struct VipKeySheet: View {
             Text("La clé VIP de ton compte Movix, telle qu'elle apparaît sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
-            TextField("Clé VIP", text: $key)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .frame(maxWidth: 1000)
-            switch result {
-            case .invalid?:
-                Text("Le serveur ne reconnaît pas cette clé.")
+            InputField(label: String(localized: "Clé VIP", bundle: L10n.bundle), text: $key, capitals: .none)
+                .frame(width: 1000, height: 92)
+            if let refusal {
+                Text(refusal)
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.accent)
-            case .network?:
-                Text("Le serveur Movix ne répond pas. Réessaie dans un instant.")
-                    .font(Theme.body(26))
-                    .foregroundStyle(Theme.accent)
-            default:
-                EmptyView()
             }
             Button {
                 Task { await submit() }
@@ -547,6 +545,17 @@ struct VipKeySheet: View {
             .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || checking)
         }
         .padding(80)
+    }
+
+    private var refusal: LocalizedStringKey? {
+        switch result {
+        case .invalid: "Le serveur ne reconnaît pas cette clé."
+        case .expired: "Cette clé a expiré."
+        case .inactive: "Cette clé n'est plus active."
+        case .unavailable: "Service temporairement indisponible."
+        case .network: "Le serveur Movix ne répond pas. Vérifie la connexion."
+        case .ok, nil: nil
+        }
     }
 
     private func submit() async {

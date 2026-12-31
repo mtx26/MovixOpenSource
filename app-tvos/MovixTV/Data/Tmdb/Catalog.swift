@@ -3,6 +3,7 @@ import Foundation
 nonisolated struct CatalogRow: Sendable, Identifiable {
     var spec: RowSpec
     var items: [MediaItem]
+    var providers: [StreamingProvider] = []
 
     var id: String { spec.id }
 }
@@ -372,10 +373,12 @@ actor Catalog {
         guard limit > 0 else { return page }
         let movies = Array(page.movies.prefix(Catalog.personChecked))
         let series = Array(page.series.prefix(Catalog.personChecked))
-        let kept = Set(await Catalog.allowed((movies + series).map(\.item), limit: limit, ages: ages).map(\.key))
+        let made = Array(page.made.prefix(Catalog.personChecked))
+        let kept = Set(await Catalog.allowed((movies + series + made).map(\.item), limit: limit, ages: ages).map(\.key))
         var filtered = page
         filtered.movies = movies.filter { kept.contains($0.item.key) }
         filtered.series = series.filter { kept.contains($0.item.key) }
+        filtered.made = made.filter { kept.contains($0.item.key) }
         return filtered
     }
 

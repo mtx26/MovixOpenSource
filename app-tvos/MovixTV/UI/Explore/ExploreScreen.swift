@@ -25,6 +25,14 @@ enum ExplorePage: Hashable {
         case .topTen, .sagas, .calendar, .surprise, .discover, .saga: false
         }
     }
+
+    /// Page ouverte à ce profil ; le bilan demande un compte.
+    func isOpen(ageLimit: Int?, linked: Bool) -> Bool {
+        switch self {
+        case .year where !linked: false
+        default: ageLimit == 0 || !closedUnderLimit
+        }
+    }
 }
 
 struct ExploreDestination: View {
@@ -71,15 +79,12 @@ struct ExploreScreen: View {
 
     /// Pages ouvertes à ce profil.
     private var pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] {
-        Self.pages.filter {
-            if $0.page == .year, model.accounts.account == nil { return false }
-            return model.accounts.ageLimit == 0 || !$0.page.closedUnderLimit
-        }
+        Self.pages.filter { $0.page.isOpen(ageLimit: model.accounts.ageLimit, linked: model.accounts.account != nil) }
     }
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: Theme.Layout.rowGap) {
                 ScreenTitle(text: Text("Explorer"))
                     .padding(.leading, Theme.Layout.contentLeading)
                 row(nil) {
@@ -101,7 +106,7 @@ struct ExploreScreen: View {
                 }
                 genres("Genres de films", .movie)
                 genres("Genres de séries", .tv)
-                row("Origines") {
+                row("Origines", spacing: 16) {
                     ForEach(DiscoverOrigin.allCases, id: \.self) { origin in
                         Button { open(DiscoverFilter(type: .tv, origin: origin)) } label: { Text(origin.label) }
                             .buttonStyle(PillButtonStyle())
@@ -122,7 +127,7 @@ struct ExploreScreen: View {
     private func open(_ filter: DiscoverFilter) { router.path.append(.explore(.discover(filter))) }
 
     private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
-        row(title) {
+        row(title, spacing: 16) {
             ForEach(GenreNames.sorted(type)) { genre in
                 Button { open(DiscoverFilter(type: type, genres: [genre.id])) } label: { Text(verbatim: genre.name) }
                     .buttonStyle(PillButtonStyle())
@@ -130,11 +135,12 @@ struct ExploreScreen: View {
         }
     }
 
-    private func row<Content: View>(_ title: LocalizedStringKey?, @ViewBuilder content: () -> Content) -> some View {
+    private func row<Content: View>(_ title: LocalizedStringKey?, spacing: CGFloat = Theme.Layout.rowSpacing,
+                                    @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if let title { RowTitle(text: Text(title)) }
             ScrollView(.horizontal) {
-                HStack(spacing: Theme.Layout.rowSpacing) { content() }
+                HStack(spacing: spacing) { content() }
                     .padding(.horizontal, Theme.Layout.contentLeading)
                     .padding(.vertical, 20)
             }
@@ -168,7 +174,8 @@ private struct ExploreTile: View {
     }
 }
 
-private struct ProviderCard: View {
+/// Logo d'une plateforme (Explorer et accueil).
+struct ProviderCard: View {
     let provider: StreamingProvider
     @Environment(\.cardState) private var state
 

@@ -8,6 +8,7 @@ struct TopTenScreen: View {
     @State private var period = TopTen.Period.week
     @State private var items: [MediaItem]?
     @State private var failed = false
+    @FocusState private var card: String?
 
     private let columns = Array(repeating: GridItem(.fixed(314), spacing: 24, alignment: .bottomTrailing), count: 5)
 
@@ -15,18 +16,19 @@ struct TopTenScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Top 10 de Movix"))
-                    HStack(spacing: 16) {
+                    HStack(spacing: Theme.Layout.choiceSpacing) {
                         ForEach(TopTen.Kind.allCases, id: \.self) { value in
-                            Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind))
+                            Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind, compact: true))
                         }
                         Spacer().frame(width: 40)
                         ForEach(TopTen.Period.allCases, id: \.self) { value in
-                            Button { period = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == period))
+                            Button { period = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == period, compact: true))
                         }
                     }
                     .focusSection()
+                    .padding(.bottom, 16)
                     if failed {
                         LoadFailure("Classement injoignable") { Task { await load() } }
                     } else if items?.isEmpty == true {
@@ -38,6 +40,7 @@ struct TopTenScreen: View {
                             ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
                                 Button { router.open(item) } label: { RankCard(item: item, rank: index + 1, size: 128, gap: 26) }
                                     .buttonStyle(CardButtonStyle())
+                                    .focused($card, equals: item.key)
                                     .titleMenu(item)
                             }
                         }
@@ -54,6 +57,7 @@ struct TopTenScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
+        .opensOnCard(items?.first?.key, $card)
         .task(id: "\(kind)|\(period)|\(model.catalogRevision)") { await load() }
     }
 

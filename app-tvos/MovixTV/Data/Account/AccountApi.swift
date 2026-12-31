@@ -74,6 +74,14 @@ nonisolated struct AccountApi: Sendable {
         return (row.items ?? []).compactMap { $0.value?.entry }
     }
 
+    /// Recommandations du profil ; le serveur les calcule au premier appel, puis les garde.
+    func recommendations(token: String, profileId: String, language: String) async throws -> Recommendations {
+        let data = try await send("GET", "api/recommendations/personalized?profileId=\(Self.segment(profileId))&language=\(language)", body: nil, token: token)
+        let found = try decode(Recommendations.self, data)
+        guard found.success == true else { throw AccountError.badResponse }
+        return found
+    }
+
     /// Supprime le profil, son historique et ses données (`DELETE /api/profiles/{id}`).
     func deleteProfile(token: String, profileId: String, parentalCode: String? = nil) async throws {
         _ = try await send("DELETE", "api/profiles/\(Self.segment(profileId))", body: parentalCode.map { ["parentalCode": $0] }, token: token)

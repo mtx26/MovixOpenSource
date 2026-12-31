@@ -49,12 +49,28 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
     struct Event: Sendable, Hashable {
         var start: Date?
         var competition: String?
+        /// Dit par le serveur seul : certaines rencontres « à venir » gardent une heure passée.
         var live: Bool
         /// Serveurs annoncés : sans aucun, rien à lire.
         var servers: Int
+        /// « 2 - 1 », quand le serveur le donne.
+        var score: String?
     }
 
     var playable: Bool { event.map { $0.servers > 0 } ?? true }
+}
+
+/// Place de la lecture par rapport au direct, en secondes.
+nonisolated enum LiveEdge {
+    /// La liste avance par morceaux de quelques secondes : en dessous, ce n'est pas un retard.
+    static let margin = 15.0
+    /// Attente, en secondes, avant de relancer une chaîne qui n'a plus le passage demandé.
+    static let patience = 4
+
+    static func isLate(gap: Double, usual: Double) -> Bool { gap - usual > margin }
+
+    /// Le passage est-il encore dans ce que garde la chaîne ?
+    static func isKept(_ position: Double, from start: Double) -> Bool { position >= start }
 }
 
 /// Flux d'une chaîne.
@@ -65,6 +81,9 @@ nonisolated struct LiveStream: Sendable, Hashable {
 }
 
 nonisolated enum LiveTv {
+    /// Une liste ouverte est relue à ce rythme : le serveur garde la sienne aussi longtemps.
+    static let refresh: Duration = .seconds(60)
+
     /// Listes lisibles sans navigateur : chaînes en HLS direct, et rencontres
     /// relayées par le serveur avec une clé VIP. Les lecteurs web n'y sont pas.
     static func catalogs(_ data: Data, vip: Bool) -> [LiveCatalog] {
@@ -87,6 +106,7 @@ nonisolated enum LiveTv {
                 var _timestamp: Double?
                 var _competition: String?
                 var _isLive: Bool?
+                var _score: String?
                 var _serverCount: Int?
             }
             var metas: [Lenient<Entry>]
@@ -96,7 +116,8 @@ nonisolated enum LiveTv {
             return entries.map { e in
                 LiveChannel(id: e.id, name: e.name, logo: e.poster,
                             event: .init(start: e._timestamp.map { Date(timeIntervalSince1970: $0 / 1000) }, competition: e._competition,
-                                         live: e._isLive ?? false, servers: e._serverCount ?? 0))
+                                         live: e._isLive ?? false, servers: e._serverCount ?? 0,
+                                         score: e._score.flatMap { $0.isEmpty ? nil : $0 }))
             }
         }
         // Séparateurs de la liste (« ### FRANCE ### »), pas des chaînes.

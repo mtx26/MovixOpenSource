@@ -36,7 +36,7 @@ struct AnimeModeTests {
     @Test func episodesKeepAnimeSamaNames() {
         let episodes = AnimeMode.episodes(shown, season: 2)
         #expect(episodes.count == 82)
-        #expect(episodes.first?.number == 1 && episodes.first?.title == "Episode 62" && episodes.first?.overview == "VOSTFR")
+        #expect(episodes.first?.number == 1 && episodes.first?.title == "Épisode 62" && episodes.first?.overview == "VOSTFR")
     }
 
     @Test func resumeMovesToTheNextSeasonAfterTheLastEpisode() {

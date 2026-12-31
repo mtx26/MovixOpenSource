@@ -24,7 +24,7 @@ nonisolated enum DiscoverOrigin: String, CaseIterable, Sendable {
         case .french: ["with_original_language": "fr"]
         case .american: ["with_origin_country": "US"]
         case .british: ["with_origin_country": "GB"]
-        case .korean: ["with_origin_country": "KR"]
+        case .korean: ["with_origin_country": "KR", "with_original_language": "ko"]
         case .japanese: ["with_origin_country": "JP"]
         case .chinese: ["with_origin_country": "CN"]
         case .thai: ["with_origin_country": "TH"]
@@ -47,27 +47,36 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     var origin: DiscoverOrigin?
     /// Plateforme de streaming (identifiant TMDB), en France.
     var provider: Int?
+    /// Animés, comme sur le site : le genre Animation seul compte aussi les dessins animés d'ailleurs.
+    var anime = false
+
+    /// Mot-clé TMDB « anime ».
+    private static let animeKeyword = "210024"
 
     /// En dessous, une moyenne ne veut rien dire (même seuil que le site).
     static let minVotes = 100
 
-    var spec: RowSpec {
+    var spec: RowSpec { spec(at: Date()) }
+
+    func spec(at now: Date) -> RowSpec {
         var p = ["sort_by": sort.param(type), "include_adult": "false"]
         let date = type == .movie ? "primary_release_date" : "first_air_date"
+        // « K-Drama » : le genre Drame compris, comme le raccourci du site.
+        let genres = origin == .korean ? genres.union([18]) : genres
         if !genres.isEmpty { p["with_genres"] = genres.sorted().map(String.init).joined(separator: ",") }
         if let years {
             p["\(date).gte"] = "\(years.lowerBound)-01-01"
-            p["\(date).lte"] = "\(years.upperBound)-12-31"
-        } else if sort == .newest {
-            p["\(date).lte"] = "@today"
         }
+        // Jamais de titre pas encore sorti.
+        p["\(date).lte"] = years.map { "\($0.upperBound)-12-31" }.flatMap { $0 < RowSpec.isoDay(now) ? $0 : nil } ?? "-0"
         if minRating > 0 { p["vote_average.gte"] = String(minRating) }
         if minRating > 0 || sort == .rating {
             p["vote_count.gte"] = String(Self.minVotes)
         } else if sort == .newest || sort == .oldest {
-            // Sans ça, la liste commence par des fiches vides.
+            // Un tri par date commence sinon par des fiches vides.
             p["vote_count.gte"] = "5"
         }
+        if anime { p["with_keywords"] = Self.animeKeyword }
         if let origin { p.merge(origin.params) { $1 } }
         if let provider {
             p["with_watch_providers"] = String(provider)
@@ -113,6 +122,21 @@ nonisolated enum GenreNames {
         10765: "SF et fantastique", 10762: "Jeunesse", 10764: "Téléréalité", 10766: "Feuilleton",
         10768: LocalizedStringResource("genre-10768", defaultValue: "Guerre et politique"),
         10763: "Actualités", 10767: "Talk-show", 10770: "Téléfilm",
+    ]
+
+    /// Genre d'un nom écrit par TMDB, en français ou en anglais (« Science-Fiction & Fantastique »).
+    static func id(of tmdb: String) -> Int? {
+        let key = tmdb.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US_POSIX")).filter { $0.isASCII && $0.isLetter }
+        return byName[key]
+    }
+
+    private static let byName: [String: Int] = [
+        "action": 28, "aventure": 12, "adventure": 12, "comedie": 35, "comedy": 35, "drame": 18, "drama": 18, "horreur": 27, "horror": 27,
+        "thriller": 53, "sciencefiction": 878, "romance": 10749, "animation": 16, "crime": 80, "fantastique": 14, "fantasy": 14,
+        "familial": 10751, "family": 10751, "mystere": 9648, "mystery": 9648, "documentaire": 99, "documentary": 99, "guerre": 10752, "war": 10752,
+        "histoire": 36, "history": 36, "musique": 10402, "music": 10402, "western": 37, "actionadventure": 10759, "actionaventure": 10759,
+        "scififantasy": 10765, "sciencefictionfantastique": 10765, "kids": 10762, "reality": 10764, "soap": 10766, "warpolitics": 10768,
+        "guerrepolitique": 10768, "news": 10763, "talk": 10767, "telefilm": 10770, "tvmovie": 10770,
     ]
 
     /// Un genre absent de la table garde le nom de TMDB.

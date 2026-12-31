@@ -12,31 +12,19 @@ struct SpoilerSettings: View {
     var body: some View {
         let current = AntiSpoiler.read(model.store.values)
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Anti-spoil")
-                    .font(Theme.body(30, weight: .semibold))
-                    .foregroundStyle(Theme.text)
-                Text("Masque les épisodes pas encore vus. Réglage suivi sur le site.")
-                    .font(Theme.body(24))
-                    .foregroundStyle(Theme.textMuted)
-            }
-            HStack(spacing: 16) {
-                Button { save(current.toggled()) } label: { Text(current.enabled ? "Activé" : "Désactivé") }
-                    .buttonStyle(PillButtonStyle(selected: current.enabled))
-                if current.enabled {
-                    ForEach(Array(Self.parts.enumerated()), id: \.offset) { _, part in
-                        Button {
-                            var next = current
-                            next[keyPath: part.path].toggle()
-                            save(next)
-                        } label: {
-                            Label(part.label, systemImage: current[keyPath: part.path] ? "eye.slash" : "eye")
-                        }
-                        .buttonStyle(PillButtonStyle(selected: current[keyPath: part.path]))
+            SettingsToggle(title: Text("Anti-spoil"),
+                           detail: "Masque les épisodes pas encore vus. Réglage suivi sur le site.",
+                           isOn: current.enabled) { save(current.toggled()) }
+            if current.enabled {
+                ForEach(Array(Self.parts.enumerated()), id: \.offset) { _, part in
+                    SettingsToggle(title: Text(part.label), isOn: current[keyPath: part.path], width: SettingsLayout.width - 48) {
+                        var next = current
+                        next[keyPath: part.path].toggle()
+                        save(next)
                     }
+                    .padding(.leading, 48)
                 }
             }
-            .focusSection()
         }
     }
 

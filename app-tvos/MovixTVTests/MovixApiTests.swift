@@ -230,6 +230,44 @@ struct MovixSourcesTests {
             #expect(store.load() == nil)
         }
 
+        @Test func refusalTellsTheReasonOfTheServer() async {
+            for (body, expected) in [(#"{"vip":false,"reason":"key_expired"}"#, VipSubmitResult.expired),
+                                     (#"{"vip":false,"reason":"key_inactive"}"#, .inactive), (#"{"vip":false}"#, .invalid)] {
+                SourcesStubServer.reset { _ in (200, body) }
+                #expect(await VipManager(api: SourcesStubServer.api(), store: MemoryVipStore()).submit("VIP-x") == expected)
+            }
+            SourcesStubServer.reset { _ in (503, "{}") }
+            #expect(await VipManager(api: SourcesStubServer.api(), store: MemoryVipStore()).submit("VIP-x") == .unavailable)
+        }
+
+        @Test func aKeyRefusedLaterIsSaid() async {
+            SourcesStubServer.reset { _ in (200, #"{"vip":false,"reason":"key_expired"}"#) }
+            let vip = VipManager(api: SourcesStubServer.api(), store: MemoryVipStore("VIP-old"))
+            vip.restore()
+            await vip.refresh()
+            #expect(vip.refused && vip.state == VipState())
+            vip.clear()
+            #expect(!vip.refused)
+        }
+
+        @Test func endDateIsReadAsTextSecondsOrMilliseconds() {
+            let day = Date(timeIntervalSince1970: 1_800_000_000)
+            for raw in ["1800000000", "1800000000000", "2027-01-15T08:00:00.000Z", "2027-01-15T08:00:00Z"] {
+                #expect(VipState(expiresAt: raw).expiry == day, "\(raw)")
+            }
+            #expect(VipState().expiry == nil && VipState(expiresAt: "never").expiry == nil)
+            let sent = VipProfileRule.shareOps(VipState(key: "VIP-x", vip: true, expiresAt: "1800000000", checked: true))
+            #expect(sent.contains(SyncOp(key: "access_code_expires", value: "2027-01-15T08:00:00Z")))
+        }
+
+        /// « Supprimer la clé » : la synchro suivante ne la ramène pas, elle la retire du profil.
+        @Test func aRemovedKeyDoesNotComeBackFromTheProfile() {
+            #expect(VipProfileRule.action(tv: VipState(), profileKey: "VIP-x", removed: "VIP-x") == .erase)
+            #expect(VipProfileRule.action(tv: VipState(), profileKey: "VIP-y", removed: "VIP-x") == .importKey)
+            #expect(VipProfileRule.action(tv: VipState(), profileKey: nil, removed: "VIP-x") == .none)
+            #expect(VipProfileRule.removeOps.allSatisfy { $0.change == .remove } && VipProfileRule.removeOps.count == 3)
+        }
+
         @Test func keyIsConfirmedOnlyAfterTheServerSaysVip() async {
             SourcesStubServer.reset { _ in (200, #"{"vip":true,"expiresAt":null}"#) }
             let vip = VipManager(api: SourcesStubServer.api(), store: MemoryVipStore("VIP-old"))

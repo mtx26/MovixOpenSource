@@ -15,7 +15,7 @@ struct LiveScreen: View {
     /// Dernière liste ouverte sur cet appareil.
     @AppStorage("movix_tv_live_catalog") private var lastCatalog = ""
 
-    private let columns = Array(repeating: GridItem(.fixed(LiveCard.size.width), spacing: 28, alignment: .top), count: 5)
+    private let columns = Array(repeating: GridItem(.fixed(LiveCard.size.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 5)
 
     private struct LoadKey: Hashable {
         var catalog: LiveCatalog?
@@ -23,7 +23,11 @@ struct LiveScreen: View {
     }
 
     var body: some View {
-        if model.accounts.ageLimit != 0 {
+        if model.accounts.ageLimit == nil {
+            MessageView(title: "Restriction d'âge inconnue",
+                        message: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
+                        action: "Réessayer") { Task { _ = await model.accounts.resolveAgeLimit() } }
+        } else if model.accounts.ageLimit != 0 {
             MessageView(title: "Pas pour ce profil", message: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
                         action: "Retour") { router.show(.home) }
         } else {
@@ -66,9 +70,8 @@ struct LiveScreen: View {
                     ScreenTitle(text: Text("TV en direct"))
                     Spacer()
                     if !all.isEmpty {
-                        TextField("Chercher une chaîne", text: $query)
-                            .font(Theme.body(28))
-                            .frame(width: 520)
+                        InputField(label: String(localized: "Chercher une chaîne", bundle: L10n.bundle), text: $query)
+                            .frame(width: 520, height: 92)
                     }
                 }
                 .focusSection()
@@ -95,9 +98,9 @@ struct LiveScreen: View {
                         .foregroundStyle(Theme.textMuted)
                 }
                 if !favorites.isEmpty {
-                    RowTitle(text: Text("Favoris"))
+                    RowTitle(text: Text("Favoris")).padding(.leading, -Theme.Layout.contentLeading)
                     grid(favorites, in: shown)
-                    RowTitle(text: Text("Toutes les chaînes"))
+                    RowTitle(text: Text("Toutes les chaînes")).padding(.leading, -Theme.Layout.contentLeading)
                 }
                 if !shown.isEmpty { grid(shown, in: shown) }
             }
@@ -109,7 +112,12 @@ struct LiveScreen: View {
         .scrollClipDisabled()
         .claimRootFocus(on: catalogs.isEmpty)
         .task(id: "\(attempt)|\(model.vip.activeKey != nil)") { await loadCatalogs() }
-        .task(id: LoadKey(catalog: catalog, attempt: attempt)) { await loadChannels() }
+        .task(id: LoadKey(catalog: catalog, attempt: attempt)) {
+            repeat {
+                await loadChannels()
+                try? await Task.sleep(for: LiveTv.refresh)
+            } while !Task.isCancelled
+        }
     }
 
     private func grid(_ channels: [LiveChannel], in list: [LiveChannel]) -> some View {
@@ -121,10 +129,10 @@ struct LiveScreen: View {
 
     private func pills(_ entries: [(id: AnyHashable, label: Text, selected: Bool)], main: Bool = false, choose: @escaping (Int) -> Void) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     Button { choose(index) } label: { entry.label }
-                        .buttonStyle(PillButtonStyle(selected: entry.selected))
+                        .buttonStyle(PillButtonStyle(selected: entry.selected, compact: true))
                         .prefersRootFocus(main && entry.selected, in: rootFocus)
                 }
             }
@@ -291,6 +299,7 @@ private struct EventLine: View {
         HStack(spacing: 10) {
             if event.live {
                 Text("En direct").foregroundStyle(Theme.accent)
+                if let score = event.score { Text(verbatim: score).foregroundStyle(Theme.accent) }
             } else if let start = event.start {
                 Text(verbatim: start.formatted((Calendar.current.isDateInToday(start) ? Date.FormatStyle.dateTime : .dateTime.day().month())
                     .hour().minute().locale(locale)))

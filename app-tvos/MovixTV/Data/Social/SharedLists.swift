@@ -34,7 +34,13 @@ nonisolated extension SharedList: Decodable {
         likes = (try? c.decode(Int.self, forKey: .likesCount)) ?? 0
     }
 
-    /// Films et séries de la liste ; les sagas n'ont pas de fiche ici.
+    /// Sagas de la liste, dans leur propre rangée ; leurs films sont filtrés par âge à l'ouverture.
+    var sagas: [Saga] {
+        var seen = Set<Int>()
+        return items.filter { $0.type == "collection" && seen.insert($0.id).inserted }.map { Saga(id: $0.id, name: $0.title, posterPath: $0.posterPath) }
+    }
+
+    /// Films et séries de la liste.
     var titles: [MediaItem] {
         var seen = Set<String>()
         return items.compactMap { item in

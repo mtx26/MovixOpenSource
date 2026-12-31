@@ -2,14 +2,14 @@ import SwiftUI
 
 /// Pastilles de genres au-dessus de la bannière. `nil` : « Tout », les rangées habituelles.
 struct GenreBar: View {
-    static let height: CGFloat = 128
+    static let height: CGFloat = 112
 
     let page: BrowsePage
     @Binding var genre: Int?
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 chip(nil, "Tout")
                 ForEach(GenrePages.genres(page), id: \.self) { id in
                     if let name = GenreNames.all[id] { chip(id, LocalizedStringKey(name.key)) }
@@ -29,6 +29,6 @@ struct GenreBar: View {
 
     private func chip(_ id: Int?, _ name: LocalizedStringKey) -> some View {
         Button { genre = id } label: { Text(name) }
-            .buttonStyle(PillButtonStyle(selected: genre == id))
+            .buttonStyle(PillButtonStyle(selected: genre == id, compact: true))
     }
 }

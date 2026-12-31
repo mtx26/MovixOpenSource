@@ -17,11 +17,12 @@ private struct NewAddressPrompt: ViewModifier {
                 if let proposed { domain = proposed }
                 asking = proposed != nil
             }
+            // Menu ferme la question et vaut « Plus tard », comme Retour sur Android TV et LG.
+            .onChange(of: asking) { if !asking, active, model.proposedDomain != nil { model.refuseDomain() } }
             // « Plus tard » en premier, donc avec le focus : un appui distrait n'envoie rien.
             .dialog("Nouvelle adresse de Movix ?",
                     message: "Une liste publique annonce \(domain), que l'appli ne connaît pas. Accepte seulement si c'est bien l'adresse du site que tu utilises : ton compte et ta clé VIP y seront envoyés.",
                     isPresented: $asking,
-                    dismissible: false,
                     actions: [
                         DialogAction(label: "Plus tard") { model.refuseDomain() },
                         DialogAction(label: "Utiliser \(domain)") { accept(domain) },

@@ -1,38 +1,79 @@
 import SwiftUI
 
+/// Saga mêlée aux titres d'une grille ; `before` : rang du titre qu'elle précède.
+struct PlacedSaga {
+    var before: Int
+    var saga: Saga
+}
+
 /// Grille d'affiches (recherche, Ma liste, « Voir tout »). `onReachEnd` charge la suite.
 struct PosterGrid<Header: View>: View {
     let items: [MediaItem]
+    var sagas: [PlacedSaga] = []
     var onReachEnd: (() -> Void)?
-    /// Suite en échec : bouton « Réessayer » sous la grille.
+    /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
+    /// Affiche qui a le focus.
+    var onFocus: ((MediaItem) -> Void)?
     @ViewBuilder var header: () -> Header
 
+    @FocusState private var focused: String?
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
 
+    private enum Cell: Identifiable {
+        case title(Int, MediaItem)
+        case saga(Saga)
+
+        var id: String {
+            switch self {
+            case .title(_, let item): item.key
+            case .saga(let saga): "saga:\(saga.id)"
+            }
+        }
+    }
+
+    private var cells: [Cell] {
+        let titles = items.enumerated().map { Cell.title($0.offset, $0.element) }
+        guard !sagas.isEmpty else { return titles }
+        let placed = Dictionary(grouping: sagas) { min($0.before, items.count) }.mapValues { $0.map { Cell.saga($0.saga) } }
+        return (0...items.count).flatMap { index in (placed[index] ?? []) + (index < items.count ? [titles[index]] : []) }
+    }
+
     var body: some View {
+        let cells = cells
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: 44) {
                 header()
                 // Vide, la grille garderait le focus venu du rail sans rien à qui le donner.
-                if !items.isEmpty {
-                    LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
-                        ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
-                            Button { router.open(item) } label: { PosterCard(item: item) }
-                            .buttonStyle(CardButtonStyle())
-                            .titleMenu(item)
-                            .prefersRootFocus(index == 0, in: rootFocus)
-                            .onAppear {
-                                if index >= items.count - 8 { onReachEnd?() }
+                if !cells.isEmpty {
+                    LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridLineSpacing) {
+                        ForEach(cells) { cell in
+                            Group {
+                                switch cell {
+                                case .title(let index, let item):
+                                    Button { router.open(item) } label: { PosterCard(item: item) }
+                                        .titleMenu(item)
+                                        .onAppear {
+                                            if index >= items.count - 8 { onReachEnd?() }
+                                        }
+                                case .saga(let saga):
+                                    Button { router.path.append(.explore(.saga(saga))) } label: { PosterCard(item: saga.poster) }
+                                        .accessibilityLabel(Text(verbatim: saga.title))
+                                }
                             }
+                            .buttonStyle(CardButtonStyle())
+                            .focused($focused, equals: cell.id)
+                            .prefersRootFocus(cell.id == cells[0].id, in: rootFocus)
                         }
                     }
                     .focusSection()
                 }
-                if let onRetry {
+                if let onRetry, items.isEmpty {
+                    LoadFailure("Liste injoignable", retry: onRetry)
+                } else if let onRetry {
                     HStack(spacing: 28) {
-                        Text("Liste injoignable")
+                        Text("La suite n'a pas pu être chargée.")
                             .font(Theme.body(30))
                             .foregroundStyle(Theme.textMuted)
                         Button(action: onRetry) { Text("Réessayer") }
@@ -47,6 +88,7 @@ struct PosterGrid<Header: View>: View {
             .padding(.bottom, 120)
         }
         .scrollClipDisabled()
+        .onChange(of: focused) { if let onFocus, let item = items.first(where: { $0.key == focused }) { onFocus(item) } }
     }
 }
 
@@ -65,9 +107,30 @@ struct ScreenTitle: View {
 /// « Voir tout » d'une rangée : la liste complète, paginée.
 struct CollectionScreen: View {
     let spec: RowSpec
+    @State private var chosen: MediaItem?
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        PagedGrid(spec: spec) { ScreenTitle(text: spec.name) }
+        ZStack(alignment: .topLeading) {
+            Theme.background.ignoresSafeArea()
+            PagedGrid(spec: spec, onFocus: { chosen = $0 }) { EmptyView() }
+                .padding(.top, 150)
+                // Les affiches passées s'effacent sous le titre.
+                .mask { Color.black.padding(.top, 206).ignoresSafeArea() }
+            VStack(alignment: .leading, spacing: 10) {
+                ScreenTitle(text: spec.name)
+                // Les affiches n'ont pas de nom : celui du titre choisi, son année et sa note.
+                Text(verbatim: chosen.map { item in
+                    [item.title, item.year, item.rating.map { "★ " + Format.rating($0, locale: locale) }].compactMap { $0 }.joined(separator: " · ")
+                } ?? " ")
+                .font(Theme.body(27, weight: .medium))
+                .foregroundStyle(Theme.textMuted)
+                .lineLimit(1)
+            }
+            .padding(.top, 60)
+            .padding(.leading, Theme.Layout.railWidth + Theme.Layout.contentLeading)
+        }
+        .ignoresSafeArea()
     }
 }
 
@@ -76,6 +139,10 @@ struct PagedGrid<Header: View>: View {
     let spec: RowSpec
     /// Marge ajoutée à gauche, à la place du rail ; 0 à côté du rail.
     var leading = Theme.Layout.railWidth
+    var onFocus: ((MediaItem) -> Void)?
+    /// Premiers titres reçus.
+    var onLoad: (([MediaItem]) -> Void)?
+    var background = Theme.background
     @ViewBuilder var header: () -> Header
 
     @Environment(AppModel.self) private var model
@@ -93,15 +160,17 @@ struct PagedGrid<Header: View>: View {
 
     var body: some View {
         ZStack {
-            Theme.background.ignoresSafeArea()
+            background.ignoresSafeArea()
             PosterGrid(items: items, onReachEnd: { Task { await loadMore() } },
-                       onRetry: failed ? { Task { await loadMore() } } : nil) {
+                       onRetry: failed ? { Task { await loadMore() } } : nil, onFocus: onFocus) {
                 header()
                 if items.isEmpty, !failed {
                     if loading || hasMore {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 400)
+                    } else if model.accounts.ageLimit != 0 {
+                        NothingForProfile()
                     } else {
-                        Text("Aucun résultat.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
+                        Text("Aucun titre ici pour l'instant.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
                     }
                 }
             }
@@ -120,6 +189,9 @@ struct PagedGrid<Header: View>: View {
         }
     }
 
+    /// TMDB ne sert pas de page au-delà.
+    private static var lastPage: Int { 500 }
+
     private func loadMore() async {
         guard hasMore, !loading else { return }
         loading = true
@@ -136,10 +208,11 @@ struct PagedGrid<Header: View>: View {
                 let known = Set(items.map(\.key))
                 let fresh = next.items.filter { !known.contains($0.key) }
                 items += fresh
+                if added == 0, !fresh.isEmpty, items.count == fresh.count { onLoad?(items) }
                 added += fresh.count
                 page += 1
                 tries += 1
-                hasMore = next.hasMore && page < 50
+                hasMore = next.hasMore && page < Self.lastPage
             } while added == 0 && hasMore && tries < 5
             failed = false
         } catch {

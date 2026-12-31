@@ -8,21 +8,22 @@ struct PlaybackSettingsView: View {
     @State private var prefs = PlaybackPrefs()
     @State private var maxQuality = PlaybackSettings.maxQuality()
 
+    @State private var confirmingReset = false
+
     private var scope: String? { PlaybackSettings.scope(model.accounts.account) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 32) {
-            block("Enchaîner l'épisode suivant", "À la fin d'un épisode, le suivant démarre tout seul.") {
-                yesNo(autoplay) { on in
-                    autoplay = on
-                    PlaybackSettings.setAutoplayNext(on)
-                }
+        VStack(alignment: .leading, spacing: 16) {
+            SettingsToggle(title: Text("Enchaîner l'épisode suivant"),
+                           detail: "À la fin d'un épisode, le suivant démarre tout seul.", isOn: autoplay) {
+                autoplay.toggle()
+                PlaybackSettings.setAutoplayNext(autoplay)
             }
             SpoilerSettings()
             if let account = model.accounts.account {
-                note("Préférences ci-dessous propres au profil \(account.profileName) sur cette télé.")
+                heading("Propres au profil \(account.profileName) sur cette télé.")
             } else {
-                note("Préférences ci-dessous propres à cette télé.")
+                heading("Propres à cette télé.")
             }
             block("Langue audio", "Piste choisie d'office quand la source en propose plusieurs.") {
                 ForEach(Self.languages(including: prefs.audio), id: \.self) { code in
@@ -47,25 +48,31 @@ struct PlaybackSettingsView: View {
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 16) {
-                title("Sous-titres", "Selon la version : Auto ouvre le français pour une VOSTFR ou une VO.")
+            SettingsBlock(title: "Sous-titres", detail: "Selon la version : Auto ouvre le français pour une VOSTFR ou une VO.") {
                 subtitleRow(.vo, label: "En VO")
                 subtitleRow(.vostfr, label: "En VOSTFR")
                 subtitleRow(.vf, label: "En VF")
             }
-            block("Retenir mes derniers choix", "Sous-titres, langue audio et version choisis pendant la lecture deviennent les préférences.") {
-                yesNo(prefs.remember) { on in
-                    var next = prefs
-                    next.remember = on
-                    save(next)
-                }
+            SettingsToggle(title: Text("Retenir mes derniers choix"),
+                           detail: "Sous-titres, langue audio et version choisis pendant la lecture deviennent les préférences.",
+                           isOn: prefs.remember) {
+                var next = prefs
+                next.remember.toggle()
+                save(next)
             }
-            Button { save(PlaybackPrefs()) } label: { Text("Rétablir les préférences par défaut") }
+            Button { confirmingReset = true } label: { Text("Rétablir les préférences par défaut") }
                 .buttonStyle(PillButtonStyle())
-            block("DNS chiffré 1.1.1.1", EncryptedDns.shared.summary) {
-                yesNo(EncryptedDns.shared.wanted) { EncryptedDns.shared.setWanted($0) }
+            SettingsToggle(title: Text("DNS chiffré 1.1.1.1"), detail: EncryptedDns.shared.summary, isOn: EncryptedDns.shared.wanted) {
+                EncryptedDns.shared.setWanted(!EncryptedDns.shared.wanted)
             }
         }
+        .dialog("Rétablir les préférences de lecture ?",
+                message: "Langue audio, version et sous-titres reviennent aux choix de départ.",
+                isPresented: $confirmingReset,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Rétablir") { save(PlaybackPrefs()) },
+                ])
         .onAppear { prefs = PlaybackSettings.prefs(scope: scope) }
         // Autre profil choisi : ses préférences.
         .onChange(of: scope) { prefs = PlaybackSettings.prefs(scope: scope) }
@@ -78,59 +85,30 @@ struct PlaybackSettingsView: View {
 
     private func subtitleRow(_ version: Lang, label: LocalizedStringKey) -> some View {
         let current = prefs.subtitles(for: version)
-        return HStack(spacing: 16) {
-            Text(label)
-                .font(Theme.body(26))
-                .foregroundStyle(Theme.textMuted)
-                .frame(width: 200, alignment: .leading)
+        return SettingsChoiceRow(label: label) {
             pill(Text("Auto"), selected: current == nil) { save(prefs.withSubtitles(version, nil)) }
             pill(Text("Désactivés"), selected: current == PlaybackPrefs.off) { save(prefs.withSubtitles(version, PlaybackPrefs.off)) }
             ForEach(Self.languages(including: current), id: \.self) { code in
                 pill(Text(verbatim: Self.languageName(code)), selected: current == code) { save(prefs.withSubtitles(version, code)) }
             }
         }
-        .focusSection()
     }
 
     // MARK: Éléments
 
     private func block<Content: View>(_ name: LocalizedStringKey, _ body: LocalizedStringKey,
                                       @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            title(name, body)
-            HStack(spacing: 16) { content() }
-                .focusSection()
+        SettingsBlock(title: name, detail: body) {
+            SettingsChoiceRow { content() }
         }
     }
 
-    private func title(_ name: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(name)
-                .font(Theme.body(30, weight: .semibold))
-                .foregroundStyle(Theme.text)
-            Text(body)
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
-                .frame(maxWidth: 1100, alignment: .leading)
-        }
-    }
-
-    private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(Theme.body(24))
-            .foregroundStyle(Theme.textMuted)
+    private func heading(_ detail: LocalizedStringKey) -> some View {
+        SettingsHeading(title: "Préférences de lecture", detail: detail).padding(.top, 20)
     }
 
     private func pill(_ label: Text, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { label }
-            .buttonStyle(PillButtonStyle(selected: selected))
-    }
-
-    private func yesNo(_ value: Bool, set: @escaping (Bool) -> Void) -> some View {
-        Group {
-            pill(Text("Oui"), selected: value) { set(true) }
-            pill(Text("Non"), selected: !value) { set(false) }
-        }
+        SettingsChoice(label: label, selected: selected, action: action)
     }
 
     /// Français, anglais, et la langue retenue si c'en est une autre (choisie dans le lecteur).

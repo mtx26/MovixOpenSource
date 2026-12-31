@@ -23,17 +23,14 @@ struct DetailsScreen: View {
     @State private var animeChoice: Bool?
     /// Vidéos YouTube de la fiche (TMDB), bande-annonce d'abord.
     @State private var clips: [VideoClip] = []
-    /// Épisode choisi avant sa sortie, le temps de la question.
-    private struct Upcoming { var day: String; var target: PlayTarget }
-    @State private var upcoming: Upcoming?
-    @State private var askingUpcoming = false
     @State private var trailer: VideoClip?
     @FocusState private var focusedPlay: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            if blocked == nil {
+            // Sous une limite d'âge, l'image attend que le titre soit vérifié.
+            if blocked == nil, details != nil || model.accounts.ageLimit == 0 {
                 HeroBackdrop(path: details?.item.backdropPath ?? item.backdropPath)
             }
 
@@ -44,12 +41,6 @@ struct DetailsScreen: View {
                 .padding(.leading, 120)
             } else if let details {
                 content(details)
-                    .dialog("Épisode à venir",
-                            message: "\(upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.",
-                            isPresented: $askingUpcoming,
-                            actions: [DialogAction(label: "Annuler"), DialogAction(label: "Continuer quand même") {
-                                if let upcoming { router.play(upcoming.target) }
-                            }])
             } else if failed {
                 MessageView(title: "Impossible de charger le catalogue", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { Task { await load() } }
@@ -79,7 +70,7 @@ struct DetailsScreen: View {
 
     private func content(_ details: Details) -> some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: 32) {
                 header(details)
                     .padding(.top, 100)
                 buttons(details)
@@ -93,11 +84,8 @@ struct DetailsScreen: View {
                 if !clips.isEmpty {
                     ClipsRow(clips: clips) { trailer = $0 }
                 }
-                if !details.cast.isEmpty {
-                    CastRow(cast: details.cast)
-                }
                 if !details.similar.isEmpty {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
                         RowTitle(text: Text("Titres similaires"))
                             .padding(.leading, -Theme.Layout.contentLeading)
                         ScrollView(.horizontal) {
@@ -114,7 +102,9 @@ struct DetailsScreen: View {
                     }
                     .focusSection()
                 }
-                CommentsRow(item: details.item, accounts: model.accounts)
+                if !details.cast.isEmpty {
+                    CastRow(cast: details.cast)
+                }
             }
             .padding(.leading, 168)
             .padding(.trailing, 80)
@@ -142,16 +132,14 @@ struct DetailsScreen: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
-            HStack(spacing: 40) {
-                MetaLine(item: details.item, details: details, showCertification: true)
-                VotesLine(item: details.item)
-            }
+            MetaLine(item: details.item, details: details, full: true,
+                     episodes: animeMode ? anime?.seasons.reduce(0) { $0 + $1.episodes.count } : nil)
             if !details.item.overview.isEmpty {
-                Text(verbatim: details.item.overview)
+                (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: details.item.overview))
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(3)
-                    .frame(maxWidth: 900, alignment: .leading)
+                    .frame(maxWidth: 920, alignment: .leading)
             }
         }
     }
@@ -181,7 +169,7 @@ struct DetailsScreen: View {
             .focused($focusedPlay)
 
             Button { model.toggleWatchlist(details.item) } label: {
-                Label(inList ? "Dans ma liste" : "Ma liste", systemImage: inList ? "checkmark" : "plus")
+                Label(inList ? "Dans « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
 
@@ -210,8 +198,8 @@ struct DetailsScreen: View {
     /// Lire : l'épisode à reprendre, sinon le premier de la première saison ; le film sinon.
     private func playMain(_ details: Details) {
         guard item.type == .tv else {
-            router.play(PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id), title: details.item.title,
-                                   backdropPath: details.item.backdropPath))
+            router.launch(PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id), title: details.item.title,
+                                     backdropPath: details.item.backdropPath), model: model)
             return
         }
         let season = resume?.season ?? seasonNumbers(details).first ?? 1
@@ -220,13 +208,9 @@ struct DetailsScreen: View {
         launch(details, season: season, episode: episode)
     }
 
-    /// Pas encore sorti : on demande d'abord, comme sur le site.
     private func launch(_ details: Details, season: Int, episode: Int) {
         let shown = season == self.season ? episodes.first { $0.number == episode } : nil
-        let wanted = target(details, season: season, episode: episode, title: shown?.title)
-        guard let day = ReleaseCalendar.scheduled(shown?.airDate) else { return router.play(wanted) }
-        upcoming = Upcoming(day: day, target: wanted)
-        askingUpcoming = true
+        router.launch(target(details, season: season, episode: episode, title: shown?.title), model: model)
     }
 
     private func target(_ details: Details, season: Int, episode: Int, title: String?) -> PlayTarget {
@@ -249,7 +233,14 @@ struct DetailsScreen: View {
     // MARK: Saisons et épisodes
 
     private var animeMode: Bool {
-        anime != nil && (animeChoice ?? AnimeMode.onByDefault(item.id))
+        anime.map { animeChoice ?? opensInAnimeMode($0) } ?? false
+    }
+
+    /// Pas d'office si l'épisode à reprendre n'existe pas dans anime-sama : la fiche ne saurait plus où reprendre.
+    private func opensInAnimeMode(_ work: AnimeWork) -> Bool {
+        AnimeMode.onByDefault(item.id) && (Library.resumeEpisode(model.store.values, tvId: item.id).map {
+            AnimeMode.resume(work, season: $0.season, episode: $0.episode) != nil
+        } ?? true)
     }
 
     private func seasonNumbers(_ details: Details) -> [Int] {
@@ -257,7 +248,7 @@ struct DetailsScreen: View {
     }
 
     private func seasonLabel(_ number: Int, _ details: Details) -> Text {
-        if animeMode, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
+        if animeMode, !AntiSpoiler.read(model.store.values).hidesSeasonNames, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
         return !animeMode && details.upcomingSeasons.contains(number) ? Text("Saison \(number) · À venir") : Text("Saison \(number)")
     }
 
@@ -274,17 +265,24 @@ struct DetailsScreen: View {
 
     private func seasonPicker(_ details: Details) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(seasonNumbers(details), id: \.self) { number in
                     Button { season = number } label: { seasonLabel(number, details) }
-                        .buttonStyle(PillButtonStyle(selected: number == season))
+                        .buttonStyle(PillButtonStyle(selected: number == season, compact: true))
+                        .focused($focusedSeason, equals: number)
+                        // Depuis une autre rangée, on n'arrive que sur la saison ouverte : passer ne la change pas.
+                        .disabled(focusedSeason == nil && number != season)
                 }
             }
             .padding(.vertical, 12)
         }
         .scrollClipDisabled()
         .focusSection()
+        .onChange(of: focusedSeason) { if let focusedSeason { season = focusedSeason } }
     }
+
+    /// La saison s'ouvre dès que sa pastille est choisie, comme sur Android TV et LG.
+    @FocusState private var focusedSeason: Int?
 
     private func episodeRow(_ details: Details) -> some View {
         let watched = Library.watchedEpisodes(model.store.values, item.id)
@@ -356,7 +354,9 @@ struct DetailsScreen: View {
             episodesSeason = key
             return
         }
-        guard let found = try? await model.catalog.episodes(tvId: item.id, season: season), !Task.isCancelled else { return }
+        // Passer vite d'une saison à l'autre ne lit que la dernière.
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled, let found = try? await model.catalog.episodes(tvId: item.id, season: season), !Task.isCancelled else { return }
         episodes = found
         episodesSeason = key
     }

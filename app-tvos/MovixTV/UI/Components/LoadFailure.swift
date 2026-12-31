@@ -29,3 +29,34 @@ struct LoadFailure: View {
         .focusSection()
     }
 }
+
+extension View {
+    /// À l'ouverture, le focus va sur la première carte, une seule fois : ensuite, il reste où la personne l'a mis.
+    func opensOnCard<ID: Hashable>(_ first: ID?, _ focus: FocusState<ID?>.Binding) -> some View {
+        modifier(OpensOnCard(first: first, focus: focus))
+    }
+}
+
+private struct OpensOnCard<ID: Hashable>: ViewModifier {
+    let first: ID?
+    let focus: FocusState<ID?>.Binding
+    @State private var claimed = false
+
+    func body(content: Content) -> some View {
+        content.task(id: first) {
+            guard let first, !claimed else { return }
+            // Le temps que la carte soit posée à l'écran.
+            try? await Task.sleep(for: .milliseconds(80))
+            guard !Task.isCancelled else { return }
+            claimed = true
+            focus.wrappedValue = first
+        }
+    }
+}
+
+/// Page dont l'âge du profil cache tous les titres.
+struct NothingForProfile: View {
+    var body: some View {
+        Text("Rien pour ce profil ici.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
+    }
+}

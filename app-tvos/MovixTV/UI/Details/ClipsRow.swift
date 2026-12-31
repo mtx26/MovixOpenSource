@@ -6,7 +6,7 @@ struct ClipsRow: View {
     let onPlay: (VideoClip) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 16) {
             RowTitle(text: Text("Bandes-annonces et bonus"))
                 .padding(.leading, -Theme.Layout.contentLeading)
             ScrollView(.horizontal) {

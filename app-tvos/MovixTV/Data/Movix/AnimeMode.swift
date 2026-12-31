@@ -49,11 +49,11 @@ nonisolated enum AnimeMode {
         return (rank + 1, first.index)
     }
 
-    /// Épisodes au format de la fiche : titre d'anime-sama (« Episode 62 »), versions en guise de résumé.
+    /// Épisodes au format de la fiche : titre d'anime-sama (« Episode 62 », ici avec son accent), versions en guise de résumé.
     static func episodes(_ work: AnimeWork, season rank: Int) -> [Episode] {
         var seen = Set<Int>()
         return (season(work, rank)?.episodes ?? []).enumerated().map { i, e in
-            Episode(number: e.index > 0 ? e.index : i + 1, title: e.name.isEmpty ? "\(e.index)" : e.name, overview: versions(e))
+            Episode(number: e.index > 0 ? e.index : i + 1, title: e.name.isEmpty ? "\(e.index)" : e.name.replacing(/^Episode\b/, with: "Épisode"), overview: versions(e))
         }.filter { seen.insert($0.number).inserted }
     }
 

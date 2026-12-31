@@ -51,13 +51,13 @@ Ce que tvOS change par rapport à Android TV :
 ## 3. Écrans (maquette)
 
 1. **Accueil** : rail d'icônes à gauche (Recherche, Accueil, Films, Séries,
-   Animés, Explorer, TV en direct, Ma liste, Réglages), bannière qui suit la carte sélectionnée avec
-   la bande-annonce muette du titre, rangées « Reprendre » puis rangées TMDB
-   dans l'ordre choisi dans les réglages.
-2. **Films, Séries, Animés** : mêmes rangées, registres d'Android
-   (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés. En haut,
+   Animés, Explorer, TV en direct, À voir, Réglages), bannière qui suit la carte sélectionnée avec
+   la bande-annonce muette du titre, rangées « Reprendre », plateformes, recommandations du profil,
+   titres et sagas, dans l'ordre choisi dans les réglages.
+2. **Films, Séries, Animés** : rangées de la liste commune
+   `src/data/rows.json` ; rangées d'anime-sama sur Animés. En haut,
    une barre de genres remplace les rangées par la grille du genre choisi.
-3. **Fiche** : titre, infos, résumé, boutons Reprendre / Ma liste / Favori /
+3. **Fiche** : titre, infos, résumé, boutons Reprendre / À voir / Favori /
    Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
    progression, bandes-annonces et bonus, distribution, titres similaires. Appui long sur un épisode :
    le marquer vu, avec ceux d'avant ou avec sa saison.
@@ -71,18 +71,19 @@ Ce que tvOS change par rapport à Android TV :
    l'intro (rien, bouton ou saut automatique, type par type) sont suivis.
 7. **Connexion** : code à 5 caractères + QR, bouton « Utiliser une clé VIP ».
 8. **Qui regarde ?** : choix du profil ; « Gérer les profils » pour créer,
-   modifier (avatar, nom, limite d'âge) ou supprimer.
+   modifier (avatar, nom, limite d'âge) ou supprimer ; « Ne plus demander au
+   lancement ».
 9. **Réglages** : les sections à gauche, le contenu de celle qui a le focus à
-   droite ; compte, mode enfant, lecture, sous-titres, couleur
-   d'accent, rangées de l'accueil, menu de gauche, VIP, clé TMDB, langue,
-   mise à jour, à propos.
+   droite ; compte, mode enfant, apparence, sous-titres, accueil, menu
+   de gauche, lecture, clé VIP, clé TMDB, langue, mise à jour, à propos :
+   l'ordre et les noms d'Android TV et LG, plus langue et mise à jour.
 10. **Bande-annonce** : vidéo YouTube plein écran dans le lecteur du système.
 11. **Mise à jour** : fenêtre « Nouvelle version » avec les notes FR/EN et un
     QR vers la page d'installation, sans téléchargement.
 12. **Top Shelf** : rangée « Reprendre » en haut de l'écran d'accueil de
     l'Apple TV quand l'icône Movix a le focus.
 
-**Ma liste** réunit quatre sortes de listes, en onglets : Ma liste, Favoris,
+**À voir** réunit quatre sortes de listes, en onglets : À voir, Favoris,
 Déjà vus et les listes perso (créer, renommer, supprimer).
 
 **Explorer** mène au Top 10 des membres, aux sagas (films vus, prochain à
@@ -120,7 +121,7 @@ plus attendre ». Règles communes à toutes les applis :
 `tests/fixtures/watchparty-tv.json` et `watchpartySyncPolicy.json`. Minuteur et vote de pause : sur le site seulement. Masquée pour un
 profil limité.
 
-**DNS chiffré** (Réglages > Lecture) : l'appli passe par 1.1.1.1 et garde le DNS
+**DNS chiffré** (Paramètres > Lecture) : l'appli passe par 1.1.1.1 et garde le DNS
 du réseau tant que celui-ci ne répond pas (`Data/Net/EncryptedDns.swift`).
 AVPlayer n'en profite pas : une source qu'il ne joint pas est reprise par le relais.
 
@@ -141,10 +142,9 @@ icône en couches et image Top Shelf générées depuis le logo
 (`scripts/build-icons.swift`), CI sur simulateur (`.github/workflows/tvos.yml`).
 
 ### Phase 1 : socle et catalogue
-Rail, accueil, Films / Séries / Animés, fiche, recherche, Ma liste et
-progression locales, réglages. Les rangées sont exportées du registre Kotlin
-par `scripts/export-rows.py` ; Android reste la référence et la CI vérifie que
-l'export est à jour.
+Rail, accueil, Films / Séries / Animés, fiche, recherche, À voir et
+progression locales, réglages. Les rangées viennent de `src/data/rows.json`,
+la liste commune à toutes les applis.
 - Focus : un seul `@FocusState` à la racine (rail ou élément principal de
   l'écran). Sans lui, tvOS donne le focus au rail, en haut à gauche ; il est
   aussi rendu au contenu quand un écran plein (« Qui regarde ? », liaison,
@@ -249,7 +249,7 @@ l'export est à jour.
   télé a lu depuis ; sans réponse complète, elle est calculée sur la télé.
 - Restriction d'âge : mêmes règles qu'Android (`AgeRules`, `KidCatalog`,
   cache des âges), appliquées à chaque liste, à la recherche, à « Reprendre »,
-  à Ma liste, à la fiche, à la filmographie et au Top Shelf.
+  à la page « À voir », à la fiche, à la filmographie et au Top Shelf.
 - Profils : création, modification et suppression avec les règles de
   `API/Mainapi/routes/profiles.js` (5 profils au plus, ni le profil en cours
   ni le dernier supprimables) ; avatars du site dans `avatars.json`.

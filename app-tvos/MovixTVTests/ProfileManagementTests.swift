@@ -127,11 +127,11 @@ struct ProfileRulesTests {
 }
 
 struct ProfileDraftTests {
-    @Test func newDraftIsAKidProfileWithAFreeAvatar() {
+    @Test func newDraftHasNoAgeLimitAndAFreeAvatar() {
         let others = [LinkedProfile(id: "p1", name: "A", avatar: ProfileRules.newProfileAvatars[0])]
         let draft = ProfileDraft.new(name: "Enfant", others: others)
         #expect(draft.original == nil)
-        #expect(draft.limit == 7)
+        #expect(draft.limit == 0)
         #expect(draft.avatar == ProfileRules.newProfileAvatars[1])
         #expect(draft.choices == [0, 7, 12, 16])
     }

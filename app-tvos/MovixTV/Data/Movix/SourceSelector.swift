@@ -152,6 +152,15 @@ nonisolated enum SourceSelector {
         playable.first { startable($0, isTv: isTv) } ?? playable.first
     }
 
+    /// Attente avant de lancer sans toutes les réponses, comme sur les télés LG. Quand la
+    /// qualité décide, plus longue : les routes lentes ont souvent les meilleures.
+    static func launchDelay(byQuality: Bool) -> Duration { byQuality ? .seconds(10) : .milliseconds(3_500) }
+
+    /// Une source à lancer d'office existe déjà dans la langue voulue.
+    static func ready(_ all: [PlaybackSource], prefer: Lang, isTv: Bool) -> Bool {
+        all.contains { $0.playable && $0.language == prefer && startable($0, isTv: isTv) }
+    }
+
     private static func startable(_ s: PlaybackSource, isTv: Bool) -> Bool {
         s.provider != .coflix && (isTv || s.provider != .kisskh)
     }
