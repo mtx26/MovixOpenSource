@@ -1,4 +1,4 @@
-import { buildGroupKey, groupVavooChannels } from '../../../../src/utils/vavooChannelGroups';
+import { groupVavooChannels, logosFirst, searchChannels } from '../../../../src/utils/vavooChannelGroups';
 import { vipKey } from './account';
 import { api, HttpError } from './service';
 import * as store from './store';
@@ -62,8 +62,7 @@ export function channels(r: any, catalog: string): Channel[] {
       servers: g._vavooVariants.map((v) => ({ id: v.id, label: [v.quality === 'Standard' ? '' : v.quality, v.server.toUpperCase()].filter(Boolean).join(' · ') })),
     };
   }).filter((c) => !/^#.*#$/.test(c.name.trim())); // Séparateurs de la liste, pas des chaînes.
-  // Les chaînes connues (avec un logo) d'abord.
-  return all.filter((c) => c.logo).concat(all.filter((c) => !c.logo));
+  return logosFirst(all, (c) => !!c.logo);
 }
 
 export const streams = (r: any): Stream[] =>
@@ -84,13 +83,7 @@ export function genres(all: Channel[]): string[] {
   all.forEach((c) => c.genre && (count[c.genre] = (count[c.genre] || 0) + 1));
   return Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1));
 }
-/** Sans accents ni ponctuation ; les noms qui commencent par la recherche d'abord. */
-export function search(all: Channel[], query: string): Channel[] {
-  const wanted = buildGroupKey(query);
-  if (!wanted) return all;
-  const at = (c: Channel) => buildGroupKey(c.name).indexOf(wanted);
-  return all.filter((c) => at(c) === 0).concat(all.filter((c) => at(c) > 0));
-}
+export const search = (all: Channel[], query: string): Channel[] => searchChannels(all, query);
 
 // ---------- favoris ----------
 
