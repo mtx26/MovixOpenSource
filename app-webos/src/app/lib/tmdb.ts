@@ -149,7 +149,8 @@ export interface Details extends Item {
   rated: string;
 }
 /** Sans la saison 0 ni les saisons annoncées encore vides. Cas communs : `tests/fixtures/saisons.json`. */
-export const countedSeasons = (seasons: any[]): any[] => seasons.filter((s) => s.season_number > 0 && s.episode_count > 0);
+export const countedSeasons = <T extends { season_number: number; episode_count?: number }>(seasons: T[]): T[] =>
+  seasons.filter((s) => s.season_number > 0 && (s.episode_count || 0) > 0);
 export async function details(type: MediaType, id: number): Promise<Details> {
   const extra = type === 'movie' ? 'release_dates' : 'content_ratings';
   const d = await tmdb(`/${type}/${id}`, { append_to_response: `videos,external_ids,credits,recommendations,similar,${extra}`, include_video_language: 'fr,en,null' });
