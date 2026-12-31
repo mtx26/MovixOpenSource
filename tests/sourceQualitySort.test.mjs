@@ -117,3 +117,41 @@ test('le choix est relu, remis à zéro par « Reset », et une valeur inconnue 
   store.set(KEY, store.get(KEY).replace('"lowest"', '"autre"'));
   assert.equal(currentSort(), 'manual');
 });
+
+test('reconnaît une source VOSTFR, pas une MULTI', () => {
+  assert.equal(mod.isVostfrSource({ category: 'VOSTFR', label: 'Vidzy HLS' }), true);
+  assert.equal(mod.isVostfrSource({ label: 'VOSTFR - Vidzy HLS' }), true);
+  assert.equal(mod.isVostfrSource({ language: 'MULTI (VF, VOSTFR)' }), false);
+  assert.equal(mod.isVostfrSource({ category: 'VF' }), false);
+});
+
+test('langue absente : on dit ce qui est lancé, seulement si on en est sûr', () => {
+  const vostfr = { id: 'viper', hasData: true, items: [{ language: 'VOSTFR' }] };
+  const vf = { id: 'fstream', hasData: true, items: [{ category: 'VFF' }] };
+  const find = (launched, sources) => mod.findMissingLanguage(launched, sources);
+  assert.deepEqual(find('viper', [vostfr]), { wanted: 'VF', launched: 'VOSTFR' });
+  assert.deepEqual(find(null, [{ id: 'fstream', hasData: false }]), { wanted: 'VF', launched: 'VO' });
+  assert.equal(find('viper', [vostfr, vf]), null, 'une VF existe');
+  assert.equal(find('viper', [vostfr, { id: 'frembed', hasData: true }]), null, 'Frembed ne dit pas sa langue');
+  assert.equal(find('viper', [{ ...vostfr, items: [{ label: 'MULTI VOSTFR' }] }]), null, 'MULTI contient peut-être la VF');
+});
+
+test('mon ordre : la langue préférée passe avant la source, sinon l’ordre décide', () => {
+  const vostfr = source('mp4', { language: 'VOSTFR' });
+  assert.equal(mod.pickAutoSelectedSource([vostfr, source('darkino', { language: 'VF' })]), 'darkino');
+  assert.equal(mod.pickAutoSelectedSource([vostfr, source('darkino', { language: 'VOSTFR' })]), 'mp4');
+  assert.equal(mod.pickAutoSelectedSource([source('mp4'), source('darkino', { language: 'VF' })]), 'mp4', 'langue inconnue');
+});
+
+test('après une panne : la suivante dans l’ordre choisi, jusqu’au bout, sans revenir en arrière', () => {
+  const link = (id, language, url) => ({ source: id, type: id, language, url });
+  const all = [
+    link('vostfr', 'VO', 'vo'), link('darkino', 'VF', 'dk'), link('mp4', 'VOSTFR', 'st'), link('mp4', 'VF', 'a'), link('mp4', 'VF', 'b'),
+  ];
+  const failed = new Set();
+  const played = [];
+  for (let next; (next = mod.nextFallbackSource(all, (url) => failed.has(url)));) { played.push(next.url); failed.add(next.url); }
+  assert.deepEqual(played, ['a', 'b', 'dk', 'st', 'vo']);
+  update((cat) => ({ sourceOrder: cat.sourceOrder.map((e) => (e.id === 'darkino' ? { ...e, enabled: false } : e)) }));
+  assert.equal(mod.nextFallbackSource(all, (url) => 'ab'.includes(url)).url, 'st', 'une source éteinte n’est pas essayée');
+});

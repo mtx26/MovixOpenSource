@@ -7,6 +7,8 @@ import * as library from '../src/app/lib/library';
 import { declaredHeight, pick, playable, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
 import { langOf, parseSubtitles, textAt } from '../src/app/lib/subs';
+import { AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../../src/utils/autoTracks';
+import auto from '../../tests/fixtures/sous-titres.json';
 
 const src = (o: Partial<Source>): Source => ({ id: Math.random().toString(), provider: 'FSTREAM', label: '', language: 'VF', kind: 'hls', headers: {}, subtitles: [], ...o } as Source);
 
@@ -19,6 +21,12 @@ test('sous-titres : SRT, WebVTT et répliques qui se chevauchent', () => {
   eq(langOf('fre'), 'fr');
   eq(langOf('fr-CA'), 'fr');
 });
+for (const c of auto.subtitles as any[])
+  test(`sous-titres d’office : ${c.name}`, () => {
+    const found = pickAutoSubtitle<AutoTrack & { id: string }>(c);
+    eq(found ? found.id : null, c.expected);
+  });
+for (const c of auto.audio) test(`son d’office : ${c.name}`, () => eq(pickAutoAudio(c.tracks, c.wanted, c.original), c.expected));
 test('sources : langue voulue d’abord, sans doublon', () => {
   const all = [src({ streamUrl: 'a', language: 'VOSTFR' }), src({ streamUrl: 'b', provider: 'PURSTREAM' }), src({ streamUrl: 'c', provider: 'VODIX' }), src({ streamUrl: 'c', provider: 'LINKS' })];
   same(playable(all, 'VF').map((s) => s.streamUrl), ['c', 'b', 'a']);

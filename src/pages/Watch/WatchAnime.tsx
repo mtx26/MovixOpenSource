@@ -4,7 +4,6 @@ import { useParams, useNavigate } from 'react-router-dom';
 import WatchLoadingScreen from '@/components/watch/loading/WatchLoadingScreen';
 import { useTmdbImages } from '@/hooks/useTmdbImages';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import axios from 'axios';
 import { motion, AnimatePresence } from 'framer-motion';
 import { searchWithFallback, getSearchNameForId, getAnimeMatcherForId, getAnimeMatchTerms } from '../../utils/searchUtils';
@@ -16,6 +15,8 @@ import { serverResolveRequest } from '../../utils/serverResolveRequest';
 import { registerServerResolvedSources } from '../../utils/extractM3u8';
 import { fetchAnimeByTmdb, fetchAnimeEpisodeLinks, hasPendingAnimeLinks } from '../../services/animeSamaService';
 import { runExtractionPass } from '../../utils/runExtractionPass';
+import { playerNotice } from '../../utils/playerNotice';
+import { measureDirectSources } from '../../utils/sourceQualitySort';
 import { nextAnimeSource, orderAnimeSources } from '../../utils/animeSources';
 import { pickAutoSelectedLanguage, sortHostersByPriority } from '../../utils/sourceAutoSelect';
 import { detectHoster, toCanonicalHosterDomain, getHosterDisplayName } from '../../utils/hosterRegistry';
@@ -36,7 +37,7 @@ import {
   syncHlsActiveSource,
 } from '../../utils/hlsAutoFallbackGuard';
 import { markEpisodeHandoff } from '../../utils/playerFullscreenPersistence';
-import { writeLocalStorage } from '../../utils/browserStorage';
+import { useEnterResume } from '../../hooks/useEnterResume';
 import { safeEmbedUrl } from '../../utils/safeEmbedUrl';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -142,22 +143,6 @@ interface VideoSource {
   hosterId?: string;
 }
 
-interface ContinueWatchingTvEntry {
-  id: number;
-  currentEpisode?: {
-    season: number;
-    episode: number;
-  };
-  lastAccessed?: string;
-  [key: string]: unknown;
-}
-
-interface ContinueWatchingStore {
-  movies: unknown[];
-  tv: ContinueWatchingTvEntry[];
-}
-
-
 /**
  * Calculates similarity between two titles to avoid false positives in anime matching
  * @param title1 First title
@@ -221,6 +206,9 @@ const calculateTitleSimilarity = (title1: string, title2: string): number => {
 
   return Math.min(totalSimilarity, 1.0);
 };
+
+/** Le tri par qualité vaut pour tout ce qui se regarde, comme sur les télés. */
+const animeQualitySort = () => getSourcePriorityPrefs().categories.moviesTv.qualitySort;
 
 const WatchAnime: React.FC = () => {
   const { id: encodedId, season, episode } = useParams<{ id: string; season: string; episode: string }>();
@@ -346,46 +334,7 @@ const WatchAnime: React.FC = () => {
   const settledEpisodeLinksRef = useRef<Set<string>>(new Set());
   const [episodeLinksVersion, setEpisodeLinksVersion] = useState(0);
 
-  const updateAnimeContinueWatching = useCallback(() => {
-    const showIdInt = id ? parseInt(id) : NaN;
-    const seasonNumber = Number(season);
-    const episodeNumber = Number(episode);
-
-    if (!Number.isFinite(showIdInt) || !Number.isFinite(seasonNumber) || !Number.isFinite(episodeNumber)) {
-      return;
-    }
-
-    try {
-      const storage = window.localStorage;
-      if (storage.getItem('settings_disable_history') === 'true') return;
-
-      const continueWatching = JSON.parse(storage.getItem('continueWatching') ?? '{"movies": [], "tv": []}') as ContinueWatchingStore;
-      if (!continueWatching || typeof continueWatching !== 'object' || Array.isArray(continueWatching)) return;
-      if (continueWatching.movies === undefined) continueWatching.movies = [];
-      else if (!Array.isArray(continueWatching.movies)) return;
-      if (continueWatching.tv === undefined) continueWatching.tv = [];
-      else if (!Array.isArray(continueWatching.tv)) return;
-
-      const existingShow = continueWatching.tv.find((tvShow) => tvShow?.id === showIdInt);
-      const updatedShow = {
-        ...(existingShow || {}),
-        id: showIdInt,
-        currentEpisode: {
-          season: seasonNumber,
-          episode: episodeNumber
-        },
-        lastAccessed: new Date().toISOString()
-      };
-
-      continueWatching.tv = continueWatching.tv.filter((tvShow) => tvShow?.id !== showIdInt);
-      continueWatching.tv.unshift(updatedShow);
-      // Pas de limite, comme les pages film et série : couper la liste ici
-      // retirait les autres séries de « Reprendre » (et les masquait côté serveur).
-      writeLocalStorage('continueWatching', JSON.stringify(continueWatching));
-    } catch {
-      // L'opt-out inconnu ou un historique illisible interdit toute réécriture.
-    }
-  }, [id, season, episode]);
+  useEnterResume(id, Boolean(embedUrl) && !showHLSPlayer && !loading, Number(season), Number(episode));
 
   // Movix Wrapped 2026 - Track anime viewing time
   useWrappedTracker({
@@ -446,10 +395,6 @@ const WatchAnime: React.FC = () => {
       fetchShowDetails();
     }
   }, [id]);
-
-  useEffect(() => {
-    updateAnimeContinueWatching();
-  }, [updateAnimeContinueWatching]);
 
   // Pas de fetch TMDB pour les détails d'épisode anime - le numérotage ne correspond pas
 
@@ -979,12 +924,12 @@ const WatchAnime: React.FC = () => {
       }
     }
 
+    await measureDirectSources(sources);
+
     // Tri par priorité hoster selon prefs utilisateur.
     // On annote chaque source avec son `type` détecté (via detectHoster, qui utilise
     // les regex du registre + overrides user), puis on trie avec `sortHostersByPriority`
     // dans le contexte `anime` + langue courante (permet override par langue si défini).
-    // Fallback legacy : Vidmoly > Sibnet > OneUpload > autres (préservé via l'ordre
-    // par défaut construit dans buildDefaults si aucun override user n'est présent).
     const prefs = getSourcePriorityPrefs();
     const annotated = sources.map((s) => {
       // `hosterId` prime : une URL extraite ne contient plus le nom du hoster
@@ -1011,7 +956,7 @@ const WatchAnime: React.FC = () => {
   };
 
   const selectBestSource = useCallback(() => {
-    const [best] = orderAnimeSources(videoSources, selectedLanguage);
+    const [best] = orderAnimeSources(videoSources, selectedLanguage, animeQualitySort());
     if (best) acceptAnimeSource(best);
   }, [acceptAnimeSource, videoSources, selectedLanguage]);
 
@@ -1045,12 +990,12 @@ const WatchAnime: React.FC = () => {
   const failedSourcesRef = useRef<Set<string>>(new Set());
   const handleSourceError = useCallback(() => {
     failedSourcesRef.current.add(hlsPlayerSrc);
-    const next = nextAnimeSource(videoSources, selectedSource?.language || selectedLanguage, failedSourcesRef.current);
+    const next = nextAnimeSource(videoSources, selectedSource?.language || selectedLanguage, failedSourcesRef.current, animeQualitySort());
     if (!next) {
       setShowEmbedQuality(true);
       return;
     }
-    toast(t('watch.sourceFailedNext'), { duration: 4000, position: 'top-left' });
+    playerNotice(t('watch.sourceFailed'));
     playAnimeSource(next);
   }, [hlsPlayerSrc, videoSources, selectedSource, selectedLanguage, playAnimeSource, t]);
 
@@ -1691,6 +1636,7 @@ const WatchAnime: React.FC = () => {
               autoFallbackGuard={autoFallbackGuard}
               src={hlsPlayerSrc}
               onError={handleSourceError}
+              vostfr={selectedSource?.language?.toLowerCase() === 'vostfr'}
               autoPlay={true}
               controls={true}
               // Le lecteur remplit déjà la fenêtre ici : le plein écran est
