@@ -165,6 +165,8 @@ const Footer = () => {
               }}
             />
           </p>
+          <p className="mt-2">Ce produit utilise l&apos;API de TMDB sans être approuvé ni certifié par TMDB.</p>
+          <p className="mt-2">Code ouvert sous licence CC BY-NC 4.0.</p>
           <p className="mt-2 font-semibold">
             <span className="footer-vibe-text" data-animated={effectivePrefs.bgAnimations}>
               ✨ {t('footer.vibeCoded')} ✨

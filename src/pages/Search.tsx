@@ -19,6 +19,7 @@ import { SmoothRange } from '../components/ui/SmoothRange';
 import { SearchGridCard, SearchListCard } from '../components/SearchCard';
 import ReactCountryFlag from 'react-country-flag';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
+import { SearchExtras } from '../components/SearchExtras';
 import { EmptyState } from '../components/profile/ui';
 
 type ViewType = 'grid' | 'list';
@@ -1311,6 +1312,20 @@ const Search: React.FC = () => {
                     </motion.div>
                 </motion.div>
 
+                {!query && results.length === 0 && !showFilters && (
+                    <div className="mx-auto w-full max-w-4xl px-8">
+                        <div className="mb-3 flex items-center justify-between">
+                            <h2 className="text-base font-semibold text-white">{t('search.recentSearches')}</h2>
+                            <button type="button" className="min-h-11 px-2 text-sm text-white/60 hover:text-white">Tout effacer</button>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {(JSON.parse(localStorage.getItem('maquette_recherches') || '[]') as string[]).slice(0, 8).map((text) => (
+                                <button key={text} type="button" className="min-h-11 rounded-full border border-white/10 bg-white/5 px-4 text-sm text-white/80 hover:bg-white/10">{text}</button>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {/* Results area */}
                 <motion.div
                     initial={{ y: 20, opacity: 0 }}
@@ -1418,6 +1433,7 @@ const Search: React.FC = () => {
                                 </>
                             )}
 
+                            {page <= 2 && query && <SearchExtras query={query} />}
                             {/* Grid View */}
                             {viewType === 'grid' && (
                                 <div className={`grid ${getGridClasses()} gap-3`}>

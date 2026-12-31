@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Plus, Check, FolderPlus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import ReusableModal from '@/components/ui/reusable-modal';
 
 interface AddToListMenuProps {
@@ -84,6 +86,17 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
     setTimeout(() => {
       handleClose();
     }, 1000);
+  };
+
+  const toggle = (rawListId: string | number) => {
+    const updated = lists.map((list) => {
+      if (String(list.id) !== String(rawListId)) return list;
+      const items = list.items ?? [], here = (item: any) => item.id === mediaId && item.type === mediaType;
+      return { ...list, items: items.some(here) ? items.filter((item: any) => !here(item))
+        : [{ id: mediaId, type: mediaType, title, poster_path: posterPath, addedAt: new Date().toISOString() }, ...items] };
+    });
+    localStorage.setItem('custom_lists', JSON.stringify(updated));
+    setLists(updated);
   };
 
   const handleCreateList = () => {
@@ -186,25 +199,15 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
       ) : (
         <>
           <div className="space-y-2 max-h-96 overflow-y-auto">
-            {lists.map(list => (
-              <button
-                key={list.id}
-                onClick={() => handleAddToList(list.id)}
-                disabled={addedToList === String(list.id)}
-                className={`w-full flex items-center justify-between p-3 rounded-lg transition-colors ${
-                  addedToList === String(list.id)
-                    ? 'bg-green-600 text-white cursor-not-allowed' 
-                    : 'hover:bg-white/10'
-                }`}
-              >
-                <span>{list.name}</span>
-                {(list.items ?? []).some((item: any) => item.id === mediaId && item.type === mediaType) || addedToList === String(list.id) ? (
-                  <Check className="w-4 h-4 text-green-500" />
-                ) : (
-                  <Plus className="w-4 h-4" />
-                )}
-              </button>
-            ))}
+            {lists.map(list => {
+              const checked = (list.items ?? []).some((item: any) => item.id === mediaId && item.type === mediaType);
+              return (
+                <label key={list.id} className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-white/10">
+                  <span className="min-w-0 truncate">{list.name}</span>
+                  <Checkbox checked={checked} onCheckedChange={() => toggle(list.id)} aria-label={list.name} />
+                </label>
+              );
+            })}
           </div>
           
           <div className="mt-4 pt-4 border-t border-gray-700">
@@ -216,6 +219,7 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
               {t('lists.createNewList')}
             </button>
           </div>
+          <Button className="mt-3 w-full" onClick={handleClose}>{t('common.done')}</Button>
         </>
       )}
     </ReusableModal>
