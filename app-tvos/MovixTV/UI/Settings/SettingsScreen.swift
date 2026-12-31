@@ -59,6 +59,8 @@ struct SettingsScreen: View {
                     ScreenTitle(text: Text("Paramètres"))
                         // La colonne est étroite : le mot en dépasse un peu, sans rien toucher.
                         .fixedSize()
+                        // Sinon il élargit la colonne, qui se recentre et part à gauche.
+                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                         .padding(.bottom, 36)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
