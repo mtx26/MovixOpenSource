@@ -25,6 +25,8 @@ import {
   isThresholdReached,
   setNextContentPrefs,
   type NextContentPrefs,
+  isAutoNextEpisodeEnabled,
+  saveAutoNextEpisodeEnabled,
 } from '../utils/nextContentPrefs';
 import { useTmdbImages } from '../hooks/useTmdbImages';
 import {
@@ -4829,19 +4831,11 @@ const [, setIsBuffering] = useState(false);
   }, [src, autoPlay, subtitleUrl, Hls, requestHlsFallback, isCasting, kisskhSources, contentTypeMp4Urls, nativeAirPlay, playbackRevision, restoreLocalPlayback]); // REMOVED playbackSpeed
 
   // Auto next episode preference (must be declared before useEffect that references it)
-  const [autoNextEpisodeEnabled, setAutoNextEpisodeEnabled] = useState(() => {
-    const savedPref = readLocalStorage('playerAutoNextEpisodePref');
-    if (savedPref === null) return true;
-    try {
-      return JSON.parse(savedPref);
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    writeLocalStorage('playerAutoNextEpisodePref', JSON.stringify(autoNextEpisodeEnabled));
-  }, [autoNextEpisodeEnabled]);
+  const [autoNextEpisodeEnabled, setAutoNextEpisodeEnabled] = useState(isAutoNextEpisodeEnabled);
+  const chooseAutoNextEpisode = (enabled: boolean) => {
+    setAutoNextEpisodeEnabled(enabled);
+    saveAutoNextEpisodeEnabled(enabled);
+  };
 
   /**
    * Le studio de repérage est-il ouvert ?
@@ -13643,7 +13637,7 @@ const [, setIsBuffering] = useState(false);
             saveProgressEnabled,
             setSaveProgressEnabled,
             autoNextEpisodeEnabled,
-            setAutoNextEpisodeEnabled,
+            setAutoNextEpisodeEnabled: chooseAutoNextEpisode,
             keepFullscreenOnEpisodeChange,
             setKeepFullscreenOnEpisodeChange,
             resumePlaybackOnEpisodeChange,
