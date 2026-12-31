@@ -185,6 +185,18 @@ class ParentalLockTest {
     }
 
     @Test
+    fun `liste des profils demandée avant la création du code, sa réponse en retard ne l'efface pas`() = runBlocking {
+        val accounts = app()
+        accounts.onLinked(child)
+        val before = accounts.parental.version
+        accounts.parental.set("4821")
+        accounts.parental.noteAccountCode(false, before)
+        assertTrue(accounts.parental.ofAccount.value)
+        accounts.parental.noteAccountCode(false)
+        assertFalse(accounts.parental.ofAccount.value)
+    }
+
+    @Test
     fun `code de la télé avant la liaison, gardé tant que le compte n'en a pas`() = runBlocking {
         val accounts = app()
         accounts.parental.set("4821")

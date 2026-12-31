@@ -1,7 +1,7 @@
 import { limit } from './age';
 import { tmdbLang } from './i18n';
 import { Continue, continueWatching, progress, progressKey } from './library';
-import { hasCode, limitAfterSignOut, noteAccountCode, noteUnlinked } from './parental';
+import { hasCode, limitAfterSignOut, noteAccountCode, noteUnlinked, version } from './parental';
 import { HttpError, api, site } from './service';
 import * as store from './store';
 import { isRefused } from '../../../../src/utils/syncOps';
@@ -132,10 +132,11 @@ const CACHED = 'tv_profiles';
 export const cachedProfiles = () => store.json<Profile[]>(CACHED, []);
 export const ageOf = (p: Profile) => ageLimit(p.ageRestriction);
 export async function profiles(): Promise<Profile[]> {
+  const seen = version();
   const r = await guarded(api('api/profiles', { headers: bearer() }));
   const list = (r.profiles || []).filter((p: any) => p && p.id).map((p: any) => ({ id: p.id, name: p.name || '', avatar: p.avatar || null, ageRestriction: p.ageRestriction }));
   store.setJson(CACHED, list);
-  noteAccountCode(r.parentalCode === true);
+  noteAccountCode(r.parentalCode === true, seen);
   return list;
 }
 
