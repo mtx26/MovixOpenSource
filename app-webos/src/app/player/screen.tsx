@@ -95,7 +95,9 @@ export function PlayerScreen({ target }: { target: Target }) {
   const segment = playing && !still ? p!.segment : null;
   // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
   const ending = playing && !still && ((p!.nearEnd && !dismissed) || (p!.ended && !!p!.next));
-  const visible = shown || !playing || p!.paused;
+  /** Vidéo au bout : la carte reste seule ; haut ou bas ramène les commandes. */
+  const cardLast = ending && p!.ended && panel === null;
+  const visible = shown || !playing || (p!.paused && !cardLast);
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
   const back = () => {
@@ -183,10 +185,11 @@ export function PlayerScreen({ target }: { target: Target }) {
   useEffect(() => {
     if (end === 'suite' && !choosing) advance();
   }, [end]);
-  // Au bout, les commandes sont là : le focus va à la carte, sinon OK relancerait l'épisode fini.
-  const cardLast = ending && p!.ended && panel === null && !still;
+  // Le focus va à la carte : resté sur Lecture, OK relancerait l'épisode fini.
   useEffect(() => {
-    if (cardLast) focus(document.querySelector<HTMLElement>('.corner.nx'));
+    if (!cardLast) return;
+    setShown(false);
+    focus(document.querySelector<HTMLElement>('.corner.nx'));
   }, [cardLast]);
   useEffect(() => {
     if (end === 'ferme' && !choosing) nav.close();
