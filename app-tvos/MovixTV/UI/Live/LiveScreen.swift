@@ -85,6 +85,8 @@ struct LiveScreen: View {
                 }
                 if failed {
                     LoadFailure("Chaînes injoignables") { attempt += 1 }
+                        // Sans onglet, « Réessayer » est le seul élément de la page : il prend la sélection comme tel.
+                        .transformEnvironment(\.openingTab) { if catalogs.isEmpty { $0 = nil } }
                 } else if channels == nil {
                     Waiting()
                 } else if shown.isEmpty {
@@ -110,8 +112,8 @@ struct LiveScreen: View {
             .padding(.bottom, 120)
         }
         .scrollClipDisabled()
-        .claimRootFocus(on: catalogs.isEmpty)
-        .retriesOnTab(rootFocus, failed: failed, loaded: channels != nil)
+        .claimRootFocus(on: catalogs.isEmpty && !failed)
+        .retriesOnTab(rootFocus, failed: failed && !catalogs.isEmpty, loaded: channels != nil)
         .task(id: "\(attempt)|\(model.vip.activeKey != nil)") { await loadCatalogs() }
         .task(id: LoadKey(catalog: catalog, attempt: attempt)) {
             repeat {
