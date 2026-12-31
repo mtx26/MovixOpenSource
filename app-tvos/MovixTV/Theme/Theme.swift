@@ -16,6 +16,8 @@ nonisolated enum Theme {
         static let railWidth: CGFloat = 120
         /// Bord gauche du contenu (titres, première carte).
         static let contentLeading: CGFloat = 48
+        /// Même bord sur une page sans rail.
+        static let pageLeading = railWidth + contentLeading
         static let rowSpacing: CGFloat = 28
         static let poster = CGSize(width: 184, height: 276)
         static let landscape = CGSize(width: 376, height: 204)

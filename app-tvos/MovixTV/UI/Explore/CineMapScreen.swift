@@ -67,7 +67,7 @@ private struct CineStartScreen: View {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 300)
                 }
             }
-            .padding(.leading, 120)
+            .padding(.leading, Theme.Layout.pageLeading)
             .padding(.trailing, 80)
             .padding(.vertical, 72)
         }

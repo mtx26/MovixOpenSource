@@ -47,7 +47,8 @@ struct DiscoverScreen: View {
                     Image(systemName: opened == part ? "chevron.up" : "chevron.down").font(.system(size: 18, weight: .bold))
                 }
             }
-            .buttonStyle(PillButtonStyle(selected: value(part) != nil || opened == part))
+            // Filtre déjà réglé : gris plus clair, comme sur Android TV.
+            .buttonStyle(PillButtonStyle(selected: value(part) != nil ? true : nil, idle: value(part) == nil ? Theme.chip : Theme.text.opacity(0.28)))
             .accessibilityLabel(Text(part.label))
         }
         if filter != DiscoverFilter(type: filter.type) {

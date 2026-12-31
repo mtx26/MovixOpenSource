@@ -23,7 +23,7 @@ struct SagasScreen: View {
                         }
                         .focusSection()
                     }
-                    .padding(.leading, 120)
+                    .padding(.leading, Theme.Layout.pageLeading)
                     .padding(.vertical, 72)
                 }
                 .scrollClipDisabled()

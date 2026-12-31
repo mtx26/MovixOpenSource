@@ -39,7 +39,7 @@ struct YearScreen: View {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 400)
                     }
                 }
-                .padding(.leading, 120)
+                .padding(.leading, Theme.Layout.pageLeading)
                 .padding(.trailing, 80)
                 .padding(.vertical, 72)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -42,7 +42,7 @@ struct RequestsScreen: View {
                     }
                     content.padding(.top, 16)
                 }
-                .padding(.leading, 120)
+                .padding(.leading, Theme.Layout.pageLeading)
                 .padding(.trailing, 80)
                 .padding(.vertical, 72)
                 .frame(maxWidth: .infinity, alignment: .leading)

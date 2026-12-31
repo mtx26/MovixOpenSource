@@ -9,7 +9,7 @@ struct TopTenScreen: View {
     @State private var items: [MediaItem]?
     @State private var failed = false
 
-    private let columns = Array(repeating: GridItem(.fixed(320), spacing: 24, alignment: .bottomTrailing), count: 5)
+    private let columns = Array(repeating: GridItem(.fixed(314), spacing: 24, alignment: .bottomTrailing), count: 5)
 
     var body: some View {
         ZStack {
@@ -37,7 +37,7 @@ struct TopTenScreen: View {
                     } else if let items {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 56) {
                             ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
-                                Button { router.open(item) } label: { RankCard(item: item, rank: index + 1) }
+                                Button { router.open(item) } label: { RankCard(item: item, rank: index + 1, size: 128, gap: 26) }
                                     .buttonStyle(CardButtonStyle())
                                     .titleMenu(item)
                             }
@@ -47,7 +47,7 @@ struct TopTenScreen: View {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 400)
                     }
                 }
-                .padding(.leading, 120)
+                .padding(.leading, Theme.Layout.pageLeading)
                 .padding(.trailing, 80)
                 .padding(.vertical, 72)
             }

@@ -80,7 +80,7 @@ struct CollectionScreen: View {
 struct PagedGrid<Header: View>: View {
     let spec: RowSpec
     /// Marge ajoutée à gauche, à la place du rail ; 0 à côté du rail.
-    var leading: CGFloat = 72
+    var leading = Theme.Layout.railWidth
     @ViewBuilder var header: () -> Header
 
     @Environment(AppModel.self) private var model
