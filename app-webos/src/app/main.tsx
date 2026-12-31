@@ -3,6 +3,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import * as account from './lib/account';
 import { limit } from './lib/age';
+import { shows } from './lib/explore';
 import { focusDefault, focusRail, inRail, install, keepFocus } from './lib/focus';
 import { t } from './lib/i18n';
 import * as nav from './lib/nav';
@@ -13,7 +14,7 @@ import { PlayerScreen } from './player/screen';
 import { LinkScreen } from './screens/account';
 import { Browse, Collection, TitleMenu } from './screens/browse';
 import { CineGraphScreen, CineMapScreen, CineWhyScreen } from './screens/cinegraph';
-import { DetailsScreen, PersonScreen, Trailer } from './screens/details';
+import { Blocked, DetailsScreen, PersonScreen, Trailer } from './screens/details';
 import { AlertBanner, CalendarScreen, DiscoverScreen, ExploreScreen, SagaScreen, SagasScreen, SurpriseScreen, TopTenScreen } from './screens/explore';
 import { LibraryScreen, ListName, ListPicker } from './screens/library';
 import { LiveScreen } from './screens/live';
@@ -105,7 +106,9 @@ function App() {
         // Le menu d'un titre se pose sur son écran, qui reste visible dessous.
         const over = r.name === 'titlemenu';
         const under = i === all.length - 2 && all[i + 1].name === 'titlemenu';
-        const content = Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
+        // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site).
+        const closed = !shows(r.name === 'request' ? 'requests' : r.name, limit(), true);
+        const content = closed ? <Blocked key={r.key} age={null} /> : Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (
           <div key={i ? r.key : 'main'} class={`screen ${i ? '' : 'main'} ${over ? 'over' : ''} ${front || under ? '' : 'off'}`} data-layer={front || undefined}>
