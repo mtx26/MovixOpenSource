@@ -52,7 +52,7 @@ private struct ParentalCodeSheet: View {
     var body: some View {
         VStack(spacing: 36) {
             title
-                .font(Theme.display(56))
+                .font(Theme.display(84, extraBold: true))
                 .foregroundStyle(Theme.text)
             HStack(spacing: 28) {
                 ForEach(0..<ParentalRules.length, id: \.self) { index in
@@ -67,7 +67,7 @@ private struct ParentalCodeSheet: View {
             (problem.map { Text($0) } ?? Text(verbatim: " "))
                 .font(Theme.body(26))
                 .foregroundStyle(Theme.accent)
-            Grid(horizontalSpacing: 20, verticalSpacing: 20) {
+            Grid(horizontalSpacing: 16, verticalSpacing: 16) {
                 ForEach([1, 4, 7], id: \.self) { start in
                     GridRow {
                         ForEach(start..<start + 3, id: \.self, content: digit)
@@ -77,9 +77,9 @@ private struct ParentalCodeSheet: View {
                     Color.clear.frame(width: 1, height: 1)
                     digit(0)
                     Button { typed = String(typed.dropLast()) } label: {
-                        Image(systemName: "delete.left").frame(width: 60)
+                        Image(systemName: "delete.left")
                     }
-                    .buttonStyle(PillButtonStyle())
+                    .buttonStyle(CodeKeyStyle())
                     .accessibilityLabel(Text("Effacer"))
                 }
             }
@@ -105,8 +105,8 @@ private struct ParentalCodeSheet: View {
     }
 
     private func digit(_ value: Int) -> some View {
-        Button { type(value) } label: { Text(verbatim: "\(value)").frame(width: 60) }
-            .buttonStyle(PillButtonStyle())
+        Button { type(value) } label: { Text(verbatim: "\(value)") }
+            .buttonStyle(CodeKeyStyle())
     }
 
     private func type(_ value: Int) {
@@ -150,5 +150,27 @@ private struct ParentalCodeSheet: View {
         case .offline: problem = "Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant."
         }
         first = nil
+    }
+}
+
+/// Touche du pavé, aux mesures d'Android TV et LG : rectangle sombre, blanc au focus.
+private struct CodeKeyStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        KeyBody(configuration: configuration)
+    }
+
+    private struct KeyBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var focused
+
+        var body: some View {
+            configuration.label
+                .font(Theme.body(34, weight: .semibold))
+                .foregroundStyle(focused ? Theme.background : Theme.text)
+                .frame(width: 148, height: 88)
+                .background(RoundedRectangle(cornerRadius: 16).fill(focused ? Theme.text : Theme.surface))
+                .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.04 : 1))
+                .animation(.spring(response: 0.25, dampingFraction: 0.7), value: focused)
+        }
     }
 }
