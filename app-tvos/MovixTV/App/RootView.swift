@@ -208,8 +208,8 @@ struct RootView: View {
                 router.open(MediaItem(id: id, type: type, title: "", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil))
             }
         }
-        // `MOVIX_PAGE=parties` : une page d'« Explorer » ; `MOVIX_PARTY=AB2CD3` : entre dans ce salon.
-        let pages: [String: ExplorePage] = ["parties": .parties, "cinegraph": .cineGraph(nil), "sharedLists": .sharedLists, "year": .year, "requests": .requests]
+        // `MOVIX_PAGE=year` : une page d'« Explorer » ; `MOVIX_PARTY=AB2CD3` : entre dans ce salon.
+        let pages: [String: ExplorePage] = ["cinegraph": .cineGraph(nil), "sharedLists": .sharedLists, "year": .year, "requests": .requests]
         if let page = pages[env["MOVIX_PAGE"] ?? ""] { router.path.append(.explore(page)) }
         if let code = env["MOVIX_PARTY"] {
             Task { if let target = try? await model.joinParty(code: code, name: "Télé") { router.play(target) } }
@@ -229,6 +229,8 @@ struct RootView: View {
             ExploreScreen()
         case .live:
             LiveScreen()
+        case .party:
+            PartiesScreen()
         case .watchlist:
             LibraryScreen()
         case .settings:

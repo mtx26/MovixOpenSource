@@ -5681,6 +5681,16 @@
         }
       }
     },
+    "WatchParty réunit des inconnus : elle est masquée pour les profils limités." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "WatchParty brings strangers together, so it's hidden for restricted profiles."
+          }
+        }
+      }
+    },
     "^[%lld saison](inflect: true)" : {
       "localizations" : {
         "en" : {

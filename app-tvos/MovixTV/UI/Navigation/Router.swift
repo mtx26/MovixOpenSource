@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Entrées du rail, dans l'ordre de la maquette.
 enum Section: String, CaseIterable, Hashable {
-    case search, home, movies, series, anime, explore, live, watchlist, settings
+    case search, home, movies, series, anime, explore, live, party, watchlist, settings
 
     var icon: String {
         switch self {
@@ -14,6 +14,7 @@ enum Section: String, CaseIterable, Hashable {
         case .anime: "sparkles"
         case .explore: "safari"
         case .live: "antenna.radiowaves.left.and.right"
+        case .party: "person.2"
         case .watchlist: "plus"
         case .settings: "gearshape"
         }
@@ -28,6 +29,7 @@ enum Section: String, CaseIterable, Hashable {
         case .anime: "Animés"
         case .explore: "Explorer"
         case .live: "TV en direct"
+        case .party: "WatchParty"
         case .watchlist: "Ma liste"
         case .settings: "Réglages"
         }
