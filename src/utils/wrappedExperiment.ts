@@ -1,4 +1,4 @@
-import type { WrappedVersion } from '@/types/wrapped';
+import type { WrappedVersion } from '../types/wrapped';
 
 /** En janvier, la campagne annuelle reste celle de l'année terminée. */
 export function defaultWrappedYear(now = new Date()): number {
