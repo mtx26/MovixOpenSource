@@ -28,8 +28,7 @@ enum Format {
 
     /// « 58 min. Résumé de l'épisode. », avec sa date devant s'il n'est pas sorti.
     static func episodeSummary(_ episode: Episode) -> String {
-        let runtime = episode.runtime.map { "\($0) min." }
-        let scheduled = ReleaseCalendar.scheduled(episode.airDate).map { "\($0)." }
-        return [scheduled, runtime, episode.overview.isEmpty ? nil : episode.overview].compactMap { $0 }.joined(separator: " ")
+        let runtime = episode.runtime.map { "\($0) min" }
+        return [ReleaseCalendar.scheduled(episode.airDate), runtime, episode.overview.isEmpty ? nil : episode.overview].compactMap { $0 }.joined(separator: ". ")
     }
 }
