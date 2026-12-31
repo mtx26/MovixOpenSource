@@ -22,7 +22,7 @@ import { CLASSIC_HOST_INTERVAL_MS, CLOCK_SAMPLE_WINDOW, bufferedRangeStart, clas
 import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } from '../utils/playerFullscreenPersistence';
 import { copyText } from '../utils/clipboard';
 import { joinNames } from '../utils/joinNames';
-import { loadVodixSources, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
+import { loadVodixSources, isTitlePage, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
 import { FROM_ROOM_STATE_KEY, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
 
 const MAIN_API = WATCHPARTY_API;
@@ -442,7 +442,8 @@ const WatchPartyRoom: React.FC = () => {
   const roomMedia = roomInfo?.media;
   const needsVodix = Boolean(
     roomMedia?.mediaId && (
-      vodixCodeFromPartyRef(roomMedia.src) !== null
+      isTitlePage(roomMedia.src)
+      || vodixCodeFromPartyRef(roomMedia.src) !== null
       || (roomMedia.mp4Sources || []).some((source) => vodixCodeFromPartyRef(source.url) !== null)
     ),
   );
@@ -473,6 +474,10 @@ const WatchPartyRoom: React.FC = () => {
   const vodixReady = vodixState.key === vodixKey && !vodixState.loading;
 
   const mp4Sources = useMemo(() => {
+    // Aucun flux partagé : ce participant regarde les versions Vodix qu'il a ouvertes lui-même.
+    if (isTitlePage(roomInfo?.media?.src)) {
+      return vodixState.sources.map(({ url, label, language, quality, code }) => ({ url, label, language, quality, vodix: true, vodixCode: code }));
+    }
     const localVodix = new Map(vodixState.key === vodixKey ? vodixState.sources.map((source) => [source.code, source]) : []);
     return (roomInfo?.media?.mp4Sources || []).flatMap((source) => {
       const code = vodixCodeFromPartyRef(source.url);
@@ -485,7 +490,7 @@ const WatchPartyRoom: React.FC = () => {
       const label = source.label?.toLowerCase() || '';
       return !isBravoByUrl && !label.includes('bravo') ? [source] : [];
     });
-  }, [roomInfo?.media?.mp4Sources, bravoSources, vodixState, vodixKey]);
+  }, [roomInfo?.media?.src, roomInfo?.media?.mp4Sources, bravoSources, vodixState, vodixKey]);
 
   // SwiftFlux passe par un CDN qui redirige vers un autre domaine : en mode CORS
   // le navigateur refuse de suivre la 302. On ne retire `crossOrigin` que quand
@@ -496,7 +501,7 @@ const WatchPartyRoom: React.FC = () => {
   // puis la première autre source du salon.
   const playableMediaSrc = useMemo(() => {
     const code = vodixCodeFromPartyRef(currentMediaSrc);
-    if (code === null) return currentMediaSrc;
+    if (code === null && !isTitlePage(currentMediaSrc)) return currentMediaSrc;
     if (!vodixReady) return null;
     const local = vodixState.sources.find((source) => source.code === code) ?? vodixState.sources[0];
     if (local) return local.url;
@@ -511,7 +516,8 @@ const WatchPartyRoom: React.FC = () => {
   useEffect(() => {
     playerPlacedRef.current = false;
   }, [playableMediaSrc]);
-  const vodixUnavailable = vodixCodeFromPartyRef(currentMediaSrc) !== null && vodixReady && !playableMediaSrc;
+  const nothingShared = isTitlePage(currentMediaSrc);
+  const vodixUnavailable = (nothingShared || vodixCodeFromPartyRef(currentMediaSrc) !== null) && vodixReady && !playableMediaSrc;
 
   const activeSourceFollowsRedirect = useMemo(
     () => mp4Sources.some((source) => 'followsRedirect' in source && source.followsRedirect && source.url === playableMediaSrc),
@@ -2484,7 +2490,7 @@ const WatchPartyRoom: React.FC = () => {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-400">
-                  {vodixUnavailable ? t('watchParty.mediaSourceNotAvailable') :
+                  {vodixUnavailable ? t(nothingShared ? 'watchParty.sourceNotShared' : 'watchParty.mediaSourceNotAvailable') :
                     !playableMediaSrc ? t('watchParty.loadingMediaSource') :
                     !roomInfo?.media.src ? t('watchParty.mediaSourceNotAvailable') :
                       t('watchParty.waitingForPlaybackState')}

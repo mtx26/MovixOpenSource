@@ -285,6 +285,7 @@ async function loadRoomsFromDisk() {
       room.coHosts = [];
       room.pendingControlRequests = [];
       room.readyState = {};
+      room.pauseTimer = null;
       room.pauseVote = null;
       room.lossless = null;
       watchpartyRooms.set(room.id, room);
@@ -1075,6 +1076,44 @@ function maybeResumeLossless(roomId, room) {
   }, delay));
 }
 
+// Pause minutée : au bout du temps, le salon repart tout seul. Minuteries hors du
+// salon, qui se sauvegarde sur le disque.
+const pauseTimeouts = new Map();
+
+function clearPauseTimer(roomId, room) {
+  clearTimeout(pauseTimeouts.get(roomId));
+  pauseTimeouts.delete(roomId);
+  room.pauseTimer = null;
+}
+
+function startPauseTimer(roomId, room, duration, startedBy, pausedBy) {
+  clearPauseTimer(roomId, room);
+  room.pauseTimer = { endTime: Date.now() + duration * 1000, startedBy, duration };
+  pausePlayback(roomId, room, pausedBy);
+  watchpartyIO.to(roomId).emit('pause:timerStarted', room.pauseTimer);
+  pauseTimeouts.set(roomId, setTimeout(() => {
+    if (watchpartyRooms.get(roomId) !== room) return;
+    clearPauseTimer(roomId, room);
+    if (room.playbackState.isPlaying || nobodyConnected(room)) return;
+    if (room.syncMode === 'lossless') {
+      // Comme toute reprise en Synchro : quand tout le monde est prêt.
+      losslessState(room).resumeWhenReady = true;
+      maybeResumeLossless(roomId, room);
+      return;
+    }
+    const now = Date.now();
+    const position = playbackPositionAt(room.playbackState, now);
+    if (usesSyncEngine(room.syncMode)) {
+      scheduleForRoom(roomId, room, 'play', { isPlaying: true, position }, null);
+    } else {
+      room.playbackState = { isPlaying: true, position, updatedAt: now, updatedBy: null };
+      room.lastPlaybackAction = { by: null, at: now };
+      watchpartyIO.to(roomId).emit('playback:state', room.playbackState);
+    }
+    emitSystemMessage(roomId, room, '▶️ Fin de la pause : la lecture reprend.');
+  }, duration * 1000));
+}
+
 // `away` : disparu. Ce n'est pas une vidéo qui charge mal : ni délai entre deux
 // attentes, ni avance chargée relevée.
 function startLosslessWait(roomId, room, participantId, { away = false } = {}) {
@@ -1713,6 +1752,10 @@ watchpartyIO.on('connection', (socket) => {
       playbackRate: r.playbackState.playbackRate
     };
     if (r.lossless) resetLossless(roomId, r);
+    if (r.pauseTimer) {
+      clearPauseTimer(roomId, r);
+      watchpartyIO.to(roomId).emit('pause:timerCancelled');
+    }
 
     watchpartyIO.to(roomId).emit('media:updated', r.media);
     watchpartyIO.to(roomId).emit('playback:state', r.playbackState);
@@ -1754,14 +1797,7 @@ watchpartyIO.on('connection', (socket) => {
     const canControl = socket.id === r.hostId || r.coHosts.includes(socket.id);
     if (!canControl) return;
     const safeDuration = clampPauseDuration(duration);
-    const durationMs = safeDuration * 1000;
-    r.pauseTimer = {
-      endTime: Date.now() + durationMs,
-      startedBy: socket.id,
-      duration: safeDuration
-    };
-    pausePlayback(roomId, r, socket.id);
-    watchpartyIO.to(roomId).emit('pause:timerStarted', r.pauseTimer);
+    startPauseTimer(roomId, r, safeDuration, socket.id, socket.id);
     // System message
     const me = r.participants.find(p => p.id === socket.id);
     const systemMsg = systemMessage(r, `⏸️ ${me?.nickname || 'L\'hôte'} a lancé une pause de ${safeDuration} secondes.`);
@@ -1774,7 +1810,7 @@ watchpartyIO.on('connection', (socket) => {
     const r = watchpartyRooms.get(roomId);
     const canControl = socket.id === r.hostId || r.coHosts.includes(socket.id);
     if (!canControl) return;
-    r.pauseTimer = null;
+    clearPauseTimer(roomId, r);
     watchpartyIO.to(roomId).emit('pause:timerCancelled');
   });
 
@@ -1873,15 +1909,7 @@ watchpartyIO.on('connection', (socket) => {
     const passed = yesVotes >= majority;
 
     if (passed) {
-      // Start the pause timer
-      const durationMs = r.pauseVote.requestedDuration * 1000;
-      r.pauseTimer = {
-        endTime: Date.now() + durationMs,
-        startedBy: r.pauseVote.requestedBy,
-        duration: r.pauseVote.requestedDuration
-      };
-      pausePlayback(roomId, r, 'vote');
-      watchpartyIO.to(roomId).emit('pause:timerStarted', r.pauseTimer);
+      startPauseTimer(roomId, r, r.pauseVote.requestedDuration, r.pauseVote.requestedBy, 'vote');
 
       // System message
       const passMsg = systemMessage(r, `✅ Vote accepté (${yesVotes}/${r.pauseVote.totalParticipants}). Pause de ${r.pauseVote.requestedDuration}s lancée.`);

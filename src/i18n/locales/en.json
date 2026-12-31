@@ -4053,6 +4053,7 @@
     "accessTokenInvalid": "Your access to this room has expired. Join it again using its invite code.",
     "fetchingRoomDetails": "Fetching room details...",
     "mediaSourceNotAvailable": "Media source not available in this room.",
+    "sourceNotShared": "The source chosen by the host can't be shared, and no other one was found. Ask them to pick another.",
     "waitingForPlayback": "Waiting for group playback state...",
     "loadingMediaSource": "Loading media source...",
     "democraticMode": "Democratic mode",

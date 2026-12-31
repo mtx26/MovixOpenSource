@@ -870,11 +870,11 @@ class PlayerController(
             return if (outro != null) positionMs >= outro else durationMs - positionMs <= 25_000
         }
 
-    /** Saute le passage en cours ; un générique qui va jusqu'au bout ferme le film ou lance la suite. */
+    /** Saute le passage en cours ; un générique qui va jusqu'au bout ferme le film ou lance la suite. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
     fun skipSegment(onEnd: () -> Unit) {
         val s = activeSegment ?: return
         val to = s.range.last + 1
-        if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000) {
+        if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000 && (next != null || party == null)) {
             if (next != null) playNext() else onEnd()
             return
         }

@@ -4062,6 +4062,7 @@
     "accessTokenInvalid": "Votre accès à cette salle a expiré. Rejoignez-la à nouveau avec son code d'invitation.",
     "fetchingRoomDetails": "Récupération des détails de la salle...",
     "mediaSourceNotAvailable": "Source média non disponible dans cette salle.",
+    "sourceNotShared": "La source choisie par l'hôte ne se partage pas, et aucune autre n'a été trouvée. Demandez-lui d'en choisir une autre.",
     "waitingForPlayback": "En attente de l'état de lecture du groupe...",
     "loadingMediaSource": "Chargement de la source média...",
     "democraticMode": "Mode démocratique",

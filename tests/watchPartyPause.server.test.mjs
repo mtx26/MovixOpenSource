@@ -73,3 +73,27 @@ test('pause minutée en Fluide : ordre planifié pour tous, avec le délai du pl
     assert.ok(position >= 100.7 && position < 101.3, `pause attendue vers 100,75 s, reçue à ${position} s`);
   }
 });
+
+for (const syncMode of ['classic', 'pro', 'lossless']) {
+  test(`pause minutée, ${syncMode} : au bout du temps, le salon repart d’où il s’était arrêté`, { skip }, async (t) => {
+    const { host, guest } = await roomPlayingFor1s(t, { syncMode });
+    const stopped = pausedState(guest);
+    host.emit('pause:start', { duration: 5 });
+    const { position } = await stopped;
+    const back = [host, guest].map((socket) => waitFor(socket, 'playback:state', (s) => s.isPlaying, 9000));
+    const early = await Promise.race([back[1].then(() => true), sleep(4500).then(() => false)]);
+    assert.equal(early, false, 'repart avant la fin');
+    for (const socket of [host, guest]) socket.emit('lossless:report', { waiting: false, position });
+    for (const state of await Promise.all(back)) assert.ok(Math.abs(state.position - position) < 0.2, `reprise à ${state.position}, arrêt à ${position}`);
+  });
+}
+
+test('pause minutée annulée : rien ne repart tout seul', { skip }, async (t) => {
+  const { host, guest } = await roomPlayingFor1s(t, { syncMode: 'pro' });
+  const stopped = pausedState(guest);
+  host.emit('pause:start', { duration: 5 });
+  await stopped;
+  const restarted = waitFor(guest, 'playback:state', (s) => s.isPlaying, 6500).then(() => true, () => false);
+  host.emit('pause:cancel');
+  assert.equal(await restarted, false);
+});
