@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@. Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Players may be unavailable. You can still try starting playback."
+          }
+        }
+      }
+    },
     "%lld / %lld vus" : {
       "localizations" : {
         "en" : {
@@ -1653,6 +1663,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue"
+          }
+        }
+      }
+    },
+    "Continuer quand même" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue anyway"
           }
         }
       }
@@ -6975,6 +6995,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write a message"
+          }
+        }
+      }
+    },
+    "Épisode à venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming episode"
           }
         }
       }
