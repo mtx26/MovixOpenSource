@@ -1618,7 +1618,7 @@ const DefaultProfileNudge: React.FC = () => {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={handleDismiss}
-                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-medium rounded-lg transition-colors"
+                  className="px-3 py-2 bg-white/10 hover:bg-white/20 text-gray-300 text-xs font-medium rounded-[10px] transition-colors"
                 >
                   {t('profile.defaultProfileNudgeDismiss')}
                 </motion.button>

@@ -380,7 +380,7 @@ const AdminSharedLists: React.FC = () => {
                                                                     setSelectedList(list);
                                                                     setDeleteModalOpen(true);
                                                                 }}
-                                                                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                                                                className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                                 title={t('admin.deletePermanently')}
                                                                 disabled={submitting}
                                                             >
@@ -395,7 +395,7 @@ const AdminSharedLists: React.FC = () => {
                                                                 setSelectedList(list);
                                                                 setDeleteModalOpen(true);
                                                             }}
-                                                            className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                                                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                             title={t('admin.delete')}
                                                         >
                                                             <Trash2 className="h-4 w-4 text-red-400" />

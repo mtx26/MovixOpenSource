@@ -139,7 +139,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, currentIma
                   onClick={() => {
                     setPreviewImage(null);
                   }}
-                  className="p-2 bg-gray-600 rounded-full text-white hover:bg-gray-700 transition-colors"
+                  className="p-2 bg-white/10 rounded-full text-white hover:bg-white/20 transition-colors"
                 >
                   <X className="w-5 h-5" />
                 </button>

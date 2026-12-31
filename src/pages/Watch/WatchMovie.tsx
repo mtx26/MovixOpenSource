@@ -3090,7 +3090,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Ouvrir dans une nouvelle page */}
             <button
               onClick={() => openInNewTab(embedUrl)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800/90 border border-gray-600 hover:bg-gray-700/90 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[14px] bg-gray-800/90 border border-gray-600 hover:bg-gray-700/90 text-white font-medium text-sm transition-all duration-200"
               title={t('watch.openInNewPage')}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -3137,7 +3137,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3239,7 +3239,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3347,7 +3347,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3445,7 +3445,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3544,7 +3544,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3646,7 +3646,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3748,7 +3748,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3811,7 +3811,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Ouvrir dans une nouvelle page */}
             <button
               onClick={() => openInNewTab(embedUrl)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800/90 border border-gray-600 hover:bg-gray-700/90 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[14px] bg-gray-800/90 border border-gray-600 hover:bg-gray-700/90 text-white font-medium text-sm transition-all duration-200"
               title={t('watch.openInNewPage')}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -3876,7 +3876,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>
@@ -3943,7 +3943,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Ouvrir dans une nouvelle page */}
             <button
               onClick={() => window.open(selectedSource === 'vostfr' ? `https://player.videasy.net/movie/${id}` : `${getFrembedBase()}/api/film.php?id=${id}`, '_blank', 'noopener')}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-gray-800/90 border border-gray-600 hover:bg-gray-700/90 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[14px] bg-gray-800/90 border border-gray-600 hover:bg-gray-700/90 text-white font-medium text-sm transition-all duration-200"
               title={t('watch.openInNewPage')}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -3986,7 +3986,7 @@ const WatchMovie: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>

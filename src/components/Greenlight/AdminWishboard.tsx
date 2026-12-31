@@ -1591,7 +1591,7 @@ const AdminWishboard: React.FC = () => {
                                                         whileHover={{ scale: 1.1 }}
                                                         whileTap={{ scale: 0.9 }}
                                                         onClick={() => handleCheckSources(request)}
-                                                        className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                                                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                         title={t('admin.checkSources')}
                                                     >
                                                         <Play className="h-4 w-4 text-red-400" />
@@ -1603,7 +1603,7 @@ const AdminWishboard: React.FC = () => {
                                                             setSelectedRequest(request);
                                                             setHistoryModalOpen(true);
                                                         }}
-                                                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                                                        className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors"
                                                         title={t('admin.history')}
                                                     >
                                                         <Clock className="h-4 w-4 text-white opacity-70" />
@@ -1615,7 +1615,7 @@ const AdminWishboard: React.FC = () => {
                                                             setSelectedRequest(request);
                                                             setNoteModalOpen(true);
                                                         }}
-                                                        className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                                                        className="p-2 rounded-full bg-white/5 hover:bg-white/10 transition-colors"
                                                         title={t('admin.addNote')}
                                                     >
                                                         <MessageSquare className="h-4 w-4 text-white opacity-70" />
@@ -1627,7 +1627,7 @@ const AdminWishboard: React.FC = () => {
                                                             setSelectedRequest(request);
                                                             setDeleteModalOpen(true);
                                                         }}
-                                                        className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                                                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                         title={t('admin.delete')}
                                                     >
                                                         <Trash2 className="h-4 w-4 text-red-400" />

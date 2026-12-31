@@ -761,7 +761,7 @@ const TVImagesSection = ({ tvId }: { tvId: string }) => {
                     <motion.button
                       onClick={downloadAllAsZip}
                       disabled={isDownloadingZip}
-                      className={`relative overflow-hidden flex items-center gap-3 px-5 py-3 rounded-xl font-semibold transition-all duration-300 ${isDownloadingZip
+                      className={`relative overflow-hidden flex items-center gap-3 px-5 py-3 rounded-[14px] font-semibold transition-all duration-300 ${isDownloadingZip
                         ? 'bg-gray-700 cursor-not-allowed'
                         : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 shadow-lg hover:shadow-emerald-500/25'
                         }`}
@@ -2118,7 +2118,7 @@ const TVDetails: React.FC = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => updateWatchStatus('watchlist', !watchStatus.watchlist)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg ${watchStatus.watchlist
+            className={`flex items-center gap-2 px-4 py-2 rounded-[14px] ${watchStatus.watchlist
               ? 'bg-red-600 text-white'
               : 'bg-gray-800 hover:bg-gray-700'
               }`}
@@ -2131,7 +2131,7 @@ const TVDetails: React.FC = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => updateWatchStatus('favorite', !watchStatus.favorite)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg ${watchStatus.favorite
+            className={`flex items-center gap-2 px-4 py-2 rounded-[14px] ${watchStatus.favorite
               ? 'bg-red-600 text-white'
               : 'bg-gray-800 hover:bg-gray-700'
               }`}
@@ -2144,7 +2144,7 @@ const TVDetails: React.FC = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => updateWatchStatus('watched', !watchStatus.watched)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg ${watchStatus.watched
+            className={`flex items-center gap-2 px-4 py-2 rounded-[14px] ${watchStatus.watched
               ? 'bg-red-600 text-white'
               : 'bg-gray-800 hover:bg-gray-700'
               }`}
@@ -2157,7 +2157,7 @@ const TVDetails: React.FC = () => {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setShowAddToList(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-800 hover:bg-gray-700 rounded-lg"
+            className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-[14px]"
           >
             <FolderPlus className="w-4 h-4" />
             {t('details.addToAList')}
@@ -3674,7 +3674,7 @@ const TVDetails: React.FC = () => {
                           >
                             <Link
                               to={genreSearchHref('tv', genre.id)}
-                              className="flex items-center gap-1 px-3 py-2 bg-gray-800 rounded-lg text-sm hover:bg-gray-700 transition-colors inline-block border border-gray-700 hover:border-gray-600"
+                              className="flex items-center gap-1 px-3 py-2 bg-white/10 hover:bg-white/20 rounded-[14px] text-sm transition-colors inline-block border border-white/10 hover:border-gray-600"
                             >
                               <span className="w-2 h-2 rounded-full bg-red-500"></span>
                               {genre.name}
@@ -3897,7 +3897,7 @@ const TVDetails: React.FC = () => {
                                     <div className="flex justify-start mb-4"> {/* Alignement à gauche */}
                                       <button
                                         ref={dropdownToggleButtonRef}
-                                        className="px-4 py-2 rounded-lg font-medium bg-gray-800 hover:bg-gray-700 text-white dropdown-toggle-button"
+                                        className="px-4 py-2 rounded-[14px] font-medium bg-white/10 hover:bg-white/20 text-white dropdown-toggle-button"
                                         onClick={() => {
                                           const currentSeason = animeData.seasons.find((s: any) => (s.number || (animeData.seasons.indexOf(s) + 1)) === selectedSeason);
                                           const currentDefault = getDefaultDropdownMode(currentSeason?.episodes?.length || 0);
@@ -3932,7 +3932,7 @@ const TVDetails: React.FC = () => {
                                   <div className="flex flex-wrap items-center justify-start gap-3 mb-4"> {/* Alignement à gauche */}
                                     <button
                                       ref={dropdownToggleButtonRef}
-                                      className="px-4 py-2 rounded-lg font-medium bg-gray-800 hover:bg-gray-700 text-white dropdown-toggle-button"
+                                      className="px-4 py-2 rounded-[14px] font-medium bg-white/10 hover:bg-white/20 text-white dropdown-toggle-button"
                                       onClick={() => {
                                         const currentDefault = getDefaultDropdownMode(seasonsDetails[selectedSeason]?.episodes?.length || 0);
                                         setDropdownMode((prev) => prev !== null ? !prev : !currentDefault);
@@ -5729,7 +5729,7 @@ const TVDetails: React.FC = () => {
             </DialogDescription>
             <div className="flex flex-wrap justify-center gap-4 mt-2">
               <button
-                className="px-6 py-3 bg-gray-700 text-white rounded-lg font-medium hover:bg-gray-600 transition-colors"
+                className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-[14px] font-medium transition-colors"
                 onClick={() => {
                   setEpisodeWarningOpen(false);
                 }}

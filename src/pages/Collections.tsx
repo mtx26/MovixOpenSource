@@ -16,6 +16,7 @@ import { useCompactSagaActions } from '@/components/sagas/useCompactSagaActions'
 import { useSagaLibrary } from '@/components/sagas/useSagaLibrary';
 import type { SagaSummary, SagaViewMode } from '@/components/sagas/types';
 import { hasAdultFilm } from '../utils/searchExtras';
+import { Input } from '@/components/ui/input';
 
 interface Collection {
   id: number;
@@ -546,14 +547,14 @@ const Collections: React.FC = () => {
                 className="pointer-events-none absolute left-[15px] top-[14px] h-5 w-5 text-white opacity-60 md:left-4"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 type="text"
                 enterKeyHint="search"
                 placeholder={t('collections.searchPlaceholder')}
                 aria-label={t('collections.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-12 w-full rounded-[14px] border border-white/[0.18] bg-white/5 pl-11 pr-3 text-[15px] text-white outline-none transition-colors duration-200 placeholder:text-white/50 hover:border-white/30 focus-visible:border-white/70 motion-reduce:transition-none md:pl-[46px] md:pr-3.5"
+                className="h-12 pl-11 pr-3 md:pl-[46px]"
               />
             </label>
             <SagaViewToggle
