@@ -17,15 +17,15 @@ const loadConfetti = async (): Promise<typeof confettiType> => {
 import SEO from '../components/SEO';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
-import CustomDropdown from '../components/CustomDropdown';
-import CustomSlider from '../components/CustomSlider';
+import { Select } from '@/components/ui/select';
+import { SmoothRange } from '@/components/ui/SmoothRange';
 import { SearchGridCard } from '../components/SearchCard';
 import { encodeId } from '../utils/idEncoder';
 import { getTmdbLanguage } from '../i18n';
 import { getLanguages } from '../data/languages';
 import { areSoundEffectsEnabled } from '../utils/soundSettings';
 import { filterContentByAge } from '../utils/contentAgeFilter';
-import { useProfile } from '../context/ProfileContext';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
 import { resolveTmdbKeywordId } from '../utils/tmdbKeywords';
 
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
@@ -635,8 +635,7 @@ const InlineSlotMachine: React.FC<{
 // ─── Main page ──────────────────────────────────────────────────────────────
 const RoulettePage: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { currentProfile } = useProfile();
-  const profileAgeRestriction = currentProfile?.ageRestriction || 0;
+  const profileAgeRestriction = useAgeLimit();
 
   // Filters
   const [mediaFilter, setMediaFilter] = useState<RouletteMediaFilter>('all');
@@ -995,7 +994,7 @@ const RoulettePage: React.FC = () => {
           <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-6">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className={`mx-auto flex items-center gap-2 px-5 py-2.5 rounded-2xl transition-all ${showFilters
+              className={`mx-auto flex items-center gap-2 px-5 py-2.5 rounded-[14px] transition-all ${showFilters
                 ? 'bg-red-600 border border-red-500 hover:bg-red-700'
                 : 'bg-white/5 backdrop-blur-md border border-white/10 hover:border-red-500/40 hover:bg-red-500/10'}`}
             >
@@ -1043,12 +1042,12 @@ const RoulettePage: React.FC = () => {
                   {/* Genres — multi-select */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.genre')}</label>
-                    <CustomDropdown
+                    <Select
                       options={genreOptions.filter(o => !selectedGenres.includes(o.value))}
                       value=""
                       onChange={(val) => { if (val) toggleMulti(selectedGenres, val, setSelectedGenres); }}
                       placeholder={selectedGenres.length ? `${selectedGenres.length} ${t('roulette.selected')}` : t('roulette.allGenres')}
-                      searchable={false}
+                     
                     />
                     {selectedGenres.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1067,10 +1066,8 @@ const RoulettePage: React.FC = () => {
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.minRating')}</label>
                     <div className="flex items-center gap-3">
-                      <CustomSlider min={0} max={10} step={0.5} value={localMinRating}
-                        onChange={setLocalMinRating}
-                        onCommit={(val) => { setLocalMinRating(val); setMinRating(val); }}
-                        className="flex-grow" />
+                      <SmoothRange className="flex-grow" label={t('roulette.minRating')} min={0} max={10} step={0.5} value={localMinRating}
+                        onPreview={setLocalMinRating} onCommit={setMinRating} />
                       <span className="min-w-[3rem] px-2 py-1 bg-white/5 border border-white/10 rounded-xl text-center font-mono text-sm">
                         {localMinRating.toFixed(1)}
                       </span>
@@ -1080,7 +1077,7 @@ const RoulettePage: React.FC = () => {
                   {/* Languages — multi-select */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.language')}</label>
-                    <CustomDropdown
+                    <Select
                       options={languageOptions.filter(o => !selectedLangs.includes(o.value))}
                       value=""
                       onChange={(val) => { if (val) toggleMulti(selectedLangs, val, setSelectedLangs); }}
@@ -1102,24 +1099,24 @@ const RoulettePage: React.FC = () => {
                   {/* Year min */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.yearMin')}</label>
-                    <CustomDropdown options={yearOptions} value={yearMin} onChange={setYearMin} searchable={false} />
+                    <Select options={yearOptions} value={yearMin} onChange={setYearMin} />
                   </motion.div>
 
                   {/* Year max */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.yearMax')}</label>
-                    <CustomDropdown options={yearOptions} value={yearMax} onChange={setYearMax} searchable={false} />
+                    <Select options={yearOptions} value={yearMax} onChange={setYearMax} />
                   </motion.div>
 
                   {/* Providers — multi-select */}
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.provider')}</label>
-                    <CustomDropdown
+                    <Select
                       options={providerOptions.filter(o => !selectedProviders.includes(o.value))}
                       value=""
                       onChange={(val) => { if (val) toggleMulti(selectedProviders, val, setSelectedProviders); }}
                       placeholder={selectedProviders.length ? `${selectedProviders.length} ${t('roulette.selected')}` : t('roulette.allProviders')}
-                      searchable={false}
+                     
                     />
                     {selectedProviders.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 mt-2">
@@ -1287,7 +1284,7 @@ const RoulettePage: React.FC = () => {
                     <div className="flex items-center gap-3 mt-auto">
                       <Link to={`/${winner.media_type}/${encodeId(winner.id)}`}>
                         <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-                          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium transition-colors">
+                          className="flex items-center gap-2 px-5 py-2.5 rounded-[14px] bg-red-600 hover:bg-red-700 text-white font-medium transition-colors">
                           <Info className="w-4 h-4" /> {t('roulette.viewDetails')}
                         </motion.button>
                       </Link>

@@ -84,3 +84,27 @@ struct ParentalLockTests {
         #expect(locked.parental.locks(limit: locked.ageLimit))
     }
 }
+
+/// Accord donné par le pavé du code.
+@MainActor
+struct ParentalApprovalTests {
+    @Test func actionRunsOnceWhenTheKeypadCloses() {
+        var given: [String] = []
+        let request = ParentalRequest(kind: .verify) { given.append($0) }
+        var approval = ParentalApproval()
+        approval.grant(request, code: "1234", open: request)
+        approval.take()?()
+        approval.take()?()
+        #expect(given == ["1234"])
+    }
+
+    @Test func answerAfterTheKeypadIsClosedIsIgnored() {
+        var given: [String] = []
+        let request = ParentalRequest(kind: .verify) { given.append($0) }
+        var approval = ParentalApproval()
+        approval.grant(request, code: "1234", open: nil)
+        approval.grant(request, code: "1234", open: ParentalRequest(kind: .verify) { _ in })
+        approval.take()?()
+        #expect(given.isEmpty)
+    }
+}

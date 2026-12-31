@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { LIVE_TV_LAST_CATALOG_KEY, startCatalog, withoutFavorites } from '@/utils/liveTvPrefs';
 import ReactCountryFlag from 'react-country-flag';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { Tv, Radio, Search, Crown, Puzzle, Lock, Globe, Wifi, Star, Smartphone } from 'lucide-react';
+import { Tv, Radio, Search, Crown, Puzzle, Lock, Globe, Wifi, WifiOff, Star, Smartphone } from 'lucide-react';
+import { EmptyState } from '../components/profile/ui';
 import { toast } from 'sonner';
 
 
@@ -84,6 +86,8 @@ interface LiveTVFavorite {
 const LIVE_TV_FAVORITES_STORAGE_KEY = 'live_tv_favorite_channels';
 
 const buildLiveTvFavoriteKey = (source: string, id: string | number): string => `${source}:${String(id)}`;
+
+const channelServerIds = (channel: Channel): string[] => channel._vavooVariants?.map((variant) => variant.id) || [channel.id];
 
 // Les anciens favoris de la source IPTV Web (retirée) sont ignorés à la lecture.
 const readLiveTvFavorites = (): LiveTVFavorite[] => {
@@ -557,6 +561,16 @@ const LiveTV: React.FC = () => {
     return isLiveTvSourceEnabled(srcKey as LiveTvSourceKey);
   });
 
+  /** Liste choisie à la main : retrouvée à la prochaine ouverture. */
+  const openCatalog = (id: string) => {
+    setSelectedCatalog(id);
+    try {
+      localStorage.setItem(LIVE_TV_LAST_CATALOG_KEY, id);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   // Get unique sources from catalogs
   const availableSources = [...new Set(catalogs.map(c => getSourceKey(c.id)))]
     .filter(s => s !== 'other')
@@ -617,8 +631,7 @@ const LiveTV: React.FC = () => {
   }, []);
 
   const getFavoriteVariantId = useCallback((source: string, channel: Channel): string | null => {
-    const channelIds = channel._vavooVariants?.map((variant) => variant.id) || [channel.id];
-    return channelIds.find((id) => favoriteChannelKeys.has(buildLiveTvFavoriteKey(source, id))) || null;
+    return channelServerIds(channel).find((id) => favoriteChannelKeys.has(buildLiveTvFavoriteKey(source, id))) || null;
   }, [favoriteChannelKeys]);
 
   const isFavoriteDisplayChannel = useCallback((source: string, channel: Channel): boolean => (
@@ -634,6 +647,8 @@ const LiveTV: React.FC = () => {
       poster?: string | null;
       kind: 'channel';
       catalogId?: string;
+      /** Tous les serveurs de la chaîne. */
+      serverIds: string[];
     }
   ) => {
     event.preventDefault();
@@ -643,7 +658,7 @@ const LiveTV: React.FC = () => {
     const exists = favoriteChannelKeys.has(favoriteKey);
 
     if (exists) {
-      const nextFavorites = favoriteChannels.filter((favorite) => favorite.key !== favoriteKey);
+      const nextFavorites = withoutFavorites(favoriteChannels, payload.serverIds.map((id) => buildLiveTvFavoriteKey(payload.source, id)));
       persistFavoriteChannels(nextFavorites);
       toast.success(`${payload.name} ${t('liveTV.removedFromFavoritesToast')}`, { duration: 2000 });
       return;
@@ -696,11 +711,17 @@ const LiveTV: React.FC = () => {
     return Array.isArray(data?.metas) ? data.metas : [];
   }, [API_BASE, t]);
 
+  // « Réessayer » relit seulement ce qui a échoué : la recherche et la liste choisie restent.
+  const [manifestAttempt, setManifestAttempt] = useState(0);
+  const [channelsAttempt, setChannelsAttempt] = useState(0);
+  const retry = () => (catalogs.length === 0 ? setManifestAttempt : setChannelsAttempt)((count) => count + 1);
+
   // Fetch catalogs from manifest
   useEffect(() => {
     const fetchManifest = async () => {
       try {
         setLoadingCatalogs(true);
+        setError(null);
         // 1. Toujours récupérer le manifest local (qui contient Linkzy)
         let localCatalogs: Catalog[] = [];
         try {
@@ -733,7 +754,7 @@ const LiveTV: React.FC = () => {
         const filteredCatalogs = Array.from(catalogsMap.values());
 
         if (filteredCatalogs.length === 0) {
-           throw new Error(t('liveTV.loadCategoriesError'));
+           throw new Error(t('liveTV.loadChannelsError'));
         }
 
         setCatalogs(filteredCatalogs);
@@ -741,22 +762,25 @@ const LiveTV: React.FC = () => {
         // Auto-select source and catalog. northlive (free) wins for everyone so
         // the page works with no extension/VIP; else the first available catalog.
         if (filteredCatalogs.length > 0) {
-          const preferred =
-            filteredCatalogs.find(c => getSourceKey(c.id) === 'northlive') ||
-            filteredCatalogs[0];
+          const preferred = startCatalog(
+            filteredCatalogs,
+            localStorage.getItem(LIVE_TV_LAST_CATALOG_KEY),
+            (id) => isSourceAccessible(getSourceKey(id)) && isLiveTvSourceEnabled(getSourceKey(id) as LiveTvSourceKey),
+            (id) => getSourceKey(id) === 'northlive',
+          )!;
           setSelectedCatalog(preferred.id);
           setSelectedSource(getSourceKey(preferred.id));
         }
       } catch (err) {
         console.error('Error fetching manifest:', err);
-        setError(err instanceof Error ? err.message : t('liveTV.loadingError'));
+        setError(t('liveTV.loadChannelsError'));
       } finally {
         setLoadingCatalogs(false);
       }
     };
 
     fetchManifest();
-  }, [hasFullAccess]);
+  }, [hasFullAccess, manifestAttempt]);
 
   useEffect(() => {
     if (!launchTarget || catalogs.length === 0) return;
@@ -806,7 +830,7 @@ const LiveTV: React.FC = () => {
         setChannels(data.metas || []);
       } catch (err) {
         console.error('Error fetching channels:', err);
-        setError(err instanceof Error ? err.message : t('liveTV.loadingError'));
+        setError(t('liveTV.loadChannelsError'));
         setChannels([]);
       } finally {
         setLoadingChannels(false);
@@ -814,7 +838,7 @@ const LiveTV: React.FC = () => {
     };
 
     fetchChannels();
-  }, [selectedCatalog, hasAccess]);
+  }, [selectedCatalog, hasAccess, channelsAttempt]);
 
   const playbackRef = useRef<LiveTVPlaybackHandle>(null);
   const openPlayer = useCallback((channel: Channel) => playbackRef.current?.openPlayer(channel), []);
@@ -1101,7 +1125,7 @@ const LiveTV: React.FC = () => {
 
     setSelectedSource(newSource);
     const firstCatalog = catalogs.find(c => getSourceKey(c.id) === newSource);
-    if (firstCatalog) setSelectedCatalog(firstCatalog.id);
+    if (firstCatalog) openCatalog(firstCatalog.id);
   };
 
   // Skeleton loader component
@@ -1193,6 +1217,7 @@ const LiveTV: React.FC = () => {
               poster: channel.poster,
               kind: 'channel',
               catalogId: selectedCatalog,
+              serverIds: channelServerIds(channel),
             })}
           />
           {!isNoImage && channel.poster ? (
@@ -1397,7 +1422,7 @@ const LiveTV: React.FC = () => {
                   return (
                     <button
                       key={catalog.id}
-                      onClick={() => setSelectedCatalog(catalog.id)}
+                      onClick={() => openCatalog(catalog.id)}
                       className={cn(
                         'group/icon flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                         active
@@ -1419,16 +1444,15 @@ const LiveTV: React.FC = () => {
         {loadingCatalogs && <ChannelSkeleton />}
 
         {/* ── ERROR STATE ── */}
-        {error && !loadingCatalogs && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-24 gap-4">
-            <div className="p-4 rounded-2xl bg-red-500/[0.06] border border-red-500/10">
-              <Wifi className="w-8 h-8 text-red-400 opacity-60" />
-            </div>
-            <p className="text-white/50 text-sm max-w-xs text-center">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-xs">
-              {t('liveTV.retry')}
-            </Button>
-          </motion.div>
+        {error && !loadingCatalogs && !loadingChannels && (
+          <div className="py-8" role="alert">
+            <EmptyState
+              icon={<WifiOff />}
+              title={error}
+              description={t('common.checkConnection')}
+              action={{ label: t('common.retry'), onClick: retry }}
+            />
+          </div>
         )}
 
         {/* ── NO ACCESS ── */}
@@ -1468,7 +1492,7 @@ const LiveTV: React.FC = () => {
         )}
 
         {/* ── CHANNELS GRID ── */}
-        {!loadingCatalogs && hasAccess && (
+        {!loadingCatalogs && hasAccess && (loadingChannels || !error) && (
           <div className="pb-12">
             {loadingChannels ? (
               <ChannelSkeleton />

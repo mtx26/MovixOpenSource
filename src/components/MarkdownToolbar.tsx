@@ -1,13 +1,11 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Bold, Italic, Code, Link, List, ListOrdered, Quote, Strikethrough, Eye, EyeOff, Info, X } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Bold, Italic, Code, Link, List, ListOrdered, Quote, Strikethrough, Eye, EyeOff, Info } from 'lucide-react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { useSafeRemarkGfm } from '../utils/markdownPlugins';
 import remarkEmoji from 'remark-emoji';
 import { useTranslation } from 'react-i18next';
 import EmojiAutocomplete from './EmojiAutocomplete';
-import { getOverlayPortalRoot } from '../utils/overlayPortal';
+import ReusableModal from '@/components/ui/reusable-modal';
 
 interface MarkdownToolbarProps {
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
@@ -117,89 +115,31 @@ const buildHelpItems = (t: (key: string) => string) => {
   ];
 };
 
-// Modal d'aide formatage (portail comme AvatarSelector)
+// Fenêtre d'aide au formatage
 const MarkdownHelpModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
-  const [isClosing, setIsClosing] = useState(false);
   const helpItems = buildHelpItems(t);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const lenis = (window as any).lenis;
-    if (lenis) lenis.stop();
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      if (lenis) lenis.start();
-    };
-  }, [isOpen]);
+  return (
+    <ReusableModal isOpen={isOpen} onClose={onClose} title={t('markdownToolbar.guideTitle')} className="max-w-md">
+      {/* Liste des syntaxes */}
+      <div className="space-y-3">
+        {helpItems.map((item) => (
+          <div key={item.syntax} className="flex items-center gap-3">
+            <code className="bg-gray-800 text-gray-300 px-2.5 py-1.5 rounded-lg font-mono min-w-[130px] text-xs border border-gray-700/50">
+              {item.syntax}
+            </code>
+            <span className="text-gray-500">→</span>
+            <span className="text-gray-300 text-sm">{item.preview}</span>
+          </div>
+        ))}
+      </div>
 
-  const handleClose = () => {
-    setIsClosing(true);
-    setTimeout(() => {
-      onClose();
-      setIsClosing(false);
-    }, 250);
-  };
-
-  if (!isOpen) return null;
-
-  return createPortal(
-    <AnimatePresence mode="wait">
-      {isOpen && !isClosing && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-[100000]"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) handleClose();
-          }}
-        >
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 10 }}
-            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-            className="bg-gray-900 rounded-2xl p-6 max-w-md w-full border border-gray-700/50 shadow-2xl"
-          >
-            {/* Header */}
-            <div className="flex justify-between items-center mb-5">
-              <h3 className="text-lg font-bold text-white">{t('markdownToolbar.guideTitle')}</h3>
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={handleClose}
-                className="text-gray-400 hover:text-white p-2 rounded-lg hover:bg-gray-800 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </motion.button>
-            </div>
-
-            {/* Liste des syntaxes */}
-            <div className="space-y-3">
-              {helpItems.map((item) => (
-                <div key={item.syntax} className="flex items-center gap-3">
-                  <code className="bg-gray-800 text-gray-300 px-2.5 py-1.5 rounded-lg font-mono min-w-[130px] text-xs border border-gray-700/50">
-                    {item.syntax}
-                  </code>
-                  <span className="text-gray-500">→</span>
-                  <span className="text-gray-300 text-sm">{item.preview}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Footer */}
-            <div className="mt-5 pt-4 border-t border-gray-700/50">
-              <p className="text-xs text-gray-500">{t('markdownToolbar.emojiHelp')}</p>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>,
-    getOverlayPortalRoot()
+      {/* Footer */}
+      <div className="mt-5 pt-4 border-t border-gray-700/50">
+        <p className="text-xs text-gray-500">{t('markdownToolbar.emojiHelp')}</p>
+      </div>
+    </ReusableModal>
   );
 };
 

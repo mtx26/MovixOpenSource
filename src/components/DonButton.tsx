@@ -194,7 +194,7 @@ const DonButton: React.FC = () => {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={handleDonateClick}
-                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 px-4 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700 transition-colors flex items-center justify-center gap-2"
                 >
                   <Heart className="w-4 h-4" />
                   {t('donate.donate')}

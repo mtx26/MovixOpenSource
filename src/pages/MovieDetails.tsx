@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
-import { Bookmark, Check, Download, Film, Heart, ListPlus, Play, Share, Star, Video } from 'lucide-react';
+import { Bookmark, Check, Download, Film, Heart, ListPlus, Network, Play, Share, Star, Video } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MotionConfig } from 'framer-motion';
 import AddToListMenu from '../components/AddToListMenu';
@@ -18,8 +18,8 @@ import { buildSiteUrl } from '../config/runtime';
 import LazySection from '../components/LazySection';
 import SEO from '../components/SEO';
 import i18n from '../i18n';
-import { useProfile } from '../context/ProfileContext';
-import { getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
+import { ageCertification, getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
 import CharactersSection from '../components/CharactersSection';
 import DetailExtraMetadata from '../components/DetailExtraMetadata';
 import { DetailsCollapse, DetailsSwap } from '../components/details/motion';
@@ -33,10 +33,10 @@ import {
   DETAILS_GRID,
   DetailsActionButton, DetailsActionRow, DetailsAgeBlocked, DetailsBarIconButton, DetailsButton, DetailsConfirmDialog,
   DetailsFacts, DetailsHero, DetailsImagesGallery, DetailsInlineLinks, DetailsKeyFigures, DetailsMediaPreview,
-  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DetailsCarouselTitle,
+  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
   DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
-  DetailsVideoModal,
+  DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCompactMoney,
   formatDetailsCount, formatDetailsLongDate, formatDetailsRating, toDetailsPeople,
   useDetailsImageSizing, useDetailsModal, useExpandableSections,
@@ -66,14 +66,14 @@ const SECTION = {
 const PREVIEW_CAST_COUNT = 8;
 const PREVIEW_VIDEO_COUNT = 3;
 
-const MovieDetails = (): JSX.Element => {
+const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { t } = useTranslation();
   const sizing = useDetailsImageSizing();
   const { id: encodedId } = useParams<{ id: string }>();
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const { resetVipStatus } = useAdFreePopup();
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
 
   // Track page visit for Movix Wrapped
   useWrappedTracker({
@@ -155,13 +155,13 @@ const MovieDetails = (): JSX.Element => {
   if (loading) {
     return <DetailsSkeleton />;
   }
-  if (error) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-red-500">{error}</div>;
+  if (error) return <DetailsLoadError message={error} onRetry={onRetry} />;
   if (!movie) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-white">{t('details.movieNotFound')}</div>;
 
   // Restriction d'âge du profil
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (!isContentAllowed(contentCert, profileAgeRestriction)) {
-    return <DetailsAgeBlocked certification={contentCert} ageRestriction={profileAgeRestriction} />;
+  const blockingCert = ageCertification(contentCert, movie.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
+    return <DetailsAgeBlocked certification={blockingCert} ageRestriction={ageLimit} />;
   }
 
   const language = i18n.language;
@@ -253,7 +253,7 @@ const MovieDetails = (): JSX.Element => {
     ...(hasCastSection ? [{ id: SECTION.cast, label: t('details.castTab') }] : []),
     ...(hasMedia ? [{ id: SECTION.media, label: t('details.mediaSection'), shortLabel: t('details.videosTab') }] : []),
     { id: SECTION.details, label: t('details.detailsTab') },
-    { id: SECTION.comments, label: t('details.commentsTab') },
+    ...(ageLimit === 0 ? [{ id: SECTION.comments, label: t('details.commentsTab') }] : []),
   ];
 
   const releaseBadge = 'h-auto min-h-[26px] whitespace-normal rounded-xl py-1 md:h-auto md:min-h-7';
@@ -385,7 +385,7 @@ const MovieDetails = (): JSX.Element => {
             </div>
           )}
           secondaryActions={(
-            <DetailsActionRow>
+            <DetailsActionRow columns={6}>
               <DetailsActionButton
                 icon={Bookmark}
                 label={t('details.toWatchBtn')}
@@ -415,6 +415,11 @@ const MovieDetails = (): JSX.Element => {
                 shortLabel={t('details.listShort')}
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
+              />
+              <DetailsActionButton
+                icon={Network}
+                label={t('nav.cinegraph')}
+                onClick={() => navigate(`/cinegraph?type=movie&id=${id}`)}
               />
               <ShareButtons
                 title={movie.title || ''}
@@ -698,7 +703,8 @@ const MovieDetails = (): JSX.Element => {
                 minHeight="320px"
               >
                 <EmblaCarousel
-                  title={<DetailsCarouselTitle>{t('details.similarMovies')}</DetailsCarouselTitle>}
+                  title={t('details.similarMovies')}
+                  titleClassName={DETAILS_CAROUSEL_TITLE}
                   items={recommendations.map(similar => ({
                     id: similar.id,
                     title: similar.title,
@@ -719,17 +725,19 @@ const MovieDetails = (): JSX.Element => {
               (toujours rendue) pour que la barre puisse y défiler avant. Le
               bloc dessine son en-tête (titre, nombre, suivi) : d'ici là, son
               gabarit tient la même place, champ et liste compris. */}
-          <DetailsSection id={SECTION.comments}>
-            <LazySection
-              index={1}
-              immediateLoadCount={0}
-              rootMargin="200px"
-              minHeight="400px"
-              placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
-            >
-              <DetailsComments contentType="movie" contentId={movieId} title={t('details.commentsTab')} />
-            </LazySection>
-          </DetailsSection>
+          {ageLimit === 0 && (
+            <DetailsSection id={SECTION.comments}>
+              <LazySection
+                index={1}
+                immediateLoadCount={0}
+                rootMargin="200px"
+                minHeight="400px"
+                placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
+              >
+                <DetailsComments contentType="movie" contentId={movieId} title={t('details.commentsTab')} />
+              </LazySection>
+            </DetailsSection>
+          )}
         </div>
 
         {/* Téléphone : le bouton principal reste sous le pouce une fois celui du haut sorti de l'écran. */}
@@ -809,9 +817,11 @@ const MovieDetails = (): JSX.Element => {
 // Ancien ID TMDB supprimé (ex. Avengers Endgame: Encore) → fiche du film parent.
 const MovieDetailsRoute = (): JSX.Element => {
   const { id: encodedId } = useParams<{ id: string }>();
+  const [attempt, setAttempt] = useState(0);
   const retired = getVersionForRetiredId(encodedId ? getTmdbId(encodedId) : null);
   if (retired) return <Navigate replace to={`/movie/${encodeId(retired.tmdbId)}`} />;
-  return <MovieDetails />;
+  // Nouvelle clé : toute la fiche repart de zéro, vidéos et générique compris.
+  return <MovieDetails key={attempt} onRetry={() => setAttempt((count) => count + 1)} />;
 };
 
 export default MovieDetailsRoute;

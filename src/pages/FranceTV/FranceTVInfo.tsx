@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, Clock, Film, Tv2, Users, Award, ChevronDown, Loader2, AlertCircle, Crown, Play } from 'lucide-react';
+import { ArrowLeft, Clock, Film, Tv2, Users, Award, Loader2, AlertCircle, Crown, Play } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isUserVip } from '../../utils/authUtils';
 import { MAIN_API } from '../../config/runtime';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../../components/ui/select';
+import { Select } from '../../components/ui/select';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -266,7 +266,7 @@ const FranceTVInfo: React.FC = () => {
               {encoded && (
                 <button
                   onClick={() => navigateToPlayer(encoded)}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-xl text-white font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-[14px] text-white font-semibold transition-colors cursor-pointer"
                 >
                   <Play className="w-5 h-5" fill="white" />
                   {t('francetv.watchButton')}
@@ -432,23 +432,17 @@ const FranceTVInfo: React.FC = () => {
           {data.seasons.length > 1 && (
             <div className="mb-6 w-56">
               <Select
+                fit
                 value={String(selectedSeason)}
-                onValueChange={(val) => setSelectedSeason(parseInt(val))}
-              >
-                <SelectTrigger className="flex items-center gap-2 px-5 py-2.5 bg-zinc-800/80 border border-zinc-700/50 rounded-xl text-white font-medium hover:bg-zinc-700/80 transition-colors cursor-pointer h-auto">
-                  <SelectValue placeholder="Saison 1" />
-                </SelectTrigger>
-                <SelectContent>
-                  {data.seasons.map((season, i) => (
-                    <SelectItem
-                      key={i}
-                      value={String(i)}
-                    >
-                      {season.name} <span className="text-zinc-500 text-xs ml-1">({season.episodeCount} ép.)</span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                onChange={(val) => setSelectedSeason(parseInt(val))}
+                placeholder="Saison 1"
+                options={data.seasons.map((season, i) => ({
+                  value: String(i),
+                  label: season.name,
+                  count: season.episodeCount,
+                  countLabel: `${season.episodeCount} ép.`,
+                }))}
+              />
             </div>
           )}
 

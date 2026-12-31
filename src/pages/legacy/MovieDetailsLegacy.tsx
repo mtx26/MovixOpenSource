@@ -22,8 +22,8 @@ import LazySection from '@/components/LazySection';
 import SEO from '@/components/SEO';
 import { getTmdbLanguage } from '@/i18n';
 import i18n from '@/i18n';
-import { useProfile } from '@/context/ProfileContext';
-import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, isContentAllowed, pickMovieCertification } from '@/utils/certificationUtils';
+import { useAgeLimit } from '@/hooks/useAgeUnrestricted';
+import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, ageCertification, isContentAllowed, pickMovieCertification } from '@/utils/certificationUtils';
 import CharactersSection from '@/components/CharactersSection';
 import DetailExtraMetadata from '@/components/DetailExtraMetadata';
 import { isLikelyAnime } from '@/utils/animeSignals';
@@ -72,6 +72,7 @@ const updateStoredMediaList = (key: string, update: (items: any[]) => any[]): bo
 };
 
 interface Movie {
+  adult?: boolean;
   title: string;
   overview: string;
   poster_path: string;
@@ -584,7 +585,7 @@ const ImagesSection = ({ movieId, images, loading }: { movieId: string; images: 
                         role="tab"
                         aria-selected={isActive}
                         onClick={() => setSelectedCategory(category)}
-                        className={`relative flex-1 min-w-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 ${
+                        className={`relative flex-1 min-w-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                           isActive ? 'text-white' : 'text-gray-400 hover:text-white'
                         }`}
                       >
@@ -922,7 +923,7 @@ const MovieDetails = (): JSX.Element => {
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const { resetVipStatus } = useAdFreePopup(); // Récupérer la fonction reset
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
 
   // Track page visit for Movix Wrapped
   useWrappedTracker({
@@ -1463,7 +1464,7 @@ const MovieDetails = (): JSX.Element => {
             whileTap={{ scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
             onClick={handleWatchClick}
-            className="flex flex-col items-center gap-2 px-4 sm:px-6 py-4 sm:py-5 bg-red-600 hover:bg-red-700 rounded-lg flex-1 min-w-0 justify-center text-xs sm:text-sm"
+            className="flex flex-col items-center gap-2 px-4 sm:px-6 py-4 sm:py-5 bg-red-600 hover:bg-red-700 rounded-[14px] flex-1 min-w-0 justify-center text-xs sm:text-sm"
           >
             {hasProgress ? (
               <>
@@ -1844,8 +1845,8 @@ const MovieDetails = (): JSX.Element => {
   if (!movie) return <div className="text-center">{t('details.movieNotFound')}</div>;
 
   // Age restriction check
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (!isContentAllowed(contentCert, profileAgeRestriction)) {
+  const blockingCert = ageCertification(contentCert, movie?.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
         <div className="text-center max-w-md">
@@ -1856,11 +1857,11 @@ const MovieDetails = (): JSX.Element => {
           </div>
           <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
           <p className="text-gray-400 mb-6">
-            {getBlockedMessage(contentCert, profileAgeRestriction, t)}
+            {getBlockedMessage(blockingCert, ageLimit, t)}
           </p>
           <button
             onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium"
+            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-[14px] transition-colors font-medium"
           >
             {t('details.goBack')}
           </button>
@@ -2017,54 +2018,6 @@ const MovieDetails = (): JSX.Element => {
           /* Fin des styles copiés de Home.tsx pour le hover */
 
           /* Styles existants pour section-title et no-scroll (vérifier s'ils sont nécessaires) */
-          .section-title {
-            font-size: 1.5rem;
-            font-weight: 700;
-            position: relative;
-            background: linear-gradient(90deg, #ffffff, #e2e2e2);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.3);
-            letter-spacing: 0.5px;
-            padding-bottom: 0.5rem;
-            text-transform: uppercase;
-            display: inline-block;
-            animation: fadeInTitle 0.8s ease-out forwards;
-            transition: all 0.3s ease;
-          }
-          .section-title:hover {
-            background: linear-gradient(90deg, #ff3333, #ff9999);
-            -webkit-background-clip: text;
-            background-clip: text;
-            transform: translateY(-2px);
-            text-shadow: 0px 4px 8px rgba(255, 51, 51, 0.4);
-          }
-          .section-title::after {
-            content: '';
-            position: absolute;
-            left: 0;
-            bottom: 0;
-            width: 40px;
-            height: 3px;
-            background: linear-gradient(90deg, #f11 0%, #f66 100%);
-            border-radius: 3px;
-            animation: expandWidth 0.6s ease-out forwards 0.3s;
-            transform-origin: left;
-            transition: all 0.3s ease;
-          }
-          .section-title:hover::after {
-            width: 100%;
-            background: linear-gradient(90deg, #ff3333, #ff9999);
-          }
-          @keyframes fadeInTitle {
-            0% { opacity: 0; transform: translateY(10px); }
-            100% { opacity: 1; transform: translateY(0); }
-          }
-          @keyframes expandWidth {
-            0% { width: 0; }
-            100% { width: 40px; }
-          }
           .no-scroll {
             overflow: hidden !important; /* Cache TOUT overflow, pas seulement horizontal */
             pointer-events: none !important; /* Désactive TOUS les événements de souris */
@@ -2337,20 +2290,22 @@ const MovieDetails = (): JSX.Element => {
                 )}
 
                 {/* Bouton Commentaires (scroll vers la section) */}
-                <motion.button
-                  onClick={() => {
-                    // Scroll vers les commentaires
-                    commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                  className="px-6 py-3 font-medium text-sm flex-shrink-0 text-gray-400 hover:text-white"
-                  whileHover={{ backgroundColor: "rgba(255,255,255,0.05)" }}
-                  whileTap={{ backgroundColor: "rgba(255,255,255,0.1)" }}
-                >
-                  <div className="flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4" />
-                    {t('details.commentsTab')}
-                  </div>
-                </motion.button>
+                {ageLimit === 0 && (
+                  <motion.button
+                    onClick={() => {
+                      // Scroll vers les commentaires
+                      commentsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="px-6 py-3 font-medium text-sm flex-shrink-0 text-gray-400 hover:text-white"
+                    whileHover={{ backgroundColor: "rgba(255,255,255,0.05)" }}
+                    whileTap={{ backgroundColor: "rgba(255,255,255,0.1)" }}
+                  >
+                    <div className="flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4" />
+                      {t('details.commentsTab')}
+                    </div>
+                  </motion.button>
+                )}
               </div>
 
               {/* Indicateur de défilement à droite */}
@@ -2452,7 +2407,7 @@ const MovieDetails = (): JSX.Element => {
                               onClick={() => setShowMovixRatingInfo(true)}
                               aria-label={t('details.movixRatingInfoButtonLabel')}
                               title={t('details.movixRatingInfoButtonLabel')}
-                              className="rounded-full text-gray-400 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-red-500/70"
+                              className="rounded-full text-gray-400 transition-colors hover:text-white focus:outline-none focus:ring-2 focus:ring-white"
                             >
                               <Info className="h-4 w-4" />
                             </button>
@@ -3081,8 +3036,8 @@ const MovieDetails = (): JSX.Element => {
                         }
                         setShowMultiLangView(!showMultiLangView);
                       }}
-                      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium shadow-lg border transition-all duration-300 ${showMultiLangView
-                        ? 'bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 border-red-500/20'
+                      className={`flex items-center gap-2 px-4 py-2 rounded-[14px] text-sm font-medium shadow-lg border transition-all duration-300 ${showMultiLangView
+                        ? 'bg-red-600 hover:bg-red-700 border-red-500/20'
                         : 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 border-purple-500/20'
                         }`}
                     >
@@ -3597,7 +3552,7 @@ const MovieDetails = (): JSX.Element => {
                   {t('details.movieRelease.warningDescription')}
                 </p>
                 <motion.button
-                  className="px-6 py-3 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors"
+                  className="px-6 py-3 bg-red-600 text-white rounded-[14px] font-medium hover:bg-red-700 transition-colors"
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   initial={{ y: 10, opacity: 0 }}
@@ -3685,23 +3640,25 @@ const MovieDetails = (): JSX.Element => {
         {/* Section Commentaires - Lazy loaded when approaching viewport.
             Ref ancré sur le wrapper (toujours rendu) pour que le bouton
             "Commentaires" puisse scroller avant le chargement lazy. */}
-        <div ref={commentsRef} id="comments-section">
-          <LazySection
-            index={1}
-            immediateLoadCount={0}
-            rootMargin="200px"
-            minHeight="400px"
-            className="mt-20 mb-20"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
+        {ageLimit === 0 && (
+          <div ref={commentsRef} id="comments-section">
+            <LazySection
+              index={1}
+              immediateLoadCount={0}
+              rootMargin="200px"
+              minHeight="400px"
+              className="mt-20 mb-20"
             >
-              <CommentsSection contentType="movie" contentId={id!} />
-            </motion.div>
-          </LazySection>
-        </div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+              >
+                <CommentsSection contentType="movie" contentId={id!} />
+              </motion.div>
+            </LazySection>
+          </div>
+        )}
 
         {/* Modal Rapport */}
 

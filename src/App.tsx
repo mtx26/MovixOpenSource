@@ -8,7 +8,9 @@ import DnsBlockBanner from './components/DnsBlockBanner';
 import DomainMovedNotice from './components/DomainMovedNotice';
 import WatchPartyMediaChangeNotice from './components/WatchPartyMediaChangeNotice';
 import { AgeBlocked } from './components/AgeBlocked';
+import { WatchAgeGate } from './routing/WatchAgeGate';
 import { useAgeUnrestricted } from './hooks/useAgeUnrestricted';
+import { isAgeFreePath } from './utils/ageLimit';
 import { AdFreePopupProvider } from './context/AdFreePopupContext';
 import { SearchProvider } from './context/SearchContext';
 import { AuthProvider } from './context/AuthContext';
@@ -491,7 +493,7 @@ const IOSHomeScreenHandler = () => {
   return null;
 };
 
-const AgeUnrestrictedRoute = ({ reason, children }: { reason: 'liveTV' | 'franceTV' | 'watchParty'; children: React.ReactNode }) => {
+const AgeUnrestrictedRoute = ({ reason, children }: { reason: RouteEntry['ageReason']; children: React.ReactNode }) => {
   const { t } = useTranslation();
   return useAgeUnrestricted()
     ? children
@@ -588,8 +590,9 @@ const renderRouteEntry = (entry: RouteEntry) => {
   if (entry.guard === 'private') {
     element = <PrivateRoute>{element}</PrivateRoute>;
   } else if (entry.guard === 'ageUnrestricted') {
-    element = <AgeUnrestrictedRoute reason={entry.path === '/live-tv' ? 'liveTV' : entry.path.startsWith('/ftv') ? 'franceTV' : 'watchParty'}>{element}</AgeUnrestrictedRoute>;
+    element = <AgeUnrestrictedRoute reason={entry.ageReason}>{element}</AgeUnrestrictedRoute>;
   }
+  if (entry.ageCheck) element = <WatchAgeGate mediaType={entry.ageCheck}>{element}</WatchAgeGate>;
   return <Route key={entry.path} path={entry.path} element={element} />;
 };
 
@@ -1607,7 +1610,7 @@ const DefaultProfileNudge: React.FC = () => {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={handleCustomize}
-                  className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition-colors"
+                  className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-[10px] transition-colors"
                 >
                   {t('profile.defaultProfileNudgeCta')}
                 </motion.button>
@@ -1630,7 +1633,7 @@ const DefaultProfileNudge: React.FC = () => {
 
 // Profile Gate Component - checks if user needs to select a profile
 const ProfileGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentProfile, profiles, isLoading } = useProfile();
+  const { currentProfile, ageLimit, profiles, isLoading, reloadProfiles } = useProfile();
   const location = useLocation();
   const [loadingTimedOut, setLoadingTimedOut] = React.useState(false);
 
@@ -1683,6 +1686,13 @@ const ProfileGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       }
     };
   }, [isLoading, profiles.length, isAuthenticated, loadingTimedOut]);
+
+  // Lecteurs et VIP n'attendent pas les profils : sans limite connue, ils passeraient outre.
+  if (ageLimit === null && !isAgeFreePath(location.pathname)) {
+    return loadingTimedOut
+      ? <AgeBlocked title={i18n.t('ageBlocked.unknownTitle')} description={i18n.t('ageBlocked.unknown')} onRetry={reloadProfiles} />
+      : <RouteProgressBar />;
+  }
 
   // La démonstration Wrapped utilise exclusivement des fixtures, sans profil.
   if (!isAuthenticated || isVipUser || isVipAuth || isWatchRoute || isBip39LinkRoute || isOauthAuthorizeRoute || isWrappedTestRoute(location.pathname, location.search)) {
@@ -1945,7 +1955,7 @@ const EmbedBlockPage = () => (
         href={SITE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-2 inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
+        className="mt-2 inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-[14px] transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
       >
         {i18n.t('embed.goToSite')}
       </a>
@@ -1963,7 +1973,7 @@ const MaintenancePage = ({ onContinue }: { onContinue: () => void }) => (
       </p>
       <button
         onClick={onContinue}
-        className="mt-2 inline-block bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
+        className="mt-2 inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-[14px] transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
       >
         {i18n.t('maintenance.continueAnyway')}
       </button>

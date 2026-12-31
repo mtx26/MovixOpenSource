@@ -9,6 +9,7 @@ import { DetailsButton } from '@/components/details/DetailsButton';
 import { useImageQuality } from '@/hooks/useImageQuality';
 import { getTmdbImageProps } from '@/utils/tmdbImages';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
+import { useAgeRestrictedContent } from '@/hooks/useAgeRestrictedContent';
 import { useWrappedTracker } from '@/hooks/useWrappedTracker';
 import {
   fetchAnimeCatalogue,
@@ -23,6 +24,7 @@ import {
   foldGenre,
   type AnimeSamaGenre,
 } from '@/utils/animeSamaGenres';
+import { Select } from '@/components/ui/select';
 
 // Le serveur rend 60 œuvres au plus par page.
 const PAGE_SIZE = 48;
@@ -38,6 +40,9 @@ type Lang = '' | 'vf' | 'vostfr';
 type Kind = '' | 'tv' | 'movie';
 type Status = '' | 'ongoing' | 'finished';
 type Sort = 'recent' | 'added' | 'name';
+
+/** Sans fiche TMDB : pas d'âge, donc masqué sous une limite. */
+const asTitle = (item: AnimeCatalogueItem) => ({ id: item.tmdb?.id ?? NaN, media_type: item.tmdb?.type });
 
 const pick = <T extends string>(value: string | null, allowed: readonly T[], fallback: T): T =>
   (allowed as readonly string[]).includes(value ?? '') ? (value as T) : fallback;
@@ -242,7 +247,8 @@ const AnimeCatalogPage: React.FC = () => {
     ...(query ? { q: query } : {}),
   }), [genre, kind, lang, query, sort, status]);
 
-  const [items, setItems] = useState<AnimeCatalogueItem[]>([]);
+  const [loaded, setItems] = useState<AnimeCatalogueItem[]>([]);
+  const { items, isFiltering } = useAgeRestrictedContent(loaded, asTitle);
   const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(0);
@@ -287,13 +293,13 @@ const AnimeCatalogPage: React.FC = () => {
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = sentinel.current;
-    if (!node || !hasMore || typeof IntersectionObserver === 'undefined') return undefined;
+    if (!node || !hasMore || isFiltering || typeof IntersectionObserver === 'undefined') return undefined;
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) loadMore();
     }, { rootMargin: '900px 0px' });
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, loadMore]);
+  }, [hasMore, isFiltering, loadMore]);
 
   const hasFilters = Boolean(genre || lang || kind || status || query);
   const clearFilters = () => {
@@ -337,7 +343,7 @@ const AnimeCatalogPage: React.FC = () => {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder={t('animeCatalog.searchPlaceholder')}
-              className="h-11 w-full rounded-full border border-white/[.12] bg-white/[.06] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus:border-red-500/50 focus:bg-white/[.09] [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 w-full rounded-full border border-white/[.12] bg-white/[.06] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/50 focus:bg-white/[.09] [&::-webkit-search-cancel-button]:hidden"
             />
             {draft && (
               <button
@@ -421,22 +427,17 @@ const AnimeCatalogPage: React.FC = () => {
                 { value: 'finished', label: t('animeCatalog.finished') },
               ]}
             />
-            <label className="relative flex items-center">
-              <span className="sr-only">{t('animeCatalog.sort')}</span>
-              <select
-                value={sort}
-                onChange={(event) => setParam('sort', event.target.value === 'recent' ? '' : event.target.value)}
-                className={cn(
-                  'h-9 appearance-none rounded-full border border-white/[.1] bg-white/[.04] pl-3.5 pr-9 text-[13px] font-medium text-white/80 outline-none transition-colors hover:text-white',
-                  DETAILS_FOCUS,
-                )}
-              >
-                <option value="recent" className="bg-neutral-900">{t('animeCatalog.sortRecent')}</option>
-                <option value="added" className="bg-neutral-900">{t('animeCatalog.sortAdded')}</option>
-                <option value="name" className="bg-neutral-900">{t('animeCatalog.sortName')}</option>
-              </select>
-              <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 size-4 text-white opacity-50" />
-            </label>
+            <Select
+              fit
+              value={sort}
+              onChange={(value) => setParam('sort', value === 'recent' ? '' : value)}
+              aria-label={t('animeCatalog.sort')}
+              options={[
+                { value: 'recent', label: t('animeCatalog.sortRecent') },
+                { value: 'added', label: t('animeCatalog.sortAdded') },
+                { value: 'name', label: t('animeCatalog.sortName') },
+              ]}
+            />
             {hasFilters && (
               <button
                 type="button"
@@ -457,9 +458,9 @@ const AnimeCatalogPage: React.FC = () => {
                 {t('animeCatalog.retry')}
               </DetailsButton>
             </div>
-          ) : items.length === 0 && loading ? (
+          ) : items.length === 0 && (loading || isFiltering) ? (
             <GridSkeleton count={18} />
-          ) : items.length === 0 ? (
+          ) : items.length === 0 && !hasMore ? (
             <div className="flex flex-col items-start gap-4 py-10">
               <p className="text-white/70">{t('animeCatalog.empty')}</p>
               {hasFilters && (

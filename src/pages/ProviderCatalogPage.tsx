@@ -30,7 +30,7 @@ const CatalogSelect = ({ label, value, options, onChange }: {
         <span className="mb-2 block text-sm font-medium text-white/70">{label}</span>
         <span className="relative block">
             <select value={value} onChange={event => onChange(event.target.value)}
-                className="min-h-11 w-full min-w-0 appearance-none truncate rounded-xl border border-white/15 bg-[#171717] py-2.5 pl-3 pr-10 text-base text-white transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 sm:text-sm [color-scheme:dark]">
+                className="min-h-11 w-full min-w-0 appearance-none truncate rounded-xl border border-white/15 bg-[#171717] py-2.5 pl-3 pr-10 text-base text-white transition-colors hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:text-sm [color-scheme:dark]">
                 {!options.some(option => option.value === value) && <option value={value}>{value}</option>}
                 {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
@@ -39,7 +39,7 @@ const CatalogSelect = ({ label, value, options, onChange }: {
     </label>
 );
 
-const buttonClass = 'min-h-11 rounded-xl border border-white/15 px-3 py-2 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-default disabled:opacity-40';
+const buttonClass = 'min-h-11 rounded-xl border border-white/15 px-3 py-2 text-sm font-medium transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-default disabled:opacity-40';
 
 const getScreenColumns = () => {
     const width = window.innerWidth;

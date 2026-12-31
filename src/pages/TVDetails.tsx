@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Loader, Play, Share, Star, Video } from 'lucide-react';
+import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Loader, Network, Play, Share, Star, Video } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MotionConfig } from 'framer-motion';
 import AddToListMenu from '../components/AddToListMenu';
 import DetailsSkeleton from '../components/skeletons/DetailsSkeleton';
-import { DetailsSelect } from '@/components/details/DetailsSelect';
+import { Select } from '@/components/ui/select';
 import ShareButtons from '../components/ShareButtons';
 import { useAdFreePopup } from '../context/AdFreePopupContext';
 import CharactersSection from '../components/CharactersSection';
@@ -24,8 +24,8 @@ import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import LazySection from '../components/LazySection';
 import SEO from '../components/SEO';
 import i18n from '../i18n';
-import { useProfile } from '../context/ProfileContext';
-import { getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
+import { ageCertification, getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import { formatAiringDate, getAiringLabel, getEpisodeTimeline, resolveEpisodeAiring, resolveShowAiring } from '@/utils/tvAiring';
 import { genreSearchHref } from '@/utils/genreSearchLink';
@@ -39,10 +39,10 @@ import {
   DETAILS_FOCUS, DETAILS_GRID,
   DetailsActionButton, DetailsActionRow, DetailsAgeBlocked, DetailsBarIconButton, DetailsButton, DetailsConfirmDialog,
   DetailsFacts, DetailsHero, DetailsImagesGallery, DetailsInlineLinks, DetailsKeyFigures, DetailsMediaPreview,
-  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DetailsCarouselTitle,
+  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
   DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
-  DetailsVideoModal,
+  DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCount,
   formatDetailsLongDate, formatDetailsRating, scrollToDetailsSection, toDetailsPeople,
   useDetailsImageSizing, useDetailsModal, useExpandableSections,
@@ -81,7 +81,7 @@ const EPISODE_PAGE_SIZE = 60;
 /** Types de vidéos TMDB qui ont leur propre groupe, dans l'ordre d'affichage. */
 const VIDEO_TYPES = ['Trailer', 'Teaser', 'Clip', 'Behind the Scenes', 'Featurette'];
 
-const TVDetails = (): JSX.Element => {
+const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { t } = useTranslation();
   const sizing = useDetailsImageSizing();
   const { viewportWidth } = sizing;
@@ -89,7 +89,7 @@ const TVDetails = (): JSX.Element => {
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
   const { resetVipStatus } = useAdFreePopup();
 
   // Track page visit for Movix Wrapped
@@ -292,13 +292,13 @@ const TVDetails = (): JSX.Element => {
   if (loading) {
     return <DetailsSkeleton mediaType="tv" />;
   }
-  if (error) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-red-500">{error}</div>;
+  if (error) return <DetailsLoadError message={error} onRetry={onRetry} />;
   if (!tvShow) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-white">{t('details.tvNotFound')}</div>;
 
   // Restriction d'âge du profil
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (!isContentAllowed(contentCert, profileAgeRestriction)) {
-    return <DetailsAgeBlocked certification={contentCert} ageRestriction={profileAgeRestriction} />;
+  const blockingCert = ageCertification(contentCert, tvShow.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
+    return <DetailsAgeBlocked certification={blockingCert} ageRestriction={ageLimit} />;
   }
 
   const language = i18n.language;
@@ -563,7 +563,7 @@ const TVDetails = (): JSX.Element => {
     ? getMaskedContent(t('details.maskedInfo'), 'episodeNames')
     : (
       <>
-        S{episode.season_number} E{episode.episode_number} - {episode.name}
+        {t('watch.seasonEpisodeShort', { season: episode.season_number, episode: episode.episode_number })} - {episode.name}
         {date && <span className="ml-2 text-xs font-normal text-white/55">({date})</span>}
       </>
     ));
@@ -575,7 +575,7 @@ const TVDetails = (): JSX.Element => {
     ...(hasCastSection ? [{ id: SECTION.cast, label: t('details.castTab') }] : []),
     ...(hasMedia ? [{ id: SECTION.media, label: t('details.mediaSection'), shortLabel: t('details.videosTab') }] : []),
     { id: SECTION.details, label: t('details.detailsTab') },
-    { id: SECTION.comments, label: t('details.commentsTab') },
+    ...(ageLimit === 0 ? [{ id: SECTION.comments, label: t('details.commentsTab') }] : []),
   ];
 
   return (
@@ -685,7 +685,7 @@ const TVDetails = (): JSX.Element => {
             </div>
           )}
           secondaryActions={(
-            <DetailsActionRow columns={6}>
+            <DetailsActionRow columns={4}>
               <DetailsActionButton
                 icon={Bookmark}
                 label={t('details.toWatchBtn')}
@@ -715,6 +715,11 @@ const TVDetails = (): JSX.Element => {
                 shortLabel={t('details.listShort')}
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
+              />
+              <DetailsActionButton
+                icon={Network}
+                label={t('nav.cinegraph')}
+                onClick={() => navigate(`/cinegraph?type=tv&id=${id}`)}
               />
               <DetailsActionButton
                 icon={EyeOff}
@@ -837,7 +842,7 @@ const TVDetails = (): JSX.Element => {
                 // data-reveal-grid : le titre puis le menu montent en cascade, comme les épisodes.
                 <div data-reveal-grid className="mt-3 max-w-md">
                   <p className="mb-2 text-sm font-medium text-white/60">{t('details.selectEpisode')}</p>
-                  <DetailsSelect
+                  <Select
                     options={dropdownOptions}
                     value={selectedEpisode ? selectedEpisode.toString() : ''}
                     onChange={(value) => playEpisode(Number(value))}
@@ -1131,7 +1136,8 @@ const TVDetails = (): JSX.Element => {
               ) : recommendations.length > 0 ? (
                 <div className={DETAILS_CAROUSEL_ALIGN}>
                   <EmblaCarousel
-                    title={<DetailsCarouselTitle>{t('details.similarSeries')}</DetailsCarouselTitle>}
+                    title={t('details.similarSeries')}
+                    titleClassName={DETAILS_CAROUSEL_TITLE}
                     items={recommendations.map(show => ({
                       id: Number(show.id),
                       title: show.name,
@@ -1159,17 +1165,19 @@ const TVDetails = (): JSX.Element => {
               (toujours rendue) pour que la barre puisse y défiler avant. Le
               bloc dessine son en-tête (titre, nombre, suivi) : d'ici là, son
               gabarit tient la même place, champ et liste compris. */}
-          <DetailsSection id={SECTION.comments}>
-            <LazySection
-              index={1}
-              immediateLoadCount={0}
-              rootMargin="200px"
-              minHeight="400px"
-              placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
-            >
-              <DetailsComments contentType="tv" contentId={showId} title={t('details.commentsTab')} />
-            </LazySection>
-          </DetailsSection>
+          {ageLimit === 0 && (
+            <DetailsSection id={SECTION.comments}>
+              <LazySection
+                index={1}
+                immediateLoadCount={0}
+                rootMargin="200px"
+                minHeight="400px"
+                placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
+              >
+                <DetailsComments contentType="tv" contentId={showId} title={t('details.commentsTab')} />
+              </LazySection>
+            </DetailsSection>
+          )}
         </div>
 
         {/* Téléphone : le bouton principal reste sous le pouce une fois celui du haut sorti de l'écran. */}
@@ -1257,4 +1265,10 @@ const TVDetails = (): JSX.Element => {
   );
 };
 
-export default TVDetails;
+// Nouvelle clé : toute la fiche repart de zéro, vidéos et générique compris.
+const TVDetailsRoute = (): JSX.Element => {
+  const [attempt, setAttempt] = useState(0);
+  return <TVDetails key={attempt} onRetry={() => setAttempt((count) => count + 1)} />;
+};
+
+export default TVDetailsRoute;

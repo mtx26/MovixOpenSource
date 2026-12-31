@@ -30,9 +30,6 @@ import {
 import { PinButton } from '../../components/ui/PinButton';
 import { useWrappedTracker } from '../../hooks/useWrappedTracker';
 import { getTmdbLanguage } from '../../i18n';
-import { useProfile } from '../../context/ProfileContext';
-import { getBlockedMessage, isContentAllowed } from '../../utils/certificationUtils';
-import { fetchTvCertification } from '../../components/details/tv/tvData';
 import {
   createHlsAutoFallbackGuard,
   syncHlsActiveSource,
@@ -218,7 +215,6 @@ const WatchAnime: React.FC = () => {
   const autoFallbackGuard = useMemo(() => createHlsAutoFallbackGuard(Infinity), [id, season, episode]);
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { currentProfile } = useProfile();
   const playerRef = useRef<HTMLDivElement>(null);
 
   // Basic state
@@ -226,8 +222,6 @@ const WatchAnime: React.FC = () => {
   // La popup pub attend que l'écran de chargement soit parti.
   const [loadingScreenOpen, setLoadingScreenOpen] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [contentCert, setContentCert] = useState<string>('');
-  const [isBlocked, setIsBlocked] = useState(false);
   const [showDetails, setShowDetails] = useState<AnimeShow | null>(null);
   // Logo du titre pour l'écran de chargement (cache de session partagé).
   const { logoUrl } = useTmdbImages('tv', id ? Number(id) : undefined);
@@ -360,17 +354,6 @@ const WatchAnime: React.FC = () => {
           }
         });
         setShowDetails(response.data);
-
-        // Age restriction check
-        const profileAge = currentProfile?.ageRestriction ?? 0;
-        if (id && profileAge > 0) {
-          const cert = await fetchTvCertification(id);
-          if (!isContentAllowed(cert, profileAge)) {
-            setContentCert(cert);
-            setIsBlocked(true);
-            return;
-          }
-        }
 
       } catch (error) {
         console.error('Error fetching show details:', error);
@@ -1088,31 +1071,6 @@ const WatchAnime: React.FC = () => {
     };
   }, []);
 
-  // Age restriction blocking screen
-  if (isBlocked) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
-          <div className="w-20 h-20 bg-red-600/20 rounded-full flex items-center justify-center mx-auto mb-6">
-            <svg className="w-10 h-10 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
-          <p className="text-gray-400 mb-6">
-            {getBlockedMessage(contentCert, currentProfile?.ageRestriction ?? 0, t)}
-          </p>
-          <button
-            onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium"
-          >
-            {t('details.goBack')}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div style={{ overflow: 'hidden' }} className="w-full bg-gray-900 text-white overflow-hidden fixed inset-0">
       <div
@@ -1151,7 +1109,7 @@ const WatchAnime: React.FC = () => {
               </p>
               <button
                 onClick={() => navigate('/anime')}
-                className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg transition-colors"
+                className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-[14px] transition-colors"
               >
                 {t('watch.backToAnimes')}
               </button>
@@ -1178,7 +1136,7 @@ const WatchAnime: React.FC = () => {
                         {[...Array(Math.min(5, s.episodes.length))].map((_, i) => (
                           <button
                             key={i}
-                            className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded text-sm"
+                            className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded-[10px] text-sm"
                             onClick={() => id && navigate(`/watch/anime/${encodeId(id)}/season/${idx + 1}/episode/${i + 1}`)}
                           >
                             Ep {i + 1}
@@ -1203,7 +1161,7 @@ const WatchAnime: React.FC = () => {
               </button>
               {animeData && animeData.seasons.length > 0 && (
                 <button
-                  className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md"
+                  className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-[14px]"
                   onClick={() => id && navigate(`/watch/anime/${encodeId(id)}/season/1/episode/1`)}
                 >
                   {t('watch.startSeries')}
@@ -1304,7 +1262,7 @@ const WatchAnime: React.FC = () => {
                       whileTap={{ scale: 0.95 }}
                       className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
                     >
-                      <span>S{nextSeason}:{String(nextEpisodeNum).padStart(2, '0')}</span>
+                      <span>{t('watch.seasonEpisodeShort', { season: nextSeason, episode: nextEpisodeNum })}</span>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                       </svg>
@@ -1495,7 +1453,7 @@ const WatchAnime: React.FC = () => {
                     <div className="bg-gray-800/60 rounded-lg p-4 mb-6">
                       <h4 className="text-white text-md font-medium mb-1">{showDetails?.name}</h4>
                       <p className="text-gray-400 text-sm">
-                        S{season} E{episode} {episodeDetails?.name ? `- ${episodeDetails.name}` : ''}
+                        {t('watch.seasonEpisodeShort', { season: season, episode: episode })} {episodeDetails?.name ? `- ${episodeDetails.name}` : ''}
                       </p>
                     </div>
 
@@ -1639,7 +1597,7 @@ const WatchAnime: React.FC = () => {
               tvShowId={id || undefined}
               seasonNumber={Number(season)}
               episodeNumber={Number(episode)}
-              title={`${showDetails?.name} - S${season}E${episode}`}
+              title={`${showDetails?.name} - ${t('watch.seasonEpisodeShort', { season: season, episode: episode })}`}
               onNextEpisode={handleNextEpisodeFromPlayer}
               onPreviousEpisode={handlePreviousEpisode}
               onShowEpisodesMenu={() => setShowEpisodesMenu(!showEpisodesMenu)}
