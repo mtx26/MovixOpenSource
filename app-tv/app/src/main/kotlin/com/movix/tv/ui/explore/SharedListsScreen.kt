@@ -2,6 +2,7 @@ package com.movix.tv.ui.explore
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -85,7 +86,7 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
         modifier,
         contentPadding = PaddingValues(start = ContentStart, end = 48.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(27.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
+        verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(top = 40.dp)) {
@@ -137,11 +138,10 @@ fun SharedListScreen(list: SharedList, onOpen: (MediaItem) -> Unit, modifier: Mo
         GridCells.FixedSize(92.dp),
         modifier,
         contentPadding = PaddingValues(start = ContentStart, end = 48.dp, bottom = 60.dp),
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
-        verticalArrangement = Arrangement.spacedBy(28.dp),
+        horizontalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(top = 40.dp)) {
+            Column(Modifier.padding(top = 40.dp, bottom = 22.dp)) {
                 Text(list.name, style = PageTitleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     AvatarFace(avatarUrl(list.avatar, rememberSiteHost()), list.author, list.author, 28.dp)
@@ -163,7 +163,7 @@ fun SharedListScreen(list: SharedList, onOpen: (MediaItem) -> Unit, modifier: Mo
             }
         }
         items(titles, key = { it.key }) { m ->
-            PosterCard(TmdbImage.poster(m.posterPath), { onOpen(m) }, {}, focus.at(m.key, default = m == titles.first()), onHold = { menu(m) })
+            Box(Modifier.padding(bottom = 28.dp)) { PosterCard(TmdbImage.poster(m.posterPath), { onOpen(m) }, {}, focus.at(m.key, default = m == titles.first()), onHold = { menu(m) }) }
         }
     }
 }

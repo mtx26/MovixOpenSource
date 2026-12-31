@@ -571,23 +571,25 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .side .opt .l1 svg.i:first-child + .nmb { flex: 1; } .side .opt.ico .l2 { margin-left: 52px; } .side .opt.bad .l1 svg.i:first-child { color: var(--red); }
 
 /* Explorer */
-.expl > .tt { margin: 80px 0 24px 168px; }
+.expl > .tt { margin: 80px 0 12px 168px; }
 .expl .strip, .day .strip, .sagp .strip, .sagr .strip { margin-left: 0; padding-left: 168px; }
-.expl .row { margin-top: 40px; }
+.expl .row { margin-top: 28px; }
 .expl .btn { margin-right: 16px; }
 .xt .im { width: 300px; height: 190px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; font: 600 28px/34px Instrument, sans-serif; white-space: nowrap; }
 .xt .im svg.i { width: 48px; height: 48px; color: var(--red); }
 .prov .im { width: 140px; height: 140px; border-radius: 28px; }
 .sep { flex: none; width: 40px; }
 .sub > .tt { margin: 80px 0 28px 168px; }
-.sub > .chips { padding: 4px 0 4px 24px; margin-left: 120px; }
+.sub > .chips { padding: 4px 0 4px 24px; margin: -4px 0 0 120px; }
 .sub .grid { padding: 40px 0 96px 168px; }
-.tops .card { width: 316px; margin: 0 24px 44px 0; justify-content: flex-end; }
+.tops .card { width: 316px; margin: 0 24px 56px 0; justify-content: flex-end; }
 .tops .no { font-size: 130px; line-height: 128px; padding-right: 26px; }
-.named .nc { width: 184px; margin: 0 36px 44px 0; }
+.sub > .named { padding-top: 0; }
+.named .nc { width: 184px; margin: 0 44px 44px 0; }
 .named .card { margin: 0; }
 .nc .ct, .day .ct { margin-top: 18px; }
-.day { margin-top: 36px; }
+.day { margin-top: 28px; }
+.chips + .day { margin-top: 40px; }
 .mine { position: absolute; right: 12px; top: 10px; color: var(--red); }
 .strip .nc { flex: none; width: 184px; margin-right: 36px; }
 .strip .nc .card { margin: 0; }
@@ -602,10 +604,11 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .surp .bg { height: 1080px; }
 .sub > .body { margin: -8px 0 0 168px; width: 1500px; }
 .sub > .field { width: 800px; margin: 28px 0 0 168px; }
-.sub > h2 { font: 700 30px/36px Bricolage, sans-serif; margin: 40px 0 4px 168px; }
+.sub > h2 { font: 700 30px/36px Bricolage, sans-serif; margin: 40px 0 -4px 168px; }
 
 /* CinéGraph */
 .cg { flex: none; width: 184px; margin: 0 36px 44px 0; text-align: center; }
+.grid .cg { margin-right: 44px; }
 .strip .cg { margin-bottom: 0; }
 .cg .card { margin: 0; }
 .cg .cast { width: 184px; margin: 0; }
@@ -648,8 +651,8 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 /* Listes partagées */
 .shl { display: flex; align-items: center; margin-left: 168px; }
 .shl .field { width: 800px; margin: 0 28px 0 0; }
-.shg { display: flex; flex-wrap: wrap; padding: 56px 0 96px 168px; }
-.shg > div { width: 516px; margin: 0 54px 56px 0; }
+.shg { display: flex; flex-wrap: wrap; padding: 44px 0 96px 168px; }
+.shg > div { width: 516px; margin: 0 54px 44px 0; }
 .shg > div:nth-child(3n) { margin-right: 0; }
 .shg .card { margin: 0; }
 .shg .im { display: flex; width: 516px; height: 188px; background: none; }
@@ -673,5 +676,6 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .fil .set:not(:focus) { background: rgba(255,255,255,.28); }
 .sub > .cho2 { margin-top: 20px; }
 .disc .grid .card, .lst .grid .card { margin-bottom: 56px; }
+.lst > .grid { padding-top: 44px; }
 .alrt { position: absolute; z-index: 30; top: 48px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; height: 80px; padding: 0 36px; border-radius: 40px; background: var(--panel); font: 600 28px/34px Instrument, sans-serif; white-space: nowrap; }
 .alrt svg.i { color: var(--red); margin-right: 18px; }

@@ -184,13 +184,12 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
             GridCells.FixedSize(92.dp),
             modifier,
             contentPadding = PaddingValues(start = ContentStart, end = 48.dp, bottom = 60.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+            horizontalArrangement = Arrangement.spacedBy(22.dp),
         ) {
             item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
-                Column(Modifier.padding(top = 40.dp)) {
+                Column(Modifier.padding(top = 40.dp, bottom = if (typed.isEmpty()) 18.dp else 22.dp)) {
                     Text(stringResource(R.string.cinegraph_title), style = PageTitleStyle)
-                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
+                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body.exactLines(), modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
                     SearchField(query, { query = it }, R.string.cinegraph_search, ready = hits != null || load.failed, focus.at("field", default = hits?.isEmpty() == true))
                     if (typed.isEmpty()) Text(stringResource(R.string.cinegraph_trending), style = MovixType.Row, modifier = Modifier.padding(top = 20.dp))
                 }
@@ -200,7 +199,7 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
                 hits == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
                 hits.isEmpty() -> item(key = "none", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.cinegraph_none), style = MovixType.Body) }
                 else -> items(hits.distinctBy { it.key }, key = { it.key }) { e ->
-                    CineCard(e, e.knownFor ?: e.year.orEmpty(), { onOpen(e) }, focus.at(e.key, default = e == hits.first()))
+                    Box(Modifier.padding(bottom = 22.dp)) { CineCard(e, e.knownFor ?: e.year.orEmpty(), { onOpen(e) }, focus.at(e.key, default = e == hits.first())) }
                 }
             }
         }

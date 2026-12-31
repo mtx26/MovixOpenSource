@@ -135,7 +135,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
     val genres = remember(context) { MediaType.entries.associateWith { context.sortedGenres(it) } }
     fun open(filter: DiscoverFilter) = onOpen(Route.Discover(filter))
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 60.dp)) {
-        item(key = "title") { PageTitle(stringResource(R.string.nav_explore), bottom = 12.dp) }
+        item(key = "title") { PageTitle(stringResource(R.string.nav_explore)) }
         item(key = "pages") {
             Strip(18.dp, RailWidth) {
                 items(pages, key = { it.third }) { (page, icon, label) ->
@@ -180,7 +180,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Section(title: Int) = Text(stringResource(title), style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, top = 12.dp, bottom = 2.dp))
+private fun Section(title: Int) = Text(stringResource(title), style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, top = 14.dp, bottom = 10.dp))
 
 private val TopKind.label: Int
     get() = when (this) { TopKind.MOVIES -> R.string.nav_movies; TopKind.TV -> R.string.nav_series; TopKind.ANIME -> R.string.nav_anime }
@@ -217,7 +217,7 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
             titles == null -> item(key = "loading") { Note(stringResource(R.string.grid_loading)) }
             titles.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.topten_empty)) }
             else -> items(titles.withIndex().chunked(5), key = { row -> row.first().index }) { row ->
-                Row(Modifier.padding(start = ContentStart - 12.dp, top = 12.dp, bottom = 10.dp)) {
+                Row(Modifier.padding(start = ContentStart - 12.dp, top = 14.dp, bottom = 14.dp)) {
                     row.forEach { (n, item) ->
                         Box(Modifier.width(170.dp), contentAlignment = Alignment.BottomEnd) {
                             PosterCard(TmdbImage.poster(item.posterPath), { onOpen(item) }, {}, focus.at(item.key), rank = n + 1, rankGap = 13.dp, onHold = { menu(item) })
