@@ -72,7 +72,7 @@ import { mergeEpisode, seedEpisodeProgress, serverEpisodeMap, seriesResume } fro
 import { settleStoredSeries } from '@/components/profile/seriesMarks';
 import { applyValues, unmarkEpisode, unmarkTitle } from '@/components/profile/watchMarks';
 import { genreSearchHref } from '@/utils/genreSearchLink';
-import { countedSeasons, hasEpisodes } from '@/utils/tvSeasons';
+import { airedEpisodeCount, countedSeasons, hasEpisodes } from '@/utils/tvSeasons';
 import { readStoredArray, readStoredRecord } from '@/components/profile/storage';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -1200,6 +1200,7 @@ const TVDetails: React.FC = () => {
   );
   const numberedSeasons = countedSeasons(tvShow ?? {});
   const seasonTotal = numberedSeasons.length;
+  const episodeTotal = airedEpisodeCount(tvShow ?? {});
   const availableEpisodes = useMemo<Episode[]>(() => Object.entries(seasonsDetails).flatMap(([season, details]) =>
     (details.episodes ?? []).filter((episode: { episode_number: number; air_date?: string | null }) =>
       resolveEpisodeAiring({ ...episode, season_number: Number(season) }, airingSchedule, airingNow).kind === 'aired',
@@ -3686,10 +3687,12 @@ const TVDetails: React.FC = () => {
                       </div>
                     )}
                     {/* Nombre d'épisodes */}
-                    <div>
-                      <h3 className="text-lg font-semibold mb-2">{t('details.episodesLabel')}</h3>
-                      <p className="text-gray-300">{tvShow.number_of_episodes || 0}</p>
-                    </div>
+                    {episodeTotal > 0 && (
+                      <div>
+                        <h3 className="text-lg font-semibold mb-2">{t('details.episodesLabel')}</h3>
+                        <p className="text-gray-300">{episodeTotal}</p>
+                      </div>
+                    )}
                     {/* Notes */}
                     <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
@@ -4359,7 +4362,7 @@ const TVDetails: React.FC = () => {
                       >
                         <h4 className="text-gray-400 text-sm mb-1">{t('details.numberOfEpisodes')}</h4>
                         <p className="text-gray-200 font-semibold">
-                          {tvShow.number_of_episodes || t('details.notAvailableData')}
+                          {episodeTotal || t('details.notAvailableData')}
                         </p>
                       </motion.div>
 

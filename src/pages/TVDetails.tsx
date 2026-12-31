@@ -29,7 +29,7 @@ import { getClassificationLabel, isContentAllowed } from '../utils/certification
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import { formatAiringDate, getAiringLabel, getEpisodeTimeline, resolveEpisodeAiring, resolveShowAiring } from '@/utils/tvAiring';
 import { genreSearchHref } from '@/utils/genreSearchLink';
-import { countedSeasons } from '@/utils/tvSeasons';
+import { airedEpisodeCount, countedSeasons } from '@/utils/tvSeasons';
 import type { TvEpisodeDate } from '@/types/tvAiring';
 import { useImageSlot } from '../hooks/useImageSlot';
 import { useTmdbImages } from '../hooks/useTmdbImages';
@@ -336,7 +336,7 @@ const TVDetails = (): JSX.Element => {
   const creators = tvShow.created_by ?? [];
   const numberedSeasons = countedSeasons(tvShow);
   const seasonTotal = numberedSeasons.length;
-  const episodeTotal = tvShow.number_of_episodes ?? 0;
+  const episodeTotal = airedEpisodeCount(tvShow);
   const tmdbRating = tvShow.vote_average > 0 ? formatDetailsRating(tvShow.vote_average, language) : null;
   const movixRating = calculateLikeDislikeRating(movixVoteStats);
   const movixRatingLabel = movixRating != null ? formatDetailsRating(movixRating, language) : null;
@@ -903,7 +903,7 @@ const TVDetails = (): JSX.Element => {
                     },
                     statusLabel && { key: 'status', label: t('details.statusLabel'), value: statusLabel },
                     seasonTotal > 0 && { key: 'seasons', label: t('details.seasonsLabel'), value: seasonTotal },
-                    { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
+                    episodeTotal > 0 && { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
                     {
                       key: 'classification',
                       label: t('details.classificationLabel'),
@@ -1062,7 +1062,7 @@ const TVDetails = (): JSX.Element => {
             <DetailsKeyFigures
               items={[
                 seasonTotal > 0 && { key: 'seasons', label: t('details.seasonsLabel'), value: seasonTotal },
-                { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
+                episodeTotal > 0 && { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
                 averageRuntimeLabel && { key: 'runtime', label: t('details.averageDuration'), value: averageRuntimeLabel },
                 statusLabel && { key: 'status', label: t('details.statusLabel'), value: statusLabel, longText: true },
                 mainNetwork && {
@@ -1090,6 +1090,7 @@ const TVDetails = (): JSX.Element => {
                       label: t('details.nextEpisodeLabel'),
                       value: broadcastValue(nextBroadcastEpisode, getAiringLabel(nextBroadcastAiring, t, language, airingNow)),
                     } : null}
+                    episodeCount={episodeTotal}
                     seasons={numberedSeasons.map(({ season_number: season }) => ({
                       number: season,
                       name: `${t('details.season')} ${season}`,
