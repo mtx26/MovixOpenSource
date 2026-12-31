@@ -17,6 +17,8 @@
     <string name="rating_all_ages">Tous publics</string>
     <string name="season_one">1 saison</string>
     <string name="season_n">Saison %d</string>
+    <string name="season_upcoming">%s · À venir</string>
+    <string name="scheduled_date">Diffusion prévue le %s</string>
     <string name="episode_short">É%d</string>
     <string name="minutes_left">il reste %d min</string>
     <string name="hours_minutes_left">il reste %1$d h %2$02d</string>

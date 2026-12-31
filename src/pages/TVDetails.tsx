@@ -29,7 +29,7 @@ import { getClassificationLabel, isContentAllowed } from '../utils/certification
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import { formatAiringDate, getAiringLabel, getEpisodeTimeline, resolveEpisodeAiring, resolveShowAiring } from '@/utils/tvAiring';
 import { genreSearchHref } from '@/utils/genreSearchLink';
-import { countedSeasons } from '@/utils/tvSeasons';
+import { countedSeasons, seasonStarted } from '@/utils/tvSeasons';
 import type { TvEpisodeDate } from '@/types/tvAiring';
 import { useImageSlot } from '../hooks/useImageSlot';
 import { useTmdbImages } from '../hooks/useTmdbImages';
@@ -408,11 +408,14 @@ const TVDetails = (): JSX.Element => {
       .sort((a, b) => Number(a.season_number === 0) - Number(b.season_number === 0) || a.season_number - b.season_number)
       .map((meta) => {
         const seasonDetails = seasonsDetails[meta.season_number] || meta;
-        return seasonOption(
+        const option = seasonOption(
           meta.season_number,
           getSeasonDisplayName(meta.season_number, t, seasonDetails.name),
           seasonDetails.episodes?.length ?? seasonDetails.episode_count ?? 0,
         );
+        return meta.season_number > 0 && !seasonStarted(meta, tvShow)
+          ? { ...option, episodeCountLabel: `${t('details.airing.upcoming')} · ${option.episodeCountLabel}` }
+          : option;
       });
 
   // Épisodes de la saison affichée

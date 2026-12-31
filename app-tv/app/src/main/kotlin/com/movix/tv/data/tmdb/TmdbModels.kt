@@ -141,6 +141,7 @@ data class TmdbEpisode(
     val overview: String? = null,
     @SerialName("still_path") val stillPath: String? = null,
     val runtime: Int? = null,
+    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
@@ -196,6 +197,8 @@ data class Episode(
     val overview: String,
     val stillPath: String?,
     val runtime: Int?,
+    /** `AAAA-MM-JJ`. */
+    val airDate: String? = null,
 )
 
 @Immutable
@@ -296,6 +299,7 @@ fun TmdbEpisode.toEpisode() = Episode(
     overview = overview.orEmpty(),
     stillPath = stillPath,
     runtime = runtime,
+    airDate = airDate,
 )
 
 /** Tailles d'image TMDB : jamais `original` dans une liste (mémoire des petits appareils). */

@@ -3,7 +3,7 @@ import { MediaType } from '../../shared/types';
 import { allows, certificationAge, limit } from '../lib/age';
 import * as anime from '../lib/anime';
 import { KEY, onKeys } from '../lib/focus';
-import { duration, t } from '../lib/i18n';
+import { duration, seasonName, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
@@ -65,7 +65,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
     ? []
     : inMode
       ? inMode.seasons.map((s, i) => ({ number: i + 1, name: s.name || t('season_n', i + 1) }))
-      : full.seasons.map((s) => ({ number: s.number, name: t('season_n', s.number) }));
+      : full.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming) }));
   const counted = !full || inMode ? seasons.length : full.seasons.filter((s) => !s.upcoming).length;
   const eps = useLoad(async () => {
     if (!seasons.length || !season) return [];

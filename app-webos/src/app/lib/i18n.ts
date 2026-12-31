@@ -1,4 +1,6 @@
 import strings from 'virtual:strings';
+import { formatDay, upcomingDay } from '../../../../src/utils/episodeDates';
+import { localDay } from '../../../../src/utils/tvSeasons';
 import { prefs } from './store';
 
 /** Textes propres à cette version ; les autres viennent de l'appli Android TV. */
@@ -39,6 +41,14 @@ const LANGUAGES: { [ui: string]: { [code: string]: string } } = {
 /** Langues proposées pour traduire des sous-titres. */
 export const LANGUAGE_CODES = Object.keys(LANGUAGES.fr);
 export const langName = (code: string) => LANGUAGES[uiLang()][code] || code.toUpperCase();
+
+/** Nom d'une saison ; « À venir » tant que son premier épisode n'est pas sorti. */
+export const seasonName = (number: number, upcoming: boolean): string => upcoming ? t('season_upcoming', t('season_n', number)) : t('season_n', number);
+/** « Diffusion prévue le 13 janv. 2027 » ; vide pour un épisode sorti ou sans date. */
+export function scheduled(airDate?: string): string {
+  const day = upcomingDay(airDate, localDay());
+  return day ? t('scheduled_date', formatDay(day, tmdbLang())) : '';
+}
 
 export function duration(minutes: number): string {
   return minutes < 60 ? t('duration_min', minutes) : t('duration_hm', Math.floor(minutes / 60), minutes % 60);

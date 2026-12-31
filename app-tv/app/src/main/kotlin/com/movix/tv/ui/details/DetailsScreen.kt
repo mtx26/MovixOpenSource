@@ -73,6 +73,7 @@ import com.movix.tv.data.local.Library
 import com.movix.tv.data.movix.PlayRequest
 import com.movix.tv.data.tmdb.Details
 import com.movix.tv.data.tmdb.Episode
+import com.movix.tv.data.tmdb.EpisodeDates
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
@@ -187,7 +188,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     }
     fun seasonLabel(n: Int): String =
         animeWork?.takeIf { animeMode }?.let { AnimeMode.season(it, n)?.name?.takeIf(String::isNotBlank) }
-            ?: context.getString(R.string.season_n, n)
+            ?: context.getString(R.string.season_n, n).let { if (!animeMode && n in d.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it }
     val playRequester = remember { FocusRequester() }
     // Distribution sans doublon de clé (TMDB crédite parfois deux fois le même
     // rôle) : deux clés identiques font planter la rangée.
@@ -339,7 +340,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                         items(episodes, key = { "$animeMode:$season:${it.number}" }, contentType = { "episode" }) { ep ->
                             val p = Library.progress(values, Library.episodeProgressKey(item.id, season, ep.number))
                             val ratio = p?.takeIf { !Library.isFinished(it) }?.let { (it.position / it.duration).toFloat() }
-                            val sub = listOfNotNull(ep.runtime?.let { context.getString(R.string.duration_min, it) }, ep.overview.takeIf { it.isNotBlank() })
+                            val sub = listOfNotNull(EpisodeDates.label(context, ep.airDate), ep.runtime?.let { context.getString(R.string.duration_min, it) }, ep.overview.takeIf { it.isNotBlank() })
                                 .joinToString(". ")
                             LandscapeCard(
                                 imageUrl = TmdbImage.still(ep.stillPath) ?: TmdbImage.landscape(item.backdropPath),

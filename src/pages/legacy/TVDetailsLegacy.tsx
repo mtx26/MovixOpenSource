@@ -72,7 +72,7 @@ import { mergeEpisode, seedEpisodeProgress, serverEpisodeMap, seriesResume } fro
 import { settleStoredSeries } from '@/components/profile/seriesMarks';
 import { applyValues, unmarkEpisode, unmarkTitle } from '@/components/profile/watchMarks';
 import { genreSearchHref } from '@/utils/genreSearchLink';
-import { countedSeasons, hasEpisodes } from '@/utils/tvSeasons';
+import { countedSeasons, hasEpisodes, seasonStarted } from '@/utils/tvSeasons';
 import { readStoredArray, readStoredRecord } from '@/components/profile/storage';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -3912,7 +3912,12 @@ const TVDetails: React.FC = () => {
                           {shouldHide('episodeNames') ? getMaskedContent(getSeasonDisplayName(season, t, details?.name), 'episodeNames') : getSeasonDisplayName(season, t, details?.name)}
                                     </h3>
                                     <div className="flex items-center gap-2 mt-1">
-                                      <span className="text-xs text-gray-300">{details?.air_date ? new Date(details.air_date).getFullYear() : ''}</span>
+                                      <span className="text-xs text-gray-300">
+                                        {[
+                                          season > 0 && tvShow && !seasonStarted(seasonMeta, tvShow) && t('details.airing.upcoming'),
+                                          details?.air_date && new Date(details.air_date).getFullYear(),
+                                        ].filter(Boolean).join(' · ')}
+                                      </span>
                                       <span className="text-xs text-gray-400 ml-auto">{details?.episodes?.length ?? details?.episode_count ?? 0} {t('details.episodes')}</span>
                                     </div>
                                   </div>
