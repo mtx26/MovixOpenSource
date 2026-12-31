@@ -1,23 +1,33 @@
 import SwiftUI
 
-/// Sections des réglages, dans l'ordre de la colonne de gauche.
+/// Sections des réglages, dans l'ordre de la colonne de gauche : celui d'Android TV et LG,
+/// plus Langue et Mise à jour, propres à l'Apple TV.
 private enum SettingsPane: CaseIterable {
-    case account, kids, playback, subtitles, accent, home, rail, vip, tmdb, language, update, about
+    case account, kids, appearance, subtitles, home, rail, playback, vip, tmdb, language, update, about
 
     var title: LocalizedStringKey {
         switch self {
         case .account: "Compte"
         case .kids: "Mode enfant"
-        case .playback: "Lecture"
+        case .appearance: "Apparence"
         case .subtitles: "Sous-titres"
-        case .accent: "Couleur d'accent"
-        case .home: "Rangées de l'accueil"
+        case .home: "Accueil"
         case .rail: "Menu de gauche"
-        case .vip: "VIP"
+        case .playback: "Lecture"
+        case .vip: "Clé VIP"
         case .tmdb: "Clé TMDB"
         case .language: "Langue"
         case .update: "Mise à jour"
         case .about: "À propos"
+        }
+    }
+
+    /// Titre de la page ouverte à droite.
+    var heading: LocalizedStringKey {
+        switch self {
+        case .appearance: "Couleur d'accent"
+        case .home: "Rangées de l'accueil"
+        default: title
         }
     }
 }
@@ -58,7 +68,7 @@ struct SettingsScreen: View {
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text(pane.title)
+                    Text(pane.heading)
                         .font(Theme.display(36))
                         .foregroundStyle(Theme.text)
                     content
@@ -109,13 +119,13 @@ struct SettingsScreen: View {
         switch pane {
         case .account: accountSection
         case .kids: kidsSection
-        case .playback: PlaybackSettingsView()
+        case .appearance: AccentSettingsView()
         case .subtitles: SubtitleStyleSettingsView()
-        case .accent: AccentSettingsView()
         case .home:
             HomeRowsSettingsView()
             BannerTrailerToggle()
         case .rail: RailSettingsView()
+        case .playback: PlaybackSettingsView()
         case .vip: vipSection
         case .tmdb:
             Text(keyStatus)

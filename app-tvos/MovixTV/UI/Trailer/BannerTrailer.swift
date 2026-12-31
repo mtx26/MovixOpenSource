@@ -15,7 +15,7 @@ nonisolated enum BannerTrailerSetting {
     }
 }
 
-/// Réglage « Bande-annonce dans le bandeau » (section Rangées de l'accueil).
+/// Réglage « Bande-annonce dans le bandeau » (section Accueil).
 struct BannerTrailerToggle: View {
     @State private var on = BannerTrailerSetting.enabled()
 

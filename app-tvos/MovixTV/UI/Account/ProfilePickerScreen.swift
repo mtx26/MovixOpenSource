@@ -45,6 +45,7 @@ struct ProfilePickerScreen: View {
         case profile(String)
         case add
         case manage
+        case dontAsk
         case retry
         case close
     }
@@ -233,11 +234,24 @@ struct ProfilePickerScreen: View {
                 switchStatus
                     .frame(height: 40)
 
-                Button { managing ? setManaging(false) : ifUnlocked { setManaging(true) } } label: {
-                    Text(managing ? "Terminé" : "Gérer les profils")
+                HStack(spacing: 20) {
+                    Button { managing ? setManaging(false) : ifUnlocked { setManaging(true) } } label: {
+                        Text(managing ? "Terminé" : "Gérer les profils")
+                    }
+                    .focused($focus, equals: .manage)
+                    if !managing {
+                        Button { model.setProfilePrompt(!model.profilePrompt) } label: {
+                            HStack(spacing: 16) {
+                                // La coche dit que le choix est fait, comme sur Android TV et LG.
+                                if !model.profilePrompt { Image(systemName: "checkmark").accessibilityHidden(true) }
+                                Text("Ne plus demander au lancement")
+                            }
+                        }
+                        .focused($focus, equals: .dontAsk)
+                        .accessibilityAddTraits(model.profilePrompt ? [] : .isSelected)
+                    }
                 }
                 .buttonStyle(PillButtonStyle())
-                .focused($focus, equals: .manage)
                 .disabled(switchingTo != nil)
                 // Toute la largeur : ↓ y mène depuis n'importe quel profil.
                 .frame(maxWidth: .infinity)
@@ -291,7 +305,7 @@ struct ProfilePickerScreen: View {
         switch focus {
         case .profile(let id) where profiles.contains(where: { $0.id == id }): return
         case .add where profiles.count < ProfileRules.maxProfiles: return
-        case .manage: return
+        case .manage, .dontAsk: return
         default: break
         }
         let target = profiles.first(where: { $0.id == currentId }) ?? profiles[0]
