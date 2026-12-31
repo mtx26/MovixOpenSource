@@ -151,7 +151,10 @@ export function ListName({ name = '', onSave }: { name?: string; onSave: (name: 
         <h1 class="tt">{t(name ? 'list_rename_title' : 'list_new')}</h1>
         <Field auto value={value} max={60} hint={t('list_name')} onInput={setValue} />
         <div class="btns" data-row>
+          <Button label={t('list_cancel')} onOk={() => nav.close()} />
+          {/* Bas depuis le champ : « Enregistrer ». */}
           <Button
+            current
             label={t('list_save')}
             onOk={() => {
               if (!value.trim()) return;
@@ -159,7 +162,6 @@ export function ListName({ name = '', onSave }: { name?: string; onSave: (name: 
               nav.close();
             }}
           />
-          <Button label={t('list_cancel')} onOk={() => nav.close()} />
         </div>
       </div>
     </div>

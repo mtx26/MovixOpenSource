@@ -1,7 +1,7 @@
 import { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { focusDefault, KEY, onKeys, untouched } from '../lib/focus';
-import { scheduled, t } from '../lib/i18n';
+import { duration, scheduled, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import { hides } from '../lib/spoiler';
 import { Episode, image, Item } from '../lib/tmdb';
@@ -236,7 +236,7 @@ export const placeholder = (name?: string | null) => !name || /^[ÉéEe]pisode\s
 export const ContinueCard = ({ entry, item, far, ...p }: FocusProps & { entry: library.Continue; item: Item | null; /** Loin du focus : pas d'image, pour ménager la mémoire. */ far?: boolean }) => {
   const left = Math.max(1, Math.floor((entry.progress.duration - entry.progress.position) / 60));
   const known = entry.progress.duration > 0;
-  const rest = left < 60 ? t('minutes_left', left) : t('hours_minutes_left', Math.floor(left / 60), left % 60);
+  const rest = t('time_left', duration(left));
   const ep = entry.type === 'tv' ? `S${entry.season} ${t('episode_short', entry.episode!)}` : '';
   const name = ep && !hides('episodeNames', entry.id, entry.season!, entry.episode!) && entry.meta ? entry.meta.episodeName : '';
   const sub = ep ? (known ? `${ep}, ${rest}` : [ep, placeholder(name) ? '' : name].filter(Boolean).join(' · ')) : known ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';

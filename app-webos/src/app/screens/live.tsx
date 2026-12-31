@@ -125,7 +125,7 @@ function Channels() {
         ))}
       </div>
       {genres.length > 1 && (
-        <div class="chips small" data-row data-sx="24">
+        <div class="chips" data-row data-sx="24">
           {[''].concat(genres).map((g) => (
             <Chip key={g} label={g ? genreName(g) : t('live_genre_all')} on={g === genre} onOk={() => setGenre(g)} />
           ))}

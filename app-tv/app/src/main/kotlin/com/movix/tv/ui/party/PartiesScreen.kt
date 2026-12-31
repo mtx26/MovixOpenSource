@@ -68,6 +68,7 @@ import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.profiles.tryFocus
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
+import com.movix.tv.ui.theme.titleLine
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -158,14 +159,14 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
     fun LazyGridScope.line(key: String, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
     LazyVerticalGrid(
         GridCells.Fixed(3), modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 48.dp, top = 32.dp, bottom = 60.dp),
+        contentPadding = PaddingValues(start = 24.dp, end = 48.dp, top = 40.dp, bottom = 60.dp),
         horizontalArrangement = Arrangement.spacedBy(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         line("title") {
             Column {
-                Text(stringResource(R.string.nav_party), style = MovixType.Title)
-                Text(stringResource(R.string.party_intro), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp).width(620.dp))
+                Text(stringResource(R.string.nav_party), style = MovixType.Title, modifier = Modifier.titleLine())
+                Text(stringResource(R.string.party_intro), style = MovixType.Body, modifier = Modifier.padding(top = 14.dp).width(620.dp))
             }
         }
         line("entry") {

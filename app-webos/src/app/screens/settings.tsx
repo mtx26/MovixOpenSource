@@ -430,11 +430,24 @@ const VipPane = () => {
         {v && (
           <Button
             label={t('settings_vip_remove')}
-            onOk={() => {
-              setKey('');
-              setBad('');
-              account.removeVip();
-            }}
+            onOk={() =>
+              nav.open('ask', {
+                title: t('settings_vip_remove_title'),
+                body: t('settings_vip_remove_body'),
+                actions: [
+                  { label: t('list_cancel'), onOk: () => nav.close() },
+                  {
+                    label: t('settings_vip_remove'),
+                    onOk: () => {
+                      nav.close();
+                      setKey('');
+                      setBad('');
+                      account.removeVip();
+                    },
+                  },
+                ],
+              })
+            }
           />
         )}
       </div>

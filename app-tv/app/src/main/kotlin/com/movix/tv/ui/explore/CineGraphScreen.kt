@@ -190,7 +190,7 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
             item(key = "top", span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.padding(top = 40.dp, bottom = if (typed.isEmpty()) 18.dp else 22.dp)) {
                     Text(stringResource(R.string.cinegraph_title), style = MovixType.Title, modifier = Modifier.titleLine())
-                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body.exactLines(), modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
+                    Text(stringResource(R.string.cinegraph_hint), style = MovixType.Body.exactLines(), modifier = Modifier.padding(top = 14.dp, bottom = 14.dp))
                     SearchField(query, { query = it }, R.string.cinegraph_search, ready = hits != null || load.failed, focus.at("field", default = hits?.isEmpty() == true))
                     if (typed.isEmpty()) Text(stringResource(R.string.cinegraph_trending), style = MovixType.Row, modifier = Modifier.padding(top = 20.dp))
                 }
