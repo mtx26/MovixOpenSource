@@ -101,6 +101,26 @@
         }
       }
     },
+    "Acteur" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actor"
+          }
+        }
+      }
+    },
+    "Actrice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actress"
+          }
+        }
+      }
+    },
     "Action asiatique" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1871,6 +1891,16 @@
         }
       }
     },
+    "Films et séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies and TV shows"
+          }
+        }
+      }
+    },
     "Films français" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3339,6 +3369,16 @@
         }
       }
     },
+    "Personnes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "People"
+          }
+        }
+      }
+    },
     "Piste choisie d'office quand la source en propose plusieurs." : {
       "localizations" : {
         "en" : {
@@ -4017,6 +4057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "React"
+          }
+        }
+      }
+    },
+    "Réalisation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Directing"
           }
         }
       }

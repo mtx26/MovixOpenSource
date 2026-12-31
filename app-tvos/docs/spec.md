@@ -63,6 +63,7 @@ Ce que tvOS change par rapport à Android TV :
 4. **Acteur** : photo, biographie, films et séries avec le rôle.
 5. **Recherche** : écran de recherche du système (clavier et dictée),
    suggestions et recherches récentes sous le clavier, grille de résultats.
+   Au-dessus des films, s'il y en a : les sagas, puis les personnes.
 6. **Lecteur** : celui du système (barre de lecture, ±10 s, pistes audio,
    vitesse), avec les menus Sous-titres, Qualité d'image, Source et Épisodes et les boutons
    « Passer l'intro » et « Épisode suivant ». Les choix du site pour passer
