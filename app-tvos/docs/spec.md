@@ -180,6 +180,8 @@ l'export est à jour.
 - Qualité maximale propre à la télé, commune aux profils : les sources plus
   grandes passent en dernier et l'image du flux est bornée ; une définition
   choisie dans le lecteur l'emporte.
+- Épisode suivant automatique coupé : sa carte reste à l'écran jusqu'au choix.
+  Sans épisode suivant, la vidéo se ferme.
 - Son et sous-titres d'office : règle commune (`src/utils/autoTracks.ts`). Les
   sous-titres intégrés au flux restent au menu du système et n'y entrent pas.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
