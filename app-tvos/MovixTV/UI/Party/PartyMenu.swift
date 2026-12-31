@@ -20,7 +20,7 @@ extension PlayerMenus {
     }
 
     private func roomActions(_ party: WatchParty, _ model: AppModel) -> [UIMenuElement] {
-        let names = party.members.map(\.nickname).formatted(.list(type: .and).locale(L10n.locale))
+        let names = L10n.names(party.members.map(\.nickname))
         var actions: [UIMenuElement] = [
             UIAction(title: String(localized: "Inviter", bundle: L10n.bundle), subtitle: String(localized: "Salon \(party.ticket.roomCode)", bundle: L10n.bundle),
                      image: UIImage(systemName: "qrcode"), state: model.partyPanel ? .on : .off) { [weak model] _ in model?.partyPanel.toggle() },

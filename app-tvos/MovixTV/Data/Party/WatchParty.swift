@@ -13,7 +13,7 @@ final class WatchParty {
     enum Ending { case removed, closed, refused }
     struct Reaction: Equatable, Identifiable { let id: String, emoji: String, nickname: String }
 
-    static let emojis = ["😂", "😍", "😮", "😢", "👏", "🔥"]
+    static let emojis = ["😂", "❤️", "🔥", "👏", "😍", "🥳"]
     static let longestMessage = 500
 
     let ticket: PartyTicket
@@ -74,8 +74,6 @@ final class WatchParty {
     @ObservationIgnored private var savedAt = 0.0
     /// Coupure trop courte pour être une absence, en millisecondes (même délai que le serveur).
     private static let shortCut = 5000.0
-    /// Fluide : à une pause du salon, qui est en avance de moins de 2 s recule jusqu'à l'image.
-    private static let mostRewind = 2.0
 
     // Lecteur.
     @ObservationIgnored private weak var item: AVPlayerItem?
@@ -300,7 +298,7 @@ final class WatchParty {
     func setPublic(_ on: Bool) { socket?.emit("room:setVisibility", ["isPublic": on]) }
     func setChat(_ on: Bool) { socket?.emit("room:toggleChat", ["enabled": on]) }
     func share(control: Bool) { socket?.emit("control:setMode", ["mode": control ? "democratic" : "host-only"]) }
-    func stopWaiting() { skippable.forEach { socket?.emit("lossless:skip", ["participantId": $0.id]) } }
+    func stopWaiting(for member: PartyMember) { socket?.emit("lossless:skip", ["participantId": member.id]) }
     func askControl() { socket?.emit("control:request") }
     func answer(_ request: PartyControl.Request, yes: Bool) {
         socket?.emit(yes ? "control:approve" : "control:deny", ["participantId": request.participantId])
@@ -474,9 +472,9 @@ final class WatchParty {
             if let playback, !apart {
                 keepUp(with: playback, player)
             } else {
-                // Saut pour soi : la personne voit où est le salon, et peut le rejoindre.
+                // Saut ou pause pour soi : la personne voit où est le salon, et peut le rejoindre.
                 let gap = playback.map { $0.position(at: serverNow) - position }
-                setGap(player.rate != 0 && gap.map { abs($0) >= 0.5 } == true ? gap : nil)
+                setGap(gap.map { abs($0) >= 0.5 } == true ? gap : nil)
             }
         }
         if room.mode == .classic, isHost, now - lastBeat >= 1000 {
@@ -637,8 +635,7 @@ final class WatchParty {
             setPlaying(false, player)
             report(player, position)
             // Chacun s'arrête où il est ; en Synchro, le serveur échelonne la reprise.
-            let rewinds = mode == .fluid && drift < -0.3 && drift > -Self.mostRewind
-            if placing > 0 || (mode == .classic ? abs(drift) > 0.5 : rewinds) { align(to: state, exactly: true) }
+            if placing > 0 || (mode == .classic && abs(drift) > 0.5) { align(to: state, exactly: true) }
             return
         }
         guard player.rate != 0 else {

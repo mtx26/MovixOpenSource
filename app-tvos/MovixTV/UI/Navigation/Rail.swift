@@ -51,9 +51,9 @@ struct Rail: View {
         .focusSection()
     }
 
-    /// La TV en direct n'a pas de restriction d'âge : absente pour un profil limité.
+    /// La TV en direct et les salons n'ont pas de restriction d'âge : absents pour un profil limité.
     private func isShown(_ entry: Section) -> Bool {
-        !model.railHidden.contains(entry) && (entry != .live || model.accounts.ageLimit == 0)
+        !model.railHidden.contains(entry) && (![.live, .party].contains(entry) || model.accounts.ageLimit == 0)
     }
 
     private func item(_ entry: Section) -> some View {

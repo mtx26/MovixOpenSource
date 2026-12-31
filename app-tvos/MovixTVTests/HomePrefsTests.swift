@@ -68,6 +68,9 @@ struct HomePrefsTests {
         #expect(d.string(forKey: HomePrefs.railHiddenKey) == "SEARCH,WATCHLIST")
         HomePrefs.saveRailHidden([], defaults: d)
         #expect(d.object(forKey: HomePrefs.railHiddenKey) == nil)
+        // Android écrit PARTY et LIVE : mêmes noms ici.
+        d.set("PARTY,LIVE", forKey: HomePrefs.railHiddenKey)
+        #expect(Section.railHidden(defaults: d) == [.party, .live])
         #expect(Section.firstVisible(hidden: [.search]) == .home)
         #expect(Section.firstVisible(hidden: [.search, .home]) == .movies)
         // La recherche en dernier choix.

@@ -159,9 +159,10 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
         if let party = controller.model.party, party.gap != nil {
             id = "rejoin"
             actions = [UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }]
-        } else if let party = controller.model.party, !party.skippable.isEmpty {
-            id = "stop-waiting"
-            actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting() }]
+        } else if let party = controller.model.party, let member = party.skippable.first {
+            // tvOS limite la largeur du bouton : à plusieurs absents, `PartyOverlay` écrit le nom au-dessus.
+            id = "stop-waiting-\(member.id)"
+            actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
         } else if controller.guided {
             // Rien à passer : la lecture est celle du salon.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),

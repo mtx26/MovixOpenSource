@@ -51,7 +51,7 @@ Ce que tvOS change par rapport à Android TV :
 ## 3. Écrans (maquette)
 
 1. **Accueil** : rail d'icônes à gauche (Recherche, Accueil, Films, Séries,
-   Animés, Explorer, TV en direct, À voir, Réglages), bannière qui suit la carte sélectionnée avec
+   Animés, Explorer, TV en direct, WatchParty, À voir, Réglages), bannière qui suit la carte sélectionnée avec
    la bande-annonce muette du titre, rangées « Reprendre », plateformes, recommandations du profil,
    titres et sagas, dans l'ordre choisi dans les réglages.
 2. **Films, Séries, Animés** : rangées de la liste commune
@@ -109,7 +109,7 @@ Appui long sur une carte : lire tout de suite, ranger dans une liste, marquer
 vu ; sur une carte « Reprendre » : voir la fiche, les mêmes listes, retirer de
 « Reprendre ».
 
-**WatchParty** (tuile d'Explorer) : entrer dans un salon du site par son code,
+**WatchParty** (menu de gauche) : entrer dans un salon du site par son code,
 ou dans un salon public. En ouvrir un se fait depuis la barre de lecture
 (« Regarder ensemble »), qui affiche le code et un QR. Chacun lit sa propre
 source du titre, seule la position est commune. Tout passe par ce menu :
