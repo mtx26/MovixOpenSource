@@ -19,10 +19,12 @@ import {
   createLatestProfileHydrationGuard,
   createLatestProfileIntentGuard,
 } from '../utils/profileSelectionTransaction';
+import { toast } from 'sonner';
 import { replaceProfileStorage } from '../utils/profileStorage';
 import { getResolvedAccountContext } from '../utils/accountAuth';
 import { loosens } from '../utils/parentalCode';
 import { useParentalCode } from './ParentalCodeContext';
+import { markProfileHasData, readKnownProfileData } from '../utils/knownProfileData';
 
 // Clé VIP : partagée par tous les profils du compte (voir loadProfileData).
 const VIP_STORAGE_KEYS = ['access_code', 'access_code_expires', 'is_vip'] as const;
@@ -154,38 +156,6 @@ export async function replayOutboxIfAny(): Promise<void> {
 }
 
 const API_URL = import.meta.env.VITE_MAIN_API;
-
-// Per-device record of which profiles have been confirmed to hold server-side
-// data on a prior load. Used by loadProfileData to detect the "server returned
-// empty for a profile that previously had data" scenario (corrupted profile
-// file, transient backend bug, partial response) and preserve local state
-// instead of wiping it. NOT synced — prefixed to fall outside the syncable
-// allowlist and not in PROFILE_LOAD_PRESERVED_KEYS removal path.
-const KNOWN_PROFILE_DATA_KEY = '__movix_known_profile_data';
-
-interface KnownProfileDataMap {
-  [profileId: string]: number;
-}
-
-function readKnownProfileData(): KnownProfileDataMap {
-  try {
-    const raw = localStorage.getItem(KNOWN_PROFILE_DATA_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-    return parsed as KnownProfileDataMap;
-  } catch {
-    return {};
-  }
-}
-
-function markProfileHasData(profileId: string) {
-  try {
-    const current = readKnownProfileData();
-    current[profileId] = Date.now();
-    localStorage.setItem(KNOWN_PROFILE_DATA_KEY, JSON.stringify(current));
-  } catch { /* noop — markers are best-effort */ }
-}
 
 function hasLocalSyncableContent(): boolean {
   for (let index = 0; index < localStorage.length; index++) {
@@ -344,6 +314,15 @@ export const ProfileProvider: React.FC<ProfileProviderProps> = ({ children }) =>
       }
     } catch (error) {
       console.error('Error loading profiles:', error);
+      // Un refus (session expirée…) n'est pas une panne du serveur.
+      if (axios.isAxiosError(error) && (error.response?.status ?? 500) >= 500) {
+        toast.error(i18n.t('profile.loadFailed'), {
+          id: 'profiles-load',
+          // L'écran d'attente des profils dure 5 s : le bouton doit rester après lui.
+          duration: 15_000,
+          action: { label: i18n.t('common.retry'), onClick: () => void loadProfilesRef.current() },
+        });
+      }
     } finally {
       loadProfilesInFlightRef.current = false;
       setIsLoading(false);

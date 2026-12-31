@@ -8194,8 +8194,8 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
     console.log("[Effect saveProgress Interval] Setting up interval.");
     if (!progressSaveInterval.current) {
       progressSaveInterval.current = setInterval(() => {
-        // console.log("[Effect saveProgress Interval] Interval fired."); // Keep this commented unless needed, can be noisy
-        saveProgress();
+        // Rien pendant une pause : une vieille position écraserait celle d'un autre appareil.
+        if (!videoRef.current?.paused) saveProgress();
       }, 10000); // Toutes les 10 secondes
     }
 
@@ -8228,9 +8228,11 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
 
     window.addEventListener('beforeunload', handleBeforeUnload);
     video?.addEventListener('ended', saveProgress);
+    video?.addEventListener('pause', saveProgress);
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
       video?.removeEventListener('ended', saveProgress);
+      video?.removeEventListener('pause', saveProgress);
     };
   }, [saveProgress]);
 

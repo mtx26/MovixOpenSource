@@ -11,7 +11,7 @@ import { Edit, Crown, Plus, ShieldCheck, ChevronDown } from 'lucide-react';
 const ProfileManagement: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { profiles, updateProfile, deleteProfile, createProfile, isLoading } = useProfile();
+  const { profiles, currentProfile, updateProfile, deleteProfile, createProfile, isLoading } = useProfile();
 
   // Unified modal state
   const [showModal, setShowModal] = useState(false);
@@ -104,6 +104,10 @@ const ProfileManagement: React.FC = () => {
   };
 
   const handleDeleteProfile = (profileId: string) => {
+    if (profileId === currentProfile?.id) {
+      toast.error(t('profile.deleteCurrent'));
+      return;
+    }
     setShowDeleteConfirm(profileId);
   };
 
@@ -506,10 +510,9 @@ const ProfileManagement: React.FC = () => {
                     whileHover={{ scale: 1.05 }}
                     whileTap={{ scale: 0.95 }}
                     onClick={() => {
-                      if (editingProfileId && profiles.length > 1) {
-                        setShowModal(false);
-                        setShowDeleteConfirm(editingProfileId);
-                      }
+                      if (!editingProfileId || profiles.length <= 1) return;
+                      if (editingProfileId !== currentProfile?.id) setShowModal(false);
+                      handleDeleteProfile(editingProfileId);
                     }}
                     disabled={profiles.length === 1}
                     className="flex-1 px-4 py-2 border border-red-600 rounded-lg hover:border-red-500 disabled:border-gray-600 disabled:cursor-not-allowed transition-colors"
