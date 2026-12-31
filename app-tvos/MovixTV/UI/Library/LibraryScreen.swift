@@ -20,6 +20,7 @@ struct LibraryScreen: View {
     @State private var creating = false
     @State private var renaming = false
     @State private var deleting = false
+    @FocusState private var focusedTab: Tab?
 
     private struct LoadKey: Equatable {
         var revision: Int
@@ -80,15 +81,22 @@ struct LibraryScreen: View {
         .listNamePrompt("Renommer la liste", isPresented: $renaming, name: list?.name ?? "") { name in
             if let list { model.renameList(list.id, name) }
         }
-        .alert("Supprimer cette liste ?", isPresented: $deleting, presenting: list) { list in
-            Button("Supprimer", role: .destructive) {
-                tab = .shelf(.watchlist)
-                model.deleteList(list.id)
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: { list in
-            Text("« \(list.name) » sera supprimée, sur la télé comme sur le site.")
-        }
+        .dialog("Supprimer cette liste ?",
+                message: "« \(list?.name ?? "") » sera supprimée, sur la télé comme sur le site.",
+                isPresented: $deleting,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Supprimer") {
+                        guard let list else { return }
+                        // « Supprimer » disparaît avec la liste : sans cela, le focus part dans le rail.
+                        focusedTab = .shelf(.watchlist)
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(100))
+                            tab = .shelf(.watchlist)
+                            model.deleteList(list.id)
+                        }
+                    },
+                ])
     }
 
     /// Sagas rangées dans la liste ouverte ; leurs films sont filtrés à l'ouverture.
@@ -144,13 +152,14 @@ struct LibraryScreen: View {
     private func pill(_ value: Tab) -> some View {
         Button { tab = value } label: { title(value).lineLimit(1) }
             .buttonStyle(PillButtonStyle(selected: value == tab))
+            .focused($focusedTab, equals: value)
     }
 
     private func title(_ tab: Tab) -> Text {
         switch tab {
         case .shelf(.watchlist): Text("Ma liste")
         case .shelf(.favorites): Text("Favoris")
-        case .shelf(.watched): Text("Déjà vus")
+        case .shelf(.watched): Text("Déjà vu")
         case .list(let id): Text(verbatim: model.customLists.first { $0.id == id }?.name ?? "")
         }
     }

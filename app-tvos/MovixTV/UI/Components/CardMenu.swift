@@ -21,7 +21,7 @@ private struct TitleMenu: ViewModifier {
         content.contextMenu {
             let resume = model.continueWatching.first { $0.type == item.type && $0.id == item.id }
             Button { play(resume) } label: {
-                Label(resume == nil ? "Lire" : "Reprendre", systemImage: "play.fill")
+                Label(resume == nil ? "Regarder" : "Reprendre", systemImage: "play.fill")
             }
             ShelfButtons(item: item)
         }

@@ -42,7 +42,10 @@ struct SettingsScreen: View {
         HStack(alignment: .top, spacing: 16) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 8) {
-                    ScreenTitle(text: Text("Réglages"))
+                    ScreenTitle(text: Text("Paramètres"))
+                        // La colonne est étroite : le mot rétrécit un peu au lieu d'être coupé.
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .padding(.bottom, 24)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
@@ -79,14 +82,13 @@ struct SettingsScreen: View {
             VipKeySheet()
         }
         .parentalGate($parentalRequest)
-        .confirmationDialog("Se déconnecter ?", isPresented: $confirmingLogout, titleVisibility: .visible) {
-            Button("Se déconnecter", role: .destructive) {
-                Task { await model.sync.signOut() }
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: {
-            Text("La reprise et Ma liste restent sur cette Apple TV, mais ne suivent plus le site. La clé VIP est retirée de la télé.")
-        }
+        .dialog("Se déconnecter ?",
+                message: "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé.",
+                isPresented: $confirmingLogout,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Se déconnecter", action: signOut),
+                ])
     }
 
     private func paneButton(_ entry: SettingsPane) -> some View {
@@ -96,7 +98,7 @@ struct SettingsScreen: View {
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(PillButtonStyle(selected: entry == pane))
+        .buttonStyle(SettingsTabStyle(selected: entry == pane))
         .focused($focusedPane, equals: entry)
         // Focus à droite : ← ne peut revenir que sur la section ouverte.
         .disabled(focusedPane == nil && entry != pane)
@@ -166,7 +168,7 @@ struct SettingsScreen: View {
             HStack(spacing: 16) {
                 Button { editingVip = true } label: { Label("Changer de clé", systemImage: "crown") }
                     .buttonStyle(PillButtonStyle())
-                Button { model.vip.clear() } label: { Text("Retirer la clé") }
+                Button { model.vip.clear() } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
             }
         } else {
@@ -214,32 +216,23 @@ struct SettingsScreen: View {
                     }
                 }
             }
-            HStack(spacing: 16) {
+            HStack(spacing: 20) {
                 // Le choix du profil demande le code lui-même, selon le profil choisi.
-                Button { router.overlay = .profiles } label: {
-                    Label("Changer de profil", systemImage: "person.2")
-                }
+                Button { router.overlay = .profiles } label: { Text("Changer de profil") }
                 .buttonStyle(PillButtonStyle())
                 Button { ifUnlocked { code in
                     router.manageCode = code
                     router.overlay = .manageProfiles
-                } } label: {
-                    Label("Gérer les profils", systemImage: "pencil")
-                }
-                .buttonStyle(PillButtonStyle())
+                } } label: { Text("Gérer les profils") }
+                    .buttonStyle(PillButtonStyle())
+                Button { ifUnlocked { _ in confirmingLogout = true } } label: { Text("Se déconnecter") }
+                    .buttonStyle(PillButtonStyle())
             }
-            Button { model.setProfilePrompt(!model.profilePrompt) } label: {
-                if model.profilePrompt {
-                    Text("« Qui regarde ? » au lancement : oui")
-                } else {
-                    Text("« Qui regarde ? » au lancement : non")
-                }
-            }
-            .buttonStyle(PillButtonStyle(selected: model.profilePrompt))
-            Button { ifUnlocked { _ in confirmingLogout = true } } label: {
-                Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right")
-            }
-            .buttonStyle(PillButtonStyle())
+            .focusSection()
+            SettingsToggle(title: "Demander « Qui regarde ? » au lancement",
+                           detail: "Seulement si le compte a plusieurs profils.",
+                           isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
+                .padding(.top, 12)
         } else {
             Text("Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site.")
                 .font(Theme.body(28))
@@ -335,6 +328,16 @@ struct SettingsScreen: View {
         .font(Theme.body(26))
         .foregroundStyle(Theme.textMuted)
         .frame(maxWidth: 1100, alignment: .leading)
+    }
+
+    /// « Se déconnecter » disparaît avec le compte : le focus passe d'abord sur
+    /// la section, sinon il part dans le rail.
+    private func signOut() {
+        Task { @MainActor in
+            focusedPane = .account
+            try? await Task.sleep(for: .milliseconds(100))
+            await model.sync.signOut()
+        }
     }
 
     // MARK: Code parental

@@ -323,7 +323,7 @@
         }
       }
     },
-    "Ajoute ta clé TMDB dans les réglages pour chercher." : {
+    "Ajoute ta clé TMDB dans les paramètres pour chercher." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -494,22 +494,22 @@
         }
       }
     },
+    "Anti-spoil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anti-spoiler"
+          }
+        }
+      }
+    },
     "Anonyme" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anonymous"
-          }
-        }
-      }
-    },
-    "Anti-spoiler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler protection"
           }
         }
       }
@@ -1005,7 +1005,7 @@
         }
       }
     },
-    "Cache les entrées dont tu ne te sers pas. Réglages reste toujours là." : {
+    "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1856,6 +1856,16 @@
         }
       }
     },
+    "Demander « Qui regarde ? » au lancement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask “Who's watching?” at launch"
+          }
+        }
+      }
+    },
     "Demandes" : {
       "localizations" : {
         "en" : {
@@ -2070,7 +2080,7 @@
         }
       }
     },
-    "Déjà vus" : {
+    "Déjà vu" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3089,6 +3099,16 @@
         }
       }
     },
+    "L'historique et les listes seront effacés de cette télé, pas de ton compte. La clé VIP est retirée de la télé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History and lists will be erased from this TV, not from your account. The VIP key is removed from the TV."
+          }
+        }
+      }
+    },
     "L'hôte t'a retiré du salon. La vidéo continue pour toi." : {
       "localizations" : {
         "en" : {
@@ -3159,16 +3179,6 @@
         }
       }
     },
-    "La reprise et Ma liste restent sur cette Apple TV, mais ne suivent plus le site. La clé VIP est retirée de la télé." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume and My List stay on this Apple TV, but no longer follow the website. The VIP key is removed from the TV."
-          }
-        }
-      }
-    },
     "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités." : {
       "localizations" : {
         "en" : {
@@ -3189,7 +3199,7 @@
         }
       }
     },
-    "La télé n'est plus reliée à ton compte. Relie-la depuis les réglages." : {
+    "La télé n'est plus reliée à ton compte. Relie-la depuis les paramètres." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3229,7 +3239,7 @@
         }
       }
     },
-    "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les réglages." : {
+    "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3633,22 +3643,22 @@
         }
       }
     },
-    "Lire" : {
+    "Regarder" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play"
+            "value" : "Watch"
           }
         }
       }
     },
-    "Lire %@" : {
+    "Regarder %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Play %@"
+            "value" : "Watch %@"
           }
         }
       }
@@ -3724,7 +3734,7 @@
         }
       }
     },
-    "Marquer la saison non vue" : {
+    "Marquer la saison comme non vue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3734,7 +3744,7 @@
         }
       }
     },
-    "Marquer la saison vue" : {
+    "Marquer la saison comme vue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4419,22 +4429,22 @@
         }
       }
     },
+    "Ouvrir les paramètres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
     "Ouvrir la liste" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open the list"
-          }
-        }
-      }
-    },
-    "Ouvrir les réglages" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Settings"
           }
         }
       }
@@ -4555,7 +4565,7 @@
         }
       }
     },
-    "Passer le récap" : {
+    "Passer le résumé" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5236,16 +5246,6 @@
         }
       }
     },
-    "Retirer la clé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remove key"
-          }
-        }
-      }
-    },
     "Retirer le code" : {
       "localizations" : {
         "en" : {
@@ -5377,7 +5377,7 @@
         }
       }
     },
-    "Réglages" : {
+    "Paramètres" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5387,7 +5387,7 @@
         }
       }
     },
-    "Réglages du salon" : {
+    "Paramètres du salon" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -5492,7 +5492,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collection"
+            "value" : "Saga"
           }
         }
       }
@@ -5502,7 +5502,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Collections"
+            "value" : "Sagas"
           }
         }
       }
@@ -5654,7 +5654,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out"
+            "value" : "Log out"
           }
         }
       }
@@ -5664,7 +5664,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign out?"
+            "value" : "Log out?"
           }
         }
       }
@@ -5725,6 +5725,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movix server"
+          }
+        }
+      }
+    },
+    "Seulement si le compte a plusieurs profils." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when the account has several profiles."
           }
         }
       }
@@ -5804,7 +5814,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or sign out. Forgot the code? Reinstall the app."
+            "value" : "Under an age limit, the code is required to lift it, switch to a less restricted profile, manage profiles, link an account or log out. Forgot the code? Reinstall the app."
           }
         }
       }
@@ -6307,7 +6317,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More like this"
+            "value" : "Similar titles"
           }
         }
       }
@@ -6733,7 +6743,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "View collection"
+            "value" : "View saga"
           }
         }
       }
@@ -6934,26 +6944,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” will be deleted, on the TV and on the website."
-          }
-        }
-      }
-    },
-    "« Qui regarde ? » au lancement : non" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Who's watching?” at launch: off"
-          }
-        }
-      }
-    },
-    "« Qui regarde ? » au lancement : oui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Who's watching?” at launch: on"
           }
         }
       }

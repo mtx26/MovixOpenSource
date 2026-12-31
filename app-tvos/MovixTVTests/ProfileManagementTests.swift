@@ -67,6 +67,13 @@ nonisolated final class ProfileStubServer: URLProtocol, @unchecked Sendable {
 }
 
 struct ProfileRulesTests {
+    /// Mêmes cas que `ProfileVisualsTest.kt` (Android TV) et `app.test.ts` (LG).
+    @Test func colorIsTheSameOnEveryTv() {
+        #expect(ProfileAvatar.colorIndex(for: "p1") == 0)
+        #expect(ProfileAvatar.colorIndex(for: "3f2504e0-4f89-41d3-9a0c-0305e82c3301") == 5)
+        #expect(ProfileAvatar.colorIndex(for: "1b4e28ba-2fa1-41d2-883f-0016d3cca427") == 1)
+    }
+
     @Test func nameIsCleanedLikeTheServer() {
         #expect(ProfileRules.profileName("  Léa  ") == "Léa")
         #expect(ProfileRules.profileName("Lé\u{200B}a\u{0007}") == "Léa")

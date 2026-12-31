@@ -13,7 +13,7 @@ struct SpoilerSettings: View {
         let current = AntiSpoiler.read(model.store.values)
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Anti-spoiler")
+                Text("Anti-spoil")
                     .font(Theme.body(30, weight: .semibold))
                     .foregroundStyle(Theme.text)
                 Text("Masque les épisodes pas encore vus. Réglage suivi sur le site.")

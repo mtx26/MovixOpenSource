@@ -59,7 +59,7 @@ extension PlayerMenus {
             UIAction(title: mode.label, subtitle: mode.hint, state: mode == party.room.mode ? .on : .off) { [weak party] _ in party?.set(mode) }
         }
         let shared = party.room.controlMode == "democratic", isPublic = party.room.isPublic == true, chat = party.room.chatEnabled != false
-        return UIMenu(title: String(localized: "Réglages du salon", bundle: L10n.bundle), image: UIImage(systemName: "slider.horizontal.3"), children: [
+        return UIMenu(title: String(localized: "Paramètres du salon", bundle: L10n.bundle), image: UIImage(systemName: "slider.horizontal.3"), children: [
             UIMenu(title: String(localized: "Mode", bundle: L10n.bundle), options: .displayInline, children: modes),
             UIAction(title: String(localized: "Tout le monde commande", bundle: L10n.bundle), state: shared ? .on : .off) { [weak party] _ in party?.share(control: !shared) },
             UIAction(title: String(localized: "Visible dans les salons publics", bundle: L10n.bundle), state: isPublic ? .on : .off) { [weak party] _ in party?.setPublic(!isPublic) },

@@ -229,7 +229,7 @@ struct DetailsScreen: View {
         if let p = movieProgress, p.position > 0, !Library.isFinished(p) {
             return Text("Reprendre")
         }
-        return Text("Lire")
+        return Text("Regarder")
     }
 
     // MARK: Saisons et épisodes
