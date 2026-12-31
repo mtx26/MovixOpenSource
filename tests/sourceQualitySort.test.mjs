@@ -183,3 +183,10 @@ test('cas partagés avec les applis télé', () => {
     assert.equal(mod.playedHeight(c.heights), c.expected, c.name);
   }
 });
+
+test('reconnaît une source VOSTFR, pas une MULTI', () => {
+  assert.equal(mod.isVostfrSource({ category: 'VOSTFR', label: 'Vidzy HLS' }), true);
+  assert.equal(mod.isVostfrSource({ label: 'VOSTFR - Vidzy HLS' }), true);
+  assert.equal(mod.isVostfrSource({ language: 'MULTI (VF, VOSTFR)' }), false);
+  assert.equal(mod.isVostfrSource({ category: 'VF' }), false);
+});

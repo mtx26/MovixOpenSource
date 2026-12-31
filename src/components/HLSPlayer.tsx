@@ -80,6 +80,7 @@ import { isLowLatencyEnabled } from '../utils/lowLatencyPref';
 import { SeekThumbnailer } from '../services/seekThumbnails/seekThumbnailer';
 import { getSeekSpritesUrl, SpriteThumbnails, type SpriteFrame } from '../services/seekThumbnails/spriteSheet';
 import { watchFrameDrops } from '../utils/frameDropWatch';
+import { playheadPosition } from '../utils/playheadPosition';
 import { attachBufferBudget, initialHlsBufferConfig } from '../utils/hlsBufferBudget';
 import {
   findFragmentAt,
@@ -225,6 +226,8 @@ import type { SubtitleTrack } from '../services/subtitles/index.ts';
 import { translateSubtitleTexts } from '../services/subtitles/translate.ts';
 import { getEmbeddedSubtitleContent, getEmbeddedSubtitleTracks, type EmbeddedSubtitleTrack } from '../utils/embeddedSubtitles.ts';
 import { audioLanguageOf, pickAutoEmbeddedSubtitle } from '../utils/autoEmbeddedSubtitle.ts';
+import { type AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../utils/autoTracks.ts';
+import { isVostfrSource } from '../utils/sourceQuality.ts';
 import { displayLanguageName, resolveLanguageCode } from '../utils/languageAliases.ts';
 import { bitmapCueUrl, bitmapCuesToWebVtt, nextBitmapFrame } from '../utils/bitmapSubtitles.ts';
 import { isHiddenOnTv } from '@/routing/registry';
@@ -300,6 +303,9 @@ const hlsQualityPreferences = new Map<string, HlsQualityPreference>();
 const rememberedQualityPreference = (contentKey: string): HlsQualityPreference =>
   hlsQualityPreferences.get(contentKey) ?? 'auto';
 const hlsAudioPreferences = new Map<string, { language: string; name: string }>();
+// Sous-titres coupés à la main : rien ne s'ouvre plus d'office depuis le flux ou
+// internet, jusqu'au prochain choix. Gardé hors du composant, remonté à chaque source.
+let subtitlesTurnedOff = false;
 
 function getCastRelayErrorTranslationKey(error: unknown): string {
   const code = typeof error === 'string'
@@ -434,15 +440,6 @@ function decideHlsVideoFallback({
   }
 
   return { action: 'switch-source' };
-}
-
-// Média que hls.js rattache (nouveau décodeur) : vide et à 0 jusqu'au retour à
-// sa position. La position lue est alors celle où la lecture reprend, pour
-// qu'une watch party ne reçoive pas ce 0.
-function playheadPosition(video: HTMLVideoElement, internalSeekAt: number | null): number {
-  const reattaching = internalSeekAt !== null && video.currentTime === 0
-    && video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA;
-  return reattaching ? internalSeekAt : video.currentTime;
 }
 
 // Add TMDB API key
@@ -1066,6 +1063,8 @@ interface HLSPlayerProps {
   kisskhSubtitles?: KisskhSubtitleTrack[];
   loadingKisskh?: boolean;
   onlyQualityMenu?: boolean; // Ajout pour l'affichage du menu qualité seul
+  /** Version lue, quand la page la connaît (animés) ; sinon retrouvée dans les listes de sources. */
+  vostfr?: boolean;
   embedType?: string; // Type de la source embed actuellement sélectionnée
   embedUrl?: string;  // URL de la source embed actuellement sélectionnée
   adFreeM3u8Url?: string | null; // URL du m3u8 Lumedia
@@ -1337,6 +1336,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   kisskhSubtitles = EMPTY_KISSKH_SUBTITLES,
   loadingKisskh = false,
   onlyQualityMenu = false,
+  vostfr,
   embedType,
   embedUrl,
   adFreeM3u8Url = null,
@@ -1877,9 +1877,19 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   const playingAudioLanguage = audioLanguageOf(audioTracks.find(track => track.id === currentAudioTrack)?.language);
   const playingAudioLanguageRef = useRef(playingAudioLanguage);
   playingAudioLanguageRef.current = playingAudioLanguage;
+  const playingVostfr = vostfr ?? [
+    darkinoSources, mp4Sources, nexusHlsSources, nexusFileSources, purstreamSources,
+    fstreamSources, wiflixSources, j1fSources, swiftflowSources, viperSources,
+  ].some(list => list?.some(source => (source.m3u8 ?? source.url) === src && isVostfrSource(source)));
+  const playingVostfrRef = useRef(playingVostfr);
+  playingVostfrRef.current = playingVostfr;
   // Sous-titres intégrés ouverts par l'automatisme (« internal:N » ou « off ») ;
   // null dès que le spectateur en a choisi d'autres : on n'y touche plus.
   const embeddedAutoSubtitleRef = useRef<string | null>(null);
+  // Même chose pour ceux du flux ou trouvés en ligne : source et son concernés.
+  const autoSubtitleRef = useRef<{ key: string; selection?: string; online?: SubtitleTrack } | null>(null);
+  /** Source dont `audioTracks` donne les pistes : après un changement, l'état est encore celui de la précédente. */
+  const audioTracksSrcRef = useRef<string | null>(null);
   // Nouvel état pour la largeur du menu paramètres
   const [settingsMenuWidth, setSettingsMenuWidth] = useState(0);
   const settingsMenuRef = useRef<HTMLDivElement>(null);
@@ -4073,6 +4083,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         video,
         () => hlsAudioPreferences.get(contentQualityKey) ?? null,
         (tracks, selectedIndex) => {
+          audioTracksSrcRef.current = src;
           setAudioTracks(tracks);
           setCurrentAudioTrack(selectedIndex);
         },
@@ -4336,10 +4347,14 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           language: track.lang || 'unknown',
           groupId: track.groupId
         }));
+        audioTracksSrcRef.current = src;
         setAudioTracks(audioTracksList);
 
         const rememberedAudio = hlsAudioPreferences.get(contentQualityKey) || null;
-        const restoredAudioIndex = selectAudioTrackIndex(data.audioTracks || [], rememberedAudio);
+        // Sans choix fait à la main, seule une VOSTFR change le son du flux : elle garde celui d'origine.
+        const restoredAudioIndex = !rememberedAudio && playingVostfrRef.current
+          ? pickAutoAudio(tracks.map(track => audioLanguageOf(track.lang)), 'fr', true)
+          : selectAudioTrackIndex(tracks, rememberedAudio);
         if (restoredAudioIndex >= 0) {
           hls.audioTrack = restoredAudioIndex;
           setCurrentAudioTrack(restoredAudioIndex);
@@ -5413,7 +5428,9 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   }, [isCasting, preparedKisskhSubtitles]);
 
   // Load selected external subtitle into the video by creating a <track> element
-  const loadExternalSubtitle = async (sub: SubtitleTrack) => {
+  // `wanted` : relu après le téléchargement, pour ne pas poser une piste ouverte
+  // d'office sur une autre source ou par-dessus un choix fait entre-temps.
+  const loadExternalSubtitle = async (sub: SubtitleTrack, wanted: () => boolean = () => true) => {
     if (!videoRef.current || !sub) return;
     // Piste Uqload déjà présente dans les sous-titres intégrés : on la
     // sélectionne au lieu d'en ajouter un doublon.
@@ -5553,10 +5570,12 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
         }
       }
 
+      if (!wanted()) return;
       video.appendChild(trackEl);
 
       // Wait for the browser to parse the VTT and populate cues.
       const enableTrack = (textTrack?: TextTrack | null) => {
+        if (!wanted()) return true;
         const added = textTrack || Array.from(video.textTracks).find(t => (t as any).label === trackEl.label || t.language === trackEl.srclang);
         if (added) {
           const tracks = Array.from(video.textTracks);
@@ -5622,7 +5641,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // (son étranger → français complets). Uqload : sa piste « default ».
   const autoEmbeddedSubtitle = (): EmbeddedSubtitleTrack | null => {
     const audioAware = embeddedSubtitleTracks.some(track => track.provider === 'vodix');
-    return pickAutoEmbeddedSubtitle(embeddedSubtitleTracks, audioAware ? playingAudioLanguageRef.current : null);
+    return pickAutoEmbeddedSubtitle(embeddedSubtitleTracks, audioAware ? playingAudioLanguageRef.current : null, playingVostfr);
   };
 
   // Pistes du lecteur de l'hébergeur (Uqload, Vodix) : toutes ajoutées comme
@@ -5717,6 +5736,57 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   // Les fonctions lues ici sont recréées à chaque rendu ; seule la langue compte.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playingAudioLanguage]);
+
+  // Sans piste fournie par l'hébergeur : celles du flux, puis la recherche en
+  // ligne (règle : `autoTracks.ts`). Une seule fois par source et par son.
+  useEffect(() => {
+    const key = `${src}|${playingAudioLanguage ?? ''}`;
+    const previous = autoSubtitleRef.current;
+    if (previous && previous.key !== key) {
+      autoSubtitleRef.current = null;
+      const stillOpen = previous.online
+        ? selectedExternalSub?.id === previous.online.id
+        : currentSubtitleRef.current === previous.selection;
+      if (stillOpen) handleSubtitleChange('off');
+    }
+    if (isCasting || autoSubtitleRef.current || audioTracksSrcRef.current !== src) return;
+    if (currentSubtitleRef.current !== 'off' || autoEmbeddedSubtitle()) return;
+    if (kisskhSources.some(source => source.url === src)) return;
+
+    type Candidate = AutoTrack & { selection?: string; online?: SubtitleTrack };
+    const textTracks = Array.from(videoRef.current?.textTracks ?? []);
+    const stream = (hlsRef.current?.subtitleTracks ?? []).flatMap((track): Candidate[] => {
+      const index = textTracks.findIndex(item => item.label === track.name && item.language === (track.lang ?? ''));
+      return index < 0 ? [] : [{ lang: audioLanguageOf(track.lang || track.name), forced: track.forced, isDefault: track.default, selection: `internal:${index}` }];
+    });
+    const found = pickAutoSubtitle<Candidate>({
+      wanted: subtitlesTurnedOff ? 'off' : null,
+      audio: playingAudioLanguage,
+      vostfr: playingVostfr,
+      source: stream,
+      online: externalLoading ? [] : externalTracks.map(track => ({ lang: track.lang, online: track })),
+    });
+    if (!found) return;
+    const auto = { key, selection: found.selection, online: found.online };
+    autoSubtitleRef.current = auto;
+    if (found.selection) handleSubtitleChange(found.selection);
+    else if (found.online) {
+      void loadExternalSubtitle(found.online, () => autoSubtitleRef.current === auto && currentSubtitleRef.current === 'off' && !subtitlesTurnedOff);
+    }
+  // Les fonctions lues ici sont recréées à chaque rendu ; seules ces valeurs comptent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [src, audioTracks, playingAudioLanguage, playingVostfr, subtitles, externalTracks, externalLoading, isCasting]);
+
+  /** Choix fait à la main : il passe avant tout automatisme. */
+  const chooseSubtitle = (subtitleId: string | null) => {
+    subtitlesTurnedOff = !subtitleId || subtitleId === 'off';
+    handleSubtitleChange(subtitleId);
+  };
+  const chooseExternalSubtitle = (sub: SubtitleTrack) => {
+    subtitlesTurnedOff = false;
+    autoSubtitleRef.current = { key: `${src}|${playingAudioLanguage ?? ''}` };
+    return loadExternalSubtitle(sub);
+  };
 
   // Helper function to detect text encoding from byte array (exact same logic as server.js)
   const detectEncoding = (buffer: Uint8Array): string => {
@@ -9177,7 +9247,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
               nextLabel = subEntries[currentIdx + 1].label;
             }
           }
-          handleSubtitleChange(nextId);
+          chooseSubtitle(nextId);
           showOsd(`Sous-titres : ${nextLabel}`);
           return;
         }
@@ -13944,7 +14014,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             currentAudioTrack,
             handleAudioTrackChange,
             currentSubtitle,
-            handleSubtitleChange,
+            handleSubtitleChange: chooseSubtitle,
             episodeNumber,
             seasonNumber,
             movieId,
@@ -13962,7 +14032,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             startSubtitleTranslation,
             cancelSubtitleTranslation,
             loadingSubtitle,
-            loadExternalSubtitle,
+            loadExternalSubtitle: chooseExternalSubtitle,
             setLoadingSubtitle,
             selectedExternalSub,
             setCurrentSubtitle,
