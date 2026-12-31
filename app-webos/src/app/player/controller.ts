@@ -1,4 +1,5 @@
 import Hls from 'hls.js';
+import { playheadPosition } from '../../../../src/utils/playheadPosition';
 import { AnimeTarget, Lang, MediaType, Source, SourceRequest, Subtitle } from '../../shared/types';
 import * as account from '../lib/account';
 import * as anime from '../lib/anime';
@@ -371,22 +372,29 @@ export class Player {
     hls.on(Hls.Events.ERROR, (_e, data) => {
       if (!data.fatal || hls !== this.hls) return;
       console.warn('hls', data.type, data.details);
-      if (this.recovered++ < 2 && this.started) {
-        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) return hls.startLoad();
-        if (data.type === Hls.ErrorTypes.MEDIA_ERROR) return hls.recoverMediaError();
-      }
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && this.redecode()) return;
+      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && this.started && this.recovered++ < 2) return hls.startLoad();
       this.broken(url);
     });
     hls.loadSource(url);
     hls.attachMedia(this.video);
     this.video.playbackRate = this.speed;
   }
+  /** Nouveau décodeur, deux fois au plus par source : hls.js remet la position, pas la lecture. */
+  private redecode(): boolean {
+    if (!this.hls || !this.started || this.recovered++ >= 2) return false;
+    if (!this.paused) this.hls.once(Hls.Events.MEDIA_ATTACHED, () => this.resume());
+    this.waiting = true;
+    this.hls.recoverMediaError();
+    this.video.playbackRate = this.speed;
+    return true;
+  }
   /** Lecture cassée : lecteur HLS de la télé, puis l'autre type de flux, puis la source suivante. */
   private broken(url?: string): void {
     const s = this.current;
     if (!s) return;
     if (url && this.hls && this.video.canPlayType('application/vnd.apple.mpegurl')) {
-      this.startAt = this.video.currentTime || this.startAt;
+      if (this.started) this.startAt = this.position;
       this.hls.destroy();
       this.hls = null;
       this.native(url);
@@ -518,7 +526,7 @@ export class Player {
     const v = this.video;
     if (this.phase !== 'playing' || this.closed) return;
     if (v.duration > 0 && isFinite(v.duration)) this.duration = v.duration;
-    if (this.started) this.position = v.currentTime;
+    if (this.started) this.position = playheadPosition(v, this.position);
     for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime + 0.5) this.buffered = v.buffered.end(i);
     if (v.videoHeight) this.height = Math.max(v.videoHeight, Math.floor((v.videoWidth * 9) / 16));
     this.subtitle = this.sub.kind === 'off' ? '' : textAt(this.activeCues(), v.currentTime - this.subOffset, (x) => this.translated.get(x) || x);
@@ -554,8 +562,10 @@ export class Player {
     this.changed();
   };
   private onError = () => {
-    // Les erreurs d'un flux lu par hls.js passent par lui.
-    if (!this.hls && this.video.getAttribute('src')) this.broken();
+    // hls.js ne répare une panne du décodeur qu'à l'ajout d'un morceau : jamais si l'avance est pleine.
+    if (this.hls) {
+      if (this.video.error && !this.redecode()) this.broken(this.hls.url || undefined);
+    } else if (this.video.getAttribute('src')) this.broken();
   };
   save(ended = false): void {
     if (!this.started || !this.duration) return;
