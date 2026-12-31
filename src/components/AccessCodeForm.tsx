@@ -133,7 +133,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               href={IX_MATRIX_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="block text-center bg-white text-black py-3 px-4 rounded-xl font-medium hover:bg-gray-200 transition-colors duration-200"
+              className="block text-center bg-white text-black py-3 px-4 rounded-[14px] font-medium hover:bg-gray-200 transition-colors duration-200"
             >
               {t('telegram.joinTelegram')}
             </a>
@@ -223,7 +223,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               href={IX_MATRIX_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="block text-center bg-white text-black py-3 px-4 rounded-xl font-medium hover:bg-gray-200 transition-colors duration-200"
+              className="block text-center bg-white text-black py-3 px-4 rounded-[14px] font-medium hover:bg-gray-200 transition-colors duration-200"
             >
               {t('telegram.joinTelegram')}
             </a>

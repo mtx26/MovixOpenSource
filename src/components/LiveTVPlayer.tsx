@@ -2368,7 +2368,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                 whileHover={{ scale: 1.06 }}
                                 whileTap={{ scale: 0.96 }}
                                 transition={{ duration: 0.18, ease: 'easeOut' }}
-                                className="flex h-16 w-16 items-center justify-center rounded-full bg-white text-black shadow-[0_12px_40px_rgba(255,255,255,0.18)] transition-colors hover:bg-white/90 md:h-20 md:w-20"
+                                className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600 text-white shadow-xl transition-colors hover:bg-red-700 md:h-20 md:w-20"
                             >
                                 <Play size={32} className="ml-1" fill="currentColor" />
                             </motion.button>

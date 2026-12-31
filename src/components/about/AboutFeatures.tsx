@@ -98,7 +98,7 @@ const AboutFeatures: React.FC<{ backdropUrl: string | null }> = ({ backdropUrl }
           </Link>
           <span
             className={`inline-flex h-[38px] items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors ${
-              inList ? 'bg-white text-black' : 'border border-white/15'
+              inList ? 'bg-red-600 text-white' : 'border border-white/15'
             }`}
           >
             {inList ? <Check className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
