@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
+import { useConfirm } from '../hooks/useConfirm';
 import { getTmdbLanguage } from '../i18n';
 import { DOWNLOAD_HOSTS, resolveHostIcon } from '@/data/downloadHosts';
 import {
@@ -48,6 +49,7 @@ type StreamingLink =
 
 const StreamingLinksManager: React.FC = () => {
   const { t } = useTranslation();
+  const [confirm, confirmDialog] = useConfirm();
   const [currentMedia, setCurrentMedia] = useState<'movie' | 'tv'>('movie');
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<MovieResult[]>([]);
@@ -299,7 +301,7 @@ const StreamingLinksManager: React.FC = () => {
   };
 
   const deleteAllLinks = async () => {
-    if (!confirm(t('streamingLinks.confirmDeleteAll'))) return;
+    if (!(await confirm(t('streamingLinks.confirmDeleteAll')))) return;
     if (!selectedItem) return;
 
     try {
@@ -366,7 +368,7 @@ const StreamingLinksManager: React.FC = () => {
 
   const deleteDownloadLinkFromList = async (url: string, fullSeasonFlag: boolean) => {
     if (!selectedItem) return;
-    if (!confirm('Supprimer ce lien ?')) return;
+    if (!(await confirm('Supprimer ce lien ?'))) return;
     try {
       const params: any = {
         type: currentMedia,
@@ -390,7 +392,7 @@ const StreamingLinksManager: React.FC = () => {
   };
 
   const deleteSpecificLink = async (index: number) => {
-    if (!confirm(t('streamingLinks.confirmDeleteOne'))) return;
+    if (!(await confirm(t('streamingLinks.confirmDeleteOne')))) return;
     if (!selectedItem) return;
 
     // Delete the single link by URL. The backend enforces ownership (uploaders
@@ -1103,6 +1105,7 @@ const StreamingLinksManager: React.FC = () => {
           </div>
         </div>
       </ReusableModal>
+      {confirmDialog}
     </div>
   );
 };

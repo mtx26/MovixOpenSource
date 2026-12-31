@@ -208,7 +208,8 @@ export function Select({
         choose(option.value);
       }
     } else if (event.key === 'Tab') {
-      close();
+      // Depuis la recherche, Tab repart du bouton : la liste est posée hors de la page.
+      close(true);
     }
   };
 

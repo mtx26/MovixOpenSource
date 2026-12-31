@@ -12,6 +12,7 @@ import { Input } from './ui/input';
 import { Badge } from './ui/badge';
 import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
+import { useConfirm } from '../hooks/useConfirm';
 import AdminCommentsAiSettings from './AdminCommentsAiSettings';
 import { getTmdbLanguage } from '../i18n';
 import { copyText } from '../utils/clipboard';
@@ -121,6 +122,7 @@ const AdminIconButton: React.FC<AdminIconButtonProps> = ({
 
 const AdminComments: React.FC = () => {
     const { t, i18n } = useTranslation();
+    const [confirm, confirmDialog] = useConfirm();
     const [comments, setComments] = useState<Comment[]>([]);
     const [stats, setStats] = useState<AdminStats>({
         total: 0,
@@ -363,7 +365,7 @@ const AdminComments: React.FC = () => {
 
     // Delete permanently (for moderated)
     const handlePermanentDelete = async (comment: Comment) => {
-        if (!confirm(t('admin.confirmDeleteContent'))) return;
+        if (!(await confirm(t('admin.confirmDeleteContent')))) return;
 
         setSubmitting(true);
         try {
@@ -484,7 +486,7 @@ const AdminComments: React.FC = () => {
 
     // Unban all
     const handleUnbanAll = async (restore: boolean) => {
-        if (!confirm(restore ? t('admin.unbanAllRestoreConfirm') : t('admin.unbanAllConfirm'))) return;
+        if (!(await confirm(restore ? t('admin.unbanAllRestoreConfirm') : t('admin.unbanAllConfirm')))) return;
         try {
             const authToken = localStorage.getItem('auth_token');
             const response = await fetch(`${API_URL}/api/comments/admin/bans?restore=${restore}`, {
@@ -507,7 +509,7 @@ const AdminComments: React.FC = () => {
 
     // Delete all by user
     const handleDeleteAllByUser = async (comment: Comment) => {
-        if (!confirm(t('admin.deleteAllByUserConfirm', { username: comment.username }))) return;
+        if (!(await confirm(t('admin.deleteAllByUserConfirm', { username: comment.username })))) return;
 
         setSubmitting(true);
         try {
@@ -1838,6 +1840,7 @@ const AdminComments: React.FC = () => {
                     </div>
                 )}
             </ReusableModal>
+            {confirmDialog}
         </div>
     );
 };

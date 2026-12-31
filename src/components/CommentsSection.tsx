@@ -1,6 +1,5 @@
 import { IX_MATRIX_URL } from '@/config/community';
 import React, { useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Heart, MessageCircle, Trash2, Send, X, AlertTriangle, Info, ExternalLink, Popcorn, Flag, Bell, BellOff } from 'lucide-react';
@@ -9,11 +8,12 @@ import ReactMarkdown from 'react-markdown';
 import { useSafeRemarkGfm } from '../utils/markdownPlugins';
 import remarkEmoji from 'remark-emoji';
 import MarkdownToolbar from './MarkdownToolbar';
-import { getOverlayPortalRoot } from '@/utils/overlayPortal';
 import { Skeleton } from './ui/Skeleton';
 import { TURNSTILE_SITE_KEY } from '../utils/turnstileKeys';
 import { areCommentItemPropsEqual, type CommentItemProps } from './comments/commentItem';
 import { useComments } from './comments/useComments';
+import ConfirmDialog from '@/components/ui/confirm-dialog';
+import ReportDialog from './ReportDialog';
 
 const mdComponents = {
   p: ({ children }: any) => <p className="mb-1 last:mb-0">{children}</p>,
@@ -1163,141 +1163,26 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({ contentType, contentI
       )}
     </div >
 
-    {/* Popup de confirmation de suppression */}
-    {createPortal(
-      <AnimatePresence mode="wait">
-        {deleteConfirm && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-[100000]"
-            onClick={(e) => { if (e.target === e.currentTarget) setDeleteConfirm(null); }}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-              className="bg-gray-900 rounded-2xl p-6 max-w-sm w-full border border-gray-700/50 shadow-2xl"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center">
-                  <Trash2 className="w-5 h-5 text-red-500" />
-                </div>
-                <h3 className="text-lg font-bold text-white">
-                  {deleteConfirm.type === 'comment' ? t('comments.deleteConfirm') : t('comments.deleteReplyConfirm')}
-                </h3>
-              </div>
-
-              <p className="text-sm text-gray-400 mb-6">
-                {t('comments.deleteIrreversible')}
-              </p>
-
-              <div className="flex gap-3">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => setDeleteConfirm(null)}
-                  className="flex-1 px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl font-medium transition-colors text-sm"
-                >
-                  {t('common.cancel')}
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={executeDelete}
-                  className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition-colors text-sm flex items-center justify-center gap-2"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  {t('common.delete')}
-                </motion.button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>,
-      getOverlayPortalRoot()
-    )}
-    {/* Modal de signalement */}
-    {createPortal(
-      <AnimatePresence mode="wait">
-        {reportModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-[100000]"
-            onClick={(e) => { if (e.target === e.currentTarget) { setReportModal(null); setReportReason(''); setReportDetails(''); } }}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-              className="bg-gray-900 rounded-2xl p-6 max-w-md w-full border border-gray-700/50 shadow-2xl"
-            >
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center">
-                  <Flag className="w-5 h-5 text-orange-500" />
-                </div>
-                <h3 className="text-lg font-bold text-white">
-                  {t('comments.reportTitle', 'Signaler ce contenu')}
-                </h3>
-              </div>
-
-              <div className="space-y-3 mb-5">
-                {REPORT_REASONS.map((r) => (
-                  <button
-                    key={r.value}
-                    onClick={() => setReportReason(r.value)}
-                    className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                      reportReason === r.value
-                        ? 'bg-orange-600/20 text-orange-400 border border-orange-500/50'
-                        : 'bg-gray-800 text-gray-300 border border-gray-700/50 hover:bg-gray-700'
-                    }`}
-                  >
-                    {r.label}
-                  </button>
-                ))}
-              </div>
-
-              <textarea
-                value={reportDetails}
-                onChange={(e) => setReportDetails(e.target.value.slice(0, 500))}
-                placeholder={t('comments.reportDetailsPlaceholder', 'Détails supplémentaires (optionnel)...')}
-                className="w-full bg-gray-800 text-white text-sm rounded-xl px-4 py-3 border border-gray-700/50 focus:border-orange-500/50 focus:outline-none resize-none mb-5"
-                rows={3}
-              />
-
-              <div className="flex gap-3">
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => { setReportModal(null); setReportReason(''); setReportDetails(''); }}
-                  className="flex-1 px-4 py-2.5 bg-gray-800 hover:bg-gray-700 text-white rounded-xl font-medium transition-colors text-sm"
-                >
-                  {t('common.cancel')}
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={handleReport}
-                  disabled={!reportReason || reportSubmitting}
-                  className="flex-1 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-xl font-medium transition-colors text-sm flex items-center justify-center gap-2"
-                >
-                  <Flag className="w-4 h-4" />
-                  {reportSubmitting ? t('common.loading') : t('comments.reportSubmit', 'Signaler')}
-                </motion.button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>,
-      getOverlayPortalRoot()
-    )}
+    <ConfirmDialog
+      isOpen={deleteConfirm !== null}
+      title={t('common.delete')}
+      message={<>{deleteConfirm?.type === 'comment' ? t('comments.deleteConfirm') : t('comments.deleteReplyConfirm')} {t('comments.deleteIrreversible')}</>}
+      confirmLabel={t('common.delete')}
+      variant="destructive"
+      onConfirm={executeDelete}
+      onCancel={() => setDeleteConfirm(null)}
+    />
+    <ReportDialog
+      isOpen={reportModal !== null}
+      onClose={() => { setReportModal(null); setReportReason(''); setReportDetails(''); }}
+      reasons={REPORT_REASONS}
+      reason={reportReason}
+      onReasonChange={setReportReason}
+      details={reportDetails}
+      onDetailsChange={setReportDetails}
+      submitting={reportSubmitting}
+      onSubmit={handleReport}
+    />
     </>
   );
 };

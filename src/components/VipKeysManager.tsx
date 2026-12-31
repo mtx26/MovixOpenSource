@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
+import { useConfirm } from '../hooks/useConfirm';
 import { copyText } from '../utils/clipboard';
 
 interface VipKey {
@@ -22,6 +23,7 @@ const PAGE_SIZE = 30;
 
 const VipKeysManager: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const [confirm, confirmDialog] = useConfirm();
   const [newKey, setNewKey] = useState('');
   const [dureeValidite, setDureeValidite] = useState('');
   const [keys, setKeys] = useState<VipKey[]>([]);
@@ -191,7 +193,7 @@ const VipKeysManager: React.FC = () => {
   };
 
   const deleteKey = async (key: string) => {
-    if (!confirm(t('admin.confirmDeleteKey'))) return;
+    if (!(await confirm(t('admin.confirmDeleteKey')))) return;
 
     try {
       await axios.delete(`${API_URL}/api/admin/vip-keys/${encodeURIComponent(key)}`, {
@@ -547,6 +549,7 @@ const VipKeysManager: React.FC = () => {
           </div>
         </div>
       </ReusableModal>
+      {confirmDialog}
     </div>
   );
 };
