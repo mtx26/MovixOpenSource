@@ -70,7 +70,7 @@ export function RequestsScreen() {
     setNext({ of: first, items: (rest ? rest.items : []).concat(got.items.filter((r) => !known.has(r.id))), page, more: got.more });
   };
   return (
-    <div class="scroll sub" data-sy="row" data-off="332">
+    <div class="scroll sub" data-sy="row" data-off="324">
       <h1 class="tt">{t('requests_title')}</h1>
       <div class="chips" data-row data-sx="24" data-block>
         {a && SCOPES.map((s) => <Chip key={s} label={t(`requests_${s}`)} on={s === scope} onOk={() => setScope(s)} />)}
