@@ -355,8 +355,8 @@ final class PlayerController {
 
     /// Rien n'existe dans la langue voulue : la suivante est lancée, et c'est dit. Une source en panne ne compte pas.
     private func announceLanguage(wanted: Lang) {
-        guard let playing = current?.language, playing != wanted, playing != .unknown,
-              !(sources + deviceSources).contains(where: { $0.language == wanted }) else { return }
+        guard let playing = current?.language,
+              Lang.missing(wanted, launched: playing, known: (sources + deviceSources).map(\.language)) else { return }
         show(String(localized: "Pas de \(wanted.rawValue), lecture en \(playing.rawValue).", bundle: L10n.bundle))
     }
 

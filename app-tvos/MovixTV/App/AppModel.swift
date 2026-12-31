@@ -227,7 +227,7 @@ final class AppModel {
             let list = try? await catalog.episodes(tvId: request.tmdbId, season: request.season ?? 1)
             let day = list?.first { $0.number == request.episode ?? 1 }?.airDate
             if let day, Airing.matters(day), let imdb = try? await catalog.details(type: .tv, id: request.tmdbId).imdbId,
-               let instant = await SourceRepository.withTimeout(.seconds(2), {
+               let instant = await SourceRepository.withTimeout(.milliseconds(1_500), {
                    await Airing.instant(imdb: imdb, season: request.season ?? 1, episode: request.episode ?? 1, day: day)
                }) ?? nil {
                 return Airing.upcoming(instant)

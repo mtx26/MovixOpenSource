@@ -177,6 +177,34 @@ struct ExploreTests {
         #expect(Airing.upcoming(instant, now: instant, locale: fr, bundle: .main) == nil)
     }
 
+    /// Cas communs : `tests/fixtures/heure-de-sortie.json`.
+    @Test func sharedAirTimes() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let data = try Data(contentsOf: root.appending(path: "tests/fixtures/heure-de-sortie.json"))
+        let zone = try #require(TimeZone(identifier: "Europe/Brussels"))
+        for c in try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]]) {
+            let name = c["name"] as? String ?? "", day = c["airDate"] as? String
+            let now = try Date(#require(c["now"] as? String), strategy: .iso8601)
+            #expect(Airing.matters(day, now: now, zone: zone) == c["needsTime"] as? Bool, "\(name)")
+            let instant = c["needsTime"] as? Bool == true ? Airing.exact(c["airtime"] as? String, c["airstamp"] as? String) : nil
+            for (code, region) in [("fr", "fr_FR"), ("en", "en_US")] {
+                let bundle = try #require(Bundle.main.path(forResource: code, ofType: "lproj").flatMap(Bundle.init(path:)))
+                let locale = Locale(identifier: region)
+                let said = instant.map { Airing.upcoming($0, now: now, zone: zone, locale: locale, bundle: bundle) }
+                    ?? ReleaseCalendar.scheduled(day, today: RowSpec.isoDay(now, in: zone), locale: locale, bundle: bundle)
+                #expect(said?.replacing("\u{202F}", with: " ") == c[code] as? String, "\(name)")
+            }
+        }
+    }
+
+    /// Mêmes cas que « missing » dans `sources.json`.
+    @Test func languageIsMissingOnlyWhenEverySourceSaysItsOwn() {
+        #expect(Lang.missing(.vf, launched: .vostfr, known: [.vostfr, .vo]))
+        #expect(!Lang.missing(.vf, launched: .vostfr, known: [.vostfr, .vf]))
+        #expect(!Lang.missing(.vf, launched: .vostfr, known: [.vostfr, .unknown]))
+        #expect(!Lang.missing(.vf, launched: .unknown, known: [.unknown]) && !Lang.missing(.vf, launched: .vf, known: [.vf]))
+    }
+
     @Test func airTimeIsOnlyAskedAroundTheDay() throws {
         let now = try #require(ISO8601DateFormatter().date(from: "2026-05-10T12:00:00Z"))
         #expect(Airing.matters("2026-05-09", now: now) && Airing.matters("2026-05-10", now: now) && Airing.matters("2026-05-11", now: now))
