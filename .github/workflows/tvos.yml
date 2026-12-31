@@ -62,7 +62,7 @@ jobs:
             -scheme MovixTV \
             -destination "platform=tvOS Simulator,id=$DEVICE" \
             -derivedDataPath build/DerivedData \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors'
 
       - name: Check that every string has an English translation
         run: python3 app-tvos/scripts/check-strings.py app-tvos/build/DerivedData
