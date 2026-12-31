@@ -21,7 +21,7 @@ import { CLASSIC_HOST_INTERVAL_MS, CLOCK_SAMPLE_WINDOW, bufferedRangeStart, clas
 import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } from '../utils/playerFullscreenPersistence';
 import { copyText } from '../utils/clipboard';
 import { loadVodixSources, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
-import { FROM_ROOM_STATE_KEY, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
+import { FROM_ROOM_STATE_KEY, findRoomNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
 
 const MAIN_API = WATCHPARTY_API;
 const SYNC_WORKER_STARTUP_TIMEOUT_MS = 5000;
@@ -2124,7 +2124,7 @@ const WatchPartyRoom: React.FC = () => {
     if (!isCurrentUserHost || currentMedia?.mediaType !== 'tv' || currentMedia.isAnime || !currentMedia.mediaId
       || currentMedia.seasonNumber == null || !currentMedia.episodeNumber) return;
     let cancelled = false;
-    findNextEpisode(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
+    findRoomNextEpisode(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
       .then((episode) => { if (!cancelled) setNextEpisode(episode); })
       .catch(() => undefined);
     return () => { cancelled = true; };
