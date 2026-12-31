@@ -91,12 +91,12 @@ internal fun partyProblem(e: Throwable): Int = when ((e as? MovixHttpException)?
 
 /** « WatchParty » : entrer dans un salon par son code, ou dans un salon public. Masquée pour un profil limité. */
 @Composable
-fun PartiesScreen(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier = Modifier) {
+fun PartiesScreen(onJoin: (PlayTarget, PartySeat) -> Unit, onHome: () -> Unit, modifier: Modifier = Modifier) {
     val limit = rememberAgeLimit()
     if (limit == 0) return Rooms(onJoin, modifier)
     if (limit == null) return UnknownAgeLimit()
     Box(modifier) {
-        Message(stringResource(R.string.live_blocked_title), stringResource(R.string.party_blocked), start = 80.dp)
+        Message(stringResource(R.string.live_blocked_title), stringResource(R.string.party_blocked), stringResource(R.string.age_blocked_back), start = 80.dp, onAction = onHome)
     }
 }
 

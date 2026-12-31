@@ -110,8 +110,7 @@ function App() {
     setReady('wait');
     connect(true).then(
       () => {
-        const hidden = nav.railHidden();
-        nav.root(nav.MENU.map((m) => m[0]).filter((m) => m !== 'search' && hidden.indexOf(m) < 0).concat('search')[0]);
+        nav.root(nav.first());
         if (account.account()) {
           // Liste gardée sur la télé : l'écran s'ouvre sans attendre le réseau.
           if (prefs().prompt && account.cachedProfiles().length > 1) nav.open('profiles');
