@@ -5,6 +5,17 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import ReusableModal from '@/components/ui/reusable-modal';
 
+interface ListItem {
+  id: number | string;
+  type: string;
+}
+
+interface CustomList {
+  id: number | string;
+  name: string;
+  items?: ListItem[];
+}
+
 interface AddToListMenuProps {
   mediaId: number;
   mediaType: 'movie' | 'tv' | 'collection';
@@ -23,7 +34,7 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
   movieCount
 }) => {
   const { t } = useTranslation();
-  const [lists, setLists] = useState<any[]>([]);
+  const [lists, setLists] = useState<CustomList[]>([]);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [isClosing, setIsClosing] = useState(false);
@@ -41,19 +52,19 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
     }, 300);
   };
 
-  const save = (next: any[]) => {
+  const save = (next: CustomList[]) => {
     localStorage.setItem('custom_lists', JSON.stringify(next));
     setLists(next);
   };
   const newItem = () => ({ id: mediaId, type: mediaType, title, poster_path: posterPath, addedAt: new Date().toISOString() });
   // Les anciennes listes gardent parfois l'identifiant en texte.
-  const isThisMedia = (item: any) => Number(item.id) === Number(mediaId) && item.type === mediaType;
-  const isInList = (list: any) => (list.items ?? []).some(isThisMedia);
+  const isThisMedia = (item: ListItem) => Number(item.id) === Number(mediaId) && item.type === mediaType;
+  const isInList = (list: CustomList) => (list.items ?? []).some(isThisMedia);
 
   const toggleList = (listId: string | number) => save(lists.map((list) => {
     if (list.id !== listId) return list;
     const items = list.items ?? [];
-    return { ...list, items: isInList(list) ? items.filter((item: any) => !isThisMedia(item)) : [newItem(), ...items] };
+    return { ...list, items: isInList(list) ? items.filter((item) => !isThisMedia(item)) : [newItem(), ...items] };
   }));
 
   const createList = (name: string) => save([
