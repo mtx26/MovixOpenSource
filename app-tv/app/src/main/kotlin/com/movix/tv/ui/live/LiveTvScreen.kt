@@ -53,7 +53,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -124,7 +127,18 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
     val tabs = if (found.isNotEmpty() && (liked.isNotEmpty() || chosen == LiveRules.FAVORITES)) listOf(LiveCatalog(LiveRules.FAVORITES, "")) + found else found
     val home = if (container.uiLanguage() == "en") "vavoo_united-kingdom" else "vavoo_france"
     val at = (tabs.firstOrNull { it.id == chosen } ?: tabs.firstOrNull { it.id == home } ?: tabs.firstOrNull())?.id
-    LaunchedEffect(at) { at?.let { vm.open(it, favorites) } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(at) {
+        val list = at ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            vm.open(list, favorites)
+            // Rencontres : « En direct » et le score suivent l'heure tant que la page reste ouverte.
+            while (LiveRules.isEvents(list)) {
+                delay(LiveTvViewModel.FRESH_MS)
+                vm.open(list, favorites, again = true)
+            }
+        }
+    }
 
     // Retirée des favoris, une chaîne quitte leur liste aussitôt.
     val all = remember(vm.channels, at, liked) { vm.channels.orEmpty().filter { at != LiveRules.FAVORITES || isLiked(it) } }
@@ -254,7 +268,7 @@ private fun ChannelCard(c: LiveChannel, liked: Boolean, onClick: () -> Unit, onH
                     interactionSource = source, indication = null,
                     onLongClick = onHold.takeIf { c.event == null }, onClick = { if (c.playable) onClick() },
                 )
-                .size(CardWidth, CardHeight).clip(RoundedCornerShape(8.dp)).background(MovixColors.Panel),
+                .size(CardWidth, CardHeight).clip(RoundedCornerShape(7.dp)).background(MovixColors.Panel),
             contentAlignment = Alignment.Center,
         ) {
             if (missing) {
@@ -268,7 +282,7 @@ private fun ChannelCard(c: LiveChannel, liked: Boolean, onClick: () -> Unit, onH
         Text(c.name, style = MovixType.CardTitle.copy(color = if (focused) MovixColors.Text else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
         c.event?.let { e ->
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (e.live) Text(stringResource(R.string.live_now), style = MovixType.CardSub.copy(color = MovixColors.Red))
+                if (e.live) Text(listOfNotNull(stringResource(R.string.live_now), e.score).joinToString(" "), style = MovixType.CardSub.copy(color = MovixColors.Red))
                 else kickoff(e)?.let { Text(it, style = MovixType.CardSub) }
                 Text(e.competition, style = MovixType.CardSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
