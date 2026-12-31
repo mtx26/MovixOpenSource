@@ -59,7 +59,7 @@ final class SubtitleController {
     /// La source, avec les pistes de la vidéo et sans les fichiers en panne.
     private var known: PlaybackSource? {
         var known = source
-        known?.subtitles = ((source?.subtitles ?? []) + embedded).filter { !broken.contains($0.url) }
+        known?.subtitles = (source?.subtitles ?? []).filter { !broken.contains($0.url) } + embedded
         return known
     }
 

@@ -694,9 +694,9 @@ final class PlayerController {
         legible = group
         legibleIndex = selectedLegible(item)
         subtitles.embeddedFound(group.options.enumerated().map { index, option in
-            SubtitleTrack(url: "\(SubtitleTrack.embeddedPrefix)\(index)", label: option.displayName, lang: Self.language(option) ?? "und",
+            SubtitleTrack(url: "", label: option.displayName, lang: Self.language(option) ?? "und",
                           format: "embedded", isDefault: option == group.defaultOption,
-                          forced: option.hasMediaCharacteristic(.containsOnlyForcedSubtitles))
+                          forced: option.hasMediaCharacteristic(.containsOnlyForcedSubtitles), embeddedIndex: index)
         })
     }
 
@@ -706,7 +706,7 @@ final class PlayerController {
     }
 
     private func selectEmbedded(_ index: Int?) {
-        guard let legible, let item = player.currentItem else { return }
+        guard let legible, let item = player.currentItem, index.map(legible.options.indices.contains) ?? true else { return }
         // Retenu avant : ce changement n'est pas un choix de l'utilisateur.
         legibleIndex = index
         item.select(index.map { legible.options[$0] }, in: legible)

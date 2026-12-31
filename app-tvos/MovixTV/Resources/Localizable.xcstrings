@@ -5201,6 +5201,16 @@
         }
       }
     },
+    "Reporté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delayed"
+          }
+        }
+      }
+    },
     "Reprendre" : {
       "localizations" : {
         "en" : {
@@ -5417,6 +5427,16 @@
         }
       }
     },
+    "Rien à afficher avec ces filtres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing to show with these filters."
+          }
+        }
+      }
+    },
     "Romance" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5614,6 +5634,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "S%lld E%lld, %@ left"
+          }
+        }
+      }
+    },
+    "S%lld É%lld–É%lld · %lld épisodes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S%1$lld E%2$lld–E%3$lld · %4$lld episodes"
           }
         }
       }
@@ -7387,6 +7417,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "^[%lld episode](inflect: true)"
+          }
+        }
+      }
+    },
+    "Prévu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected"
           }
         }
       }
