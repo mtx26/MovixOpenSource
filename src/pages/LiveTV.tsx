@@ -84,8 +84,8 @@ interface LiveTVFavorite {
   catalogId?: string;
 }
 
-/** Page laissée ouverte : la liste est relue, et « En direct » suit l'heure. */
-const CHANNELS_REFRESH_MS = 10 * 60_000;
+/** Rencontres d'une page laissée ouverte : « En direct » et le score suivent l'heure, avec le même délai que sur les télés. */
+const EVENTS_REFRESH_MS = 60_000;
 
 const LIVE_TV_FAVORITES_STORAGE_KEY = 'live_tv_favorite_channels';
 
@@ -887,7 +887,8 @@ const LiveTV: React.FC = () => {
     };
 
     void fetchChannels(false);
-    const timer = window.setInterval(() => void fetchChannels(true), CHANNELS_REFRESH_MS);
+    const hasEvents = selectedCatalog.startsWith('matches_') || selectedCatalog.startsWith('streamed_');
+    const timer = hasEvents ? window.setInterval(() => void fetchChannels(true), EVENTS_REFRESH_MS) : undefined;
     return () => {
       cancelled = true;
       window.clearInterval(timer);
