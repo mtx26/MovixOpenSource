@@ -228,7 +228,8 @@ private fun Months(months: List<Int>) {
     val ticks = YearReview.axis(months)
     val small = MovixType.CardSub.copy(fontSize = 10.sp, lineHeight = 12.sp)
     fun at(minutes: Int) = PlotHeight * (minutes / (ticks.last() * 60f))
-    Box(Modifier.size(508.dp, PlotHeight + 32.dp)) {
+    // Sous le graphique, les mois (20) ; au-dessus, l'heure de la ligne du haut (14).
+    Box(Modifier.size(508.dp, PlotHeight + 34.dp)) {
         ticks.forEach { h ->
             Column(Modifier.align(Alignment.BottomStart).padding(bottom = 20.dp + at(h * 60))) {
                 Text("${context.count(h)} h", style = small, modifier = Modifier.padding(bottom = 2.dp))
