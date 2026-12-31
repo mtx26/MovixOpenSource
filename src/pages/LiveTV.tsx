@@ -737,7 +737,7 @@ const LiveTV: React.FC = () => {
         const filteredCatalogs = Array.from(catalogsMap.values());
 
         if (filteredCatalogs.length === 0) {
-           throw new Error(t('liveTV.loadCategoriesError'));
+           throw new Error(t('liveTV.loadChannelsError'));
         }
 
         setCatalogs(filteredCatalogs);
@@ -753,7 +753,7 @@ const LiveTV: React.FC = () => {
         }
       } catch (err) {
         console.error('Error fetching manifest:', err);
-        setError(err instanceof Error ? err.message : t('liveTV.loadingError'));
+        setError(t('liveTV.loadChannelsError'));
       } finally {
         setLoadingCatalogs(false);
       }
@@ -810,7 +810,7 @@ const LiveTV: React.FC = () => {
         setChannels(data.metas || []);
       } catch (err) {
         console.error('Error fetching channels:', err);
-        setError(err instanceof Error ? err.message : t('liveTV.loadingError'));
+        setError(t('liveTV.loadChannelsError'));
         setChannels([]);
       } finally {
         setLoadingChannels(false);

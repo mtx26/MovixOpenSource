@@ -387,7 +387,7 @@ const WatchPartyCreate: React.FC = () => {
 
                     {mediaInfo.mediaType === 'tv' && (
                       <Badge variant="default" className="border border-white/20 text-white/80 bg-white/5 hover:bg-white/10">
-                        S{mediaInfo.seasonNumber || 1} E{mediaInfo.episodeNumber || 1}
+                        {t('watch.seasonEpisodeShort', { season: mediaInfo.seasonNumber || 1, episode: mediaInfo.episodeNumber || 1 })}
                       </Badge>
                     )}
 

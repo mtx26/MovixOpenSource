@@ -4237,8 +4237,7 @@
     "mobileApp": "App",
     "matchesCatalogSource": "👑 Matches catalog",
     "retry": "Retry",
-    "loadCategoriesError": "Unable to load categories",
-    "loadChannelsError": "Unable to load channels",
+    "loadChannelsError": "Channels unavailable",
     "freeSourceActive": "Free source active",
     "becomeVip": "Become VIP",
     "sourceLabel": "Source:",
@@ -5115,6 +5114,7 @@
   },
   "top10": {
     "title": "Top 10",
+    "pageTitle": "Movix Top 10",
     "movies": "Movies",
     "tvShows": "TV Shows",
     "thisWeek": "This week",

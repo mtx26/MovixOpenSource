@@ -1530,7 +1530,7 @@ const WatchAnime: React.FC = () => {
                       whileTap={{ scale: 0.95 }}
                       className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
                     >
-                      <span>S{nextSeason}:{String(nextEpisodeNum).padStart(2, '0')}</span>
+                      <span>{t('watch.seasonEpisodeShort', { season: nextSeason, episode: nextEpisodeNum })}</span>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
                       </svg>
@@ -1721,7 +1721,7 @@ const WatchAnime: React.FC = () => {
                     <div className="bg-gray-800/60 rounded-lg p-4 mb-6">
                       <h4 className="text-white text-md font-medium mb-1">{showDetails?.name}</h4>
                       <p className="text-gray-400 text-sm">
-                        S{season} E{episode} {episodeDetails?.name ? `- ${episodeDetails.name}` : ''}
+                        {t('watch.seasonEpisodeShort', { season: season, episode: episode })} {episodeDetails?.name ? `- ${episodeDetails.name}` : ''}
                       </p>
                     </div>
 
@@ -1863,7 +1863,7 @@ const WatchAnime: React.FC = () => {
               tvShowId={id || undefined}
               seasonNumber={Number(season)}
               episodeNumber={Number(episode)}
-              title={`${showDetails?.name} - S${season}E${episode}`}
+              title={`${showDetails?.name} - ${t('watch.seasonEpisodeShort', { season: season, episode: episode })}`}
               onNextEpisode={handleNextEpisodeFromPlayer}
               onPreviousEpisode={handlePreviousEpisode}
               onShowEpisodesMenu={() => setShowEpisodesMenu(!showEpisodesMenu)}

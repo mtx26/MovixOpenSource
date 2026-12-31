@@ -559,7 +559,7 @@ const TVDetails = (): JSX.Element => {
     ? getMaskedContent(t('details.maskedInfo'), 'episodeNames')
     : (
       <>
-        S{episode.season_number} E{episode.episode_number} - {episode.name}
+        {t('watch.seasonEpisodeShort', { season: episode.season_number, episode: episode.episode_number })} - {episode.name}
         {date && <span className="ml-2 text-xs font-normal text-white/55">({date})</span>}
       </>
     ));

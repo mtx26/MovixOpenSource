@@ -79,10 +79,11 @@ interface Top10OverviewResponse {
   updatedAt: string | null;
 }
 
-const tabs: { id: TabType; labelKey: string; color: string }[] = [
-  { id: 'movies', labelKey: 'top10.movies', color: '#f59e0b' },
-  { id: 'tv', labelKey: 'top10.tvShows', color: '#ef4444' },
-  { id: 'anime', labelKey: 'top10.anime', color: '#ec4899' },
+const ACCENT = '#ef4444';
+const tabs: { id: TabType; labelKey: string }[] = [
+  { id: 'movies', labelKey: 'top10.movies' },
+  { id: 'tv', labelKey: 'top10.tvShows' },
+  { id: 'anime', labelKey: 'top10.anime' },
 ];
 
 type PeriodType = 'day' | 'week' | 'month' | 'year' | 'all';
@@ -356,7 +357,6 @@ const Top10Page: React.FC = () => {
     };
   }, [activeTab, loadedTabs, fetchOverview, period, algo]);
 
-  const activeTabConfig = tabs.find(t => t.id === activeTab)!;
   const currentData = top10Data[activeTab];
   const currentStats = statsByTab[activeTab];
   const currentError = errorsByTab[activeTab];
@@ -393,12 +393,12 @@ const Top10Page: React.FC = () => {
         {/* Hero */}
         <div className="max-w-4xl mx-auto text-center mb-14">
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="mb-6">
-            <div className="inline-flex items-center justify-center p-3 bg-amber-500/10 rounded-full mb-4 ring-1 ring-amber-500/40">
-              <Trophy className="w-8 h-8 text-amber-500" />
+            <div className="inline-flex items-center justify-center p-3 bg-red-500/10 rounded-full mb-4 ring-1 ring-red-500/40">
+              <Trophy className="w-8 h-8 text-red-500" />
             </div>
             <h1 className="text-4xl md:text-6xl font-black tracking-tight mb-4 pb-4 flex flex-col items-center gap-1">
-              <ShinyText text="Top 10 Movix" speed={3} color="#ffffff" shineColor="#f59e0b" className="py-2 leading-tight" />
-              <ShinyText text={t('top10.ranking')} speed={2} color="#f59e0b" shineColor="#ffffff" className="py-2 leading-tight" />
+              <ShinyText text={t('top10.pageTitle')} speed={3} color="#ffffff" shineColor="#ef4444" className="py-2 leading-tight" />
+              <ShinyText text={t('top10.ranking')} speed={2} color="#ef4444" shineColor="#ffffff" className="py-2 leading-tight" />
             </h1>
             <BlurText
               text={t('top10.description')}
@@ -431,7 +431,7 @@ const Top10Page: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
                 { icon: <Eye className="w-4 h-4" />, label: t('top10.views'), value: formatNumber(currentStats.totalSessions, true), color: '#ef4444' },
-                { icon: <Clock className="w-4 h-4" />, label: t('top10.hoursWatched'), value: formatHours(currentStats.totalHoursWatched), color: '#f59e0b' },
+                { icon: <Clock className="w-4 h-4" />, label: t('top10.hoursWatched'), value: formatHours(currentStats.totalHoursWatched), color: '#ef4444' },
                 { icon: <Star className="w-4 h-4" />, label: t('top10.avgRating'), value: avgVote, color: '#22c55e' },
                 { icon: <Timer className="w-4 h-4" />, label: t('top10.avgSessionDuration'), value: `${currentStats.avgSessionMinutes}min`, color: '#ec4899' },
               ].map((stat) => (
@@ -496,7 +496,7 @@ const Top10Page: React.FC = () => {
                 className={`group flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                   algo === a.id ? '' : 'text-white/40 hover:text-white/70'
                 }`}
-                style={algo === a.id ? { color: activeTabConfig.color, backgroundColor: `${activeTabConfig.color}15` } : undefined}
+                style={algo === a.id ? { color: ACCENT, backgroundColor: `${ACCENT}15` } : undefined}
               >
                 <span className={`flex transition-opacity ${algo === a.id ? '' : 'text-white opacity-40 group-hover:opacity-70'}`}>
                   {a.icon}
@@ -562,7 +562,7 @@ const Top10Page: React.FC = () => {
                         className="block"
                       >
                         <AnimatedBorderCard
-                          highlightColor={hexToRgb(activeTabConfig.color)}
+                          highlightColor={hexToRgb(ACCENT)}
                           backgroundColor={isTopThree ? '14 14 14' : '10 10 10'}
                           className={`group transition-all duration-300 hover:scale-[1.01] ${isTopThree ? 'ring-1' : ''}`}
                           style={isTopThree ? { boxShadow: rankStyle.glow, '--ring-color': rankStyle.border } as React.CSSProperties : undefined}
@@ -607,7 +607,7 @@ const Top10Page: React.FC = () => {
 
                             {/* Info */}
                             <div className="flex-1 min-w-0">
-                              <h3 className="font-bold text-white text-base sm:text-lg truncate group-hover:text-amber-400 transition-colors">
+                              <h3 className="font-bold text-white text-base sm:text-lg truncate group-hover:text-red-400 transition-colors">
                                 {entry.title}
                               </h3>
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
@@ -632,16 +632,16 @@ const Top10Page: React.FC = () => {
                               {/* Stats row */}
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2.5">
                                 <div className="flex items-center gap-1 text-xs text-white/50">
-                                  <Eye className="w-3.5 h-3.5" style={{ color: activeTabConfig.color }} />
+                                  <Eye className="w-3.5 h-3.5" style={{ color: ACCENT }} />
                                   <span><strong className="text-white/80">{formatNumber(entry.uniqueViewers)}</strong> {t('top10.views')}</span>
                                 </div>
                                 <div className="flex items-center gap-1 text-xs text-white/50">
-                                  <Clock className="w-3.5 h-3.5" style={{ color: activeTabConfig.color }} />
+                                  <Clock className="w-3.5 h-3.5" style={{ color: ACCENT }} />
                                   <span><strong className="text-white/80">{formatHours(entry.totalHours)}</strong> {t('top10.hoursWatched')}</span>
                                 </div>
                                 {entry.episodesWatched && (
                                   <div className="hidden sm:flex items-center gap-1 text-xs text-white/50">
-                                    <BarChart3 className="w-3.5 h-3.5" style={{ color: activeTabConfig.color }} />
+                                    <BarChart3 className="w-3.5 h-3.5" style={{ color: ACCENT }} />
                                     <span><strong className="text-white/80">{formatNumber(entry.episodesWatched)}</strong> {t('top10.episodes')}</span>
                                   </div>
                                 )}
@@ -652,7 +652,7 @@ const Top10Page: React.FC = () => {
                             <div className="flex-shrink-0 hidden sm:flex items-center">
                               <TrendingUp
                                 className="w-5 h-5 opacity-0 group-hover:opacity-60 transition-opacity"
-                                style={{ color: activeTabConfig.color }}
+                                style={{ color: ACCENT }}
                               />
                             </div>
                           </div>
@@ -713,15 +713,15 @@ const Top10Page: React.FC = () => {
                 {/* Card: What counts as a view */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="p-2 rounded-lg bg-amber-500/10">
-                      <Eye className="w-5 h-5 text-amber-500" />
+                    <div className="p-2 rounded-lg bg-red-500/10">
+                      <Eye className="w-5 h-5 text-red-500" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{t('top10.whatCounts')}</h3>
                   </div>
                   <div className="space-y-2">
                     <div className="p-3 rounded-lg bg-white/[0.04] border border-white/[0.06]">
                       <div className="flex items-center gap-2 mb-1">
-                        <Film className="w-4 h-4 text-amber-400" />
+                        <Film className="w-4 h-4 text-red-400" />
                         <span className="text-sm font-medium text-white">{t('top10.movies')}</span>
                       </div>
                       <p className="text-xs text-white/50" dangerouslySetInnerHTML={{ __html: t('top10.moviesMinWatch') }} />
@@ -852,11 +852,11 @@ const Top10Page: React.FC = () => {
           className="max-w-2xl mx-auto text-center pb-12"
         >
           <AnimatedBorderCard
-            highlightColor="245 158 11"
+            highlightColor="220 38 38"
             backgroundColor="10 10 10"
             className="p-8 backdrop-blur-sm"
           >
-            <Trophy className="w-10 h-10 text-amber-500 mx-auto mb-4" />
+            <Trophy className="w-10 h-10 text-red-500 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-white mb-2">{t('top10.evolvingRanking')}</h3>
             <p className="text-white/50 text-sm mb-6 max-w-md mx-auto">
               {t('top10.evolvingRankingDesc')}

@@ -311,7 +311,7 @@ const WatchPartyList: React.FC = () => {
                         </Badge>
                         {(party.seasonNumber && party.episodeNumber) && (
                           <Badge variant="default" className="bg-transparent border border-white/20 text-white opacity-80 hover:bg-white/5">
-                            S{party.seasonNumber} E{party.episodeNumber}
+                            {t('watch.seasonEpisodeShort', { season: party.seasonNumber, episode: party.episodeNumber })}
                           </Badge>
                         )}
                       </div>

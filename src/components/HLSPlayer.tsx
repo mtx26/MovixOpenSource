@@ -13035,7 +13035,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
             whileTap={{ scale: 0.95 }}
             className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
           >
-            <span>S{nextEpisode.seasonNumber || 1}:{String(nextEpisode.episodeNumber || 1).padStart(2, '0')}</span>
+            <span>{t('watch.seasonEpisodeShort', { season: nextEpisode.seasonNumber || 1, episode: nextEpisode.episodeNumber || 1 })}</span>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
             </svg>
@@ -14109,7 +14109,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                 )}
                 <div className="flex-1">
                   <div className="text-xs text-gray-400 mb-1">
-                    S{seasonNumber} E{episodeNumber} • {t('watch.inProgress')}
+                    {t('watch.seasonEpisodeShort', { season: seasonNumber, episode: episodeNumber })} • {t('watch.inProgress')}
                   </div>
                   <h4 className="text-white font-medium mb-1">
                     {shouldHide('episodeNames')
