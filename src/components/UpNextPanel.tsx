@@ -28,6 +28,7 @@ import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import type { PanInfo } from 'framer-motion';
 import { Play, X, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from './ui/button';
 import { useLightMode } from '../context/LightModeContext';
 import { readViewportShape, resolveUpNextShape } from '../utils/playerPromptOffset';
 import type { ViewportShape } from '../utils/playerPromptOffset';
@@ -315,31 +316,23 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   );
 
   const primaryButton = (
-    <button
-      type="button"
-      onClick={handlePrimary}
-      className="flex items-center justify-center gap-2 rounded bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-gray-200"
-    >
+    <Button type="button" onClick={handlePrimary} className="gap-2 rounded-[14px] shadow-none">
       {showCountdown
         ? <CountdownRing remaining={remaining} total={autoplaySeconds} animated={animated} />
         : <Play size={14} className="fill-current" />}
       <span>{primaryText}</span>
       {showKeyboardHint && (
-        <kbd className="ml-0.5 hidden rounded border border-black/25 px-1 py-0.5 text-[10px] font-normal uppercase tracking-wide opacity-60 md:inline">
+        <kbd className="ml-0.5 hidden rounded border border-white/40 px-1 py-0.5 text-[10px] font-normal uppercase tracking-wide opacity-80 md:inline">
           {t('watch.enterKey')}
         </kbd>
       )}
-    </button>
+    </Button>
   );
 
   const secondaryButton = (
-    <button
-      type="button"
-      onClick={handleSecondary}
-      className="rounded bg-gray-600/50 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-600"
-    >
+    <Button type="button" variant="secondary" onClick={handleSecondary} className="rounded-[14px]">
       {secondaryLabel}
-    </button>
+    </Button>
   );
 
   const heading = (
