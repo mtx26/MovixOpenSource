@@ -125,6 +125,7 @@
     <string name="player_skip_preview">Passer l\'aperçu</string>
     <string name="player_next_in">Épisode suivant dans %d s</string>
     <string name="player_next_keys">OK : lancer · Retour : regarder le générique</string>
+    <string name="player_next_keys_end">OK : lancer · Retour : quitter</string>
     <string name="player_episode_title">S%1$d É%2$d, %3$s</string>
     <string name="player_episode_short">S%1$d É%2$d</string>
     <string name="player_settings">Réglages</string>

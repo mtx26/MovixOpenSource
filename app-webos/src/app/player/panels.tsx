@@ -59,7 +59,7 @@ export function NextCard({ player: p, count, total, onOk }: { player: Player; co
         {label}
         <b style={{ width: count === null ? '100%' : `${((total - count) / total) * 100}%` }}>{label}</b>
       </div>
-      <div class="keysh mt">{t('player_next_keys')}</div>
+      <div class="keysh mt">{t(p.ended ? 'player_next_keys_end' : 'player_next_keys')}</div>
     </F>
   );
 }

@@ -183,6 +183,11 @@ export function PlayerScreen({ target }: { target: Target }) {
   useEffect(() => {
     if (end === 'suite' && !choosing) advance();
   }, [end]);
+  // Au bout, les commandes sont là : le focus va à la carte, sinon OK relancerait l'épisode fini.
+  const cardLast = ending && p!.ended && panel === null && !still;
+  useEffect(() => {
+    if (cardLast) focus(document.querySelector<HTMLElement>('.corner.nx'));
+  }, [cardLast]);
   useEffect(() => {
     if (end === 'ferme' && !choosing) nav.close();
   }, [end, choosing]);
