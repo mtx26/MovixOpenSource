@@ -162,7 +162,9 @@ final class PlayerMenus {
                                 image: UIImage(systemName: "forward.end.fill")) { [weak controller] _ in controller?.playNext() }]
         } else if controller.model.partyLost != nil {
             id = "retry-party"
-            actions = [UIAction(title: String(localized: "Réessayer", bundle: L10n.bundle)) { [weak controller] _ in controller.map { $0.model.retryParty($0) } }]
+            actions = [UIAction(title: String(localized: "Réessayer", bundle: L10n.bundle)) { [weak controller] _ in
+                if let controller { controller.model.retryParty(controller) }
+            }]
         }
         guard id != shownAction else { return }
         shownAction = id

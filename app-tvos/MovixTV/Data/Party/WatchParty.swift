@@ -188,7 +188,7 @@ final class WatchParty {
             let url = await api.partySocketURL(ticket)
             guard let self, !Task.isCancelled else { return }
             // Adresse du service introuvable : nouvel essai, comme après une coupure.
-            guard let url else { return self.handle(.lost(0)) }
+            guard let url else { return self.handle(.lost(ago: 0)) }
             self.socket = PartySocket(url: url, session: session) { [weak self] in self?.handle($0) }
         }
     }
