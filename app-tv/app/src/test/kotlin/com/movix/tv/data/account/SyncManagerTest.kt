@@ -425,6 +425,9 @@ class SyncManagerTest {
     @Test
     fun `les réglages de la télé partent une fois par profil, puis le compte commande`() = runBlocking {
         val p2 = profiles.getValue("p2")
+        // Un profil entièrement vide passe pour une panne : rien n'y part.
+        p1[LIST] = list(1)
+        p2[LIST] = list(2)
         store.save(FollowedSettings(language = "en", saver = 600))
         store.savePlayback(null, PlaybackPrefs(version = "VOSTFR"))
         link("p1")
