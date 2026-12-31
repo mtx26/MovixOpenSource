@@ -10,6 +10,7 @@ import * as service from '../lib/service';
 import { deviceId, playback, setPlayback } from '../lib/store';
 import { Cue, langOf, parseSubtitles, searchSubtitles, textAt, translate } from '../lib/subs';
 import * as tmdb from '../lib/tmdb';
+import { AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../../../../src/utils/autoTracks';
 
 /** Lecture d'un film ou d'un épisode, du choix de la source à la suite (port de `PlayerController.kt`). */
 export interface Target {
@@ -632,8 +633,14 @@ export class Player {
     if (this.hls) this.hls.audioTrack = id;
     const a = this.audios()[id];
     if (a && a.lang && playback().remember) setPlayback({ audio: a.lang });
-    if (!this.subManual) this.autoSubtitle();
+    this.audioChanged();
     this.changed();
+  }
+  /** Le son change de langue : les sous-titres ouverts d'office sont rechoisis. */
+  private audioChanged(): void {
+    if (this.subManual) return;
+    this.setSub({ kind: 'off' }, false);
+    this.autoSubtitle();
   }
   private audioChosen: Hls | null = null;
   private autoAudio(): void {
@@ -641,12 +648,14 @@ export class Player {
     if (!this.hls || !list.length || this.audioChosen === this.hls) return;
     this.audioChosen = this.hls;
     const lang = playback().audio;
-    const original = this.prefer !== 'VF' && lang === 'fr';
-    const want = list.filter((a) => (original ? a.lang && a.lang !== 'fr' : a.lang === lang))[0];
-    if (want && want.id !== this.hls.audioTrack) this.hls.audioTrack = want.id;
+    const original = this.prefer !== 'VF' || (!!this.current && this.current.language === 'VOSTFR');
+    const want = pickAutoAudio(list.map((a) => a.lang || null), lang, original);
+    if (want < 0 || want === this.hls.audioTrack) return;
+    this.hls.audioTrack = want;
+    this.audioChanged();
   }
-  streamSubs(): Array<{ id: number; name: string; lang: string; forced: boolean }> {
-    return this.hls ? this.hls.subtitleTracks.map((s, id) => ({ id, name: s.name || s.lang || t('player_track_n', id + 1), lang: langOf(s.lang || s.name), forced: !!s.forced })) : [];
+  streamSubs(): Array<{ id: number; name: string; lang: string; forced: boolean; isDefault: boolean }> {
+    return this.hls ? this.hls.subtitleTracks.map((s, id) => ({ id, name: s.name || s.lang || t('player_track_n', id + 1), lang: langOf(s.lang || s.name), forced: !!s.forced, isDefault: !!s.default })) : [];
   }
   async setSub(c: SubChoice, manual = true): Promise<void> {
     if (manual) {
@@ -766,29 +775,13 @@ export class Player {
     const s = this.current;
     if (this.subManual || !s || this.sub.kind !== 'off') return;
     const pref = playback().subtitles[this.version];
-    if (pref === 'off') return;
     const heard = this.audios()[this.audio];
-    const foreign = !!heard && !!heard.lang && heard.lang !== 'fr';
-    const original = foreign || s.language === 'VOSTFR';
-    const own = s.subtitles.filter((x) => !foreign || !x.forced);
-    if (!pref) {
-      const fr = own.filter((x) => langOf(x.lang) === 'fr' && (!original || !x.forced))[0] || own.filter((x) => x.isDefault)[0];
-      if (fr && (original || fr.isDefault)) this.setSub({ kind: 'file', track: fr }, false);
-      else if (original) {
-        const inside = this.streamSubs().filter((x) => x.lang === 'fr' && !x.forced)[0];
-        // Une VOSTFR sans piste a presque toujours ses sous-titres dans l'image.
-        const online = foreign && s.language !== 'VOSTFR' ? this.searched.filter((x) => x.lang === 'fr')[0] : undefined;
-        if (inside) this.setSub({ kind: 'stream', id: inside.id }, false);
-        else if (online) this.setSub({ kind: 'file', track: online }, false);
-      }
-      return;
-    }
-    const file = own.filter((x) => langOf(x.lang) === pref)[0];
-    const inside = this.streamSubs().filter((x) => x.lang === pref && !x.forced)[0];
-    const online = this.searched.filter((x) => x.lang === pref)[0];
-    if (file) this.setSub({ kind: 'file', track: file }, false);
-    else if (inside) this.setSub({ kind: 'stream', id: inside.id }, false);
-    else if (online) this.setSub({ kind: 'file', track: online }, false);
+    const audio = (heard && heard.lang) || null;
+    type Track = AutoTrack & { choice: SubChoice };
+    const file = (x: Subtitle): Track => ({ lang: langOf(x.lang), forced: x.forced, isDefault: x.isDefault, choice: { kind: 'file', track: x } });
+    const stream = this.streamSubs().map((x): Track => ({ ...x, choice: { kind: 'stream', id: x.id } }));
+    const found = pickAutoSubtitle({ wanted: pref, audio, vostfr: s.language === 'VOSTFR', source: s.subtitles.map(file).concat(stream), online: this.searched.map(file) });
+    if (found) this.setSub(found.choice, false);
   }
 
   // ---------- passages ----------
