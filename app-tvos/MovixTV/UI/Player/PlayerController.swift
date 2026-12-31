@@ -36,6 +36,8 @@ final class PlayerController {
     private(set) var duration: Double = 0
     private(set) var next: (season: Int, episode: Int)?
     private(set) var nextUp = NextUp()
+    /// Carte de l'épisode suivant sans décompte.
+    private(set) var nextOffered = false
     /// Lecteurs embed à extraire sur la télé, hébergeur reconnu par le userscript.
     private(set) var deviceSources: [PlaybackSource] = []
     /// Extraction sur la télé en cours pour démarrer (écran d'attente).
@@ -572,14 +574,22 @@ final class PlayerController {
     private func didReachEnd() {
         saveProgress(ended: true)
         guard !guided else { return }
-        if next != nil, PlaybackSettings.autoplayNext() { autoAdvance() } else if !inParty { onFinish() }
+        switch VideoEnd(hasNext: next != nil, autoplay: PlaybackSettings.autoplayNext()) {
+        case .advance: autoAdvance()
+        case .card: break
+        case .close: if !inParty { onFinish() }
+        }
     }
 
     private func updateNextUp() {
-        let ending = phase == .playing && !guided && next != nil
-            && PlaybackRules.nearEnd(segments, at: position, duration: duration)
+        let hasNext = phase == .playing && !guided && next != nil
+        let ending = hasNext && PlaybackRules.nearEnd(segments, at: position, duration: duration)
+        let autoplay = PlaybackSettings.autoplayNext()
+        // Suite automatique coupée : la carte seule, du générique au bout de la vidéo compris. Un salon garde ses règles.
+        let offered = hasNext && !autoplay && !inParty && (ending || duration > 0 && duration - position <= 1)
+        if offered != nextOffered { nextOffered = offered }
         var state = nextUp
-        let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: PlaybackSettings.autoplayNext())
+        let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: autoplay)
         // Écrit seulement s'il change : l'écran l'observe.
         guard state != nextUp else { return }
         nextUp = state

@@ -23,8 +23,8 @@ struct PlayerScreen: View {
                 if controller.phase == .playing, let notice = controller.notice {
                     PlayerNotice(text: notice)
                 }
-                if controller.phase == .playing, let seconds = controller.nextUp.countdown {
-                    NextCard(controller: controller, seconds: seconds)
+                if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
+                    NextCard(controller: controller, seconds: controller.nextUp.countdown)
                 }
                 if controller.nextUp.stillWatching { StillWatching(controller: controller, onClose: close) }
             }
@@ -277,28 +277,19 @@ private struct NextInfo: View {
     }
 }
 
-/// Carte de fin d'épisode, comme sur LG et Android TV : l'épisode suivant et le décompte qui se remplit.
+/// Carte de fin d'épisode, comme sur LG et Android TV : l'épisode suivant et le décompte qui se remplit,
+/// sans décompte si la suite automatique est coupée.
 /// Montrée seulement : les boutons du système, dessous, gardent la télécommande.
 private struct NextCard: View {
     let controller: PlayerController
-    let seconds: Int
+    let seconds: Int?
 
     private static let inner: CGFloat = 680
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             NextInfo(controller: controller).frame(width: Self.inner, alignment: .leading)
-            ZStack(alignment: .leading) {
-                Color.white.opacity(0.25)
-                label.foregroundStyle(Theme.text)
-                // Le même texte en sombre, découvert avec la partie pleine : lisible des deux côtés.
-                label.foregroundStyle(Theme.background)
-                    .background(Theme.text)
-                    .mask(alignment: .leading) { Rectangle().frame(width: Self.inner * filled) }
-            }
-            .frame(width: Self.inner, height: 80)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-            .animation(.linear(duration: 1), value: seconds)
+            if let seconds { countdown(seconds) }
         }
         .padding(20)
         .background(Theme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 24))
@@ -310,9 +301,22 @@ private struct NextCard: View {
         .allowsHitTesting(false)
     }
 
-    private var filled: CGFloat { 1 - CGFloat(seconds) / CGFloat(NextUp.countdownSeconds) }
+    private func countdown(_ seconds: Int) -> some View {
+        let filled = 1 - CGFloat(seconds) / CGFloat(NextUp.countdownSeconds)
+        return ZStack(alignment: .leading) {
+            Color.white.opacity(0.25)
+            label(seconds).foregroundStyle(Theme.text)
+            // Le même texte en sombre, découvert avec la partie pleine : lisible des deux côtés.
+            label(seconds).foregroundStyle(Theme.background)
+                .background(Theme.text)
+                .mask(alignment: .leading) { Rectangle().frame(width: Self.inner * filled) }
+        }
+        .frame(width: Self.inner, height: 80)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .animation(.linear(duration: 1), value: seconds)
+    }
 
-    private var label: some View {
+    private func label(_ seconds: Int) -> some View {
         Label("Épisode suivant dans \(seconds) s", systemImage: "forward.end.fill")
             .font(Theme.body(27, weight: .semibold))
             .frame(width: Self.inner, height: 80)

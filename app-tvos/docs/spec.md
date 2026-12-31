@@ -164,6 +164,8 @@ l'export est à jour.
   de dialogues dans le menu audio.
 - Préférences par profil relié, au format d'Android : langue audio, version
   préférée, sous-titres selon la version, épisode suivant automatique.
+- Épisode suivant automatique coupé : sa carte reste à l'écran jusqu'au choix.
+  Sans épisode suivant, la vidéo se ferme.
 - Son et sous-titres d'office : règle commune (`src/utils/autoTracks.ts`). Les
   sous-titres intégrés au flux restent au menu du système et n'y entrent pas.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque

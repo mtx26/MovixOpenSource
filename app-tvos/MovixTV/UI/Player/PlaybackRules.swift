@@ -42,6 +42,18 @@ nonisolated enum PlaybackRules {
     }
 }
 
+/// Au bout de la vidéo, hors salon : mêmes cas que les autres télés (`tests/fixtures/fin-video.json`).
+nonisolated enum VideoEnd: String, Sendable {
+    /// Lancer l'épisode suivant.
+    case advance = "suite"
+    /// Garder sa carte à l'écran : la suite automatique est coupée.
+    case card = "carte"
+    /// Rien après : fermer le lecteur.
+    case close = "ferme"
+
+    init(hasNext: Bool, autoplay: Bool) { self = !hasNext ? .close : autoplay ? .advance : .card }
+}
+
 /// Suite automatique : décompte au générique, puis « Vous regardez toujours ? »
 /// après plusieurs épisodes sans toucher la télécommande.
 nonisolated struct NextUp: Equatable, Sendable {

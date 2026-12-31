@@ -150,7 +150,8 @@ final class PlayerMenus {
                   controller.skipSettings.offers(s, at: controller.position) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
-        } else if controller.next != nil, PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
+        } else if controller.next != nil,
+                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
             // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
             let counting = controller.nextUp.countdown != nil
             id = counting ? "next-counting" : "next"
