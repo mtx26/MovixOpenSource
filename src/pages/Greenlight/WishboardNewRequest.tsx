@@ -1046,7 +1046,8 @@ const WishboardNewRequest: React.FC = () => {
                                                     (step === 2 && (!selectedContent || (contentType === 'season' && selectedSeasons.length === 0))) ||
                                                     (step === 3 && submitting)
                                                 }
-                                                className="w-full h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold disabled:opacity-30 disabled:cursor-not-allowed"
+                                                size="lg"
+                                                className="w-full"
                                             >
                                                 {step === 3 ? (
                                                     submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : t('greenlight.postProject')
@@ -1090,7 +1091,8 @@ const WishboardNewRequest: React.FC = () => {
                             (step === 2 && (!selectedContent || (contentType === 'season' && selectedSeasons.length === 0))) ||
                             (step === 3 && submitting)
                         }
-                        className="w-full h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold disabled:opacity-30 shadow-lg shadow-red-900/20"
+                        size="lg"
+                        className="w-full"
                     >
                         {step === 3 ? (
                             submitting ? <Loader2 className="h-5 w-5 animate-spin" /> : t('greenlight.postProject')
