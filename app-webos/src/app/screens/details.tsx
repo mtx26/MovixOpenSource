@@ -5,7 +5,7 @@ import { allows, certificationAge, limit } from '../lib/age';
 import * as anime from '../lib/anime';
 import { alertId, ALERTS, alerts, toggleAlert } from '../lib/explore';
 import { KEY, onKeys } from '../lib/focus';
-import { duration, t } from '../lib/i18n';
+import { genresText, lengthText, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import { aired, isMarked, setEpisodes, setMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
@@ -95,6 +95,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const listed = shelves.has('watchlist', d);
   const liked = shelves.has('favorites', d);
   const video = d.videos[0];
+  const length = lengthText(type, seasons.length, d.runtime);
   const seen = isMarked(d);
   /** Marques « Vu » d'épisodes de la saison affichée ; rien n'est marqué si TMDB ne répond pas. */
   const mark = (list: Episode[], on: boolean) =>
@@ -117,10 +118,9 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {seen && <span class="mts">✓ {t('watched')}</span>}
           {d.rating > 0 && <span class="mts">{stars(d.rating)}</span>}
           {d.year && <span class="mt">{d.year}</span>}
-          {seasons.length > 0 && <span class="mt">{seasons.length === 1 ? t('season_one') : t('seasons_count', seasons.length)}</span>}
-          {!tv && d.runtime > 0 && <span class="mt">{duration(d.runtime)}</span>}
+          {length && <span class="mt">{length}</span>}
           {d.rated && <span class="mt">{certification(d.rated)}</span>}
-          {d.genres.length > 0 && <span class="mt cut">{d.genres.slice(0, 2).join(', ')}</span>}
+          {d.genres.length > 0 && <span class="mt cut">{genresText(d.genres)}</span>}
         </div>
         {d.overview && <p class="body clamp three">{d.overview}</p>}
         <div class="btns" data-row>

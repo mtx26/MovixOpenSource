@@ -102,3 +102,10 @@ Cas partagés : `listes-partagees.json`.
 
 - Un code se tape seul ou avec son adresse. Chaque titre n'est montré qu'une fois.
 - Une liste vient d'un autre membre : seules les affiches de TMDB et les avatars de Movix sont chargés.
+
+## Noms de genres
+
+Cas partagés : `genres.json`, un nom par identifiant TMDB, en français et en anglais.
+
+- Le nom vient de l'identifiant, jamais du texte de TMDB. Un genre absent de la table garde le nom de TMDB.
+- La table ne sert qu'aux genres : un mot-clé peut avoir le même numéro.
