@@ -34,7 +34,7 @@ struct SurpriseScreen: View {
         ZStack(alignment: .bottomLeading) {
             Theme.background.ignoresSafeArea()
             HeroBackdrop(path: pick?.backdropPath)
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: 52) {
                 if let pick {
                     HeroInfo(item: pick, details: nil)
                 } else if failed {
@@ -44,7 +44,7 @@ struct SurpriseScreen: View {
                 } else {
                     ProgressView()
                 }
-                HStack(spacing: 16) {
+                HStack(spacing: 20) {
                     Button { Task { await draw() } } label: { Label("Relancer", systemImage: "dice") }
                         .buttonStyle(PillButtonStyle())
                         .focused($againFocused)
@@ -52,16 +52,18 @@ struct SurpriseScreen: View {
                         Button { router.open(pick) } label: { Label("Voir la fiche", systemImage: "info.circle") }
                             .buttonStyle(PillButtonStyle())
                     }
-                    Spacer().frame(width: 40)
-                    ForEach(Kind.allCases, id: \.self) { value in
-                        Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind))
+                    HStack(spacing: Theme.Layout.choiceSpacing) {
+                        ForEach(Kind.allCases, id: \.self) { value in
+                            Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind, compact: true))
+                        }
                     }
+                    .padding(.leading, 40)
                 }
                 .focusSection()
                 .defaultFocus($againFocused, true)
             }
             .padding(.leading, 168)
-            .padding(.bottom, 140)
+            .padding(.bottom, 136)
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)

@@ -18,9 +18,9 @@ struct PlaybackSettingsView: View {
             }
             SpoilerSettings()
             if let account = model.accounts.account {
-                note("Préférences ci-dessous propres au profil \(account.profileName) sur cette télé.")
+                heading("Propres au profil \(account.profileName) sur cette télé.")
             } else {
-                note("Préférences ci-dessous propres à cette télé.")
+                heading("Propres à cette télé.")
             }
             block("Langue audio", "Piste choisie d'office quand la source en propose plusieurs.") {
                 ForEach(Self.languages(including: prefs.audio), id: \.self) { code in
@@ -80,11 +80,8 @@ struct PlaybackSettingsView: View {
         }
     }
 
-    private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .font(Theme.body(24))
-            .foregroundStyle(Theme.textMuted)
-            .padding(.top, 12)
+    private func heading(_ detail: LocalizedStringKey) -> some View {
+        SettingsHeading(title: "Préférences de lecture", detail: detail).padding(.top, 20)
     }
 
     private func pill(_ label: Text, selected: Bool, action: @escaping () -> Void) -> some View {

@@ -13,11 +13,11 @@ struct PosterGrid<Header: View>: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: 44) {
                 header()
                 // Vide, la grille garderait le focus venu du rail sans rien à qui le donner.
                 if !items.isEmpty {
-                    LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
+                    LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridLineSpacing) {
                         ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
                             Button { router.open(item) } label: { PosterCard(item: item) }
                             .buttonStyle(CardButtonStyle())
@@ -97,7 +97,7 @@ struct PagedGrid<Header: View>: View {
                     if loading || hasMore {
                         ProgressView().frame(maxWidth: .infinity, minHeight: 400)
                     } else {
-                        Text("Aucun résultat.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
+                        Text("Aucun titre ici pour l'instant.").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
                     }
                 }
             }

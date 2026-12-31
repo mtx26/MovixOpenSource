@@ -613,7 +613,7 @@ final class PlayerController {
             menus.refreshContextualActions()
         }
         // Juste avant la fin : tvOS ne cache pas une barre déjà montrée, et la sienne revient au bout de la vidéo.
-        menus.setTransportBar(!(stays && duration > 0 && duration - position <= 3))
+        menus.setTransportBar(!nextUp.stillWatching && !(stays && duration > 0 && duration - position <= 3))
         var state = nextUp
         let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: autoplay)
         // Écrit seulement s'il change : l'écran l'observe.
@@ -625,7 +625,13 @@ final class PlayerController {
     /// Épisode suivant lancé sans toucher la télécommande.
     private func autoAdvance() {
         guard !nextUp.stillWatching, !suspended else { return }
-        if nextUp.advance() { playNext() } else { player.pause() }
+        if nextUp.advance() {
+            playNext()
+        } else {
+            // Avant la pause, qui ferait revenir la barre sous la question.
+            menus.setTransportBar(false)
+            player.pause()
+        }
         menus.refreshContextualActions()
     }
 

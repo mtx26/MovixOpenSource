@@ -38,6 +38,21 @@ struct SettingsTabStyle: ButtonStyle {
 enum SettingsLayout {
     /// Largeur des lignes et des cartes, comme sur Android TV et LG.
     static let width: CGFloat = 1000
+    /// Bord gauche du contenu, depuis le bord de l'écran.
+    static let contentX: CGFloat = 600
+}
+
+/// Titre d'une partie de la page, avec son explication.
+struct SettingsHeading: View {
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(Theme.display(34)).foregroundStyle(Theme.text)
+            if let detail { Text(detail).font(Theme.body(27)).foregroundStyle(Theme.textMuted) }
+        }
+    }
 }
 
 /// Réglage oui / non : toute la ligne est le bouton, l'interrupteur montre l'état.
@@ -142,7 +157,38 @@ struct SettingsBlock<Content: View>: View {
     }
 }
 
-/// Ligne de pastilles, son nom à gauche ; elle défile si elle dépasse.
+/// Pastilles à la suite, sur plusieurs lignes si la largeur manque : aucune n'est coupée.
+nonisolated struct WrapLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        place(subviews, width: proposal.width ?? .infinity).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, point) in zip(subviews, place(subviews, width: bounds.width).points) {
+            view.place(at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y), proposal: .unspecified)
+        }
+    }
+
+    private func place(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], size: CGSize) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, widest: CGFloat = 0
+        for size in subviews.map({ $0.sizeThatFits(.unspecified) }) {
+            if x > 0, x + size.width > width {
+                x = 0
+                y += line + spacing
+                line = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            widest = max(widest, x - spacing)
+            line = max(line, size.height)
+        }
+        return (points, CGSize(width: widest, height: y + line))
+    }
+}
+
+/// Ligne de pastilles, son nom à gauche.
 struct SettingsChoiceRow<Content: View>: View {
     var label: LocalizedStringKey?
     @ViewBuilder let content: Content
@@ -155,12 +201,11 @@ struct SettingsChoiceRow<Content: View>: View {
                     .foregroundStyle(Theme.textMuted)
                     .frame(width: 180, alignment: .leading)
             }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) { content }
-                    .padding(.vertical, 8)
-            }
-            .scrollIndicators(.hidden)
+            WrapLayout { content }
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: SettingsLayout.width)
         .focusSection()
     }
 }

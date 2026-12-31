@@ -118,7 +118,7 @@ struct ProfileEditorView: View {
                         Button { draft.limit = value } label: {
                             if value == 0 { Text("Aucune") } else { Text(verbatim: "\(value)+") }
                         }
-                        .buttonStyle(PillButtonStyle(selected: value == draft.limit))
+                        .buttonStyle(PillButtonStyle(selected: value == draft.limit, compact: true))
                         .focused($focus, equals: .limit(value))
                         .disabled(busy != nil)
                     }

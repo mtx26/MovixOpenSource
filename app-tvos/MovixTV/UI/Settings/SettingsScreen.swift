@@ -22,12 +22,12 @@ private enum SettingsPane: CaseIterable {
         }
     }
 
-    /// Titre de la page ouverte à droite.
-    var heading: LocalizedStringKey {
+    /// Phrase sous le titre de la page ouverte à droite.
+    var detail: LocalizedStringKey? {
         switch self {
-        case .appearance: "Couleur d'accent"
-        case .home: "Rangées de l'accueil"
-        default: title
+        case .appearance: "Crochets du focus, progression de lecture et repères du menu."
+        case .rail: "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là."
+        default: nil
         }
     }
 }
@@ -48,33 +48,32 @@ struct SettingsScreen: View {
     @FocusState private var codeButtonFocused: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: .top, spacing: 0) {
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
                     ScreenTitle(text: Text("Paramètres"))
                         // La colonne est étroite : le mot rétrécit un peu au lieu d'être coupé.
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
-                        .padding(.bottom, 24)
+                        .padding(.bottom, 36)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
                 .padding(.leading, Theme.Layout.contentLeading)
-                .padding(.trailing, 24)
+                .padding(.trailing, 48)
                 .padding(.top, 72)
                 .padding(.bottom, 60)
             }
-            .frame(width: 460)
+            .frame(width: SettingsLayout.contentX - Theme.Layout.railWidth - 24)
             .focusSection()
 
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(pane.heading)
-                        .font(Theme.display(36))
-                        .foregroundStyle(Theme.text)
+                VStack(alignment: .leading, spacing: 24) {
+                    SettingsHeading(title: pane.title, detail: pane.detail)
                     content
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 72)
+                // À la hauteur du premier onglet.
+                .padding(.top, 208)
                 .padding(.bottom, 120)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -122,8 +121,8 @@ struct SettingsScreen: View {
         case .appearance: AccentSettingsView()
         case .subtitles: SubtitleStyleSettingsView()
         case .home:
-            HomeRowsSettingsView()
             BannerTrailerToggle()
+            HomeRowsSettingsView()
         case .rail: RailSettingsView()
         case .playback: PlaybackSettingsView()
         case .vip: vipSection
@@ -200,30 +199,26 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var accountSection: some View {
         if let account = model.accounts.account {
-            HStack(spacing: 28) {
-                ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName,
-                                                     avatar: account.avatar, ageRestriction: account.ageRestriction),
-                              siteHost: model.accounts.siteHost, size: 96)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Profil \(account.profileName)")
-                        .font(Theme.body(30).weight(.semibold))
-                        .foregroundStyle(Theme.text)
-                    Text("Reprise, historique et « À voir » synchronisés avec le site.")
-                        .font(Theme.body(26))
-                        .foregroundStyle(Theme.textMuted)
-                    if let limit = model.accounts.ageLimit {
-                        if limit > 0 {
-                            Text("Profil limité aux \(limit) ans : les autres titres sont masqués.")
-                                .font(Theme.body(26))
-                                .foregroundStyle(Theme.textMuted)
-                        }
-                    } else {
-                        Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
-                            .font(Theme.body(26))
-                            .foregroundStyle(Theme.accent)
+            Text("Profil \(account.profileName)")
+                .font(Theme.body(27))
+                .foregroundStyle(Theme.text)
+            if let limit = model.accounts.ageLimit {
+                if limit > 0 {
+                    HStack(spacing: 16) {
+                        ProfileAgeBadge(limit: limit)
+                        Text("Profil limité aux \(limit) ans : les autres titres sont masqués.")
+                            .font(Theme.body(27))
+                            .foregroundStyle(Theme.textMuted)
                     }
                 }
+            } else {
+                Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
+                    .font(Theme.body(27))
+                    .foregroundStyle(Theme.accent)
             }
+            Text("Reprise, historique et « À voir » synchronisés avec le site.")
+                .font(Theme.body(27))
+                .foregroundStyle(Theme.textMuted)
             HStack(spacing: 20) {
                 // Le choix du profil demande le code lui-même, selon le profil choisi.
                 Button { router.overlay = .profiles } label: { Text("Changer de profil") }

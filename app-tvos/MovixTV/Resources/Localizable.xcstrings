@@ -1,12 +1,32 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "%@ au total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in total"
+          }
+        }
+      }
+    },
     "%@ demande les commandes" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is asking for the controls"
+          }
+        }
+      }
+    },
+    "%@ en moyenne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on average"
           }
         }
       }
@@ -227,6 +247,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Home"
+          }
+        }
+      }
+    },
+    "Annulée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelled"
           }
         }
       }
@@ -675,6 +705,16 @@
         }
       }
     },
+    "Aucun résultat pour « %@ »." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results for “%@”."
+          }
+        }
+      }
+    },
     "Aucun résultat." : {
       "localizations" : {
         "en" : {
@@ -721,6 +761,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No title on this page is rated for this profile's age."
+          }
+        }
+      }
+    },
+    "Aucun titre ici pour l'instant." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing here yet."
           }
         }
       }
@@ -851,6 +901,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No source to check"
+          }
+        }
+      }
+    },
+    "Aujourd'hui" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today"
           }
         }
       }
@@ -1707,16 +1767,6 @@
         }
       }
     },
-    "Couleur d'accent" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accent color"
-          }
-        }
-      }
-    },
     "Coulisses" : {
       "localizations" : {
         "en" : {
@@ -2209,6 +2259,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Digital release"
+          }
+        }
+      }
+    },
+    "En production" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In production"
           }
         }
       }
@@ -4314,12 +4374,12 @@
         }
       }
     },
-    "OK affiche ou cache une rangée ; les flèches changent sa place." : {
+    "OK affiche ou cache une rangée ; ▲ et ▼ changent sa place." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK shows or hides a row; the arrows move it."
+            "value" : "OK shows or hides a row; ▲ and ▼ move it."
           }
         }
       }
@@ -4544,12 +4604,32 @@
         }
       }
     },
+    "Pilote" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pilot"
+          }
+        }
+      }
+    },
     "Piste choisie d'office quand la source en propose plusieurs." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Track picked automatically when the source offers several."
+          }
+        }
+      }
+    },
+    "Planifié" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planned"
           }
         }
       }
@@ -4775,22 +4855,32 @@
         }
       }
     },
-    "Préférences ci-dessous propres au profil %@ sur cette télé." : {
+    "Propres au profil %@ sur cette télé." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The preferences below belong to the %@ profile on this TV."
+            "value" : "For the %@ profile on this TV."
           }
         }
       }
     },
-    "Préférences ci-dessous propres à cette télé." : {
+    "Propres à cette télé." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The preferences below belong to this TV."
+            "value" : "For this TV."
+          }
+        }
+      }
+    },
+    "Préférences de lecture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playback preferences"
           }
         }
       }
@@ -5386,16 +5476,6 @@
         }
       }
     },
-    "S'applique à toutes les vidéos." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Applies to every video."
-          }
-        }
-      }
-    },
     "Saga" : {
       "localizations" : {
         "en" : {
@@ -5930,6 +6010,16 @@
         }
       }
     },
+    "Série en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series ongoing"
+          }
+        }
+      }
+    },
     "Séries" : {
       "localizations" : {
         "en" : {
@@ -6066,6 +6156,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teaser"
+          }
+        }
+      }
+    },
+    "Terminée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ended"
           }
         }
       }
@@ -6789,6 +6889,16 @@
         }
       }
     },
+    "^[%lld film](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld movie](inflect: true)"
+          }
+        }
+      }
+    },
     "^[%lld saison](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -7075,6 +7185,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "in the cast"
+          }
+        }
+      }
+    },
+    "^[%lld épisode](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld episode](inflect: true)"
           }
         }
       }

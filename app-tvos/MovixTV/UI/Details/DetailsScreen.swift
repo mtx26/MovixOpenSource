@@ -79,7 +79,7 @@ struct DetailsScreen: View {
 
     private func content(_ details: Details) -> some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: 32) {
                 header(details)
                     .padding(.top, 100)
                 buttons(details)
@@ -97,7 +97,7 @@ struct DetailsScreen: View {
                     CastRow(cast: details.cast)
                 }
                 if !details.similar.isEmpty {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
                         RowTitle(text: Text("Titres similaires"))
                             .padding(.leading, -Theme.Layout.contentLeading)
                         ScrollView(.horizontal) {
@@ -143,7 +143,7 @@ struct DetailsScreen: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
             HStack(spacing: 40) {
-                MetaLine(item: details.item, details: details, showCertification: true)
+                MetaLine(item: details.item, details: details, full: true)
                 VotesLine(item: details.item)
             }
             if !details.item.overview.isEmpty {
@@ -151,7 +151,7 @@ struct DetailsScreen: View {
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(3)
-                    .frame(maxWidth: 900, alignment: .leading)
+                    .frame(maxWidth: 920, alignment: .leading)
             }
         }
     }
@@ -274,10 +274,10 @@ struct DetailsScreen: View {
 
     private func seasonPicker(_ details: Details) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(seasonNumbers(details), id: \.self) { number in
                     Button { season = number } label: { seasonLabel(number, details) }
-                        .buttonStyle(PillButtonStyle(selected: number == season))
+                        .buttonStyle(PillButtonStyle(selected: number == season, compact: true))
                 }
             }
             .padding(.vertical, 12)

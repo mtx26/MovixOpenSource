@@ -10,6 +10,14 @@ nonisolated struct Saga: Sendable, Identifiable, Hashable {
     /// Films dans l'ordre de sortie.
     var films: [MediaItem] = []
 
+    /// Nom à afficher, sans le suffixe de TMDB (« Avatar - Saga »), comme `stripSagaSuffix` du site.
+    /// Les listes enregistrées gardent le nom complet.
+    var title: String {
+        let short = name.replacing(/\s*(?:[-–—:]\s*(?:saga|collection)|\s+collection)\s*$/.ignoresCase(), with: "")
+            .trimmingCharacters(in: .whitespaces)
+        return short.isEmpty ? name : short
+    }
+
     var listItem: CustomList.Item { CustomList.Item(id: id, type: "collection", title: name, posterPath: posterPath) }
 }
 
@@ -36,6 +44,21 @@ nonisolated struct TmdbSaga: Decodable, Sendable {
     }
 }
 
+/// Années et note moyenne d'une saga, avec les règles du site.
+nonisolated struct SagaFacts: Equatable, Sendable {
+    /// « 2001 – 2011 », ou une seule année ; `nil` sans date connue.
+    var years: String?
+    /// Moyenne des films notés : un film pas sorti ne la tire pas vers le bas.
+    var rating: Double?
+
+    init(_ films: [MediaItem]) {
+        let known = films.compactMap { $0.year.flatMap(Int.init) }
+        if let first = known.min(), let last = known.max() { years = first == last ? "\(first)" : "\(first) – \(last)" }
+        let ratings = films.compactMap(\.rating).filter { $0 > 0 }
+        if !ratings.isEmpty { rating = ratings.reduce(0, +) / Double(ratings.count) }
+    }
+}
+
 /// Avancement d'une saga : films vus, et le prochain à voir.
 nonisolated struct SagaProgress: Equatable, Sendable {
     var watched: Set<Int>
@@ -58,6 +81,14 @@ extension Catalog {
         var saga = found.saga
         saga.films = await allowedOnly(saga.films) { TitleRef(type: .movie, id: $0.id, adult: $0.adult) }
         return saga
+    }
+
+    /// Durée totale des films en minutes, ceux dont la durée est connue ; elle n'est que sur leurs fiches.
+    func runtime(of saga: Saga) async -> Int {
+        await withTaskGroup(of: Int.self) { group in
+            for film in saga.films { group.addTask { (try? await self.details(type: .movie, id: film.id))?.runtime ?? 0 } }
+            return await group.reduce(0, +)
+        }
     }
 
     /// Sagas à parcourir, dans l'ordre donné ; celles dont aucun film n'est permis au profil sont absentes.

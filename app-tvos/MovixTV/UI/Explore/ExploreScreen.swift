@@ -75,7 +75,7 @@ struct ExploreScreen: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 48) {
+            VStack(alignment: .leading, spacing: Theme.Layout.rowGap) {
                 ScreenTitle(text: Text("Explorer"))
                     .padding(.leading, Theme.Layout.contentLeading)
                 row(nil) {
@@ -97,7 +97,7 @@ struct ExploreScreen: View {
                 }
                 genres("Genres de films", .movie)
                 genres("Genres de séries", .tv)
-                row("Origines") {
+                row("Origines", spacing: 16) {
                     ForEach(DiscoverOrigin.allCases, id: \.self) { origin in
                         Button { open(DiscoverFilter(type: .tv, origin: origin)) } label: { Text(origin.label) }
                             .buttonStyle(PillButtonStyle())
@@ -118,7 +118,7 @@ struct ExploreScreen: View {
     private func open(_ filter: DiscoverFilter) { router.path.append(.explore(.discover(filter))) }
 
     private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
-        row(title) {
+        row(title, spacing: 16) {
             ForEach(GenreNames.sorted(type)) { genre in
                 Button { open(DiscoverFilter(type: type, genres: [genre.id])) } label: { Text(verbatim: genre.name) }
                     .buttonStyle(PillButtonStyle())
@@ -126,11 +126,12 @@ struct ExploreScreen: View {
         }
     }
 
-    private func row<Content: View>(_ title: LocalizedStringKey?, @ViewBuilder content: () -> Content) -> some View {
+    private func row<Content: View>(_ title: LocalizedStringKey?, spacing: CGFloat = Theme.Layout.rowSpacing,
+                                    @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if let title { RowTitle(text: Text(title)) }
             ScrollView(.horizontal) {
-                HStack(spacing: Theme.Layout.rowSpacing) { content() }
+                HStack(spacing: spacing) { content() }
                     .padding(.horizontal, Theme.Layout.contentLeading)
                     .padding(.vertical, 20)
             }

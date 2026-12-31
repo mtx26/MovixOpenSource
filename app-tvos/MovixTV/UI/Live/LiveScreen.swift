@@ -15,7 +15,7 @@ struct LiveScreen: View {
     /// Dernière liste ouverte sur cet appareil.
     @AppStorage("movix_tv_live_catalog") private var lastCatalog = ""
 
-    private let columns = Array(repeating: GridItem(.fixed(LiveCard.size.width), spacing: 28, alignment: .top), count: 5)
+    private let columns = Array(repeating: GridItem(.fixed(LiveCard.size.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 5)
 
     private struct LoadKey: Hashable {
         var catalog: LiveCatalog?
@@ -95,9 +95,9 @@ struct LiveScreen: View {
                         .foregroundStyle(Theme.textMuted)
                 }
                 if !favorites.isEmpty {
-                    RowTitle(text: Text("Favoris"))
+                    RowTitle(text: Text("Favoris")).padding(.leading, -Theme.Layout.contentLeading)
                     grid(favorites, in: shown)
-                    RowTitle(text: Text("Toutes les chaînes"))
+                    RowTitle(text: Text("Toutes les chaînes")).padding(.leading, -Theme.Layout.contentLeading)
                 }
                 if !shown.isEmpty { grid(shown, in: shown) }
             }
@@ -121,10 +121,10 @@ struct LiveScreen: View {
 
     private func pills(_ entries: [(id: AnyHashable, label: Text, selected: Bool)], main: Bool = false, choose: @escaping (Int) -> Void) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                     Button { choose(index) } label: { entry.label }
-                        .buttonStyle(PillButtonStyle(selected: entry.selected))
+                        .buttonStyle(PillButtonStyle(selected: entry.selected, compact: true))
                         .prefersRootFocus(main && entry.selected, in: rootFocus)
                 }
             }

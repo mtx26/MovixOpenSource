@@ -20,11 +20,21 @@ nonisolated enum Theme {
         static let pageLeading = railWidth + contentLeading
         /// Coin d'un message plein écran, le même sur toutes les télés (page de style, « Places »).
         static let message = CGPoint(x: 280, y: 300)
-        static let rowSpacing: CGFloat = 28
+        static let rowSpacing: CGFloat = 36
+        /// Grilles d'affiches : entre deux colonnes, et entre deux lignes quand un nom est écrit dessous.
+        static let gridSpacing: CGFloat = 44
+        /// Entre deux lignes d'affiches seules.
+        static let gridLineSpacing: CGFloat = 56
+        /// Sous un titre de rangée : 36 px avec les 20 laissés au zoom de la carte choisie.
+        static let rowTitleSpacing: CGFloat = 16
+        /// Entre deux rangées : 44 px avec les mêmes 20.
+        static let rowGap: CGFloat = 24
+        /// Écart entre deux pastilles d'un choix.
+        static let choiceSpacing: CGFloat = 12
         static let poster = CGSize(width: 184, height: 276)
         /// Grilles d'affiches : sept par ligne, comme sur les autres télés.
         static var posterColumns: [GridItem] {
-            Array(repeating: GridItem(.fixed(poster.width), spacing: rowSpacing, alignment: .top), count: 7)
+            Array(repeating: GridItem(.fixed(poster.width), spacing: gridSpacing, alignment: .top), count: 7)
         }
         static let landscape = CGSize(width: 376, height: 204)
         static let still = CGSize(width: 392, height: 220)

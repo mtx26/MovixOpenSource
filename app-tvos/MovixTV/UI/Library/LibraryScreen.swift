@@ -106,17 +106,17 @@ struct LibraryScreen: View {
     // MARK: En-tête
 
     private func header(empty: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 32) {
+        VStack(alignment: .leading, spacing: 16) {
             ScreenTitle(text: title(tab))
                 .lineLimit(1)
             ScrollView(.horizontal) {
-                HStack(spacing: 16) {
+                HStack(spacing: Theme.Layout.choiceSpacing) {
                     ForEach(Shelf.allCases, id: \.self) { shelf in
                         pill(.shelf(shelf)).prefersRootFocus(empty && tab == .shelf(shelf), in: rootFocus)
                     }
                     ForEach(model.customLists) { pill(.list($0.id)) }
                     Button { creating = true } label: { Label("Nouvelle liste", systemImage: "plus") }
-                        .buttonStyle(PillButtonStyle(selected: false))
+                        .buttonStyle(PillButtonStyle(selected: false, compact: true))
                 }
                 .padding(.vertical, 12)
             }
@@ -145,7 +145,7 @@ struct LibraryScreen: View {
 
     private func pill(_ value: Tab) -> some View {
         Button { tab = value } label: { title(value).lineLimit(1) }
-            .buttonStyle(PillButtonStyle(selected: value == tab))
+            .buttonStyle(PillButtonStyle(selected: value == tab, compact: true))
     }
 
     private func title(_ tab: Tab) -> Text {

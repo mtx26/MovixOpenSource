@@ -278,6 +278,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
             lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
             ended: ended,
+            status: type == .tv ? status : nil,
             saga: collection?.saga
         )
     }
@@ -384,6 +385,15 @@ nonisolated struct Details: Sendable {
     var lastAired: (season: Int, episode: Int)?
     /// Série terminée ou annulée : aucun épisode à venir.
     var ended = false
+    /// Statut de la série sur TMDB (« Returning Series »).
+    var status: String? = nil
+    /// Épisodes déjà sortis, ceux que le site compte.
+    var airedCount: Int {
+        startedSeasons.reduce(0) { total, season in
+            let count = episodeCounts[season] ?? 0
+            return total + (lastAired?.season == season ? min(count, lastAired?.episode ?? count) : count)
+        }
+    }
     /// Saga du film, sans la liste de ses films.
     var saga: Saga?
 }

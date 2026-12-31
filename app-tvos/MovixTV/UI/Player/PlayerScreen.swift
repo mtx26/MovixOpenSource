@@ -204,7 +204,8 @@ private struct StillWatching: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Vous regardez toujours ?")
-                .font(Theme.display(64))
+                .font(Theme.display(80, extraBold: true))
+                .tracking(-80 * 0.02)
                 .foregroundStyle(Theme.text)
             Text("La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande.")
                 .font(Theme.body(30))
@@ -220,7 +221,7 @@ private struct StillWatching: View {
             .buttonStyle(PillButtonStyle())
             .padding(.top, 52)
         }
-        .padding(120)
+        .padding(.leading, Theme.Layout.pageLeading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(Theme.background.opacity(0.86))
         .ignoresSafeArea()

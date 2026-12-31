@@ -19,12 +19,12 @@ struct YearScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 48) {
-                    VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 44) {
+                    VStack(alignment: .leading, spacing: 28) {
                         ScreenTitle(text: Text("Mon année"))
-                        HStack(spacing: 16) {
+                        HStack(spacing: Theme.Layout.choiceSpacing) {
                             ForEach(years, id: \.self) { value in
-                                Button { year = value } label: { Text(verbatim: "\(value)") }.buttonStyle(PillButtonStyle(selected: value == year))
+                                Button { year = value } label: { Text(verbatim: "\(value)") }.buttonStyle(PillButtonStyle(selected: value == year, compact: true))
                             }
                         }
                         .focusSection()
@@ -95,7 +95,7 @@ struct YearScreen: View {
         let top = Array(review.topContent.filter { $0.item != nil }.prefix(5))
         if !top.isEmpty {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Tes titres de l'année").font(Theme.display(34)).foregroundStyle(Theme.text)
+                Text("Tes titres de l'année").font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text)
                 HStack(alignment: .top, spacing: Theme.Layout.rowSpacing) {
                     ForEach(Array(top.enumerated()), id: \.offset) { _, title in tile(title) }
                 }
@@ -108,7 +108,7 @@ struct YearScreen: View {
             HStack(alignment: .top, spacing: 80) {
                 if months {
                     VStack(alignment: .leading, spacing: 24) {
-                        Text("Mois par mois").font(Theme.display(34)).foregroundStyle(Theme.text)
+                        Text("Mois par mois").font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text)
                         chart(review.monthlyGraph)
                     }
                 }
@@ -150,7 +150,7 @@ struct YearScreen: View {
 
     private func genres(_ genres: [YearReview.Genre]) -> some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Genres").font(Theme.display(34)).foregroundStyle(Theme.text)
+            Text("Genres").font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text)
             ForEach(Array(genres.enumerated()), id: \.offset) { _, genre in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

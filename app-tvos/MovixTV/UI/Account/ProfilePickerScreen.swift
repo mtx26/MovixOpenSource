@@ -507,7 +507,7 @@ private struct ProfileTile: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            ProfileAvatar(profile: profile, siteHost: siteHost, size: 220)
+            ProfileAvatar(profile: profile, siteHost: siteHost, size: 196)
                 .overlay {
                     if switching {
                         Circle().fill(Color.black.opacity(0.55))
@@ -555,7 +555,7 @@ private struct AddProfileTile: View {
                     .font(.system(size: 80, weight: .semibold))
                     .foregroundStyle(Theme.text)
             }
-            .frame(width: 220, height: 220)
+            .frame(width: 196, height: 196)
             .cardFocusEffect(state)
 
             Text("Ajouter un profil")

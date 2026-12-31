@@ -115,7 +115,7 @@ struct SearchScreen: View {
         switch status {
         case .idle: "Tape ou dicte un titre."
         case .searching: "Recherche…"
-        case .done: hidden > 0 ? "Aucun résultat pour « \(query) » avec la restriction d'âge de ce profil." : "Aucun résultat."
+        case .done: hidden > 0 ? "Aucun résultat pour « \(query) » avec la restriction d'âge de ce profil." : "Aucun résultat pour « \(query) »."
         case .missingKey: "Ajoute ta clé TMDB dans les paramètres pour chercher."
         case .failed: "Recherche impossible. Vérifie la connexion."
         }

@@ -95,6 +95,9 @@ struct ExploreTests {
                                          from: "2026-01-01", to: "2026-01-31")
         #expect(days.map(\.day) == ["2026-01-01", "2026-01-02"])
         #expect(days[1].events.map(\.item.id) == [3, 1])
+        let named = { Saga(id: 1, name: $0).title }
+        #expect(named("Harry Potter - Saga") == "Harry Potter" && named("Star Wars - Collection") == "Star Wars" && named("Alien Collection") == "Alien")
+        #expect(named("La Saga du siècle") == "La Saga du siècle" && named("Collection") == "Collection")
         #expect(ReleaseCalendar.label("2026-12-30", locale: Locale(identifier: "fr_FR")) == "Mercredi 30 décembre")
     }
 

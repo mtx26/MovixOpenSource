@@ -22,7 +22,7 @@ struct SharedListsScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 44) {
+                VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Listes partagées"))
                     HStack(spacing: 32) {
                         TextField("Chercher, ou entrer un code", text: $query)

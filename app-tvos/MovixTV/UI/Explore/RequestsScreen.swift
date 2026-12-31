@@ -17,7 +17,7 @@ struct RequestsScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 32) {
+                VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Demandes"))
                     HStack(spacing: 32) {
                         if model.accounts.account != nil {
@@ -61,7 +61,7 @@ struct RequestsScreen: View {
             if requests.isEmpty {
                 Text("Aucune demande").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             } else {
-                LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
+                LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridSpacing) {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
                         Button { router.path.append(.explore(.request(request))) } label: { RequestCard(request: request) }
                             .buttonStyle(CardButtonStyle())
@@ -79,7 +79,7 @@ struct RequestsScreen: View {
     private func pills<Value: Hashable>(_ values: [Value], _ selection: Binding<Value>, label: @escaping (Value) -> Text) -> some View {
         HStack(spacing: 12) {
             ForEach(values, id: \.self) { value in
-                Button { selection.wrappedValue = value } label: { label(value) }.buttonStyle(PillButtonStyle(selected: value == selection.wrappedValue))
+                Button { selection.wrappedValue = value } label: { label(value) }.buttonStyle(PillButtonStyle(selected: value == selection.wrappedValue, compact: true))
             }
         }
     }
@@ -179,7 +179,7 @@ struct RequestScreen: View {
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(title).font(Theme.display(34)).foregroundStyle(Theme.text)
+            Text(title).font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text)
             content()
         }
         .padding(.top, 12)

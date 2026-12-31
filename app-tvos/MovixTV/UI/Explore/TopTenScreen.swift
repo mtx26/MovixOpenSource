@@ -15,18 +15,19 @@ struct TopTenScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 40) {
+                VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Top 10 de Movix"))
-                    HStack(spacing: 16) {
+                    HStack(spacing: Theme.Layout.choiceSpacing) {
                         ForEach(TopTen.Kind.allCases, id: \.self) { value in
-                            Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind))
+                            Button { kind = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == kind, compact: true))
                         }
                         Spacer().frame(width: 40)
                         ForEach(TopTen.Period.allCases, id: \.self) { value in
-                            Button { period = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == period))
+                            Button { period = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == period, compact: true))
                         }
                     }
                     .focusSection()
+                    .padding(.bottom, 16)
                     if failed {
                         LoadFailure("Classement injoignable") { Task { await load() } }
                     } else if items?.isEmpty == true {

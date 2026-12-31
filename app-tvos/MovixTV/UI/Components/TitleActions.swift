@@ -31,7 +31,7 @@ struct IconAction: View {
         Button(action: action) {
             IconActionLabel(title: title, icon: icon)
         }
-        .buttonStyle(PillButtonStyle())
+        .buttonStyle(PillButtonStyle(round: true))
         .accessibilityLabel(Text(title))
     }
 }

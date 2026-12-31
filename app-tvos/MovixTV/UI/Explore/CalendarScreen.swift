@@ -41,14 +41,15 @@ struct CalendarScreen: View {
         ZStack {
             Theme.background.ignoresSafeArea()
             ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: 40) {
+                LazyVStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Calendrier"))
-                    HStack(spacing: 16) {
+                    HStack(spacing: Theme.Layout.choiceSpacing) {
                         ForEach(Scope.allCases, id: \.self) { value in
-                            Button { scope = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == scope))
+                            Button { scope = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == scope, compact: true))
                         }
                     }
                     .focusSection()
+                    .padding(.bottom, 16)
                     if days.isEmpty {
                         switch state {
                         case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 400)
@@ -62,8 +63,8 @@ struct CalendarScreen: View {
                     }
                     ForEach(days, id: \.day) { day, events in
                         VStack(alignment: .leading, spacing: 16) {
-                            Text(verbatim: ReleaseCalendar.label(day, locale: model.language.locale))
-                                .font(Theme.display(34))
+                            (day == window.from ? Text("Aujourd'hui") : Text(verbatim: ReleaseCalendar.label(day, locale: model.language.locale)))
+                                .font(Theme.body(30, weight: .semibold))
                                 .foregroundStyle(day == window.from ? Theme.accent : Theme.text)
                             ScrollView(.horizontal) {
                                 LazyHStack(alignment: .top, spacing: Theme.Layout.rowSpacing) {

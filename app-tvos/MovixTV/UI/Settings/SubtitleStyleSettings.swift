@@ -12,11 +12,8 @@ struct SubtitleStyleSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("S'applique à toutes les vidéos.")
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
             preview
-                .padding(.vertical, 12)
+                .padding(.bottom, 12)
             row("Taille") {
                 ForEach(SubtitleStyle.sizes, id: \.self) { size in
                     pill(Text(verbatim: Self.percent(size)), selected: style.size == size) { update { $0.size = size } }
@@ -29,9 +26,7 @@ struct SubtitleStyleSettingsView: View {
             }
             row("Police") {
                 ForEach(SubtitleStyle.fonts, id: \.self) { font in
-                    // Chaque nom est écrit dans sa police.
-                    pill(Text(Self.fontName(font)).font(SubtitleStyle.font(font, size: 26)),
-                         selected: style.font == font) { update { $0.font = font } }
+                    pill(Text(Self.fontName(font)), selected: style.font == font) { update { $0.font = font } }
                 }
             }
             row("Fond") {

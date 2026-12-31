@@ -152,7 +152,7 @@ struct BrowseScreen: View {
                     .padding(.leading, Theme.Layout.contentLeading)
 
                 ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: 56) {
+                    LazyVStack(alignment: .leading, spacing: Theme.Layout.rowGap) {
                         if !continueEntries.isEmpty {
                             ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
                         }
@@ -333,6 +333,7 @@ struct HeroInfo: View {
                 MetaLine(item: details?.item ?? item, details: details)
                 Text(verbatim: overview ?? (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)
                     .font(Theme.body(27))
+                    .lineSpacing(9)
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(2, reservesSpace: true)
                     .frame(maxWidth: 860, alignment: .leading)
@@ -347,7 +348,8 @@ struct HeroInfo: View {
 struct MetaLine: View {
     let item: MediaItem
     let details: Details?
-    var showCertification = false
+    /// Fiche : avec les épisodes sortis, l'âge et le statut, comme le site.
+    var full = false
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -363,10 +365,11 @@ struct MetaLine: View {
             if let details {
                 if item.type == .tv, !details.startedSeasons.isEmpty {
                     Text("^[\(details.startedSeasons.count) saison](inflect: true)")
+                    if full, details.airedCount > 0 { Text("^[\(details.airedCount) épisode](inflect: true)") }
                 } else if item.type == .movie, let runtime = details.runtime, runtime > 0 {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
-                if showCertification, let cert = details.certification {
+                if full, let cert = details.certification {
                     // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
                     if AgeRules.certificationAge(cert) == 0 {
                         Text("Tous publics")
@@ -377,11 +380,25 @@ struct MetaLine: View {
                 if !details.genres.isEmpty {
                     Text(verbatim: Self.genres(details.genres))
                 }
+                if full, let status = Self.status(details.status) { Text(status) }
             }
         }
         .font(Theme.body(27, weight: .medium))
         .foregroundStyle(Theme.textMuted)
         .lineLimit(1)
+    }
+
+    /// Statut d'une série, avec les mots du site.
+    static func status(_ tmdb: String?) -> LocalizedStringKey? {
+        switch tmdb {
+        case "Returning Series": "Série en cours"
+        case "Ended": "Terminée"
+        case "Canceled": "Annulée"
+        case "In Production": "En production"
+        case "Planned": "Planifié"
+        case "Pilot": "Pilote"
+        default: nil
+        }
     }
 
     /// Deux genres au plus, « Drame, Policier », comme sur le site.

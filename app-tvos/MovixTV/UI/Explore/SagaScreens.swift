@@ -11,10 +11,10 @@ struct SagasScreen: View {
             Theme.background.ignoresSafeArea()
             if failed || sagas != nil {
                 ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: 48) {
+                    VStack(alignment: .leading, spacing: 28) {
                         ScreenTitle(text: Text("Sagas"))
                         if let sagas {
-                            LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
+                            LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridSpacing) {
                                 ForEach(sagas) { SagaButton(saga: $0) }
                             }
                             .focusSection()
@@ -50,10 +50,10 @@ struct SagaButton: View {
     var body: some View {
         Button { router.path.append(.explore(.saga(saga))) } label: {
             VStack(alignment: .leading, spacing: 12) {
-                PosterCard(item: MediaItem(id: saga.id, type: .movie, title: saga.name, posterPath: saga.posterPath, backdropPath: nil,
+                PosterCard(item: MediaItem(id: saga.id, type: .movie, title: saga.title, posterPath: saga.posterPath, backdropPath: nil,
                                            overview: "", rating: nil, year: nil))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: saga.name).lineLimit(2, reservesSpace: true)
+                    Text(verbatim: saga.title).font(Theme.body(24, weight: .semibold)).lineLimit(2)
                     if !saga.films.isEmpty {
                         let progress = SagaProgress(saga.films, values: model.store.values)
                         Text("\(progress.watched.count) / \(saga.films.count) vus").foregroundStyle(Theme.textMuted)
@@ -75,6 +75,7 @@ struct SagaScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var loaded: Saga?
+    @State private var runtime = 0
     @State private var failed = false
 
     var body: some View {
@@ -106,13 +107,36 @@ struct SagaScreen: View {
 
     private func load() async {
         failed = false
-        do { loaded = try await model.catalog.saga(saga.id) } catch { failed = loaded == nil }
+        do {
+            let found = try await model.catalog.saga(saga.id)
+            loaded = found
+            runtime = await model.catalog.runtime(of: found)
+        } catch { failed = loaded == nil }
+    }
+
+    /// « 8 films   2001 – 2011   19 h 39 au total   ★ 7,8 en moyenne », comme le site.
+    private func facts(_ saga: Saga) -> some View {
+        let facts = SagaFacts(saga.films)
+        return HStack(spacing: 28) {
+            Text("^[\(saga.films.count) film](inflect: true)")
+            if let years = facts.years { Text(verbatim: years) }
+            if runtime > 0 { Text("\(Format.duration(minutes: runtime)) au total") }
+            if let rating = facts.rating {
+                HStack(spacing: 6) {
+                    Image(systemName: "star.fill").font(.system(size: 22))
+                    Text("\(Format.rating(rating, locale: model.language.locale)) en moyenne")
+                }
+            }
+        }
+        .font(Theme.body(27, weight: .medium))
+        .foregroundStyle(Theme.textMuted)
+        .lineLimit(1)
     }
 
     private func header(_ saga: Saga, _ progress: SagaProgress) -> some View {
         VStack(alignment: .leading, spacing: 22) {
             Badge(text: "Saga")
-            Text(verbatim: saga.name)
+            Text(verbatim: saga.title)
                 .font(Theme.display(84, extraBold: true))
                 .tracking(-84 * 0.02)
                 .foregroundStyle(Theme.text)
@@ -120,6 +144,7 @@ struct SagaScreen: View {
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
             if !saga.films.isEmpty {
+                facts(saga)
                 Text("\(progress.watched.count) / \(saga.films.count) vus")
                     .font(Theme.body(27, weight: .medium))
                     .foregroundStyle(Theme.textMuted)
@@ -130,7 +155,7 @@ struct SagaScreen: View {
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(3)
-                    .frame(maxWidth: 900, alignment: .leading)
+                    .frame(maxWidth: 920, alignment: .leading)
             }
         }
     }
@@ -197,8 +222,8 @@ struct SagaRow: View {
     @State private var loaded: Saga?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            RowTitle(text: Text(verbatim: saga.name))
+        VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
+            RowTitle(text: Text(verbatim: saga.title))
                 .padding(.leading, -Theme.Layout.contentLeading)
             if let loaded, loaded.films.count > 1 {
                 SagaFilms(films: loaded.films, watched: SagaProgress(loaded.films, values: model.store.values).watched)

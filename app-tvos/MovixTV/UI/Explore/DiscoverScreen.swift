@@ -10,7 +10,7 @@ struct DiscoverScreen: View {
 
     var body: some View {
         PagedGrid(spec: filter.spec) {
-            VStack(alignment: .leading, spacing: 32) {
+            VStack(alignment: .leading, spacing: 16) {
                 ScreenTitle(text: title)
                 ScrollView(.horizontal) {
                     HStack(spacing: 16) { controls }
@@ -102,10 +102,10 @@ struct DiscoverScreen: View {
     /// Choix de la partie ouverte, sous les filtres. La rangée reste ouverte : le focus ne bouge pas.
     private func choiceRow(_ part: DiscoverPart) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 16) {
+            HStack(spacing: Theme.Layout.choiceSpacing) {
                 ForEach(Array(choices(part).enumerated()), id: \.offset) { _, choice in
                     Button { choice.apply(&filter) } label: { choice.label.lineLimit(1) }
-                        .buttonStyle(PillButtonStyle(selected: choice.selected))
+                        .buttonStyle(PillButtonStyle(selected: choice.selected, compact: true))
                 }
             }
             .padding(.vertical, 12)

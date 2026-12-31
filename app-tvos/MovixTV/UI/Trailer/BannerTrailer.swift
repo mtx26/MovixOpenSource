@@ -25,7 +25,7 @@ struct BannerTrailerToggle: View {
             on.toggle()
             BannerTrailerSetting.set(on)
         }
-        .padding(.top, 12)
+        .padding(.bottom, 16)
     }
 }
 

@@ -7,9 +7,6 @@ struct AccentSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text("Crochets du focus, progression de lecture et repères du menu.")
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
             HStack(spacing: 20) {
                 ForEach(AccentColor.allCases, id: \.self) { accent in
                     Button { model.setAccent(accent) } label: { Text(accent.label) }
@@ -43,9 +40,7 @@ struct HomeRowsSettingsView: View {
         let titles = Dictionary(registry.homeChoices.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         // Paresseuse : dessinées d'un coup, les rangées figent l'écran et ↓ saute une section.
         LazyVStack(alignment: .leading, spacing: 16) {
-            Text("OK affiche ou cache une rangée ; les flèches changent sa place.")
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
+            SettingsHeading(title: "Rangées de l'accueil", detail: "OK affiche ou cache une rangée ; ▲ et ▼ changent sa place.")
             ForEach(Array(order.enumerated()), id: \.element) { index, id in
                 let shown = visible.contains(id)
                 HStack(spacing: 12) {
@@ -90,9 +85,6 @@ struct RailSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là.")
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
             ForEach(Section.hideable, id: \.self) { section in
                 let shown = !model.railHidden.contains(section)
                 SettingsToggle(title: Text(section.label), icon: section.icon, isOn: shown) {

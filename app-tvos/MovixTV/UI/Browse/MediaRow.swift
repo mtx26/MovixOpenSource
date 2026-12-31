@@ -6,7 +6,7 @@ struct RowTitle: View {
 
     var body: some View {
         text
-            .font(Theme.display(34))
+            .font(Theme.body(30, weight: .semibold))
             .foregroundStyle(Theme.text)
             .padding(.leading, Theme.Layout.contentLeading)
     }
@@ -22,7 +22,7 @@ struct MediaRow: View {
     @Environment(\.rootFocus) private var rootFocus
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
             RowTitle(text: row.spec.name)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .bottom, spacing: row.spec.layout == .rank ? 40 : Theme.Layout.rowSpacing) {
@@ -65,7 +65,7 @@ struct ContinueRow: View {
     @Environment(\.rootFocus) private var rootFocus
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
             RowTitle(text: Text("Reprendre"))
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 48) {

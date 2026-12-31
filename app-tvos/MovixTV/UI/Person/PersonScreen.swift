@@ -160,7 +160,7 @@ private struct CreditRow: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .firstTextBaseline, spacing: 24) {
                 title
-                    .font(Theme.display(34))
+                    .font(Theme.body(30, weight: .semibold))
                     .foregroundStyle(Theme.text)
                 if let caption {
                     Text(verbatim: caption)
