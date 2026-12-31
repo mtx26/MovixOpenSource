@@ -170,6 +170,10 @@ struct BrowseScreen: View {
                         // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
                         Task { @MainActor in self.focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
                     }
+                    // Rangée née pendant que le lecteur couvrait la page : au retour, tvOS y pose le focus sans défiler jusqu'à elle.
+                    .onChange(of: focusedCard) { old, key in
+                        if old == nil, key?.hasPrefix("\(ContinueRow.rowID)|") == true { scroll.scrollTo(ContinueRow.rowID, anchor: .top) }
+                    }
                 }
                 // Sur les côtés, la carte qui a le focus déborde librement ; en
                 // haut, les rangées passées s'effacent sous la bannière au lieu
