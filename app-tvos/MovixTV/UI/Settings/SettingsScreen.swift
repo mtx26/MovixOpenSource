@@ -36,6 +36,7 @@ struct SettingsScreen: View {
     @State private var kidResult: AccountManager.ProfileChange?
     @State private var parentalRequest: ParentalRequest?
     @FocusState private var codeButtonFocused: Bool
+    @FocusState private var linkButtonFocused: Bool
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -83,7 +84,7 @@ struct SettingsScreen: View {
                 isPresented: $confirmingLogout,
                 actions: [
                     DialogAction(label: "Annuler"),
-                    DialogAction(label: "Se déconnecter") { Task { await model.sync.signOut() } },
+                    DialogAction(label: "Se déconnecter", action: signOut),
                 ])
     }
 
@@ -235,6 +236,7 @@ struct SettingsScreen: View {
                 Label("Connecter mon compte", systemImage: "link")
             }
             .buttonStyle(PillButtonStyle())
+            .focused($linkButtonFocused)
         }
     }
 
@@ -314,6 +316,20 @@ struct SettingsScreen: View {
         .font(Theme.body(26))
         .foregroundStyle(Theme.textMuted)
         .frame(maxWidth: 1100, alignment: .leading)
+    }
+
+    /// Le bouton choisi disparaît avec le compte, et tvOS envoie alors le focus dans le menu de gauche :
+    /// il est redonné à « Connecter mon compte » jusqu'à ce qu'il y reste.
+    private func signOut() {
+        Task { @MainActor in
+            await model.sync.signOut()
+            var held = 0
+            for _ in 0..<15 where held < 3 && pane == .account {
+                held = linkButtonFocused ? held + 1 : 0
+                linkButtonFocused = true
+                try? await Task.sleep(for: .milliseconds(100))
+            }
+        }
     }
 
     // MARK: Code parental
