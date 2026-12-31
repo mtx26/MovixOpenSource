@@ -4218,6 +4218,10 @@
     "flags": "Flags"
   },
   "liveTV": {
+    "noFavorites": "No favorite channels.",
+    "onScreen": "On screen",
+    "previousChannel": "Previous channel",
+    "nextChannel": "Next channel",
     "checkConnection": "Check your connection, then try again.",
     "genres": {
       "all": "All",

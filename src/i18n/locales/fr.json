@@ -4227,6 +4227,10 @@
     "flags": "Drapeaux"
   },
   "liveTV": {
+    "noFavorites": "Aucune chaîne favorite.",
+    "onScreen": "À l'écran",
+    "previousChannel": "Chaîne précédente",
+    "nextChannel": "Chaîne suivante",
     "checkConnection": "Vérifie ta connexion, puis réessaie.",
     "genres": {
       "all": "Tout",
