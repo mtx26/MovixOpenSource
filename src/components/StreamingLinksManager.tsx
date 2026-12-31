@@ -865,7 +865,7 @@ const StreamingLinksManager: React.FC = () => {
                   <div className="mt-4">
                     <button
                       onClick={showMassAddInterface}
-                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
+                      className="px-4 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
                     >
                       {t('streamingLinks.massAdd')}
                     </button>
@@ -924,7 +924,7 @@ const StreamingLinksManager: React.FC = () => {
                     ))}
                     <button
                       onClick={addLinkInput}
-                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
+                      className="px-4 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700"
                     >
                       {t('streamingLinks.addLink')}
                     </button>
@@ -935,7 +935,7 @@ const StreamingLinksManager: React.FC = () => {
                 <div className="flex space-x-4">
                   <button
                     onClick={saveLinks}
-                    className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
+                    className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
                   >
                     {t('streamingLinks.saveLinks')}
                   </button>
@@ -1002,7 +1002,7 @@ const StreamingLinksManager: React.FC = () => {
                 </div>
                 <button
                   onClick={saveDownloadLink}
-                  className="px-4 py-2 rounded bg-green-600 text-white"
+                  className="px-4 py-2 rounded-[14px] bg-red-600 text-white hover:bg-red-700"
                 >
                   Ajouter le lien
                 </button>
@@ -1090,7 +1090,7 @@ const StreamingLinksManager: React.FC = () => {
           <div className="flex space-x-4">
             <button
               onClick={processMassEpisodeLinks}
-              className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
+              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
             >
               {t('streamingLinks.addEpisodes')}
             </button>

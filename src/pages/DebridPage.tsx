@@ -460,7 +460,7 @@ const DebridPage: React.FC = () => {
                           href={result.link}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-700 rounded-xl text-white font-medium transition-colors"
+                          className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 rounded-[14px] text-white font-medium transition-colors"
                         >
                           <Download className="w-5 h-5" />
                           {t('debrid.downloadBtn')}

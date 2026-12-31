@@ -292,13 +292,13 @@ const VipKeysManager: React.FC = () => {
           <div className="flex space-x-2">
             <button
               onClick={generateKey}
-              className="px-4 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
+              className="px-4 py-2 bg-white/10 text-white rounded-[14px] hover:bg-white/20 font-semibold"
             >
               {t('admin.generate')}
             </button>
             <button
               onClick={addKey}
-              className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
+              className="px-4 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
             >
               {t('admin.add')}
             </button>
@@ -415,7 +415,7 @@ const VipKeysManager: React.FC = () => {
                       </button>
                       <button
                         onClick={() => openEditModal(key)}
-                        className="px-3 py-1 bg-yellow-600 text-white text-sm rounded hover:bg-yellow-700"
+                        className="px-3 py-1 bg-white/10 text-white text-sm rounded-[10px] hover:bg-white/20"
                       >
                         {t('admin.edit')}
                       </button>
@@ -484,13 +484,13 @@ const VipKeysManager: React.FC = () => {
           <div className="flex rounded-xl bg-white/5 border border-white/10 p-1">
             <button
               onClick={() => setEditMode('duration')}
-              className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${editMode === 'duration' ? 'bg-green-600 text-white' : 'text-gray-400 hover:text-white'}`}
+              className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${editMode === 'duration' ? 'bg-red-600 text-white' : 'text-gray-400 hover:text-white'}`}
             >
               {t('admin.relativeDuration', 'Durée relative')}
             </button>
             <button
               onClick={() => setEditMode('date')}
-              className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${editMode === 'date' ? 'bg-green-600 text-white' : 'text-gray-400 hover:text-white'}`}
+              className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-all ${editMode === 'date' ? 'bg-red-600 text-white' : 'text-gray-400 hover:text-white'}`}
             >
               {t('admin.preciseDate', 'Date précise')}
             </button>
@@ -536,7 +536,7 @@ const VipKeysManager: React.FC = () => {
           <div className="flex space-x-4">
             <button
               onClick={handleEditSubmit}
-              className="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold"
+              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
             >
               {t('admin.save')}
             </button>

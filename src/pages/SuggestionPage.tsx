@@ -728,7 +728,7 @@ const SuggestionPage: React.FC = () => {
                     return (
                       <Button
                         onClick={goToNextQuestion}
-                        className="bg-green-600 hover:bg-green-700 text-white px-6"
+                        className="bg-red-600 hover:bg-red-700 text-white px-6"
                       >
                         <Sparkles className="h-4 w-4 mr-2" />
                         {t('suggestionPage.getSuggestion')}

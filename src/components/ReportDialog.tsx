@@ -65,7 +65,7 @@ export default function ReportDialog({
           type="button"
           onClick={onSubmit}
           disabled={!reason || submitting}
-          className="flex-1 px-4 py-2.5 bg-orange-600 hover:bg-orange-500 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-xl font-medium transition-colors text-sm flex items-center justify-center gap-2"
+          className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-700 disabled:bg-gray-700 disabled:text-gray-500 text-white rounded-[14px] font-medium transition-colors text-sm flex items-center justify-center gap-2"
         >
           <Flag className="w-4 h-4" />
           {submitting ? t('common.loading') : t('comments.reportSubmit')}

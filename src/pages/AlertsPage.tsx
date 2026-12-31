@@ -155,7 +155,7 @@ const AlertsPage: React.FC = () => {
             </p>
             <Link
               to="/tv-shows"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-xl font-medium transition-colors"
+              className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-[14px] font-medium transition-colors"
             >
               <ExternalLink className="w-4 h-4" />
               {t('alerts.browseShows')}
@@ -231,7 +231,7 @@ const AlertsPage: React.FC = () => {
                               />
                               <button
                                 onClick={() => handleSaveEdit(alert.id)}
-                                className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white rounded text-xs transition-colors"
+                                className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded-[10px] text-xs transition-colors"
                               >
                                 {t('alerts.saveAlert')}
                               </button>

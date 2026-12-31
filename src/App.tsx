@@ -2082,7 +2082,7 @@ const MaintenancePage = ({ onContinue }: { onContinue: () => void }) => (
       </p>
       <button
         onClick={onContinue}
-        className="mt-2 inline-block bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
+        className="mt-2 inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-[14px] transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
       >
         {i18n.t('maintenance.continueAnyway')}
       </button>

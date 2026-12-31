@@ -197,7 +197,7 @@ const AlertMenu: React.FC<AlertMenuProps> = ({
               e.stopPropagation();
               handleConfirm();
             }}
-            className="flex-1 px-4 py-3 bg-yellow-600 hover:bg-yellow-700 text-white rounded-xl font-medium transition-colors"
+            className="flex-1 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-[14px] font-medium transition-colors"
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
           >

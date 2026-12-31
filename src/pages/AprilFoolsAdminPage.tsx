@@ -436,7 +436,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                   </div>
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-black transition hover:bg-emerald-400"
+                    className="inline-flex items-center gap-2 rounded-[14px] bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
                   >
                     <Plus className="h-4 w-4" />
                     {t('aprilAdmin.vipKeys.createButton')}

@@ -862,7 +862,7 @@ const Top10Page: React.FC = () => {
               {t('top10.evolvingRankingDesc')}
             </p>
             <Link to="/">
-              <button className="inline-flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white px-6 py-3 rounded-lg font-semibold transition-colors">
+              <button className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-[14px] font-semibold transition-colors">
                 <ArrowLeft className="w-4 h-4" />
                 {t('top10.exploreCatalog')}
               </button>

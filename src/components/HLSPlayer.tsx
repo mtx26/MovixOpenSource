@@ -12072,7 +12072,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
               {castStatus.errorCode === 'MOVIX_RELAY_RELOAD_REQUIRED' && <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="mt-3 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-black transition-colors hover:bg-amber-300"
+                className="mt-3 rounded-[14px] bg-red-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-red-700"
               >
                 {t('watch.reloadToRetry')}
               </button>}
