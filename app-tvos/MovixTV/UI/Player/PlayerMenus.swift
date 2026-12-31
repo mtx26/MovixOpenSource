@@ -17,7 +17,7 @@ final class PlayerMenus {
         viewController.view.addGestureRecognizer(RemoteActivity { [weak self] in self?.controller?.userActivity() })
         // Vitesse : réglage du système, gardé d'une source et d'un épisode à l'autre (`defaultRate`).
         viewController.speeds = PlayerMenuRules.speeds.map {
-            AVPlaybackSpeed(rate: $0, localizedName: PlayerMenuRules.speedLabel($0, locale: L10n.locale))
+            NamedSpeed(rate: $0, localizedName: PlayerMenuRules.speedLabel($0, locale: L10n.locale))
         }
         menuSignature = nil
         refresh()
@@ -192,4 +192,9 @@ private final class RemoteActivity: UIGestureRecognizer {
         onActivity()
         state = .failed
     }
+}
+
+/// Le menu Vitesse du système écrit le nom chiffré (« 0,25× »), pas `localizedName` : les deux disent la même chose ici.
+private final class NamedSpeed: AVPlaybackSpeed {
+    override var localizedNumericName: String { localizedName }
 }
