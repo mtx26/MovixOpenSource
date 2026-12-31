@@ -2813,6 +2813,16 @@
         }
       }
     },
+    "Il faut avoir regardé un peu plus de titres sur le site cette année-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need to have watched a few more titles on the website that year."
+          }
+        }
+      }
+    },
     "Il faut avoir regardé un peu plus de titres cette année-là." : {
       "localizations" : {
         "en" : {
@@ -6705,6 +6715,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking… %lld/%lld"
+          }
+        }
+      }
+    },
+    "Vérifie la connexion, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection, then try again."
           }
         }
       }
