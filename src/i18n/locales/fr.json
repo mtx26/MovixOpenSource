@@ -3464,7 +3464,7 @@
         "lowest": "Plus basse qualité"
       },
       "qualitySortHint": {
-        "manual": "Le site lance la première source disponible de la liste ci-dessous.",
+        "manual": "Ta langue préférée d'abord, puis la première source disponible de la liste ci-dessous.",
         "best": "Le site mesure les sources allumées et lance la meilleure. L'ordre ne compte plus.",
         "lowest": "Le site mesure les sources allumées et lance la plus légère. L'ordre ne compte plus."
       },
@@ -3476,7 +3476,7 @@
       "sectionHostersAnime": "Ordre des hosters",
       "sectionLanguages": "Langues",
       "sectionMovieLanguages": "Langue préférée",
-      "sectionMovieLanguagesDescription": "S'applique aux sources avec plusieurs versions (FStream, Lynx, Viper). Glisse pour réordonner, désactive les langues que tu ne veux jamais en auto.",
+      "sectionMovieLanguagesDescription": "La langue passe avant l'ordre des sources. Glisse pour réordonner, désactive les langues que tu ne veux jamais en auto.",
       "sectionAdvanced": "Hosters personnalisés & regex (avancé)",
       "sectionAdvancedDescription": "Ajouter des domaines à un hoster built-in ou créer vos propres hosters.",
       "sectionBuiltinHosters": "Hosters built-in",
