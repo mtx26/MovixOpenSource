@@ -11,7 +11,7 @@ struct PartyTests {
     }
 
     @Test func packetsAreRead() {
-        #expect(PartyPacket(#"0{"sid":"a","upgrades":[],"pingInterval":25000,"pingTimeout":20000}"#) == .open(silence: 45000))
+        #expect(PartyPacket(#"0{"sid":"a","upgrades":[],"pingInterval":25000,"pingTimeout":20000}"#) == .open(silence: 45000, interval: 25000))
         #expect(PartyPacket("2") == .ping && PartyPacket("1") == .closed)
         #expect(PartyPacket(#"40/watchparty,{"sid":"me"}"#) == .joined(id: "me"))
         #expect(PartyPacket(#"44/watchparty,{"message":"non"}"#) == .refused)
@@ -48,7 +48,7 @@ struct PartyTests {
         #expect(PartySync.move(.fluid, drift: 0.3, roomRate: 1, correcting: false) == .rate(1, correcting: false))
         #expect(PartySync.move(.fluid, drift: 0.3, roomRate: 1, correcting: true) == .rate(1 + 0.3 * 0.06, correcting: true))
         #expect(PartySync.move(.fluid, drift: -4, roomRate: 1, correcting: false) == .rate(0.97, correcting: true))
-        #expect(PartySync.move(.fluid, drift: 6, roomRate: 1, correcting: false) == .ask)
+        #expect(PartySync.move(.fluid, drift: 6, roomRate: 1, correcting: false) == .ask(1.03))
         // Classique, à l'arrêt : le seuil est plus serré.
         #expect(PartySync.move(.classic, drift: 0.8, roomRate: 1, correcting: false, roomPlaying: false) == .jump)
         // À 2×, dix secondes de vidéo en font cinq de retard.
@@ -60,7 +60,7 @@ struct PartyTests {
         #expect(PartySync.move(.synchro, drift: 0.5, roomRate: 1, correcting: false) == .rate(1.05, correcting: true))
         #expect(PartySync.move(.synchro, drift: 2, roomRate: 1, correcting: false) == .wait)
         #expect(PartySync.move(.synchro, drift: -2, roomRate: 1, correcting: false) == .hold)
-        #expect(PartySync.move(.synchro, drift: 40, roomRate: 1, correcting: false) == .jump)
+        #expect(PartySync.move(.synchro, drift: 40, roomRate: 1, correcting: false) == .wait)
     }
 
     @Test func gesturesAreWhatTheRoomDidNotAskFor() {
@@ -135,7 +135,7 @@ struct SharedPartyTests {
             switch PartySync.move(mode, drift: c.drift, roomRate: c.roomRate, correcting: false) {
             case .rate(let value, _): (expected, rate) = ("rate", value)
             case .jump: (expected, rate) = ("jump", c.roomRate)
-            case .ask: (expected, rate) = ("ask", c.roomRate)
+            case .ask(let value): (expected, rate) = ("ask", value)
             case .hold: (expected, rate) = ("hold", c.roomRate)
             case .wait: (expected, rate) = ("wait", c.roomRate)
             }

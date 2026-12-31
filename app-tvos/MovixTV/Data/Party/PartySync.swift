@@ -24,16 +24,13 @@ nonisolated enum PartySync {
         case rate(Double, correcting: Bool)
         /// Trop loin : se replacer.
         case jump
-        /// Fluide, trop loin : la personne choisit de rejoindre.
-        case ask
+        /// Fluide, loin : la vitesse corrige, et la personne peut rejoindre.
+        case ask(Double)
         /// Synchro : en avance, attendre le salon sur place.
         case hold
         /// Synchro : en retard, demander au salon d'attendre.
         case wait
     }
-
-    /// Au-delà, ce n'est plus un retard mais un lecteur à placer.
-    static let placing = 10.0
 
     /// `drift` : secondes de retard sur le salon ; négatif, en avance. `roomPlaying` ne compte qu'en classique.
     static func move(_ mode: PartyMode, drift: Double, roomRate: Double, correcting: Bool, roomPlaying: Bool = true) -> Move {
@@ -41,7 +38,6 @@ nonisolated enum PartySync {
         func toward(_ gain: Double, _ most: Double) -> Double { roomRate * (1 + min(most, max(-most, late * gain))) }
         switch mode {
         case .synchro:
-            if abs(late) >= placing { return .jump }
             if late >= 1 { return .wait }
             if late <= -1 { return .hold }
             return abs(late) < 0.05 ? .rate(roomRate, correcting: false) : .rate(toward(0.2, 0.05), correcting: true)
@@ -49,7 +45,7 @@ nonisolated enum PartySync {
             // La règle du site (`classicSyncThreshold`) : un saut au-delà du seuil, jamais de vitesse corrigée.
             return abs(drift) > (roomPlaying ? 1.5 : 0.5) ? .jump : .rate(roomRate, correcting: false)
         case .fluid:
-            if abs(late) >= 5 { return .ask }
+            if abs(late) >= 5 { return .ask(toward(0.06, 0.03)) }
             guard abs(late) >= 0.5 || (correcting && abs(late) >= 0.1) else { return .rate(roomRate, correcting: false) }
             return .rate(toward(0.06, 0.03), correcting: true)
         }
