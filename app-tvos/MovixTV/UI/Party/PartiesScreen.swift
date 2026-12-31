@@ -91,7 +91,7 @@ struct PartiesScreen: View {
             } else if failed {
                 VStack(alignment: .leading, spacing: 24) {
                     Text("Salons injoignables").font(Theme.display(34)).foregroundStyle(Theme.text)
-                    Text("Vérifie la connexion, puis réessaie.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                    Text("Vérifie la connexion de la télé, puis réessaie.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
                     Button { Task { await load() } } label: { Text("Réessayer") }.buttonStyle(PillButtonStyle())
                 }
             } else {

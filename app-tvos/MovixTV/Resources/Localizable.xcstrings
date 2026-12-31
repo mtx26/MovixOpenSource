@@ -5751,6 +5751,16 @@
         }
       }
     },
+    "Vérifie la connexion de la télé, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the TV's connection, then try again."
+          }
+        }
+      }
+    },
     "Vérifie la connexion, puis réessaie." : {
       "localizations" : {
         "en" : {
