@@ -179,7 +179,13 @@ class SyncManager(
      */
     private suspend fun refreshLists(account: Account) {
         if (synchronized(outbox) { Shelves.LISTS !in outbox }) return
-        val remote = api.profileData(account.token, account.profileId)
+        val remote = try {
+            api.profileData(account.token, account.profileId)
+        } catch (e: MovixHttpException) {
+            // Profil supprimé : l'envoi qui suit est refusé aussi, et abandonné là.
+            if (!isRefused(e.code)) throw e
+            return
+        }
         // Profil entièrement vide : le serveur n'a pas pu lire son fichier.
         if (remote.isEmpty()) return
         val pending = synchronized(outbox) { outbox.filterKeys { it == Shelves.LISTS } }
@@ -225,7 +231,7 @@ class SyncManager(
             accounts.useProfile(profile)
             lastPullAt = System.currentTimeMillis()
         }
-        accounts.syncProfileVip(remote["access_code"])
+        accounts.syncProfileVip(account, remote["access_code"])
         Log.i("MovixSync", "profil changé : ${remote.count { SyncMerge.isSynced(it.key) }} clé(s) reçue(s)")
         return true
     }
@@ -268,7 +274,7 @@ class SyncManager(
         }
         if (stale) return pull(force = true)
         // Clé VIP posée sur le site après la liaison (ou profil sans clé) : voir VipProfileRule.
-        accounts.syncProfileVip(remote["access_code"])
+        accounts.syncProfileVip(account, remote["access_code"])
         flush()
     }
 

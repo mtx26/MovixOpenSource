@@ -31,6 +31,8 @@ const SCREENS: { [name: string]: (props: any) => any } = {
   code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
   explore: ExploreScreen, topten: TopTenScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
 };
+/** Se posent sur l'écran qui les ouvre, visible derrière. */
+const OVER = ['titlemenu', 'ask', 'listname'];
 
 const Rail = ({ page }: { page: string }) => {
   // Les chaînes n'ont pas de restriction d'âge ; un profil limité ne discute pas avec des inconnus.
@@ -98,9 +100,8 @@ function App() {
       {all.map((r, i) => {
         const Page = SCREENS[r.name];
         const front = i === all.length - 1;
-        // Le menu d'un titre se pose sur son écran, qui reste visible dessous.
-        const over = r.name === 'titlemenu';
-        const under = i === all.length - 2 && all[i + 1].name === 'titlemenu';
+        const over = OVER.indexOf(r.name) >= 0;
+        const under = i === all.length - 2 && OVER.indexOf(all[i + 1].name) >= 0;
         const content = Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (

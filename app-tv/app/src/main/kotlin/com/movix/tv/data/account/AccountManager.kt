@@ -361,10 +361,13 @@ class AccountManager(
      * tirage ([VipProfileRule]) : la télé sans VIP la prend (revérifiée par le
      * serveur) ; un profil sans clé reçoit celle de la télé.
      */
-    internal suspend fun syncProfileVip(raw: String?) {
+    internal suspend fun syncProfileVip(account: Account, raw: String?) {
+        // Déconnecté ou relié à un autre compte depuis la lecture du profil.
+        fun same() = current?.token == account.token
+        if (!same()) return
         val key = VipProfileRule.profileKey(raw)
         when (VipProfileRule.action(vip.state.value, key)) {
-            VipProfileRule.Action.IMPORT -> runCatching { vip.submit(key!!) }
+            VipProfileRule.Action.IMPORT -> runCatching { vip.submit(key!!, ::same) }
             VipProfileRule.Action.SHARE -> shareVip()
             VipProfileRule.Action.NONE -> Unit
         }
@@ -407,6 +410,7 @@ class AccountManager(
         if (parental.hasCode.value) saveLocalLimit(ParentalRules.limitAfterSignOut(account.ageRestriction, localLimit))
         store.writeAll(SyncManager.libraryKeys(store.snapshot()).plus(listOf(TvKeys.ACCOUNT, PROFILES_CACHE)).associateWith { null })
         publish(null)
+        vip.clear()
         onSignedOut()
     }
 

@@ -214,7 +214,7 @@ class AccountApi(private val client: OkHttpClient, private val json: Json, priva
         val req = Request.Builder().url(url("api/profiles/$profileId/data")).header("Authorization", "Bearer $token").build()
         client.newCall(req).execute().use { res ->
             if (res.code == 401) throw SessionRevokedException()
-            if (!res.isSuccessful) throw IOException("profile data ${res.code}")
+            if (!res.isSuccessful) throw MovixHttpException(res.code, "profile data ${res.code}")
             val root = json.parseToJsonElement(res.body.string()) as? JsonObject
             // Une réponse sans données n'est pas un profil vide : la télé effacerait sa bibliothèque.
             val data = root?.get("data") as? JsonObject ?: throw IOException("profile data sans données")

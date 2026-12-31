@@ -48,7 +48,7 @@ import { ChristmasAtmosphere } from './components/ChristmasAtmosphere';
 import { useIdleTimer } from './hooks/useIdleTimer';
 import { startVipVerification } from './utils/vipUtils';
 import { readLocalStorage, readSessionStorage } from './utils/browserStorage';
-import { broadcastAuthChange, clearStoredAuthSession, getResolvedAccountContext } from './utils/accountAuth';
+import { endSession, getResolvedAccountContext } from './utils/accountAuth';
 import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS } from './utils/syncStorage';
 import { computeObjectPatch, computeSyncOps } from './utils/syncOps';
 import { serverMarkWrites, serverStorageWrites } from './components/profile/watchMarks';
@@ -79,7 +79,6 @@ detectInitialLanguage();
 
 // Global 401 handler: on any 401 from axios, clear storage and redirect to /
 // 403 is NOT intercepted here — it can come from Turnstile, admin checks, etc.
-// Uses __forceClearInProgress flag to prevent sync operations during forced clear
 (function setupAxios401Handler() {
   if ((window as any).__axios401Set) return;
   (window as any).__axios401Set = true;
@@ -108,19 +107,8 @@ detectInitialLanguage();
 
         // N'appliquer le clear/redirect que pour le domaine API configuré et pas pour /api/admin/check
         if (API_HOSTNAME && hostname === API_HOSTNAME && !isAdminCheckRoute) {
-          // Marquer qu'on est en train de faire un clear forcé pour éviter le sync
-          (window as any).__forceClearInProgress = true;
-
-          try {
-            clearStoredAuthSession();
-            broadcastAuthChange();
-          } catch { }
+          try { endSession(); } catch { }
           try { sessionStorage.clear(); } catch { }
-
-          // Réinitialiser le flag après un court délai
-          setTimeout(() => {
-            (window as any).__forceClearInProgress = false;
-          }, 1000);
 
           window.location.href = '/';
         }
@@ -851,7 +839,9 @@ const PersistenceManager = () => {
 
     // Garde des envois pour plus tard, à la suite de ceux du même profil déjà
     // gardés. Rend le contenu écrit s'il n'y en avait pas, sinon null.
-    const addToOutbox = (pending: Array<Record<string, unknown>>, userInfo: ReturnType<typeof getUserInfo>): string | null => {
+    const addToOutbox = (pending: Array<Record<string, unknown>>, userInfo: ReturnType<typeof getUserInfo>, authToken: string): string | null => {
+      // Session quittée pendant l'envoi : le navigateur ne garde rien du compte.
+      if (storage.getItem('auth_token') !== authToken) return null;
       // We MERGE with any existing outbox for the same user/profile rather
       // than overwriting. Without merge, a chain of partial failures (replay
       // 5xx → next-session writes → next unload) would silently drop the
@@ -995,7 +985,7 @@ const PersistenceManager = () => {
           // Des changements plus anciens attendent : ils partent d'abord.
           if (hasOutboxFor(profileId)) await replayOutboxIfAny();
           if (hasOutboxFor(profileId)) {
-            addToOutbox(ops, userInfo);
+            addToOutbox(ops, userInfo, authToken);
             scheduleRetry();
             return;
           }
@@ -1017,8 +1007,8 @@ const PersistenceManager = () => {
             });
             sent = index + batch.length;
             // « Vu » posé ou retiré par le serveur (fin de lecture, série et ses
-            // épisodes). Ignoré si le profil a changé pendant l'envoi.
-            if (storage.getItem('selected_profile_id') === userInfo.profileId) {
+            // épisodes). Ignoré si le profil ou la session a changé pendant l'envoi.
+            if (storage.getItem('auth_token') === authToken && storage.getItem('selected_profile_id') === userInfo.profileId) {
               writeFromServer(serverMarkWrites((key) => storage.getItem(key), response.data));
             }
           }
@@ -1031,7 +1021,7 @@ const PersistenceManager = () => {
           syncDiag.lastError = (e instanceof Error ? e.message : String(e)).slice(0, 200);
           console.error('Delta sync failed', e);
           if (!isPermanentSyncError(e)) {
-            addToOutbox(ops.slice(sent), userInfo);
+            addToOutbox(ops.slice(sent), userInfo, authToken);
             scheduleRetry();
           }
         } finally {
@@ -1346,18 +1336,8 @@ const PersistenceManager = () => {
       }
     }, 10000); // every 10s
 
-    // Flush any pending debounced ops when the tab is hidden or unloaded so
-    // fast refresh / close after a toggle doesn't silently drop the change.
-    // Uses fetch with keepalive so the request survives page unload.
-    const flushPendingOpsSync = () => {
-      if (isProfileDataLoadingRef.current) return;
-      if ((window as unknown as { __forceClearInProgress?: boolean }).__forceClearInProgress) return;
-
-      const userInfo = getUserInfo();
-      if (!userInfo.type || !userInfo.profileId || !['oauth', 'bip39'].includes(userInfo.type)) return;
-      const authToken = readLocalStorage('auth_token');
-      if (!authToken) return;
-
+    // Changements pas encore partis, retirés des files d'attente en mémoire.
+    const takePendingOps = () => {
       // Synchronously drain pendingDiffs FIRST. The microtask scheduled by
       // the wrapped setItem/removeItem may not have run yet on Firefox: its
       // unload sequencing can fire pagehide before the microtask checkpoint
@@ -1396,6 +1376,22 @@ const PersistenceManager = () => {
         }
       }
       progressOpsMapRef.current.clear();
+      return pending;
+    };
+
+    // Flush any pending debounced ops when the tab is hidden or unloaded so
+    // fast refresh / close after a toggle doesn't silently drop the change.
+    // Uses fetch with keepalive so the request survives page unload.
+    const flushPendingOpsSync = () => {
+      if (isProfileDataLoadingRef.current) return;
+      if ((window as unknown as { __forceClearInProgress?: boolean }).__forceClearInProgress) return;
+
+      const userInfo = getUserInfo();
+      if (!userInfo.type || !userInfo.profileId || !['oauth', 'bip39'].includes(userInfo.type)) return;
+      const authToken = readLocalStorage('auth_token');
+      if (!authToken) return;
+
+      const pending = takePendingOps();
       if (!pending.length) return;
 
       // Persist a recovery outbox to localStorage BEFORE the keepalive fetch.
@@ -1406,7 +1402,7 @@ const PersistenceManager = () => {
       // restore stale backend state — losing the user's write. ProfileContext
       // .replayOutboxIfAny reads this on boot and POSTs before the wipe runs.
       // Contenu écrit ici, s'il ne reste rien d'une visite précédente.
-      const ownOutbox = addToOutbox(pending, userInfo);
+      const ownOutbox = addToOutbox(pending, userInfo, authToken);
 
       try {
         const requests: Array<Promise<boolean>> = [];
@@ -1443,6 +1439,13 @@ const PersistenceManager = () => {
       }
     };
 
+    // Déconnexion (accountAuth.ts) : ce qui attend part avant l'effacement.
+    const syncWindow = window as unknown as { sendPendingSync?: () => Promise<void> };
+    syncWindow.sendPendingSync = () => {
+      const pending = isProfileDataLoadingRef.current ? [] : takePendingOps();
+      return pending.length ? sendOps(pending) : inOrder(replayOutboxIfAny);
+    };
+
     const handlePageHide = () => flushPendingOpsSync();
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flushPendingOpsSync();
@@ -1454,6 +1457,7 @@ const PersistenceManager = () => {
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
+      delete syncWindow.sendPendingSync;
       window.removeEventListener('storage', storageListener);
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('online', retryOutbox);
