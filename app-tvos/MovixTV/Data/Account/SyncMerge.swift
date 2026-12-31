@@ -57,9 +57,6 @@ nonisolated enum SyncMerge {
 
     private static func isProgress(_ key: String) -> Bool { key.hasPrefix("progress_") }
 
-    /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
-    private static let received: Set<String> = [Library.historyDisabledKey, SkipSettings.key]
-
     /// `base` : pour les clés en attente, la valeur du serveur dont est partie la télé.
     static func merge(local: [String: String], remote: [String: String], pending: Set<String>, base: [String: String] = [:]) -> Result {
         var apply: [String: String?] = [:]
