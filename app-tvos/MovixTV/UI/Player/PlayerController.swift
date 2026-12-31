@@ -44,6 +44,8 @@ final class PlayerController {
     var extractingId: String?
     /// Épisodes de la série par saison, pour le menu Épisodes (gardés d'un épisode à l'autre).
     private(set) var seasonEpisodes: [Int: [Episode]] = [:]
+    /// Saisons montrées dont le premier épisode n'est pas sorti.
+    private(set) var upcomingSeasons: Set<Int> = []
     /// Définitions du flux lu ; vide quand il n'y en a qu'une.
     var imageLevels: [ImageLevel] = []
     @ObservationIgnored var imageLimit: Int?
@@ -307,6 +309,7 @@ final class PlayerController {
             return refreshControls()
         }
         guard let show = try? await model.catalog.details(type: .tv, id: request.tmdbId), request == target.request else { return }
+        upcomingSeasons = show.upcomingSeasons
         next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
         refreshControls()
     }

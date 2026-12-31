@@ -171,6 +171,18 @@ struct DetailsDecodingTests {
         }
     }
 
+    /// Cas communs : `tests/fixtures/episodes-a-venir.json`.
+    @Test func datesOfEpisodesNotOutYet() throws {
+        struct Case: Decodable { var name: String; var today: String; var airDate: String?; var fr: String?; var en: String? }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: root.appending(path: "tests/fixtures/episodes-a-venir.json")))
+        #expect(!cases.isEmpty)
+        for c in cases {
+            #expect(ReleaseCalendar.shortDate(c.airDate, after: c.today, locale: Locale(identifier: "fr")) == c.fr, "\(c.name)")
+            #expect(ReleaseCalendar.shortDate(c.airDate, after: c.today, locale: Locale(identifier: "en")) == c.en, "\(c.name)")
+        }
+    }
+
     @Test func unreadableListEntryDoesNotDropThePage() throws {
         let page = try JSONDecoder().decode(TmdbPage.self, from: Data(#"{"results": [{"id": 1, "title": "A"}, {"title": "sans id"}], "total_pages": 3}"#.utf8))
         #expect(page.results.map(\.id) == [1])

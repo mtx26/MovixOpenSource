@@ -112,10 +112,12 @@ nonisolated struct TmdbSeasonSummary: Decodable, Sendable {
 nonisolated struct TmdbLastEpisode: Decodable, Sendable {
     var seasonNumber: Int
     var episodeNumber: Int
+    var airDate: String?
 
     enum CodingKeys: String, CodingKey {
         case seasonNumber = "season_number"
         case episodeNumber = "episode_number"
+        case airDate = "air_date"
     }
 }
 
@@ -188,6 +190,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var companies: [TmdbNamed]?
     var seasons: [TmdbSeasonSummary]?
     var lastEpisode: TmdbLastEpisode?
+    var nextEpisode: TmdbLastEpisode?
     var videos: TmdbResults<TmdbVideo>?
     var contentRatings: TmdbResults<TmdbRating>?
     var releaseDates: TmdbResults<TmdbReleaseCountry>?
@@ -201,6 +204,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, title, name, overview, adult, status, runtime, genres, networks, seasons, videos, credits, recommendations, similar
         case lastEpisode = "last_episode_to_air"
+        case nextEpisode = "next_episode_to_air"
         case imdbId = "imdb_id"
         case externalIds = "external_ids"
         case posterPath = "poster_path"
@@ -231,7 +235,10 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
         let shown = (seasons ?? []).filter { $0.seasonNumber > 0 && ($0.episodeCount ?? 0) > 0 }
         let seasonNumbers = Set(shown.map(\.seasonNumber)).sorted()
         let ended = status == "Ended" || status == "Canceled"
+        // Son premier épisode à venir l'emporte : la date de la saison est parfois plus tôt de deux jours.
+        let awaited = nextEpisode.flatMap { $0.episodeNumber == 1 && ($0.airDate ?? "") > today ? $0.seasonNumber : nil }
         let started = shown.filter { season in
+            if season.seasonNumber == awaited { return false }
             let day = season.airDate ?? ""
             return (day.isEmpty ? ended : day <= today) || season.seasonNumber <= (lastEpisode?.seasonNumber ?? 0)
         }
@@ -359,6 +366,7 @@ nonisolated struct Details: Sendable {
     var seasonNumbers: [Int]
     /// Celles qui ont commencé : seules comptées dans « 2 saisons ».
     var startedSeasons: Set<Int> = []
+    var upcomingSeasons: Set<Int> { Set(seasonNumbers).subtracting(startedSeasons) }
     var studio: String?
     var certification: String?
     var trailerKey: String?

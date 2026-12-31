@@ -1777,6 +1777,16 @@
         }
       }
     },
+    "Diffusion prévue le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled for %@"
+          }
+        }
+      }
+    },
     "DNS chiffré 1.1.1.1" : {
       "localizations" : {
         "en" : {
@@ -5392,6 +5402,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Season %lld"
+          }
+        }
+      }
+    },
+    "Saison %lld · À venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %lld · Upcoming"
           }
         }
       }

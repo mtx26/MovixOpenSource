@@ -242,9 +242,9 @@ struct DetailsScreen: View {
         if animeMode, let anime { AnimeMode.ranks(anime) } else { details.seasonNumbers }
     }
 
-    private func seasonLabel(_ number: Int) -> Text {
+    private func seasonLabel(_ number: Int, _ details: Details) -> Text {
         if animeMode, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
-        return Text("Saison \(number)")
+        return !animeMode && details.upcomingSeasons.contains(number) ? Text("Saison \(number) · À venir") : Text("Saison \(number)")
     }
 
     private func switchAnimeMode(_ details: Details) {
@@ -262,7 +262,7 @@ struct DetailsScreen: View {
         ScrollView(.horizontal) {
             HStack(spacing: 16) {
                 ForEach(seasonNumbers(details), id: \.self) { number in
-                    Button { season = number } label: { seasonLabel(number) }
+                    Button { season = number } label: { seasonLabel(number, details) }
                         .buttonStyle(PillButtonStyle(selected: number == season))
                 }
             }
