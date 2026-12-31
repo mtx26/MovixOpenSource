@@ -1,6 +1,7 @@
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
-import { CALENDAR_DAYS, Event, followedShows, sagaOrder } from './explore';
+import { SAGA_IDS, sagaOrder } from '../../../../src/utils/sagaInfo';
+import { CALENDAR_DAYS, Event, followedShows } from './explore';
 import { api } from './service';
 import * as shelves from './shelves';
 import { allowed, Item, keyOf, tmdb, toItem } from './tmdb';
@@ -15,10 +16,6 @@ export interface Saga {
   /** Dans l'ordre de sortie. */
   films: Item[];
 }
-/** Sagas toujours proposées, celles du site. */
-const SAGAS = [
-  10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359, 2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710,
-];
 export async function saga(id: number): Promise<Saga> {
   const c = await tmdb(`/collection/${id}`);
   const films = sagaOrder((c.parts || []) as any[]).map((x) => toItem(x, 'movie')).filter(Boolean) as Item[];
@@ -34,7 +31,7 @@ async function each<A, B>(all: A[], size: number, work: (a: A) => Promise<B>): P
 export const sagaRuntime = async (films: Item[]): Promise<number> =>
   (await each(films, 5, (f) => tmdb(`/movie/${f.id}`))).reduce((sum: number, d: any) => sum + ((d && d.runtime) || 0), 0);
 export async function sagas(): Promise<Saga[]> {
-  const found = (await each(SAGAS, 8, saga)).filter(Boolean) as Saga[];
+  const found = (await each(SAGA_IDS.slice(), 8, saga)).filter(Boolean) as Saga[];
   if (!found.length) throw new Error('sagas');
   return found.filter((s) => s.films.length);
 }

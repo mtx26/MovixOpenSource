@@ -181,7 +181,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
     private companion object {
         const val SEARCH_TIMEOUT_MS = 3_000L
 
-        /** Sagas toujours proposées, celles du site. */
+        /** Sagas toujours proposées, dans cet ordre : même liste que `SAGA_IDS` (`src/utils/sagaInfo.ts`). */
         val SAGAS = listOf(
             10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295,
             87359, 2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710,

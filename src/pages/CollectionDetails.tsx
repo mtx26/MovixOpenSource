@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { Film, ArrowLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
+import { Film, ArrowLeft, ChevronRight } from 'lucide-react';
 import AddToListMenu from '../components/AddToListMenu';
 import { LoadFailure } from '@/components/LoadFailure';
 import { getTmdbLanguage } from '../i18n';
@@ -11,7 +11,6 @@ import { useSagaProgress } from '@/hooks/useSagaProgress';
 import { toDateKey } from '@/utils/calendarEntries';
 import { nextSagaFilm } from '@/utils/sagaProgress';
 import { useMediaQuery } from '@/components/cinegraph/useMediaQuery';
-import { cn } from '@/lib/utils';
 import { encodeId } from '@/utils/idEncoder';
 import { SagaCard } from '@/components/sagas/SagaCard';
 import { SagaFilms } from '@/components/sagas/SagaFilms';
@@ -22,7 +21,7 @@ import { SagaDetailSkeleton } from '@/components/sagas/SagaSkeletons';
 import { SagaStats } from '@/components/sagas/SagaStats';
 import { SagaViewToggle } from '@/components/sagas/SagaViewToggle';
 import { hasProductionData } from '@/components/sagas/sagaFormat';
-import { getSagaRating, getSagaYears } from '@/utils/sagaInfo';
+import { getSagaRating, getSagaYears, sagaOrder, stripSagaSuffix } from '@/utils/sagaInfo';
 import { useCompactSagaActions } from '@/components/sagas/useCompactSagaActions';
 import { useSagaLibrary } from '@/components/sagas/useSagaLibrary';
 import type { SagaSummary, SagaViewMode } from '@/components/sagas/types';
@@ -98,7 +97,6 @@ const CollectionDetails: React.FC = () => {
   const [error, setError] = useState<'missing' | 'unreachable' | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [viewMode, setViewMode] = useState<SagaViewMode>(getDefaultViewMode);
-  const [showMoviesWithoutImages, setShowMoviesWithoutImages] = useState(false);
 
   // Nouveaux états pour les informations détaillées
   const [collectionStats, setCollectionStats] = useState<CollectionStats | null>(null);
@@ -128,16 +126,8 @@ const CollectionDetails: React.FC = () => {
   );
   const { items: ageAllowedCollectionMovies, isFiltering: isFilteringCollectionMoviesByAge } = useAgeRestrictedContent(collectionParts);
 
-  // Trier les films par date de sortie et filtrer selon les préférences
-  const allMovies = useMemo(
-    () => [...ageAllowedCollectionMovies].sort((a, b) =>
-      new Date(a.release_date || '1900-01-01').getTime() - new Date(b.release_date || '1900-01-01').getTime()
-    ),
-    [ageAllowedCollectionMovies],
-  );
-  const moviesWithImages = useMemo(() => allMovies.filter(movie => movie.poster_path), [allMovies]);
-  const moviesWithoutImagesCount = allMovies.length - moviesWithImages.length;
-  const displayedMovies = showMoviesWithoutImages ? allMovies : moviesWithImages;
+  // Un film sans affiche compte aussi : même total que sur les applis télé.
+  const displayedMovies = useMemo(() => sagaOrder(ageAllowedCollectionMovies), [ageAllowedCollectionMovies]);
 
   // Durée de chaque film, connue une fois son détail chargé.
   const runtimeById = useMemo(
@@ -399,7 +389,6 @@ const CollectionDetails: React.FC = () => {
         setProductionInfo(null);
         setDetailedMovies([]);
         setSimilarCollections([]);
-        setShowMoviesWithoutImages(false);
 
         const response = await fetch(
           `${BASE_URL}/collection/${id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
@@ -475,7 +464,14 @@ const CollectionDetails: React.FC = () => {
     );
   }
 
-  if (collection.parts.length > 0 && ageAllowedCollectionMovies.length === 0) return null;
+  if (collection.parts.length > 0 && ageAllowedCollectionMovies.length === 0) {
+    return (
+      <div data-square-bg="" className="min-h-screen bg-black px-3 pb-24 pt-20 text-center text-white sm:px-6">
+        <h1 className="mb-3 pt-20 text-2xl font-bold">{stripSagaSuffix(collection.name)}</h1>
+        <p className="text-white/60">{t('collections.emptyForProfile')}</p>
+      </div>
+    );
+  }
 
   // Bouton rouge : il mène à la fiche du film (même lien que les cartes), pas
   // au lecteur. Rien de vu ni d'entamé : le premier film. Tout vu : revoir le
@@ -544,28 +540,7 @@ const CollectionDetails: React.FC = () => {
             ? t('collections.filmsInOrder', { count: displayedMovies.length })
             : t('collections.movies')}
           aside={
-            <div className="flex items-center gap-2 md:gap-3">
-              {/* Toggle films sans images */}
-              {moviesWithoutImagesCount > 0 && (
-                <button
-                  type="button"
-                  aria-pressed={showMoviesWithoutImages}
-                  onClick={() => setShowMoviesWithoutImages(!showMoviesWithoutImages)}
-                  className={cn(
-                    'inline-flex h-[46px] items-center gap-2 rounded-[10px] border border-white/10 px-3 text-[13px] font-medium transition-[background-color,color,transform] duration-200 hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white motion-reduce:transition-none md:h-[42px] md:text-[14px]',
-                    showMoviesWithoutImages ? 'bg-white/[0.18] text-white' : 'bg-white/[0.08] text-white/70',
-                  )}
-                >
-                  {showMoviesWithoutImages
-                    ? <EyeOff className="h-4 w-4 flex-none text-white" aria-hidden="true" />
-                    : <Eye className="h-4 w-4 flex-none text-white opacity-70" aria-hidden="true" />}
-                  {showMoviesWithoutImages ? t('collections.hideWithoutImages') : t('collections.showWithoutImages')}
-                </button>
-              )}
-
-              {/* Mode d'affichage */}
-              <SagaViewToggle value={viewMode} onChange={setViewMode} />
-            </div>
+            <SagaViewToggle value={viewMode} onChange={setViewMode} />
           }
         >
           <SagaFilms

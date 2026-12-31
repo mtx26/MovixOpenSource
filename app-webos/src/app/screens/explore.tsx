@@ -110,6 +110,7 @@ export function SagasScreen() {
       <h1 class="tt">{t('sagas_title')}</h1>
       {!l.value && !l.error && <Spinner />}
       {l.error && <Failed title="sagas_error" onOk={l.retry} />}
+      {l.value && !l.value.length && <p class="body none">{t('age_grid_empty')}</p>}
       <div class="grid named">
         {(l.value || []).map((s, n) => (
           <div class="nc" key={s.id}>
@@ -194,7 +195,7 @@ export function SagaScreen({ id }: { id: number }) {
         </div>
       </div>
       <div style={{ height: '28px' }} />
-      <SagaFilms films={s.films} watched={watched} />
+      {s.films.length ? <SagaFilms films={s.films} watched={watched} /> : limit() ? <p class="body none">{t('age_grid_empty')}</p> : null}
     </div>
   );
 }

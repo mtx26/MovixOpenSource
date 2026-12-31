@@ -4403,6 +4403,7 @@
     "dateRangeTo": "Until {{end}}"
   },
   "collections": {
+    "emptyForProfile": "Nothing for this profile here.",
     "unreachable": "Page unreachable",
     "title": "Sagas",
     "browse": "Browse sagas",
@@ -4414,13 +4415,10 @@
     "notAvailable": "This saga does not exist or is no longer available.",
     "backToCollections": "Back to sagas",
     "films": "movies",
-    "withoutImages": "without images",
     "inMyWatchlist": "In my watchlist",
     "addToMyWatchlist": "Add to my watchlist",
     "inMyFavorites": "In my favorites",
     "addToFavorites": "Add to favorites",
-    "showWithoutImages": "Show without images",
-    "hideWithoutImages": "Hide without images",
     "globalStats": "Overall Statistics",
     "totalBudget": "Total Budget",
     "totalRevenue": "Total Revenue",

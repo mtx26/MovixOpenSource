@@ -79,6 +79,7 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
         when {
             load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 8.dp) }
             sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
+            sagas.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.age_grid_empty), style = MovixType.Body, modifier = Modifier.padding(top = 16.dp)) }
             else -> items(sagas, key = { it.id }) { s ->
                 Box(Modifier.padding(bottom = 22.dp)) { SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first())) }
             }
@@ -129,7 +130,8 @@ private fun SagaFilms(films: List<MediaItem>, watched: List<Int>, onOpen: (Media
 fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Unit, modifier: Modifier = Modifier) {
     val container = LocalContext.current.container
     val values by container.store.values.collectAsStateWithLifecycle()
-    val load = rememberLoad("saga", id, rememberAgeLimit()) { saga(id) }
+    val limit = rememberAgeLimit()
+    val load = rememberLoad("saga", id, limit) { saga(id) }
     val focus = rememberReturnFocus(ready = load.value != null || load.failed)
     var listing by remember { mutableStateOf(false) }
     Box(modifier) {
@@ -175,7 +177,8 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
                 IconPill(if (inList) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(R.string.action_lists), { listing = true }, focus.at("lists"))
             }
             Spacer(Modifier.height(14.dp))
-            SagaFilms(s.films, watched, onOpen) { focus.at(it.key) }
+            if (s.films.isNotEmpty()) SagaFilms(s.films, watched, onOpen) { focus.at(it.key) }
+            else if (limit > 0) Note(stringResource(R.string.age_grid_empty))
         }
     }
 }
