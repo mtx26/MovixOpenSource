@@ -71,9 +71,28 @@ val curlImpersonateArchives = mapOf(
 )
 val curlImpersonateDir = layout.buildDirectory.dir("curl-impersonate/$curlImpersonateVersion")
 
-val sharedRows by tasks.registering(Sync::class) {
-    from("../../src/data/rows.json")
-    into(layout.buildDirectory.dir("shared-rows"))
+/** Rangées communes à toutes les applis, lues par RowRegistry. */
+abstract class CopySharedRows : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val rows: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        rows.get().asFile.copyTo(outputDir.file("rows.json").get().asFile, overwrite = true)
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val copy = tasks.register<CopySharedRows>("copySharedRows${variant.name.replaceFirstChar(Char::uppercase)}") {
+            rows = rootProject.file("../src/data/rows.json")
+        }
+        variant.sources.resources?.addGeneratedSourceDirectory(copy, CopySharedRows::outputDir)
+    }
 }
 
 android {
@@ -159,9 +178,6 @@ android {
         // « API instable » : l'usage est voulu, la version est épinglée.
         disable += "UnsafeOptInUsageError"
     }
-
-    // Rangées communes à toutes les applis (RowRegistry).
-    sourceSets.getByName("main").resources.srcDir(sharedRows)
 
     testOptions {
         unitTests.isReturnDefaultValues = true
