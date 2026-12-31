@@ -31,6 +31,8 @@ struct BrowseScreen: View {
     private static let rowTop: CGFloat = 36
     /// La personne a déjà bougé sur la page : plus rien ne déplace son choix.
     @State private var moved = false
+    /// La page pose elle-même la sélection : ce n'est pas un geste.
+    @State private var placing = false
     /// Place de la carte « Reprendre » choisie, partie pendant qu'un autre écran couvrait la page.
     @State private var lostPlace: Int?
     /// « Reprendre » est apparue pendant qu'un écran couvrait la page.
@@ -98,7 +100,7 @@ struct BrowseScreen: View {
         .claimRootFocus(on: stateTag)
         .onChange(of: focusedCard) { old, key in
             // « Qui regarde ? » ou un avis passé par-dessus la page n'est pas un geste sur elle.
-            if old != nil, case .loaded = visibleState, router.overlay?.returnsToCard != false { moved = true }
+            if old != nil, !placing, case .loaded = visibleState, router.overlay?.returnsToCard != false { moved = true }
             // Une plateforme ou une saga ne change pas la bannière.
             guard let key, title(of: key) != nil else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
@@ -133,7 +135,8 @@ struct BrowseScreen: View {
         case .failed: "failed"
         case .ageUnknown: "ageUnknown"
         case .emptyForProfile: "emptyForProfile"
-        case .loaded(let rows): "loaded:\(rows.count)"
+        // Sans le nombre de rangées : les dernières arrivées ne reprennent pas la sélection à la personne.
+        case .loaded: "loaded"
         }
     }
 
@@ -188,18 +191,28 @@ struct BrowseScreen: View {
                         }
                         .padding(.bottom, 120)
                     }
-                    // « Reprendre » arrivé après les autres rangées : la page s'ouvre dessus si personne n'a encore bougé.
-                    .onChange(of: continueEntries.isEmpty) { _, empty in
-                        if !empty, covered, !moved { bornCovered = true }
-                        guard !empty, let focusedCard, let first = continueEntries.first else { return }
+                    // « Reprendre », les recommandations ou une rangée d'abord en panne arrivent après les autres, parfois au-dessus :
+                    // la page s'ouvre sur la plus haute si personne n'a encore bougé.
+                    .onChange(of: rowOrder(rows)) { old, new in
+                        let born = new.first == ContinueRow.rowID && old.first != ContinueRow.rowID
+                        if born, covered, !moved { bornCovered = true }
                         guard !moved else {
-                            // Sinon la rangée choisie reste à sa place : la nouvelle la pousserait hors de l'écran.
-                            if let row = focusedCard.split(separator: "|").first { scroll.scrollTo(String(row), anchor: .top) }
+                            // Sinon la rangée choisie reste à sa place : les nouvelles la pousseraient hors de l'écran.
+                            guard let key = focusedCard, let row = key.split(separator: "|").first.map(String.init),
+                                  let before = old.firstIndex(of: row), let after = new.firstIndex(of: row), after > before else { return }
+                            scroll.scrollTo(row, anchor: .top)
+                            // La première carte de la page change de rôle : refaite, elle perd la sélection.
+                            if before == 0 { Task { await holdFocus($focusedCard, on: key) } }
                             return
                         }
-                        scroll.scrollTo(ContinueRow.rowID, anchor: .top)
-                        // Un tour de boucle : la carte visée doit déjà être dans la hiérarchie.
-                        Task { @MainActor in self.focusedCard = "\(ContinueRow.rowID)|\(first.mediaKey)" }
+                        guard let top = new.first, !old.contains(top), !covered || born, let card = firstCard(of: top, rows) else { return }
+                        if router.keepsRail, case .rail = rootFocus?.wrappedValue { return }
+                        scroll.scrollTo(top, anchor: .top)
+                        placing = true
+                        Task {
+                            await holdFocus($focusedCard, on: card)
+                            placing = false
+                        }
                     }
                     // Carte choisie partie (film fini, retirée) : sans ça plus rien n'a le focus, et Retour quitte l'appli.
                     .onChange(of: continueEntries.map(\.mediaKey)) { old, new in
@@ -262,6 +275,18 @@ struct BrowseScreen: View {
             // Les cartes, elles, s'arrêtent au rail.
             .clipped()
         }
+    }
+
+    /// Rangées de la page, de haut en bas.
+    private func rowOrder(_ rows: [CatalogRow]) -> [String] {
+        (continueEntries.isEmpty ? [] : [ContinueRow.rowID]) + rows.map(\.id)
+    }
+
+    /// Clé de la première carte d'une rangée ; `nil` : les sagas, qui chargent leurs cartes elles-mêmes.
+    private func firstCard(of id: String, _ rows: [CatalogRow]) -> String? {
+        if id == ContinueRow.rowID { return continueEntries.first.map { "\(id)|\($0.mediaKey)" } }
+        guard let row = rows.first(where: { $0.id == id }) else { return nil }
+        return (row.items.first?.key ?? row.providers.first.map { "\($0.id)" }).map { "\(id)|\($0)" }
     }
 
     /// Un lecteur ou une fiche est par-dessus la page.
