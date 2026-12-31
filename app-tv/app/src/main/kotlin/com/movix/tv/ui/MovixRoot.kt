@@ -60,6 +60,7 @@ import com.movix.tv.ui.explore.RequestScreen
 import com.movix.tv.ui.explore.RequestsScreen
 import com.movix.tv.ui.explore.SharedListsScreen
 import com.movix.tv.ui.explore.YearScreen
+import com.movix.tv.ui.explore.exploreShows
 import com.movix.tv.ui.explore.DiscoverScreen
 import com.movix.tv.ui.explore.ExploreScreen
 import com.movix.tv.ui.explore.SagaScreen
