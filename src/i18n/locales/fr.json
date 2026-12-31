@@ -1379,7 +1379,7 @@
       "source": "Horaires de diffusion :",
       "lastAnnouncedEpisode": "Dernier épisode annoncé",
       "warningTitle": "Épisode à venir",
-      "warningDescription": "Les lecteurs peuvent être indisponibles. Tu peux tout de même essayer de lancer la lecture.",
+      "warningDescription": "Les lecteurs peuvent être indisponibles. Tu peux quand même essayer de lancer la lecture.",
       "availabilityNote": "L’horaire de diffusion ne garantit pas la disponibilité d’un lecteur sur Movix."
     },
     "notReleasedBadge": "Pas sorti",
