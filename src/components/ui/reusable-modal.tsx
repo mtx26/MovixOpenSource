@@ -62,20 +62,21 @@ const ReusableModal: React.FC<ReusableModalProps> = ({
     useEffect(() => {
         if (!isOpen) return;
         const id = Symbol();
+        const panel = panelRef.current;
         openModals.push(id);
         // Le focus entre dans la fenêtre, sauf si un champ l'a déjà pris (`autoFocus`), et revient à la fermeture.
         const opener = document.activeElement;
-        if (!panelRef.current?.contains(opener)) panelRef.current?.focus({ preventScroll: true });
+        if (!panel?.contains(opener)) panel?.focus({ preventScroll: true });
         const onKeyDown = (e: KeyboardEvent) => {
             if (e.defaultPrevented || openModals[openModals.length - 1] !== id) return;
             if (e.key === 'Escape') {
                 e.preventDefault();
                 onCloseRef.current();
-            } else if (e.key === 'Tab' && panelRef.current) {
+            } else if (e.key === 'Tab' && panel) {
                 // Tab tourne dans la fenêtre au lieu de partir dans la page derrière.
-                const items = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+                const items = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null);
                 const active = document.activeElement;
-                const outside = !panelRef.current.contains(active) || active === panelRef.current;
+                const outside = !panel.contains(active) || active === panel;
                 if (items.length > 0 && (outside || active === items[e.shiftKey ? 0 : items.length - 1])) {
                     e.preventDefault();
                     items[e.shiftKey ? items.length - 1 : 0].focus();
@@ -87,7 +88,7 @@ const ReusableModal: React.FC<ReusableModalProps> = ({
             window.removeEventListener('keydown', onKeyDown);
             openModals.splice(openModals.indexOf(id), 1);
             const active = document.activeElement;
-            if (opener instanceof HTMLElement && opener.isConnected && (!active || active === document.body || panelRef.current?.contains(active))) {
+            if (opener instanceof HTMLElement && opener.isConnected && (!active || active === document.body || panel?.contains(active))) {
                 opener.focus({ preventScroll: true });
             }
         };

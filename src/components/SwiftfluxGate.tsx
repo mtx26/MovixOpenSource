@@ -22,7 +22,6 @@
 // d'avatar (`AvatarSelector`) : framer-motion, portail d'overlay, fondu du
 // voile et léger zoom du panneau.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, ExternalLink, Loader2, ShieldCheck } from 'lucide-react';
 
