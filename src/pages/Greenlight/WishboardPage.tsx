@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { Popcorn, Plus, Settings, Loader2, HelpCircle, Check, Clock, Search, Zap, X, Ghost, LinkIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { LoadFailure } from '@/components/LoadFailure';
 import { WishboardCard } from '../../components/Greenlight/WishboardCard';
 import { WishboardFilters } from '../../components/Greenlight/WishboardFilters';
@@ -205,65 +206,38 @@ const WishboardPage: React.FC = () => {
         fetchRequests(1, false);
     }, [debouncedSearch, mediaType, status, sortBy, fetchRequests]);
 
-    // Handle vote
-    const handleVote = async (requestId: number) => {
+    // Le compteur bouge seulement si le serveur accepte.
+    const sendVote = async (requestId: number, voted: boolean) => {
         if (!isAuthenticated) return;
-
-        const authToken = localStorage.getItem('auth_token');
-        const profileId = localStorage.getItem('selected_profile_id');
 
         const turnstileToken = await getValidToken();
         if (!turnstileToken) return;
 
-        await fetch(`${API_URL}/api/wishboard/${requestId}/vote`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${authToken}`,
-                'X-Profile-ID': profileId || '',
-            },
-            body: JSON.stringify({ turnstileToken }),
-        });
-
-        resetTurnstile();
-
-        // Optimistic update of local state to avoid full refetch
-        setRequests(prev => prev.map(req =>
-            req.id === requestId
-                ? { ...req, vote_count: req.vote_count + 1, has_voted: true }
-                : req
-        ));
+        try {
+            const response = await fetch(`${API_URL}/api/wishboard/${requestId}/vote`, {
+                method: voted ? 'POST' : 'DELETE',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+                    'X-Profile-ID': localStorage.getItem('selected_profile_id') || '',
+                },
+                body: JSON.stringify({ turnstileToken }),
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            setRequests(prev => prev.map(req =>
+                req.id === requestId
+                    ? { ...req, vote_count: Math.max(0, req.vote_count + (voted ? 1 : -1)), has_voted: voted }
+                    : req
+            ));
+        } catch (error) {
+            console.error('Error voting:', error);
+            toast.error(t('greenlight.voteFailed'));
+        } finally {
+            resetTurnstile();
+        }
     };
-
-    // Handle unvote
-    const handleUnvote = async (requestId: number) => {
-        if (!isAuthenticated) return;
-
-        const authToken = localStorage.getItem('auth_token');
-        const profileId = localStorage.getItem('selected_profile_id');
-
-        const turnstileToken = await getValidToken();
-        if (!turnstileToken) return;
-
-        await fetch(`${API_URL}/api/wishboard/${requestId}/vote`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${authToken}`,
-                'X-Profile-ID': profileId || '',
-            },
-            body: JSON.stringify({ turnstileToken }),
-        });
-
-        resetTurnstile();
-
-        // Optimistic update of local state to avoid full refetch
-        setRequests(prev => prev.map(req =>
-            req.id === requestId
-                ? { ...req, vote_count: Math.max(0, req.vote_count - 1), has_voted: false }
-                : req
-        ));
-    };
+    const handleVote = (requestId: number) => sendVote(requestId, true);
+    const handleUnvote = (requestId: number) => sendVote(requestId, false);
 
     // Load more
     const loadMore = () => {

@@ -41,10 +41,12 @@ const Card = ({ r, onFocus }: { r: Request; onFocus: () => void }) => {
 const SCOPES = ['all', 'made', 'voted'];
 /** Titres demandés par les membres, et l'état de ses propres demandes. */
 export function RequestsScreen() {
-  const [scope, setScope] = useState('all');
+  const [picked, setScope] = useState('all');
   const [sort, setSort] = useState(SORTS[0]);
   const [status, setStatus] = useState('');
   const a = account();
+  // Compte délié pendant que la page est ouverte : retour à la liste commune.
+  const scope = a ? picked : 'all';
   const l = useLoad(() => (scope === 'all' ? requests(sort, status, 1) : ownRequests(scope === 'made' ? 'requests' : 'votes')), [scope, sort, status, a && a.profileId]);
   const first = l.value;
   const [next, setNext] = useState<{ of: any; items: Request[]; page: number; more: boolean } | null>(null);
@@ -58,11 +60,13 @@ export function RequestsScreen() {
     if (busy.current || !first || !(rest ? rest.more : first.more)) return;
     busy.current = true;
     const page = (rest ? rest.page : 1) + 1;
-    const got = await requests(sort, status, page).catch(() => ({ items: [], more: false }));
+    const got = await requests(sort, status, page).catch(() => null);
+    busy.current = false;
+    // Nouvel essai au prochain déplacement.
+    if (!got) return;
     // Un vote entre deux pages décale la suivante.
     const known = new Set(all.map((r) => r.id));
     setNext({ of: first, items: (rest ? rest.items : []).concat(got.items.filter((r) => !known.has(r.id))), page, more: got.more });
-    busy.current = false;
   };
   return (
     <div class="scroll sub" data-sy="row" data-off="240">
