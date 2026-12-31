@@ -423,6 +423,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       )}
       {still && (
         <Dialog
+          page
           title={t('player_still_title')}
           body={t('player_still_body')}
           extra={p && p.next ? t('player_next_kicker', p.next.season, p.next.episode) : ''}

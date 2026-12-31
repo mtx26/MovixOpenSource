@@ -293,10 +293,10 @@ export const Message = ({ title, body, action, onOk }: { title: string; body?: s
     {action && <Button label={action} onOk={onOk} auto />}
   </div>
 );
-/** Question au-dessus de l'écran ; le premier bouton est choisi d'office. */
-export const Dialog = ({ title, body, extra, actions }: { title: string; body?: string; extra?: string; actions: Array<{ label: string; onOk: () => void }> }) => (
+/** Question dans une boîte au centre, ou sur toute la page (`page`) ; le premier bouton est choisi d'office. */
+export const Dialog = ({ title, body, extra, page, actions }: { title: string; body?: string; extra?: string; page?: boolean; actions: Array<{ label: string; onOk: () => void }> }) => (
   <div class="veil" data-layer>
-    <div class="ask">
+    <div class={page ? 'ask page' : 'ask'}>
       <h1 class="tt">{title}</h1>
       {body && <p class="body">{body}</p>}
       {extra && <p class="mts">{extra}</p>}
