@@ -26,8 +26,6 @@ import {
   isThresholdReached,
   setNextContentPrefs,
   type NextContentPrefs,
-  isAutoNextEpisodeEnabled,
-  saveAutoNextEpisodeEnabled,
 } from '../utils/nextContentPrefs';
 import { useTmdbImages } from '../hooks/useTmdbImages';
 import {
@@ -183,10 +181,7 @@ import { createVttBlobUrl, kisskhTrackToVtt } from '../utils/kisskhSubtitles';
 import { applySelectedTextTrackMode } from '../utils/subtitleTrackSelection';
 import {
   HLS_PLAYER_ROOT_ATTRIBUTE,
-  KEEP_FULLSCREEN_PREF_KEY,
-  KEEP_PIP_PREF_KEY,
   PLAYER_FULLSCREEN_FILL_CLASS,
-  RESUME_PLAYBACK_PREF_KEY,
   enterPlayerFullscreen,
   exitPlayerFullscreen,
   getFullscreenElement,
@@ -194,14 +189,8 @@ import {
   releaseDetachedAppFullscreen,
   isEpisodeAutoplaySuppressed,
   isHostFullscreenActive,
-  isKeepFullscreenEnabled,
-  isKeepPipEnabled,
-  isResumePlaybackEnabled,
   readEpisodeHandoff,
   restoreEpisodeHandoff,
-  setKeepFullscreenEnabled,
-  setKeepPipEnabled,
-  setResumePlaybackEnabled,
 } from '../utils/playerFullscreenPersistence';
 import { getPointerKind, getServerPointerKind, subscribePointerKind } from '../utils/pointerKind';
 import { formatSubtitleTextToSafeHtml } from '../utils/subtitleFormatting';
@@ -246,6 +235,7 @@ import type {
   KisskhSubtitleTrack,
 } from '../types/kisskh';
 import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '../utils/browserStorage';
+import { usePlayerSwitch } from '../hooks/usePlayerSwitch';
 import { creditsStartOf, positionToSave } from '../utils/watchProgress';
 import { getTvmazeSeasonsOverride } from '../services/tvmazeEpisodeList';
 import { useHalloweenTheme } from '../hooks/useHalloweenTheme';
@@ -4832,11 +4822,7 @@ const [, setIsBuffering] = useState(false);
   }, [src, autoPlay, subtitleUrl, Hls, requestHlsFallback, isCasting, kisskhSources, contentTypeMp4Urls, nativeAirPlay, playbackRevision, restoreLocalPlayback]); // REMOVED playbackSpeed
 
   // Auto next episode preference (must be declared before useEffect that references it)
-  const [autoNextEpisodeEnabled, setAutoNextEpisodeEnabled] = useState(isAutoNextEpisodeEnabled);
-  const chooseAutoNextEpisode = (enabled: boolean) => {
-    setAutoNextEpisodeEnabled(enabled);
-    saveAutoNextEpisodeEnabled(enabled);
-  };
+  const [autoNextEpisodeEnabled, setAutoNextEpisodeEnabled] = usePlayerSwitch('autoNextEpisode');
 
   /**
    * Le studio de repérage est-il ouvert ?
@@ -4855,43 +4841,9 @@ const [, setIsBuffering] = useState(false);
   const studioOpenRef = useRef(false);
 
   // Reprise du lecteur d'un épisode à l'autre (séries / animes)
-  const [keepFullscreenOnEpisodeChange, setKeepFullscreenOnEpisodeChange] = useState(
-    () => isKeepFullscreenEnabled(),
-  );
-  const [resumePlaybackOnEpisodeChange, setResumePlaybackOnEpisodeChange] = useState(
-    () => isResumePlaybackEnabled(),
-  );
-  const [keepPipOnEpisodeChange, setKeepPipOnEpisodeChange] = useState(
-    () => isKeepPipEnabled(),
-  );
-
-  useEffect(() => {
-    setKeepFullscreenEnabled(keepFullscreenOnEpisodeChange);
-  }, [keepFullscreenOnEpisodeChange]);
-
-  useEffect(() => {
-    setResumePlaybackEnabled(resumePlaybackOnEpisodeChange);
-  }, [resumePlaybackOnEpisodeChange]);
-
-  useEffect(() => {
-    setKeepPipEnabled(keepPipOnEpisodeChange);
-  }, [keepPipOnEpisodeChange]);
-
-  // Garder les réglages synchronisés entre plusieurs lecteurs / onglets
-  useEffect(() => {
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === KEEP_FULLSCREEN_PREF_KEY) {
-        setKeepFullscreenOnEpisodeChange(isKeepFullscreenEnabled());
-      } else if (event.key === RESUME_PLAYBACK_PREF_KEY) {
-        setResumePlaybackOnEpisodeChange(isResumePlaybackEnabled());
-      } else if (event.key === KEEP_PIP_PREF_KEY) {
-        setKeepPipOnEpisodeChange(isKeepPipEnabled());
-      }
-    };
-
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  const [keepFullscreenOnEpisodeChange, setKeepFullscreenOnEpisodeChange] = usePlayerSwitch('keepFullscreen');
+  const [resumePlaybackOnEpisodeChange, setResumePlaybackOnEpisodeChange] = usePlayerSwitch('resumePlayback');
+  const [keepPipOnEpisodeChange, setKeepPipOnEpisodeChange] = usePlayerSwitch('keepPip');
 
   /**
    * Le changement d'épisode recharge complètement la page : on rejoue donc ici
@@ -7925,21 +7877,7 @@ const [, setIsBuffering] = useState(false);
     return null;
   }, [movieId, tvShowId, seasonNumber, episodeNumber]);
 
-  // State for saving progress preference
-  const [saveProgressEnabled, setSaveProgressEnabled] = useState(() => {
-    const savedPref = readLocalStorage('playerSaveProgressPref');
-    if (savedPref === null) return true;
-    try {
-      return JSON.parse(savedPref);
-    } catch {
-      return true;
-    }
-  });
-
-  // Effect to save the preference to localStorage when it changes
-  useEffect(() => {
-    writeLocalStorage('playerSaveProgressPref', JSON.stringify(saveProgressEnabled));
-  }, [saveProgressEnabled]);
+  const [saveProgressEnabled, setSaveProgressEnabled] = usePlayerSwitch('saveProgress');
 
   // Réglages de la proposition « À suivre » (déclencheur, forme, décompte).
   const [nextPrefs, setNextPrefs] = useState<NextContentPrefs>(getNextContentPrefs);
@@ -13636,7 +13574,7 @@ const [, setIsBuffering] = useState(false);
             saveProgressEnabled,
             setSaveProgressEnabled,
             autoNextEpisodeEnabled,
-            setAutoNextEpisodeEnabled: chooseAutoNextEpisode,
+            setAutoNextEpisodeEnabled,
             keepFullscreenOnEpisodeChange,
             setKeepFullscreenOnEpisodeChange,
             resumePlaybackOnEpisodeChange,
