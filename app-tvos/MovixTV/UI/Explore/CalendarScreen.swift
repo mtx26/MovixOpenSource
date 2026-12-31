@@ -53,8 +53,7 @@ struct CalendarScreen: View {
                         switch state {
                         case .loading: ProgressView().frame(maxWidth: .infinity, minHeight: 400)
                         case .failed:
-                            MessageView(title: "Calendrier injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                                        action: "Réessayer") { Task { await load() } }
+                            LoadFailure("Calendrier injoignable") { Task { await load() } }
                         case .done:
                             Text("Rien de prévu dans les trente prochains jours.")
                                 .font(Theme.body(30))

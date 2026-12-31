@@ -56,7 +56,7 @@ struct RequestsScreen: View {
     @ViewBuilder
     private var content: some View {
         if feed.failed {
-            MessageView(title: "Demandes injoignables", message: "Vérifie la connexion, puis réessaie.", action: "Réessayer") { attempt += 1 }
+            LoadFailure("Demandes injoignables") { attempt += 1 }
         } else if let requests = feed.items {
             if requests.isEmpty {
                 Text("Aucune demande").font(Theme.body(28)).foregroundStyle(Theme.textMuted)

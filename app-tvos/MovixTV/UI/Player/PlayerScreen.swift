@@ -88,7 +88,7 @@ struct PlayerScreen: View {
         case .unchecked:
             PlayerMessage(
                 title: "Catalogue injoignable",
-                message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
+                message: "Vérifie la connexion de la télé, puis réessaie.",
                 siteURL: nil,
                 onClose: close
             )

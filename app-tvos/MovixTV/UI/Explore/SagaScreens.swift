@@ -9,17 +9,18 @@ struct SagasScreen: View {
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            if failed {
-                MessageView(title: "Liste injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                            action: "Réessayer") { Task { await load() } }
-            } else if let sagas {
+            if failed || sagas != nil {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 48) {
                         ScreenTitle(text: Text("Sagas"))
-                        LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
-                            ForEach(sagas) { SagaButton(saga: $0) }
+                        if let sagas {
+                            LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
+                                ForEach(sagas) { SagaButton(saga: $0) }
+                            }
+                            .focusSection()
+                        } else {
+                            LoadFailure("Liste injoignable") { Task { await load() } }
                         }
-                        .focusSection()
                     }
                     .padding(.leading, Theme.Layout.pageLeading)
                     .padding(.vertical, 72)
@@ -89,8 +90,7 @@ struct SagaScreen: View {
                     if !shown.films.isEmpty {
                         SagaFilms(films: shown.films, watched: progress.watched)
                     } else if failed {
-                        MessageView(title: "Fiche injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                                    action: "Réessayer") { Task { await load() } }
+                        LoadFailure("Fiche injoignable") { Task { await load() } }
                     }
                 }
                 .padding(.leading, 168)

@@ -107,7 +107,7 @@ struct PersonScreen: View {
                 }
             }
         } else if failed {
-            state(message: Text("Impossible de charger la filmographie. Vérifie la connexion de l'Apple TV, puis réessaie."),
+            state(message: Text("Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie."),
                   action: "Réessayer") { Task { await load() } }
         } else {
             HStack(spacing: 20) {

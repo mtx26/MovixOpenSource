@@ -2854,12 +2854,22 @@
         }
       }
     },
-    "Impossible de charger la filmographie. Vérifie la connexion de l'Apple TV, puis réessaie." : {
+    "Impossible de charger le catalogue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't load the filmography. Check the Apple TV's connection, then try again."
+            "value" : "The catalog couldn't load"
+          }
+        }
+      }
+    },
+    "Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the filmography. Check the TV's connection, then try again."
           }
         }
       }
@@ -6679,22 +6689,12 @@
         }
       }
     },
-    "Vérifie la connexion de l'Apple TV, puis réessaie." : {
+    "Vérifie la connexion de la télé, puis réessaie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check the Apple TV's connection, then try again."
-          }
-        }
-      }
-    },
-    "Vérifie la connexion, puis réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check your connection, then try again."
+            "value" : "Check the TV's connection, then try again."
           }
         }
       }

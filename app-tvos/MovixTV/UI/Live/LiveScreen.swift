@@ -79,7 +79,7 @@ struct LiveScreen: View {
                     }
                 }
                 if failed {
-                    MessageView(title: "Chaînes injoignables", message: "Vérifie la connexion de l'Apple TV, puis réessaie.", action: "Réessayer") { attempt += 1 }
+                    LoadFailure("Chaînes injoignables") { attempt += 1 }
                 } else if channels == nil {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 400)
                 } else if shown.isEmpty {

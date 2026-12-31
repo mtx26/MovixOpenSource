@@ -58,7 +58,7 @@ struct SharedListsScreen: View {
     @ViewBuilder
     private var content: some View {
         if failed {
-            MessageView(title: "Listes injoignables", message: "Vérifie la connexion, puis réessaie.", action: "Réessayer") { Task { await load() } }
+            LoadFailure("Listes injoignables") { Task { await load() } }
         } else if lists == nil {
             ProgressView().frame(maxWidth: .infinity, minHeight: 400)
         } else if shown.isEmpty {

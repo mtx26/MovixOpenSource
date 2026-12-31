@@ -28,8 +28,7 @@ struct TopTenScreen: View {
                     }
                     .focusSection()
                     if failed {
-                        MessageView(title: "Classement injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                                    action: "Réessayer") { Task { await load() } }
+                        LoadFailure("Classement injoignable") { Task { await load() } }
                     } else if items?.isEmpty == true {
                         Text("Aucun titre à montrer pour cette période.")
                             .font(Theme.body(30))

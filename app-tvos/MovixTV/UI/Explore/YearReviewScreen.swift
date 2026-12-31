@@ -32,7 +32,7 @@ struct YearScreen: View {
                     if model.accounts.account == nil {
                         Text("Lie ton compte Movix pour voir ton année.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
                     } else if failed {
-                        MessageView(title: "Bilan injoignable", message: "Vérifie la connexion, puis réessaie.", action: "Réessayer") { attempt += 1 }
+                        LoadFailure("Bilan injoignable") { attempt += 1 }
                     } else if let answer {
                         if let review = answer.wrapped { content(review) } else { notYet(answer.progress?.completionPercent ?? 0) }
                     } else {

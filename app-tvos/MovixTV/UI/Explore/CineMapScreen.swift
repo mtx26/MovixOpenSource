@@ -58,8 +58,7 @@ private struct CineStartScreen: View {
                     .focusSection()
                 if typed.count < 2 { Text("Tendances").font(Theme.display(34)).foregroundStyle(Theme.text) }
                 if failed {
-                    MessageView(title: "Catalogue injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                                action: "Réessayer") { attempt += 1 }
+                    LoadFailure("Catalogue injoignable") { attempt += 1 }
                 } else if let shown = typed.count < 2 ? (trending.isEmpty ? nil : trending) : found {
                     if shown.isEmpty { Text("Aucun résultat.").font(Theme.body(28)).foregroundStyle(Theme.textMuted) } else { grid(shown) }
                 } else {
@@ -143,8 +142,7 @@ private struct CineMapScreen: View {
                 }
                 .scrollClipDisabled()
             } else if failed {
-                MessageView(title: "Carte injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                            action: "Réessayer") { attempt += 1 }
+                LoadFailure("Carte injoignable") { attempt += 1 }.alone(leading: Theme.Layout.pageLeading)
             } else {
                 VStack(spacing: 24) {
                     ProgressView()

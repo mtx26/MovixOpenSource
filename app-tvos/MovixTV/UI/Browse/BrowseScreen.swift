@@ -43,11 +43,7 @@ struct BrowseScreen: View {
                     action: "Ouvrir les réglages"
                 ) { router.show(.settings) }
             case .failed:
-                MessageView(
-                    title: "Catalogue injoignable",
-                    message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                    action: "Réessayer"
-                ) { Task { await load() } }
+                LoadFailure("Impossible de charger le catalogue") { Task { await load() } }.alone(leading: Theme.Layout.contentLeading)
             case .ageUnknown:
                 MessageView(
                     title: "Restriction d'âge inconnue",
@@ -385,7 +381,7 @@ struct MetaLine: View {
 
     /// Deux genres au plus, « Drame, Policier », comme sur le site.
     static func genres(_ names: [String]) -> String {
-        names.prefix(2).enumerated().map { $0.offset == 0 || $0.element.dropFirst().first?.isUppercase == true ? $0.element : $0.element.lowercased() }.joined(separator: ", ")
+        names.prefix(2).joined(separator: ", ")
     }
 }
 

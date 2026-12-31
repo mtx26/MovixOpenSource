@@ -41,9 +41,7 @@ struct DetailsScreen: View {
             } else if let details {
                 content(details)
             } else if failed {
-                MessageView(title: "Fiche injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                            action: "Réessayer") { Task { await load() } }
-                    .padding(.leading, 120)
+                LoadFailure("Impossible de charger le catalogue") { Task { await load() } }.alone(leading: Theme.Layout.pageLeading)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
