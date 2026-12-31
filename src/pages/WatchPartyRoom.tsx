@@ -717,7 +717,7 @@ const WatchPartyRoom: React.FC = () => {
       return;
     }
 
-    // Fluide : bandeau « Vous êtes à … du salon ».
+    // Fluide : bandeau « Tu es à … du salon ».
     if (payload.type === 'gap') {
       setFluidGap(payload.seconds);
       return;
