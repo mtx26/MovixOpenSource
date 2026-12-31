@@ -7,7 +7,7 @@ import { genresText, lengthText, stars, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
 import { isMarked, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
-import { Tastes, tastes } from '../lib/members';
+import { Tastes, tastes, tastesOn } from '../lib/members';
 import { homeProviders, Provider, Saga, sagas } from '../lib/releases';
 import { groupRow, HOME_EXTRAS, inSeason, PAGES, ROWS } from '../lib/rows';
 import { trailerUrl } from '../lib/service';
@@ -381,7 +381,7 @@ export function Browse({ page }: { page: string }) {
     return () => {
       alive = false;
     };
-  }, [scope]);
+  }, [scope, tastesOn()]);
   // Rangées arrivées au-dessus du focus : la page se recale sur lui.
   useLayoutEffect(() => {
     const now = document.activeElement as HTMLElement | null;

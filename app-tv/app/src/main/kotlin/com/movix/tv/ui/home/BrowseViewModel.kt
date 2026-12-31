@@ -138,9 +138,10 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
         viewModelScope.launch {
             container.catalog.ageLimit.collect { if (it != _state.value.limit) load() }
         }
-        // Autre profil : ses recommandations, même si la restriction d'âge est la même.
+        // Autre profil, ou recommandations coupées ou remises sur le site : les rangées personnelles suivent.
         if (withContinue) viewModelScope.launch {
-            container.accounts.state.map { it?.profileId }.distinctUntilChanged().drop(1).collect { load() }
+            combine(container.accounts.state, container.store.values) { account, values -> account?.profileId to Library.recommendationsEnabled(values) }
+                .distinctUntilChanged().drop(1).collect { load() }
         }
         // Entrées venues du site (liste `continueWatching`, ids seuls) ou sans
         // fiche connue : titre, image et nom d'épisode demandés à TMDB, comme
