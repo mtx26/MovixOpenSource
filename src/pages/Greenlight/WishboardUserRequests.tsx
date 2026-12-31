@@ -450,7 +450,7 @@ const WishboardUserRequests: React.FC = () => {
                                                                 {request.notes.map((note) => (
                                                                     <div
                                                                         key={note.id}
-                                                                        className="p-3 rounded-lg bg-green-500/10 border border-green-500/20"
+                                                                        className="p-3 rounded-lg bg-white/5 border border-white/10"
                                                                     >
                                                                         <p className="text-sm text-white/80">{note.note}</p>
                                                                         <p className="text-xs text-white/40 mt-1">
