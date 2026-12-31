@@ -20,7 +20,6 @@ struct LibraryScreen: View {
     @State private var creating = false
     @State private var renaming = false
     @State private var deleting = false
-    @FocusState private var focusedTab: Tab?
 
     private struct LoadKey: Equatable {
         var revision: Int
@@ -88,13 +87,8 @@ struct LibraryScreen: View {
                     DialogAction(label: "Annuler"),
                     DialogAction(label: "Supprimer") {
                         guard let list else { return }
-                        // « Supprimer » disparaît avec la liste : sans cela, le focus part dans le rail.
-                        focusedTab = .shelf(.watchlist)
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(100))
-                            tab = .shelf(.watchlist)
-                            model.deleteList(list.id)
-                        }
+                        tab = .shelf(.watchlist)
+                        model.deleteList(list.id)
                     },
                 ])
     }
@@ -152,7 +146,6 @@ struct LibraryScreen: View {
     private func pill(_ value: Tab) -> some View {
         Button { tab = value } label: { title(value).lineLimit(1) }
             .buttonStyle(PillButtonStyle(selected: value == tab))
-            .focused($focusedTab, equals: value)
     }
 
     private func title(_ tab: Tab) -> Text {

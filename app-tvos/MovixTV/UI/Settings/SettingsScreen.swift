@@ -83,7 +83,7 @@ struct SettingsScreen: View {
                 isPresented: $confirmingLogout,
                 actions: [
                     DialogAction(label: "Annuler"),
-                    DialogAction(label: "Se déconnecter", action: signOut),
+                    DialogAction(label: "Se déconnecter") { Task { await model.sync.signOut() } },
                 ])
     }
 
@@ -314,16 +314,6 @@ struct SettingsScreen: View {
         .font(Theme.body(26))
         .foregroundStyle(Theme.textMuted)
         .frame(maxWidth: 1100, alignment: .leading)
-    }
-
-    /// « Se déconnecter » disparaît avec le compte : le focus passe d'abord sur
-    /// la section, sinon il part dans le rail.
-    private func signOut() {
-        Task { @MainActor in
-            focusedPane = .account
-            try? await Task.sleep(for: .milliseconds(100))
-            await model.sync.signOut()
-        }
     }
 
     // MARK: Code parental
