@@ -166,7 +166,7 @@ function App() {
         const over = OVER.indexOf(r.name) >= 0;
         const under = i === all.length - 2 && OVER.indexOf(all[i + 1].name) >= 0;
         // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site).
-        const closed = !shows(PARENT[r.name] || r.name, limit(), true);
+        const closed = !shows(PARENT[r.name] || r.name, limit());
         const content = closed ? <Closed key={r.key} id={r.key} /> : Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (

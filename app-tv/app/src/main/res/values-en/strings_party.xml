@@ -8,7 +8,7 @@
     <string name="party_join">Join</string>
     <string name="party_public">Public rooms</string>
     <string name="party_none">No public room right now.</string>
-    <string name="party_unreachable">Rooms unreachable. Try again</string>
+    <string name="party_unreachable">Rooms unreachable</string>
     <string name="party_full">Full</string>
     <string name="party_seats">%1$d of %2$d</string>
     <string name="party_episode">S%1$d E%2$d</string>

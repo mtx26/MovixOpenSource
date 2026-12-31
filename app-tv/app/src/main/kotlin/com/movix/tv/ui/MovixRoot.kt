@@ -333,7 +333,7 @@ fun MovixRoot(onExit: () -> Unit) {
                 )
             }
             // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site) : elle se ferme.
-            is Route.Explore if !exploreShows(route.page, ageLimit, linked = true) -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
+            is Route.Explore if !exploreShows(route.page, ageLimit) -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
             is Route.Request if ageLimit != 0 -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
             is Route.Explore -> saveable.SaveableStateProvider("explore:${route.openedAt}|$age") {
                 val open = { m: MediaItem -> if (nav.current == route) nav.push(Route.Details(m.type, m.id, m)) }
