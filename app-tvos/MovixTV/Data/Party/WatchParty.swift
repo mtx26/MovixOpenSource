@@ -179,12 +179,12 @@ final class WatchParty {
             retries = 0
             status = .connected
             if let lostAt, Self.now - lostAt > Self.shortCut {
-                // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`).
+                // Fluide : il garde sa position. Synchro : aussi, si le salon a gardé sa place (`seat:returned`) ou s’il est en pause pour lui seul.
                 if mode == .fluid {
                     returning = true
                     // Coupé pendant son placement : ce saut-là ne vaut plus.
                     placing = 0
-                } else { placed = false }
+                } else if !apart { placed = false }
             }
             if apart { stepAside() }
             log.info("salon rejoint, mode \(self.mode.rawValue, privacy: .public)")
@@ -467,6 +467,7 @@ final class WatchParty {
         save(position, now)
         if let gesture = PartySync.gesture(before, at: now, position: position, rate: Double(player.rate)) {
             note(player, now)
+            if gesture == .play { wakeLoading(player) }
             done(gesture, player, controller)
         } else {
             note(player, now)
@@ -592,8 +593,18 @@ final class WatchParty {
 
     private func setPlaying(_ on: Bool, _ player: AVPlayer) {
         guard (player.rate != 0) != on else { return }
-        if on { player.play() } else { player.pause() }
+        if on {
+            wakeLoading(player)
+            player.play()
+        } else { player.pause() }
         seen?.playing = on
+    }
+
+    /// Mis en pause dès son lancement, AVPlayer garde quelques secondes d'avance et ne charge plus la suite,
+    /// même une fois relancé. Changer la réserve demandée le réveille ; 0 lui rend son réglage automatique.
+    private func wakeLoading(_ player: AVPlayer) {
+        player.currentItem?.preferredForwardBufferDuration = 30
+        player.currentItem?.preferredForwardBufferDuration = 0
     }
 
     /// Garde le lecteur sur le salon, d'un passage à l'autre.
@@ -702,6 +713,8 @@ final class WatchParty {
             .first { $0.start.seconds <= position + 0.1 && $0.end.seconds > position }.map { $0.end.seconds - position } ?? 0
         let remaining = item.duration.seconds.isFinite ? item.duration.seconds - position : .infinity
         let ready = ahead >= min(needed, remaining - 0.1) || item.isPlaybackBufferFull
+        // Sans cela, un lecteur en pause resterait sous la réserve exigée, et le salon l'attendrait sans fin.
+        if !ready { wakeLoading(player) }
         send(waiting: late, position: position.isFinite ? position : nil, ready: ready)
     }
 
