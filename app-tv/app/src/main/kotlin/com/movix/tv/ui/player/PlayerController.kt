@@ -1002,6 +1002,12 @@ class PlayerController(
         player.playWhenReady = !player.playWhenReady
     }
 
+    /** Touche Lecture : ne met jamais en pause. */
+    fun resume() { if (!player.playWhenReady || player.playbackState == Player.STATE_ENDED) togglePlay() }
+
+    /** Touche Pause : ne relance jamais. */
+    fun pause() { player.playWhenReady = false }
+
     fun seekBy(deltaMs: Long) {
         val dur = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
         val to = (player.currentPosition + deltaMs).coerceIn(0, dur)

@@ -11,6 +11,8 @@ import cases from '../../tests/fixtures/sources.json';
 import { playedHeight } from '../../src/utils/qualityRule';
 import { byQuality, declaredHeight, extractFirst, pick, playable, Rating, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
+import { seekStep } from '../src/app/player/seek';
+import sauts from '../../tests/fixtures/sauts.json';
 import { endOfVideo } from '../src/app/player/end';
 import fin from '../../tests/fixtures/fin-video.json';
 import reprendre from '../../tests/fixtures/reprendre.json';
@@ -212,3 +214,5 @@ test('bandeau : saisons ou durée, puis deux genres', () => {
   same([lengthText('tv', 3, 50), lengthText('tv', 1, 50), lengthText('tv', 0, 50)], ['seasons_count', 'season_one', '']);
   eq(genresText(['Science-Fiction', 'Aventure', 'Drame']), 'Science-Fiction, Aventure');
 });
+
+test('saut avec Gauche et Droite', () => sauts.forEach((c) => eq(seekStep(c.press), c.seconds, c.name)));
