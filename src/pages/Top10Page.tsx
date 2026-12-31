@@ -339,7 +339,7 @@ const Top10Page: React.FC = () => {
     // Prefetch des autres onglets seulement sur le combo par défaut (cache
     // serveur chaud). Avec des filtres actifs, chaque combo est potentiellement
     // froid : précharger 2 onglets = 2 gros agrégats SQL en plus pour rien.
-    if (period !== 'all' || algo !== 'viewers') return;
+    if (period !== 'week' || algo !== 'viewers') return;
 
     const remainingTabs = tabIds.filter(tab => tab !== activeTab && !loadedTabs[tab]);
     if (remainingTabs.length === 0) return;

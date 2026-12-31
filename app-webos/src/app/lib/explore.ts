@@ -1,4 +1,5 @@
 import { toDateKey } from '../../../../src/utils/calendarEntries';
+import { animeReleaseAt } from '../../../../src/utils/calendarRules';
 import { MediaType } from '../../shared/types';
 import * as library from './library';
 import * as shelves from './shelves';
@@ -80,22 +81,44 @@ export interface Event {
   day: string;
   type: MediaType;
   id: number;
-  kind: 'cinema' | 'digital' | 'series' | 'episode';
+  kind: 'cinema' | 'digital' | 'series' | 'episode' | 'anime';
   season?: number;
   episode?: number;
   /** Dernier épisode, quand plusieurs d'une même saison sortent le même jour. */
   last?: number;
+  /** Sortie d'un animé : heure d'ici, épisode et langue. */
+  time?: string | null;
+  label?: string;
+  lang?: string;
+  delayed?: boolean;
+  estimated?: boolean;
   /** Titre suivi : « À voir », alertes ou « Reprendre ». */
   mine: boolean;
 }
 export const CALENDAR_DAYS = 30;
-/** Un titre une seule fois (la première liste l'emporte), une carte par saison et par jour, titres suivis d'abord. */
+/** Planning d'anime-sama, lu par la Main API ; sans fiche TMDB, une sortie ne mène nulle part. */
+export function animeEvents(entries: any[], from: string, to: string): Array<Event & { title: string; poster: string | null }> {
+  const out: Array<Event & { title: string; poster: string | null }> = [];
+  entries.forEach((e) => {
+    const at = e && e.tmdb && animeReleaseAt(e, from, to);
+    if (!at) return;
+    out.push({
+      day: at.day, time: at.time, type: e.tmdb.type, id: e.tmdb.id, kind: 'anime', label: e.label || '', lang: (e.lang || '').toUpperCase(),
+      delayed: e.state === 'delayed', estimated: e.estimated === true, mine: false, title: e.name || '', poster: e.posterPath || null,
+    });
+  });
+  return out;
+}
+/** Un titre une seule fois (la première liste l'emporte), une carte par saison et par jour, titres suivis d'abord. Une sortie s'efface devant l'épisode du même jour, qui dit plus. */
 export function calendar<T extends Event>(lists: T[][], from: string, to: string): Array<{ day: string; events: T[] }> {
   const seen = new Set<string>();
   const days: { [day: string]: T[] } = {};
+  const told = new Set<string>();
+  lists.forEach((l) => l.forEach((e) => (e.kind === 'episode' || e.kind === 'anime') && told.add(`${e.day}:${e.type}:${e.id}`)));
   lists.forEach((l) =>
     l.forEach((e) => {
-      const key = [e.type, e.id].concat(e.kind === 'episode' ? [e.season!, e.episode!] : []).join(':');
+      const key = [e.type, e.id].concat(e.kind === 'episode' ? [e.season!, e.episode!] : e.kind === 'anime' ? ['anime', e.day, e.label!, e.lang!] : ([] as any[])).join(':');
+      if (e.kind !== 'episode' && e.kind !== 'anime' && told.has(`${e.day}:${e.type}:${e.id}`)) return;
       if (e.day < from || e.day > to || seen.has(key)) return;
       seen.add(key);
       const day = (days[e.day] = days[e.day] || []);

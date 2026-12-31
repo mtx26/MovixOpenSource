@@ -234,7 +234,13 @@ const SCOPES: { [scope: string]: [string, (e: Release) => boolean] } = {
   movie: ['nav_movies', (e) => e.type === 'movie'],
   tv: ['nav_series', (e) => e.type === 'tv'],
 };
-/** Trente prochains jours : épisodes des séries suivies, cinéma, plateformes et nouvelles séries. */
+/** « S2 É4 », « Au cinéma », ou « 17:30 · Épisode 5 · VOSTFR · Reporté » pour un animé. */
+const eventText = (e: Release) => {
+  if (e.kind === 'episode') return t('player_episode_short', e.season!, e.episode!) + (e.last ? `–${t('episode_short', e.last)}` : '');
+  if (e.kind !== 'anime') return t(`calendar_${e.kind}`);
+  return [e.time, e.label, e.lang, e.delayed ? t('calendar_delayed') : '', e.estimated ? t('calendar_estimated') : ''].filter(Boolean).join(' · ');
+};
+/** Trente prochains jours : titres suivis, sorties, épisodes des séries du moment et animés. */
 export function CalendarScreen() {
   const [scope, setScope] = useState('all');
   const l = useLoad(() => releases(), [limit()]);
@@ -261,7 +267,7 @@ export function CalendarScreen() {
             </div>
             <div class="strip" data-row data-pin data-sx="168">
               {events.map((e) => (
-                <div class="nc" key={`${keyOf(e.item)}${e.season}${e.episode}`}>
+                <div class="nc" key={`${keyOf(e.item)}${e.season}${e.episode}${e.label}${e.lang}`}>
                   <TitlePoster item={e.item}>
                     {e.mine && (
                       <span class="mine">
@@ -270,7 +276,7 @@ export function CalendarScreen() {
                     )}
                   </TitlePoster>
                   <div class="ct cut">{e.item.title}</div>
-                  <div class="cs cut">{e.kind === 'episode' ? t('player_episode_short', e.season!, e.episode!) + (e.last ? `–${t('episode_short', e.last)}` : '') : t(`calendar_${e.kind}`)}</div>
+                  <div class="cs cut">{eventText(e)}</div>
                 </div>
               ))}
             </div>

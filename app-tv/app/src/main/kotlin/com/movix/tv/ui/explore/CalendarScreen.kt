@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
+import com.movix.tv.data.explore.AnimeRelease
 import com.movix.tv.data.explore.CalendarEvent
 import com.movix.tv.data.explore.EpisodeAlert
 import com.movix.tv.data.explore.Explore
@@ -78,7 +79,15 @@ private enum class Scope(val label: Int, val keep: (CalendarEvent) -> Boolean) {
     SERIES(R.string.nav_series, { it.type == MediaType.TV }),
 }
 
-/** Trente prochains jours : épisodes des séries suivies, cinéma, plateformes et nouvelles séries. */
+/** « 17:30 · Épisode 5 · VOSTFR · Reporté ». */
+@Composable
+private fun animeText(a: AnimeRelease): String = listOfNotNull(
+    a.time, a.label, a.lang,
+    if (a.delayed) stringResource(R.string.calendar_delayed) else null,
+    if (a.estimated) stringResource(R.string.calendar_estimated) else null,
+).filter { it.isNotEmpty() }.joinToString(" · ")
+
+/** Trente prochains jours : titres suivis, sorties, épisodes des séries du moment et animés. */
 @Composable
 fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -126,6 +135,7 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
                                     CalendarEvent.Kind.CINEMA -> stringResource(R.string.calendar_cinema)
                                     CalendarEvent.Kind.DIGITAL -> stringResource(R.string.calendar_digital)
                                     CalendarEvent.Kind.SERIES -> stringResource(R.string.calendar_series)
+                                    CalendarEvent.Kind.ANIME -> animeText(e.anime!!)
                                 },
                                 style = MovixType.CardSub, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )

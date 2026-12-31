@@ -9,6 +9,7 @@ import com.movix.tv.data.tmdb.GenrePage
 import com.movix.tv.data.tmdb.Genres
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.RowSpec
+import com.movix.tv.data.tmdb.TmdbItem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.put
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 enum class DiscoverSort { POPULAR, RATING, NEWEST, OLDEST, VOTES }
 
@@ -104,12 +106,19 @@ data class SagaProgress(val watched: List<Int>, val next: Int?)
  */
 data class CalendarEvent(
     val day: String, val type: MediaType, val id: Int, val kind: Kind, val mine: Boolean,
-    val season: Int? = null, val episode: Int? = null, val last: Int? = null,
+    val season: Int? = null, val episode: Int? = null, val last: Int? = null, val anime: AnimeRelease? = null,
 ) {
-    enum class Kind { CINEMA, DIGITAL, SERIES, EPISODE }
+    enum class Kind { CINEMA, DIGITAL, SERIES, EPISODE, ANIME }
 
-    val key: String get() = "${type.path}:$id" + if (kind == Kind.EPISODE) ":$season:$episode" else ""
+    val key: String get() = "${type.path}:$id" + when (kind) {
+        Kind.EPISODE -> ":$season:$episode"
+        Kind.ANIME -> ":anime:$day:${anime?.label}:${anime?.lang}"
+        else -> ""
+    }
 }
+
+/** Sortie d'un animé : heure d'ici, épisode et langue. */
+data class AnimeRelease(val time: String?, val label: String, val lang: String, val delayed: Boolean, val estimated: Boolean)
 
 /** Alerte de sortie d'un épisode. */
 data class EpisodeAlert(val id: String, val showName: String, val season: Int?, val episode: Int?, val airDate: String)
@@ -162,8 +171,43 @@ object Explore {
 
     /** Un titre une seule fois (la première liste l'emporte), une carte par saison et par jour, titres suivis d'abord. */
     fun calendar(lists: List<List<CalendarEvent>>, from: String, to: String): List<Pair<String, List<CalendarEvent>>> =
-        lists.flatten().filter { it.day in from..to }.distinctBy { it.key }
+        withoutRepeats(lists.flatten()).filter { it.day in from..to }.distinctBy { it.key }
             .groupBy { it.day }.toSortedMap().map { (day, events) -> day to oneBySeason(events).sortedByDescending { it.mine } }
+
+    /** Une sortie s'efface devant l'épisode du même jour, qui dit plus. */
+    private fun withoutRepeats(events: List<CalendarEvent>): List<CalendarEvent> {
+        fun told(e: CalendarEvent) = e.kind == CalendarEvent.Kind.EPISODE || e.kind == CalendarEvent.Kind.ANIME
+        fun title(e: CalendarEvent) = "${e.day}:${e.type.path}:${e.id}"
+        val same = events.filter(::told).mapTo(HashSet(), ::title)
+        return events.filter { told(it) || title(it) !in same }
+    }
+
+    /** Journaux, talk-shows, téléréalité, feuilletons : diffusés chaque jour, ils noieraient le reste. */
+    val AIRING_GENRES_EXCLUDED = listOf(10763, 10767, 10764, 10766)
+
+    /** Chaque série coûte deux requêtes : au-delà, le calendrier met trop longtemps à s'afficher. */
+    private const val MAX_AIRING_SHOWS = 40
+
+    /** Séries dont on cherche les épisodes : les plus populaires, puis les plus votées ([known]), en plus du plafond. */
+    fun airingShows(today: List<TmdbItem>, week: List<TmdbItem>, airing: List<TmdbItem>, known: List<TmdbItem>): List<Int> {
+        // `/tv/airing_today` et `/tv/on_the_air` ne savent pas écarter un genre.
+        val daily = (today + week).filter { show -> show.genreIds.none { it in AIRING_GENRES_EXCLUDED } }
+        val best = (daily + airing).groupBy { it.id }.mapValues { (_, same) -> same.maxOf { it.popularity } }
+        return (best.entries.sortedByDescending { it.value }.take(MAX_AIRING_SHOWS).map { it.key } + known.map { it.id }).distinct()
+    }
+
+    /** Titre surtout en lettres latines : sans traduction, TMDB rend le titre d'origine. */
+    fun readable(title: String): Boolean {
+        val letters = title.codePoints().toArray().filter(Character::isLetter)
+        return letters.count { Character.UnicodeScript.of(it) == Character.UnicodeScript.LATIN } * 2 >= letters.size
+    }
+
+    /** Jour et heure d'ici d'une sortie d'animé ; `null` hors de la période. */
+    fun animeReleaseAt(day: String, releaseAt: Long?, from: String, to: String, zone: ZoneId = ZoneId.systemDefault()): Pair<String, String?>? {
+        val at = releaseAt?.takeIf { it > 0 }?.let { Instant.ofEpochSecond(it).atZone(zone) }
+        val shown = at?.toLocalDate()?.toString() ?: day
+        return if (shown in from..to) shown to at?.let { "%02d:%02d".format(Locale.ROOT, it.hour, it.minute) } else null
+    }
 
     private fun oneBySeason(events: List<CalendarEvent>): List<CalendarEvent> =
         events.groupBy { if (it.kind == CalendarEvent.Kind.EPISODE) "${it.id}:${it.season}" else it.key }.values.map { same ->

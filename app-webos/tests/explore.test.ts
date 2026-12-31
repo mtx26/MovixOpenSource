@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import cases from '../../tests/fixtures/explorer.json';
 import * as explore from '../src/app/lib/explore';
 import { getSagaRating, getSagaYears, sagaOrder, stripSagaSuffix } from '../../src/utils/sagaInfo';
+import { airingShows, hasLatinTitle } from '../../src/utils/calendarRules';
 import * as store from '../src/app/lib/store';
 
 const fill = (values: { [key: string]: string }) => {
@@ -44,6 +45,10 @@ const checks: { [rule: string]: (c: any) => void } = {
     same(explore.alertEvents().map(({ day, id, season, episode }) => ({ day, id, season, episode })), c.events);
   },
   pages: (c) => same(['topten', 'sagas', 'calendar', 'surprise', 'cinegraph', 'shared', 'year', 'requests'].filter((p) => explore.shows(p, c.age, c.linked)), c.pages),
+  airingShows: (c) => same(airingShows(c.today, c.week, c.airing, c.known), c.ids),
+  readableTitle: (c) => same(hasLatinTitle(c.title), c.readable),
+  animeReleases: (c) =>
+    same(explore.animeEvents(c.entries, c.from, c.to).map(({ day, type, id, time, label, lang, delayed, estimated }) => ({ day, type, id, time, label, lang, delayed, estimated })), c.events),
   toggleAlert: (c) => same(explore.toggleAlert(c.before, c.show, c.season, c.episode, c.airDate, new Date(c.now)), c.after),
   dueAlerts: (c) => {
     const r = explore.dueAlerts(c.alerts, new Date(c.now));
