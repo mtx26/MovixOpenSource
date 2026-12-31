@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { stripSagaSuffix } from '@/components/sagas/sagaFormat';
 import type { SearchExtrasResult } from '@/hooks/useSearchExtras';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
+import { posterFallback } from '@/utils/posterFallback';
 import { personJob } from '@/utils/searchExtras';
 
 const LINK = 'block rounded-[14px] outline-none transition-opacity duration-200 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white motion-reduce:transition-none';
@@ -32,6 +33,7 @@ export function SearchExtras({ sagas, people }: SearchExtrasResult) {
                   loading="lazy"
                   decoding="async"
                   className="aspect-[2/3] w-full rounded-[14px] bg-gray-900 object-cover"
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = posterFallback(stripSagaSuffix(saga.name)); }}
                 />
                 <b className="mt-2 line-clamp-2 text-sm font-semibold text-white">{stripSagaSuffix(saga.name)}</b>
               </Link>
@@ -52,6 +54,8 @@ export function SearchExtras({ sagas, people }: SearchExtrasResult) {
                     loading="lazy"
                     decoding="async"
                     className="aspect-square w-full rounded-full bg-gray-900 object-cover"
+                    // Sans portrait : le rond reste, le nom est écrit dessous.
+                    onError={(e) => e.currentTarget.removeAttribute('src')}
                   />
                   <b className="mt-2 line-clamp-2 text-sm font-semibold text-white">{person.name}</b>
                   {job && <span className="block text-xs text-white/60">{t(`search.jobs.${job}`)}</span>}
