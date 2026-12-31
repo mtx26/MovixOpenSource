@@ -572,6 +572,7 @@ class PlayerController(
         }
         next = when {
             show != null -> Library.nextEpisode(show.episodeCounts, show.lastAired, s, e)
+            !req.isAnimeMode -> Library.nextUnread(episodes.associate { it.number to it.airDate }, s, e)
             hasNextHere -> s to e + 1
             else -> seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
         }

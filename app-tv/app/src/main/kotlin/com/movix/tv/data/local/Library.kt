@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.time.Instant
+import java.time.LocalDate
 
 // Formats du site, à l'identique (voir docs/backend-compte.md).
 
@@ -354,6 +355,10 @@ object Library {
         val aired = lastAired == null || next.first < lastAired.first || (next.first == lastAired.first && next.second <= lastAired.second)
         return next.takeIf { aired }
     }
+
+    /** Épisode suivant quand la fiche n'a pas pu être lue : dans la même saison, et déjà sorti. [dates] : numéro → `AAAA-MM-JJ`. */
+    fun nextUnread(dates: Map<Int, String?>, season: Int, episode: Int, today: String = LocalDate.now().toString()): Pair<Int, Int>? =
+        dates[episode + 1]?.takeIf { it.isNotBlank() && it <= today }?.let { season to episode + 1 }
 
     /**
      * Épisode à proposer sur la fiche d'une série : le dernier regardé ou ouvert,

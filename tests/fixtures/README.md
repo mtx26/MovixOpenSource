@@ -37,6 +37,7 @@ Cas partagés : `next` de `vu.json`.
 - Télés, vidéo au bout (`fin-video.json`) : l'enchaînement coupé, la carte de l'épisode suivant reste et rien ne part tout seul ; sans épisode suivant, la vidéo se ferme.
 - Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ». Sur les télés, Retour ferme alors la vidéo et garde la place.
 - Un épisode pas encore diffusé n'est ni proposé ni lancé.
+- Fiche de la série illisible : l'épisode suivant de la même saison, seulement si sa date est connue et passée (`nextUnread` de `vu.json` ; `airDate` absent du cas : pas d'épisode suivant dans la liste).
 
 ## « Vu » à la main, « Reprendre » et anti-spoil
 

@@ -133,6 +133,8 @@ export interface Episode {
   overview: string;
   still: string | null;
   runtime: number;
+  /** `AAAA-MM-JJ` ; absent : inconnu. */
+  airDate?: string;
 }
 export interface Details extends Item {
   runtime: number;
@@ -185,7 +187,7 @@ export async function details(type: MediaType, id: number): Promise<Details> {
 }
 export async function episodes(id: number, season: number): Promise<Episode[]> {
   const s = await tmdb(`/tv/${id}/season/${season}`);
-  return (s.episodes || []).map((e: any) => ({ number: e.episode_number, title: e.name || '', overview: e.overview || '', still: e.still_path, runtime: e.runtime || 0 }));
+  return (s.episodes || []).map((e: any) => ({ number: e.episode_number, title: e.name || '', overview: e.overview || '', still: e.still_path, runtime: e.runtime || 0, airDate: e.air_date || undefined }));
 }
 
 /** Essai d'une clé TMDB ; `false` si elle est refusée. */

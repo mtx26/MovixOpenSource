@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
@@ -192,6 +193,10 @@ class LibraryTest {
             assertEquals(name, c.yes("shown"), "S1E1" in Library.watchedEpisodes(mapOf("watched_episodes_tv_9" to c.getValue("marks").toString()), 9))
         }
         each("over") { c, name -> assertEquals(name, c.yes("over"), Library.isOver(c.progress("position"), c.yes("marked"))) }
+        each("nextUnread") { c, name ->
+            val dates = if ("airDate" in c) mapOf(3 to null, 4 to c.getValue("airDate").jsonPrimitive.contentOrNull) else mapOf(3 to null)
+            assertEquals(name, if (c.getValue("offered").jsonPrimitive.boolean) 1 to 4 else null, Library.nextUnread(dates, 1, 3, c.getValue("today").jsonPrimitive.content))
+        }
         each("next") { c, name ->
             val counts = c.getValue("seasons").jsonArray.associate { it.jsonObject.int("season") to it.jsonObject.int("episodes") }
             assertEquals(name, c.pair("next"), Library.nextEpisode(counts, c.pair("lastAired"), c.int("season"), c.int("episode")))

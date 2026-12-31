@@ -194,6 +194,8 @@ data class Episode(
     val overview: String,
     val stillPath: String?,
     val runtime: Int?,
+    /** `AAAA-MM-JJ`. */
+    val airDate: String? = null,
 )
 
 @Immutable
@@ -298,6 +300,7 @@ fun TmdbEpisode.toEpisode() = Episode(
     overview = overview.orEmpty(),
     stillPath = stillPath,
     runtime = runtime,
+    airDate = airDate,
 )
 
 /** Tailles d'image TMDB : jamais `original` dans une liste (mémoire des petits appareils). */

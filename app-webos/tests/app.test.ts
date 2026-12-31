@@ -106,6 +106,10 @@ test('vu et reprise : cas communs', () => {
     eq(library.watched(3000 + i, 1, 1), c.shown, c.name);
   });
   for (const c of vu.over) eq(library.over(p(c.position, c.duration), c.marked), c.over, c.name);
+  for (const c of vu.nextUnread) {
+    const list = 'airDate' in c ? [{ number: 3 }, { number: 4, airDate: c.airDate }] : [{ number: 3 }];
+    eq(library.nextUnread(list, 3, c.today), c.offered, c.name);
+  }
   for (const c of vu.next) {
     const show = { seasons: c.seasons.map((x) => ({ number: x.season, count: x.episodes })), lastAired: c.lastAired };
     same(library.nextEpisode(show, c.season, c.episode), c.next, c.name);
