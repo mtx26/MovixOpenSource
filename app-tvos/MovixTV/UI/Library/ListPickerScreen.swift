@@ -80,7 +80,8 @@ private struct ListNameForm: View {
     @State var name: String
     let onChoose: (@escaping () -> Void) -> Void
     let onSave: (String) -> Void
-    @FocusState private var typing: Bool
+    private enum Field { case name, save }
+    @FocusState private var focused: Field?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 36) {
@@ -88,14 +89,18 @@ private struct ListNameForm: View {
                 .font(Theme.display(44))
                 .foregroundStyle(Theme.text)
             TextField("Nom de la liste", text: $name)
-                .focused($typing)
+                .font(Theme.body(28))
+                .focused($focused, equals: .name)
             HStack(spacing: 20) {
                 Button { onChoose { [name] in onSave(name) } } label: { Text("Enregistrer") }
+                    .focused($focused, equals: .save)
                 Button { onChoose {} } label: { Text("Annuler") }
             }
             .buttonStyle(PillButtonStyle())
             .focusSection()
+            // Le champ est large : sans cela, descendre viserait « Annuler », plus proche de son milieu.
+            .defaultFocus($focused, .save, priority: .userInitiated)
         }
-        .defaultFocus($typing, true)
+        .defaultFocus($focused, .name)
     }
 }
