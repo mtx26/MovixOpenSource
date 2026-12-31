@@ -15,7 +15,7 @@ import { CodeScreen } from './screens/code';
 import { LinkScreen } from './screens/account';
 import { Browse, Collection, TitleMenu } from './screens/browse';
 import { CineGraphScreen, CineMapScreen, CineWhyScreen } from './screens/cinegraph';
-import { Blocked, DetailsScreen, PersonScreen, Trailer } from './screens/details';
+import { DetailsScreen, PersonScreen, Trailer } from './screens/details';
 import { AlertBanner, CalendarScreen, DiscoverScreen, ExploreScreen, SagaScreen, SagasScreen, SurpriseScreen, TopTenScreen } from './screens/explore';
 import { LibraryScreen, ListName, ListPicker } from './screens/library';
 import { LiveScreen } from './screens/live';
@@ -65,6 +65,12 @@ const Rail = ({ page }: { page: string }) => {
   );
 };
 
+/** Page interdite au profil depuis son ouverture : elle se ferme. */
+function Closed({ id }: { id: number }) {
+  useEffect(() => nav.leave(id), []);
+  return null;
+}
+
 function App() {
   useStore();
   const [ready, setReady] = useState<'wait' | 'yes' | 'no'>('wait');
@@ -112,7 +118,7 @@ function App() {
         const under = i === all.length - 2 && OVER.indexOf(all[i + 1].name) >= 0;
         // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site).
         const closed = !shows(PARENT[r.name] || r.name, limit(), true);
-        const content = closed ? <Blocked key={r.key} age={null} /> : Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
+        const content = closed ? <Closed key={r.key} id={r.key} /> : Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (
           <div key={i ? r.key : 'main'} class={`screen ${i ? '' : 'main'} ${over ? 'over' : ''} ${front || under ? '' : 'off'}`} data-layer={front || undefined}>

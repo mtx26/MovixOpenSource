@@ -7,6 +7,10 @@
     <string name="age_blocked_unrated">This content has no age rating and is not available for the current profile (%1$d+).</string>
     <string name="age_blocked_back">Back</string>
 
+    <!-- Restriction du profil impossible à lire (serveur injoignable). -->
+    <string name="age_unknown_title">Unknown age limit</string>
+    <string name="age_unknown_body">The Movix server isn\'t responding: this profile\'s age limit can\'t be checked, so nothing is shown.</string>
+
     <!-- Lists left empty because the profile hides everything. -->
     <string name="age_grid_empty">Nothing for this profile here.</string>
     <string name="age_page_empty_title">Nothing for this profile here</string>
