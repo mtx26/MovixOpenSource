@@ -6,7 +6,7 @@
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import type { TFunction } from 'i18next';
 
-const TMDB_RE = /^https:\/\/api\.themoviedb\.org\/3\//;
+const TMDB = 'https://api.themoviedb.org/3/';
 
 interface NamedGenre { id: number; name: string }
 
@@ -22,7 +22,7 @@ export const genreName = (t: TFunction, id: number | string, fallback = ''): str
 export const installGenreNames = (instance: AxiosInstance, t: TFunction): void => {
   instance.interceptors.response.use((response: AxiosResponse) => {
     const genres = response.data?.genres;
-    if (!Array.isArray(genres) || !TMDB_RE.test(instance.getUri(response.config))) return response;
+    if (!Array.isArray(genres) || !instance.getUri(response.config).startsWith(TMDB)) return response;
     return {
       ...response,
       data: { ...response.data, genres: genres.map((genre: NamedGenre) => ({ ...genre, name: genreName(t, genre.id, genre.name) })) },
