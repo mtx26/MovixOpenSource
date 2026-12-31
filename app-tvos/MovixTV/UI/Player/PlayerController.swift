@@ -687,6 +687,9 @@ final class PlayerController {
     /// Remplace le titre lu par un autre.
     func open(_ next: PlayTarget) {
         saveProgress()
+        // La fin de l'épisode quitté ne doit pas passer pour celle du nouveau : la carte de la suite s'y montrerait.
+        position = 0
+        duration = 0
         staysPaused = false
         let request = next.request
         if request.type != target.request.type || request.tmdbId != target.request.tmdbId || request.isAnimeMode != target.request.isAnimeMode {
