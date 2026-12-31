@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -171,8 +172,9 @@ fun PartyPanel(
     if (sub != null) last = if (sub == PartyPage.REMOVE) PartyPage.PEOPLE else sub
     LaunchedEffect(sub) { if (sub == null && page != PartyPage.MAIN) onPage(PartyPage.MAIN) }
     val opened = remember { FocusRequester() }
+    var inside by remember { mutableStateOf(true) }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {
-        Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight()) {
+        Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().onFocusChanged { inside = it.hasFocus }) {
             if (party != null && sub != null) {
                 val side = Modifier.width(320.dp).background(MovixColors.Panel.copy(alpha = 0.97f)).onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -200,6 +202,8 @@ fun PartyPanel(
                         else -> settings(party, context)
                     },
                     side,
+                    // « Reprendre les commandes » disparaît sous le focus.
+                    keepFocus = !inside,
                 )
             }
             SubPanel(
