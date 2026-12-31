@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -188,7 +189,7 @@ private fun LazyListScope.review(r: YearReview, year: Int, focus: ReturnFocus, o
 }
 
 @Composable
-private fun Fact(value: String, label: Int) = Column(Modifier.size(129.dp, 94.dp).background(MovixColors.Panel, RoundedCornerShape(7.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Fact(value: String, label: Int) = Column(Modifier.widthIn(min = 129.dp).height(94.dp).background(MovixColors.Panel, RoundedCornerShape(7.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(value, style = MovixType.Panel.copy(fontSize = 26.sp, lineHeight = 30.sp), maxLines = 1)
     Text(stringResource(label), style = MovixType.Meta.copy(fontSize = 12.sp, lineHeight = 15.sp), maxLines = 2)
 }

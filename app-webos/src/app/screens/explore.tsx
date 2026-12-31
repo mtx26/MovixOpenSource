@@ -128,7 +128,8 @@ const SagaFilms = ({ films, watched, next, runtimes }: { films: Item[]; watched:
           {f.id === next && <span class="next">{t('saga_next')}</span>}
         </TitlePoster>
         <div class="ct cut">{f.title}</div>
-        <div class="cs clamp two">{[f.year, runtimes && runtimes[f.id] ? duration(runtimes[f.id]) : '', f.rating ? stars(f.rating) : ''].filter(Boolean).join(' · ') || '—'}</div>
+        <div class="cs">{[f.year, runtimes && runtimes[f.id] ? duration(runtimes[f.id]) : ''].filter(Boolean).join(' · ') || '—'}</div>
+        {f.rating > 0 && <div class="cs">{stars(f.rating)}</div>}
       </div>
     ))}
   </div>

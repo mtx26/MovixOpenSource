@@ -126,8 +126,9 @@ private fun SagaFilms(films: List<MediaItem>, watched: List<Int>, next: Int?, on
             Column(Modifier.width(92.dp)) {
                 PosterCard(TmdbImage.poster(f.posterPath), { onOpen(f) }, {}, at(f), onHold = { menu(f) }, title = f.title, corner = if (f.id in watched) ({ SeenMark() }) else if (f.id == next) ({ NextMark() }) else null)
                 Text(f.title, style = MovixType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
-                val facts = listOfNotNull(f.year, lengthText(context, MediaType.MOVIE, 0, runtimes?.get(f.id)), f.rating?.let { stars(context, it) })
-                Text(facts.joinToString(" · ").ifEmpty { "—" }, style = MovixType.CardSub, maxLines = 2, modifier = Modifier.padding(top = 2.dp))
+                val facts = listOfNotNull(f.year, lengthText(context, MediaType.MOVIE, 0, runtimes?.get(f.id)))
+                Text(facts.joinToString(" · ").ifEmpty { "—" }, style = MovixType.CardSub, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
+                f.rating?.let { Text(stars(context, it), style = MovixType.CardSub, maxLines = 1) }
             }
         }
     }

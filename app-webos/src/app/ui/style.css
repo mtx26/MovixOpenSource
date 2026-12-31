@@ -629,7 +629,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .mine { position: absolute; right: 12px; top: 10px; color: var(--red); }
 .strip .nc { flex: none; width: 184px; margin-right: 36px; }
 .strip .nc .card { margin: 0; }
-.sagp .cs, .sagr .cs { margin-top: 4px; }
+.sagp .ct + .cs, .sagr .ct + .cs { margin-top: 4px; }
 .sagp .meta + .mt { margin-top: 12px; }
 .sub > p.none { margin: 60px 0 0 168px; }
 /* Sous les boutons, qui prennent une ou deux rangées ; sans titre au-dessus, à la hauteur commune. */
@@ -723,8 +723,8 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .sub .yst, .sub .yp { display: flex; align-items: center; margin: 40px 0 0 168px; }
 .yh { margin-right: 68px; white-space: nowrap; }
 .yst .big { font: 800 110px/116px Bricolage, sans-serif; letter-spacing: -.02em; color: var(--red); }
-.yf { width: 258px; height: 188px; margin-right: 28px; padding: 24px; border-radius: 14px; background: var(--panel); }
-.yf b { display: block; margin-bottom: 8px; font: 700 52px/60px Bricolage, sans-serif; }
+.yf { min-width: 258px; height: 188px; margin-right: 28px; padding: 24px; border-radius: 14px; background: var(--panel); }
+.yf b { display: block; white-space: nowrap; margin-bottom: 8px; font: 700 52px/60px Bricolage, sans-serif; }
 .yf span { font: 500 24px/30px Instrument, sans-serif; color: var(--muted); }
 .yp > span { margin-right: 28px; font-size: 60px; line-height: 72px; }
 .yp h2, .yno h2 { font: 700 38px/46px Bricolage, sans-serif; }

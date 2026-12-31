@@ -185,7 +185,7 @@ const WishboardDetailsModal: React.FC<WishboardDetailsModalProps> = ({
                             <span className="inline-flex items-center gap-1 rounded-md bg-pantone-100/10 px-2 py-1 text-xs font-medium text-pantone-100/70">
                                 {request.media_type === 'movie' ? <Film className="h-3 w-3 text-pantone-100 opacity-70" /> : <Tv className="h-3 w-3 text-pantone-100 opacity-70" />}
                                 {request.media_type === 'movie' ? t('admin.movie') : t('admin.tvShow')}
-                                {request.season_number && ` • S${request.season_number}`}
+                                {!!request.season_number && ` • S${request.season_number}`}
                             </span>
                         </div>
 
