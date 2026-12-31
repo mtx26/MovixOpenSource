@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -213,9 +214,7 @@ const AdminSharedLists: React.FC = () => {
                 className="bg-white/5 rounded-lg border border-white/10 overflow-hidden"
             >
                 {loading && lists.length === 0 ? (
-                    <div className="flex items-center justify-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                    </div>
+                    <Spinner />
                 ) : lists.length === 0 ? (
                     <div className="text-center py-20">
                         <List className="h-12 w-12 text-white opacity-20 mx-auto mb-4" />

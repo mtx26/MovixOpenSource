@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/profile/ui';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -739,33 +740,18 @@ const CalendarPage: React.FC = () => {
             /* ── Agenda ──────────────────────────────────────────────── */
             <div className="space-y-6">
               {agendaDays.length === 0 && !loading && !isFiltering && (
-                <div className="rounded-2xl border border-white/10 bg-black/40 py-16 text-center">
-                  <CalendarDays className="mx-auto mb-4 h-10 w-10 text-white opacity-20" />
-                  {/* Un mois vidé par une recherche, par un filtre ou réellement
-                      vide demandent trois gestes différents : effacer la
-                      recherche, réafficher les sources, ou rien du tout. */}
-                  <p className="text-white/50">
-                    {query.trim()
-                      ? t('calendar.emptySearch', { query: query.trim() })
-                      : hiddenFilterCount > 0 ? t('calendar.emptyFiltered') : t('calendar.emptyMonth')}
-                  </p>
-                  {query.trim() && (
-                    <button
-                      onClick={() => setQuery('')}
-                      className="mt-3 text-sm text-red-300 underline-offset-4 transition-colors hover:text-red-200 hover:underline"
-                    >
-                      {t('calendar.clearSearch')}
-                    </button>
-                  )}
-                  {!query.trim() && hiddenFilterCount > 0 && (
-                    <button
-                      onClick={resetFilters}
-                      className="mt-3 text-sm text-red-300 underline-offset-4 transition-colors hover:text-red-200 hover:underline"
-                    >
-                      {t('calendar.resetFilters')}
-                    </button>
-                  )}
-                </div>
+                <EmptyState
+                  icon={<CalendarDays />}
+                  // Un mois vidé par une recherche, par un filtre ou réellement
+                  // vide demandent trois gestes différents : effacer la
+                  // recherche, réafficher les sources, ou rien du tout.
+                  title={query.trim()
+                    ? t('calendar.emptySearch', { query: query.trim() })
+                    : hiddenFilterCount > 0 ? t('calendar.emptyFiltered') : t('calendar.emptyMonth')}
+                  action={query.trim()
+                    ? { label: t('calendar.clearSearch'), onClick: () => setQuery('') }
+                    : hiddenFilterCount > 0 ? { label: t('calendar.resetFilters'), onClick: resetFilters } : undefined}
+                />
               )}
               {agendaDays.map(([key, items]) => (
                 <div key={key}>

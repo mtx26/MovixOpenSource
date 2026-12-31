@@ -1,8 +1,9 @@
+import { Spinner } from '@/components/profile/ui';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import i18n from '@/i18n';
 import React, { useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, Film, Tv, Star, Calendar, Loader2, ArrowRight, X } from 'lucide-react';
+import { Search, Film, Tv, Star, Calendar, ArrowRight, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import axios from 'axios';
 import ReusableModal from './ui/reusable-modal';
@@ -128,7 +129,7 @@ const ChangeMediaModal: React.FC<ChangeMediaModalProps> = ({ isOpen, onClose, on
   const selectEpisode = (ep: Episode) => {
     if (!selectedShow || selectedSeason === null) return;
     onSelect({
-      title: `${selectedShow.name} - S${String(selectedSeason).padStart(2, '0')}E${String(ep.episode_number).padStart(2, '0')}`,
+      title: `${selectedShow.name} - ${t('watch.seasonEpisodeShort', { season: selectedSeason, episode: ep.episode_number })}`,
       poster: selectedShow.poster_path ? `https://image.tmdb.org/t/p/w500${selectedShow.poster_path}` : '',
       mediaType: 'tv',
       mediaId: String(selectedShow.id),
@@ -201,9 +202,7 @@ const ChangeMediaModal: React.FC<ChangeMediaModalProps> = ({ isOpen, onClose, on
             </div>
 
             {loading && (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-6 h-6 text-red-500 animate-spin" />
-              </div>
+              <Spinner className="py-8" />
             )}
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto custom-scrollbar pr-1">
@@ -254,9 +253,7 @@ const ChangeMediaModal: React.FC<ChangeMediaModalProps> = ({ isOpen, onClose, on
         {step === 'season' && (
           <>
             {loadingSeasons ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-6 h-6 text-red-500 animate-spin" />
-              </div>
+              <Spinner className="py-8" />
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[400px] overflow-y-auto custom-scrollbar">
                 {seasons.map((s, i) => (
@@ -281,9 +278,7 @@ const ChangeMediaModal: React.FC<ChangeMediaModalProps> = ({ isOpen, onClose, on
         {step === 'episode' && (
           <>
             {loadingEpisodes ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-6 h-6 text-red-500 animate-spin" />
-              </div>
+              <Spinner className="py-8" />
             ) : (
               <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto custom-scrollbar">
                 {episodes.map((ep, i) => (
@@ -308,7 +303,7 @@ const ChangeMediaModal: React.FC<ChangeMediaModalProps> = ({ isOpen, onClose, on
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-white group-hover:text-red-400 transition-colors">
-                        <span className="text-white/40 mr-1">E{String(ep.episode_number).padStart(2, '0')}</span>
+                        <span className="text-white/40 mr-1">{t('uhd.episodeShort', { list: ep.episode_number })}</span>
                         {ep.name}
                       </p>
                       {ep.overview && (

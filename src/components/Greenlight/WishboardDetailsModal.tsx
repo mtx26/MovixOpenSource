@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -196,9 +197,7 @@ const WishboardDetailsModal: React.FC<WishboardDetailsModalProps> = ({
 
                         <div className="mb-4 text-sm text-pantone-100/70 relative">
                             {loading ? (
-                                <div className="h-20 flex items-center justify-center">
-                                    <div className="w-5 h-5 border-2 border-red-500 border-t-transparent rounded-full animate-spin" />
-                                </div>
+                                <Spinner className="h-20 py-0" />
                             ) : (
                                 <p className="line-clamp-3">
                                     {overview || t('greenlight.noOverview')}

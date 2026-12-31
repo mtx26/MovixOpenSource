@@ -3754,12 +3754,10 @@ const WatchTv: React.FC = () => {
               {/* Previous Episode Button - hide if at first episode of first season */}
               {!(seasonNumber === 1 && episodeNumber === 1) && (() => {
                 // Utiliser `seasonNumber` direct (et pas `|| 1`) : pour S0E2 par exemple,
-                // l'épisode précédent est S0E1, pas S1:01 — `0 || 1 = 1` cassait le label.
-                const prevLabel = episodeNumber > 1
-                  ? `S${seasonNumber}:${String(episodeNumber - 1).padStart(2, '0')}`
-                  : seasonNumber > 0
-                    ? `S${seasonNumber - 1}:01`
-                    : `S1:01`;
+                // l'épisode précédent est S0 É1, pas S1 É1 — `0 || 1 = 1` cassait le label.
+                const prevLabel = t('watch.seasonEpisodeShort', episodeNumber > 1
+                  ? { season: seasonNumber, episode: episodeNumber - 1 }
+                  : { season: seasonNumber > 0 ? seasonNumber - 1 : 1, episode: 1 });
                 return (
                   <button
                     onClick={() => {
@@ -3806,7 +3804,7 @@ const WatchTv: React.FC = () => {
 
               {/* Only show Next button if nextEpisodeData exists */}
               {nextEpisodeData && (() => {
-                const nextLabel = `S${nextEpisodeData.season_number}:${String(nextEpisodeData.episode_number).padStart(2, '0')}`;
+                const nextLabel = t('watch.seasonEpisodeShort', { season: nextEpisodeData.season_number, episode: nextEpisodeData.episode_number });
                 return (
                   <button
                     onClick={() => handleNextEpisodeNav(nextEpisodeData.season_number, nextEpisodeData.episode_number)}

@@ -39,7 +39,7 @@ interface SagaFilmsProps {
 const FilmMeta: React.FC<{ film: SagaFilm; className: string }> = ({ film, className }) => {
   const { t, i18n } = useTranslation();
   const year = getYear(film.release_date);
-  const runtime = formatRuntime(film.runtime, t);
+  const runtime = formatRuntime(film.runtime, i18n.language);
   const rating = film.vote_average > 0 ? formatRating(film.vote_average, i18n.language) : null;
 
   const parts: React.ReactNode[] = [];

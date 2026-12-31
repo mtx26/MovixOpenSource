@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/profile/ui';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Film, Search } from 'lucide-react';
@@ -575,10 +576,7 @@ const Collections: React.FC = () => {
             ) : searchLoading ? (
               <SagaGridSkeleton mode={viewMode} count={6} compactActions={compactActions} />
             ) : searchQuery.length >= 2 ? (
-              <div className="py-12 text-center text-white/60">
-                <Search className="mx-auto mb-4 h-12 w-12 text-white opacity-40" aria-hidden="true" />
-                <p>{t('collections.noSearchResults', { query: searchQuery })}</p>
-              </div>
+              <EmptyState icon={<Search />} title={t('collections.noSearchResults', { query: searchQuery })} />
             ) : null}
           </section>
         )}
@@ -610,10 +608,7 @@ const Collections: React.FC = () => {
                 <div id="infinity-scroll-trigger" className="h-4" />
               </>
             ) : (
-              <div className="py-12 text-center text-white/60">
-                <Film className="mx-auto mb-4 h-12 w-12 text-white opacity-40" aria-hidden="true" />
-                <p>{t('collections.noCollectionsAvailable')}</p>
-              </div>
+              <EmptyState icon={<Film />} title={t('collections.noCollectionsAvailable')} />
             )}
           </section>
         )}

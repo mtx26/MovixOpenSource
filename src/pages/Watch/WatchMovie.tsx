@@ -33,7 +33,8 @@ import { useTmdbImages, withTmdbImageSize } from '../../hooks/useTmdbImages';
 import { isUserVip, getVipHeaders } from '../../utils/authUtils';
 import { serverResolveRequest } from '../../utils/serverResolveRequest';
 import { isExtensionAvailable } from '../../utils/extensionProxy';
-import { getTmdbLanguage } from '../../i18n';
+import i18n, { getTmdbLanguage } from '../../i18n';
+import { formatDuration } from '@/utils/duration';
 import { getCoflixPreferredUrl } from '../../utils/coflix';
 import { KisskhServiceError, resolveKisskhMovie } from '../../services/kisskhService';
 import { loadVodixSources, type VodixSource } from '../../services/vodixService';
@@ -920,9 +921,7 @@ const WatchMovie: React.FC = () => {
       {
         const year = typeof tmdbResponse.data.release_date === 'string' ? tmdbResponse.data.release_date.slice(0, 4) : '';
         const runtime = Number((tmdbResponse.data as { runtime?: number }).runtime) || 0;
-        const duration = runtime > 0
-          ? (runtime >= 60 ? `${Math.floor(runtime / 60)} h ${String(runtime % 60).padStart(2, '0')}` : `${runtime} min`)
-          : '';
+        const duration = runtime > 0 ? formatDuration(runtime, i18n.language) : '';
         setLoadingMeta([year, duration].filter(Boolean).join(' · ') || null);
         const details = tmdbResponse.data as {
           genres?: Array<{ name?: string }>; vote_average?: number; vote_count?: number; tagline?: string;

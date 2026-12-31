@@ -116,7 +116,7 @@ export const SagaHero: React.FC<SagaHeroProps> = ({
   // Couleur de l'image pour la coulure du téléphone, mêmes réglages que les
   // fiches (Apparence → couleurs du hero).
   const palette = useMediaColor('hero', backdrop?.src ?? null, Boolean(backdrop), true);
-  const runtime = formatRuntime(totalRuntime, t);
+  const runtime = formatRuntime(totalRuntime, i18n.language);
   const rating = averageRating !== null && Number.isFinite(averageRating) && averageRating > 0
     ? formatRating(averageRating, i18n.language)
     : null;

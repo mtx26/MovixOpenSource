@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -1084,9 +1085,7 @@ const AdminComments: React.FC = () => {
                     className="bg-white/5 rounded-lg border border-white/10 overflow-hidden"
                 >
                     {bansLoading ? (
-                        <div className="flex items-center justify-center py-20">
-                            <Loader2 className="h-8 w-8 animate-spin text-red-500" />
-                        </div>
+                        <Spinner />
                     ) : bans.length === 0 ? (
                         <div className="text-center py-20">
                             <Shield className="h-12 w-12 text-white opacity-20 mx-auto mb-4" />
@@ -1141,9 +1140,7 @@ const AdminComments: React.FC = () => {
                     className="bg-white/5 rounded-lg border border-white/10 overflow-hidden"
                 >
                     {loading && comments.length === 0 ? (
-                        <div className="flex items-center justify-center py-20">
-                            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                        </div>
+                        <Spinner />
                     ) : comments.length === 0 ? (
                         <div className="text-center py-20">
                             <MessageSquare className="h-12 w-12 text-white opacity-20 mx-auto mb-4" />
@@ -1560,9 +1557,7 @@ const AdminComments: React.FC = () => {
             >
                 <div className="space-y-4 max-h-[70vh] overflow-y-auto">
                     {duplicatesLoading ? (
-                        <div className="flex items-center justify-center py-12">
-                            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                        </div>
+                        <Spinner />
                     ) : duplicates.length === 0 ? (
                         <div className="text-center py-12">
                             <CheckCircle className="h-12 w-12 text-green-400 opacity-30 mx-auto mb-4" />

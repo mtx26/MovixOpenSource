@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import i18n from '@/i18n';
 import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
@@ -869,9 +870,7 @@ const Header: React.FC = () => {
           >
             <div className="py-2">
               {loadingAutocomplete ? (
-                <div className="flex justify-center items-center py-4">
-                  <div className="w-5 h-5 border-2 border-gray-600 border-t-red-600 rounded-full animate-spin" />
-                </div>
+                <Spinner className="py-4" />
               ) : (
                 <ul>
                   {ageFilteredAutocomplete.map((item: any) => (

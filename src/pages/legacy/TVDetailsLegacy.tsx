@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -45,6 +46,7 @@ import LazySection from '@/components/LazySection';
 import SEO from '@/components/SEO';
 import { getTmdbLanguage } from '@/i18n';
 import i18n from '@/i18n';
+import { formatDuration } from '@/utils/duration';
 import { useAgeLimit } from '@/hooks/useAgeUnrestricted';
 import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, ageCertification, isContentAllowed, pickTvCertification } from '@/utils/certificationUtils';
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
@@ -614,9 +616,7 @@ const TVImagesSection = ({ tvId }: { tvId: string }) => {
             style={{ overflow: 'visible' }}
           >
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader className="w-8 h-8 animate-spin text-blue-400" />
-              </div>
+              <Spinner className="py-12" />
             ) : images ? (
               <div>
                 {/* Tabs catégories — pattern shadcn (pastille rouge animée via layoutId).
@@ -1481,7 +1481,7 @@ const TVDetails: React.FC = () => {
 
     } catch (error) {
       console.error('Error fetching TV show details:', error);
-      setError(t('details.loadError'));
+      setError(t('errors.serverSilent'));
       setIsAvailable(true); // Assume available on error? Or false?
     } finally {
       setLoading(false);
@@ -1584,7 +1584,7 @@ const TVDetails: React.FC = () => {
         ]);
       } catch (error) {
         console.error('Error fetching data on ID change:', error);
-        setError(t('details.loadError'));
+        setError(t('errors.serverSilent'));
       } finally {
         setIsLoading(false);
       }
@@ -3066,7 +3066,7 @@ const TVDetails: React.FC = () => {
                                   {ep.runtime && (
                                     <div className="flex items-center gap-1.5">
                                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-clock h-3.5 w-3.5 text-red-400 opacity-70"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                                      <span>{Math.floor(ep.runtime / 60)}h {ep.runtime % 60}m</span>
+                                      <span>{formatDuration(ep.runtime, i18n.language)}</span>
                                     </div>
                                   )}
                                 </div>

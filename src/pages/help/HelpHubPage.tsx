@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/profile/ui';
 import { IX_MATRIX_URL } from '@/config/community';
 import { useEffect, useMemo, useState, Fragment } from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -195,12 +196,9 @@ const HelpHubPage: React.FC = () => {
         </motion.div>
 
         {results.length === 0 ? (
-          <motion.p
-            variants={itemVariants}
-            className="text-center text-zinc-400 py-10"
-          >
-            {t('help.hub.noResults')}
-          </motion.p>
+          <motion.div variants={itemVariants}>
+            <EmptyState icon={<Search />} title={t('help.hub.noResults')} />
+          </motion.div>
         ) : (
           <motion.div
             variants={itemVariants}

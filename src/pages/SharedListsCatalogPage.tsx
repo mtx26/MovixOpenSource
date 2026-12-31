@@ -1,3 +1,4 @@
+import { EmptyState, Spinner } from '@/components/profile/ui';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -388,33 +389,17 @@ const SharedListsCatalogPage: React.FC = () => {
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-16">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-red-600" />
-          </div>
+          <Spinner />
         ) : failed ? (
           <LoadFailure title={t('lists.unreachable')} onRetry={() => setAttempt((n) => n + 1)} />
         ) : lists.length === 0 ? (
-          <div className="max-w-2xl mx-auto">
-            <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="10 10 10" className="p-10 text-center backdrop-blur-sm">
-              <List className="w-14 h-14 text-red-500 opacity-40 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-white mb-2">{t('lists.noPublicLists')}</h2>
-              <p className="text-white/50">{t('lists.catalogListsAppearHere')}</p>
-            </AnimatedBorderCard>
-          </div>
+          <EmptyState icon={<List />} title={t('lists.noPublicLists')} description={t('lists.catalogListsAppearHere')} />
         ) : filteredAndSortedLists.length === 0 ? (
-          <div className="max-w-2xl mx-auto">
-            <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="10 10 10" className="p-10 text-center backdrop-blur-sm">
-              <Search className="w-14 h-14 text-red-500 opacity-40 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold text-white mb-2">{t('lists.noFilteredResults')}</h2>
-              <button
-                type="button"
-                onClick={clearDiscoveryFilters}
-                className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-red-600 px-5 py-2.5 font-medium text-white transition-colors hover:bg-red-700"
-              >
-                {t('common.reset')}
-              </button>
-            </AnimatedBorderCard>
-          </div>
+          <EmptyState
+            icon={<Search />}
+            title={t('lists.noFilteredResults')}
+            action={{ label: t('common.reset'), onClick: clearDiscoveryFilters }}
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {filteredAndSortedLists.map((list, index) => renderListCard(list, index))}

@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiquidPopover } from '@/components/header/liquidMenu';
@@ -12314,7 +12315,7 @@ const [, setIsBuffering] = useState(false);
             </div>
           )}
           <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none">
-            <div className="w-16 h-16 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
+            <Spinner className="py-0" />
           </div>
           <div className="absolute left-0 right-0 bottom-20 z-10 flex justify-center pointer-events-none">
             <p className="text-sm text-gray-300 text-center px-4 bg-black/50 rounded-lg py-2">
@@ -12650,11 +12651,9 @@ const [, setIsBuffering] = useState(false);
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
               </svg>
               <span>
-                {(episodeNumber && episodeNumber > 1) ?
-                  `S${seasonNumber || 1}:${String((episodeNumber || 1) - 1).padStart(2, '0')}` :
-                  (seasonNumber && seasonNumber > 1 ?
-                    `S${(seasonNumber || 1) - 1}:01` :
-                    `S1:01`)}
+                {t('watch.seasonEpisodeShort', episodeNumber && episodeNumber > 1
+                  ? { season: seasonNumber || 1, episode: episodeNumber - 1 }
+                  : { season: Math.max(1, (seasonNumber || 1) - 1), episode: 1 })}
               </span>
             </motion.button>
           )}

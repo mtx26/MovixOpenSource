@@ -1,6 +1,8 @@
+import { EmptyState, Spinner } from '@/components/profile/ui';
+import { LoadFailure } from '@/components/LoadFailure';
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Loader2, Film, Tv2, Play, Crown, ArrowLeft, X } from 'lucide-react';
+import { Search, Film, Tv2, Play, Crown, ArrowLeft, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isUserVip } from '../../utils/authUtils';
@@ -219,9 +221,8 @@ const FranceTVBrowse: React.FC = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center justify-center py-20"
-            >
-              <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
+              >
+              <Spinner />
             </motion.div>
           )}
         </AnimatePresence>
@@ -231,9 +232,8 @@ const FranceTVBrowse: React.FC = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="text-center py-10"
-          >
-            <p className="text-red-400 text-lg">{error}</p>
+            >
+            <LoadFailure title={t('errors.serverSilent')} onRetry={() => doSearch(query)} />
           </motion.div>
         )}
 
@@ -367,11 +367,7 @@ const FranceTVBrowse: React.FC = () => {
 
             {/* No results */}
             {totalResults === 0 && !loading && (
-              <div className="text-center py-20">
-                <Search className="w-12 h-12 text-zinc-600 mx-auto mb-4" />
-                <p className="text-zinc-400 text-lg">{t('francetv.noResults')}</p>
-                <p className="text-zinc-600 text-sm mt-1">{t('francetv.tryOtherTerms')}</p>
-              </div>
+              <EmptyState icon={<Search />} title={t('francetv.noResults')} description={t('francetv.tryOtherTerms')} />
             )}
           </motion.div>
         )}
@@ -382,10 +378,8 @@ const FranceTVBrowse: React.FC = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="text-center py-20"
-          >
-            <Search className="w-16 h-16 text-zinc-700 mx-auto mb-4" />
-            <p className="text-zinc-500 text-lg">{t('francetv.searchToStart')}</p>
+            >
+            <EmptyState icon={<Search />} title={t('francetv.searchToStart')} />
           </motion.div>
         )}
       </div>

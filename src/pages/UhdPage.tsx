@@ -1,12 +1,12 @@
+import { EmptyState } from '@/components/profile/ui';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { RotateCw, Search, X } from 'lucide-react';
+import { Search, X, Clapperboard, WifiOff } from 'lucide-react';
 import SEO from '../components/SEO';
 import { cn } from '@/lib/utils';
 import { DetailsSection, DetailsSectionHeader } from '@/components/details/DetailsSection';
 import { DetailsSectionNav, type DetailsSectionLink } from '@/components/details/DetailsSectionNav';
-import { DetailsButton } from '@/components/details/DetailsButton';
 import { DETAILS_GRID } from '@/components/details/layout';
 import { detailsHeroImages, useDetailsImageSizing } from '@/components/details/images';
 import { UhdHero } from '@/components/uhd/UhdHero';
@@ -97,8 +97,9 @@ const UhdPage: React.FC = () => {
           <div className={cn(DETAILS_GRID, 'flex flex-col items-start gap-4 pt-32')}>
             {qualitySwitch}
             <h1 className="text-2xl font-bold md:text-3xl">{t('uhd.title')}</h1>
-            <p className="text-white/70">{t('uhd.error')}</p>
-            <DetailsButton variant="glass" size="compact" icon={<RotateCw />} onClick={reload}>{t('uhd.retry')}</DetailsButton>
+          <div role="alert" className="w-full">
+              <EmptyState icon={<WifiOff />} title={t('uhd.error')} action={{ label: t('uhd.retry'), onClick: reload }} />
+            </div>
           </div>
         ) : (
           <UhdSkeleton toolbar={qualitySwitch} />
@@ -119,7 +120,7 @@ const UhdPage: React.FC = () => {
         <div className={cn(DETAILS_GRID, 'flex flex-col items-start gap-4 pt-32')}>
           {qualitySwitch}
           <h1 className="text-2xl font-bold md:text-3xl">{t('uhd.title')}</h1>
-          <p className="text-white/70">{t('uhd.empty')}</p>
+          <div className="w-full"><EmptyState icon={<Clapperboard />} title={t('uhd.empty')} /></div>
         </div>
       </div>
     );

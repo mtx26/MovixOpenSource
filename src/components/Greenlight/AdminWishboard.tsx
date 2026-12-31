@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import { IX_MATRIX_URL } from '@/config/community';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { getFrembedBase } from '../../utils/frembedConfig';
@@ -1229,9 +1230,7 @@ const AdminWishboard: React.FC = () => {
                     </div>
 
                     {leaderboardLoading ? (
-                        <div className="flex items-center justify-center py-20">
-                            <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
-                        </div>
+                        <Spinner />
                     ) : leaderboard.length === 0 ? (
                         <div className="text-center py-20 bg-white/5 rounded-lg border border-white/10">
                             <Star className="h-12 w-12 text-white opacity-20 mx-auto mb-4" />
@@ -1431,9 +1430,7 @@ const AdminWishboard: React.FC = () => {
                 className="bg-white/5 rounded-lg border border-white/10 overflow-hidden"
             >
                 {loading ? (
-                    <div className="flex items-center justify-center py-20">
-                        <Loader2 className="h-8 w-8 animate-spin text-red-500" />
-                    </div>
+                    <Spinner />
                 ) : requests.length === 0 ? (
                     <div className="text-center py-20">
                         <Filter className="h-12 w-12 text-white opacity-20 mx-auto mb-4" />
@@ -1872,7 +1869,7 @@ const AdminWishboard: React.FC = () => {
                 <div className="space-y-4">
                     {checkingSources ? (
                         <div className="flex flex-col items-center justify-center py-10">
-                            <Loader2 className="h-8 w-8 animate-spin text-red-500 mb-4" />
+                            <Spinner className="py-0 pb-4" />
                             <p className="text-white/70">{t('admin.checkingSourcesInProgress')}</p>
                             <p className="text-white/50 text-sm mt-2">{t('admin.mayTakeFewSeconds')}</p>
                         </div>
@@ -2011,7 +2008,7 @@ const AdminWishboard: React.FC = () => {
                     {batchChecking ? (
                         <div className="space-y-4">
                             <div className="flex flex-col items-center justify-center py-6">
-                                <Loader2 className="h-8 w-8 animate-spin text-purple-500 mb-4" />
+                                <Spinner className="py-0 pb-4" />
                                 <p className="text-white font-medium">{t('admin.checkInProgress')}</p>
                                 <p className="text-white/50 text-sm mt-1">{batchCurrentTitle}</p>
                             </div>

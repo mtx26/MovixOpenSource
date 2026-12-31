@@ -2,7 +2,7 @@ import { IX_MATRIX_URL } from '@/config/community';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Heart, MessageCircle, Trash2, Send, X, AlertTriangle, Info, ExternalLink, Popcorn, Flag, Bell, BellOff } from 'lucide-react';
+import { Heart, MessageCircle, Trash2, Send, X, AlertTriangle, Info, ExternalLink, Popcorn, Flag, Bell, BellOff, Loader2 } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import ReactMarkdown from 'react-markdown';
 import { useSafeRemarkGfm } from '../utils/markdownPlugins';
@@ -227,8 +227,8 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
           >
             <div className="text-center">
               {deletingIds.has(comment.id) ? (
-                <div className="flex items-center gap-2 text-yellow-400">
-                  <div className="w-4 h-4 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
+                <div className="flex items-center gap-2 text-white/80">
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   <span className="text-sm font-medium">{t('comments.deleting')}</span>
                 </div>
               ) : (
@@ -549,8 +549,8 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
                               className="absolute inset-0 z-10 flex items-center justify-center bg-gray-900/80 backdrop-blur-sm rounded-lg"
                             >
                               {deletingIds.has(reply.id) ? (
-                                <div className="flex items-center gap-2 text-yellow-400">
-                                  <div className="w-3.5 h-3.5 border-2 border-yellow-400 border-t-transparent rounded-full animate-spin" />
+                                <div className="flex items-center gap-2 text-white/80">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                                   <span className="text-xs font-medium">{t('comments.deleting')}</span>
                                 </div>
                               ) : (
