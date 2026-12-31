@@ -36,13 +36,14 @@ class MembersTest {
     fun bilan() = cases.each("review") { c ->
         val got = YearAnswer.of(c.getValue("answer").jsonObject)
         assertEquals(c.int("percent"), got.percent)
+        assertEquals(c.list("needs").map { it.jsonObject }.map { it.int("have") to it.int("want") }, got.needs)
         val want = c["review"].takeIf { it !is JsonNull }?.jsonObject
         assertEquals(want == null, got.review == null)
         val r = got.review ?: return@each
         assertEquals(listOf("minutes", "titles", "days", "streak", "rank").map { want!!.int(it) }, listOf(r.minutes, r.titles, r.days, r.streak, r.rank))
-        assertEquals(want!!["persona"].takeIf { it !is JsonNull }?.jsonObject?.let { YearReview.Persona(it.str("title")!!, it.str("emoji")!!, it.str("subtitle")!!) }, r.persona)
+        assertEquals(want!!["persona"].takeIf { it !is JsonNull }?.jsonObject?.let { YearReview.Persona(it.str("id")!!, it.str("title")!!, it.str("emoji")!!, it.str("subtitle")!!) }, r.persona)
         assertEquals(want.list("top").map { it.jsonObject }.map { listOf(it.str("id"), it.str("type"), it.str("title"), it.str("poster"), it.str("minutes")) }, r.top.map { listOf("${it.item.id}", it.item.type.path, it.item.title, it.item.posterPath, "${it.minutes}") })
-        assertEquals(want.list("genres").map { it.jsonObject }.map { YearReview.Genre(it.str("name")!!, it.int("percent")!!) }, r.genres)
+        assertEquals(want.list("genres").map { it.jsonObject }.map { YearReview.Genre(it.int("id")!!, it.str("name")!!, it.int("percent")!!) }, r.genres)
         assertEquals(want.ints("months"), r.months)
     }
 

@@ -732,6 +732,8 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .ygn { display: flex; justify-content: space-between; font: 500 26px/34px Instrument, sans-serif; }
 .yno { margin: 60px 0 0 168px; }
 .yno .body { margin: 16px 0 28px; }
+.yno .sbar { width: 600px; margin-bottom: 28px; }
+.yno .ygn { width: 600px; margin-top: 14px; }
 
 /* Demandes */
 .sub > .rqf { margin-top: 12px; }
