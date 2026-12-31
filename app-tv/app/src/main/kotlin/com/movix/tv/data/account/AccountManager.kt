@@ -159,6 +159,7 @@ class AccountManager(
      */
     suspend fun profiles(): List<LinkedProfile> {
         val account = current ?: return emptyList()
+        val seen = parental.version
         val answer = try {
             api.profiles(account.token)
         } catch (e: SessionRevokedException) {
@@ -166,7 +167,7 @@ class AccountManager(
             return emptyList()
         }
         val list = answer.profiles
-        if (current?.token == account.token) parental.noteAccountCode(answer.parentalCode)
+        if (current?.token == account.token) parental.noteAccountCode(answer.parentalCode, seen)
         store.writeAll(mapOf(PROFILES_CACHE to json.encodeToString(profileList, list)))
         profilesReadAt = System.currentTimeMillis()
         // Compte relu : le profil a pu changer entre-temps (« Qui regarde ? »).

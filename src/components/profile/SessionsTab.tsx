@@ -95,7 +95,8 @@ export default function SessionsTab() {
 
   const deleteSession = async (sessionId: string) => {
     if (!hasServerSessions()) return;
-    if (sessionId === currentSessionId && hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
+    // Toute session : déconnecter une télé lèverait la limite qu'elle applique.
+    if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
     setDeleting(true);
     try {
       if (sessionId === currentSessionId) await sendPendingSync();

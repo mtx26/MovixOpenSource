@@ -43,8 +43,12 @@ function forgetFailures(): void {
   store.set(FAILURES, null);
   store.set(BLOCKED, null);
 }
+/** Change avec le code : une réponse demandée avant ([seen]) ne compte plus. */
+let changes = 0;
+export const version = () => changes;
 /** Le serveur répond : le compte a-t-il un code ? Celui de la télé reste tant que le compte n'en a pas eu. */
-export function noteAccountCode(has: boolean): void {
+export function noteAccountCode(has: boolean, seen = changes): void {
+  if (seen !== changes) return;
   if (!has && ofAccount()) forgetCode();
   store.set(OF_ACCOUNT, has ? '1' : null);
 }
@@ -68,6 +72,7 @@ export async function setCode(code: string, current?: string): Promise<Outcome> 
   if (account()) {
     const outcome = await ask('PUT', { code, parentalCode: current });
     if (outcome !== 'ok') return outcome;
+    changes++;
     store.set(OF_ACCOUNT, '1');
   }
   await keep(code);
@@ -86,6 +91,7 @@ export async function removeCode(current: string): Promise<Outcome> {
   return outcome;
 }
 function forgetCode(): void {
+  changes++;
   store.set(OF_ACCOUNT, null);
   store.set(CODE, null);
   forgetFailures();

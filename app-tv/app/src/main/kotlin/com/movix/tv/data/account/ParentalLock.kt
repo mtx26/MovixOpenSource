@@ -57,9 +57,13 @@ class ParentalLock(
         _hasCode.value = _ofAccount.value || store.read(TvKeys.PARENTAL_CODE) != null
     }
 
-    /** Le serveur répond : le compte a-t-il un code ? Celui de la télé reste tant que le compte n'en a pas eu. */
-    suspend fun noteAccountCode(has: Boolean) {
-        if (has == _ofAccount.value) return
+    /** Change avec le code : une réponse demandée avant ne compte plus. */
+    @Volatile var version = 0
+        private set
+
+    /** Le serveur répond : le compte a-t-il un code ? Celui de la télé reste tant que le compte n'en a pas eu. [seen] : [version] au moment de la demande. */
+    suspend fun noteAccountCode(has: Boolean, seen: Int = version) {
+        if (seen != version || has == _ofAccount.value) return
         if (!has) return forget()
         store.writeAll(mapOf(TvKeys.PARENTAL_ACCOUNT to "1"))
         restore()
@@ -81,6 +85,7 @@ class ParentalLock(
         require(ParentalRules.isValid(code))
         val outcome = ask("PUT", current, code)
         if (outcome != null && outcome != Outcome.OK) return outcome
+        version++
         keep(code)
         if (outcome != null) noteAccountCode(true)
         return Outcome.OK
@@ -100,6 +105,7 @@ class ParentalLock(
     }
 
     private suspend fun forget() {
+        version++
         store.writeAll(NO_FAILURES + mapOf(TvKeys.PARENTAL_CODE to null, TvKeys.PARENTAL_ACCOUNT to null))
         restore()
     }

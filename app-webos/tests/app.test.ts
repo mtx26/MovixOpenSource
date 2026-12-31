@@ -20,6 +20,9 @@ import { positionToSave } from '../../src/utils/watchProgress';
 import { langOf, parseSubtitles, textAt } from '../src/app/lib/subs';
 import { AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../../src/utils/autoTracks';
 import auto from '../../tests/fixtures/sous-titres.json';
+import passer from '../../tests/fixtures/passer.json';
+import { applyProviderPreferences, mergeTrustedProposals } from '../../src/utils/segmentConsensus';
+import { parseSkipSettings, resolveSegmentMode } from '../../src/utils/skipSegmentPrefs';
 
 const src = (o: Partial<Source>): Source => ({ id: Math.random().toString(), provider: 'FSTREAM', label: '', language: 'VF', kind: 'hls', headers: {}, subtitles: [], ...o } as Source);
 
@@ -174,6 +177,16 @@ test('lecteurs : une vidéo disparue se distingue d’un hébergeur en panne', (
   ['Vidara: HTTP 404', 'VOE: No M3U8 source found', 'Uqload: File was deleted'].forEach((e) => eq(isGone(e), true, e));
   ['LuluStream: HTTP 521', 'DoodStream: HTTP 403', 'timeout', null].forEach((e) => eq(isGone(e), false, String(e)));
 });
+
+const skipSettings = (value: any) => parseSkipSettings(value === null ? null : JSON.stringify(value));
+for (const c of passer.mode as any[]) test(`passer, mode : ${c.name}`, () => eq(resolveSegmentMode(skipSettings(c.settings), c.kind), c.mode));
+for (const c of passer.segments as any[])
+  test(`passer : ${c.name}`, () => {
+    const settings = skipSettings(c.settings);
+    let found = applyProviderPreferences(c.segments, settings, c.duration);
+    if (settings.trustPendingProposals) found = mergeTrustedProposals(found, c.community, settings, c.duration);
+    eq(JSON.stringify(found.filter((s) => resolveSegmentMode(settings, s.type) !== 'off').map((s) => [s.type, s.start, s.end])), JSON.stringify(c.expected));
+  });
 // Mêmes cas que ProfileVisualsTest.kt (Android TV) et ProfileManagementTests.swift (Apple TV).
 test('profils : la même couleur sur chaque télé', () => {
   eq(colorIndex('p1'), 0);

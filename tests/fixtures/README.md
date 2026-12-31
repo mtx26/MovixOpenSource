@@ -36,15 +36,14 @@ Cas partagés : `vu.json`. Code du site et de LG : `src/utils/watchProgress.ts`.
 - « Reprendre » montre la rangée du serveur, avec seulement ce que l'appareil a changé depuis : un titre retiré ailleurs ne revient pas. Historique désactivé : rien, même sans réseau (`reprendre.json`).
 - La fiche d'une série propose le dernier épisode regardé. S'il est fini, elle propose le suivant, saison suivante comprise, seulement s'il est déjà diffusé.
 
-## Choix de la source
+## Épisode suivant
 
-Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.ts`.
+Cas partagés : `next` de `vu.json`.
 
-- La version préférée passe avant la qualité. Une source sans langue annoncée passe après les versions voulues.
-- Dans une même version : d'abord les sources sous la qualité maximale, puis celles de hauteur inconnue, puis celles au-dessus (la plus basse d'abord), enfin les liens muets ou illisibles.
-- « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
-- En « Auto », le site suit l'ordre des sources choisi ; les télés prennent d'abord une source en 720p ou plus.
-- La qualité maximale (sans limite, 1080p, 720p, 480p) est propre à l'appareil et n'est jamais synchronisée. Elle borne aussi l'image d'un flux à plusieurs définitions. Un choix fait dans le lecteur l'emporte.
+- Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
+- Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
+- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
+- Un épisode pas encore diffusé n'est ni proposé ni lancé.
 
 ## « Vu » à la main, « Reprendre » et anti-spoil
 
@@ -55,14 +54,15 @@ Cas partagés : `vu-manuel.json`. Code du site et de LG : `src/components/profil
 - Un titre retiré de « Reprendre » revient s'il est regardé à nouveau.
 - L'anti-spoil est éteint au départ. Allumé, il masque seulement les épisodes pas encore vus.
 
-## Épisode suivant
+## Choix de la source
 
-Cas partagés : `next` de `vu.json`.
+Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.ts`.
 
-- Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
-- Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
-- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
-- Un épisode pas encore diffusé n'est ni proposé ni lancé.
+- La version préférée passe avant la qualité. Une source sans langue annoncée passe après les versions voulues.
+- Dans une même version : d'abord les sources sous la qualité maximale, puis celles de hauteur inconnue, puis celles au-dessus (la plus basse d'abord), enfin les liens muets ou illisibles.
+- « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
+- En « Auto », le site suit l'ordre des sources choisi ; les télés prennent d'abord une source en 720p ou plus.
+- La qualité maximale (sans limite, 1080p, 720p, 480p) est propre à l'appareil et n'est jamais synchronisée. Elle borne aussi l'image d'un flux à plusieurs définitions. Un choix fait dans le lecteur l'emporte.
 
 ## Favoris et listes
 
@@ -103,7 +103,7 @@ Dans `tracker`, les étapes se jouent dans l'ordre : `wait` avance l'horloge, en
 Cas partagés : `parental.json`. Compte relié : le serveur garde le code et le vérifie (`API/Mainapi/utils/parentalCode.js`), pour tous les appareils. Télé sans compte : le code reste sur elle.
 
 - Quatre chiffres, facultatif, gardé haché.
-- Profil limité : le code est demandé pour lever la limite, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Un profil sans limite ne le demande pas, même au lancement.
+- Profil limité : le code est demandé pour lever la limite, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter (le site : déconnecter n'importe quel appareil). Un profil sans limite ne le demande pas, même au lancement.
 - Compte relié : le serveur le demande aussi, quel que soit le profil ouvert, pour lever une limite, ajouter ou supprimer un profil.
 - Compte délié alors qu'un code existe : la limite la plus stricte reste sur la télé.
 - Cinq erreurs : pause de 60 secondes, puis une nouvelle pause à chaque erreur. Relancer l'appli n'y change rien. Compte relié : le serveur oublie les erreurs après 24 heures sans essai raté.
@@ -124,6 +124,16 @@ Cas partagés : `watchparty-tv.json` (télés) et `watchpartySyncPolicy.json` (s
 - Un flux qui demande des en-têtes, ou lié à l'appareil, n'est pas proposé aux autres.
 - Un salon réunit des inconnus : les télés masquent la WatchParty pour un profil limité, et quittent le salon si la limite arrive en cours de route.
 - Restent sur le site : exclure quelqu'un, reprendre les commandes, le minuteur et le vote de pause.
+
+## Passer l'intro
+
+Cas partagés : `passer.json`. Code du site et de LG : `src/utils/segmentConsensus.ts` et `src/utils/skipSegmentPrefs.ts`.
+
+- Les choix se font sur le site ; les télés les reçoivent du compte et ne les envoient jamais.
+- Rien, bouton ou saut tout seul, type par type. Sans choix : le bouton.
+- Un passage est sauté tout seul une fois ; revenir en arrière permet de le revoir.
+- Un type coupé n'a ni bouton, ni marque sur la barre, et n'annonce plus la fin de l'épisode.
+- Salon conduit par quelqu'un d'autre : rien n'est sauté.
 
 ## Recherche d'une saga ou d'une personne
 

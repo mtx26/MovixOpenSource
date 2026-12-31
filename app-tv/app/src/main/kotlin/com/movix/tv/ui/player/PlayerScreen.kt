@@ -198,7 +198,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     val rootRequester = remember { FocusRequester() }
     val playRequester = remember { FocusRequester() }
     val cornerRequester = remember { FocusRequester() }
-    var hasFocus by remember { mutableStateOf(true) }
+    var focusLost by remember { mutableStateOf(false) }
     // Appli quittée (Accueil, autre appli) : pause et position enregistrée ; au
     // retour, la lecture attend en pause, contrôles affichés.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { c.onForeground(); controls = true }
@@ -214,7 +214,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     // Retour ferme le bouton « Passer… » de ce passage, comme sur Netflix,
     // au lieu de quitter l'épisode.
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
-    val segment = c.activeSegment?.takeUnless { c.guided || (c.isClosing(it) && c.next != null) || it == dismissedSegment }
+    val segment = c.offeredSegment?.takeUnless { c.guided || (c.isClosing(it) && c.next != null) || it == dismissedSegment }
     var creditsKept by remember(c.target.request) { mutableStateOf(false) }
     val nextCard = c.nearEnd && !c.guided && !creditsKept && !c.stillWatching
     val autoplay = UiPrefs.flag(values, UiKeys.AUTOPLAY_NEXT)
@@ -284,9 +284,9 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             }
         }
     }
-    // Le bouton du coin disparaît avec le focus : il revient sur la lecture.
-    LaunchedEffect(hasFocus) {
-        if (!hasFocus && controls && c.phase == PlayerPhase.PLAYING && panel == null && partyPage == null && c.formatIssue == null && !overlay) runCatching { playRequester.requestFocus() }
+    // Le bouton du coin disparaît avec le focus, qui retombe sur le fond ou nulle part : il revient sur la lecture.
+    LaunchedEffect(focusLost) {
+        if (focusLost && controls && c.phase == PlayerPhase.PLAYING && panel == null && partyPage == null && c.formatIssue == null && !overlay) runCatching { playRequester.requestFocus() }
     }
     // En pause, les contrôles restent visibles.
     LaunchedEffect(c.isPlaying) { if (!c.isPlaying && c.phase == PlayerPhase.PLAYING && !c.buffering) controls = true }
@@ -296,7 +296,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             .fillMaxSize()
             .background(Color.Black)
             .focusRequester(rootRequester)
-            .onFocusChanged { hasFocus = it.hasFocus }
+            .onFocusChanged { focusLost = it.isFocused || !it.hasFocus }
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.Back || e.key == Key.Escape) {
                     if (e.type == KeyEventType.KeyUp) { c.userActivity(); back() }

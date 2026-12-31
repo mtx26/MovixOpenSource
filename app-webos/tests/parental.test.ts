@@ -150,3 +150,12 @@ test('ajouter, modifier ou supprimer un profil : le code part au serveur, son ab
   eq(JSON.stringify(store.all()).includes('4821'), false);
   eq(account.wantsCode(new Error('réseau')), false);
 });
+test('liste des profils demandée avant la création du code : sa réponse en retard ne l’efface pas', async () => {
+  link(12);
+  accountServer(null);
+  const late = account.profiles();
+  const created = parental.setCode('4821');
+  await Promise.all([late, created]);
+  parental.noteAccountCode(false, parental.version() - 1);
+  eq(parental.ofAccount(), true);
+});
