@@ -116,7 +116,12 @@ export function CineMapScreen({ center }: { center: Center }) {
   const [steps] = useState(trail);
   const l = useLoad(() => cineMap(center), [center.type, center.id]);
   const map = l.value;
-  if (l.error) return <Message title={t('cinegraph_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />;
+  if (l.error)
+    return (
+      <div class="scroll sub">
+        <Message title={t('cinegraph_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />
+      </div>
+    );
   if (!map)
     return (
       <div>

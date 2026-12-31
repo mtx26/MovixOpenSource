@@ -38,7 +38,6 @@ export function SharedListsScreen() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'' | 'opening' | 'unknown'>('');
   useEffect(() => setState(''), [query]);
-  if (l.error) return <Message title={t('shared_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />;
   const shown = matching(l.value || [], query);
   const code = l.value && !shown.length ? codeIn(query) : null;
   const find = () => {
@@ -46,6 +45,13 @@ export function SharedListsScreen() {
     setState('opening');
     sharedList(code!).then((x) => (setQuery(''), open(x)), () => setState('unknown'));
   };
+  if (l.error)
+    return (
+      <div class="scroll sub">
+        <h1 class="tt">{t('shared_title')}</h1>
+        <Message title={t('shared_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />
+      </div>
+    );
   return (
     <div class="scroll sub" data-sy>
       <h1 class="tt">{t('shared_title')}</h1>
