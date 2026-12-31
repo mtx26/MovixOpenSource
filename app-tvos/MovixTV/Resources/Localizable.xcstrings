@@ -2217,6 +2217,16 @@
         }
       }
     },
+    "Générique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credits"
+          }
+        }
+      }
+    },
     "Gérer les profils" : {
       "localizations" : {
         "en" : {
@@ -3906,16 +3916,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Watch together"
-          }
-        }
-      }
-    },
-    "Regarder le générique" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch the credits"
           }
         }
       }
