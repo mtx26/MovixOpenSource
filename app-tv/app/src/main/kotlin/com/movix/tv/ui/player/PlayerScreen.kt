@@ -185,7 +185,6 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             when (party.ending) {
                 PartyEnding.REMOVED -> R.string.party_removed
                 PartyEnding.CLOSED -> R.string.party_closed
-                PartyEnding.LIMITED -> R.string.party_limited
                 else -> R.string.party_refused
             },
         )

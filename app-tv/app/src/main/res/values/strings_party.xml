@@ -25,7 +25,6 @@
     <string name="party_removed">L\'hôte t\'a retiré du salon. La vidéo continue pour toi.</string>
     <string name="party_closed">Le salon a fermé. La vidéo continue pour toi.</string>
     <string name="party_refused">Le salon est complet ou n\'existe plus. La vidéo continue pour toi.</string>
-    <string name="party_limited">Pas pour ce profil : tu as quitté le salon. La vidéo continue pour toi.</string>
     <string name="party_together">Regarder ensemble</string>
     <string name="party_open_mode">Ouvrir un salon %1$s</string>
     <string name="party_mode_pro">Fluide</string>

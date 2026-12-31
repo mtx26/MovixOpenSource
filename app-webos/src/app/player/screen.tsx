@@ -138,9 +138,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   // Profil limité depuis un autre appareil : il ne discute plus avec des inconnus.
   const limited = !!limit();
   useEffect(() => {
-    if (!limited || !party.current) return;
-    leaveParty();
-    player.current!.say(t('party_limited'));
+    if (limited) leaveParty();
   }, [limited]);
 
   const p = player.current;
