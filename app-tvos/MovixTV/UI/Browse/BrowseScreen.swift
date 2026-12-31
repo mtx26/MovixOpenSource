@@ -90,8 +90,9 @@ struct BrowseScreen: View {
         .task(id: heroItem.map { $0.resume?.key ?? $0.item.key }) {
             // Infos de la bannière (genres, saisons) un court instant après le focus :
             // défiler vite ne lance pas une requête par carte.
-            heroDetails = nil
             heroEpisode = nil
+            // Épisode suivant de la même série : son titre reste affiché.
+            if heroDetails?.item.key != heroItem?.item.key { heroDetails = nil }
             guard let hero = heroItem else { return }
             let item = hero.item
             try? await Task.sleep(for: .milliseconds(350))
