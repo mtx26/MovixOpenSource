@@ -90,6 +90,8 @@ data class TrackOption(
     val number: Int = 0,
     /** Code de langue normalisé (« fr », « en »), `null` si le flux n'en donne pas. */
     val language: String? = null,
+    val forced: Boolean = false,
+    val isDefault: Boolean = false,
 )
 
 /** Types de passage de `api/segments` (Main API, `mediaSegments/constants.js`). */
@@ -268,6 +270,8 @@ class PlayerController(
     private var subsManual = false
     /** L'automatisme a trouvé une piste dans la langue voulue : il s'arrête là. */
     private var subsAutoDone = false
+    /** Son d'office déjà décidé pour la source en cours. */
+    private var audioAutoDone = false
 
     private var externalCues: List<SubtitleCue> = emptyList()
     private var embeddedCueText: String? = null
@@ -634,6 +638,7 @@ class PlayerController(
     /** Nouvelle source : les pistes choisies sur l'autre ne valent plus ; langue audio préférée. */
     private fun resetTracks() {
         selectedAudio = null
+        audioAutoDone = false
         selectedVideo = null
         // Une piste choisie à la main passe outre ; seules des pistes trop grandes : la plus basse.
         val ceiling = SourceSelector.ceiling(maxQuality)
@@ -1113,13 +1118,17 @@ class PlayerController(
     }
 
     fun selectAudio(option: TrackOption) {
+        applyAudio(option)
+        option.language?.let { lang -> rememberChoice { it.copy(audio = lang) } }
+    }
+
+    private fun applyAudio(option: TrackOption) {
         val group = player.currentTracks.groups.getOrNull(option.groupIndex) ?: return
         selectedAudio = option
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
             .addOverride(TrackSelectionOverride(group.mediaTrackGroup, option.trackIndex))
             .build()
-        option.language?.let { lang -> rememberChoice { it.copy(audio = lang) } }
         // Le son change de langue, donc peut-être de version : la préférence de
         // sous-titres de celle-ci s'applique, sauf choix manuel.
         if (!subsManual) {
@@ -1284,6 +1293,15 @@ class PlayerController(
         format = value
     }
 
+    /** Le lecteur prend déjà la langue réglée : reste le son d'origine d'une version originale sous-titrée. */
+    private fun autoAudio() {
+        if (audioAutoDone || audioTracks.isEmpty()) return
+        audioAutoDone = true
+        val original = preferredVersion != Lang.VF || current?.language == Lang.VOSTFR
+        val option = audioTracks.getOrNull(SubtitleAuto.audio(audioTracks.map { it.language }, prefs().audio, original)) ?: return
+        if (option != selectedAudio) applyAudio(option)
+    }
+
     private fun readTracks(tracks: Tracks) {
         val video = ArrayList<TrackOption>()
         val audio = ArrayList<TrackOption>()
@@ -1301,7 +1319,10 @@ class PlayerController(
                         val cc = f.sampleMimeType == androidx.media3.common.MimeTypes.APPLICATION_CEA608 ||
                             f.sampleMimeType == androidx.media3.common.MimeTypes.APPLICATION_CEA708
                         if (!cc || !f.label.isNullOrBlank() || languageCode(f.language) != null) {
-                            text += TrackOption(trackName(f.label), gi, ti, number = text.size + 1, language = languageCode(f.language))
+                            text += TrackOption(
+                                trackName(f.label), gi, ti, number = text.size + 1, language = languageCode(f.language),
+                                forced = f.selectionFlags and C.SELECTION_FLAG_FORCED != 0, isDefault = f.selectionFlags and C.SELECTION_FLAG_DEFAULT != 0,
+                            )
                         }
                     }
                 }
@@ -1314,6 +1335,7 @@ class PlayerController(
         audioTracks = audio
         embeddedTextTracks = text
         checkFormats(tracks)
+        autoAudio()
         // Pistes du flux connues (et langue du son lu) : la préférence de sous-titres peut s'y trouver.
         autoSubtitles()
     }

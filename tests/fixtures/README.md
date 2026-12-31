@@ -4,6 +4,15 @@ Le site, Android TV, Apple TV et LG doivent se comporter pareil. Chaque règle e
 
 Le site et LG partagent le même code. Kotlin et Swift réécrivent la règle et jouent les mêmes cas.
 
+## Son et sous-titres d'office
+
+Cas partagés : `sous-titres.json`. Code du site et de LG : `src/utils/autoTracks.ts`.
+
+- Une préférence réglée passe avant tout.
+- Son étranger : les français complets de la source, sinon le premier trouvé en ligne.
+- VOSTFR : les français de la source, jamais en ligne (ils sont presque toujours dans l'image). Le son d'origine se lance.
+- Son français : seulement les français forcés.
+
 ## Synchronisation
 
 Cas partagés : `synchro.json` et `refus.json`. Code du site et de LG : `src/utils/syncOps.ts`.
