@@ -310,8 +310,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
                 c.userActivity()
                 when (e.key) {
                     Key.MediaPlayPause -> { c.togglePlay(); return@onPreviewKeyEvent true }
-                    Key.MediaPlay -> { c.setPlaying(true); return@onPreviewKeyEvent true }
-                    Key.MediaPause -> { c.setPlaying(false); return@onPreviewKeyEvent true }
+                    Key.MediaPlay -> { c.playOrPause(true); return@onPreviewKeyEvent true }
+                    Key.MediaPause -> { c.playOrPause(false); return@onPreviewKeyEvent true }
                     Key.MediaFastForward -> { c.seekBy(SEEK_STEP_MS); seekFlash = System.nanoTime(); return@onPreviewKeyEvent true }
                     Key.MediaRewind -> { c.seekBy(-SEEK_STEP_MS); seekFlash = System.nanoTime(); return@onPreviewKeyEvent true }
                     Key.MediaNext -> { c.playNext(); return@onPreviewKeyEvent true }

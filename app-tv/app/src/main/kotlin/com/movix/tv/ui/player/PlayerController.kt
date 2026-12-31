@@ -945,9 +945,9 @@ class PlayerController(
 
     // ---------- commandes ----------
 
-    fun togglePlay() = setPlaying(player.playbackState == Player.STATE_ENDED || !player.playWhenReady)
+    fun togglePlay() = playOrPause(player.playbackState == Player.STATE_ENDED || !player.playWhenReady)
 
-    fun setPlaying(on: Boolean) {
+    fun playOrPause(on: Boolean) {
         if (on && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
         player.playWhenReady = on
     }
