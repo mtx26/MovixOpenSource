@@ -65,7 +65,7 @@ const ProviderCatalogPage: React.FC = () => {
     const genre = getCatalogGenre(genreId, mediaType);
     const providerName = PROVIDER_NAMES[Number(providerId)] || t('filter.provider');
     const isStudio = Boolean(STUDIOS[Number(providerId)]);
-    const genreName = genre ? t(`providerCatalog.genres.${genre}`) : null;
+    const genreName = genre ? t(`genres.id_${genre}`) : null;
     const filters = useMemo(() => readCatalogFilters(searchParams), [searchParams]);
     const rawPage = Number(searchParams.get('page') || 1);
     const currentPage = Number.isInteger(rawPage) ? Math.min(500, Math.max(1, rawPage)) : 1;
@@ -157,7 +157,7 @@ const ProviderCatalogPage: React.FC = () => {
     ], [t]);
     const genreOptions = useMemo(() => [
         { value: '', label: t('filter.allGenres') },
-        ...GENRE_IDS[mediaType].map(id => ({ value: String(id), label: t(`providerCatalog.genres.${id}`) })),
+        ...GENRE_IDS[mediaType].map(id => ({ value: String(id), label: t(`genres.id_${id}`) })),
     ], [mediaType, t]);
     const filterFields = useMemo(() => {
         const currentYear = new Date().getFullYear();

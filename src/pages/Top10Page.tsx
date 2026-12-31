@@ -13,6 +13,7 @@ import BlurText from '../components/ui/blur-text';
 import ShinyText from '../components/ui/shiny-text';
 import AnimatedBorderCard from '../components/ui/animated-border-card';
 import { Skeleton } from '../components/ui/Skeleton';
+import { wrappedGenre } from '@/utils/wrappedPresentation';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
 const TMDB_IMAGE_URL = 'https://image.tmdb.org/t/p';
@@ -634,7 +635,7 @@ const Top10Page: React.FC = () => {
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
                                 {entry.genres.length > 0 && (
                                   <span className="text-xs text-white/40 truncate max-w-[200px]">
-                                    {entry.genres.slice(0, 3).join(' · ')}
+                                    {entry.genres.slice(0, 3).map((genre) => wrappedGenre(genre, t)).join(' · ')}
                                   </span>
                                 )}
                                 {entry.releaseDate && (

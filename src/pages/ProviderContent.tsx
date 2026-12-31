@@ -450,7 +450,7 @@ const PROVIDER_VIDEOS: Record<number, ProviderVideo> = {
   }
 };
 
-// Genre IDs from TMDB - names come from translation keys providerCatalog.genres.*
+// Genre IDs from TMDB - names come from translation keys genres.id_*
 const GENRE_IDS = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 10770, 53, 10752, 37, 10759, 10762, 10763, 10764, 10765, 10766, 10767, 10768];
 
 const inferMediaType = (item: any): 'tv' | 'movie' =>
@@ -540,7 +540,7 @@ ProviderCategoryRow.displayName = 'ProviderCategoryRow';
 const ProviderContent: React.FC = () => {
   const { providerId } = useParams<{ providerId: string }>();
   const { t } = useTranslation();
-  const getGenreName = (id: number): string => t(`providerCatalog.genres.${id}`, { defaultValue: String(id) });
+  const getGenreName = (id: number): string => t(`genres.id_${id}`, { defaultValue: String(id) });
   const [content, setContent] = useState<Media[]>([]);
   const [verifiedContent, setVerifiedContent] = useState<Media[]>([]);
   const [topContent, setTopContent] = useState<Media[]>([]);

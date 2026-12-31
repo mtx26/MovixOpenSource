@@ -14,43 +14,12 @@ import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import { getTmdbLanguage } from '../i18n';
 import { readSessionStorage, writeSessionStorage } from '../utils/browserStorage';
 import { getMinimumCarouselCategoryItems, makeExclusiveCategories } from '../utils/exclusiveCategories';
+import { genreName } from '@/utils/genreNames';
 import { genreSearchHref } from '@/utils/genreSearchLink';
 import { pickGenrePosters } from '@/utils/genreTiles';
 
 // Nombre de sections à charger immédiatement
 const IMMEDIATE_LOAD_COUNT = 2;
-
-// Genre IDs from TMDB
-const GENRES: Record<number, string> = {
-  28: 'Action',
-  12: 'Aventure',
-  16: 'Animation',
-  35: 'Comédie',
-  80: 'Crime',
-  99: 'Documentaire',
-  18: 'Drame',
-  10751: 'Famille',
-  14: 'Fantastique',
-  36: 'Histoire',
-  27: 'Horreur',
-  10402: 'Musique',
-  9648: 'Mystère',
-  10749: 'Romance',
-  878: 'Science-Fiction',
-  10770: 'Téléfilm',
-  53: 'Thriller',
-  10752: 'Guerre',
-  37: 'Western',
-  // TV specific genres
-  10759: 'Action & Aventure',
-  10762: 'Enfants',
-  10763: 'Actualités',
-  10764: 'Téléréalité',
-  10765: 'Science-Fiction & Fantastique',
-  10766: 'Feuilleton',
-  10767: 'Talk-show',
-  10768: 'Guerre & Politique'
-};
 
 // CSS pour l'animation du hero slider
 const heroSliderStyles = `
@@ -312,22 +281,22 @@ const TVShows: React.FC = () => {
   const [isTop10CardHovered, setIsTop10CardHovered] = useState(false);
   const top10RowRef = useRef<HTMLDivElement>(null);
   const [hoveredCardIndex, setHoveredCardIndex] = useState<number | null>(null);
-  const [genreItems, setGenreItems] = useState<{ id: number; name: string; route: string; posters?: string[] }[]>([
-    { id: 10759, name: 'Action & Aventure', route: genreSearchHref('tv', 10759) },
-    { id: 16, name: 'Animation', route: genreSearchHref('tv', 16) },
-    { id: 35, name: 'Comédie', route: genreSearchHref('tv', 35) },
-    { id: 80, name: 'Crime', route: genreSearchHref('tv', 80) },
-    { id: 99, name: 'Documentaire', route: genreSearchHref('tv', 99) },
-    { id: 18, name: 'Drame', route: genreSearchHref('tv', 18) },
-    { id: 10751, name: 'Famille', route: genreSearchHref('tv', 10751) },
-    { id: 10762, name: 'Enfants', route: genreSearchHref('tv', 10762) },
-    { id: 9648, name: 'Mystère', route: genreSearchHref('tv', 9648) },
-    { id: 10763, name: 'Actualités', route: genreSearchHref('tv', 10763) },
-    { id: 10764, name: 'Téléréalité', route: genreSearchHref('tv', 10764) },
-    { id: 10765, name: 'SF & Fantastique', route: genreSearchHref('tv', 10765) },
-    { id: 10766, name: 'Feuilleton', route: genreSearchHref('tv', 10766) },
-    { id: 10767, name: 'Talk-show', route: genreSearchHref('tv', 10767) },
-    { id: 10768, name: 'Guerre & Politique', route: genreSearchHref('tv', 10768) },
+  const [genreItems, setGenreItems] = useState<{ id: number; route: string; posters?: string[] }[]>([
+    { id: 10759, route: genreSearchHref('tv', 10759) },
+    { id: 16, route: genreSearchHref('tv', 16) },
+    { id: 35, route: genreSearchHref('tv', 35) },
+    { id: 80, route: genreSearchHref('tv', 80) },
+    { id: 99, route: genreSearchHref('tv', 99) },
+    { id: 18, route: genreSearchHref('tv', 18) },
+    { id: 10751, route: genreSearchHref('tv', 10751) },
+    { id: 10762, route: genreSearchHref('tv', 10762) },
+    { id: 9648, route: genreSearchHref('tv', 9648) },
+    { id: 10763, route: genreSearchHref('tv', 10763) },
+    { id: 10764, route: genreSearchHref('tv', 10764) },
+    { id: 10765, route: genreSearchHref('tv', 10765) },
+    { id: 10766, route: genreSearchHref('tv', 10766) },
+    { id: 10767, route: genreSearchHref('tv', 10767) },
+    { id: 10768, route: genreSearchHref('tv', 10768) },
   ]);
 
   // Track page visit for Movix Wrapped
@@ -362,7 +331,7 @@ const TVShows: React.FC = () => {
     const genreCategories: Category[] = Object.entries(genreMap)
       .map(([genreId, items]) => ({
         id: genreId,
-        title: GENRES[Number(genreId)] || `Category ${genreId}`,
+        title: genreName(t, genreId, `Category ${genreId}`),
         items: items.slice(0, 15) // Réduit de 100 à 15 pour de meilleures performances
       }))
       .filter(category => category.items.length >= 3) // Réduit le minimum requis à 3 items au lieu de 5
@@ -806,7 +775,7 @@ const TVShows: React.FC = () => {
       <div className="w-full bg-black py-6 relative mt-8 z-[20] px-4 md:px-8">
         <EmblaCarouselGenres
           title={genresTitle}
-          items={genreItems}
+          items={genreItems.map((genre) => ({ ...genre, name: genreName(t, genre.id) }))}
         />
       </div>
 
