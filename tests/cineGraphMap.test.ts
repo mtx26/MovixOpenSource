@@ -3,6 +3,7 @@
 // dédoublonnage, les exclusions (talk-shows, « Self ») et les liens croisés,
 // sur de petites fixtures et sans réseau.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   buildPersonMap,
@@ -572,3 +573,32 @@ test('recherche : œuvres et artistes, sans contenu adulte', () => {
     { type: 'tv', id: 1396, title: 'Breaking Bad', year: '2008', img: undefined, rating: undefined },
   ]);
 });
+
+// Mêmes cas que les applis télé, qui portent ce calcul dans leur langage.
+const shared = JSON.parse(readFileSync(new URL('./fixtures/cinegraph.json', import.meta.url), 'utf8'));
+type Brief = { title: string; zones: { kind: string; items: string[] }[]; items: Record<string, { reasons: { type: string }[]; related: string[] }> };
+const brief = (map: CineMap) => ({
+  title: map.root.title,
+  zones: map.zones.map((zone) => [zone.kind, zone.items]),
+  items: Object.keys(map.items).sort().map((key) => [key, reasonTypes(map, key), map.items[key].related]),
+});
+const wanted = (map: Brief) => ({
+  title: map.title,
+  zones: map.zones.map((zone) => [zone.kind, zone.items]),
+  items: Object.keys(map.items).sort().map((key) => [key, map.items[key].reasons.map((reason) => reason.type), map.items[key].related]),
+});
+for (const c of shared.works) {
+  test(`cas partagé : ${c.name}`, () => {
+    assert.deepEqual(pickMoodCandidates(c.input.type, c.input.details).map((candidate) => candidate.key), c.candidates);
+    assert.deepEqual(brief(buildWorkMap(c.input, options)), wanted(c.map));
+  });
+}
+for (const c of shared.people) {
+  test(`cas partagé : ${c.name}`, () => {
+    assert.deepEqual(pickPersonSources(c.input.person).map((source) => source.key), c.sources);
+    assert.deepEqual(brief(buildPersonMap(c.input, options)), wanted(c.map));
+  });
+}
+for (const c of shared.keywords) {
+  test(`cas partagé : ${c.name}`, () => assert.deepEqual([keywordLabel(c.word, c.lang), isMetaKeyword(c.word)], [c.label, c.meta]));
+}

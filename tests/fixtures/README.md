@@ -77,3 +77,18 @@ Cas partagés : `explorer.json`.
 - CinéGraph, Listes partagées et Demandes sont cachés à un profil limité. Mon année demande en plus un compte relié.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
+
+## CinéGraph
+
+Cas partagés : `cinegraph.json`, tirés du calcul du site (`src/services/cineGraph/build.ts`).
+
+- Un titre n'apparaît qu'une fois, dans la zone la plus forte ; ses autres liens sont des raisons en plus.
+- Ordre des zones : équipe, saga, réalisateur, acteurs, ambiance. Pour un artiste, son métier principal d'abord.
+- Une ambiance s'explique toujours : un thème commun, ou deux genres.
+
+## Listes partagées
+
+Cas partagés : `listes-partagees.json`.
+
+- Un code se tape seul ou avec son adresse. Chaque titre n'est montré qu'une fois.
+- Une liste vient d'un autre membre : seules les affiches de TMDB et les avatars de Movix sont chargés.

@@ -14,6 +14,11 @@ for (const c of cases.read)
     const l = shared.toShared(c.list);
     same([l.items.length, shared.titles(l).map(keyOf), l.likes], [c.items, c.titles, c.likes]);
   });
+for (const c of cases.images)
+  test(c.name, () => {
+    const l = shared.toShared({ shareCode: 'abcd', avatar: c.avatar, items: [{ id: 1, type: 'movie', poster_path: c.poster }] });
+    same([l.items[0].poster, l.avatar], [c.keptPoster, c.keptAvatar]);
+  });
 test('Copier une liste garde tous ses titres, dans l’ordre', () => {
   const l = shared.toShared(cases.read[0].list);
   shelves.createList(l.name, l.items);
