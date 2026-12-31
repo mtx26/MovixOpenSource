@@ -234,7 +234,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     asked?.let { ep ->
         ConfirmDialog(
             stringResource(R.string.upcoming_title),
-            EpisodeDates.label(context, ep.airDate) + ".\n" + stringResource(R.string.upcoming_body),
+            EpisodeDates.label(context, ep.airDate) + ". " + stringResource(R.string.upcoming_body),
             stringResource(R.string.upcoming_continue),
             onClose = { asked = null },
         ) { play(season, ep.number) }
