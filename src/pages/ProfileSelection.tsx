@@ -5,7 +5,7 @@ import { Plus, Settings, Crown, ShieldCheck, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
 import { useParentalCode } from '../context/ParentalCodeContext';
-import { loosens } from '../utils/parentalCode';
+import { limitOf, loosens } from '../utils/parentalCode';
 import AvatarSelector from '../components/AvatarSelector';
 
 const ProfileSelection: React.FC = () => {
@@ -47,7 +47,7 @@ const ProfileSelection: React.FC = () => {
 
   const handleProfileSelect = async (profileId: string) => {
     const target = profiles.find((profile) => profile.id === profileId)?.ageRestriction ?? 0;
-    if (hasCode && loosens(currentProfile?.ageRestriction ?? 0, target)
+    if (hasCode && loosens(limitOf(currentProfile), target)
       && await askCode(t('parentalCode.lessLimited')) === null) return;
     setIsFading(true);
     setTimeout(async () => {

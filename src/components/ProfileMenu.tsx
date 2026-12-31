@@ -14,7 +14,7 @@ import { isUserVip } from '../utils/authUtils';
 import { checkVipStatus } from '../utils/vipUtils';
 import { useProfile } from '../context/ProfileContext';
 import { useParentalCode } from '../context/ParentalCodeContext';
-import { loosens } from '../utils/parentalCode';
+import { limitOf, loosens } from '../utils/parentalCode';
 import { broadcastAuthChange, clearStoredAuthSession } from '../utils/accountAuth';
 import { readLocalStorage } from '../utils/browserStorage';
 import { isTvPlatform } from '../utils/tvPlatform';
@@ -248,7 +248,7 @@ const ProfileMenu: React.FC = () => {
 
   const handleLogout = async () => {
     // Se déconnecter fait sortir de la limite d'âge : même règle que les télés.
-    if (hasCode && loosens(currentProfile?.ageRestriction ?? 0, 0) && await askCode() === null) return;
+    if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
     const sessionId = localStorage.getItem('session_id');
     const token = localStorage.getItem('auth_token');
 

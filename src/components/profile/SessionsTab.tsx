@@ -9,7 +9,7 @@ import ConfirmDialog from '@/components/ui/confirm-dialog';
 import { useParentalCode } from '@/context/ParentalCodeContext';
 import { useProfile } from '@/context/ProfileContext';
 import { broadcastAuthChange, clearStoredAuthSession, getResolvedAccountContext } from '@/utils/accountAuth';
-import { loosens } from '@/utils/parentalCode';
+import { limitOf, loosens } from '@/utils/parentalCode';
 import {
   getSessionBrowserLabel,
   normalizeSessionDeviceInfo,
@@ -96,7 +96,7 @@ export default function SessionsTab() {
 
   const deleteSession = async (sessionId: string) => {
     if (!hasServerSessions()) return;
-    if (sessionId === currentSessionId && hasCode && loosens(currentProfile?.ageRestriction ?? 0, 0) && await askCode() === null) return;
+    if (sessionId === currentSessionId && hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
     setDeleting(true);
     try {
       const response = await axios.post(`${API_URL}/api/sessions/delete`, { sessionId }, { headers: authHeaders() });

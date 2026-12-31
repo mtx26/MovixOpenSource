@@ -92,6 +92,8 @@ object TvKeys {
     const val PARENTAL_CODE = "movix_tv_parental_code"
     const val PARENTAL_FAILURES = "movix_tv_parental_failures"
     const val PARENTAL_BLOCKED = "movix_tv_parental_blocked_until"
+    /** Le compte relié a un code parental. */
+    const val PARENTAL_ACCOUNT = "movix_tv_parental_account"
     /** Recherches récentes (liste JSON, la plus récente d'abord). Restent sur la télé. */
     const val SEARCH_RECENT = "movix_tv_search_recent"
     /** Mise à jour : dernière vérification (ms). */

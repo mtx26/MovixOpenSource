@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { loosens, problemOf } from '../src/utils/parentalCode.ts';
+import { limitOf, loosens, problemOf } from '../src/utils/parentalCode.ts';
 
 const cases = JSON.parse(readFileSync(new URL('./fixtures/parental.json', import.meta.url), 'utf8'));
 
@@ -27,4 +27,10 @@ test('les textes existent en français et en anglais', () => {
     readFileSync(new URL(`../src/i18n/locales/${lang}.json`, import.meta.url), 'utf8')).parentalCode ?? {}));
   assert.ok(keys[0].includes('wrong'));
   assert.deepEqual(keys[0], keys[1]);
+});
+
+test('limite du profil ouvert : inconnue sans profil, 0 sans limite', () => {
+  assert.equal(limitOf(null), null);
+  assert.equal(limitOf({}), 0);
+  assert.equal(limitOf({ ageRestriction: 12 }), 12);
 });

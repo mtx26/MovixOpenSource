@@ -9,6 +9,10 @@ export function loosens(current: number | null, target: number): boolean {
   return current === null || (current > 0 && (target <= 0 || target > current));
 }
 
+/** Limite du profil ouvert ; aucun profil : inconnue (`null`). */
+export const limitOf = (profile: { ageRestriction?: number } | null): number | null =>
+  profile ? profile.ageRestriction ?? 0 : null;
+
 const PROBLEMS: Record<string, string> = {
   PARENTAL_CODE_WRONG: 'parentalCode.wrong',
   PARENTAL_CODE_WAIT: 'parentalCode.wait',

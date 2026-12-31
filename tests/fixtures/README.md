@@ -24,5 +24,5 @@ Cas partagés : `parental.json`. Compte relié : le serveur garde le code et le 
 - Profil limité : le code est demandé pour lever la limite, passer sur un profil moins limité, gérer les profils, relier un compte ou se déconnecter. Un profil sans limite ne le demande pas, même au lancement.
 - Compte relié : le serveur le demande aussi, quel que soit le profil ouvert, pour lever une limite, ajouter ou supprimer un profil.
 - Compte délié alors qu'un code existe : la limite la plus stricte reste sur la télé.
-- Cinq erreurs : pause de 60 secondes, puis une nouvelle pause à chaque erreur. Relancer l'appli n'y change rien.
+- Cinq erreurs : pause de 60 secondes, puis une nouvelle pause à chaque erreur. Relancer l'appli n'y change rien. Compte relié : le serveur oublie les erreurs après 24 heures sans essai raté.
 - Code oublié : compte relié, en choisir un autre sur le site après s'être reconnecté avec le moyen de connexion d'origine ; télé sans compte, réinstaller l'appli.
