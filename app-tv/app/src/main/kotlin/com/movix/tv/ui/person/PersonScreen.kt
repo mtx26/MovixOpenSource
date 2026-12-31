@@ -54,11 +54,14 @@ import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.PersonCredit
 import com.movix.tv.data.tmdb.PersonPage
 import com.movix.tv.data.tmdb.TmdbImage
+import com.movix.tv.ui.components.IconPill
+import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.TmdbImage
+import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.theme.LocalLowRam
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
@@ -86,6 +89,8 @@ fun PersonScreen(
     profilePath: String?,
     onOpen: (MediaItem) -> Unit,
     onBack: () -> Unit,
+    /** Bouton « CinéGraph », avec le nom de l'artiste. */
+    onCineGraph: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val container = LocalContext.current.container
@@ -153,7 +158,7 @@ fun PersonScreen(
 
         CompositionLocalProvider(LocalBringIntoViewSpec provides columnSpec) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 48.dp, bottom = 48.dp)) {
-                PersonHeader(page?.name?.ifBlank { null } ?: name, page?.profilePath ?: profilePath, page)
+                PersonHeader(page?.name?.ifBlank { null } ?: name, page?.profilePath ?: profilePath, page, onCineGraph)
                 when {
                     result == null -> Text(
                         stringResource(R.string.person_loading),
@@ -196,7 +201,7 @@ fun PersonScreen(
 
 /** Photo ronde (comme la carte de la distribution), nom, dates et lieu de naissance, biographie. */
 @Composable
-private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?) {
+private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?, onCineGraph: (String) -> Unit) {
     Row(Modifier.padding(start = Start, end = 48.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(112.dp).clip(CircleShape).background(MovixColors.Chip), contentAlignment = Alignment.Center) {
             if (profilePath != null) {
@@ -224,6 +229,7 @@ private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?) 
                 Spacer(Modifier.height(10.dp))
                 Text(bio, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
+            if (page != null && rememberAgeLimit() == 0) IconPill(MovixIcons.Graph, stringResource(R.string.cinegraph_title), { onCineGraph(name) }, Modifier.padding(top = 14.dp))
         }
     }
 }

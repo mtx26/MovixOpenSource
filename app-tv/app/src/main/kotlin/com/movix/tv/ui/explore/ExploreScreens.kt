@@ -84,7 +84,7 @@ import kotlinx.coroutines.launch
 
 /** Carte qui n'est pas une affiche : mêmes crochets et même zoom au focus. */
 @Composable
-private fun Tile(width: Dp, height: Dp, radius: Dp, onClick: () -> Unit, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+internal fun Tile(width: Dp, height: Dp, radius: Dp, onClick: () -> Unit, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val progress = focusProgress(focused)

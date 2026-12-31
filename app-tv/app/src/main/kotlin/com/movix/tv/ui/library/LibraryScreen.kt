@@ -160,7 +160,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         ListNameDialog("", onClose = { naming = false }) { name ->
             val now = Instant.now()
             chosen = Shelves.newListId(now)
-            container.appScope.launch { container.store.update(Shelves.LISTS) { Shelves.createList(it, name, null, now) } }
+            container.appScope.launch { container.store.update(Shelves.LISTS) { Shelves.createList(it, name, emptyList(), now) } }
         }
     }
     if (own != null && renaming) {

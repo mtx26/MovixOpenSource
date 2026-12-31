@@ -125,6 +125,10 @@ class AppContainer(context: Context) {
     val catalog = CatalogRepository(tmdb, imdb, ages, accounts, anime)
     /** Pages d'« Explorer ». */
     val explore = com.movix.tv.data.explore.ExploreRepository(tmdb, catalog, movix, json)
+    val sharedLists = com.movix.tv.data.explore.SharedLists(movix, json)
+    val cineGraph = com.movix.tv.data.cinegraph.CineGraphRepository(tmdb) {
+        json.decodeFromString(context.assets.open("cinegraph/keywords.json").bufferedReader().use { it.readText() })
+    }
     /** Œuvres d'anime-sama des titres ouverts : mode anime de la fiche et sources de lecture. */
     val animeWorks = com.movix.tv.data.anime.AnimeWorks(anime)
     private val animeSources = com.movix.tv.data.anime.AnimeSources(animeWorks, anime) { type, id ->
