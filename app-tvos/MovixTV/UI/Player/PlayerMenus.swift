@@ -21,7 +21,7 @@ final class PlayerMenus {
     }
 
     /// Menus de la barre de lecture : Épisodes, Sous-titres, Qualité d'image, Source, Regarder ensemble.
-    func refresh(retry: Bool = true) {
+    func refresh() {
         guard let vc = viewController, let controller else { return }
         var menus: [UIMenuElement] = []
         // Dans un salon conduit par un autre, le titre vient de lui.
@@ -35,22 +35,8 @@ final class PlayerMenus {
         if signature != menuSignature {
             menuSignature = signature
             vc.transportBarCustomMenuItems = menus
-            // Un choix dans un menu en change souvent un autre : tvOS garde l'ancien s'il se referme encore.
-            if retry, controller.barVisible {
-                Task { @MainActor [weak self] in
-                    try? await Task.sleep(for: .seconds(1))
-                    if self?.menuSignature == signature { self?.replace() }
-                }
-            }
         }
         refreshContextualActions()
-    }
-
-    /// Redonne au système les menus à jour, qu'il a pu ignorer pendant qu'un menu était ouvert.
-    func replace() {
-        // Des menus reconstruits : redonner les mêmes objets ne change rien à l'écran.
-        menuSignature = nil
-        refresh(retry: false)
     }
 
     /// Menu Qualité d'image : automatique, ou une définition à ne pas dépasser.
