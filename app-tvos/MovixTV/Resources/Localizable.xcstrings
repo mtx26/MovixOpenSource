@@ -904,12 +904,12 @@
         }
       }
     },
-    "Aucune" : {
+    "Aucune restriction" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "None"
+            "value" : "No restriction"
           }
         }
       }

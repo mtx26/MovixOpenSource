@@ -9,6 +9,7 @@ struct YearScreen: View {
     @State private var answer: YearAnswer?
     @State private var failed = false
     @State private var attempt = 0
+    @FocusState private var panelFocused: Bool
 
     private struct Query: Hashable { var year: Int, attempt: Int, profile: String? }
 
@@ -140,7 +141,13 @@ struct YearScreen: View {
                 }
                 if !review.topGenres.isEmpty { genres(Array(review.topGenres.prefix(5))) }
             }
+            .padding(40)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius).fill(Theme.surface))
+            // Comme un champ : le panneau reste, son bord dit qu'il est choisi.
+            .overlay(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius).strokeBorder(panelFocused ? Theme.text : .clear, lineWidth: 4))
             .focusable()
+            .focused($panelFocused)
         }
     }
 
@@ -226,7 +233,7 @@ struct YearScreen: View {
                 }
             }
         }
-        .frame(width: 1080, height: 340)
+        .frame(width: 1000, height: 340)
     }
 
     private func duration(_ minutes: Int) -> String {

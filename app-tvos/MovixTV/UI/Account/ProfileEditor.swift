@@ -115,7 +115,7 @@ struct ProfileEditorView: View {
                 HStack(spacing: Theme.Layout.choiceSpacing) {
                     ForEach(draft.choices, id: \.self) { value in
                         Button { draft.limit = value } label: {
-                            if value == 0 { Text("Aucune") } else { Text(verbatim: "\(value)+") }
+                            if value == 0 { Text("Aucune restriction") } else { Text(verbatim: "\(value)+") }
                         }
                         .buttonStyle(PillButtonStyle(selected: value == draft.limit, compact: true))
                         .focused($focus, equals: .limit(value))
