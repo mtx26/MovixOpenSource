@@ -96,11 +96,11 @@ private struct ContinueItem: View {
         Button {
             // Reprise directe dans le lecteur, comme sur Android TV.
             let request = PlayRequest(type: entry.type, tmdbId: entry.id, season: entry.season, episode: entry.episode)
-            router.play(PlayTarget(request: request,
+            router.launch(PlayTarget(request: request,
                                    title: entry.meta?.title ?? details?.item.title ?? "",
                                    backdropPath: entry.meta?.backdropPath ?? details?.item.backdropPath,
                                    episodeTitle: entry.meta?.episodeName,
-                                   seasons: details?.seasonNumbers ?? []))
+                                   seasons: details?.seasonNumbers ?? []), model: model)
         } label: {
             ContinueCard(entry: entry,
                          title: entry.meta?.title ?? details?.item.title ?? "",

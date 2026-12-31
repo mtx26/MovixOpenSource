@@ -146,6 +146,20 @@ final class Router {
         overlay = .player(target)
     }
 
+    /// Titre pas encore sorti, le temps de la question.
+    struct Upcoming { var day: String; var target: PlayTarget }
+    private(set) var upcoming: Upcoming?
+    var askingUpcoming = false
+
+    /// Lit le titre ; pas encore sorti, on demande d'abord, comme sur le site.
+    func launch(_ target: PlayTarget, model: AppModel) {
+        Task {
+            guard let day = await model.unreleased(target.request) else { return play(target) }
+            upcoming = Upcoming(day: day, target: target)
+            askingUpcoming = true
+        }
+    }
+
     func show(_ section: Section) {
         path = []
         self.section = section

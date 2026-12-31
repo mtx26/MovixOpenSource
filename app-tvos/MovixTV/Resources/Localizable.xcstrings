@@ -1226,6 +1226,16 @@
         }
       }
     },
+    "Ces sous-titres ne se chargent pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These subtitles won't load."
+          }
+        }
+      }
+    },
     "Cette chaîne n'envoie pas d'image lisible ici." : {
       "localizations" : {
         "en" : {
@@ -1272,6 +1282,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This list is empty. Add a title from its page, with the “Lists” button."
+          }
+        }
+      }
+    },
+    "Cette source ne marche pas, essai de la suivante…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This source isn't working, trying the next one…"
           }
         }
       }
@@ -2490,6 +2510,16 @@
         }
       }
     },
+    "Film à venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming movie"
+          }
+        }
+      }
+    },
     "Film, série, artiste" : {
       "localizations" : {
         "en" : {
@@ -3436,6 +3466,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The Movix server isn't responding. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Le serveur Movix ne répond pas. Vérifie la connexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Movix server isn't responding. Check the connection."
           }
         }
       }
@@ -4606,6 +4646,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not for this profile"
+          }
+        }
+      }
+    },
+    "Pas sorti · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not released · %@"
           }
         }
       }
@@ -5886,6 +5936,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "out %@"
+          }
+        }
+      }
+    },
+    "Sortie prévue le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Release scheduled for %@"
           }
         }
       }

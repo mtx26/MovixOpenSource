@@ -373,6 +373,9 @@ struct MetaLine: View {
                     Text(verbatim: Self.genres(details.genres))
                 }
                 if full, let status = Self.status(details.status) { Text(status) }
+                if full, item.type == .movie, let day = ReleaseCalendar.shortDate(details.item.releasedOn, after: RowSpec.isoDay(Date()), locale: locale) {
+                    Text("Pas sorti · \(day)")
+                }
             }
         }
         .font(Theme.body(27, weight: .medium))

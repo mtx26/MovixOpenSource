@@ -23,17 +23,14 @@ struct DetailsScreen: View {
     @State private var animeChoice: Bool?
     /// Vidéos YouTube de la fiche (TMDB), bande-annonce d'abord.
     @State private var clips: [VideoClip] = []
-    /// Épisode choisi avant sa sortie, le temps de la question.
-    private struct Upcoming { var day: String; var target: PlayTarget }
-    @State private var upcoming: Upcoming?
-    @State private var askingUpcoming = false
     @State private var trailer: VideoClip?
     @FocusState private var focusedPlay: Bool
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Theme.background.ignoresSafeArea()
-            if blocked == nil {
+            // Sous une limite d'âge, l'image attend que le titre soit vérifié.
+            if blocked == nil, details != nil || model.accounts.ageLimit == 0 {
                 HeroBackdrop(path: details?.item.backdropPath ?? item.backdropPath)
             }
 
@@ -44,12 +41,6 @@ struct DetailsScreen: View {
                 .padding(.leading, 120)
             } else if let details {
                 content(details)
-                    .dialog("Épisode à venir",
-                            message: "\(upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.",
-                            isPresented: $askingUpcoming,
-                            actions: [DialogAction(label: "Annuler"), DialogAction(label: "Continuer quand même") {
-                                if let upcoming { router.play(upcoming.target) }
-                            }])
             } else if failed {
                 MessageView(title: "Impossible de charger le catalogue", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { Task { await load() } }
@@ -210,8 +201,8 @@ struct DetailsScreen: View {
     /// Lire : l'épisode à reprendre, sinon le premier de la première saison ; le film sinon.
     private func playMain(_ details: Details) {
         guard item.type == .tv else {
-            router.play(PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id), title: details.item.title,
-                                   backdropPath: details.item.backdropPath))
+            router.launch(PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id), title: details.item.title,
+                                     backdropPath: details.item.backdropPath), model: model)
             return
         }
         let season = resume?.season ?? seasonNumbers(details).first ?? 1
@@ -220,13 +211,9 @@ struct DetailsScreen: View {
         launch(details, season: season, episode: episode)
     }
 
-    /// Pas encore sorti : on demande d'abord, comme sur le site.
     private func launch(_ details: Details, season: Int, episode: Int) {
         let shown = season == self.season ? episodes.first { $0.number == episode } : nil
-        let wanted = target(details, season: season, episode: episode, title: shown?.title)
-        guard let day = ReleaseCalendar.scheduled(shown?.airDate) else { return router.play(wanted) }
-        upcoming = Upcoming(day: day, target: wanted)
-        askingUpcoming = true
+        router.launch(target(details, season: season, episode: episode, title: shown?.title), model: model)
     }
 
     private func target(_ details: Details, season: Int, episode: Int, title: String?) -> PlayTarget {

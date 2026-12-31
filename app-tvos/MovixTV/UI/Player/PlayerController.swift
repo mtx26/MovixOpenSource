@@ -107,6 +107,9 @@ final class PlayerController {
     @ObservationIgnored var prefs = PlaybackPrefs()
     /// Langue audio en place : une autre choisie dans le menu du système devient la préférée.
     @ObservationIgnored private var audioLanguage: String?
+    /// Pistes de sous-titres de la vidéo ouverte, et celle allumée.
+    @ObservationIgnored private var legible: AVMediaSelectionGroup?
+    @ObservationIgnored private var legibleIndex: Int?
     @ObservationIgnored private var deviceTask: Task<Void, Never>?
     @ObservationIgnored var backgroundExtract: Task<Void, Never>?
     @ObservationIgnored private var episodesTask: Task<Void, Never>?
@@ -139,6 +142,7 @@ final class PlayerController {
         secondTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
             .sink { [weak self] _ in self?.updateNextUp() }
         subtitles.onChange = { [weak self] in self?.refreshControls() }
+        subtitles.onEmbedded = { [weak self] in self?.selectEmbedded($0) }
         subtitles.onNotice = { [weak self] in self?.show($0) }
         subtitles.onRemember = { [weak self] version, lang in
             self?.remember { $0.withSubtitles(version, lang) }
@@ -349,6 +353,8 @@ final class PlayerController {
     func play(_ source: PlaybackSource, at start: Double) async {
         current = source
         pendingStart = start
+        legible = nil
+        legibleIndex = nil
         subtitles.sourceChanged(source)
         refreshControls()
         guard let url = await streamURL(for: source), !Task.isCancelled else {
@@ -436,7 +442,10 @@ final class PlayerController {
                         self.started = true
                     }
                     self.refreshControls()
-                    Task { await self.autoAudio(item, source: source) }
+                    Task {
+                        await self.autoAudio(item, source: source)
+                        await self.loadEmbedded(item)
+                    }
                     Task { await self.loadImageLevels(item) }
                 case .failed:
                     // Le journal d'AVPlayer dit souvent mieux que l'erreur ce qui a cassé.
@@ -456,7 +465,10 @@ final class PlayerController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self, weak item] _ in
                 guard let self, let item, self.player.currentItem === item, self.phase == .playing else { return }
-                Task { await self.audioSelectionChanged(item, byUser: true) }
+                Task {
+                    await self.audioSelectionChanged(item, byUser: true)
+                    self.legibleChanged(item)
+                }
             }
             .store(in: &itemObservers)
         NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification, object: item)
@@ -536,6 +548,7 @@ final class PlayerController {
         }
         failedIds.insert(source.id)
         if let next = sources.first(where: { !failedIds.contains($0.id) }) {
+            show(String(localized: "Cette source ne marche pas, essai de la suivante…", bundle: L10n.bundle))
             await play(next, at: position)
             return
         }
@@ -672,6 +685,39 @@ final class PlayerController {
 
     private static func language(_ option: AVMediaSelectionOption?) -> String? {
         SubtitleAuto.langOf(option?.extendedLanguageTag ?? option?.locale?.language.languageCode?.identifier)
+    }
+
+    // MARK: Sous-titres de la vidéo
+
+    private func loadEmbedded(_ item: AVPlayerItem) async {
+        guard let group = try? await item.asset.loadMediaSelectionGroup(for: .legible), player.currentItem === item else { return }
+        legible = group
+        legibleIndex = selectedLegible(item)
+        subtitles.embeddedFound(group.options.enumerated().map { index, option in
+            SubtitleTrack(url: "\(SubtitleTrack.embeddedPrefix)\(index)", label: option.displayName, lang: Self.language(option) ?? "und",
+                          format: "embedded", isDefault: option == group.defaultOption,
+                          forced: option.hasMediaCharacteristic(.containsOnlyForcedSubtitles))
+        })
+    }
+
+    private func selectedLegible(_ item: AVPlayerItem) -> Int? {
+        guard let legible, let option = item.currentMediaSelection.selectedMediaOption(in: legible) else { return nil }
+        return legible.options.firstIndex(of: option)
+    }
+
+    private func selectEmbedded(_ index: Int?) {
+        guard let legible, let item = player.currentItem else { return }
+        // Retenu avant : ce changement n'est pas un choix de l'utilisateur.
+        legibleIndex = index
+        item.select(index.map { legible.options[$0] }, in: legible)
+    }
+
+    private func legibleChanged(_ item: AVPlayerItem) {
+        guard player.currentItem === item, legible != nil else { return }
+        let index = selectedLegible(item)
+        guard index != legibleIndex else { return }
+        legibleIndex = index
+        subtitles.embeddedChanged(index)
     }
 
     /// Langue du son lu : donnée aux sous-titres (leur préférence dépend de la

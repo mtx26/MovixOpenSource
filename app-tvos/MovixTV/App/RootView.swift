@@ -82,6 +82,12 @@ struct RootView: View {
             .environment(\.locale, model.language.locale)
             .transaction { if reduceMotion { $0.disablesAnimations = true } }
         }
+        .dialog(router.upcoming?.target.request.isTv == false ? "Film à venir" : "Épisode à venir",
+                message: "\(router.upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.",
+                isPresented: $router.askingUpcoming,
+                actions: [DialogAction(label: "Annuler"), DialogAction(label: "Continuer quand même") {
+                    if let upcoming = router.upcoming { router.play(upcoming.target) }
+                }])
         .newAddressPrompt(active: router.overlay == nil)
         .modifier(AlertBanner(active: router.overlay == nil))
         .environment(router)
@@ -153,7 +159,7 @@ struct RootView: View {
         case .title(let type, let id):
             router.open(MediaItem(id: id, type: type, title: "", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil))
         case .play(let request):
-            router.play(PlayTarget(request: request, title: ""))
+            router.launch(PlayTarget(request: request, title: ""), model: model)
         }
     }
 

@@ -51,6 +51,11 @@ nonisolated enum ReleaseCalendar {
         shortDate(day, after: today, locale: locale).map { String(localized: "Diffusion prévue le \($0)", bundle: bundle) }
     }
 
+    /// « Sortie prévue le 13 janv. 2027 » ; `nil` pour un film sorti ou sans date lisible.
+    static func releasing(_ day: String?, today: String = RowSpec.isoDay(Date()), locale: Locale = L10n.locale, bundle: Bundle = L10n.bundle) -> String? {
+        shortDate(day, after: today, locale: locale).map { String(localized: "Sortie prévue le \($0)", bundle: bundle) }
+    }
+
     /// « 13 janv. 2027 », si ce jour vient après `today`.
     static func shortDate(_ day: String?, after today: String, locale: Locale) -> String? {
         guard let day, day > today else { return nil }
