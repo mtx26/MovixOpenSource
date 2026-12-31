@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { getNextContentPrefs, isThresholdReached } from '../src/utils/nextContentPrefs.ts';
+import { getNextContentPrefs, isAutoNextEpisodeEnabled, isThresholdReached, saveAutoNextEpisodeEnabled } from '../src/utils/nextContentPrefs.ts';
 
 const prefsWith = (stored: Record<string, string>) => {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => stored[key] ?? null } });
@@ -24,4 +25,23 @@ test('« Désactivée » déjà choisi est gardé', () => {
 test('ancien seuil : gardé, sans lancement automatique', () => {
   const prefs = prefsWith({ playerNextContentThresholdMode: 'percentage', playerNextContentThresholdValue: '80' });
   assert.deepEqual([prefs.percentage, prefs.autoplaySeconds], [80, 0]);
+});
+
+test('épisode suivant automatique : lire le réglage n’écrit rien, le choisir l’écrit', () => {
+  const stored = new Map<string, string>();
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value),
+  } });
+  assert.equal(isAutoNextEpisodeEnabled(), true);
+  assert.equal(stored.size, 0);
+  saveAutoNextEpisodeEnabled(false);
+  assert.deepEqual([...stored], [['playerAutoNextEpisodePref', 'false']]);
+  assert.equal(isAutoNextEpisodeEnabled(), false);
+});
+
+test('le lecteur n’enregistre l’épisode suivant automatique que depuis le bouton du réglage', () => {
+  const source = readFileSync(new URL('../src/components/HLSPlayer.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /playerAutoNextEpisodePref/);
+  assert.equal(source.match(/saveAutoNextEpisodeEnabled\(/g)?.length, 1);
+  assert.match(source, /const chooseAutoNextEpisode = \(enabled: boolean\) => \{\s*setAutoNextEpisodeEnabled\(enabled\);\s*saveAutoNextEpisodeEnabled\(enabled\);\s*\};/);
 });

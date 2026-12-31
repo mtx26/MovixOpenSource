@@ -194,3 +194,28 @@ export function isThresholdReached(
   }
   return duration - currentTime <= prefs.timeBeforeEnd;
 }
+
+// Clé à part, commune aux télés : elle suit le compte.
+const AUTO_NEXT_EPISODE_KEY = 'playerAutoNextEpisodePref';
+
+/** Oui tant que la personne n'a rien choisi. */
+export function isAutoNextEpisodeEnabled(): boolean {
+  try {
+    return JSON.parse(localStorage.getItem(AUTO_NEXT_EPISODE_KEY) ?? 'true') !== false;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * À appeler seulement quand la personne touche le réglage : écrite à
+ * l'ouverture, la valeur par défaut partirait au compte comme un choix et
+ * remplacerait celui fait sur une télé.
+ */
+export function saveAutoNextEpisodeEnabled(enabled: boolean): void {
+  try {
+    localStorage.setItem(AUTO_NEXT_EPISODE_KEY, JSON.stringify(enabled));
+  } catch {
+    /* noop */
+  }
+}
