@@ -91,6 +91,16 @@
         }
       }
     },
+    "%lld ans" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld years old"
+          }
+        }
+      }
+    },
     "%lld chiffres sur %lld" : {
       "localizations" : {
         "en" : {
@@ -354,16 +364,6 @@
         }
       }
     },
-    "Admin" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Admin"
-          }
-        }
-      }
-    },
     "Ajoute ta clé TMDB" : {
       "localizations" : {
         "en" : {
@@ -551,16 +551,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Anti-spoiler"
-          }
-        }
-      }
-    },
-    "Anonyme" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anonymous"
           }
         }
       }
@@ -1636,16 +1626,6 @@
         }
       }
     },
-    "Commentaires · %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comments · %lld"
-          }
-        }
-      }
-    },
     "Complet" : {
       "localizations" : {
         "en" : {
@@ -2682,6 +2662,16 @@
         }
       }
     },
+    "Films vus : %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies watched: %lld"
+          }
+        }
+      }
+    },
     "Films · %lld" : {
       "localizations" : {
         "en" : {
@@ -3070,16 +3060,6 @@
         }
       }
     },
-    "J'aime" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Like"
-          }
-        }
-      }
-    },
     "Japonaises" : {
       "localizations" : {
         "en" : {
@@ -3096,16 +3076,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yellow"
-          }
-        }
-      }
-    },
-    "Je n'aime pas" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dislike"
           }
         }
       }
@@ -4630,6 +4600,16 @@
         }
       }
     },
+    "Pas de %@, lecture en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No %1$@, playing in %2$@."
+          }
+        }
+      }
+    },
     "Pas encore de bilan" : {
       "localizations" : {
         "en" : {
@@ -5498,6 +5478,16 @@
         }
       }
     },
+    "Réalisation · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Directing · %lld"
+          }
+        }
+      }
+    },
     "Réessayer" : {
       "localizations" : {
         "en" : {
@@ -5810,6 +5800,16 @@
         }
       }
     },
+    "Scénario · %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Writing · %lld"
+          }
+        }
+      }
+    },
     "Se déconnecter" : {
       "localizations" : {
         "en" : {
@@ -6016,26 +6016,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subtitles, audio language and version picked during playback become the preferences."
-          }
-        }
-      }
-    },
-    "Spoiler" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler"
-          }
-        }
-      }
-    },
-    "Spoiler : appuie pour lire" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler: press to read"
           }
         }
       }

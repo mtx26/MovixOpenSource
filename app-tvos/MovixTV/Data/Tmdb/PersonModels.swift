@@ -24,17 +24,20 @@ nonisolated struct TmdbPerson: Decodable, Sendable {
 
 nonisolated struct TmdbCombinedCredits: Decodable, Sendable {
     var cast: [TmdbPersonCredit] = []
+    var crew: [TmdbPersonCredit] = []
 
-    enum CodingKeys: String, CodingKey { case cast }
+    enum CodingKeys: String, CodingKey { case cast, crew }
 
-    init(cast: [TmdbPersonCredit]) {
+    init(cast: [TmdbPersonCredit], crew: [TmdbPersonCredit] = []) {
         self.cast = cast
+        self.crew = crew
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // Un rôle illisible ne fait pas tomber toute la filmographie.
         cast = (try c.decodeIfPresent([Lenient<TmdbPersonCredit>].self, forKey: .cast) ?? []).compactMap(\.value)
+        crew = (try c.decodeIfPresent([Lenient<TmdbPersonCredit>].self, forKey: .crew) ?? []).compactMap(\.value)
     }
 }
 
@@ -57,9 +60,11 @@ nonisolated struct TmdbPersonCredit: Decodable, Sendable {
     var character: String?
     var episodeCount: Int?
     var order: Int?
+    /// Équipe du titre : « Directing », « Writing »…
+    var department: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, popularity, adult, character, order
+        case id, title, name, overview, popularity, adult, character, order, department
         case mediaType = "media_type"
         case posterPath = "poster_path"
         case backdropPath = "backdrop_path"
@@ -103,6 +108,13 @@ nonisolated struct PersonPage: Sendable, Equatable {
     var placeOfBirth: String?
     var movies: [PersonCredit]
     var series: [PersonCredit]
+    /// Films et séries réalisés, puis écrits.
+    var directed: [PersonCredit] = []
+    var written: [PersonCredit] = []
+    /// Âge aujourd'hui ; `nil` après la mort ou sans date de naissance.
+    var age: Int?
+
+    var isEmpty: Bool { movies.isEmpty && series.isEmpty && directed.isEmpty && written.isEmpty }
 }
 
 /// Un titre de la filmographie et le personnage joué (sans « (voice) »).
@@ -141,6 +153,12 @@ extension TmdbPerson {
         let series = roles.filter { $0.item.type == .tv }.sorted { a, b in
             a.isGuest != b.isGuest ? !a.isGuest : known(a, b)
         }
+        func made(_ department: String) -> [PersonCredit] {
+            var seen = Set<String>()
+            return (combinedCredits?.crew ?? []).enumerated().filter { $0.element.department == department }
+                .compactMap { $0.element.toRole(personName: personName, index: $0.offset) }
+                .sorted(by: known).filter { seen.insert($0.item.key).inserted }.map(\.credit)
+        }
         let own = biography?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         // Biographie souvent absente en français : l'anglais, déjà reçu, la remplace.
         let english = translations?.translations?.first { $0.language == "en" }?.data?.biography?
@@ -155,8 +173,19 @@ extension TmdbPerson {
             deathYear: TmdbItem.year(deathday),
             placeOfBirth: place?.isEmpty == false ? place : nil,
             movies: movies.map(\.credit),
-            series: series.map(\.credit)
+            series: series.map(\.credit),
+            directed: made("Directing"),
+            written: made("Writing"),
+            age: deathday?.isEmpty == false ? nil : birthday.flatMap { Self.age(born: $0) }
         )
+    }
+}
+
+extension TmdbPerson {
+    /// Âge un jour donné ; les deux jours en `AAAA-MM-JJ`.
+    nonisolated static func age(born: String, today: String = RowSpec.isoDay(Date())) -> Int? {
+        guard let from = Int(born.prefix(4)), let to = Int(today.prefix(4)), born.count == 10, to >= from else { return nil }
+        return to - from - (today.suffix(5) < born.suffix(5) ? 1 : 0)
     }
 }
 

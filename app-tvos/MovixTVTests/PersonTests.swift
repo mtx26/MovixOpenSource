@@ -172,4 +172,12 @@ struct ImdbSuggestionsTests {
         // 38 votes suffisent pour un titre d'IMDb, pas 20 pour un titre de TMDB.
         #expect(merged.known.map(\.id) == [2])
     }
+
+    @Test func directedAndWrittenTitlesAreKept() throws {
+        let json = #"{"id":1,"name":"A","birthday":"1980-06-15","combined_credits":{"cast":[],"crew":[{"id":5,"media_type":"movie","title":"F","poster_path":"/p","vote_count":9,"release_date":"2020-01-01","genre_ids":[18],"department":"Directing"},{"id":5,"media_type":"movie","title":"F","poster_path":"/p","vote_count":9,"release_date":"2020-01-01","genre_ids":[18],"department":"Directing"},{"id":6,"media_type":"movie","title":"G","poster_path":"/p","vote_count":9,"release_date":"2021-01-01","genre_ids":[18],"department":"Writing"},{"id":7,"media_type":"movie","title":"H","poster_path":"/p","vote_count":9,"release_date":"2021-01-01","genre_ids":[18],"department":"Sound"}]}}"#
+        let page = try JSONDecoder().decode(TmdbPerson.self, from: Data(json.utf8)).toPersonPage()
+        #expect(page.directed.map(\.item.id) == [5] && page.written.map(\.item.id) == [6] && page.movies.isEmpty)
+        #expect(TmdbPerson.age(born: "1980-06-15", today: "2026-06-14") == 45)
+        #expect(TmdbPerson.age(born: "1980-06-15", today: "2026-06-15") == 46)
+    }
 }

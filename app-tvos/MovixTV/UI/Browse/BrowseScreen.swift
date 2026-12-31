@@ -19,6 +19,9 @@ struct BrowseScreen: View {
     /// Genre choisi en haut de la page ; `nil` : les rangées.
     @State private var genre: Int?
     @State private var heroDetails: Details?
+    /// Bandeau d'un genre choisi : son premier titre.
+    @State private var genreHero: MediaItem?
+    @State private var genreDetails: Details?
     /// Épisode à reprendre de la bannière.
     @State private var heroEpisode: Episode?
     /// « Reprendre » filtré pour un profil limité.
@@ -62,10 +65,25 @@ struct BrowseScreen: View {
                 ) { Task { await load() } }
             case .loaded(let rows):
                 if let genre {
-                    PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
-                        .padding(.top, 80)
+                    ZStack(alignment: .topLeading) {
+                        HeroBackdrop(path: genreHero?.backdropPath)
+                            .frame(width: 1920 - Theme.Layout.railWidth, alignment: .trailing)
+                        // Le bandeau garde le premier titre du genre, comme sur Android TV et LG ; il défile avec la grille.
+                        PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0, onLoad: { genreHero = $0.first }, background: .clear) {
+                            HeroInfo(item: genreHero, details: genreDetails)
+                                .frame(height: 330, alignment: .bottomLeading)
+                        }
+                        .padding(.top, 60)
                         // Les affiches passées s'effacent sous les pastilles.
                         .mask { Color.black.padding(.top, 112).ignoresSafeArea() }
+                    }
+                        .task(id: genreHero?.key) {
+                            genreDetails = nil
+                            guard let hero = genreHero else { return }
+                            let found = try? await model.catalog.details(type: hero.type, id: hero.id)
+                            if !Task.isCancelled { genreDetails = found }
+                        }
+                        .onChange(of: genre) { genreHero = nil }
                         // Autre profil : la grille ne garde rien de l'ancien.
                         .id(model.catalogRevision)
                 } else {

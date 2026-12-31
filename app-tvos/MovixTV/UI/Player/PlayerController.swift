@@ -293,8 +293,16 @@ final class PlayerController {
             refreshControls()
             return
         }
+        announceLanguage(wanted: prefer)
         extractAllInBackground()
         await findNext()
+    }
+
+    /// Rien n'existe dans la langue voulue : la suivante est lancée, et c'est dit. Une source en panne ne compte pas.
+    private func announceLanguage(wanted: Lang) {
+        guard let playing = current?.language, playing != wanted, playing != .unknown,
+              !(sources + deviceSources).contains(where: { $0.language == wanted }) else { return }
+        show(String(localized: "Pas de \(wanted.rawValue), lecture en \(playing.rawValue).", bundle: L10n.bundle))
     }
 
     /// Position enregistrée, sauf si le titre était fini.

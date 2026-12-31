@@ -27,8 +27,8 @@ nonisolated enum Theme {
         static let gridLineSpacing: CGFloat = 56
         /// Sous un titre de rangée : 36 px avec les 20 laissés au zoom de la carte choisie.
         static let rowTitleSpacing: CGFloat = 16
-        /// Entre deux rangées : 44 px avec les mêmes 20.
-        static let rowGap: CGFloat = 24
+        /// Entre deux rangées : 44 px et 16 de marge sous les cartes, comme sur Android TV et LG ; les mêmes 20 sont déjà là.
+        static let rowGap: CGFloat = 40
         /// Écart entre deux pastilles d'un choix.
         static let choiceSpacing: CGFloat = 12
         static let poster = CGSize(width: 184, height: 276)

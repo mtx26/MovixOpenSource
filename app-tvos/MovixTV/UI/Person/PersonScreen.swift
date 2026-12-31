@@ -37,7 +37,7 @@ struct PersonScreen: View {
     }
 
     private var backdrop: String? {
-        page.flatMap { ($0.movies.first ?? $0.series.first)?.item.backdropPath }
+        page.flatMap { ($0.movies.first ?? $0.series.first ?? $0.directed.first ?? $0.written.first)?.item.backdropPath }
     }
 
     private var name: String {
@@ -82,10 +82,14 @@ struct PersonScreen: View {
         guard let page else { return nil }
         let life: String? = switch (page.birthYear, page.deathYear) {
         case let (born?, died?): "\(born) – \(died)"
-        case let (born?, nil): String(localized: "Naissance en \(born)", bundle: L10n.bundle)
+        case let (born?, nil):
+            [String(localized: "Naissance en \(born)", bundle: L10n.bundle), page.age.map { String(localized: "\($0) ans", bundle: L10n.bundle) }]
+                .compactMap { $0 }.joined(separator: " · ")
         default: nil
         }
-        let parts = [life, page.placeOfBirth].compactMap { $0 }
+        let seen = Library.ids(model.store[Shelf.watched.key(.movie)]).intersection(page.movies.map(\.item.id)).count
+        let watched = seen == 0 ? nil : String(localized: "Films vus : \(seen)", bundle: L10n.bundle)
+        let parts = [life, page.placeOfBirth, watched].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -94,7 +98,7 @@ struct PersonScreen: View {
     @ViewBuilder
     private var content: some View {
         if let page {
-            if page.movies.isEmpty && page.series.isEmpty {
+            if page.isEmpty {
                 state(message: Text("Aucun film ni aucune série à montrer pour \(name)."), action: "Retour") {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
@@ -104,6 +108,14 @@ struct PersonScreen: View {
                 }
                 if !page.series.isEmpty {
                     CreditRow(title: Text("Séries · \(page.series.count)"), credits: page.series, first: page.movies.isEmpty)
+                }
+                if !page.directed.isEmpty {
+                    CreditRow(title: Text("Réalisation · \(page.directed.count)"), credits: page.directed,
+                              first: page.movies.isEmpty && page.series.isEmpty)
+                }
+                if !page.written.isEmpty {
+                    CreditRow(title: Text("Scénario · \(page.written.count)"), credits: page.written,
+                              first: page.movies.isEmpty && page.series.isEmpty && page.directed.isEmpty)
                 }
             }
         } else if failed {
@@ -160,7 +172,7 @@ private struct CreditRow: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(alignment: .firstTextBaseline, spacing: 24) {
                 title
-                    .font(Theme.body(30, weight: .semibold))
+                    .font(Theme.display(30))
                     .foregroundStyle(Theme.text)
                 if let caption {
                     Text(verbatim: caption)

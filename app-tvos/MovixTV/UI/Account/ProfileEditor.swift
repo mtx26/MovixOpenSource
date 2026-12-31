@@ -23,7 +23,7 @@ struct ProfileDraft: Equatable {
                      limit: AgeRules.profileLimit(profile.ageRestriction))
     }
 
-    /// Nouveau profil : un avatar que les autres n'ont pas, limite 7+ (on peut tout changer).
+    /// Nouveau profil : un avatar que les autres n'ont pas, sans limite d'âge (on peut tout changer).
     static func new(name: String, others: [LinkedProfile]) -> ProfileDraft {
         ProfileDraft(original: nil, name: name, avatar: ProfileRules.newProfileAvatar(taken: others.map(\.avatar)),
                      limit: ProfileRules.newProfileLimit)

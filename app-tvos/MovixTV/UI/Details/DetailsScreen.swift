@@ -81,11 +81,11 @@ struct DetailsScreen: View {
                 if let saga = details.saga {
                     SagaRow(saga: saga)
                 }
-                if !clips.isEmpty {
-                    ClipsRow(clips: clips) { trailer = $0 }
-                }
                 if !details.cast.isEmpty {
                     CastRow(cast: details.cast)
+                }
+                if !clips.isEmpty {
+                    ClipsRow(clips: clips) { trailer = $0 }
                 }
                 if !details.similar.isEmpty {
                     VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing) {
@@ -105,7 +105,6 @@ struct DetailsScreen: View {
                     }
                     .focusSection()
                 }
-                CommentsRow(item: details.item, accounts: model.accounts)
             }
             .padding(.leading, 168)
             .padding(.trailing, 80)
@@ -133,10 +132,7 @@ struct DetailsScreen: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: 1300, alignment: .leading)
-            HStack(spacing: 40) {
-                MetaLine(item: details.item, details: details, full: true)
-                VotesLine(item: details.item)
-            }
+            MetaLine(item: details.item, details: details, full: true)
             if !details.item.overview.isEmpty {
                 Text(verbatim: details.item.overview)
                     .font(Theme.body(27))
@@ -171,6 +167,13 @@ struct DetailsScreen: View {
             .buttonStyle(PillButtonStyle())
             .focused($focusedPlay)
 
+            if let clip = trailerClip(details) {
+                Button { trailer = clip } label: {
+                    Label("Bande-annonce", systemImage: "film")
+                }
+                .buttonStyle(PillButtonStyle())
+            }
+
             Button { model.toggleWatchlist(details.item) } label: {
                 Label(inList ? "Dans « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
             }
@@ -178,13 +181,6 @@ struct DetailsScreen: View {
 
             TitleActions(item: details.item)
             CineGraphButton(entity: CineEntity(details.item))
-
-            if let clip = trailerClip(details) {
-                Button { trailer = clip } label: {
-                    Label("Bande-annonce", systemImage: "film")
-                }
-                .buttonStyle(PillButtonStyle())
-            }
 
             // Comme le site : revenir aux saisons TMDB si des épisodes manquent.
             if anime != nil {
@@ -236,7 +232,14 @@ struct DetailsScreen: View {
     // MARK: Saisons et épisodes
 
     private var animeMode: Bool {
-        anime != nil && (animeChoice ?? AnimeMode.onByDefault(item.id))
+        anime.map { animeChoice ?? opensInAnimeMode($0) } ?? false
+    }
+
+    /// Pas d'office si l'épisode à reprendre n'existe pas dans anime-sama : la fiche ne saurait plus où reprendre.
+    private func opensInAnimeMode(_ work: AnimeWork) -> Bool {
+        AnimeMode.onByDefault(item.id) && (Library.resumeEpisode(model.store.values, tvId: item.id).map {
+            AnimeMode.resume(work, season: $0.season, episode: $0.episode) != nil
+        } ?? true)
     }
 
     private func seasonNumbers(_ details: Details) -> [Int] {
