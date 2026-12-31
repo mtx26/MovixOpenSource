@@ -187,7 +187,7 @@ struct SagaScreen: View {
                 .focused($button, equals: .play)
             }
             Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: {
-                Label(listed ? "Dans « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus")
+                Label(listed ? "Retirer de « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
             .focused($button, equals: .list)

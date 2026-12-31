@@ -93,7 +93,7 @@ struct PlayerScreen: View {
             PlayerWaiting(target: controller.target, source: controller.current, extracting: controller.extracting, onClose: close)
         case .noSource(let withEmbeds):
             PlayerMessage(
-                title: "Aucune source lisible sur Apple TV",
+                title: "Aucune source lisible pour ce titre.",
                 message: withEmbeds
                     ? "Aucun des lecteurs trouvés pour ce titre n'a pu être extrait sur la télé. Réessaie plus tard, ou regarde-le sur le site."
                     : "Aucune source n'est disponible pour ce titre pour l'instant. Réessaie plus tard, ou regarde-le sur le site.",
@@ -117,7 +117,7 @@ struct PlayerScreen: View {
             )
         case .failed:
             PlayerMessage(
-                title: "Lecture impossible",
+                title: "Aucune source lisible pour ce titre.",
                 message: "Toutes les sources ont échoué sur l'Apple TV. Réessaie plus tard, ou regarde ce titre sur le site.",
                 siteURL: siteURL(controller.target.request),
                 onClose: close

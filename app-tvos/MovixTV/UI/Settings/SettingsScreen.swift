@@ -41,7 +41,7 @@ struct SettingsScreen: View {
     @State private var pane = SettingsPane.account
     @FocusState private var focusedPane: SettingsPane?
     @State private var editingKey = false
-    @State private var keyAccepted = false
+    @State private var keyMessage: LocalizedStringKey?
     @State private var confirmingLogout = false
     @State private var confirmingVipRemoval = false
     @State private var editingVip = false
@@ -54,22 +54,25 @@ struct SettingsScreen: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 4) {
-                    ScreenTitle(text: Text("Paramètres"))
-                        // La colonne est étroite : le mot en dépasse un peu, sans rien toucher.
-                        .fixedSize()
-                        // Sinon il élargit la colonne, qui se recentre et part à gauche.
-                        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                        .padding(.bottom, 36)
-                    ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
+            VStack(alignment: .leading, spacing: 0) {
+                // Hors du défilement : le titre reste entier quand on descend jusqu'à « À propos ».
+                ScreenTitle(text: Text("Paramètres"))
+                    // La colonne est étroite : le mot en dépasse un peu, sans rien toucher.
+                    .fixedSize()
+                    // Sinon il élargit la colonne, qui se recentre et part à gauche.
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    .padding(.leading, Theme.Layout.contentLeading)
+                    .padding(.top, 72)
+                    .padding(.bottom, 36)
+                ScrollView(.vertical) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
+                    }
+                    .padding(.leading, Theme.Layout.contentLeading)
+                    .padding(.trailing, 48)
+                    .padding(.bottom, 60)
                 }
-                .padding(.leading, Theme.Layout.contentLeading)
-                .padding(.trailing, 48)
-                .padding(.top, 72)
-                .padding(.bottom, 60)
             }
-            .scrollClipDisabled()
             .frame(width: SettingsLayout.contentX - Theme.Layout.railWidth - 24)
             .focusSection()
 
@@ -91,7 +94,7 @@ struct SettingsScreen: View {
         .onChange(of: focusedPane) { if let focusedPane { pane = focusedPane } }
         .claimRootFocus(on: 0)
         .dialogCover(isPresented: $editingKey) { choose in
-            TmdbKeySheet { accepted in choose { if accepted { keyAccepted = true } } }
+            TmdbKeySheet { message in choose { keyMessage = message } }
         }
         .dialogCover(isPresented: $editingVip) { choose in
             VipKeySheet { choose {} }
@@ -141,11 +144,16 @@ struct SettingsScreen: View {
         case .playback: PlaybackSettingsView()
         case .vip: vipSection
         case .tmdb:
-            Text(keyAccepted ? "Clé acceptée." : keyStatus)
-                .font(Theme.body(28))
-                .foregroundStyle(Theme.textMuted)
+            if model.tmdbKeySource == .none {
+                explanation("Aucune clé : le catalogue ne peut pas se charger.")
+            } else if Settings.embeddedTmdbKey != nil {
+                explanation("Facultatif : l'appli a déjà la clé du site. Mets ta propre clé v3 de themoviedb.org seulement si le catalogue ne charge plus.")
+            }
+            if let keyMessage {
+                Text(keyMessage).font(Theme.body(26)).foregroundStyle(Theme.text)
+            }
             Button {
-                keyAccepted = false
+                keyMessage = nil
                 editingKey = true
             } label: {
                 Text(keyAction)
@@ -179,15 +187,16 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var vipSection: some View {
         let state = model.vip.state
+        explanation("Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.")
         if state.vip {
             if let end = state.expiry {
                 Text("VIP actif jusqu'au \(end.formatted(.dateTime.day().month(.abbreviated).year().locale(model.language.locale))).")
                     .font(Theme.body(28))
-                    .foregroundStyle(Theme.textMuted)
+                    .foregroundStyle(Theme.text)
             } else {
                 Text("VIP actif, sans date de fin.")
                     .font(Theme.body(28))
-                    .foregroundStyle(Theme.textMuted)
+                    .foregroundStyle(Theme.text)
             }
             HStack(spacing: Theme.Layout.buttonSpacing) {
                 Button { editingVip = true } label: { Text("Changer de clé") }
@@ -196,15 +205,9 @@ struct SettingsScreen: View {
                     .buttonStyle(PillButtonStyle())
             }
         } else {
-            Text("Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.")
+            Text(model.vip.refused ? "Cette clé n'est pas VIP, ou elle a expiré." : "Aucune clé VIP.")
                 .font(Theme.body(28))
-                .foregroundStyle(Theme.textMuted)
-                .frame(maxWidth: 1100, alignment: .leading)
-            if model.vip.refused {
-                Text("Cette clé n'est pas VIP, ou elle a expiré.")
-                    .font(Theme.body(26))
-                    .foregroundStyle(Theme.error)
-            }
+                .foregroundStyle(model.vip.refused ? Theme.error : Theme.text)
             Button { editingVip = true } label: { Text("Saisir une clé VIP") }
                 .buttonStyle(PillButtonStyle())
         }
@@ -221,13 +224,13 @@ struct SettingsScreen: View {
                 if limit > 0 {
                     HStack(spacing: 16) {
                         ProfileAgeBadge(limit: limit)
-                        Text("Profil limité aux \(limit) ans : les autres titres sont masqués.")
+                        Text("Restriction d'âge : \(limit)+. Seuls les titres classés pour cet âge sont proposés.")
                             .font(Theme.body(27))
                             .foregroundStyle(Theme.textMuted)
                     }
                 }
             } else {
-                Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
+                Text("Restriction d'âge du profil en cours de vérification.")
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.error)
             }
@@ -235,7 +238,7 @@ struct SettingsScreen: View {
                 .font(Theme.body(27))
                 .foregroundStyle(Theme.textMuted)
         } else {
-            Text("Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site.")
+            Text("Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site, et ton VIP est importé.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
@@ -296,7 +299,7 @@ struct SettingsScreen: View {
                     Text("Activé : seuls les titres classés \(limit)+ ou moins sont proposés. Ceux sans classification d'âge sont masqués.")
                 }
             } else {
-                Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.")
+                Text("Restriction d'âge du profil en cours de vérification.")
             }
         }
         .font(Theme.body(28))
@@ -417,14 +420,6 @@ struct SettingsScreen: View {
         }
     }
 
-    private var keyStatus: LocalizedStringKey {
-        switch model.tmdbKeySource {
-        case .user: "Ta clé personnelle est utilisée."
-        case .embedded: "La clé de Movix est intégrée à l'appli. Tu peux la remplacer par la tienne."
-        case .none: "Aucune clé : le catalogue ne peut pas se charger."
-        }
-    }
-
     private var keyAction: LocalizedStringKey {
         switch model.tmdbKeySource {
         case .user: "Changer la clé"
@@ -447,8 +442,8 @@ extension AppLanguage {
 
 /// Saisie de la clé TMDB, vérifiée auprès de TMDB avant d'être gardée.
 private struct TmdbKeySheet: View {
-    /// Ferme la boîte ; `true` : nouvelle clé acceptée.
-    let onDone: (Bool) -> Void
+    /// Ferme la boîte, avec ce que la page doit dire.
+    let onDone: (LocalizedStringKey?) -> Void
     @Environment(AppModel.self) private var model
     @State private var key = ""
     @State private var checking = false
@@ -480,7 +475,7 @@ private struct TmdbKeySheet: View {
                 if model.tmdbKeySource == .user {
                     Button(removeLabel) {
                         model.saveTmdbKey("")
-                        onDone(false)
+                        onDone(Settings.embeddedTmdbKey != nil ? "La clé de Movix est de nouveau utilisée." : nil)
                     }
                     .buttonStyle(PillButtonStyle())
                 }
@@ -502,7 +497,7 @@ private struct TmdbKeySheet: View {
         do {
             if try await model.api.validate(key: candidate) {
                 model.saveTmdbKey(candidate)
-                onDone(true)
+                onDone("Clé acceptée.")
             } else {
                 refused = true
             }

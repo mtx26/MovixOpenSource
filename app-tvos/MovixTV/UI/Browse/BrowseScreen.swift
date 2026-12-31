@@ -237,6 +237,11 @@ struct BrowseScreen: View {
                     // Rangée née pendant que le lecteur couvrait la page : au retour, tvOS y pose le focus sans défiler jusqu'à elle.
                     .onChange(of: focusedCard) { old, key in
                         if old == nil, key?.hasPrefix("\(ContinueRow.rowID)|") == true { scroll.scrollTo(ContinueRow.rowID, anchor: .top) }
+                        // Rangée basse : tvOS la montre sans défiler, et celle du dessus resterait coupée sous la bannière.
+                        if let row = rows.first(where: { $0.spec.source == .providers }),
+                           key?.hasPrefix("\(row.id)|") == true, old?.hasPrefix("\(row.id)|") != true {
+                            withAnimation(.easeOut(duration: 0.3)) { scroll.scrollTo(row.id, anchor: .top) }
+                        }
                     }
                 }
                 // Sur les côtés, la carte qui a le focus déborde librement ; en

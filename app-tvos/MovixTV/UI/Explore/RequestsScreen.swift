@@ -39,7 +39,7 @@ struct RequestsScreen: View {
                     }
                     .focusSection()
                     if scope == .all {
-                        pills([nil] + TitleRequest.Status.allCases.map(Optional.some), $filter.status) { $0.map { Text($0.label) } ?? Text("Tous les états") }
+                        pills([nil] + TitleRequest.Status.allCases.map(Optional.some), $filter.status) { $0.map { Text($0.label) } ?? Text("Tous les statuts") }
                             .focusSection()
                     }
                     content.padding(.top, 16)

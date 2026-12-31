@@ -126,7 +126,7 @@ struct ProfileEditorView: View {
                     if draft.limit <= 0 || draft.limit >= 18 {
                         Text("Tous les titres sont proposés.")
                     } else {
-                        Text("Seuls les titres jusqu'à \(draft.limit) ans sont proposés.")
+                        Text("Restriction d'âge : \(draft.limit)+. Seuls les titres classés pour cet âge sont proposés.")
                     }
                 }
                 .font(Theme.body(26))

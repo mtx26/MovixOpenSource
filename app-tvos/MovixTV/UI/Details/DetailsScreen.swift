@@ -178,7 +178,7 @@ struct DetailsScreen: View {
             }
 
             Button { model.toggleWatchlist(details.item) } label: {
-                Label(inList ? "Dans « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
+                Label(inList ? "Retirer de « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
 

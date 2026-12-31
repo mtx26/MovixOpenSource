@@ -93,7 +93,7 @@ struct YearScreen: View {
         let percent = progress?.completionPercent ?? 0
         return VStack(alignment: .leading, spacing: 24) {
             Text("Pas encore de bilan").font(Theme.display(44)).foregroundStyle(Theme.text)
-            Text("Il faut avoir regardé un peu plus de titres cette année-là.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+            Text("Il faut avoir regardé un peu plus cette année-là.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             ProgressBar(ratio: Double(percent) / 100, height: 10).frame(width: 600).accessibilityLabel(Text("Avancement"))
             Text("Progression : \(percent) %").font(Theme.body(26)).foregroundStyle(Theme.textMuted)
             if let have = progress?.current, let need = progress?.requirements {

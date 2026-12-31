@@ -31,12 +31,72 @@
         }
       }
     },
+    "Aucune clé VIP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No VIP key."
+          }
+        }
+      }
+    },
+    "Aucune source lisible pour ce titre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No playable source for this title."
+          }
+        }
+      }
+    },
     "Autre" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other"
+          }
+        }
+      }
+    },
+    "Facultatif : l'appli a déjà la clé du site. Mets ta propre clé v3 de themoviedb.org seulement si le catalogue ne charge plus." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional: the app already has the website's key. Only enter your own v3 key from themoviedb.org if the catalog stops loading."
+          }
+        }
+      }
+    },
+    "Il faut avoir regardé un peu plus cette année-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need to have watched a bit more that year."
+          }
+        }
+      }
+    },
+    "La clé de Movix est de nouveau utilisée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movix's key is in use again."
+          }
+        }
+      }
+    },
+    "Modifier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
           }
         }
       }
@@ -267,6 +327,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld of %lld"
+          }
+        }
+      }
+    },
+    "Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site, et ton VIP est importé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link the TV to your account: resume, history and watchlist follow you on the website, and your VIP is imported."
+          }
+        }
+      }
+    },
+    "Restriction d'âge : %lld+. Seuls les titres classés pour cet âge sont proposés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Age restriction: %lld+. Only titles rated for this age are shown."
+          }
+        }
+      }
+    },
+    "Restriction d'âge du profil en cours de vérification." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the profile's age restriction."
+          }
+        }
+      }
+    },
+    "Sortie cinéma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In theaters"
+          }
+        }
+      }
+    },
+    "Sortie numérique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digital release"
+          }
+        }
+      }
+    },
+    "Tous les statuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All statuses"
           }
         }
       }
@@ -754,16 +874,6 @@
         }
       }
     },
-    "Au cinéma" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In theaters"
-          }
-        }
-      }
-    },
     "Au hasard" : {
       "localizations" : {
         "en" : {
@@ -970,16 +1080,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No events right now."
-          }
-        }
-      }
-    },
-    "Aucune source lisible sur Apple TV" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No playable source on Apple TV"
           }
         }
       }
@@ -1995,16 +2095,6 @@
         }
       }
     },
-    "Dans « À voir »" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In watchlist"
-          }
-        }
-      }
-    },
     "Diffusion prévue le %@" : {
       "localizations" : {
         "en" : {
@@ -2327,16 +2417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Online"
-          }
-        }
-      }
-    },
-    "En numérique" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Digital release"
           }
         }
       }
@@ -2898,16 +2978,6 @@
         }
       }
     },
-    "Il faut avoir regardé un peu plus de titres cette année-là." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You need to have watched a few more titles that year."
-          }
-        }
-      }
-    },
     "Horreur" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3175,16 +3245,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The team"
-          }
-        }
-      }
-    },
-    "La clé de Movix est intégrée à l'appli. Tu peux la remplacer par la tienne." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movix's key is built into the app. You can replace it with your own."
           }
         }
       }
@@ -3505,16 +3565,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Playback"
-          }
-        }
-      }
-    },
-    "Lecture impossible" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Can't play"
           }
         }
       }
@@ -4877,16 +4927,6 @@
         }
       }
     },
-    "Profil limité aux %lld ans : les autres titres sont masqués." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Profile limited to ages %lld and under: other titles are hidden."
-          }
-        }
-      }
-    },
     "Progression : %lld %%" : {
       "localizations" : {
         "en" : {
@@ -5143,16 +5183,6 @@
         }
       }
     },
-    "Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Link the TV to your account: resume, history and watchlist follow you on the website."
-          }
-        }
-      }
-    },
     "Renommer" : {
       "localizations" : {
         "en" : {
@@ -5265,16 +5295,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Resume, history and watchlist are synced with the website."
-          }
-        }
-      }
-    },
-    "Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This profile's age limit isn't known yet: nothing is shown until it is."
           }
         }
       }
@@ -5931,16 +5951,6 @@
         }
       }
     },
-    "Seuls les titres jusqu'à %lld ans sont proposés." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only titles rated up to %lld are shown."
-          }
-        }
-      }
-    },
     "Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
       "localizations" : {
         "en" : {
@@ -6282,16 +6292,6 @@
         }
       }
     },
-    "Ta clé personnelle est utilisée." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your own key is in use."
-          }
-        }
-      }
-    },
     "Taille" : {
       "localizations" : {
         "en" : {
@@ -6518,16 +6518,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All titles are shown."
-          }
-        }
-      }
-    },
-    "Tous les états" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Any status"
           }
         }
       }

@@ -180,8 +180,8 @@ private struct CalendarCard: View {
 
     private var detail: Text {
         switch event.kind {
-        case .cinema: Text("Au cinéma")
-        case .digital: Text("En numérique")
+        case .cinema: Text("Sortie cinéma")
+        case .digital: Text("Sortie numérique")
         case .series: Text("Nouvelle série")
         case .episode(let season, let number, _, let last?) where last > number:
             Text("S\(season) É\(number)–É\(last)")

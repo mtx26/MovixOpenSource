@@ -547,11 +547,16 @@ private struct ProfileTile: View {
                     .font(Theme.body(30, weight: .semibold))
                     .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
                     .lineLimit(1)
-                if isCurrent && !managing {
-                    Text("Profil actuel")
-                        .font(Theme.body(22, weight: .semibold))
-                        .foregroundStyle(Theme.accent)
+                Group {
+                    if managing && state.focused {
+                        Text("Modifier").foregroundStyle(Theme.text)
+                    } else if isCurrent {
+                        Text("Profil actuel").foregroundStyle(Theme.accent)
+                    }
                 }
+                .font(Theme.body(22, weight: .semibold))
+                // Même hauteur avec ou sans mot : la page ne bouge pas quand le focus passe.
+                .frame(height: 36)
             }
             .frame(maxWidth: 260)
         }
