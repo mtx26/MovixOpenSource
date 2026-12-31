@@ -17,6 +17,15 @@ enum ExplorePage: Hashable {
     /// Titres demandés par les membres, et l'une de ces demandes.
     case requests
     case request(TitleRequest)
+
+    /// Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur, et le bilan demande un compte.
+    func isOpen(ageLimit: Int, linked: Bool) -> Bool {
+        switch self {
+        case .sharedLists, .requests, .parties, .cineGraph: ageLimit == 0
+        case .year: linked && ageLimit == 0
+        default: true
+        }
+    }
 }
 
 struct ExploreDestination: View {
@@ -63,14 +72,7 @@ struct ExploreScreen: View {
 
     /// Pages ouvertes à ce profil.
     private var pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] {
-        Self.pages.filter {
-            switch $0.page {
-            // Sans restriction d'âge côté serveur.
-            case .sharedLists, .requests, .parties, .cineGraph: model.accounts.ageLimit == 0
-            case .year: model.accounts.account != nil && model.accounts.ageLimit == 0
-            default: true
-            }
-        }
+        Self.pages.filter { $0.page.isOpen(ageLimit: model.accounts.ageLimit, linked: model.accounts.account != nil) }
     }
 
     var body: some View {

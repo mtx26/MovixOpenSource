@@ -40,14 +40,15 @@ struct SharedExploreTests {
         f.minRating = raw["minRating"] as? Int ?? 0
         f.origin = (raw["origin"] as? String).flatMap(DiscoverOrigin.init)
         f.provider = raw["provider"] as? Int
+        f.anime = raw["keyword"] as? Int == 210024
         return f
     }
 
     @Test func discover() throws {
         for c in try #require(rules["discover"]) {
-            let spec = try filter(c["filter"]).spec
+            let now = try date(c["now"]), spec = try filter(c["filter"]).spec(at: now)
             #expect(spec.path == c["path"] as? String, "\(c["name"] ?? "")")
-            #expect(spec.resolvedParams(now: try date(c["now"])) == c["params"] as? [String: String], "\(c["name"] ?? "")")
+            #expect(spec.resolvedParams(now: now) == c["params"] as? [String: String], "\(c["name"] ?? "")")
         }
         for c in try #require(rules["withType"]) {
             let next = try filter(c["filter"]).with(type: c["type"] as? String == "tv" ? .tv : .movie)
@@ -61,8 +62,19 @@ struct SharedExploreTests {
             let json = try JSONSerialization.data(withJSONObject: ["id": 1, "parts": parts])
             #expect(try JSONDecoder().decode(TmdbSaga.self, from: json).saga.films.map(\.id) == c["ids"] as? [Int], "\(c["name"] ?? "")")
         }
-        // « Fini dans le lecteur : vu » ne suit pas la règle des marques seules (`README.md` des cas) : à trancher.
-        for c in try #require(rules["sagaProgress"]) where c["name"] as? String != "Fini dans le lecteur : vu" {
+        for c in try #require(rules["sagaName"]) {
+            #expect(Saga(id: 1, name: c["full"] as? String ?? "").title == c["shown"] as? String, "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["sagaFacts"]) {
+            let facts = SagaFacts(try #require(c["films"] as? [[String: Any]]).map { raw in
+                var film = title(raw)
+                film.year = film.releasedOn.map { String($0.prefix(4)) }
+                film.rating = raw["rating"] as? Double
+                return film
+            })
+            #expect(facts.years == c["years"] as? String && facts.rating == c["rating"] as? Double, "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["sagaProgress"]) {
             let found = SagaProgress(try #require(c["films"] as? [[String: Any]]).map(title), values: c["values"] as? [String: String] ?? [:],
                                      today: RowSpec.isoDay(try date(c["now"])))
             #expect(found.watched.sorted() == c["watched"] as? [Int], "\(c["name"] ?? "")")
@@ -78,6 +90,7 @@ struct SharedExploreTests {
                     case "digital": .digital
                     case "episode": .episode(season: e["season"] as? Int ?? 0, number: e["episode"] as? Int ?? 0, name: "")
                     case "series": .series
+                    case "anime": .anime(id: "a", note: nil, time: nil, label: "\(e["label"] ?? "") · \(e["lang"] ?? "")")
                     default: .cinema
                     }
                     return CalendarEvent(day: e["day"] as? String ?? "", item: title(e), kind: kind, mine: e["mine"] as? Bool ?? false)
@@ -87,6 +100,53 @@ struct SharedExploreTests {
             let wanted = try #require(c["days"] as? [[String: Any]])
             #expect(days.map(\.day) == wanted.map { $0["day"] as? String }, "\(c["name"] ?? "")")
             #expect(days.map { $0.events.map(\.item.id) } == wanted.map { $0["ids"] as? [Int] ?? [] }, "\(c["name"] ?? "")")
+            for (day, raw) in zip(days, wanted) {
+                guard let episodes = raw["episodes"] as? [[Int]] else { continue }
+                let shown = day.events.map { event -> [Int] in
+                    guard case .episode(_, let first, _, let last) = event.kind else { return [] }
+                    return [first] + (last.map { [$0] } ?? [])
+                }
+                #expect(shown == episodes, "\(c["name"] ?? "")")
+            }
+        }
+    }
+
+    @Test func airing() throws {
+        for c in try #require(rules["airingShows"]) {
+            func shows(_ key: String) throws -> [TmdbItem] {
+                try JSONDecoder().decode([TmdbItem].self, from: JSONSerialization.data(withJSONObject: try #require(c[key])))
+            }
+            let found = ReleaseCalendar.airingShows(today: try shows("today"), week: try shows("week"), airing: try shows("airing"), known: try shows("known"))
+            #expect(found == c["ids"] as? [Int], "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["readableTitle"]) {
+            #expect(ReleaseCalendar.isReadable(c["title"] as? String ?? "") == c["readable"] as? Bool, "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func animes() throws {
+        for c in try #require(rules["animeReleases"]) {
+            // Les cas ne donnent que les champs de la règle.
+            let raw = try #require(c["entries"] as? [[String: Any]]).map { $0.merging(["slug": "a", "seasonPath": "s"]) { $1 } }
+            let entries = try JSONDecoder().decode([AnimePlanning.Entry].self, from: JSONSerialization.data(withJSONObject: raw))
+            let events = entries.compactMap { $0.event(from: c["from"] as? String ?? "", to: c["to"] as? String ?? "", in: .gmt) }
+            let wanted = try #require(c["events"] as? [[String: Any]])
+            #expect(events.map(\.day) == wanted.map { $0["day"] as? String } && events.map(\.item.id) == wanted.map { $0["id"] as? Int }, "\(c["name"] ?? "")")
+            for (event, raw) in zip(events, wanted) {
+                guard case .anime(_, let note, let time, let label) = event.kind else { Issue.record("pas un animé"); continue }
+                #expect(event.item.type.path == raw["type"] as? String && time == raw["time"] as? String)
+                #expect(label == "\(raw["label"] ?? "") · \(raw["lang"] ?? "")")
+                #expect(note == (raw["delayed"] as? Bool == true ? .delayed : raw["estimated"] as? Bool == true ? .estimated : nil))
+            }
+        }
+    }
+
+    @MainActor @Test func pages() throws {
+        let known: [(String, ExplorePage)] = [("topten", .topTen), ("sagas", .sagas), ("calendar", .calendar), ("surprise", .surprise),
+                                              ("cinegraph", .cineGraph(nil)), ("shared", .sharedLists), ("year", .year), ("requests", .requests)]
+        for c in try #require(rules["pages"]) {
+            let open = known.filter { $0.1.isOpen(ageLimit: c["age"] as? Int ?? 0, linked: c["linked"] as? Bool ?? false) }.map(\.0)
+            #expect(open == c["pages"] as? [String], "\(c["name"] ?? "")")
         }
     }
 
@@ -110,6 +170,10 @@ struct SharedExploreTests {
             #expect(due.map(\.airDate) == c["due"] as? [String], "\(c["name"] ?? "")")
             let kept = parsed(changes[Library.alertsKey] ?? values[Library.alertsKey]) as? [String: Any]
             #expect(kept?.keys.sorted() == c["kept"] as? [String], "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["alertEvents"]) {
+            let found = Library.alerts(c["values"] as? [String: String] ?? [:]).map { ["day": $0.airDate, "id": $0.showId, "season": $0.season, "episode": $0.episode] as [String: Any] }
+            #expect(text(found) == text(c["events"]), "\(c["name"] ?? "")")
         }
         for c in try #require(rules["followedShows"]) {
             #expect(Library.followedShows(c["values"] as? [String: String] ?? [:]) == c["ids"] as? [Int], "\(c["name"] ?? "")")
