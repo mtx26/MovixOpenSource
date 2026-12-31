@@ -36,7 +36,8 @@ struct SettingsScreen: View {
     @State private var kidResult: AccountManager.ProfileChange?
     @State private var parentalRequest: ParentalRequest?
     @State private var codeNotRemoved = false
-    @FocusState private var codeButtonFocused: Bool
+    /// Bouton « Créer » ou « Changer le code » : 0 ou 1, l'autre retire le code.
+    @State private var codeButton = 0
 
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -307,15 +308,18 @@ struct SettingsScreen: View {
             .foregroundStyle(Theme.text)
             .padding(.top, 24)
         HStack(spacing: 16) {
-            // Un seul bouton pour créer et changer : remplacé, il perdrait le focus au profit du rail.
-            Button { parental.hasCode ? withCode(createCode) : createCode(nil) } label: {
-                Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
-            }
-            .buttonStyle(PillButtonStyle())
-            .focused($codeButtonFocused)
-            if parental.hasCode {
-                Button { withCode(removeCode) } label: { Text("Retirer le code") }
-                    .buttonStyle(PillButtonStyle())
+            // Le bouton qui a le focus ne disparaît jamais : il change de rôle, sinon le focus part ailleurs.
+            ForEach(parental.hasCode ? [codeButton, 1 - codeButton] : [codeButton], id: \.self) { id in
+                Button {
+                    if id != codeButton { withCode(removeCode) } else if parental.hasCode { withCode(createCode) } else { createCode(nil) }
+                } label: {
+                    if id != codeButton {
+                        Text("Retirer le code")
+                    } else {
+                        Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
+                    }
+                }
+                .buttonStyle(PillButtonStyle())
             }
         }
         if codeNotRemoved {
@@ -348,14 +352,11 @@ struct SettingsScreen: View {
         parentalRequest = ParentalRequest(kind: .create, current: current) { _ in }
     }
 
-    /// « Retirer le code » disparaît avec le code : le focus passe d'abord sur le
-    /// bouton voisin, une fois rendu par la feuille, sinon il part dans le rail.
+    /// Le bouton « Retirer le code », qui a le focus, devient celui qui reste.
     private func removeCode(_ code: String) {
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(400))
-            codeButtonFocused = true
-            try? await Task.sleep(for: .milliseconds(100))
             codeNotRemoved = await model.accounts.parental.remove(code) != .ok
+            if !codeNotRemoved { codeButton = 1 - codeButton }
         }
     }
 
