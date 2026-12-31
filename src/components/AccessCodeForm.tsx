@@ -74,7 +74,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               id="code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+              className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent transition-all duration-200"
               placeholder={t('auth.enterAccessCode')}
               required
             />
@@ -92,7 +92,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             type="submit"
-            className="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-4 rounded-xl font-medium hover:from-red-700 hover:to-red-700 transition-all duration-200 shadow-lg hover:shadow-black/20"
+            className="w-full bg-red-600 text-white py-3 px-4 rounded-[14px] font-medium hover:bg-red-700 transition-all duration-200 shadow-lg hover:shadow-black/20"
           >
             {t('vip.accessMovixVip')}
           </motion.button>
@@ -163,7 +163,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
                 id="code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent transition-all duration-200"
                 placeholder={t('auth.enterAccessCode')}
                 required
               />
@@ -181,7 +181,7 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
               type="submit"
-              className="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 px-4 rounded-xl font-medium hover:from-red-700 hover:to-red-700 transition-all duration-200 shadow-lg hover:shadow-black/20"
+              className="w-full bg-red-600 text-white py-3 px-4 rounded-[14px] font-medium hover:bg-red-700 transition-all duration-200 shadow-lg hover:shadow-black/20"
             >
               {t('vip.accessMovixVip')}
             </motion.button>

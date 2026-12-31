@@ -92,7 +92,7 @@ const AboutFeatures: React.FC<{ backdropUrl: string | null }> = ({ backdropUrl }
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Link
             to={`/watch/movie/${INTERSTELLAR_ID}`}
-            className="inline-flex h-[38px] items-center rounded-full bg-red-600 px-4 text-sm font-semibold transition-colors hover:bg-red-700"
+            className="inline-flex h-[38px] items-center rounded-[14px] bg-red-600 px-4 text-sm font-semibold transition-colors hover:bg-red-700"
           >
             {t('whatIsMovix.radar.watch')}
           </Link>

@@ -259,7 +259,7 @@ const TvLoginPage = () => {
                 type="button"
                 autoFocus
                 onClick={restart}
-                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-red-700"
+                className="inline-flex items-center gap-2 rounded-[14px] bg-red-600 px-6 py-3 text-base font-semibold text-white transition-colors hover:bg-red-700"
               >
                 <RefreshCw className="h-5 w-5" aria-hidden="true" />
                 {t('tvLink.tv.newCode')}

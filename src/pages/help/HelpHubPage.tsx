@@ -179,7 +179,7 @@ const HelpHubPage: React.FC = () => {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('help.hub.searchPlaceholder')}
               aria-label={t('help.hub.searchPlaceholder')}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-3 text-white placeholder:text-zinc-500 outline-none focus:border-red-500/60 focus:bg-white/[0.06] transition-colors"
+              className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-3 text-white placeholder:text-zinc-500 outline-none focus:border-white/50 focus:bg-white/[0.06] transition-colors"
             />
             {query && (
               <button

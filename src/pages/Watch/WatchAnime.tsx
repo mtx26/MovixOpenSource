@@ -1330,7 +1330,7 @@ const WatchAnime: React.FC = () => {
           </p>
           <button
             onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors font-medium"
+            className="px-6 py-3 bg-red-600 hover:bg-red-700 text-white rounded-[14px] transition-colors font-medium"
           >
             {t('details.goBack')}
           </button>
@@ -1377,7 +1377,7 @@ const WatchAnime: React.FC = () => {
               </p>
               <button
                 onClick={() => navigate('/anime')}
-                className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-lg transition-colors"
+                className="bg-red-600 hover:bg-red-700 text-white px-6 py-3 rounded-[14px] transition-colors"
               >
                 {t('watch.backToAnimes')}
               </button>
@@ -1404,7 +1404,7 @@ const WatchAnime: React.FC = () => {
                         {[...Array(Math.min(5, s.episodes.length))].map((_, i) => (
                           <button
                             key={i}
-                            className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded text-sm"
+                            className="bg-red-600 hover:bg-red-700 px-2 py-1 rounded-[10px] text-sm"
                             onClick={() => id && navigate(`/watch/anime/${encodeId(id)}/season/${idx + 1}/episode/${i + 1}`)}
                           >
                             Ep {i + 1}
@@ -1429,7 +1429,7 @@ const WatchAnime: React.FC = () => {
               </button>
               {animeData && animeData.seasons.length > 0 && (
                 <button
-                  className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-md"
+                  className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-[14px]"
                   onClick={() => id && navigate(`/watch/anime/${encodeId(id)}/season/1/episode/1`)}
                 >
                   {t('watch.startSeries')}

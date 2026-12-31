@@ -2374,7 +2374,7 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
                         {playbackStream?._streamedNative && (
                             <button
                                 onClick={() => handleServerChange(streams.findIndex(stream => stream._isEmbed && stream._streamedKey === playbackStream._streamedKey))}
-                                className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+                                className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-[14px] transition-colors"
                             >
                                 {t('liveTV.streamedTryEmbed')}
                             </button>
@@ -2413,7 +2413,7 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
                     {streams.length > 1 && (hasStreamedChoices ? (
                         <button
                             onClick={() => setShowSettings(true)}
-                            className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                            className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                         >
                             <Settings size={16} />
                             {t('liveTV.streamedChangeServer')}
@@ -2506,7 +2506,7 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
                                             }
                                         }
                                     }}
-                                    className="flex items-center gap-1.5 px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-xs font-bold transition-colors cursor-pointer text-white"
+                                    className="flex items-center gap-1.5 px-2 py-1 bg-red-600 hover:bg-red-700 rounded-[10px] text-xs font-bold transition-colors cursor-pointer text-white"
                                     title={t('liveTV.backToLive')}
                                 >
                                     <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
@@ -2632,7 +2632,7 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
                                 onClick={() => setShowSettings(false)}
                                 aria-label={t('common.close')}
                                 autoFocus
-                                className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                             >
                                 <X size={18} />
                             </button>

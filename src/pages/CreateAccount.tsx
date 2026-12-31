@@ -308,7 +308,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
           whileTap={{ scale: 0.98 }}
           onClick={() => setCurrentStep(2)}
           disabled={!mnemonic || isGenerating}
-          className="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 rounded-xl font-medium hover:from-red-700 hover:to-red-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full bg-red-600 text-white py-3 rounded-[14px] font-medium hover:bg-red-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isGenerating ? t('auth.bip39.generating') : t('common.continue')}
         </motion.button>
@@ -358,7 +358,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
             onClick={copyToClipboard}
-            className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg transition-colors flex items-center justify-center gap-2"
+            className="flex-1 bg-red-600 hover:bg-red-700 text-white py-2 rounded-[14px] transition-colors flex items-center justify-center gap-2"
           >
             {isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             {isCopied ? t('common.copied') : t('common.copy')}
@@ -442,7 +442,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-red-500 outline-none transition-all duration-300"
+          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300"
           placeholder={t('auth.bip39.usernamePlaceholder')}
           maxLength={20}
         />
@@ -456,7 +456,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         whileTap={{ scale: 0.98 }}
         onClick={() => setCurrentStep(4)}
         disabled={!username.trim() || !selectedAvatar}
-        className="w-full bg-gradient-to-r from-red-600 to-red-700 text-white py-3 rounded-xl font-medium hover:from-red-700 hover:to-red-800 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full bg-red-600 text-white py-3 rounded-[14px] font-medium hover:bg-red-700 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {t('common.continue')}
       </motion.button>
@@ -483,7 +483,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         <textarea
           value={verificationMnemonic}
           onChange={(e) => setVerificationMnemonic(e.target.value)}
-          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-red-500 outline-none transition-all duration-300 resize-none"
+          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300 resize-none"
           placeholder={t('auth.bip39.phrasePlaceholder')}
           rows={3}
         />

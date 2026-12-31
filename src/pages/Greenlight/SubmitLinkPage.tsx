@@ -880,7 +880,7 @@ const SubmitLinkPage: React.FC = () => {
                                                                     value={episodeUrls[epNum] || ''}
                                                                     onChange={(e) => setEpisodeUrls(prev => ({ ...prev, [epNum]: e.target.value }))}
                                                                     placeholder={epName ? t('greenlight.linkForEpisode', { name: epName }) : t('greenlight.linkEpisodeNum', { num: epNum })}
-                                                                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-green-500/50 focus:border-green-500/50"
+                                                                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-white focus:border-white/50"
                                                                 />
                                                                 {(episodeUrls[epNum] || '').toLowerCase().includes('uqload.') && (
                                                                     <Sparkles className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-emerald-400" />
@@ -898,7 +898,7 @@ const SubmitLinkPage: React.FC = () => {
                                                         type="url"
                                                         id="bulk-url-input"
                                                         placeholder={t('greenlight.pasteForAll')}
-                                                        className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-xs text-white placeholder:text-white/25 focus:outline-none focus:ring-1 focus:ring-green-500/50"
+                                                        className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-xs text-white placeholder:text-white/25 focus:outline-none focus:ring-1 focus:ring-white"
                                                         onKeyDown={(e) => {
                                                             if (e.key === 'Enter') {
                                                                 const val = (e.target as HTMLInputElement).value.trim();
@@ -982,7 +982,7 @@ const SubmitLinkPage: React.FC = () => {
                                             value={sourceName}
                                             onChange={(e) => setSourceName(e.target.value)}
                                             placeholder={t('greenlight.sourceNamePlaceholder')}
-                                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50"
+                                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                                         />
                                     </div>
 
@@ -1121,7 +1121,7 @@ const SubmitLinkPage: React.FC = () => {
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && searchTmdb()}
                                         placeholder={contentType === 'movie' ? t('greenlight.searchMoviePlaceholder') : t('greenlight.searchSeriesPlaceholder')}
-                                        className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50"
+                                        className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                                         autoFocus
                                     />
                                     {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-green-400" />}
@@ -1179,7 +1179,7 @@ const SubmitLinkPage: React.FC = () => {
                                         value={wishboardSearch}
                                         onChange={(e) => setWishboardSearch(e.target.value)}
                                         placeholder={t('greenlight.filterRequests')}
-                                        className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50"
+                                        className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                                         autoFocus
                                     />
                                     {loadingWishboard && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-green-400" />}
@@ -1310,7 +1310,7 @@ const LinkInputForm: React.FC<LinkInputFormProps> = ({
                     value={linkUrl}
                     onChange={(e) => setLinkUrl(e.target.value)}
                     placeholder={t('greenlight.urlStreamingPlaceholder')}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50"
+                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                     autoFocus
                 />
                 {isUqload && (
@@ -1332,7 +1332,7 @@ const LinkInputForm: React.FC<LinkInputFormProps> = ({
                     value={sourceName}
                     onChange={(e) => setSourceName(e.target.value)}
                     placeholder={t('greenlight.sourceNamePlaceholder')}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50"
+                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
                 />
             </div>
 

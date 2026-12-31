@@ -51,7 +51,7 @@ const SupportPopup: React.FC = () => {
           <div className="flex justify-center">
             <button
               onClick={hidePopup}
-              className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-700 text-white font-bold py-3 px-8 rounded-full transition-all duration-300 shadow-lg shadow-black/20 hover:shadow-black/20 transform hover:-translate-y-1"
+              className="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-[14px] transition-all duration-300 shadow-lg shadow-black/20 hover:shadow-black/20 transform hover:-translate-y-1"
             >
               {t('common.understood')} 👍
             </button>

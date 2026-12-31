@@ -348,7 +348,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                     value={linkForm.tmdbId}
                     onChange={(event) => setLinkForm((prev) => ({ ...prev, tmdbId: event.target.value }))}
                     placeholder={t('aprilAdmin.links.fields.tmdbId')}
-                    className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-blue-400/40"
+                    className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-white/50"
                   />
                   {linkForm.mediaType === 'series' && (
                     <div className="grid grid-cols-2 gap-4">
@@ -357,14 +357,14 @@ const AprilFoolsAdminPage: React.FC = () => {
                         value={linkForm.season}
                         onChange={(event) => setLinkForm((prev) => ({ ...prev, season: event.target.value }))}
                         placeholder={t('aprilAdmin.links.fields.season')}
-                        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-blue-400/40"
+                        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-white/50"
                       />
                       <input
                         type="text"
                         value={linkForm.episode}
                         onChange={(event) => setLinkForm((prev) => ({ ...prev, episode: event.target.value }))}
                         placeholder={t('aprilAdmin.links.fields.episode')}
-                        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-blue-400/40"
+                        className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-white/50"
                       />
                     </div>
                   )}
@@ -373,11 +373,11 @@ const AprilFoolsAdminPage: React.FC = () => {
                     onChange={(event) => setLinkForm((prev) => ({ ...prev, iframeUrl: event.target.value }))}
                     placeholder={t('aprilAdmin.links.fields.iframeUrl')}
                     rows={4}
-                    className="w-full resize-none rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-blue-400/40"
+                    className="w-full resize-none rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-white outline-none transition focus:border-white/50"
                   />
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-400"
+                    className="inline-flex items-center gap-2 rounded-[14px] bg-red-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-red-700"
                   >
                     <Plus className="h-4 w-4" />
                     {t('aprilAdmin.links.addButton')}

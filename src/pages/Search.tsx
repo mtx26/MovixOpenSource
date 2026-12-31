@@ -991,7 +991,7 @@ const Search: React.FC = () => {
                                                     onChange={handleKeywordChange}
                                                     onFocus={() => keywordQuery.length >= 2 && setShowKeywordSuggestions(true)}
                                                     placeholder={t('search.keywordPlaceholder')}
-                                                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
                                                 />
                                                 {keywordQuery && (
                                                     <button
@@ -1081,7 +1081,7 @@ const Search: React.FC = () => {
                                                         onChange={handleDirectorChange}
                                                         onFocus={() => director.length >= 2 && setShowDirectorSuggestions(true)}
                                                         placeholder={t('search.directorPlaceholder')}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
                                                     />
                                                     {director && (
                                                         <button
@@ -1159,7 +1159,7 @@ const Search: React.FC = () => {
                                                         onChange={handleActorChange}
                                                         onFocus={() => actor.length >= 2 && setShowActorSuggestions(true)}
                                                         placeholder={t('search.actorPlaceholder')}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
                                                     />
                                                     {actor && (
                                                         <button
@@ -1236,7 +1236,7 @@ const Search: React.FC = () => {
                                                         onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ''))}
                                                         placeholder={t('search.yearPlaceholder')}
                                                         maxLength={4}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
                                                     />
                                                     {year && (
                                                         <button
@@ -1293,7 +1293,7 @@ const Search: React.FC = () => {
                                                 type="submit"
                                                 whileHover={{ scale: 1.02 }}
                                                 whileTap={{ scale: 0.98 }}
-                                                className="w-full max-w-sm mx-auto py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
+                                                className="w-full max-w-sm mx-auto py-3 rounded-[14px] bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
                                             >
                                                 <SearchIcon size={20} />
                                                 <span>{t('search.applyCriteria')}</span>

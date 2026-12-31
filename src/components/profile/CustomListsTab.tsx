@@ -245,7 +245,7 @@ function RenameField({ initial, placeholder, className, inputRef, onSave, onCanc
             settle(false);
           }
         }}
-        className={`w-full min-w-0 rounded-lg bg-black px-3 text-white outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-2 focus:ring-red-600 ${className}`}
+        className={`w-full min-w-0 rounded-lg bg-black px-3 text-white outline-none ring-1 ring-white/15 placeholder:text-white/40 focus:ring-2 focus:ring-white ${className}`}
       />
     </form>
   );

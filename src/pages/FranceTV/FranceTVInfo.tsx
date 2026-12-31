@@ -266,7 +266,7 @@ const FranceTVInfo: React.FC = () => {
               {encoded && (
                 <button
                   onClick={() => navigateToPlayer(encoded)}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-xl text-white font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 bg-red-600 hover:bg-red-700 rounded-[14px] text-white font-semibold transition-colors cursor-pointer"
                 >
                   <Play className="w-5 h-5" fill="white" />
                   {t('francetv.watchButton')}

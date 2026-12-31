@@ -338,7 +338,7 @@ const AnimeCatalogPage: React.FC = () => {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder={t('animeCatalog.searchPlaceholder')}
-              className="h-11 w-full rounded-full border border-white/[.12] bg-white/[.06] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus:border-red-500/50 focus:bg-white/[.09] [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 w-full rounded-full border border-white/[.12] bg-white/[.06] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/50 focus:bg-white/[.09] [&::-webkit-search-cancel-button]:hidden"
             />
             {draft && (
               <button

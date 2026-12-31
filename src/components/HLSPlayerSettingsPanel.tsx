@@ -1854,7 +1854,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                   setVisibleResultCount(60);
                                 }}
                                 placeholder={t('watch.searchByRelease')}
-                                className="w-full px-3 py-2 text-sm bg-gray-900/60 border border-gray-700/60 rounded text-white placeholder:text-white/30 focus:outline-none focus:border-red-600"
+                                className="w-full px-3 py-2 text-sm bg-gray-900/60 border border-gray-700/60 rounded text-white placeholder:text-white/30 focus:outline-none focus:border-white/50"
                               />
                             </div>
 
@@ -1942,7 +1942,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                       {translateSubsTo && !translationProgress && (
                         <button
                           onClick={startSubtitleTranslation}
-                          className="w-full mt-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded transition-colors"
+                          className="w-full mt-2 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded-[14px] transition-colors"
                         >
                           {t('watch.translateButton')}
                         </button>
@@ -2451,7 +2451,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                       <h3 className="text-base font-semibold text-white mb-2">{t('watch.reset')}</h3>
                       <button
                         onClick={resetCurrentProgress}
-                        className="w-full px-4 py-3 text-sm text-center rounded-lg bg-red-800/80 hover:bg-red-700/90 text-red-100 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black/50"
+                        className="w-full px-4 py-3 text-sm text-center rounded-lg bg-red-800/80 hover:bg-red-700/90 text-red-100 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/50"
                       >
                         {t('watch.resetProgress')}
                       </button>
@@ -2460,7 +2460,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <>
                           <button
                             onClick={resetSeriesProgress}
-                            className="w-full mt-3 px-4 py-3 text-sm text-center rounded-lg bg-red-800/80 hover:bg-red-700/90 text-red-100 transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-black/50"
+                            className="w-full mt-3 px-4 py-3 text-sm text-center rounded-lg bg-red-800/80 hover:bg-red-700/90 text-red-100 transition-colors focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-black/50"
                           >
                             {t('watch.resetSeriesProgress')}
                           </button>

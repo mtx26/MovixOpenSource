@@ -918,7 +918,7 @@ const StatsSection: React.FC<StatsSectionProps> = ({ ads, savedAds, onRefresh })
                           onClick={() => setPlacement(selected ? 'all' : id)}
                           className={cn(
                             'w-full rounded-xl border px-3 py-2.5 text-left transition-colors',
-                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50',
+                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
                             selected ? 'border-amber-300/45 bg-amber-300/[0.07]' : 'border-white/10 bg-black/20 hover:border-white/20'
                           )}
                         >

@@ -272,7 +272,7 @@ const VipKeysManager: React.FC = () => {
               onChange={(e) => setNewKey(e.target.value)}
               placeholder={t('admin.enterOrGenerateKey')}
               maxLength={255}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50"
             />
           </div>
           <div>
@@ -292,7 +292,7 @@ const VipKeysManager: React.FC = () => {
           <div className="flex space-x-2">
             <button
               onClick={generateKey}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold"
+              className="px-4 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
             >
               {t('admin.generate')}
             </button>
@@ -314,7 +314,7 @@ const VipKeysManager: React.FC = () => {
             placeholder={t('admin.searchKeys')}
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 text-sm"
+            className="w-full pl-9 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50 text-sm"
           />
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -332,7 +332,7 @@ const VipKeysManager: React.FC = () => {
               key={filter.id}
               onClick={() => filterKeys(filter.id as FilterType)}
               className={`px-4 py-2 rounded-lg font-semibold transition-colors ${currentFilter === filter.id
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-red-600 text-white'
                   : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                 }`}
             >
@@ -421,7 +421,7 @@ const VipKeysManager: React.FC = () => {
                       </button>
                       <button
                         onClick={() => deleteKey(key.key_value)}
-                        className="px-3 py-1 bg-red-600 text-white text-sm rounded hover:bg-red-700"
+                        className="px-3 py-1 bg-red-600 text-white text-sm rounded-[10px] hover:bg-red-700"
                       >
                         {t('admin.delete')}
                       </button>
@@ -451,7 +451,7 @@ const VipKeysManager: React.FC = () => {
                       onClick={() => setPage(pageNumber)}
                       className={`px-3 py-2 text-sm rounded-lg transition-colors ${
                         pageNumber === page
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-red-600 text-white'
                           : 'bg-gray-700 text-white hover:bg-gray-600'
                       } disabled:opacity-30 disabled:cursor-not-allowed`}
                     >
@@ -523,7 +523,7 @@ const VipKeysManager: React.FC = () => {
                 type="datetime-local"
                 value={editExpiresAt}
                 onChange={(e) => setEditExpiresAt(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-green-500/50 transition-colors [color-scheme:dark]"
+                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-white/50 transition-colors [color-scheme:dark]"
               />
               {editExpiresAt && (
                 <p className="text-xs text-gray-500 mt-2">

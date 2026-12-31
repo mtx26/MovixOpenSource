@@ -118,7 +118,7 @@ export function PerformanceSettings() {
           {MODE_OPTIONS.map((option) => (
             <label key={option.value} className="relative cursor-pointer">
               <input type="radio" name="performance-light-mode" value={option.value} checked={lightModeSetting === option.value} onChange={() => setLightModeSetting(option.value)} aria-labelledby={`light-mode-${option.value}`} aria-describedby={`light-mode-${option.value}-description`} className="peer sr-only" />
-              <span className="flex h-full items-start justify-between gap-2 rounded-lg border border-gray-600 bg-gray-900/40 p-3 transition-colors hover:border-gray-400 peer-checked:border-emerald-400 peer-checked:bg-emerald-500/10 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-300">
+              <span className="flex h-full items-start justify-between gap-2 rounded-lg border border-gray-600 bg-gray-900/40 p-3 transition-colors hover:border-gray-400 peer-checked:border-emerald-400 peer-checked:bg-emerald-500/10 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
                 <span>
                   <span id={`light-mode-${option.value}`} className="block text-sm font-medium text-white">{t(`settings.${option.title}`)}</span>
                   <span id={`light-mode-${option.value}-description`} className="mt-1 block text-xs leading-relaxed text-gray-300">{t(`settings.${option.description}`)}</span>
@@ -146,7 +146,7 @@ export function PerformanceSettings() {
           {IMAGE_QUALITY_OPTIONS.map((option) => (
             <label key={option.value} className="relative cursor-pointer">
               <input type="radio" name="performance-image-quality" value={option.value} checked={imageQuality === option.value} onChange={() => setNotice(setImageQuality(option.value) ? '' : 'performanceStorageError')} aria-labelledby={`image-quality-${option.value}`} aria-describedby={`image-quality-${option.value}-description`} className="peer sr-only" />
-              <span className="flex h-full items-start justify-between gap-2 rounded-lg border border-gray-600 bg-gray-900/40 p-3 transition-colors hover:border-gray-400 peer-checked:border-emerald-400 peer-checked:bg-emerald-500/10 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-300">
+              <span className="flex h-full items-start justify-between gap-2 rounded-lg border border-gray-600 bg-gray-900/40 p-3 transition-colors hover:border-gray-400 peer-checked:border-emerald-400 peer-checked:bg-emerald-500/10 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white">
                 <span>
                   <span id={`image-quality-${option.value}`} className="block text-sm font-medium text-white">{t(`settings.${option.title}`)}</span>
                   <span id={`image-quality-${option.value}-description`} className="mt-1 block text-xs leading-relaxed text-gray-300">{t(`settings.${option.description}`)}</span>
@@ -164,7 +164,7 @@ export function PerformanceSettings() {
       <div className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
           <h3 className="text-base font-semibold text-white">{t('settings.animPrefsTitle')}</h3>
-          <button type="button" onClick={() => { resetPrefs(); setNotice('animPrefsResetDone'); }} disabled={allEnabled} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:text-gray-500">
+          <button type="button" onClick={() => { resetPrefs(); setNotice('animPrefsResetDone'); }} disabled={allEnabled} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-gray-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:text-gray-500">
             <RotateCcw aria-hidden="true" className="h-3.5 w-3.5" />{t('settings.animPrefsReset')}
           </button>
         </div>

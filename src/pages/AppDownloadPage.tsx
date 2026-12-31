@@ -228,7 +228,7 @@ const AppDownloadPage: React.FC = () => {
               <a
                 href={IPA_URL}
                 download="movix-ios-unsigner.ipa"
-                className="mt-auto inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-red-600 text-white shadow-lg shadow-black/20 hover:bg-red-700 px-6 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-95"
+                className="mt-auto inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-red-600 text-white shadow-lg shadow-black/20 hover:bg-red-700 px-6 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-95"
               >
                 <Download className="w-5 h-5 flex-shrink-0" />
                 Télécharger l'IPA iOS
@@ -389,7 +389,7 @@ const AppDownloadPage: React.FC = () => {
               <a
                 href={APK_URL}
                 download="movix-android.apk"
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-red-600 text-white shadow-lg shadow-black/20 hover:bg-red-700 px-6 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-95"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-red-600 text-white shadow-lg shadow-black/20 hover:bg-red-700 px-6 text-sm sm:text-base font-semibold transition-all duration-200 active:scale-95"
               >
                 <Download className="w-5 h-5 flex-shrink-0" />
                 Télécharger movix-android.apk

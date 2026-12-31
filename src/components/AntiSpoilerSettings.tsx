@@ -224,7 +224,7 @@ const AntiSpoilerSettingsModal: React.FC<AntiSpoilerSettingsProps> = ({
             </button>
             <button
               onClick={handleSave}
-              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-xl hover:bg-red-700 transition-colors font-medium"
+              className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 transition-colors font-medium"
             >
               {t('common.save')}
             </button>

@@ -585,13 +585,13 @@ const StreamingLinksManager: React.FC = () => {
       <div className="flex justify-center space-x-4">
         <button
           onClick={() => setMode('streaming')}
-          className={`px-6 py-3 rounded-lg font-semibold transition-colors ${mode === 'streaming' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
+          className={`px-6 py-3 rounded-[14px] font-semibold transition-colors ${mode === 'streaming' ? 'bg-red-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
         >
           Liens Streaming
         </button>
         <button
           onClick={() => setMode('download')}
-          className={`px-6 py-3 rounded-lg font-semibold transition-colors ${mode === 'download' ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
+          className={`px-6 py-3 rounded-[14px] font-semibold transition-colors ${mode === 'download' ? 'bg-red-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}
         >
           Liens Téléchargement
         </button>
@@ -602,7 +602,7 @@ const StreamingLinksManager: React.FC = () => {
         <button
           onClick={() => setCurrentMedia('movie')}
           className={`px-6 py-3 rounded-lg font-semibold transition-colors ${currentMedia === 'movie'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-red-600 text-white'
               : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
             }`}
         >
@@ -611,7 +611,7 @@ const StreamingLinksManager: React.FC = () => {
         <button
           onClick={() => setCurrentMedia('tv')}
           className={`px-6 py-3 rounded-lg font-semibold transition-colors ${currentMedia === 'tv'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-red-600 text-white'
               : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
             }`}
         >
@@ -626,13 +626,13 @@ const StreamingLinksManager: React.FC = () => {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('streamingLinks.searchPlaceholder')}
-          className="flex-1 px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+          className="flex-1 px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50"
           onKeyPress={(e) => e.key === 'Enter' && searchContent(1)}
         />
         <button
           onClick={() => searchContent(1)}
           disabled={isLoading}
-          className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-6 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isLoading ? t('streamingLinks.searching') : t('streamingLinks.searchBtn')}
         </button>
@@ -711,7 +711,7 @@ const StreamingLinksManager: React.FC = () => {
                       onClick={() => goToPage(pageNumber)}
                       disabled={isLoading}
                       className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors ${currentPage === pageNumber
-                          ? 'bg-blue-600 text-white'
+                          ? 'bg-red-600 text-white'
                           : 'bg-gray-700 text-gray-300 hover:bg-gray-600'
                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                     >
@@ -888,7 +888,7 @@ const StreamingLinksManager: React.FC = () => {
                           {canDeleteStreamingLink(link) && (
                             <button
                               onClick={() => deleteSpecificLink(index)}
-                              className="ml-3 px-3 py-1 bg-red-600 text-white text-xs rounded hover:bg-red-700"
+                              className="ml-3 px-3 py-1 bg-red-600 text-white text-xs rounded-[10px] hover:bg-red-700"
                             >
                               {t('streamingLinks.deleteLink')}
                             </button>
@@ -910,12 +910,12 @@ const StreamingLinksManager: React.FC = () => {
                           value={link}
                           onChange={(e) => updateLink(index, e.target.value)}
                           placeholder={t('streamingLinks.linkPlaceholder')}
-                          className="flex-1 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                          className="flex-1 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50"
                         />
                         {links.length > 1 && (
                           <button
                             onClick={() => removeLinkInput(index)}
-                            className="px-3 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                            className="px-3 py-2 bg-red-600 text-white rounded-[14px] hover:bg-red-700"
                           >
                             -
                           </button>
@@ -941,7 +941,7 @@ const StreamingLinksManager: React.FC = () => {
                   </button>
                   <button
                     onClick={deleteAllLinks}
-                    className="flex-1 px-4 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold"
+                    className="flex-1 px-4 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 font-semibold"
                   >
                     {t('streamingLinks.deleteAllLinks')}
                   </button>
@@ -1071,7 +1071,7 @@ const StreamingLinksManager: React.FC = () => {
               value={startEpisode}
               onChange={(e) => setStartEpisode(parseInt(e.target.value) || 1)}
               min="1"
-              className="w-20 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
+              className="w-20 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-white/50"
             />
           </div>
 
@@ -1083,7 +1083,7 @@ const StreamingLinksManager: React.FC = () => {
               value={massLinksText}
               onChange={(e) => setMassLinksText(e.target.value)}
               placeholder={t('streamingLinks.pasteLinksPlaceholder')}
-              className="w-full h-48 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-blue-500 font-mono text-sm"
+              className="w-full h-48 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50 font-mono text-sm"
             />
           </div>
 

@@ -289,7 +289,7 @@ const SharedListsCatalogPage: React.FC = () => {
             <LikeDislikeButton contentType="shared-list" contentId={list.shareCode} />
           </div>
 
-          <Link to={`/list/${list.shareCode}`} className="inline-flex w-full items-center justify-center gap-2 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 transition-colors text-white font-medium">
+          <Link to={`/list/${list.shareCode}`} className="inline-flex w-full items-center justify-center gap-2 py-2.5 rounded-[14px] bg-red-600 hover:bg-red-700 transition-colors text-white font-medium">
             {t('lists.viewList')}
             <ExternalLink className="w-4 h-4" />
           </Link>
@@ -333,7 +333,7 @@ const SharedListsCatalogPage: React.FC = () => {
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-red-600 hover:bg-red-700 transition-colors text-white font-medium"
+                  className="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-[14px] bg-red-600 hover:bg-red-700 transition-colors text-white font-medium"
                 >
                   {t('lists.viewList')}
                   <ExternalLink className="w-4 h-4" />
@@ -405,7 +405,7 @@ const SharedListsCatalogPage: React.FC = () => {
               <button
                 type="button"
                 onClick={clearDiscoveryFilters}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 font-medium text-white transition-colors hover:bg-red-700"
+                className="inline-flex items-center justify-center gap-2 rounded-[14px] bg-red-600 px-5 py-2.5 font-medium text-white transition-colors hover:bg-red-700"
               >
                 {t('common.reset')}
               </button>

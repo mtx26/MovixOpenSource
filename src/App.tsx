@@ -1726,7 +1726,7 @@ const DefaultProfileNudge: React.FC = () => {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={handleCustomize}
-                  className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg transition-colors"
+                  className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-[10px] transition-colors"
                 >
                   {t('profile.defaultProfileNudgeCta')}
                 </motion.button>
@@ -2064,7 +2064,7 @@ const EmbedBlockPage = () => (
         href={SITE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-2 inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
+        className="mt-2 inline-block bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-[14px] transition sm:py-3 sm:px-6 lg:py-4 lg:px-8"
       >
         {i18n.t('embed.goToSite')}
       </a>

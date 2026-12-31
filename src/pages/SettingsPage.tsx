@@ -1895,7 +1895,7 @@ const SettingsPage: React.FC = () => {
                           role="radio"
                           aria-checked={active}
                           onClick={() => handleEpisodeListSourceChange(opt.id)}
-                          className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 ${
+                          className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                             active
                               ? 'bg-red-600/10 border-red-500/40 text-white'
                               : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
@@ -2659,7 +2659,7 @@ const SettingsPage: React.FC = () => {
                     </div>
                     <div className="flex flex-col md:flex-row gap-3">
                       <input
-                        className="flex h-11 w-full rounded-lg pr-3 pl-4 py-2 text-sm bg-gray-900/60 border border-gray-700/50 focus:border-yellow-500/50 focus:bg-gray-900/80 text-white placeholder:text-gray-600 outline-none transition-colors"
+                        className="flex h-11 w-full rounded-lg pr-3 pl-4 py-2 text-sm bg-gray-900/60 border border-gray-700/50 focus:border-white/50 focus:bg-gray-900/80 text-white placeholder:text-gray-600 outline-none transition-colors"
                         placeholder={t('settings.enterVipKey')}
                         value={premiumKey}
                         onChange={(e) => setPremiumKey(e.target.value)}
@@ -3215,7 +3215,7 @@ const SettingsPage: React.FC = () => {
                         key={opt.id}
                         type="button"
                         onClick={() => handleAdPopupModeChange(opt.id)}
-                        className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 ${
+                        className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                           active
                             ? 'bg-amber-600/10 border-amber-500/40 text-white'
                             : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
@@ -3644,7 +3644,7 @@ const SettingsPage: React.FC = () => {
           </div>
         </div>
         <div className="flex justify-end">
-          <button className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors" onClick={() => setShowIdPopup(false)}>
+          <button className="px-4 py-2 rounded-[14px] bg-red-600 hover:bg-red-700 text-white transition-colors" onClick={() => setShowIdPopup(false)}>
             {t('common.understood')}
           </button>
         </div>
@@ -3676,7 +3676,7 @@ const SettingsPage: React.FC = () => {
           </div>
         </div>
         <div className="flex justify-end">
-          <button className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors" onClick={() => setShowLocalStoragePopup(false)}>
+          <button className="px-4 py-2 rounded-[14px] bg-red-600 hover:bg-red-700 text-white transition-colors" onClick={() => setShowLocalStoragePopup(false)}>
             {t('common.close')}
           </button>
         </div>
@@ -3732,7 +3732,7 @@ const SettingsPage: React.FC = () => {
         )}
 
         <div className="mt-4 flex justify-end">
-          <button className="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors" onClick={() => setShowNonSyncablePopup(false)}>
+          <button className="px-4 py-2 rounded-[14px] bg-red-600 hover:bg-red-700 text-white transition-colors" onClick={() => setShowNonSyncablePopup(false)}>
             {t('common.close')}
           </button>
         </div>
@@ -3768,7 +3768,7 @@ const SettingsPage: React.FC = () => {
             {t('common.cancel')}
           </button>
           <button
-            className={`px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors ${!importData.trim() ? 'opacity-30 pointer-events-none' : ''}`}
+            className={`px-4 py-2 rounded-[14px] bg-red-600 hover:bg-red-700 text-white transition-colors ${!importData.trim() ? 'opacity-30 pointer-events-none' : ''}`}
             onClick={handleImportData}
             disabled={!importData.trim()}
           >

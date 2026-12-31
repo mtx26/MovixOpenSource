@@ -150,7 +150,7 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
           whileTap={{ scale: 0.98 }}
           onClick={handleCreateCollectionList}
           disabled={addedToList !== null}
-          className={`w-full flex items-center justify-center gap-2 p-3 rounded-lg transition-colors mb-4 ${
+          className={`w-full flex items-center justify-center gap-2 p-3 rounded-[14px] transition-colors mb-4 ${
             addedToList !== null
               ? 'bg-green-600 text-white cursor-not-allowed'
               : 'bg-red-600 hover:bg-red-700 text-white'
@@ -239,7 +239,7 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
         <button
           onClick={handleCreateList}
           disabled={!newListName.trim()}
-          className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white px-4 py-2 rounded-xl transition-colors"
+          className="flex-1 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white px-4 py-2 rounded-[14px] transition-colors"
         >
           {t('lists.create')}
         </button>

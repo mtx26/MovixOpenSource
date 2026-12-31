@@ -12160,7 +12160,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                       );
                     }
                   }}
-                  className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-red-500 bg-red-600 px-4 text-sm font-bold text-white shadow-xl transition-colors duration-200 hover:border-red-400 hover:bg-red-700 sm:px-5 sm:text-base"
+                  className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-[14px] border border-red-500 bg-red-600 px-4 text-sm font-bold text-white shadow-xl transition-colors duration-200 hover:border-red-400 hover:bg-red-700 sm:px-5 sm:text-base"
                   title={t('watch.playPause')}
                 >
                   {castStatus.state === 'playing'
@@ -12640,7 +12640,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                   window.dispatchEvent(new CustomEvent('showSourcesMenu'));
                 }
               }}
-              className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold transition-all transform hover:scale-105 shadow-lg flex items-center justify-center mx-auto gap-2"
+              className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-[14px] font-bold transition-all transform hover:scale-105 shadow-lg flex items-center justify-center mx-auto gap-2"
             >
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                 <path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z" />

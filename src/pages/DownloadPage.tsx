@@ -621,7 +621,7 @@ const LinkSelector: React.FC<{
                   type="button"
                   onClick={() => onDecode(turnstileToken)}
                   disabled={!turnstileToken}
-                  className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-[14px] bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {t('download.decodeLink')}
                 </button>
@@ -1512,7 +1512,7 @@ const DownloadPage: React.FC = () => {
                             onChange={(e) => setDirectEpisodeInput(e.target.value)}
                             placeholder={t('download.episodePlaceholder')}
                             min="1"
-                            className="w-32 px-3 py-2 pr-8 bg-white/5 border border-gray-700/50 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-red-500/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-32 px-3 py-2 pr-8 bg-white/5 border border-gray-700/50 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-white/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             onKeyPress={(e) => {
                               if (e.key === 'Enter') {
                                 handleDirectEpisodeSelect();
@@ -1552,7 +1552,7 @@ const DownloadPage: React.FC = () => {
                         <button
                           onClick={handleDirectEpisodeSelect}
                           disabled={loadingLinks}
-                          className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-xl text-white text-sm transition-colors"
+                          className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-[14px] text-white text-sm transition-colors"
                         >
                           {loadingLinks ? t('download.loadingMore') : t('download.goBtn')}
                         </button>
@@ -1594,7 +1594,7 @@ const DownloadPage: React.FC = () => {
                   <button
                     onClick={handleGetLinks}
                     disabled={loadingLinks}
-                    className="w-full flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 rounded-xl transition-colors text-sm sm:text-base"
+                    className="w-full flex items-center justify-center gap-2 px-4 sm:px-6 py-3 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 rounded-[14px] transition-colors text-sm sm:text-base"
                   >
                     {loadingLinks ? (
                       <Loader className="w-5 h-5 animate-spin" />

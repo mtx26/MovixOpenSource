@@ -51,7 +51,7 @@ const AnnouncementManager: React.FC = () => {
                     placeholder={t('announcement.messagePlaceholder')}
                     value={announcement}
                     onChange={(e) => setAnnouncement(e.target.value)}
-                    className="w-full p-3 bg-gray-700 rounded-lg text-white h-24 resize-none focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="w-full p-3 bg-gray-700 rounded-lg text-white h-24 resize-none focus:ring-2 focus:ring-white outline-none"
                 />
                 <div className="flex gap-4">
                     <Select

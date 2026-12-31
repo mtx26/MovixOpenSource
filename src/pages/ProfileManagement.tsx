@@ -302,7 +302,7 @@ const ProfileManagement: React.FC = () => {
               value={modalName}
               onChange={(e) => setModalName(e.target.value)}
               placeholder={t('profile.enterName')}
-              className="w-full p-3 bg-gray-800 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-600"
+              className="w-full p-3 bg-gray-800 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white"
               maxLength={20}
             />
           </div>
@@ -352,7 +352,7 @@ const ProfileManagement: React.FC = () => {
             whileTap={{ scale: 0.95 }}
             onClick={handleSave}
             disabled={!modalName.trim() || (!modalAvatar && isCreating)}
-            className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white rounded-lg transition-colors"
+            className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white rounded-[14px] transition-colors"
           >
             {isCreating ? t('common.create') : t('common.save')}
           </motion.button>
