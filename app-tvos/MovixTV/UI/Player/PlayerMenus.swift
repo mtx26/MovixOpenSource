@@ -108,7 +108,7 @@ final class PlayerMenus {
         func actions(_ s: Int) -> [UIMenuElement] {
             (controller.seasonEpisodes[s] ?? []).map { e in
                 UIAction(title: r.isAnimeMode ? e.title : PlayerMenuRules.episodeTitle(spoiler.masked(e, watched: watched.contains("S\(s)E\(e.number)"))),
-                         subtitle: watched.contains("S\(s)E\(e.number)") ? seen : nil,
+                         subtitle: watched.contains("S\(s)E\(e.number)") ? seen : ReleaseCalendar.scheduled(e.airDate),
                          state: s == season && e.number == r.episode ? .on : .off) { [weak controller] _ in
                     controller?.userActivity()
                     controller?.playEpisode(season: s, episode: e.number)
@@ -116,7 +116,8 @@ final class PlayerMenus {
             }
         }
         func name(_ s: Int) -> String {
-            controller.target.seasonNames[s] ?? String(localized: "Saison \(s)", bundle: L10n.bundle)
+            controller.target.seasonNames[s] ?? (!r.isAnimeMode && controller.upcomingSeasons.contains(s)
+                ? String(localized: "Saison \(s) · À venir", bundle: L10n.bundle) : String(localized: "Saison \(s)", bundle: L10n.bundle))
         }
         var children: [UIMenuElement] = [
             UIMenu(title: name(season), options: .displayInline, children: actions(season)),

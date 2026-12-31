@@ -237,6 +237,7 @@ private nonisolated struct ServerContinueRow: Decodable {
         var rating: Double?
         var episodeName: String?
         var episodeOverview: String?
+        var animeMode: Bool?
 
         /// `nil` : type inconnu ou titre absent de TMDB.
         var entry: ContinueEntry? {
@@ -249,7 +250,8 @@ private nonisolated struct ServerContinueRow: Decodable {
                 progress: Progress(position: position ?? 0, duration: duration ?? 0, timestamp: lastWatchedAt ?? ""),
                 meta: WatchMeta(title: title, backdropPath: backdropPath ?? posterPath, episodeName: episodeName,
                                 overview: episodeOverview.flatMap { $0.isEmpty ? nil : $0 } ?? overview,
-                                rating: rating, year: year.map(String.init)))
+                                rating: rating, year: year.map(String.init)),
+                animeMode: animeMode)
         }
     }
 }

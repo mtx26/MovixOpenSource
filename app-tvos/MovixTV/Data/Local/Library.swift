@@ -34,6 +34,8 @@ nonisolated struct ContinueEntry: Sendable, Identifiable, Equatable {
     var episode: Int?
     var progress: Progress
     var meta: WatchMeta?
+    /// Numéros d'anime-sama et non de TMDB, d'après le serveur ; `nil` : entrée de la télé, inconnu.
+    var animeMode: Bool?
 
     var ratio: Double { progress.duration > 0 ? progress.position / progress.duration : 0 }
     var remainingSeconds: Int { max(0, Int(progress.duration - progress.position)) }
@@ -333,6 +335,12 @@ nonisolated enum Library {
             next = (later, 1)
         }
         return lastAired.map { next <= $0 } == false ? nil : next
+    }
+
+    /// Épisode suivant quand la fiche n'a pas pu être lue : dans la même saison, et déjà sorti.
+    static func nextUnread(_ list: [Episode], season: Int, episode: Int, today: String = RowSpec.isoDay(Date())) -> (season: Int, episode: Int)? {
+        guard let day = list.first(where: { $0.number == episode + 1 })?.airDate, !day.isEmpty, day <= today else { return nil }
+        return (season, episode + 1)
     }
 
     /// Épisode à proposer sur la fiche : le dernier regardé ou ouvert, le suivant

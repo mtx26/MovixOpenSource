@@ -19,7 +19,9 @@ struct SharedRulesTests {
         var badge: [Badge]
         var marks: [Marks]
         var over: [Over]
+        struct Unread: Decodable { var name, today: String; var airDate: String?; var offered: Bool }
         var next: [Next]
+        var nextUnread: [Unread]
     }
 
     private let rules: Rules
@@ -73,6 +75,17 @@ struct SharedRulesTests {
             let counts = Dictionary(uniqueKeysWithValues: c.seasons.map { ($0.season, $0.episodes) })
             let next = Library.nextEpisode(counts, lastAired: c.lastAired.map { ($0.season, $0.episode) }, season: c.season, episode: c.episode)
             #expect(next.map { [$0.season, $0.episode] } == c.next.map { [$0.season, $0.episode] }, "\(c.name)")
+        }
+    }
+
+    @Test func nextEpisodeWithoutTheShow() {
+        for c in rules.nextUnread {
+            // Aucune date dans le cas « dernier de la liste » : l'épisode 4 n'y est pas non plus.
+            let list = (c.name.hasPrefix("Dernier") ? [3] : [3, 4]).map {
+                Episode(number: $0, title: "", overview: "", stillPath: nil, runtime: nil, airDate: $0 == 4 ? c.airDate : "2026-12-01")
+            }
+            let next = Library.nextUnread(list, season: 1, episode: 3, today: c.today)
+            #expect(next.map { [$0.season, $0.episode] } == (c.offered ? [1, 4] : nil), "\(c.name)")
         }
     }
 }

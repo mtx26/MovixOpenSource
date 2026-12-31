@@ -70,3 +70,24 @@ nonisolated struct AntiSpoiler: Codable, Equatable, Sendable {
         return masked
     }
 }
+
+extension ContinueEntry {
+    /// Bannière d'un épisode à reprendre : « Cheval de Troie · La tension monte… », comme sur Android TV.
+    /// Sans résumé d'épisode, celui de la série. `nil` pour un film : son propre résumé.
+    nonisolated func bannerOverview(episode found: Episode?, show: String?, values: [String: String]) -> String? {
+        guard let season, let episode else { return nil }
+        func first(_ texts: String?...) -> String? {
+            texts.lazy.compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }.first { !$0.isEmpty }
+        }
+        let watched = Library.watchedEpisodes(values, id).contains("S\(season)E\(episode)")
+        let spoiler = AntiSpoiler.read(values)
+        var name = first(found?.title, meta?.episodeName)
+        // Titre bouche-trou de TMDB (« Épisode 1 ») : il n'apprend rien.
+        if spoiler.hidesName(watched: watched) || name?.range(of: #"^[ÉéEe]pisode\s*\d+$"#, options: .regularExpression) != nil { name = nil }
+        var text = first(found?.overview, meta?.overview, show)
+        if text != nil, spoiler.enabled, spoiler.episodeOverviews, !watched {
+            text = String(localized: "Résumé caché", bundle: L10n.bundle)
+        }
+        return [name, text].compactMap(\.self).joined(separator: " · ")
+    }
+}

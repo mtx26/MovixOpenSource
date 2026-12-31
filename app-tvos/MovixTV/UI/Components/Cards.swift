@@ -36,14 +36,19 @@ struct PosterCard: View {
 struct RankCard: View {
     let item: MediaItem
     let rank: Int
+    var size: CGFloat = 170
+    /// Négatif : l'affiche recouvre un peu le chiffre.
+    var gap: CGFloat = -18
     @Environment(\.cardState) private var state
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: -18) {
+        HStack(alignment: .bottom, spacing: gap) {
             Text(verbatim: "\(rank)")
-                .font(Theme.display(170, extraBold: true))
-                .kerning(rank > 9 ? -20 : 0)
+                .font(Theme.display(size, extraBold: true))
+                .kerning(rank > 9 ? -size * 0.12 : 0)
                 .lineLimit(1)
+                // Avec le retrait du bas : le pied du chiffre au ras de l'affiche, à toute taille.
+                .padding(.bottom, 28 - size * 0.165)
                 .fixedSize()
                 .foregroundStyle(Color(hex: 0x2A2A2A))
                 .padding(.bottom, -28)

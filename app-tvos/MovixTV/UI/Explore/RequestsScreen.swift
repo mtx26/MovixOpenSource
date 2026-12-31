@@ -9,8 +9,6 @@ struct RequestsScreen: View {
     @State private var feed = RequestFeed()
     @State private var attempt = 0
 
-    private let columns = Array(repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 8)
-
     private var query: RequestFeed.Query {
         RequestFeed.Query(scope: scope, filter: scope == .all ? filter : RequestFilter(), profile: model.accounts.account?.profileId, attempt: attempt)
     }
@@ -42,7 +40,7 @@ struct RequestsScreen: View {
                     }
                     content.padding(.top, 16)
                 }
-                .padding(.leading, 120)
+                .padding(.leading, Theme.Layout.pageLeading)
                 .padding(.trailing, 80)
                 .padding(.vertical, 72)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -58,12 +56,12 @@ struct RequestsScreen: View {
     @ViewBuilder
     private var content: some View {
         if feed.failed {
-            MessageView(title: "Demandes injoignables", message: "Vérifie la connexion, puis réessaie.", action: "Réessayer") { attempt += 1 }
+            LoadFailure("Demandes injoignables") { attempt += 1 }
         } else if let requests = feed.items {
             if requests.isEmpty {
                 Text("Aucune demande").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             } else {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+                LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
                         Button { router.path.append(.explore(.request(request))) } label: { RequestCard(request: request) }
                             .buttonStyle(CardButtonStyle())
@@ -97,11 +95,7 @@ private struct RequestCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             PosterCard(item: item ?? MediaItem(id: request.tmdbId, type: request.type, title: "", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil))
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: item?.title ?? " ")
-                    .font(Theme.body(22, weight: .medium))
-                    .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
-                    .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 10) {
                 StatusBadge(status: request.status, size: 20)
                 HStack(spacing: 14) {
                     HStack(spacing: 6) { Image(systemName: request.voted ? "hand.thumbsup.fill" : "hand.thumbsup"); Text(request.votes, format: .number) }

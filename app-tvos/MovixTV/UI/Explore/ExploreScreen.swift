@@ -55,8 +55,6 @@ struct ExploreScreen: View {
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
     @State private var providers: [StreamingProvider] = []
-    @State private var movieGenres: [Genre] = []
-    @State private var tvGenres: [Genre] = []
 
     private static let pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] = [
         (.topTen, "Top 10 de Movix", "trophy"),
@@ -101,8 +99,8 @@ struct ExploreScreen: View {
                         }
                     }
                 }
-                genres("Genres de films", movieGenres, .movie)
-                genres("Genres de séries", tvGenres, .tv)
+                genres("Genres de films", .movie)
+                genres("Genres de séries", .tv)
                 row("Origines") {
                     ForEach(DiscoverOrigin.allCases, id: \.self) { origin in
                         Button { open(DiscoverFilter(type: .tv, origin: origin)) } label: { Text(origin.label) }
@@ -116,26 +114,18 @@ struct ExploreScreen: View {
         .scrollClipDisabled()
         .claimRootFocus(on: 0)
         .task(id: model.catalogRevision) {
-            async let platforms = model.api.providers()
-            async let movies = model.api.genres(.movie)
-            async let series = model.api.genres(.tv)
             // Sans clé ou sans réseau, les pages du haut restent ouvertes.
-            providers = (try? await platforms) ?? []
-            movieGenres = (try? await movies) ?? []
-            tvGenres = (try? await series) ?? []
+            providers = (try? await model.api.providers()) ?? []
         }
     }
 
     private func open(_ filter: DiscoverFilter) { router.path.append(.explore(.discover(filter))) }
 
-    @ViewBuilder
-    private func genres(_ title: LocalizedStringKey, _ list: [Genre], _ type: MediaType) -> some View {
-        if !list.isEmpty {
-            row(title) {
-                ForEach(list) { genre in
-                    Button { open(DiscoverFilter(type: type, genres: [genre.id])) } label: { Text(verbatim: genre.name) }
-                        .buttonStyle(PillButtonStyle())
-                }
+    private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
+        row(title) {
+            ForEach(GenreNames.sorted(type)) { genre in
+                Button { open(DiscoverFilter(type: type, genres: [genre.id])) } label: { Text(verbatim: genre.name) }
+                    .buttonStyle(PillButtonStyle())
             }
         }
     }

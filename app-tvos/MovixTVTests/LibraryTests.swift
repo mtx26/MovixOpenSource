@@ -33,6 +33,32 @@ struct LibraryTests {
         #expect(Library.watchlist(values, .movie).map(\.id) == [2])
     }
 
+    @Test func bannerShowsTheEpisodeToResume() {
+        func entry(season: Int? = 2, name: String? = nil, overview: String? = nil) -> ContinueEntry {
+            ContinueEntry(key: "k", id: 95396, type: season == nil ? .movie : .tv, season: season, episode: season == nil ? nil : 5,
+                          progress: Progress(position: 100, duration: 1000, timestamp: ""),
+                          meta: WatchMeta(title: "Severance", episodeName: name, overview: overview))
+        }
+        func episode(_ title: String, _ overview: String) -> Episode {
+            Episode(number: 5, title: title, overview: overview, stillPath: nil, runtime: nil, airDate: nil)
+        }
+        let found = episode("Cheval de Troie", "La tension monte.")
+        #expect(entry().bannerOverview(episode: found, show: "Série.", values: [:]) == "Cheval de Troie · La tension monte.")
+        // Sans résumé d'épisode : celui de la série. Fiche pas encore arrivée : ce qui est gardé avec la progression.
+        #expect(entry().bannerOverview(episode: episode("Cheval de Troie", " "), show: "Série.", values: [:]) == "Cheval de Troie · Série.")
+        #expect(entry(name: "Cheval de Troie", overview: "Gardé.").bannerOverview(episode: nil, show: nil, values: [:]) == "Cheval de Troie · Gardé.")
+        // Titre bouche-trou de TMDB.
+        #expect(entry().bannerOverview(episode: episode("Épisode 5", "La tension monte."), show: nil, values: [:]) == "La tension monte.")
+        #expect(entry(season: nil).bannerOverview(episode: nil, show: "Film.", values: [:]) == nil)
+
+        // Anti-spoil : rien de l'épisode pas encore vu, tout une fois vu.
+        let hidden = [AntiSpoiler.key: #"{"enabled":true,"episodeNames":true,"episodeOverviews":true}"#]
+        #expect(entry().bannerOverview(episode: found, show: "Série.", values: hidden) == String(localized: "Résumé caché", bundle: L10n.bundle))
+        var seen = hidden
+        seen[Library.watchedEpisodesKey(95396)] = Library.markWatched(hidden, tvId: 95396, season: 2, episode: 5)
+        #expect(entry().bannerOverview(episode: found, show: "Série.", values: seen) == "Cheval de Troie · La tension monte.")
+    }
+
     @Test func serverContinueRowKeepsWhatTheTvDidSince() {
         func entry(_ key: String, _ id: Int, _ type: MediaType, _ season: Int? = nil, _ episode: Int? = nil) -> ContinueEntry {
             ContinueEntry(key: key, id: id, type: type, season: season, episode: episode,

@@ -457,7 +457,7 @@ private struct TmdbKeySheet: View {
                 .autocorrectionDisabled()
                 .frame(maxWidth: 1000)
             if refused || unreachable {
-                Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "Vérifie la connexion de l'Apple TV, puis réessaie.")
+                Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "Vérifie la connexion de la télé, puis réessaie.")
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.accent)
             }

@@ -10,7 +10,7 @@ struct SharedListsScreen: View {
     @State private var opening = false
     @State private var unknown = false
 
-    private let columns = Array(repeating: GridItem(.fixed(540), spacing: 32, alignment: .top), count: 3)
+    private let columns = Array(repeating: GridItem(.fixed(536), spacing: 32, alignment: .top), count: 3)
 
     private var shown: [SharedList] {
         let wanted = LiveTv.key(query)
@@ -26,6 +26,7 @@ struct SharedListsScreen: View {
                     ScreenTitle(text: Text("Listes partagées"))
                     HStack(spacing: 32) {
                         TextField("Chercher, ou entrer un code", text: $query)
+                            .font(Theme.body(28))
                             .autocorrectionDisabled()
                             .accessibilityLabel(Text("Chercher, ou entrer un code"))
                             .textInputAutocapitalization(.never)
@@ -41,7 +42,7 @@ struct SharedListsScreen: View {
                     }
                     content
                 }
-                .padding(.leading, 120)
+                .padding(.leading, Theme.Layout.pageLeading)
                 .padding(.trailing, 80)
                 .padding(.vertical, 72)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -57,7 +58,7 @@ struct SharedListsScreen: View {
     @ViewBuilder
     private var content: some View {
         if failed {
-            MessageView(title: "Listes injoignables", message: "Vérifie la connexion, puis réessaie.", action: "Réessayer") { Task { await load() } }
+            LoadFailure("Listes injoignables") { Task { await load() } }
         } else if lists == nil {
             ProgressView().frame(maxWidth: .infinity, minHeight: 400)
         } else if shown.isEmpty {
@@ -121,7 +122,7 @@ private struct SharedListCard: View {
             .offset(y: state.focused ? 12 : 0)
             .animation(.easeOut(duration: 0.15), value: state.focused)
         }
-        .frame(width: 540, alignment: .leading)
+        .frame(width: 536, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
 }
@@ -155,7 +156,7 @@ struct SharedListScreen: View {
                     Text("Aucun titre à montrer.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
                 }
             }
-            .padding(.leading, 72)
+            .padding(.leading, Theme.Layout.railWidth)
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)

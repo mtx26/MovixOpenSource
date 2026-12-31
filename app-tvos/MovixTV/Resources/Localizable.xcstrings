@@ -181,6 +181,16 @@
         }
       }
     },
+    "%@. Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Players may be unavailable. You can still try starting playback."
+          }
+        }
+      }
+    },
     "%lld / %lld vus" : {
       "localizations" : {
         "en" : {
@@ -389,6 +399,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On"
+          }
+        }
+      }
+    },
+    "Actualités" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "News"
           }
         }
       }
@@ -1705,6 +1726,16 @@
         }
       }
     },
+    "Compte ce que tu as regardé sur le site, pas dans l'appli." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Counts what you watched on the website, not in the app."
+          }
+        }
+      }
+    },
     "Comédie" : {
       "localizations" : {
         "en" : {
@@ -1782,6 +1813,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continue"
+          }
+        }
+      }
+    },
+    "Continuer quand même" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue anyway"
           }
         }
       }
@@ -1902,6 +1943,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cyan"
+          }
+        }
+      }
+    },
+    "Diffusion prévue le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled for %@"
           }
         }
       }
@@ -2805,6 +2856,40 @@
         }
       }
     },
+    "genre-10759" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action & adventure"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action et aventure"
+          }
+        }
+      }
+    },
+    "genre-10768" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "War & politics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guerre et politique"
+          }
+        }
+      }
+    },
     "Genres" : {
       "localizations" : {
         "en" : {
@@ -2948,6 +3033,16 @@
         }
       }
     },
+    "Il faut avoir regardé un peu plus de titres cette année-là." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need to have watched a few more titles that year."
+          }
+        }
+      }
+    },
     "Horreur" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -3009,12 +3104,22 @@
         }
       }
     },
-    "Impossible de charger la filmographie. Vérifie la connexion de l'Apple TV, puis réessaie." : {
+    "Impossible de charger le catalogue" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Couldn't load the filmography. Check the Apple TV's connection, then try again."
+            "value" : "The catalog couldn't load"
+          }
+        }
+      }
+    },
+    "Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the filmography. Check the TV's connection, then try again."
           }
         }
       }
@@ -5447,6 +5552,16 @@
         }
       }
     },
+    "Résumé caché" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overview hidden"
+          }
+        }
+      }
+    },
     "Paramètres" : {
       "localizations" : {
         "en" : {
@@ -5603,6 +5718,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Season %lld"
+          }
+        }
+      }
+    },
+    "Saison %lld · À venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season %lld · Upcoming"
           }
         }
       }
@@ -6230,6 +6355,17 @@
         }
       }
     },
+    "Talk-show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk show"
+          }
+        }
+      }
+    },
     "Ta clé personnelle est utilisée." : {
       "localizations" : {
         "en" : {
@@ -6657,6 +6793,17 @@
         }
       }
     },
+    "Téléfilm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV movie"
+          }
+        }
+      }
+    },
     "TV en direct" : {
       "localizations" : {
         "en" : {
@@ -6938,12 +7085,12 @@
         }
       }
     },
-    "Vérifie la connexion de l'Apple TV, puis réessaie." : {
+    "Vérifie la connexion de la télé, puis réessaie." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check the Apple TV's connection, then try again."
+            "value" : "Check the TV's connection, then try again."
           }
         }
       }
@@ -7064,6 +7211,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Write a message"
+          }
+        }
+      }
+    },
+    "Épisode à venir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming episode"
           }
         }
       }

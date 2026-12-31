@@ -39,8 +39,6 @@ private struct CineStartScreen: View {
     @State private var failed = false
     @State private var attempt = 0
 
-    private let columns = Array(repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 8)
-
     private var typed: String { query.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -53,21 +51,21 @@ private struct CineStartScreen: View {
                         .foregroundStyle(Theme.textMuted)
                 }
                 TextField("Film, série, artiste", text: $query)
+                    .font(Theme.body(28))
                     .autocorrectionDisabled()
                     .accessibilityLabel(Text("Film, série, artiste"))
                     .frame(width: 900)
                     .focusSection()
                 if typed.count < 2 { Text("Tendances").font(Theme.display(34)).foregroundStyle(Theme.text) }
                 if failed {
-                    MessageView(title: "Catalogue injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                                action: "Réessayer") { attempt += 1 }
+                    LoadFailure("Catalogue injoignable") { attempt += 1 }
                 } else if let shown = typed.count < 2 ? (trending.isEmpty ? nil : trending) : found {
                     if shown.isEmpty { Text("Aucun résultat.").font(Theme.body(28)).foregroundStyle(Theme.textMuted) } else { grid(shown) }
                 } else {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 300)
                 }
             }
-            .padding(.leading, 120)
+            .padding(.leading, Theme.Layout.pageLeading)
             .padding(.trailing, 80)
             .padding(.vertical, 72)
         }
@@ -76,7 +74,7 @@ private struct CineStartScreen: View {
     }
 
     private func grid(_ entities: [CineEntity]) -> some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+        LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
             ForEach(entities) { entity in
                 Button { router.path.append(.explore(.cineGraph(entity))) } label: {
                     CineCard(entity: entity, caption: entity.knownFor ?? entity.year ?? "", color: Theme.textMuted)
@@ -144,8 +142,9 @@ private struct CineMapScreen: View {
                 }
                 .scrollClipDisabled()
             } else if failed {
-                MessageView(title: "Carte injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
+                MessageView(title: "Carte injoignable", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { attempt += 1 }
+                    .padding(.leading, Theme.Layout.railWidth)
             } else {
                 VStack(spacing: 24) {
                     ProgressView()

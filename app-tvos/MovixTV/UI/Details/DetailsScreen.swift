@@ -23,6 +23,10 @@ struct DetailsScreen: View {
     @State private var animeChoice: Bool?
     /// Vidéos YouTube de la fiche (TMDB), bande-annonce d'abord.
     @State private var clips: [VideoClip] = []
+    /// Épisode choisi avant sa sortie, le temps de la question.
+    private struct Upcoming { var day: String; var target: PlayTarget }
+    @State private var upcoming: Upcoming?
+    @State private var askingUpcoming = false
     @State private var trailer: VideoClip?
     @FocusState private var focusedPlay: Bool
 
@@ -40,8 +44,14 @@ struct DetailsScreen: View {
                 .padding(.leading, 120)
             } else if let details {
                 content(details)
+                    .dialog("Épisode à venir",
+                            message: "\(upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Vous pouvez tout de même essayer de lancer la lecture.",
+                            isPresented: $askingUpcoming,
+                            actions: [DialogAction(label: "Annuler"), DialogAction(label: "Continuer quand même") {
+                                if let upcoming { router.play(upcoming.target) }
+                            }])
             } else if failed {
-                MessageView(title: "Fiche injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
+                MessageView(title: "Impossible de charger le catalogue", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { Task { await load() } }
                     .padding(.leading, 120)
             } else {
@@ -207,12 +217,16 @@ struct DetailsScreen: View {
         let season = resume?.season ?? seasonNumbers(details).first ?? 1
         let first = animeMode ? anime.flatMap { AnimeMode.episodes($0, season: season).first?.number } : nil
         let episode = resume?.episode ?? first ?? 1
-        router.play(target(details, season: season, episode: episode,
-                           title: season == self.season ? episodes.first { $0.number == episode }?.title : nil))
+        launch(details, season: season, episode: episode)
     }
 
-    private func play(_ details: Details, season: Int, episode: Episode) {
-        router.play(target(details, season: season, episode: episode.number, title: episode.title))
+    /// Pas encore sorti : on demande d'abord, comme sur le site.
+    private func launch(_ details: Details, season: Int, episode: Int) {
+        let shown = season == self.season ? episodes.first { $0.number == episode } : nil
+        let wanted = target(details, season: season, episode: episode, title: shown?.title)
+        guard let day = ReleaseCalendar.scheduled(shown?.airDate) else { return router.play(wanted) }
+        upcoming = Upcoming(day: day, target: wanted)
+        askingUpcoming = true
     }
 
     private func target(_ details: Details, season: Int, episode: Int, title: String?) -> PlayTarget {
@@ -242,9 +256,9 @@ struct DetailsScreen: View {
         if animeMode, let anime { AnimeMode.ranks(anime) } else { details.seasonNumbers }
     }
 
-    private func seasonLabel(_ number: Int) -> Text {
+    private func seasonLabel(_ number: Int, _ details: Details) -> Text {
         if animeMode, let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
-        return Text("Saison \(number)")
+        return !animeMode && details.upcomingSeasons.contains(number) ? Text("Saison \(number) · À venir") : Text("Saison \(number)")
     }
 
     private func switchAnimeMode(_ details: Details) {
@@ -262,7 +276,7 @@ struct DetailsScreen: View {
         ScrollView(.horizontal) {
             HStack(spacing: 16) {
                 ForEach(seasonNumbers(details), id: \.self) { number in
-                    Button { season = number } label: { seasonLabel(number) }
+                    Button { season = number } label: { seasonLabel(number, details) }
                         .buttonStyle(PillButtonStyle(selected: number == season))
                 }
             }
@@ -281,7 +295,7 @@ struct DetailsScreen: View {
                     let progress = Library.progress(model.store.values, Library.episodeProgressKey(item.id, season: s, episode: episode.number))
                     let seen = watched.contains("S\(s)E\(episode.number)")
                     let ratio = progress.map { $0.duration > 0 ? $0.position / $0.duration : 0 }
-                    let button = Button { play(details, season: s, episode: episode) } label: {
+                    let button = Button { launch(details, season: s, episode: episode.number) } label: {
                         if animeMode {
                             EpisodeCard(episode: episode, watched: seen, ratio: ratio,
                                         animeBackdrop: TmdbImage.landscape(details.item.backdropPath), anime: true)
