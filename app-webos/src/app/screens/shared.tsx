@@ -1,13 +1,12 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { limit } from '../lib/age';
-import { focusDefault, untouched } from '../lib/focus';
 import { t } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { codeIn, matching, SharedList, sharedList, sharedLists, titles } from '../lib/sharedLists';
 import * as shelves from '../lib/shelves';
 import { allowed, image, keyOf } from '../lib/tmdb';
 import { Face } from '../ui/avatar';
-import { bgImage, Brackets, Button, F, Field, Icon, Message, Spinner, useLoad } from '../ui/parts';
+import { bgImage, Brackets, Button, F, Field, Icon, Message, Spinner, useFirstCard, useLoad } from '../ui/parts';
 import { TitlePoster } from './browse';
 
 const open = (list: SharedList) => nav.open('sharedlist', { list });
@@ -39,12 +38,7 @@ export function SharedListsScreen() {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<'' | 'opening' | 'unknown'>('');
   useEffect(() => setState(''), [query]);
-  // Les cartes arrivent après le champ : le focus les rejoint si personne n'a encore bougé.
-  const opened = useRef(Date.now());
-  const filled = !!l.value;
-  useEffect(() => {
-    if (filled && untouched(opened.current)) focusDefault();
-  }, [filled]);
+  useFirstCard(!!l.value);
   const shown = matching(l.value || [], query);
   const code = l.value && !shown.length ? codeIn(query) : null;
   const find = () => {
@@ -81,6 +75,7 @@ export function SharedListsScreen() {
 export function SharedListScreen({ list }: { list: SharedList }) {
   // La limite d'âge peut changer pendant que la liste est ouverte.
   const l = useLoad(() => allowed(titles(list)), [list.code, limit()]);
+  useFirstCard(!!l.value);
   const [copied, setCopied] = useState(false);
   return (
     <div class="scroll sub lst" data-sy>

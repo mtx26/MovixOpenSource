@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { ZONE_COLORS } from '../../../../src/components/cinegraph/zones';
 import { CineMap, MapEntity, MapItem, MapZone, ZoneKind } from '../../../../src/services/cineGraph/types';
 import { limit } from '../lib/age';
 import { aboutOf, Center, chipOf, cineMap, cineSearch, cineTrending, Hit, titleOf, trail, whyOf } from '../lib/cinegraph';
-import { focusDefault, untouched } from '../lib/focus';
 import { t } from '../lib/i18n';
 import * as nav from '../lib/nav';
-import { bgImage, Brackets, Button, F, Field, Icon, IconButton, Message, Spinner, useLoad } from '../ui/parts';
+import { bgImage, Brackets, Button, F, Field, Icon, IconButton, Message, Spinner, useFirstCard, useLoad } from '../ui/parts';
 import { Badge, stars } from './browse';
 
 const ICONS: Record<ZoneKind, string> = { team: 'people', saga: 'layers', director: 'clapper', cast: 'masks', mood: 'spark', roles: 'masks', crew: 'clapper', partners: 'people', directors: 'camera' };
@@ -59,12 +58,7 @@ export function CineGraphScreen() {
     return () => clearTimeout(timer);
   }, [query]);
   const l = useLoad<Hit[]>(() => (typed ? cineSearch(typed) : cineTrending()), [typed]);
-  // Les cartes arrivent après le champ : le focus les rejoint si personne n'a encore bougé.
-  const opened = useRef(Date.now());
-  const filled = !!l.value;
-  useEffect(() => {
-    if (filled && untouched(opened.current)) focusDefault();
-  }, [filled]);
+  useFirstCard(!!l.value);
   return (
     <div class="scroll sub" data-sy>
       <h1 class="tt">{t('cinegraph_title')}</h1>
