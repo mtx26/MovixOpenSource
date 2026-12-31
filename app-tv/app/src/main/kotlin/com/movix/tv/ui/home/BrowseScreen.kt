@@ -100,6 +100,7 @@ import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.explore.SagaCard
 import com.movix.tv.ui.explore.Strip
 import com.movix.tv.ui.explore.Tile
+import com.movix.tv.ui.explore.restoreOrFirst
 import com.movix.tv.ui.nav.Route
 import com.movix.tv.ui.nav.Section
 import com.movix.tv.ui.theme.MovixColors
@@ -522,10 +523,13 @@ private fun MediaRow(
     onSeeAllFocus: () -> Unit = {},
 ) {
     val menu = LocalTitleMenu.current
+    val state = rememberLazyListState()
+    val first = remember { FocusRequester() }
     Column {
         Text(title, style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, bottom = 10.dp))
         LazyRow(
-            Modifier.fillMaxWidth().padding(start = RailWidth).focusRestorer(),
+            Modifier.fillMaxWidth().padding(start = RailWidth).restoreOrFirst(state, first),
+            state = state,
             contentPadding = PaddingValues(start = RowInset, end = 48.dp, top = 8.dp, bottom = 8.dp),
             // 18 dp : place pour les crochets (barre de 5 dp à 6 dp de la carte)
             // sans mordre sur les affiches voisines.
@@ -540,6 +544,7 @@ private fun MediaRow(
                     title = item.title,
                     rank = if (layout == RowLayout.RANK) index + 1 else null,
                     modifier = Modifier
+                        .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
                         .then(if (index == 0 && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier)
                         .then(if (item.key == restoreKey) Modifier.focusRequester(restoreRequester) else Modifier),
                 )
@@ -573,13 +578,15 @@ private fun LinksRow(
     onFocus: (String) -> Unit,
     onRoute: (Route) -> Unit,
 ) {
+    val first = remember { FocusRequester() }
     fun card(index: Int, id: Int) = Modifier
+        .then(if (index == 0) Modifier.focusRequester(first) else Modifier)
         .then(if (index == 0 && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier)
         .then(if ("$id" == restoreKey) Modifier.focusRequester(restoreRequester) else Modifier)
         .onFocusChanged { if (it.isFocused) onFocus("$id") }
     Column {
         Text(title, style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, bottom = 10.dp))
-        Strip(18.dp, RailWidth) {
+        Strip(18.dp, RailWidth, first = first) {
             itemsIndexed(row.providers, key = { _, p -> p.id }) { i, p ->
                 Tile(70.dp, 70.dp, 14.dp, { onRoute(Route.Discover(DiscoverFilter(provider = p.id))) }, card(i, p.id)) {
                     TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
