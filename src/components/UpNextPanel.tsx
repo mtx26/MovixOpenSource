@@ -330,7 +330,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   );
 
   const secondaryButton = (
-    <Button type="button" variant="secondary" onClick={handleSecondary} className="rounded-[14px]">
+    <Button type="button" variant="secondary" onClick={handleSecondary} className="rounded-[14px] backdrop-blur-md">
       {secondaryLabel}
     </Button>
   );
