@@ -14,8 +14,8 @@ nonisolated enum PlayerMenuRules {
     /// Lecteurs encore à extraire montrés au plus dans le menu Source.
     static let maxDeviceRows = 30
 
-    /// Vitesses proposées dans la barre de lecture.
-    static let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+    /// Vitesses proposées dans la barre de lecture, celles du site.
+    static let speeds: [Float] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
     /// « 0,75× » ou « 0.75× » selon la langue de l'appli.
     static func speedLabel(_ rate: Float, locale: Locale) -> String {
