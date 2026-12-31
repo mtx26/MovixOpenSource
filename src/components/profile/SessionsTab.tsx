@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import axios from 'axios';
 import { LogOut, Monitor, Smartphone, Tablet, Tv } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
-import { broadcastAuthChange, clearStoredAuthSession, getResolvedAccountContext } from '@/utils/accountAuth';
+import { endSession, getResolvedAccountContext, sendPendingSync } from '@/utils/accountAuth';
 import {
   getSessionBrowserLabel,
   normalizeSessionDeviceInfo,
@@ -39,8 +39,7 @@ function hasServerSessions(): boolean {
 /** Déconnexion locale complète, comme les autres chemins de sortie du site. */
 function logoutEverywhere(clearSessionStorage: boolean) {
   try {
-    clearStoredAuthSession();
-    broadcastAuthChange();
+    endSession();
   } catch { /* rien à faire */ }
   if (clearSessionStorage) {
     try { sessionStorage.clear(); } catch { /* rien à faire */ }
@@ -93,6 +92,7 @@ export default function SessionsTab() {
     if (!hasServerSessions()) return;
     setDeleting(true);
     try {
+      if (sessionId === currentSessionId) await sendPendingSync();
       const response = await axios.post(`${API_URL}/api/sessions/delete`, { sessionId }, { headers: authHeaders() });
       if (response.data?.success) {
         setSessions((prev) => prev.filter((session) => session.id !== sessionId));

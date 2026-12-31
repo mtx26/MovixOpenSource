@@ -13,7 +13,7 @@ import { useVipModal } from '../context/VipModalContext';
 import { isUserVip } from '../utils/authUtils';
 import { checkVipStatus } from '../utils/vipUtils';
 import { useProfile } from '../context/ProfileContext';
-import { broadcastAuthChange, clearStoredAuthSession } from '../utils/accountAuth';
+import { endSession, sendPendingSync, waitBeforeLogout } from '../utils/accountAuth';
 import { readLocalStorage } from '../utils/browserStorage';
 import { isTvPlatform } from '../utils/tvPlatform';
 import { getOverlayPortalRoot } from '../utils/overlayPortal';
@@ -243,28 +243,28 @@ const ProfileMenu: React.FC = () => {
   useSheetScrollLock(isOpen && !isDesktopNav, scrollerRef);
 
   const handleLogout = async () => {
+    await sendPendingSync();
     const sessionId = localStorage.getItem('session_id');
     const token = localStorage.getItem('auth_token');
 
     // Tenter de supprimer la session courante côté serveur si possible
     try {
       if (sessionId && token) {
-        await fetch(`${import.meta.env.VITE_MAIN_API}/api/sessions/delete`, {
+        await waitBeforeLogout(fetch(`${import.meta.env.VITE_MAIN_API}/api/sessions/delete`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${token}`
           },
           body: JSON.stringify({ sessionId })
-        });
+        }), 5_000);
       }
     } catch (err) {
       console.error('Erreur suppression de la session lors de la déconnexion:', err);
     }
 
     try {
-      clearStoredAuthSession();
-      broadcastAuthChange();
+      endSession();
     } catch { /* Stockage inaccessible : la redirection déconnecte quand même l'affichage. */ }
     setIsAuthenticated(false);
     setIsOpen(false);
