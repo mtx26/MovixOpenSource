@@ -149,7 +149,10 @@ final class AppModel {
         sync.onSynced = { [weak self] in self?.refreshContinue() }
         sync.onProfileVip = { [weak self] raw in self?.syncProfileVip(raw) }
         // La clé VIP appartient au compte : gardée, elle serait recopiée dans le suivant.
-        sync.onSignedOut = { [weak self] in self?.vip.clear() }
+        sync.onSignedOut = { [weak self] in
+            removedVip.save(nil)
+            self?.vip.clear()
+        }
         vip.start()
         let proposals = accounts.api.hosts.proposals
         Task { [weak self] in
@@ -180,19 +183,58 @@ final class AppModel {
         await vip.refresh()
     }
 
+    // MARK: Lecture
+
+    /// Épisode que la fiche d'une série proposerait : celui à reprendre d'après l'historique, sinon le premier.
+    func episodeToPlay(_ tvId: Int) async -> PlayRequest {
+        let details = try? await catalog.details(type: .tv, id: tvId)
+        if let details, details.animation, AnimeMode.onByDefault(tvId), let work = await anime.series(tvId) {
+            let at = Library.resumeEpisode(store.values, tvId: tvId).flatMap { AnimeMode.resume(work, season: $0.season, episode: $0.episode) }
+            let season = at?.season ?? AnimeMode.ranks(work).first ?? 1
+            return PlayRequest(type: .tv, tmdbId: tvId, season: season,
+                               episode: at?.episode ?? AnimeMode.episodes(work, season: season).first?.number ?? 1, anime: true)
+        }
+        let at = Library.resumeEpisode(store.values, tvId: tvId, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired)
+        return PlayRequest(type: .tv, tmdbId: tvId, season: at?.season ?? details?.seasonNumbers.first ?? 1, episode: at?.episode ?? 1)
+    }
+
     // MARK: VIP
+
+    /// Clé supprimée sur la télé, tant que le profil l'a peut-être encore.
+    @ObservationIgnored private let removedVip = KeychainVipStore(name: "removed")
 
     /// Clé tapée dans les réglages : vérifiée, puis rangée dans le profil pour tout le compte.
     func submitVip(_ raw: String) async -> VipSubmitResult {
         let result = await vip.submit(raw)
-        if result == .ok { await shareVip() }
+        if result == .ok {
+            removedVip.save(nil)
+            await shareVip()
+        }
         return result
+    }
+
+    /// « Supprimer la clé » : retirée aussi du profil, comme sur le site, sinon la synchro suivante la ramène.
+    func removeVip() async {
+        // Gardée jusqu'à ce que le profil ne l'ait plus : sans réseau, le retrait est retenté à la synchro.
+        if accounts.account != nil { removedVip.save(vip.state.key) }
+        vip.clear()
+        await eraseProfileVip()
+    }
+
+    private func eraseProfileVip() async {
+        guard let account = accounts.account, removedVip.load() != nil else { return }
+        try? await accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId,
+                                     profileId: account.profileId, ops: VipProfileRule.removeOps)
     }
 
     /// Clé VIP du profil (`access_code`), lue à chaque tirage ou changement de profil.
     private func syncProfileVip(_ raw: String?) {
         let key = VipProfileRule.profileKey(raw)
-        switch VipProfileRule.action(tv: vip.state, profileKey: key) {
+        // Le profil n'a plus la clé retirée : c'est fait.
+        let removed = removedVip.load()
+        if removed != nil, key != removed { removedVip.save(nil) }
+        switch VipProfileRule.action(tv: vip.state, profileKey: key, removed: removed) {
+        case .erase: Task { await eraseProfileVip() }
         case .importKey:
             let token = accounts.account?.token
             Task {

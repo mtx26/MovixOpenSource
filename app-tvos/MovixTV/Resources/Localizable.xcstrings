@@ -965,16 +965,6 @@
         }
       }
     },
-    "Avec une clé VIP, plus de sources passent par le relais Movix." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With a VIP key, more sources go through the Movix relay."
-          }
-        }
-      }
-    },
     "Aventure" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1242,6 +1232,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This channel sends no picture that can be played here."
+          }
+        }
+      }
+    },
+    "Cette clé a expiré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This key has expired."
+          }
+        }
+      }
+    },
+    "Cette clé n'est pas VIP, ou elle a expiré." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This key isn't VIP, or it has expired."
+          }
+        }
+      }
+    },
+    "Cette clé n'est plus active." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This key is no longer active."
           }
         }
       }
@@ -1562,26 +1582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VIP key"
-          }
-        }
-      }
-    },
-    "Clé VIP active jusqu'au %@." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VIP key active until %@."
-          }
-        }
-      }
-    },
-    "Clé VIP active." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VIP key active."
           }
         }
       }
@@ -5718,6 +5718,16 @@
         }
       }
     },
+    "Service temporairement indisponible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Service temporarily unavailable."
+          }
+        }
+      }
+    },
     "Seulement si le compte a plusieurs profils." : {
       "localizations" : {
         "en" : {
@@ -6135,6 +6145,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Series · %lld"
+          }
+        }
+      }
+    },
+    "Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Movix VIP key (VIP-…). The TV plays every source, with or without a key."
           }
         }
       }
@@ -6645,6 +6665,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use a VIP key"
+          }
+        }
+      }
+    },
+    "VIP actif jusqu'au %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIP active until %@."
+          }
+        }
+      }
+    },
+    "VIP actif, sans date de fin." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VIP active, no end date."
           }
         }
       }

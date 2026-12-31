@@ -163,37 +163,34 @@ struct SettingsScreen: View {
     private var vipSection: some View {
         let state = model.vip.state
         if state.vip {
-            if let end = state.expiresAt.flatMap(Self.parseDate) {
-                Text("Clé VIP active jusqu'au \(end.formatted(date: .long, time: .omitted)).")
+            if let end = state.expiry {
+                Text("VIP actif jusqu'au \(end.formatted(.dateTime.day().month(.abbreviated).year().locale(model.language.locale))).")
                     .font(Theme.body(28))
                     .foregroundStyle(Theme.textMuted)
             } else {
-                Text("Clé VIP active.")
+                Text("VIP actif, sans date de fin.")
                     .font(Theme.body(28))
                     .foregroundStyle(Theme.textMuted)
             }
             HStack(spacing: 16) {
                 Button { editingVip = true } label: { Text("Changer de clé") }
                     .buttonStyle(PillButtonStyle())
-                Button { model.vip.clear() } label: { Text("Supprimer la clé") }
+                Button { Task { await model.removeVip() } } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
             }
         } else {
-            Text("Avec une clé VIP, plus de sources passent par le relais Movix.")
+            Text("Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
+            if model.vip.refused {
+                Text("Cette clé n'est pas VIP, ou elle a expiré.")
+                    .font(Theme.body(26))
+                    .foregroundStyle(Theme.accent)
+            }
             Button { editingVip = true } label: { Text("Saisir une clé VIP") }
                 .buttonStyle(PillButtonStyle())
         }
-    }
-
-    private static func parseDate(_ raw: String) -> Date? {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = f.date(from: raw) { return d }
-        f.formatOptions = [.withInternetDateTime]
-        return f.date(from: raw)
     }
 
     @ViewBuilder
@@ -494,17 +491,10 @@ struct VipKeySheet: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(maxWidth: 1000)
-            switch result {
-            case .invalid?:
-                Text("Le serveur ne reconnaît pas cette clé.")
+            if let refusal {
+                Text(refusal)
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.accent)
-            case .network?:
-                Text("Le serveur Movix ne répond pas. Réessaie dans un instant.")
-                    .font(Theme.body(26))
-                    .foregroundStyle(Theme.accent)
-            default:
-                EmptyView()
             }
             Button {
                 Task { await submit() }
@@ -515,6 +505,17 @@ struct VipKeySheet: View {
             .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || checking)
         }
         .padding(80)
+    }
+
+    private var refusal: LocalizedStringKey? {
+        switch result {
+        case .invalid: "Le serveur ne reconnaît pas cette clé."
+        case .expired: "Cette clé a expiré."
+        case .inactive: "Cette clé n'est plus active."
+        case .unavailable: "Service temporairement indisponible."
+        case .network: "Le serveur Movix ne répond pas. Réessaie dans un instant."
+        case .ok, nil: nil
+        }
     }
 
     private func submit() async {
