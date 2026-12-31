@@ -164,7 +164,7 @@ export default function UpdateScreen({
             </View>
           )}
           <Text style={styles.statusText}>
-            La page de la version iOS s’ouvre dans votre navigateur. Le fichier
+            La page de la version iOS s’ouvre dans ton navigateur. Le fichier
             doit ensuite être signé et installé avec un outil externe.
           </Text>
           {iosOpenError && (

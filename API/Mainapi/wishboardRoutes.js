@@ -421,7 +421,7 @@ function createWishboardRouter(mysqlPool, redis) {
             const { remaining, limit } = await checkLimit(userId, req.user.userType, profileId, req);
             if (remaining <= 0) {
                 return res.status(429).json({
-                    error: `Limite atteinte. Vous avez droit à ${limit} demande(s) toutes les 48h.`,
+                    error: `Limite atteinte. Tu as droit à ${limit} demande(s) toutes les 48h.`,
                     limit_reached: true
                 });
             }
@@ -519,7 +519,7 @@ function createWishboardRouter(mysqlPool, redis) {
             );
 
             if (existing.length > 0) {
-                return res.status(409).json({ error: 'Vous avez déjà voté pour cette demande' });
+                return res.status(409).json({ error: 'Tu as déjà voté pour cette demande' });
             }
 
             // Add vote

@@ -572,7 +572,7 @@ function createLinkSubmissionsRouter(mysqlPool, redis) {
             // Une soumission antérieure au contrôle du schéma ne doit jamais
             // rejoindre les liens servis au lecteur.
             if (!isHttpUrl(sub.url)) {
-                return res.status(400).json({ error: 'URL invalide (http ou https uniquement) : rejetez cette soumission' });
+                return res.status(400).json({ error: 'URL invalide (http ou https uniquement) : rejette cette soumission' });
             }
 
             // Add the link to the appropriate table
