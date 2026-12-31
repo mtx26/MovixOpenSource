@@ -1,4 +1,5 @@
 import { formatRating } from '@/components/sagas/sagaFormat';
+import { CHOICE_BADGE, CHOICE_OFF, CHOICE_ON } from './playerChoice';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiquidPopover } from '@/components/header/liquidMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
@@ -500,7 +501,7 @@ const SourceQualityMeta = ({ qualityLabel, isActive = false }: { qualityLabel: s
   const { t } = useTranslation();
   const [isTooltipVisible, setIsTooltipVisible] = useState(false);
   const hasEstimatedBitrate = /~\s*\d+\s*kbps/i.test(qualityLabel);
-  const labelClassName = `text-[11px] ${isActive ? 'text-red-300' : 'text-gray-500'}`;
+  const labelClassName = `text-[11px] ${isActive ? 'text-white' : 'text-gray-500'}`;
 
   if (!hasEstimatedBitrate) {
     return (
@@ -10476,13 +10477,10 @@ const [, setIsBuffering] = useState(false);
                             <button
                               onClick={() => handleSourceChange(source.type, source.id, source.url)}
                               disabled={source.type === 'kisskh_main' && loadingKisskh}
-                              className={`w-full flex-1 px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center ${isActive ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'
-                                } ${onlyQualityMenu && embedType && embedUrl && source.type === embedType && source.url === embedUrl ? 'ring-2 ring-red-500 bg-gray-800/80' : ''} ${''
-                                }`}
+                              className={`w-full flex-1 px-4 py-3 text-sm text-left rounded-lg flex justify-between items-center ${isActive || (onlyQualityMenu && embedType && embedUrl && source.type === embedType && source.url === embedUrl) ? CHOICE_ON : CHOICE_OFF}`}
                             >
                               <div className="min-w-0 flex flex-1 flex-col">
-                                <span className={`${isActive ? 'text-red-600 font-medium' : 'text-white'} ${''
-                                  }`}>
+                                <span>
                                   {source.type === 'vodix_main' && <VodixMark className="mr-2 inline-block h-[1.15em] w-[1.15em] align-[-0.2em]" />}
                                   {source.label}
                                   {topLevelForPin && __pinnedSourceId === topLevelForPin && (
@@ -10509,9 +10507,9 @@ const [, setIsBuffering] = useState(false);
                                   />
                                 )}
                                 {onlyQualityMenu && embedType && embedUrl && source.type === embedType && source.url === embedUrl && (
-                                  <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>
+                                  <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>
                                 )}
-                                {isActive && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                {isActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                               </div>
                             </button>
                             {topLevelForPin && (
@@ -10550,14 +10548,14 @@ const [, setIsBuffering] = useState(false);
                                       >
                                         <button
                                           onClick={() => handleSourceChange('mp4', version.id, version.url)}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isVersionActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isVersionActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
-                                            <span className={isVersionActive ? 'text-red-600 font-medium' : 'text-white'}>{version.label}</span>
+                                            <span>{version.label}</span>
                                             {version.detail && <span className="text-xs text-gray-400">{version.detail}</span>}
                                             {renderSourceQualityMeta(version.url, isVersionActive, undefined, version.label)}
                                           </div>
-                                          {isVersionActive && <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                          {isVersionActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                         </button>
                                         {renderCopySourceButton(version.url)}
                                       </motion.div>
@@ -10592,11 +10590,10 @@ const [, setIsBuffering] = useState(false);
                                       >
                                         <button
                                           onClick={() => handleSourceChange('darkino', `darkino_${index}`, darkiSource.m3u8 || '')}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center ${isDarkinoSourceActive ? 'bg-gray-800/80 border-l-2 border-red-600 pl-3' : 'bg-gray-900/40 text-gray-300'
-                                            }`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isDarkinoSourceActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
-                                            <span className={isDarkinoSourceActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                            <span>
                                               {darkiSource.label || darkiSource.quality || `Source ${index + 1}`}
                                               {darkiHosterId && darkiHosterId !== 'unknown' && __pinnedHosterId === darkiHosterId && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
@@ -10606,7 +10603,7 @@ const [, setIsBuffering] = useState(false);
                                           </div>
                                           <div className="ml-3 flex items-center gap-2">
                                             <span className="text-xs text-gray-400">{darkiSource.language || t('watch.french')}</span>
-                                            {isDarkinoSourceActive && <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                            {isDarkinoSourceActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                           </div>
                                         </button>
                                         {__renderHosterPin(darkiHosterId)}
@@ -10650,11 +10647,10 @@ const [, setIsBuffering] = useState(false);
                                       >
                                         <button
                                           onClick={() => handleSourceChange('nexus_hls', `nexus_hls_${representativeIndex}`, nexusSource.url)}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center ${isNexusHlsActive ? 'bg-gray-800/80 border-l-2 border-red-600 pl-3' : 'bg-gray-900/40 text-gray-300'
-                                            }`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isNexusHlsActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
-                                            <span className={isNexusHlsActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                            <span>
                                           🚀 {seekStreamingLabel}
                                           {nexusHlsHosterId && nexusHlsHosterId !== 'unknown' && __pinnedHosterId === nexusHlsHosterId && (
                                             <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
@@ -10662,7 +10658,7 @@ const [, setIsBuffering] = useState(false);
                                         </span>
                                             {renderSourceQualityMeta(activeNexusSource.url, isNexusHlsActive, undefined, seekStreamingLabel)}
                                           </div>
-                                          {isNexusHlsActive && <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                          {isNexusHlsActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                         </button>
                                         {__renderHosterPin(nexusHlsHosterId)}
                                         {renderCopySourceButton(nexusSource.url)}
@@ -10684,11 +10680,10 @@ const [, setIsBuffering] = useState(false);
                                       >
                                         <button
                                           onClick={() => handleSourceChange('nexus_hls', `nexus_hls_${index}`, nexusSource.url)}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center ${isNexusHlsActive ? 'bg-gray-800/80 border-l-2 border-red-600 pl-3' : 'bg-gray-900/40 text-gray-300'
-                                            }`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isNexusHlsActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
-                                            <span className={isNexusHlsActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                            <span>
                                               🚀 {nexusSource.label || `Nexus HLS ${index + 1}`}
                                               {nexusHlsHosterId && nexusHlsHosterId !== 'unknown' && __pinnedHosterId === nexusHlsHosterId && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
@@ -10696,7 +10691,7 @@ const [, setIsBuffering] = useState(false);
                                             </span>
                                             {renderSourceQualityMeta(nexusSource.url, isNexusHlsActive, undefined, nexusSource.label || `Nexus HLS ${index + 1}`)}
                                           </div>
-                                          {isNexusHlsActive && <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                          {isNexusHlsActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                         </button>
                                         {__renderHosterPin(nexusHlsHosterId)}
                                         {renderCopySourceButton(nexusSource.url)}
@@ -10718,11 +10713,10 @@ const [, setIsBuffering] = useState(false);
                                       >
                                         <button
                                           onClick={() => handleSourceChange('nexus_file', `nexus_file_${index}`, nexusSource.url || '')}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center ${isNexusFileActive ? 'bg-gray-800/80 border-l-2 border-red-600 pl-3' : 'bg-gray-900/40 text-gray-300'
-                                            }`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isNexusFileActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
-                                            <span className={isNexusFileActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                            <span>
                                           {nexusSource.label || `Nexus File ${index + 1}`}
                                           {nexusFileHosterId && nexusFileHosterId !== 'unknown' && __pinnedHosterId === nexusFileHosterId && (
                                             <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
@@ -10730,7 +10724,7 @@ const [, setIsBuffering] = useState(false);
                                         </span>
                                             {renderSourceQualityMeta(nexusSource.url, isNexusFileActive, undefined, nexusSource.label || `Nexus File ${index + 1}`)}
                                           </div>
-                                          {isNexusFileActive && <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                          {isNexusFileActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                         </button>
                                         {__renderHosterPin(nexusFileHosterId)}
                                         {renderCopySourceButton(nexusSource.url)}
@@ -10767,7 +10761,7 @@ const [, setIsBuffering] = useState(false);
                                           animate={{ opacity: 1, x: 0 }}
                                           transition={{ duration: 0.2, delay: index * 0.03 }}
                                           onClick={() => handleSourceChange('omega', `omega_${index}`, omegaSource.link || '')}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isEmbedActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isEmbedActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <span>
                                             {capitalizeFirstLetter(omegaSource.player || t('watch.playerN', { n: index + 1 }))}
@@ -10778,7 +10772,7 @@ const [, setIsBuffering] = useState(false);
                                           {(omegaSource.player?.toLowerCase().includes('supervideo') || omegaSource.player?.toLowerCase().includes('dropload')) && (
                                             <span className="text-xs text-gray-400">{t('watch.noAds')}</span>
                                           )}
-                                          {isEmbedActive && <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                          {isEmbedActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                         </motion.button>
                                         {__renderHosterPin(omegaHosterId)}
                                       </div>
@@ -10809,7 +10803,7 @@ const [, setIsBuffering] = useState(false);
                                           animate={{ opacity: 1, x: 0 }}
                                           transition={{ duration: 0.2, delay: index * 0.03 }}
                                           onClick={() => handleSourceChange('coflix', `coflix_${index}`, coflixUrl)}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isCoflixActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isCoflixActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <span>
                                             {(coflixSource.quality || `Source ${index + 1}`).split('/')[0].trim() || `Source ${index + 1}`}
@@ -10818,7 +10812,7 @@ const [, setIsBuffering] = useState(false);
                                             )}
                                           </span>
                                           <span className="text-xs text-gray-400">{coflixSource.language || t('watch.french')}</span>
-                                          {isCoflixActive && <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                          {isCoflixActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                         </motion.button>
                                         {__renderHosterPin(coflixHosterId)}
                                       </div>
@@ -10876,11 +10870,11 @@ const [, setIsBuffering] = useState(false);
                                         animate={{ opacity: 1, x: 0 }}
                                         transition={{ duration: 0.2, delay: index * 0.03 }}
                                         onClick={() => handleSourceChange('vostfr', vostfrSource.id, sourceUrl)}
-                                        className={`w-full px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg mb-2 flex justify-between items-center bg-gray-900/40 text-gray-300 ${isVostfrActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                        className={`w-full px-4 py-2 text-sm text-left rounded-lg mb-2 flex justify-between items-center ${isVostfrActive ? CHOICE_ON : CHOICE_OFF}`}
                                       >
                                         <span>{vostfrSource.label}</span>
                                         <span className="text-xs text-gray-400">{t('watch.voVostfr')}</span>
-                                        {isVostfrActive && <span className="ml-2 text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                        {isVostfrActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                       </motion.button>
                                     );
                                   })}
@@ -10943,7 +10937,7 @@ const [, setIsBuffering] = useState(false);
                                                   animate={{ opacity: 1, x: 0 }}
                                                   transition={{ duration: 0.2, delay: index * 0.03 }}
                                                   onClick={() => handleSourceChange('fstream', `fstream_${globalIndex}`, fstreamSource.url)}
-                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isFstreamActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isFstreamActive ? CHOICE_ON : CHOICE_OFF}`}
                                                 >
                                                   <span>
                                                     {fstreamSource.label}
@@ -10953,7 +10947,7 @@ const [, setIsBuffering] = useState(false);
                                                   </span>
                                                   <div className="flex items-center gap-2">
                                                     <span className="text-xs text-gray-500">{fstreamSource.category}</span>
-                                                    {isFstreamActive && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                                    {isFstreamActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                                   </div>
                                                 </motion.button>
                                                 {__renderHosterPin(fstreamHosterId)}
@@ -11019,7 +11013,7 @@ const [, setIsBuffering] = useState(false);
                                                   animate={{ opacity: 1, x: 0 }}
                                                   transition={{ duration: 0.2, delay: index * 0.03 }}
                                                   onClick={() => handleSourceChange('wiflix', `wiflix_${globalIndex}`, wiflixSource.url)}
-                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isWiflixActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isWiflixActive ? CHOICE_ON : CHOICE_OFF}`}
                                                 >
                                                   <span>
                                                     {wiflixSource.label}
@@ -11029,7 +11023,7 @@ const [, setIsBuffering] = useState(false);
                                                   </span>
                                                   <div className="flex items-center gap-2">
                                                     <span className="text-xs text-gray-500">{wiflixSource.category}</span>
-                                                    {isWiflixActive && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                                    {isWiflixActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                                   </div>
                                                 </motion.button>
                                                 {__renderHosterPin(wiflixHosterId)}
@@ -11091,7 +11085,7 @@ const [, setIsBuffering] = useState(false);
                                                   animate={{ opacity: 1, x: 0 }}
                                                   transition={{ duration: 0.2, delay: index * 0.03 }}
                                                   onClick={() => handleSourceChange('j1f', `j1f_${globalIndex}`, j1fSource.url)}
-                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isJ1fActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isJ1fActive ? CHOICE_ON : CHOICE_OFF}`}
                                                 >
                                                   <span>
                                                     {j1fSource.label}
@@ -11101,7 +11095,7 @@ const [, setIsBuffering] = useState(false);
                                                   </span>
                                                   <div className="flex items-center gap-2">
                                                     <span className="text-xs text-gray-500">{j1fSource.category}</span>
-                                                    {isJ1fActive && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                                    {isJ1fActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                                   </div>
                                                 </motion.button>
                                                 {__renderHosterPin(j1fHosterId)}
@@ -11163,7 +11157,7 @@ const [, setIsBuffering] = useState(false);
                                                   animate={{ opacity: 1, x: 0 }}
                                                   transition={{ duration: 0.2, delay: index * 0.03 }}
                                                   onClick={() => handleSourceChange('swiftflow', `swiftflow_${globalIndex}`, swiftflowSource.url)}
-                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isSwiftflowActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                                  className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isSwiftflowActive ? CHOICE_ON : CHOICE_OFF}`}
                                                 >
                                                   <span>
                                                     {swiftflowSource.label}
@@ -11173,7 +11167,7 @@ const [, setIsBuffering] = useState(false);
                                                   </span>
                                                   <div className="flex items-center gap-2">
                                                     <span className="text-xs text-gray-500">{swiftflowSource.category}</span>
-                                                    {isSwiftflowActive && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.inProgress')}</span>}
+                                                    {isSwiftflowActive && <span className={CHOICE_BADGE}>{t('watch.inProgress')}</span>}
                                                   </div>
                                                 </motion.button>
                                                 {__renderHosterPin(swiftflowHosterId)}
@@ -11214,10 +11208,10 @@ const [, setIsBuffering] = useState(false);
                                         >
                                           <button
                                             onClick={() => handleSourceChange('bravo', `bravo_${index}`, bravoSource.url)}
-                                            className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isBravoActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                            className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isBravoActive ? CHOICE_ON : CHOICE_OFF}`}
                                           >
                                             <div className="min-w-0 flex flex-1 flex-col">
-                                              <span className={isBravoActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                              <span>
                                                 {bravoSource.label}
                                                 {bravoHosterId && bravoHosterId !== 'unknown' && __pinnedHosterId === bravoHosterId && (
                                                   <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
@@ -11225,7 +11219,7 @@ const [, setIsBuffering] = useState(false);
                                               </span>
                                               {renderSourceQualityMeta(bravoSource.url, isBravoActive, undefined, bravoSource.label)}
                                             </div>
-                                            {isBravoActive && <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                            {isBravoActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                           </button>
                                           {__renderHosterPin(bravoHosterId)}
                                           {renderCopySourceButton(bravoSource.url)}
@@ -11262,10 +11256,10 @@ const [, setIsBuffering] = useState(false);
                                           animate={{ opacity: 1, x: 0 }}
                                           transition={{ duration: 0.2, delay: index * 0.03 }}
                                           onClick={() => handleSourceChange('viper', index.toString(), vSource.url)}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isViperSourceActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isViperSourceActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="flex flex-col">
-                                            <span className={isViperSourceActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                            <span>
                                               {vSource.label}
                                               {viperHosterId && viperHosterId !== 'unknown' && __pinnedHosterId === viperHosterId && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
@@ -11276,7 +11270,7 @@ const [, setIsBuffering] = useState(false);
                                               {vSource.quality && <span className="text-[10px] text-gray-500">{vSource.quality}</span>}
                                             </div>
                                           </div>
-                                          {isViperSourceActive && <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                          {isViperSourceActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                         </motion.button>
                                         {__renderHosterPin(viperHosterId)}
                                       </div>
@@ -11307,17 +11301,17 @@ const [, setIsBuffering] = useState(false);
                                           animate={{ opacity: 1, x: 0 }}
                                           transition={{ duration: 0.2, delay: index * 0.03 }}
                                           onClick={() => handleSourceChange('vox', index.toString(), vSource.link)}
-                                          className={`w-full flex-1 px-4 py-2 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center bg-gray-900/40 text-gray-300 ${isVoxSourceActive ? 'ring-2 ring-red-500 bg-gray-800/80' : ''}`}
+                                          className={`w-full flex-1 px-4 py-2 text-sm text-left rounded-lg flex justify-between items-center ${isVoxSourceActive ? CHOICE_ON : CHOICE_OFF}`}
                                         >
                                           <div className="flex flex-col">
-                                            <span className={isVoxSourceActive ? 'text-red-600 font-medium' : 'text-white'}>
+                                            <span>
                                               {vSource.name}
                                               {voxHosterId && voxHosterId !== 'unknown' && __pinnedHosterId === voxHosterId && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
                                               )}
                                             </span>
                                           </div>
-                                          {isVoxSourceActive && <span className="text-xs px-2 py-0.5 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
+                                          {isVoxSourceActive && <span className={CHOICE_BADGE}>{t('watch.active')}</span>}
                                         </motion.button>
                                         {__renderHosterPin(voxHosterId)}
                                       </div>
