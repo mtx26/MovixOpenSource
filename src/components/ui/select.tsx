@@ -48,6 +48,8 @@ export interface SelectProps {
 const GAP = 8;
 const MARGIN = 12;
 const MAX_HEIGHT = 352;
+/** Place qui suffit sous le bouton : en dessous, la liste s'ouvre vers le haut. */
+const ENOUGH = 240;
 
 /** Normalise pour la recherche : sans casse ni accents. */
 const fold = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -115,9 +117,9 @@ export function Select({
   const place = useCallback(() => {
     const rect = triggerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    const below = window.innerHeight - rect.bottom - MARGIN;
-    const above = rect.top - MARGIN;
-    const height = Math.min(panelRef.current?.scrollHeight ?? MAX_HEIGHT, MAX_HEIGHT);
+    const below = window.innerHeight - rect.bottom - GAP - MARGIN;
+    const above = rect.top - GAP - MARGIN;
+    const height = Math.min(panelRef.current?.scrollHeight ?? ENOUGH, ENOUGH);
     const up = below < height && above > below;
     const width = Math.max(rect.width, Math.min(panelRef.current?.offsetWidth ?? 0, window.innerWidth - 2 * MARGIN));
     setPosition({
@@ -229,7 +231,7 @@ export function Select({
         aria-activedescendant={hasSearch ? undefined : activeId}
         onClick={() => (open ? close() : setOpen(true))}
         className={cn(
-          'flex h-10 items-center justify-between gap-3 rounded-lg border px-3 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-10 items-center justify-between gap-2 rounded-lg border px-3 text-sm text-white disabled:cursor-not-allowed disabled:opacity-50',
           fit ? 'max-w-full' : 'w-full',
           open ? 'border-white/20 bg-white/10' : 'border-white/10 bg-white/5 hover:border-white/20 hover:bg-white/10',
           DETAILS_PRESS,
