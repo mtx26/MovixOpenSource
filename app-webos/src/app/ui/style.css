@@ -164,10 +164,6 @@ svg.fill { fill: currentColor; stroke: none; }
 .msg .body { margin-top: 28px; }
 .msg .btn { display: inline-flex; margin-top: 44px; }
 .veil { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10,10,10,.86); z-index: 20; display: flex; align-items: center; }
-.ask { margin-left: 168px; width: 1040px; }
-.ask .body { margin-top: 24px; }
-.ask .mts { margin-top: 40px; }
-.ask .btns { margin-top: 48px; }
 .center { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
 .spin { width: 72px; height: 72px; border-radius: 50%; border: 6px solid var(--rail); border-top-color: var(--text); animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -458,3 +454,9 @@ svg.fill { fill: currentColor; stroke: none; }
 .epc .nmb { margin-top: 16px; font-size: 26px; color: var(--muted); }
 .epc:focus .nmb { color: var(--text); }
 .fmtd { width: 1040px; margin: auto; padding: 56px; border-radius: 28px; background: var(--panel); }
+.ask { width: 1040px; margin: auto; padding: 56px; border-radius: 28px; background: var(--panel); }
+.ask .tt { font: 700 44px/54px Bricolage, sans-serif; letter-spacing: 0; }
+.ask .body { margin-top: 32px; }
+.ask .btns { margin-top: 36px; }
+.menu { position: fixed; background: rgba(10,10,10,.8); justify-content: center; }
+.screen.over { background: none; }

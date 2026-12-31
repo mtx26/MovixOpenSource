@@ -89,10 +89,12 @@ function App() {
       {all.map((r, i) => {
         const Page = SCREENS[r.name];
         const front = i === all.length - 1;
+        const over = r.name === 'ask';
+        const under = i === all.length - 2 && all[i + 1].name === 'ask';
         const content = Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (
-          <div key={i ? r.key : 'main'} class={`screen ${i ? '' : 'main'} ${front ? '' : 'off'}`} data-layer={front || undefined}>
+          <div key={i ? r.key : 'main'} class={`screen ${i ? '' : 'main'} ${over ? 'over' : ''} ${front || under ? '' : 'off'}`} data-layer={front || undefined}>
             {content}
             {i === 0 && <Rail page={r.name} />}
           </div>

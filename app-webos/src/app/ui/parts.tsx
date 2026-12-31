@@ -249,7 +249,7 @@ export const Message = ({ title, body, action, onOk }: { title: string; body?: s
 );
 /** Question au-dessus de l'écran ; le premier bouton est choisi d'office. */
 export const Dialog = ({ title, body, extra, actions }: { title: string; body?: string; extra?: string; actions: Array<{ label: string; onOk: () => void }> }) => (
-  <div class="veil" data-layer>
+  <div class="veil menu" data-layer>
     <div class="ask">
       <h1 class="tt">{title}</h1>
       {body && <p class="body">{body}</p>}
