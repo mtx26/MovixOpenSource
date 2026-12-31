@@ -111,6 +111,9 @@ struct SharedExploreTests {
             let kept = parsed(changes[Library.alertsKey] ?? values[Library.alertsKey]) as? [String: Any]
             #expect(kept?.keys.sorted() == c["kept"] as? [String], "\(c["name"] ?? "")")
         }
+        for c in try #require(rules["followedShows"]) {
+            #expect(Library.followedShows(c["values"] as? [String: String] ?? [:]) == c["ids"] as? [Int], "\(c["name"] ?? "")")
+        }
     }
 }
 
@@ -223,6 +226,10 @@ struct SharedLiveTests {
         for c in try #require(rules["search"]) {
             let channels = try #require(c["names"] as? [String]).map { LiveChannel(id: $0, name: $0) }
             #expect(LiveTv.search(channels, c["query"] as? String ?? "").map(\.name) == c["expected"] as? [String], "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["genres"]) {
+            let channels = try #require(c["genres"] as? [Any]).map { LiveChannel(id: "x", name: "x", genre: $0 as? String) }
+            #expect(LiveTv.genres(channels) == c["expected"] as? [String], "\(c["name"] ?? "")")
         }
     }
 

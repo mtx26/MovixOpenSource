@@ -155,10 +155,7 @@ private struct CalendarCard: View {
 extension AppModel {
     /// Séries dont les prochains épisodes intéressent : listes, reprises et alertes.
     var followedShows: [Int] {
-        var seen = Set<Int>()
-        let listed = [Shelf.watchlist, .favorites].flatMap { Library.entries(store.values, $0, .tv).map(\.id) }
-        let watching = continueWatching.filter { $0.type == .tv }.map(\.id)
-        return Array((watching + listed + Library.alerts(store.values).map(\.showId)).filter { seen.insert($0).inserted }.prefix(60))
+        Library.followedShows(store.values, watching: continueWatching.filter { $0.type == .tv }.map(\.id))
     }
 
     func hasAlert(_ show: MediaItem, season: Int, episode: Int) -> Bool {

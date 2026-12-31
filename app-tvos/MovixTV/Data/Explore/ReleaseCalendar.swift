@@ -125,14 +125,24 @@ nonisolated struct EpisodeAlert: Sendable, Equatable, Identifiable {
 nonisolated extension Library {
     static let alertsKey = "episodeReleaseAlerts"
 
+    /// Séries dont les prochains épisodes intéressent : reprises, listes et alertes, une seule fois.
+    static func followedShows(_ values: [String: String], watching: [Int] = []) -> [Int] {
+        var seen = Set<Int>()
+        let listed = [Shelf.watchlist, .favorites].flatMap { entries(values, $0, .tv).map(\.id) }
+        // Une alerte incomplète suffit à suivre la série, comme sur les autres télés.
+        let alerted = alertMap(values).sorted { $0.key < $1.key }.compactMap { int($0.value["showId"]) }
+        return Array((watching + listed + alerted).filter { seen.insert($0).inserted }.prefix(60))
+    }
+
     static func alertId(_ showId: Int, _ season: Int, _ episode: Int) -> String { "\(showId)_s\(season)_e\(episode)" }
 
     private static func alertMap(_ values: [String: String]) -> [String: [String: Any]] {
         (json(values[alertsKey]) as? [String: Any] ?? [:]).compactMapValues { $0 as? [String: Any] }
     }
 
+    private static func int(_ any: Any?) -> Int? { (any as? NSNumber)?.intValue ?? (any as? String).flatMap { Int($0) } }
+
     static func alerts(_ values: [String: String]) -> [EpisodeAlert] {
-        func int(_ any: Any?) -> Int? { (any as? NSNumber)?.intValue ?? (any as? String).flatMap { Int($0) } }
         return alertMap(values).compactMap { id, raw in
             guard let show = int(raw["showId"]), let season = int(raw["season"]), let episode = int(raw["episode"]),
                   let date = raw["airDate"] as? String else { return nil }
