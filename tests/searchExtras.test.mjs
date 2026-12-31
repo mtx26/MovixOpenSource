@@ -19,6 +19,7 @@ test('sagas et personnes : mêmes cas que les télés', () => {
   for (const c of cases.people) assert.deepEqual(mod.matchingPeople(c.query, c.found).map((p) => p.id), c.ids, c.name);
   for (const c of cases.job) assert.equal(mod.personJob(c.person), c.job, c.name);
   for (const c of cases.sagaIds) assert.deepEqual(mod.matchingSagaIds(c.found), c.ids, c.name);
+  for (const c of cases.sagaAdult) assert.equal(mod.hasAdultFilm(c.films), c.adult, c.name);
   for (const c of cases.sagaShown) assert.equal(mod.isSagaShown(c.posters.map((poster_path) => ({ poster_path }))), c.shown, c.name);
 });
 
