@@ -65,7 +65,7 @@ private struct ShelfButtons: View {
     var body: some View {
         let listed = model.isIn(.watchlist, item), favorite = model.isIn(.favorites, item), watched = model.isIn(.watched, item)
         Button { toggle(.watchlist) } label: {
-            Label(listed ? "Retirer de ma liste" : "Ajouter à ma liste", systemImage: listed ? "minus" : "plus")
+            Label(listed ? "Retirer de « À voir »" : "Ajouter à « À voir »", systemImage: listed ? "minus" : "plus")
         }
         Button { toggle(.favorites) } label: {
             Label(favorite ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: favorite ? "heart.slash" : "heart")

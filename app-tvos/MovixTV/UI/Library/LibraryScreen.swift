@@ -150,7 +150,7 @@ struct LibraryScreen: View {
 
     private func title(_ tab: Tab) -> Text {
         switch tab {
-        case .shelf(.watchlist): Text("Ma liste")
+        case .shelf(.watchlist): Text("À voir")
         case .shelf(.favorites): Text("Favoris")
         case .shelf(.watched): Text("Déjà vu")
         case .list(let id): Text(verbatim: model.customLists.first { $0.id == id }?.name ?? "")
@@ -159,7 +159,7 @@ struct LibraryScreen: View {
 
     private var emptyMessage: LocalizedStringKey {
         switch tab {
-        case .shelf(.watchlist): "Ajoute un film ou une série depuis sa fiche avec le bouton « Ma liste »."
+        case .shelf(.watchlist): "Ajoute un film ou une série depuis sa fiche avec le bouton « À voir »."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
         case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."

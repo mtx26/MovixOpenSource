@@ -199,7 +199,7 @@ struct SettingsScreen: View {
                     Text("Profil \(account.profileName)")
                         .font(Theme.body(30).weight(.semibold))
                         .foregroundStyle(Theme.text)
-                    Text("Reprise, historique et Ma liste synchronisés avec le site.")
+                    Text("Reprise, historique et « À voir » synchronisés avec le site.")
                         .font(Theme.body(26))
                         .foregroundStyle(Theme.textMuted)
                     if let limit = model.accounts.ageLimit {
@@ -230,7 +230,7 @@ struct SettingsScreen: View {
                            isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
                 .padding(.top, 12)
         } else {
-            Text("Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site.")
+            Text("Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)

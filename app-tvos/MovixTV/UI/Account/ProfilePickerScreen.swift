@@ -124,7 +124,7 @@ struct ProfilePickerScreen: View {
                 Text("Ton profil a été supprimé sur le site : choisis-en un autre.")
                     .foregroundStyle(Theme.accent)
             } else {
-                Text("Reprise, historique et Ma liste suivent le profil choisi.")
+                Text("Reprise, historique et « À voir » suivent le profil choisi.")
             }
         case .editor, .avatars:
             if draft?.original == nil {

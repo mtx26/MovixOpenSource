@@ -81,6 +81,16 @@
         }
       }
     },
+    "À voir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watchlist"
+          }
+        }
+      }
+    },
     "Accepter" : {
       "localizations" : {
         "en" : {
@@ -183,12 +193,22 @@
         }
       }
     },
-    "Ajoute un film ou une série depuis sa fiche avec le bouton « Ma liste »." : {
+    "Ajoute un film ou une série depuis sa fiche avec le bouton « À voir »." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a movie or show from its page with the “My List” button."
+            "value" : "Add a movie or show from its page with the “Watchlist” button."
+          }
+        }
+      }
+    },
+    "Ajouter à « À voir »" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to watchlist"
           }
         }
       }
@@ -209,16 +229,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add profile"
-          }
-        }
-      }
-    },
-    "Ajouter à ma liste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add to My List"
           }
         }
       }
@@ -1336,12 +1346,12 @@
         }
       }
     },
-    "Dans ma liste" : {
+    "Dans « À voir »" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In My List"
+            "value" : "In watchlist"
           }
         }
       }
@@ -2744,16 +2754,6 @@
         }
       }
     },
-    "Ma liste" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "My List"
-          }
-        }
-      }
-    },
     "Marquer comme vu" : {
       "localizations" : {
         "en" : {
@@ -3800,12 +3800,12 @@
         }
       }
     },
-    "Relie la télé à ton compte : reprise, historique et Ma liste suivent sur le site." : {
+    "Relie la télé à ton compte : reprise, historique et « À voir » suivent sur le site." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Link the TV to your account: resume, history and My List follow you on the website."
+            "value" : "Link the TV to your account: resume, history and watchlist follow you on the website."
           }
         }
       }
@@ -3860,22 +3860,22 @@
         }
       }
     },
-    "Reprise, historique et Ma liste suivent le profil choisi." : {
+    "Reprise, historique et « À voir » suivent le profil choisi." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resume, history and My List follow the chosen profile."
+            "value" : "Resume, history and watchlist follow the chosen profile."
           }
         }
       }
     },
-    "Reprise, historique et Ma liste synchronisés avec le site." : {
+    "Reprise, historique et « À voir » synchronisés avec le site." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Resume, history and My List are synced with the website."
+            "value" : "Resume, history and watchlist are synced with the website."
           }
         }
       }
@@ -3930,12 +3930,12 @@
         }
       }
     },
-    "Retirer de ma liste" : {
+    "Retirer de « À voir »" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Remove from My List"
+            "value" : "Remove from watchlist"
           }
         }
       }
@@ -4423,12 +4423,12 @@
         }
       }
     },
-    "Son historique, sa reprise et Ma liste seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
+    "Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Its history, resume points and My List will be erased for good, on the TV and on the site. This can't be undone."
+            "value" : "Its history, resume points and watchlist will be erased for good, on the TV and on the site. This can't be undone."
           }
         }
       }
@@ -4764,6 +4764,17 @@
         }
       }
     },
+    "Tout le catalogue des animés" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full anime catalogue"
+          }
+        }
+      }
+    },
     "TV en direct" : {
       "localizations" : {
         "en" : {
@@ -4986,17 +4997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Full catalogue"
-          }
-        }
-      }
-    },
-    "Tout le catalogue anime" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full anime catalogue"
           }
         }
       }

@@ -150,7 +150,7 @@ struct SagaScreen: View {
                 .buttonStyle(PillButtonStyle())
             }
             Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: {
-                Label(listed ? "Dans ma liste" : "Ma liste", systemImage: listed ? "checkmark" : "plus")
+                Label(listed ? "Dans « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus")
             }
             .buttonStyle(PillButtonStyle())
             IconAction(title: favorite ? "Retirer des favoris" : "Favori", icon: favorite ? "heart.fill" : "heart") {
