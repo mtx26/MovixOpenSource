@@ -12,12 +12,25 @@ struct GenrePagesTests {
     }
 
     @Test func namesComeFromTheIdentifier() throws {
-        #expect(Set(GenreNames.all.keys) == Set(DiscoverFilter.movieGenres + DiscoverFilter.tvGenres))
-        #expect(GenreNames.all[80]?.key == "Policier" && GenreNames.all[10751]?.key == "Famille" && GenreNames.all[10762]?.key == "Jeunesse")
-        let json = #"{"id": 1, "title": "A", "genres": [{"id": 80, "name": "Nom de TMDB"}, {"id": 10767, "name": "Talk"}]}"#
+        struct Shared: Decodable { struct One: Decodable { var id: Int; var fr: String; var en: String }; var genres: [One] }
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let shared = try JSONDecoder().decode(Shared.self, from: Data(contentsOf: root.appending(path: "tests/fixtures/genres.json"))).genres
+        #expect(Set(shared.map(\.id)) == Set(GenreNames.all.keys))
+        let french = try language("fr"), english = try language("en")
+        for one in shared {
+            #expect(GenreNames.name(one.id, bundle: french) == one.fr)
+            #expect(GenreNames.name(one.id, bundle: english) == one.en)
+        }
+        #expect(Set(DiscoverFilter.movieGenres + DiscoverFilter.tvGenres).isSubset(of: GenreNames.all.keys))
+        let json = #"{"id": 1, "title": "A", "genres": [{"id": 80, "name": "Nom de TMDB"}, {"id": 1, "name": "Inconnu"}]}"#
         let genres = try JSONDecoder().decode(TmdbDetails.self, from: Data(json.utf8)).toDetails(type: .movie).genres
-        #expect(genres == [GenreNames.name(80), "Talk"])
+        #expect(genres == [GenreNames.name(80), "Inconnu"])
         #expect(Set(GenreNames.sorted(.tv).map(\.id)) == Set(DiscoverFilter.tvGenres))
+    }
+
+    private func language(_ code: String) throws -> Bundle {
+        let path = try #require(Bundle.main.path(forResource: code, ofType: "lproj"))
+        return try #require(Bundle(path: path))
     }
 
     @Test func genreQueries() {

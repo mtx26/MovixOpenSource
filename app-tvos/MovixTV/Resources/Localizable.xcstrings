@@ -293,6 +293,17 @@
         }
       }
     },
+    "Actualités" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "News"
+          }
+        }
+      }
+    },
     "Admin" : {
       "localizations" : {
         "en" : {
@@ -2611,6 +2622,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keep profile"
+          }
+        }
+      }
+    },
+    "genre-10759" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action & adventure"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action et aventure"
+          }
+        }
+      }
+    },
+    "genre-10768" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "War & politics"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guerre et politique"
           }
         }
       }
@@ -5934,6 +5979,17 @@
         }
       }
     },
+    "Talk-show" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Talk show"
+          }
+        }
+      }
+    },
     "Teaser" : {
       "localizations" : {
         "en" : {
@@ -6357,6 +6413,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turkish"
+          }
+        }
+      }
+    },
+    "Téléfilm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TV movie"
           }
         }
       }

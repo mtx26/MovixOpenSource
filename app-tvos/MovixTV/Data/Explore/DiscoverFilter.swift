@@ -103,17 +103,21 @@ nonisolated struct Genre: Decodable, Sendable, Identifiable, Hashable {
 
 /// Noms des genres montrés partout, d'après leur identifiant : TMDB en écrit certains autrement (« Crime », « Familial »).
 nonisolated enum GenreNames {
-    /// Mêmes noms que sur le site, Android TV et LG.
+    /// Mêmes noms que sur le site, Android TV et LG : `tests/fixtures/genres.json`. Deux genres ont leur propre clé,
+    /// car la rangée du même nom s'écrit autrement en anglais.
     static let all: [Int: LocalizedStringResource] = [
         28: "Action", 12: "Aventure", 35: "Comédie", 18: "Drame", 27: "Horreur", 53: "Thriller", 878: "Science-fiction",
         10749: "Romance", 16: "Animation", 80: "Policier", 14: "Fantastique", 10751: "Famille", 9648: "Mystère",
-        99: "Documentaire", 10752: "Guerre", 36: "Histoire", 10402: "Musique", 37: "Western", 10759: "Action et aventure",
-        10765: "SF et fantastique", 10762: "Jeunesse", 10764: "Téléréalité", 10766: "Feuilleton", 10768: "Guerre et politique",
+        99: "Documentaire", 10752: "Guerre", 36: "Histoire", 10402: "Musique", 37: "Western",
+        10759: LocalizedStringResource("genre-10759", defaultValue: "Action et aventure"),
+        10765: "SF et fantastique", 10762: "Jeunesse", 10764: "Téléréalité", 10766: "Feuilleton",
+        10768: LocalizedStringResource("genre-10768", defaultValue: "Guerre et politique"),
+        10763: "Actualités", 10767: "Talk-show", 10770: "Téléfilm",
     ]
 
     /// Un genre absent de la table garde le nom de TMDB.
-    static func name(_ id: Int?, tmdb: String? = nil) -> String {
-        id.flatMap { all[$0] }.map { L10n.bundle.localizedString(forKey: $0.key, value: nil, table: nil) } ?? tmdb ?? ""
+    static func name(_ id: Int?, tmdb: String? = nil, bundle: Bundle = L10n.bundle) -> String {
+        id.flatMap { all[$0] }.map { bundle.localizedString(forKey: $0.key, value: nil, table: nil) } ?? tmdb ?? ""
     }
 
     /// Genres d'Explorer et des filtres, par ordre alphabétique dans la langue de l'appli.
