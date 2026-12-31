@@ -699,7 +699,7 @@ const Search: React.FC = () => {
                         >
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div className="relative">
-                                    <div className="flex bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden">
+                                    <div className="flex bg-white/5 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-white [&_button]:-outline-offset-2">
                         <SearchIcon size={20} className="self-center ml-4 text-white opacity-40 shrink-0" />
                                         <input
                                             ref={searchInputRef}

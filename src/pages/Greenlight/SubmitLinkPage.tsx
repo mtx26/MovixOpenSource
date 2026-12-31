@@ -11,7 +11,6 @@ import { Button } from '../../components/ui/button';
 import { getVipHeaders } from '../../utils/vipUtils';
 import BlurText from '../../components/ui/blur-text';
 import ShinyText from '../../components/ui/shiny-text';
-import AnimatedBorderCard from '../../components/ui/animated-border-card';
 import { SquareBackground } from '../../components/ui/square-background';
 import { getTmdbLanguage } from '../../i18n';
 import { Input } from '@/components/ui/input';
@@ -1044,57 +1043,23 @@ const SubmitLinkPage: React.FC = () => {
                             {/* Content type toggle */}
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-xs text-white/40 mr-1">{t('greenlight.typeFilter')}</span>
-                                {/* Films */}
-                                {contentType === 'movie' ? (
-                                    <motion.div layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('movie'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="cursor-pointer">
-                                        <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="20 20 20" className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg">
-                                            <Film className="h-4 w-4" /> {t('greenlight.films')}
-                                        </AnimatedBorderCard>
-                                    </motion.div>
-                                ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('movie'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
-                                        <Film className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> {t('greenlight.films')}
-                                    </motion.button>
-                                )}
-                                {/* Séries */}
-                                {contentType === 'tv' ? (
-                                    <motion.div layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('tv'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="cursor-pointer">
-                                        <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="20 20 20" className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg">
-                                            <Tv className="h-4 w-4" /> {t('greenlight.tvSeries')}
-                                        </AnimatedBorderCard>
-                                    </motion.div>
-                                ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setContentType('tv'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
-                                        <Tv className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> {t('greenlight.tvSeries')}
-                                    </motion.button>
-                                )}
+                                <Button size="sm" variant={contentType === 'movie' ? 'default' : 'secondary'} aria-pressed={contentType === 'movie'} className="gap-1.5 text-sm" onClick={() => { setContentType('movie'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }}>
+                                    <Film className="h-4 w-4" aria-hidden="true" /> {t('greenlight.films')}
+                                </Button>
+                                <Button size="sm" variant={contentType === 'tv' ? 'default' : 'secondary'} aria-pressed={contentType === 'tv'} className="gap-1.5 text-sm" onClick={() => { setContentType('tv'); setSearchQuery(''); setSearchResults([]); setWishboardRequests([]); setWishboardSearch(''); }}>
+                                    <Tv className="h-4 w-4" aria-hidden="true" /> {t('greenlight.tvSeries')}
+                                </Button>
 
                                 <div className="h-6 w-px bg-white/10" />
 
                                 {/* Source mode toggle */}
                                 <span className="text-xs text-white/40 mr-1">{t('greenlight.sourceFilter')}</span>
-                                {sourceMode === 'tmdb' ? (
-                                    <motion.div layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('tmdb'); }} className="cursor-pointer">
-                                        <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="20 20 20" className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg">
-                                            <Search className="h-4 w-4" /> TMDB
-                                        </AnimatedBorderCard>
-                                    </motion.div>
-                                ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('tmdb'); setWishboardRequests([]); setWishboardSearch(''); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
-                                        <Search className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> TMDB
-                                    </motion.button>
-                                )}
-                                {sourceMode === 'wishboard' ? (
-                                    <motion.div layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('wishboard'); }} className="cursor-pointer">
-                                        <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="20 20 20" className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold text-white rounded-lg">
-                                            <Vote className="h-4 w-4" /> {t('greenlight.requests')}
-                                        </AnimatedBorderCard>
-                                    </motion.div>
-                                ) : (
-                                    <motion.button layout whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => { setSourceMode('wishboard'); setSearchQuery(''); setSearchResults([]); fetchWishboardRequests('', 1); }} className="flex items-center gap-1.5 rounded-[10px] px-3 py-1.5 text-sm font-medium transition-all duration-200 bg-white/10 text-white/70 hover:bg-white/20 hover:text-white group/icon">
-                                        <Vote className="h-4 w-4 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" /> {t('greenlight.requests')}
-                                    </motion.button>
-                                )}
+                                <Button size="sm" variant={sourceMode === 'tmdb' ? 'default' : 'secondary'} aria-pressed={sourceMode === 'tmdb'} className="gap-1.5 text-sm" onClick={() => { if (sourceMode === 'tmdb') return; setSourceMode('tmdb'); setWishboardRequests([]); setWishboardSearch(''); }}>
+                                    <Search className="h-4 w-4" aria-hidden="true" /> TMDB
+                                </Button>
+                                <Button size="sm" variant={sourceMode === 'wishboard' ? 'default' : 'secondary'} aria-pressed={sourceMode === 'wishboard'} className="gap-1.5 text-sm" onClick={() => { if (sourceMode === 'wishboard') return; setSourceMode('wishboard'); setSearchQuery(''); setSearchResults([]); fetchWishboardRequests('', 1); }}>
+                                    <Vote className="h-4 w-4" aria-hidden="true" /> {t('greenlight.requests')}
+                                </Button>
                             </div>
                         </div>
 

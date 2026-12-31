@@ -861,7 +861,7 @@ const Header: React.FC = () => {
         {showAutocomplete && ageFilteredAutocomplete.length > 0 && (
           <motion.div
             ref={autocompleteRef}
-            className="bg-black border border-white/15 rounded-xl shadow-2xl z-[12000] overflow-hidden"
+            className="bg-gray-800 border border-white/10 rounded-xl shadow-2xl z-[12000] overflow-hidden"
             style={dropdownStyle}
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
