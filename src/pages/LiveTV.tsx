@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo } from 'react';
-import { LIVE_TV_LAST_CATALOG_KEY, startCatalog, withoutFavorites } from '@/utils/liveTvPrefs';
+import { genresByCount, LIVE_TV_LAST_CATALOG_KEY, startCatalog, withoutFavorites } from '@/utils/liveTvPrefs';
 import ReactCountryFlag from 'react-country-flag';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
@@ -42,6 +42,8 @@ interface Channel {
   name: string;
   poster: string;
   genres?: string[];
+  /** Genre d’une chaîne Vavoo : « Sports », « News »… */
+  description?: string;
   // Match-specific fields
   _timestamp?: number;
   _timeText?: string;
@@ -81,6 +83,9 @@ interface LiveTVFavorite {
   kind: 'channel';
   catalogId?: string;
 }
+
+/** Page laissée ouverte : la liste est relue, et « En direct » suit l'heure. */
+const CHANNELS_REFRESH_MS = 10 * 60_000;
 
 const LIVE_TV_FAVORITES_STORAGE_KEY = 'live_tv_favorite_channels';
 
@@ -544,6 +549,11 @@ const LiveTV: React.FC = () => {
   const [loadingChannels, setLoadingChannels] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [pickedGenre, setPickedGenre] = useState({ catalog: '', genre: '' });
+  // « Réessayer » relit seulement ce qui manque : la liste choisie et la recherche restent.
+  const [manifestAttempt, setManifestAttempt] = useState(0);
+  const [channelsAttempt, setChannelsAttempt] = useState(0);
+  const retry = () => (catalogs.length === 0 ? setManifestAttempt : setChannelsAttempt)((n) => n + 1);
   // Countdown ticking is now per-card via the <TimeRemaining/> component above.
 
   const [favoriteChannels, setFavoriteChannels] = useState<LiveTVFavorite[]>(() => readLiveTvFavorites());
@@ -607,6 +617,15 @@ const LiveTV: React.FC = () => {
         ));
     });
   }, [groupedChannels, searchQuery]);
+
+  // Genre des chaînes Vavoo ; une chaîne groupée prend celui du premier serveur qui en a un.
+  const genreOf = useMemo(() => {
+    const genres = new Map(channels.map((channel) => [channel.id, channel.description]));
+    return (channel: Channel) => (selectedSource === 'vavoo' ? channelServerIds(channel).map((id) => genres.get(id)).find(Boolean) : undefined);
+  }, [channels, selectedSource]);
+  const genres = useMemo(() => genresByCount(groupedChannels.map(genreOf)), [groupedChannels, genreOf]);
+  // Un genre choisi ne vaut que pour sa liste.
+  const genre = pickedGenre.catalog === selectedCatalog && genres.includes(pickedGenre.genre) ? pickedGenre.genre : '';
 
   const favoriteChannelKeys = useMemo(
     () => new Set(favoriteChannels.map((favorite) => favorite.key)),
@@ -719,6 +738,7 @@ const LiveTV: React.FC = () => {
     const fetchManifest = async () => {
       try {
         setLoadingCatalogs(true);
+        setError(null);
         // 1. Toujours récupérer le manifest local (qui contient Linkzy)
         let localCatalogs: Catalog[] = [];
         try {
@@ -777,7 +797,7 @@ const LiveTV: React.FC = () => {
     };
 
     fetchManifest();
-  }, [hasFullAccess]);
+  }, [hasFullAccess, manifestAttempt]);
 
   useEffect(() => {
     if (!launchTarget || catalogs.length === 0) return;
@@ -808,34 +828,35 @@ const LiveTV: React.FC = () => {
   useEffect(() => {
     if (!selectedCatalog || !hasAccess) return;
 
-    const fetchChannels = async () => {
+    let cancelled = false;
+    /** `quiet` : relecture d'une page ouverte ; une panne garde la liste affichée. */
+    const fetchChannels = async (quiet: boolean) => {
       try {
-        setLoadingChannels(true);
-        setError(null);
-        let data;
-
-        if (isExtensionAvailable() && !selectedCatalog.startsWith('northlive_') && !selectedCatalog.startsWith('vavoo_') && !selectedCatalog.startsWith('streamed_')) {
-          data = await fetchFromExtension('GET_CATALOG', { type: 'tv', id: selectedCatalog });
-        } else {
-          const response = await fetch(`${API_BASE}/api/livetv/catalog/tv/${selectedCatalog}`);
-          if (!response.ok) {
-            throw new Error(t('liveTV.loadChannelsError'));
-          }
-          data = await response.json();
+        if (!quiet) {
+          setLoadingChannels(true);
+          setError(null);
         }
-
-        setChannels(data.metas || []);
+        const found = await fetchCatalogChannelsById(selectedCatalog);
+        if (cancelled) return;
+        setChannels(found);
+        setError(null);
       } catch (err) {
         console.error('Error fetching channels:', err);
+        if (cancelled || quiet) return;
         setError(err instanceof Error ? err.message : t('liveTV.loadingError'));
         setChannels([]);
       } finally {
-        setLoadingChannels(false);
+        if (!cancelled && !quiet) setLoadingChannels(false);
       }
     };
 
-    fetchChannels();
-  }, [selectedCatalog, hasAccess]);
+    void fetchChannels(false);
+    const timer = window.setInterval(() => void fetchChannels(true), CHANNELS_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [selectedCatalog, hasAccess, channelsAttempt]);
 
   const playbackRef = useRef<LiveTVPlaybackHandle>(null);
   const openPlayer = useCallback((channel: Channel) => playbackRef.current?.openPlayer(channel), []);
@@ -857,7 +878,10 @@ const LiveTV: React.FC = () => {
   const isPlayableEventChannel = (channel: Channel) =>
     !isTimedEventChannel(channel) || (channel._serverCount || 0) > 0;
 
-  const displayedChannels = filteredChannels;
+  const displayedChannels = useMemo(
+    () => (genre ? filteredChannels.filter((channel) => genreOf(channel) === genre) : filteredChannels),
+    [filteredChannels, genre, genreOf]
+  );
 
   const favoriteDisplayedChannels = useMemo(
     () => displayedChannels.filter((channel) => isFavoriteDisplayChannel(selectedSource, channel)),
@@ -1434,6 +1458,25 @@ const LiveTV: React.FC = () => {
                 })}
               </div>
             ) : null}
+            {genres.length > 1 && !loadingChannels && (
+              <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
+                {['', ...genres].map((g) => (
+                  <button
+                    key={g}
+                    aria-pressed={g === genre}
+                    onClick={() => setPickedGenre({ catalog: selectedCatalog, genre: g })}
+                    className={cn(
+                      'px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
+                      g === genre
+                        ? 'bg-white/10 text-white border-white/15 font-medium'
+                        : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
+                    )}
+                  >
+                    {t(`liveTV.genres.${g === 'Sports' ? 'sport' : g.toLowerCase() || 'all'}`, { defaultValue: g })}
+                  </button>
+                ))}
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -1447,7 +1490,8 @@ const LiveTV: React.FC = () => {
               <Wifi className="w-8 h-8 text-red-400 opacity-60" />
             </div>
             <p className="text-white/50 text-sm max-w-xs text-center">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-xs">
+            <p className="text-white/50 text-sm max-w-xs text-center">{t('liveTV.checkConnection')}</p>
+            <Button onClick={retry}>
               {t('liveTV.retry')}
             </Button>
           </motion.div>
@@ -1490,7 +1534,7 @@ const LiveTV: React.FC = () => {
         )}
 
         {/* ── CHANNELS GRID ── */}
-        {!loadingCatalogs && hasAccess && (
+        {!loadingCatalogs && hasAccess && !error && (
           <div className="pb-12">
             {loadingChannels ? (
               <ChannelSkeleton />

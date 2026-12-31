@@ -16,3 +16,10 @@ export function startCatalog<T extends { id: string }>(
     ?? catalogs.find((catalog) => isFree(catalog.id))
     ?? catalogs[0];
 }
+
+/** Genres présents, le plus fourni d'abord, comme sur les télés. */
+export function genresByCount(genres: ReadonlyArray<string | null | undefined>): string[] {
+  const count = new Map<string, number>();
+  for (const genre of genres) if (genre) count.set(genre, (count.get(genre) ?? 0) + 1);
+  return [...count.keys()].sort((a, b) => count.get(b)! - count.get(a)! || (a < b ? -1 : 1));
+}

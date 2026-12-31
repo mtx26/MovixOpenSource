@@ -4227,6 +4227,19 @@
     "flags": "Drapeaux"
   },
   "liveTV": {
+    "checkConnection": "Vérifie ta connexion, puis réessaie.",
+    "genres": {
+      "all": "Tout",
+      "sport": "Sport",
+      "general": "Généralistes",
+      "movies": "Cinéma",
+      "kids": "Jeunesse",
+      "entertainment": "Divertissement",
+      "documentary": "Documentaires",
+      "music": "Musique",
+      "news": "Info",
+      "lifestyle": "Art de vivre"
+    },
     "title": "TV en direct",
     "channels": "Chaînes",
     "allChannels": "Toutes les chaînes",
