@@ -53,11 +53,13 @@ interface HeroInfo {
   /** Clé d'une carte « Reprendre » : le bandeau suit la rangée, relue au retour du lecteur. */
   resume?: string;
 }
+/** Télé réglée avec moins d'animations. */
+const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Bande-annonce muette derrière le titre, après deux secondes sur une carte et pendant trente au plus. */
 function useBanner(hero: HeroInfo | null, on: boolean): { src: string | null; shown: boolean } {
   const [src, setSrc] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
-  const key = hero && on && !hero.still ? keyOf(hero.item) : '';
+  const key = hero && on && !still && !hero.still ? keyOf(hero.item) : '';
   useEffect(() => {
     setShown(false);
     setSrc(null);

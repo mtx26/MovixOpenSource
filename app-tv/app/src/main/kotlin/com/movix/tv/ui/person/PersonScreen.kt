@@ -255,7 +255,7 @@ private fun CreditRow(
     var focused by remember { mutableStateOf<PersonCredit?>(null) }
     Column {
         Row(
-            Modifier.padding(start = Start, end = 48.dp, top = 24.dp, bottom = 6.dp),
+            Modifier.padding(start = Start, end = 48.dp, top = 26.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {

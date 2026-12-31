@@ -115,7 +115,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .go { width: 68px; height: 68px; margin-bottom: 20px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; }
 .go svg.i { width: 32px; height: 32px; }
 .more:focus .go { background: var(--text); color: var(--ink); }
-.land.resume { width: 356px; margin-right: 48px; }
+.land.resume { width: 356px; margin-right: 36px; }
 .land.ep { width: 392px; margin-right: 52px; }
 .land.vid { width: 440px; margin-right: 52px; }
 .land .im { border-radius: 16px; }
@@ -212,7 +212,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .who1 .btns { margin-top: 24px; }
 /* Sans cela, l'image de fond passe devant le titre et le rôle. */
 .who1 ~ div { position: relative; }
-.who1 ~ div .rh { padding: 48px 96px 12px 168px; }
+.who1 ~ div .rh { padding: 52px 96px 12px 168px; }
 .who1 ~ div .strip { margin-left: 0; padding-left: 168px; }
 .say2 { position: relative; padding: 64px 0 0 168px; width: 1208px; }
 .say2 .btn { display: inline-flex; margin-top: 32px; }
@@ -520,12 +520,12 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .multi .chip { display: flex; align-items: center; margin-right: 12px; }
 .multi .chip svg.i { width: 24px; height: 24px; margin-right: 12px; }
 .lib .tt { padding-right: 96px; }
-.lib .chips { position: absolute; left: -24px; right: 0; top: 112px; padding: 4px 0 4px 24px; }
+.lib .chips { position: absolute; left: -24px; right: 0; top: 108px; padding: 4px 0 4px 24px; }
 .lib .chip { display: flex; align-items: center; }
 .lib .chip svg.i { width: 28px; height: 28px; margin-right: 12px; }
-.lib .btns { position: absolute; left: 0; top: 200px; }
-.lib .wish { top: 184px; }
-.lib.own .wish { top: 284px; }
+.lib .btns { position: absolute; left: 0; top: 196px; }
+.lib .wish { top: 180px; }
+.lib.own .wish { top: 280px; }
 .lib .wish .body { padding: 40px 0 0 24px; }
 .picker { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .picker .body { width: 1040px; margin-top: 12px; }
@@ -544,7 +544,6 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .livep .field { width: 520px; height: 76px; margin: 0; font-size: 27px; }
 .livep .chips { margin-top: 20px; padding: 4px 0 4px 24px; }
 .livep .small { margin-top: 12px; }
-.livep .small .chip { font-size: 24px; padding: 8px 20px; }
 .livep h2 { font: 700 30px/36px Bricolage, sans-serif; margin: 28px 0 0 48px; }
 .livep .grid { padding: 28px 0 0 48px; }
 .livep .say { margin: 40px 96px 0 48px; }
@@ -753,3 +752,8 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .rqh { display: flex; align-items: center; margin-top: 14px; font: 400 26px/34px Instrument, sans-serif; }
 .rqh > * { margin-right: 24px; }
 .rqh .mt { flex: none; }
+
+/* Télé réglée avec moins d'animations. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.spin), *::before, *::after { animation: none !important; transition: none !important; }
+}
