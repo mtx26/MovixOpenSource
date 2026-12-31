@@ -31,7 +31,7 @@ struct RankCard: View {
                 .kerning(rank > 9 ? -20 : 0)
                 .lineLimit(1)
                 .fixedSize()
-                .foregroundStyle(state.focused ? Theme.text : Color(hex: 0x3A3A3A))
+                .foregroundStyle(Color(hex: 0x2A2A2A))
                 .padding(.bottom, -28)
                 .zIndex(-1)
                 .animation(.easeOut(duration: 0.15), value: state.focused)

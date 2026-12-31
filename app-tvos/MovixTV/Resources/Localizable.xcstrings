@@ -1366,6 +1366,16 @@
         }
       }
     },
+    "Demander « Qui regarde ? » au lancement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask “Who's watching?” at launch"
+          }
+        }
+      }
+    },
     "Depuis toujours" : {
       "localizations" : {
         "en" : {
@@ -4403,6 +4413,16 @@
         }
       }
     },
+    "Seulement si le compte a plusieurs profils." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only when the account has several profiles."
+          }
+        }
+      }
+    },
     "Seuls les titres jusqu'à %lld ans sont proposés." : {
       "localizations" : {
         "en" : {
@@ -5418,26 +5438,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” will be deleted, on the TV and on the website."
-          }
-        }
-      }
-    },
-    "« Qui regarde ? » au lancement : non" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Who's watching?” at launch: off"
-          }
-        }
-      }
-    },
-    "« Qui regarde ? » au lancement : oui" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“Who's watching?” at launch: on"
           }
         }
       }
