@@ -43,6 +43,7 @@ final class LiveController {
 
     /// Une image est à l'écran. Certains flux donnent le son sans l'image : les croire lancés laisserait un écran noir.
     @ObservationIgnored var showsImage: () -> Bool = { true }
+    @ObservationIgnored var watched: WatchedTime?
 
     /// Sans image au bout de ce délai, le serveur laisse la place au suivant.
     private static let patience = Duration.seconds(12)
@@ -65,6 +66,7 @@ final class LiveController {
 
     func open(_ next: LiveChannel) {
         channel = next
+        watched?.watch(.of(next))
         tried = []
         outOfSync = []
         unreadable = false
@@ -115,6 +117,7 @@ final class LiveController {
     }
 
     func stop() {
+        watched?.stop()
         task?.cancel()
         stopPlayback()
     }
