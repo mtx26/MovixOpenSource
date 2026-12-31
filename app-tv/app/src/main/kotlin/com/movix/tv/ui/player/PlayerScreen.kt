@@ -220,6 +220,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     val autoplay = UiPrefs.flag(values, UiKeys.AUTOPLAY_NEXT)
     var countdown by remember { mutableIntStateOf(NEXT_COUNTDOWN_S) }
     LaunchedEffect(episodesOpen) { c.choosingEpisode = episodesOpen }
+    // Vidéo finie : les commandes ne se cachent plus seules et masqueraient le compte à rebours.
+    LaunchedEffect(c.ended, episodesOpen) { if (c.ended && !episodesOpen && nextCard) controls = false }
     LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen) {
         if (!nextCard || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
         if (!c.isPlaying && !c.ended) return@LaunchedEffect
