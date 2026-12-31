@@ -486,7 +486,7 @@ class SyncManagerTest {
         assertEquals("fr", p1["user_language"])
         logout()
         val left = store.snapshot()
-        assertEquals(listOf("fr", 30, "Léa", null), listOf(UiPrefs.language(left), UiPrefs.screensaverSeconds(left), UiPrefs.partyName(left), left["user_language"]))
+        assertEquals(listOf("fr", 30, null, null), listOf(UiPrefs.language(left), UiPrefs.screensaverSeconds(left), UiPrefs.partyName(left), left["user_language"]))
     }
 
     private companion object {

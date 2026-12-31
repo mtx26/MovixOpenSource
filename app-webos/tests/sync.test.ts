@@ -396,6 +396,6 @@ test('réglages : « Langue de la télé » ne suit pas le compte et n’y écri
   await account.push();
   same([store.prefs().lang, server.a.user_language], ['fr', 'fr']);
   await account.logout();
-  same([store.prefs().lang, store.prefs().autoplay, store.partyName(), store.get('user_language')], ['fr', false, 'Léa', null]);
+  same([store.prefs().lang, store.prefs().autoplay, store.partyName(), store.get('user_language')], ['fr', false, '', null]);
   await fresh(() => {});
 });

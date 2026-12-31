@@ -175,9 +175,9 @@ object UiPrefs {
         return FollowedSettings.first(values, tv, pending)
     }
 
-    /** Derniers réglages du compte, gardés sur la télé quand on le quitte. */
+    /** Derniers réglages du compte, gardés sur la télé quand on le quitte ; sauf le nom de salon, qui partirait dans le compte suivant. */
     fun keep(values: Map<String, String>, scope: String?): Map<String, String?> {
-        val last = FollowedSettings(language(values), autoplayNext(values), screensaverSeconds(values), subtitleStyle(values), partyName = partyName(values))
+        val last = FollowedSettings(language(values), autoplayNext(values), screensaverSeconds(values), subtitleStyle(values))
         val own = playback(values, null)
         val playback = playback(values, scope)
         val kept = own.copy(quality = playback.quality, version = playback.version)

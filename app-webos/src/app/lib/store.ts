@@ -142,15 +142,13 @@ export function settle(pending: string[]): void {
   setJson(SETTLED, json<string[]>(SETTLED, []).concat(owner()));
   Object.keys(keys).forEach((k) => set(k, keys[k]));
 }
-/** Compte quitté par [leave] : ses derniers réglages restent sur la télé. */
+/** Compte quitté par [leave] : ses derniers réglages restent sur la télé, sauf le nom de salon : il partirait dans le compte suivant. */
 export function keepSettings(leave: () => void): void {
   const { lang, autoplay, saver, sub } = prefs();
   const { quality, version } = playback();
-  const name = partyName();
   leave();
   setPrefs({ autoplay, saver, sub, ...(lang ? { lang } : {}) });
   setPlayback({ quality, version });
-  if (name) setPartyName(name);
 }
 const PARTY_NAME = 'tv_party_name';
 /** Dernier nom choisi dans un salon ; vide : celui du profil. */
