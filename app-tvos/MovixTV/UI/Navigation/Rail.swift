@@ -86,7 +86,7 @@ private struct RailLabel: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(state.focused ? Color.black : (current ? Theme.text : Theme.textMuted))
+        .foregroundStyle(state.focused ? Theme.background : (current ? Theme.text : Theme.textMuted))
         .padding(.leading, 22)
         .padding(.trailing, expanded ? 32 : 22)
         .frame(height: 72)

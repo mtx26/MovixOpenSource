@@ -80,15 +80,17 @@ struct LibraryScreen: View {
         .listNamePrompt("Renommer la liste", isPresented: $renaming, name: list?.name ?? "") { name in
             if let list { model.renameList(list.id, name) }
         }
-        .alert("Supprimer cette liste ?", isPresented: $deleting, presenting: list) { list in
-            Button("Supprimer", role: .destructive) {
-                tab = .shelf(.watchlist)
-                model.deleteList(list.id)
-            }
-            Button("Annuler", role: .cancel) {}
-        } message: { list in
-            Text("« \(list.name) » sera supprimée, sur la télé comme sur le site.")
-        }
+        .dialog("Supprimer cette liste ?",
+                message: "« \(list?.name ?? "") » sera supprimée, sur la télé comme sur le site.",
+                isPresented: $deleting,
+                actions: [
+                    DialogAction(label: "Annuler"),
+                    DialogAction(label: "Supprimer") {
+                        guard let list else { return }
+                        tab = .shelf(.watchlist)
+                        model.deleteList(list.id)
+                    },
+                ])
     }
 
     /// Sagas rangées dans la liste ouverte ; leurs films sont filtrés à l'ouverture.
