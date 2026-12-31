@@ -1,5 +1,6 @@
 package com.movix.tv.ui.components
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,6 +42,8 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import com.movix.tv.R
+import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.ui.theme.Bricolage
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
@@ -245,3 +248,20 @@ fun Badge(text: String) {
         modifier = Modifier.background(MovixColors.Chip, RoundedCornerShape(5.dp)).padding(horizontal = 7.dp, vertical = 3.dp),
     )
 }
+
+/** « 3 saisons » d'une série, « 2 h 45 » d'un film ; null si la fiche ne le dit pas. */
+fun lengthText(context: Context, type: MediaType, seasons: Int, minutes: Int?): String? = when {
+    type == MediaType.TV -> when (seasons) {
+        0 -> null
+        1 -> context.getString(R.string.season_one)
+        else -> context.getString(R.string.seasons_count, seasons)
+    }
+    minutes == null || minutes <= 0 -> null
+    minutes < 60 -> context.getString(R.string.duration_min, minutes)
+    minutes % 60 == 0 -> "${minutes / 60} h"
+    else -> context.getString(R.string.duration_hm, minutes / 60, minutes % 60)
+}
+
+/** Deux genres au plus : « Fantastique, drame ». */
+fun genresText(names: List<String>): String =
+    names.take(2).mapIndexed { i, name -> if (i == 0) name else name.lowercase() }.joinToString(", ")

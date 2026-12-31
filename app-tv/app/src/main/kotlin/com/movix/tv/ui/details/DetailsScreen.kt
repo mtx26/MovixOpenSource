@@ -84,6 +84,8 @@ import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.TabPill
 import com.movix.tv.ui.components.TmdbImage
+import com.movix.tv.ui.components.genresText
+import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.home.Message
@@ -257,13 +259,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 if (Library.isWatched(values, item.type, item.id)) Text("✓ " + stringResource(R.string.watched), style = MovixType.MetaStrong)
                 item.rating?.let { Text("★ " + String.format(Locale.FRANCE, "%.1f", it), style = MovixType.MetaStrong) }
                 item.year?.let { Text(it, style = MovixType.Meta) }
-                if (item.type == MediaType.TV && seasonNumbers.isNotEmpty()) {
-                    Text(
-                        if (seasonNumbers.size == 1) stringResource(R.string.season_one) else stringResource(R.string.seasons_count, seasonNumbers.size),
-                        style = MovixType.Meta,
-                    )
-                }
-                if (item.type == MediaType.MOVIE) d.runtime?.let { Text(formatDuration(context, it), style = MovixType.Meta) }
+                lengthText(context, item.type, seasonNumbers.size, d.runtime)?.let { Text(it, style = MovixType.Meta) }
                 d.certification?.let {
                     // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
                     val label = when {
@@ -273,7 +269,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     }
                     Text(label, style = MovixType.Meta, maxLines = 1)
                 }
-                if (d.genres.isNotEmpty()) Text(d.genres.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (d.genres.isNotEmpty()) Text(genresText(d.genres), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (item.overview.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
@@ -513,7 +509,3 @@ private fun videoTypeLabel(type: String): Int = when (type) {
     "Behind the Scenes", "Bloopers" -> R.string.video_behind
     else -> R.string.video_other
 }
-
-private fun formatDuration(context: android.content.Context, minutes: Int): String =
-    if (minutes >= 60) context.getString(R.string.duration_hm, minutes / 60, minutes % 60)
-    else context.getString(R.string.duration_min, minutes)

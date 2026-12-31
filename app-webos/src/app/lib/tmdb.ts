@@ -148,7 +148,8 @@ export interface Details extends Item {
   /** Classification française telle quelle (« 12 », « TP »). */
   rated: string;
 }
-export async function details(type: MediaType, id: number): Promise<Details> {
+/** `related` à faux : sans les titres similaires, ni leur vérification d'âge (bandeau). */
+export async function details(type: MediaType, id: number, related = true): Promise<Details> {
   const extra = type === 'movie' ? 'release_dates' : 'content_ratings';
   const d = await tmdb(`/${type}/${id}`, { append_to_response: `videos,external_ids,credits,recommendations,similar,${extra}`, include_video_language: 'fr,en,null' });
   const item = toItem(d, type)!;
@@ -157,7 +158,7 @@ export async function details(type: MediaType, id: number): Promise<Details> {
   const order = ['Trailer', 'Teaser', 'Clip', 'Featurette', 'Behind the Scenes', 'Bloopers'];
   const rank = (v: any) => ((order.indexOf(v.type) + 7) % 7 || (v.type === 'Trailer' ? 0 : 6)) * 4 + (v.iso_639_1 === tmdbLang().slice(0, 2) ? 0 : 2) + (v.official ? 0 : 1);
   const results = (l: any) => (l && l.results) || [];
-  const related = results(d.recommendations).length ? results(d.recommendations) : results(d.similar);
+  const close = !related ? [] : results(d.recommendations).length ? results(d.recommendations) : results(d.similar);
   const french = results(d[extra]).filter((r: any) => r.iso_3166_1 === 'FR')[0] || {};
   const seen = new Set<string>();
   const credited = new Set<string>();
@@ -173,7 +174,7 @@ export async function details(type: MediaType, id: number): Promise<Details> {
       .slice(0, 20)
       .map((c: any) => ({ id: c.id, name: c.name, role: c.character || '', photo: c.profile_path })),
     videos: results(d.videos).filter((v: any) => v.site === 'YouTube' && v.key && !seen.has(v.key) && seen.add(v.key)).sort((x: any, y: any) => rank(x) - rank(y)).slice(0, 12),
-    similar: await allowed(unique(related.map((x: any) => toItem(x, type)).filter((i: Item | null) => i && i.poster && i.id !== id) as Item[]).slice(0, 20)),
+    similar: await allowed(unique(close.map((x: any) => toItem(x, type)).filter((i: Item | null) => i && i.poster && i.id !== id) as Item[]).slice(0, 20)),
     age: a,
     studio: ((d.networks && d.networks[0]) || (d.production_companies && d.production_companies[0]) || {}).name || '',
     rated: type === 'movie' ? ((french.release_dates || []).filter((r: any) => (r.certification || '').trim())[0] || {}).certification || '' : french.rating || '',

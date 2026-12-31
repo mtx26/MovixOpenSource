@@ -2,13 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { account, continueRow } from '../lib/account';
 import { limit } from '../lib/age';
 import { focusDefault, focusRail, untouched } from '../lib/focus';
-import { t, uiLang } from '../lib/i18n';
+import { genresText, lengthText, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
 import * as nav from '../lib/nav';
 import { HOME_EXTRAS, PAGES, ROWS } from '../lib/rows';
 import { trailerUrl } from '../lib/service';
 import * as store from '../lib/store';
-import { allowed, details, image, Item, keyOf, list, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
+import { allowed, Details, details, image, Item, keyOf, list, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
 import { bgImage, Button, Chip, ContinueCard, Message, placeholder, Poster, SeeAll, Strip, useLoad } from '../ui/parts';
 
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
@@ -94,20 +94,22 @@ function useBanner(hero: HeroInfo | null, on: boolean): { src: string | null; sh
 /** Titre choisi, en grand au-dessus des rangées. */
 const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
   const { kicker } = info;
-  const [full, setFull] = useState<Item | null>(null);
+  const [full, setFull] = useState<Details | null>(null);
   const key = keyOf(info.item);
+  // Le catalogue anime n'a ni image de fond ni résumé : la fiche les donne.
+  const bare = !info.item.backdrop && !kicker;
   useEffect(() => {
     setFull(null);
-    // Le catalogue anime n'a ni image de fond ni résumé : la fiche les donne.
-    if (info.item.backdrop || kicker) return;
     let alive = true;
-    const timer = setTimeout(() => details(info.item.type, info.item.id).then((d) => alive && setFull(d), () => {}), 90);
+    const timer = setTimeout(() => details(info.item.type, info.item.id, false).then((d) => alive && setFull(d), () => {}), bare ? 90 : 250);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
   }, [key]);
-  const item = full && keyOf(full) === key ? full : info.item;
+  const facts = full && keyOf(full) === key ? full : null;
+  const item = bare && facts ? facts : info.item;
+  const length = facts && lengthText(facts.type, facts.seasons.length, facts.runtime);
   const banner = useBanner(info, video);
   return (
     <div>
@@ -124,6 +126,8 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
         <div class="meta">
           {item.rating > 0 && <span class="mts">{stars(item.rating)}</span>}
           {item.year && <span class="mt">{item.year}</span>}
+          {length && <span class="mt">{length}</span>}
+          {facts && facts.genres.length > 0 && <span class="mt cut">{genresText(facts.genres)}</span>}
         </div>
         <p class="body clamp two">{item.overview}</p>
       </div>

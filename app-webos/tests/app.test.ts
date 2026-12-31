@@ -3,7 +3,9 @@ import { deepStrictEqual as same, strictEqual as eq } from 'node:assert';
 import { test } from 'node:test';
 import { Source } from '../src/shared/types';
 import { ageOf, allows, certificationAge } from '../src/app/lib/age';
+import { genresText, lengthText } from '../src/app/lib/i18n';
 import * as library from '../src/app/lib/library';
+import { setPrefs } from '../src/app/lib/store';
 import { declaredHeight, pick, playable, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
 import { langOf, parseSubtitles, textAt } from '../src/app/lib/subs';
@@ -57,4 +59,11 @@ test('ma liste : ajout puis retrait', () => {
 test('lecteurs : une vidéo disparue se distingue d’un hébergeur en panne', () => {
   ['Vidara: HTTP 404', 'VOE: No M3U8 source found', 'Uqload: File was deleted'].forEach((e) => eq(isGone(e), true, e));
   ['LuluStream: HTTP 521', 'DoodStream: HTTP 403', 'timeout', null].forEach((e) => eq(isGone(e), false, String(e)));
+});
+
+test('bandeau : saisons ou durée, puis deux genres', () => {
+  setPrefs({ lang: 'fr' });
+  same([lengthText('movie', 0, 165), lengthText('movie', 0, 120), lengthText('movie', 0, 42), lengthText('movie', 0, 0)], ['2 h 45', '2 h', '42 min', '']);
+  same([lengthText('tv', 3, 50), lengthText('tv', 1, 50), lengthText('tv', 0, 50)], ['3 saisons', '1 saison', '']);
+  eq(genresText(['Science-Fiction', 'Aventure', 'Drame']), 'Science-Fiction, aventure');
 });
