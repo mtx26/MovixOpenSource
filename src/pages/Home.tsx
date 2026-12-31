@@ -384,23 +384,10 @@ const Home: React.FC = () => {
     };
   }, []);
 
-  const fetchRecommendations = async (watchHistory: ContinueWatching[]) => {
-    if (!isRecommendationsEnabled()) {
-      setPersonalizedReco(null);
-      return;
-    }
-
+  const fetchRecommendations = async () => {
     const token = readLocalStorage('auth_token');
-    const profileData = readLocalStorage('auth');
-    let profileId: string | null = null;
-    if (profileData) {
-      try {
-        const parsed = JSON.parse(profileData);
-        profileId = parsed?.selectedProfileId || parsed?.userProfile?.id || null;
-      } catch {}
-    }
-
-    if (token && profileId) {
+    const profileId = readLocalStorage('selected_profile_id');
+    if (token && profileId && isRecommendationsEnabled()) {
       const lang = getTmdbLanguage();
       const reco = await getPersonalizedRecommendations(profileId, lang);
       const normalizedReco = normalizePersonalizedReco(reco);
@@ -578,9 +565,7 @@ const Home: React.FC = () => {
       if (cancelled) return;
       setContinueWatching(validItems.map(normalizeHomeItem) as any);
 
-      if (withRecommendations && validItems.length > 0) {
-        await fetchRecommendations(validItems);
-      }
+      if (withRecommendations) await fetchRecommendations();
     };
 
     loadContinueWatching(true);
@@ -741,7 +726,7 @@ const Home: React.FC = () => {
       </div>
     ),
     'parce-que': personalizedReco?.becauseYouWatched?.map((group) =>
-      personalRow(group.sourceId, rowTitle('parce-que', tmdbLanguage, group.title), group.items as Media[])),
+      personalRow(`${group.sourceType}-${group.sourceId}`, rowTitle('parce-que', tmdbLanguage, group.title), group.items as Media[])),
     'genre-prefere': personalizedReco?.topGenres?.map((group) =>
       personalRow(group.genreId, rowTitle('genre-prefere', tmdbLanguage, group.genreName), group.items as Media[])),
     'memes-gouts': alsoWatched.length > 0 && personalRow('memes-gouts', rowTitle('memes-gouts', tmdbLanguage), alsoWatched),

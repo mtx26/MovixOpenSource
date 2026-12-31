@@ -19,7 +19,8 @@ export interface RowSpec {
 
 export type CatalogPage = keyof typeof catalog.pages;
 
-export const ROWS: Record<string, RowSpec | undefined> = catalog.rows;
+// TypeScript lit les valeurs d'un JSON comme de simples textes.
+export const ROWS = catalog.rows as Record<string, RowSpec | undefined>;
 export const PAGES: Record<CatalogPage, string[]> = catalog.pages;
 export const SAGA_IDS: number[] = catalog.sagas;
 
