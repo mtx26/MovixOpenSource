@@ -25,12 +25,8 @@ struct SharedListsScreen: View {
                 VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Listes partagées"))
                     HStack(spacing: 32) {
-                        TextField("Chercher, ou entrer un code", text: $query)
-                            .font(Theme.body(28))
-                            .autocorrectionDisabled()
-                            .accessibilityLabel(Text("Chercher, ou entrer un code"))
-                            .textInputAutocapitalization(.never)
-                            .frame(width: 800)
+                        InputField(label: String(localized: "Chercher, ou entrer un code", bundle: L10n.bundle), text: $query, capitals: .none)
+                            .frame(width: 800, height: 92)
                         if let code = SharedList.code(in: query), shown.isEmpty {
                             Button { Task { await open(code) } } label: { if opening { ProgressView() } else { Text("Ouvrir la liste") } }
                                 .buttonStyle(PillButtonStyle())

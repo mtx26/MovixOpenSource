@@ -88,8 +88,8 @@ private struct ListNameForm: View {
             Text(title)
                 .font(Theme.display(44))
                 .foregroundStyle(Theme.text)
-            TextField("Nom de la liste", text: $name)
-                .font(Theme.body(28))
+            InputField(label: String(localized: "Nom de la liste", bundle: L10n.bundle), text: $name)
+                .frame(height: 92)
                 .focused($focused, equals: .name)
             HStack(spacing: 20) {
                 Button { onChoose { [name] in onSave(name) } } label: { Text("Enregistrer") }

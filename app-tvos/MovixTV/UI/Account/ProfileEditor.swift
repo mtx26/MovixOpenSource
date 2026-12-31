@@ -101,9 +101,8 @@ struct ProfileEditorView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 label("Nom")
-                TextField(String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name)
-                    .font(Theme.body(28))
-                    .frame(width: 720)
+                InputField(label: String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name)
+                    .frame(width: 720, height: 92)
                     .focused($focus, equals: .name)
                     .disabled(busy != nil)
                     .onChange(of: draft.name) { _, now in

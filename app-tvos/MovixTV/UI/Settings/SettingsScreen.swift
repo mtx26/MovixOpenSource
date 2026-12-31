@@ -418,11 +418,8 @@ private struct TmdbKeySheet: View {
             Text("Crée une clé gratuite (API v3) sur themoviedb.org, dans les paramètres de ton compte, rubrique API.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
-            TextField("Clé API v3", text: $key)
-                .font(Theme.body(28))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .frame(maxWidth: 1000)
+            InputField(label: String(localized: "Clé API v3", bundle: L10n.bundle), text: $key, capitals: .none)
+                .frame(width: 1000, height: 92)
             if refused || unreachable {
                 Text(refused ? "TMDB refuse cette clé. Vérifie-la puis réessaie." : "Vérifie la connexion de la télé, puis réessaie.")
                     .font(Theme.body(26))
@@ -489,11 +486,8 @@ struct VipKeySheet: View {
             Text("La clé VIP de ton compte Movix, telle qu'elle apparaît sur le site.")
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
-            TextField("Clé VIP", text: $key)
-                .font(Theme.body(28))
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .frame(maxWidth: 1000)
+            InputField(label: String(localized: "Clé VIP", bundle: L10n.bundle), text: $key, capitals: .none)
+                .frame(width: 1000, height: 92)
             switch result {
             case .invalid?:
                 Text("Le serveur ne reconnaît pas cette clé.")
