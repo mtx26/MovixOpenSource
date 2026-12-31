@@ -11,6 +11,7 @@ const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
 const CACHE_TTL_MS = 15 * 60 * 1000;
 const ANIME_LIMIT = 40;
 const RANK_SIZE = 10;
+const SAGAS_SHOWN = 20;
 
 export interface CatalogItem {
   id: number;
@@ -69,7 +70,7 @@ async function animeTitles({ params }: RowSpec): Promise<CatalogTitle[]> {
 
 async function sagas(ageLimit: number): Promise<CatalogItem[]> {
   const params = { api_key: TMDB_API_KEY, language: getTmdbLanguage() };
-  const found = await Promise.all(SAGA_IDS.map(async (id) => {
+  const found = await Promise.all(SAGA_IDS.slice(0, SAGAS_SHOWN).map(async (id) => {
     const saga = await axios.get<TmdbCollection>(`${TMDB}/collection/${id}`, { params }).then((r) => r.data, () => null);
     if (!saga?.poster_path || !saga.parts || hasAdultFilm(saga.parts)) return [];
     const films = saga.parts.map((film) => ({ ...film, media_type: 'movie' as const }));
