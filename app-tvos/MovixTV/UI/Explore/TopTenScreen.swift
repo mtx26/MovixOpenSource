@@ -32,8 +32,10 @@ struct TopTenScreen: View {
                     .padding(.bottom, 16)
                     if failed {
                         LoadFailure("Classement injoignable") { Task { await load() } }
+                    } else if items?.isEmpty == true, model.accounts.ageLimit != 0 {
+                        NothingForProfile()
                     } else if items?.isEmpty == true {
-                        Text("Aucun titre à montrer pour cette période.")
+                        Text("Pas encore de données disponibles pour cette catégorie. Le classement se remplit au fur et à mesure que la communauté regarde du contenu.")
                             .font(Theme.body(30))
                             .foregroundStyle(Theme.textMuted)
                     } else if let items {

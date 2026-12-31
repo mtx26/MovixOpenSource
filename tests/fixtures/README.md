@@ -166,3 +166,20 @@ Cas partagés : `explorer.json`.
 - Calendrier : 30 jours, un titre une seule fois, les titres suivis en tête de chaque jour.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
+
+## Listes partagées
+
+Cas partagés : `listes-partagees.json`.
+
+- Un code se tape seul ou avec son adresse. Chaque titre n'est montré qu'une fois.
+- Une liste vient d'un autre membre : seules les affiches de TMDB et les avatars de Movix sont chargés.
+
+## Mon année et Demandes
+
+Cas partagés : `annee-demandes.json`.
+
+- Mon année s'ouvre sur l'année en cours, et en janvier sur celle qui vient de finir. Première année : 2024.
+- Une année pas assez remplie montre l'avancement vers le bilan. Un chiffre absent n'est pas montré.
+- La TV en direct n'a pas de fiche : elle ne figure pas dans les titres de l'année.
+- Demandes : un état inconnu se lit « En attente », la saison 0 veut dire toute la série, une ligne abîmée est écartée.
+- Demander un titre et voter restent sur le site, qui vérifie que ce n'est pas un robot.

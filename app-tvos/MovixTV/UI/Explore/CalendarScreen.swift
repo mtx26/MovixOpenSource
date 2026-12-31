@@ -29,6 +29,8 @@ struct CalendarScreen: View {
     @State private var scope = Scope.all
     @State private var lists: [[CalendarEvent]] = []
     @State private var state = LoadState.loading
+    /// Une source n'a pas répondu : il manque ses lignes.
+    @State private var partial = false
     @FocusState private var tab: Scope?
 
     private enum LoadState { case loading, done, failed }
@@ -52,6 +54,9 @@ struct CalendarScreen: View {
                     }
                     .focusSection()
                     .padding(.bottom, 16)
+                    if partial {
+                        Text("Certaines sorties n'ont pas pu être chargées.").font(Theme.body(26)).foregroundStyle(Theme.textMuted)
+                    }
                     if days.isEmpty {
                         switch state {
                         case .loading: Waiting()
@@ -95,7 +100,7 @@ struct CalendarScreen: View {
     }
 
     private func load() async {
-        state = .loading
+        (state, partial) = (.loading, false)
         let (from, to) = window
         let shows = model.followedShows
         async let episodes = model.catalog.upcomingEpisodes(shows, from: from, to: to)
@@ -110,7 +115,10 @@ struct CalendarScreen: View {
             let mine = await episodes
             guard !Task.isCancelled else { return }
             lists = [mine]
-            state = mine.isEmpty ? .failed : .done
+            guard !mine.isEmpty else { return state = .failed }
+            // Les épisodes suivis suffisent ; la page dit qu'il manque le reste.
+            (state, partial) = (.done, true)
+            await loadMore(shows, from: from, to: to)
         }
     }
 
@@ -119,11 +127,15 @@ struct CalendarScreen: View {
         let alerted = await model.catalog.alertedEpisodes(Library.alerts(model.store.values), from: from, to: to)
         guard !Task.isCancelled else { return }
         lists.append(alerted)
-        let planned = await model.movix.animePlanning(from: Date(), to: Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400)) ?? []
-        let animes = await marked(model.catalog.animeReleases(planned, from: from, to: to))
+        let planned = await model.movix.animePlanning(from: Date(), to: Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400))
+        let animes = await marked(model.catalog.animeReleases(planned ?? [], from: from, to: to))
         guard !Task.isCancelled else { return }
         lists.append(animes)
-        let others = await model.catalog.airingShows(from: from, to: to).filter { !shows.contains($0) }
+        if planned == nil { partial = true }
+        let found = await model.catalog.airingShows(from: from, to: to)
+        guard !Task.isCancelled else { return }
+        if found.partial { partial = true }
+        let others = found.shows.filter { !shows.contains($0) }
         let airing = await model.catalog.upcomingEpisodes(others, from: from, to: to, mine: false)
         guard !Task.isCancelled else { return }
         lists.append(airing)

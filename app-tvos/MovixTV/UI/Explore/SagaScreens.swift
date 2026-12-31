@@ -83,7 +83,7 @@ struct SagaScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var loaded: Saga?
-    @State private var runtime = 0
+    @State private var runtimes: [Int: Int] = [:]
     private enum Choice { case play, list }
     @FocusState private var button: Choice?
     @State private var failed = false
@@ -98,7 +98,7 @@ struct SagaScreen: View {
                     header(shown, progress).padding(.top, 100)
                     buttons(shown, progress)
                     if !shown.films.isEmpty {
-                        SagaFilms(films: shown.films, watched: progress.watched)
+                        SagaFilms(films: shown.films, progress: progress, runtimes: runtimes)
                     } else if failed {
                         LoadFailure("Fiche injoignable") { Task { await load() } }
                     } else if loaded != nil {
@@ -124,13 +124,13 @@ struct SagaScreen: View {
         do {
             let found = try await model.catalog.saga(saga.id)
             loaded = found
-            runtime = await model.catalog.runtime(of: found)
+            runtimes = await model.catalog.runtimes(of: found)
         } catch { failed = loaded == nil }
     }
 
     /// « 8 films   2001 – 2011   19 h 39 au total   ★ 7,8 en moyenne », comme le site.
     private func facts(_ saga: Saga) -> some View {
-        let facts = SagaFacts(saga.films)
+        let facts = SagaFacts(saga.films), runtime = runtimes.values.reduce(0, +)
         return HStack(spacing: 28) {
             Text("^[\(saga.films.count) film](inflect: true)")
             if let years = facts.years { Text(verbatim: years) }
@@ -200,11 +200,13 @@ struct SagaScreen: View {
     }
 }
 
-/// Films d'une saga dans l'ordre de sortie, cochés s'ils sont vus.
+/// Films d'une saga dans l'ordre de sortie : cochés s'ils sont vus, et le prochain à voir.
 struct SagaFilms: View {
     let films: [MediaItem]
-    let watched: Set<Int>
+    let progress: SagaProgress
+    var runtimes: [Int: Int] = [:]
     @Environment(Router.self) private var router
+    @Environment(\.locale) private var locale
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -212,11 +214,17 @@ struct SagaFilms: View {
                 ForEach(films, id: \.key) { film in
                     Button { router.open(film) } label: {
                         VStack(alignment: .leading, spacing: 12) {
-                            PosterCard(item: film, watched: watched.contains(film.id))
-                            Text(verbatim: film.year ?? "—")
-                                .font(Theme.body(22, weight: .medium))
-                                .foregroundStyle(Theme.textMuted)
+                            PosterCard(item: film, watched: progress.watched.contains(film.id), next: film.id == progress.next?.id)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: film.title).font(Theme.body(22, weight: .medium)).foregroundStyle(Theme.text)
+                                Text(verbatim: facts(film)).font(Theme.body(20)).foregroundStyle(Theme.textMuted)
+                                if let rating = film.rating {
+                                    Text(verbatim: "★ \(Format.rating(rating, locale: locale))").font(Theme.body(20)).foregroundStyle(Theme.textMuted)
+                                }
+                            }
+                            .lineLimit(1)
                         }
+                        .frame(width: Theme.Layout.poster.width, alignment: .leading)
                     }
                     .buttonStyle(CardButtonStyle())
                     .titleMenu(film)
@@ -226,6 +234,12 @@ struct SagaFilms: View {
         }
         .scrollClipDisabled()
         .focusSection()
+    }
+
+    /// « 2001 · 2 h 32 ».
+    private func facts(_ film: MediaItem) -> String {
+        let facts = [film.year, runtimes[film.id].map { Format.duration(minutes: $0) }].compactMap { $0 }
+        return facts.isEmpty ? "—" : facts.joined(separator: " · ")
     }
 }
 
@@ -241,7 +255,7 @@ struct SagaRow: View {
             RowTitle(text: Text(verbatim: saga.title))
                 .padding(.leading, -Theme.Layout.contentLeading)
             if let loaded, loaded.films.count > 1 {
-                SagaFilms(films: loaded.films, watched: SagaProgress(loaded.films, values: model.store.values).watched)
+                SagaFilms(films: loaded.films, progress: SagaProgress(loaded.films, values: model.store.values))
             }
             Button { router.path.append(.explore(.saga(loaded ?? saga))) } label: { Label("Voir la saga", systemImage: "square.stack.3d.up") }
                 .buttonStyle(PillButtonStyle())

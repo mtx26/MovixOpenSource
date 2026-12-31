@@ -13,11 +13,7 @@ struct SharedListsScreen: View {
 
     private let columns = Array(repeating: GridItem(.fixed(536), spacing: 24, alignment: .top), count: 3)
 
-    private var shown: [SharedList] {
-        let wanted = LiveTv.key(query)
-        guard !wanted.isEmpty else { return lists ?? [] }
-        return (lists ?? []).filter { LiveTv.key($0.name).contains(wanted) || LiveTv.key($0.author).contains(wanted) }
-    }
+    private var shown: [SharedList] { SharedList.search(lists ?? [], query) }
 
     var body: some View {
         ZStack {
@@ -109,7 +105,7 @@ private struct SharedListCard: View {
                 HStack(spacing: 14) {
                     ProfileAvatar(profile: LinkedProfile(id: list.author, name: list.author, avatar: list.avatar), siteHost: model.accounts.siteHost, size: 34)
                     Text(verbatim: list.author)
-                    Text("\(list.items.count) titres").layoutPriority(1)
+                    Text("^[\(list.items.count) titre](inflect: true)").layoutPriority(1)
                     if list.likes > 0 {
                         HStack(spacing: 6) { Image(systemName: "hand.thumbsup"); Text(list.likes, format: .number) }
                     }
@@ -131,7 +127,20 @@ struct SharedListScreen: View {
     @Environment(AppModel.self) private var model
     /// `nil` tant que la restriction d'âge n'est pas vérifiée.
     @State private var titles: [MediaItem]?
-    @State private var copied = false
+    /// `nil` : pas encore demandée.
+    @State private var copied: Bool?
+
+    /// « 6 titres · 4 films · 1 série · 1 saga » : un type absent n'est pas écrit.
+    private var counts: some View {
+        let movies = list.titles.count { $0.type == .movie }, shows = list.titles.count - movies, sagas = list.sagas.count
+        return HStack(spacing: 10) {
+            Text("^[\(list.titles.count + sagas) titre](inflect: true)")
+            if movies > 0 { Text(verbatim: "·"); Text("^[\(movies) film](inflect: true)") }
+            if shows > 0 { Text(verbatim: "·"); Text("^[\(shows) série](inflect: true)") }
+            if sagas > 0 { Text(verbatim: "·"); Text("^[\(sagas) saga](inflect: true)") }
+        }
+        .accessibilityElement(children: .combine)
+    }
 
     var body: some View {
         ZStack {
@@ -141,14 +150,19 @@ struct SharedListScreen: View {
                 HStack(spacing: 24) {
                     ProfileAvatar(profile: LinkedProfile(id: list.author, name: list.author, avatar: list.avatar), siteHost: model.accounts.siteHost, size: 56)
                     Text("Par \(list.author)").font(Theme.body(28, weight: .medium)).foregroundStyle(Theme.textMuted)
+                    if titles != nil, !list.items.isEmpty {
+                        counts.font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                    }
                     Button {
-                        guard !copied else { return }
-                        model.createList(list.name, with: list.items)
-                        copied = true
-                    } label: { Label(copied ? "Ajoutée" : "Copier dans mes listes", systemImage: copied ? "checkmark" : "plus") }
+                        guard copied != true else { return }
+                        copied = model.createList(list.name, with: list.items)
+                    } label: { Label(copied == true ? "Ajoutée" : "Copier dans mes listes", systemImage: copied == true ? "checkmark" : "plus") }
                         .buttonStyle(PillButtonStyle())
                 }
                 .focusSection()
+                if copied == false {
+                    Text("Copie impossible.").font(Theme.body(26)).foregroundStyle(Theme.error)
+                }
                 if titles == nil {
                     Waiting()
                 } else if !list.sagas.isEmpty, model.accounts.ageLimit == 0 {

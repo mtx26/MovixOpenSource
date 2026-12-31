@@ -18,6 +18,9 @@ nonisolated struct YearReview: Decodable, Sendable, Equatable {
         var longestStreak: Int?
         /// Part des membres qui ont moins regardé.
         var percentile: Int?
+
+        /// « Top 18 % » quand 82 % des membres ont moins regardé ; rien hors de la meilleure moitié.
+        var topPercent: Int? { percentile.map { max(1, 100 - $0) }.flatMap { $0 <= 50 ? $0 : nil } }
     }
 
     struct Title: Decodable, Sendable, Equatable {

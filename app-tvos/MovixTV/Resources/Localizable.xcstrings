@@ -291,16 +291,6 @@
         }
       }
     },
-    "%lld titres" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld titles"
-          }
-        }
-      }
-    },
     "%lld titres ensemble" : {
       "localizations" : {
         "en" : {
@@ -884,16 +874,6 @@
         }
       }
     },
-    "Aucun titre à montrer pour cette période." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing to show for this period."
-          }
-        }
-      }
-    },
     "Aucun titre à montrer." : {
       "localizations" : {
         "en" : {
@@ -940,16 +920,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No key: the catalog can't load."
-          }
-        }
-      }
-    },
-    "Aucune demande" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No requests"
           }
         }
       }
@@ -2081,16 +2051,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Behind the camera"
-          }
-        }
-      }
-    },
-    "des membres ont moins regardé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "of members watched less"
           }
         }
       }
@@ -7764,6 +7724,156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The profile in use can't be deleted: switch to another profile first."
+          }
+        }
+      }
+    },
+    "Certaines sorties n'ont pas pu être chargées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some releases couldn't be loaded."
+          }
+        }
+      }
+    },
+    "Copie impossible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't copy the list."
+          }
+        }
+      }
+    },
+    "Inconnu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Collecte de données désactivée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data collection disabled"
+          }
+        }
+      }
+    },
+    "Active-la dans les paramètres du site Movix pour avoir ton bilan." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable it in the Movix website settings to get your review."
+          }
+        }
+      }
+    },
+    "des membres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "of members"
+          }
+        }
+      }
+    },
+    "Top %lld %%" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top %lld%%"
+          }
+        }
+      }
+    },
+    "Pas encore de données disponibles pour cette catégorie. Le classement se remplit au fur et à mesure que la communauté regarde du contenu." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No data available yet for this category. The ranking fills up as the community watches content."
+          }
+        }
+      }
+    },
+    "Aucune demande. Une demande se fait sur le site Movix." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No requests. Requests are made on the Movix website."
+          }
+        }
+      }
+    },
+    "Aucune demande ne correspond à ce filtre." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No request matches this filter."
+          }
+        }
+      }
+    },
+    "À suivre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up next"
+          }
+        }
+      }
+    },
+    "%@, à suivre" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, up next"
+          }
+        }
+      }
+    },
+    "^[%lld titre](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld title](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld série](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld series](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld saga](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld saga](inflect: true)"
           }
         }
       }

@@ -76,6 +76,14 @@ nonisolated enum ReleaseCalendar {
     /// Journaux, talk-shows, téléréalité, feuilletons : diffusés chaque jour, ils noieraient le reste.
     static let dailyGenres = [10763, 10767, 10764, 10766]
 
+    /// Une nouvelle série sort une fois : seuls les journaux et les talk-shows sont écartés.
+    static let newShowGenresExcluded = [10763, 10767]
+
+    /// Pays des dates de sortie, selon la langue (`fr-FR` → `FR`) : un film ne sort pas partout le même jour.
+    static func region(_ language: String) -> String {
+        language.firstIndex(of: "-").map { String(language[language.index(after: $0)...]) } ?? "FR"
+    }
+
     /// Séries dont on cherche les épisodes : les quarante plus populaires, puis les plus votées. La popularité grimpe
     /// après une sortie, pas avant : une série connue passe donc en plus du plafond.
     static func airingShows(today: [TmdbItem], week: [TmdbItem], airing: [TmdbItem], known: [TmdbItem]) -> [Int] {
@@ -154,28 +162,33 @@ extension Catalog {
             }
             return await allowedOnly(events) { TitleRef(type: $0.item.type, id: $0.item.id, adult: $0.item.adult) }
         }
-        let window = ["release_date.gte": from, "release_date.lte": to, "region": "FR"]
+        let window = ["release_date.gte": from, "release_date.lte": to, "region": ReleaseCalendar.region(client.language)]
         async let cinema = query("/discover/movie", window.merging(["with_release_type": "3|2"]) { $1 }, .cinema, pages: 3)
         async let digital = query("/discover/movie", window.merging(["with_release_type": "4|5"]) { $1 }, .digital, pages: 2)
-        // Sans les journaux, talk-shows et feuilletons quotidiens.
-        async let series = query("/discover/tv", ["first_air_date.gte": from, "first_air_date.lte": to, "without_genres": "10763,10766,10767"],
+        let excluded = ReleaseCalendar.newShowGenresExcluded.map(String.init).joined(separator: ",")
+        async let series = query("/discover/tv", ["first_air_date.gte": from, "first_air_date.lte": to, "without_genres": excluded],
                                  .series, pages: 2)
         return try await [cinema, digital, series]
     }
 
     /// Séries du moment, suivies ou non : TMDB ne cherche que les séries, pas leurs épisodes.
-    func airingShows(from: String, to: String) async -> [Int] {
-        func list(_ path: String, _ params: [String: String], pages: Int = 1) async -> [TmdbItem] {
-            var found: [TmdbItem] = []
-            for page in 1...pages { found += (try? await client.list(path: path, params: params, page: page))?.results ?? [] }
+    /// `partial` : une des listes n'a pas répondu.
+    func airingShows(from: String, to: String) async -> (shows: [Int], partial: Bool) {
+        func list(_ path: String, _ params: [String: String], pages: Int = 1) async -> (items: [TmdbItem], partial: Bool) {
+            var found: (items: [TmdbItem], partial: Bool) = ([], false)
+            for page in 1...pages {
+                if let results = try? await client.list(path: path, params: params, page: page).results { found.items += results } else { found.partial = true }
+            }
             return found
         }
         let dates = ["air_date.gte": from, "air_date.lte": to, "without_genres": ReleaseCalendar.dailyGenres.map(String.init).joined(separator: ",")]
-        async let today = list("/tv/airing_today", ["region": "FR"])
-        async let week = list("/tv/on_the_air", ["region": "FR"])
+        let region = ReleaseCalendar.region(client.language)
+        async let today = list("/tv/airing_today", ["region": region])
+        async let week = list("/tv/on_the_air", ["region": region])
         async let popular = list("/discover/tv", dates.merging(["sort_by": "popularity.desc"]) { $1 }, pages: 2)
         async let known = list("/discover/tv", dates.merging(["sort_by": "vote_count.desc"]) { $1 }, pages: 2)
-        return await ReleaseCalendar.airingShows(today: today, week: week, airing: popular, known: known)
+        let (a, b, c, d) = await (today, week, popular, known)
+        return (ReleaseCalendar.airingShows(today: a.items, week: b.items, airing: c.items, known: d.items), a.partial || b.partial || c.partial || d.partial)
     }
 
     /// Épisodes qui ont une alerte : elle vaut pour le sien, pas pour toute la série.

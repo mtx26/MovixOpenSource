@@ -55,8 +55,12 @@ extension AppModel {
         store.setAll(Library.toggleListItem(store.values, list: id, item))
     }
 
-    func createList(_ name: String, with items: [CustomList.Item] = []) {
-        if let changes = Library.createList(store.values, name: name, items: items) { store.setAll(changes) }
+    /// Faux : une liste sans nom n'est pas créée.
+    @discardableResult
+    func createList(_ name: String, with items: [CustomList.Item] = []) -> Bool {
+        guard let changes = Library.createList(store.values, name: name, items: items) else { return false }
+        store.setAll(changes)
+        return true
     }
 
     func renameList(_ id: String, _ name: String) { store.setAll(Library.renameList(store.values, id, name: name)) }

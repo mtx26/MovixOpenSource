@@ -64,7 +64,7 @@ struct RequestsScreen: View {
             LoadFailure("Demandes injoignables") { attempt += 1 }
         } else if let requests = feed.items {
             if requests.isEmpty {
-                Text("Aucune demande").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                Text(scope == .all && filter.status != nil ? "Aucune demande ne correspond à ce filtre." : "Aucune demande. Une demande se fait sur le site Movix.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             } else {
                 LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridSpacing) {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
@@ -100,7 +100,7 @@ private struct RequestCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PosterCard(item: item ?? MediaItem(id: request.tmdbId, type: request.type, title: "", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil))
+            PosterCard(item: item ?? request.card())
             VStack(alignment: .leading, spacing: 10) {
                 StatusBadge(status: request.status, size: 20)
                 HStack(spacing: 14) {
@@ -118,7 +118,21 @@ private struct RequestCard: View {
         }
         .frame(width: Theme.Layout.poster.width, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .task(id: request.tmdbId) { item = try? await model.catalog.details(type: request.type, id: request.tmdbId).item }
+        .task(id: request.tmdbId) { item = await model.title(of: request) }
+    }
+}
+
+private extension TitleRequest {
+    func card(_ title: String = "") -> MediaItem {
+        MediaItem(id: tmdbId, type: type, title: title, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)
+    }
+}
+
+private extension AppModel {
+    /// Fiche du titre demandé ; « Inconnu » si elle ne se lit pas.
+    func title(of request: TitleRequest) async -> MediaItem? {
+        if let item = try? await catalog.details(type: request.type, id: request.tmdbId).item { return item }
+        return Task.isCancelled ? nil : request.card(String(localized: "Inconnu", bundle: L10n.bundle))
     }
 }
 
@@ -147,7 +161,7 @@ struct RequestScreen: View {
                 }
                 .font(Theme.body(27, weight: .medium))
                 .foregroundStyle(Theme.textMuted)
-                Button { router.open(item ?? MediaItem(id: request.tmdbId, type: request.type, title: "", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)) } label: { Text("Voir la fiche") }
+                Button { router.open(item ?? request.card()) } label: { Text("Voir la fiche") }
                     .buttonStyle(PillButtonStyle())
                 if let overview = item?.overview, !overview.isEmpty {
                     Text(verbatim: overview).foregroundStyle(Theme.text.opacity(0.85)).lineLimit(4)
@@ -183,7 +197,7 @@ struct RequestScreen: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: model.catalogRevision) { item = try? await model.catalog.details(type: request.type, id: request.tmdbId).item }
+        .task(id: model.catalogRevision) { item = await model.title(of: request) }
     }
 
     private var target: LocalizedStringKey {

@@ -6,6 +6,8 @@ struct PosterCard: View {
     var size: CGSize = Theme.Layout.poster
     /// Coche « Vu » dans un coin (films d'une saga).
     var watched = false
+    /// « À suivre » : le prochain film d'une saga.
+    var next = false
     @Environment(\.cardState) private var state
     /// Affiche annoncée, mais illisible.
     @State private var missing = false
@@ -25,10 +27,10 @@ struct PosterCard: View {
                         .padding(14)
                 }
             }
-            .overlay(alignment: .topTrailing) { if watched { WatchedBadge().padding(12) } }
+            .overlay(alignment: .topTrailing) { if watched { WatchedBadge().padding(12) } else if next { NextBadge().padding(12) } }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
             .cardFocusEffect(state)
-            .accessibilityLabel(watched ? Text("\(item.title), vu") : Text(verbatim: item.title))
+            .accessibilityLabel(watched ? Text("\(item.title), vu") : next ? Text("\(item.title), à suivre") : Text(verbatim: item.title))
     }
 }
 
@@ -146,6 +148,17 @@ struct EpisodeCard: View {
             }
             .frame(width: Theme.Layout.still.width, alignment: .leading)
         }
+    }
+}
+
+private struct NextBadge: View {
+    var body: some View {
+        Text("À suivre")
+            .font(Theme.body(20, weight: .bold))
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Theme.accent))
     }
 }
 

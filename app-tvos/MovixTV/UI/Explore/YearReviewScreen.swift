@@ -35,7 +35,13 @@ struct YearScreen: View {
                     } else if failed {
                         LoadFailure("Bilan injoignable") { attempt += 1 }
                     } else if let answer {
-                        if let review = answer.wrapped { content(review) } else { notYet(answer.progress) }
+                        if let review = answer.wrapped {
+                            content(review)
+                        } else if model.store.values[Library.dataCollectionKey] == "false" {
+                            collectionOff
+                        } else {
+                            notYet(answer.progress)
+                        }
                     } else {
                         Waiting()
                     }
@@ -75,6 +81,14 @@ struct YearScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var collectionOff: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            Text("Collecte de données désactivée").font(Theme.display(44)).foregroundStyle(Theme.text)
+            Text("Active-la dans les paramètres du site Movix pour avoir ton bilan.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+        }
+        .padding(.top, 60)
+    }
+
     private func notYet(_ progress: YearAnswer.Progress?) -> some View {
         let percent = progress?.completionPercent ?? 0
         return VStack(alignment: .leading, spacing: 24) {
@@ -104,7 +118,7 @@ struct YearScreen: View {
             number(review.stats.uniqueTitles, "Titres")
             if let days = review.stats.totalActiveDays { number(days, "Jours actifs") }
             if let streak = review.stats.longestStreak { number(streak, "Jours d'affilée") }
-            if let percentile = review.stats.percentile { number(percentile, "des membres ont moins regardé", suffix: " %") }
+            if let top = review.stats.topPercent { number(Text("Top \(top) %"), "des membres") }
         }
         if let persona = review.persona {
             HStack(spacing: 28) {
@@ -156,9 +170,13 @@ struct YearScreen: View {
         persona.id.map { L10n.bundle.localizedString(forKey: "persona-\($0)", value: persona.title, table: nil) } ?? persona.title
     }
 
-    private func number(_ value: Int, _ label: LocalizedStringKey, suffix: String = "") -> some View {
+    private func number(_ value: Int, _ label: LocalizedStringKey) -> some View {
+        number(Text(verbatim: value.formatted(.number.locale(locale))), label)
+    }
+
+    private func number(_ value: Text, _ label: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(verbatim: value.formatted(.number.locale(locale)) + suffix).font(Theme.display(52)).foregroundStyle(Theme.text)
+            value.font(Theme.display(52)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.7)
             Text(label).font(Theme.body(24)).foregroundStyle(Theme.textMuted).lineLimit(2)
         }
         .frame(width: 210, height: 140, alignment: .topLeading)

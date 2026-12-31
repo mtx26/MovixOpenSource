@@ -619,7 +619,7 @@ private nonisolated struct Ordered<Value> {
     }
 }
 
-private nonisolated extension Sequence {
+nonisolated extension Sequence {
     /// Tri qui garde l'ordre d'origine à égalité.
     func ranked(_ before: (Element, Element) -> Bool) -> [Element] {
         enumerated().sorted { before($0.element, $1.element) || (!before($1.element, $0.element) && $0.offset < $1.offset) }.map(\.element)

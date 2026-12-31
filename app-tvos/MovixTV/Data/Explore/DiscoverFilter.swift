@@ -101,8 +101,8 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
         return next
     }
 
-    static let movieGenres = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37]
-    static let tvGenres = [10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10764, 10765, 10766, 10768, 37]
+    static let movieGenres = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37, 10770]
+    static let tvGenres = [10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10764, 10765, 10766, 10768, 37, 10763, 10767]
 }
 
 nonisolated struct Genre: Decodable, Sendable, Identifiable, Hashable {

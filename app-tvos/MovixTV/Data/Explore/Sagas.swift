@@ -86,13 +86,13 @@ extension Catalog {
         return saga
     }
 
-    /// Durée totale des films en minutes, ceux dont la durée est connue ; elle n'est que sur leurs fiches.
-    func runtime(of saga: Saga) async -> Int {
-        await withTaskGroup(of: Int.self) { group in
-            for film in saga.films { group.addTask { (try? await self.details(type: .movie, id: film.id))?.runtime ?? 0 } }
-            var total = 0
-            for await minutes in group { total += minutes }
-            return total
+    /// Durée de chaque film en minutes, quand elle est connue ; elle n'est que sur leurs fiches.
+    func runtimes(of saga: Saga) async -> [Int: Int] {
+        await withTaskGroup(of: (Int, Int).self) { group in
+            for film in saga.films { group.addTask { (film.id, (try? await self.details(type: .movie, id: film.id))?.runtime ?? 0) } }
+            var found: [Int: Int] = [:]
+            for await (id, minutes) in group where minutes > 0 { found[id] = minutes }
+            return found
         }
     }
 

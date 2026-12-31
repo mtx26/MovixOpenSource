@@ -26,13 +26,8 @@ enum ExplorePage: Hashable {
         }
     }
 
-    /// Page ouverte à ce profil ; le bilan demande un compte.
-    func isOpen(ageLimit: Int?, linked: Bool) -> Bool {
-        switch self {
-        case .year where !linked: false
-        default: ageLimit == 0 || !closedUnderLimit
-        }
-    }
+    /// Page ouverte à ce profil.
+    func isOpen(ageLimit: Int?) -> Bool { ageLimit == 0 || !closedUnderLimit }
 }
 
 struct ExploreDestination: View {
@@ -79,7 +74,7 @@ struct ExploreScreen: View {
 
     /// Pages ouvertes à ce profil.
     private var pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] {
-        Self.pages.filter { $0.page.isOpen(ageLimit: model.accounts.ageLimit, linked: model.accounts.account != nil) }
+        Self.pages.filter { $0.page.isOpen(ageLimit: model.accounts.ageLimit) }
     }
 
     var body: some View {

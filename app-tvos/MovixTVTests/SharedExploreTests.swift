@@ -5,7 +5,7 @@ import Testing
 /// Cas communs à toutes les plateformes, lus à la racine du dépôt.
 private func cases(_ file: String) throws -> [String: [[String: Any]]] {
     let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    return try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/\(file)"))) as? [String: [[String: Any]]])
+    return try #require(JSONSerialization.jsonObject(with: SharedList.repaired(Data(contentsOf: root.appending(path: "tests/fixtures/\(file)")))) as? [String: [[String: Any]]])
 }
 
 private func text(_ value: Any?) -> String? {
@@ -145,8 +145,36 @@ struct SharedExploreTests {
         let known: [(String, ExplorePage)] = [("topten", .topTen), ("sagas", .sagas), ("calendar", .calendar), ("surprise", .surprise),
                                               ("cinegraph", .cineGraph(nil)), ("shared", .sharedLists), ("year", .year), ("requests", .requests)]
         for c in try #require(rules["pages"]) {
-            let open = known.filter { $0.1.isOpen(ageLimit: c["age"] as? Int ?? 0, linked: c["linked"] as? Bool ?? false) }.map(\.0)
+            let open = known.filter { $0.1.isOpen(ageLimit: c["age"] as? Int ?? 0) }.map(\.0)
             #expect(open == c["pages"] as? [String], "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func filters() throws {
+        for c in try #require(rules["filterGenres"]) {
+            let genres = c["type"] as? String == "tv" ? DiscoverFilter.tvGenres : DiscoverFilter.movieGenres
+            #expect(genres.sorted() == c["ids"] as? [Int], "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["region"]) {
+            #expect(ReleaseCalendar.region(c["language"] as? String ?? "") == c["region"] as? String, "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func lucky() throws {
+        for c in try #require(rules["lucky"]) {
+            let pages = try #require(c["pages"] as? [Any]).map { page in
+                (page as? [[String: Any]])?.map { raw in
+                    var item = title(raw)
+                    item.overview = raw["overview"] as? String ?? ""
+                    item.backdropPath = raw["backdrop"] as? String
+                    // Un cas qui ne parle pas d'image en a une.
+                    if item.posterPath == nil, item.backdropPath == nil, raw["bare"] == nil { item.posterPath = "/a.jpg" }
+                    return item
+                }
+            }
+            let drawn = Lucky.pool(pages)
+            #expect(drawn.titles.map(\.id) == c["ids"] as? [Int], "\(c["name"] ?? "")")
+            #expect(drawn.failure == (c["error"] as? String).map { $0 == "down" ? .down : .nothing }, "\(c["name"] ?? "")")
         }
     }
 
@@ -177,6 +205,54 @@ struct SharedExploreTests {
         }
         for c in try #require(rules["followedShows"]) {
             #expect(Library.followedShows(c["values"] as? [String: String] ?? [:]) == c["ids"] as? [Int], "\(c["name"] ?? "")")
+        }
+    }
+}
+
+/// Listes des membres : `tests/fixtures/listes-partagees.json`. Bilan : `annee-demandes.json`.
+struct SharedMembersTests {
+    private func list(_ raw: Any?) throws -> SharedList {
+        try JSONDecoder().decode(SharedList.self, from: JSONSerialization.data(withJSONObject: try #require(raw)))
+    }
+
+    @Test func lists() throws {
+        let rules = try cases("listes-partagees.json")
+        for c in try #require(rules["code"]) {
+            #expect(SharedList.code(in: c["text"] as? String ?? "") == c["code"] as? String, "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["read"]) {
+            let found = try list(c["list"])
+            // Les sagas ont leur propre rangée sur Apple TV.
+            let titles = found.titles.map(\.key) + found.sagas.map { "collection:\($0.id)" }
+            #expect(found.items.count == c["items"] as? Int && titles == c["titles"] as? [String] && found.likes == c["likes"] as? Int, "\(c["name"] ?? "")")
+            if let texts = c["texts"] as? [String] { #expect([found.name, found.author, found.items.first?.title] == texts, "\(c["name"] ?? "")") }
+        }
+        for c in try #require(rules["images"]) {
+            let found = try list(["shareCode": "abcd", "avatar": c["avatar"] ?? NSNull(), "items": [["id": 1, "type": "movie", "poster_path": c["poster"] ?? NSNull()]]])
+            #expect(found.avatar == c["keptAvatar"] as? String && found.items.first?.posterPath == c["keptPoster"] as? String, "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["copy"]) {
+            #expect((Library.createList([:], name: c["list"] as? String ?? "") != nil) == c["copied"] as? Bool, "\(c["name"] ?? "")")
+        }
+        let known = [SharedList(code: "codea", name: "Soirée", author: "Camille", avatar: nil, items: []),
+                     SharedList(code: "codeb", name: "Week-end", author: "Noé", avatar: nil, items: [.init(id: 1, type: "movie", title: "Matrix")])]
+        for c in try #require(rules["search"]) {
+            #expect(SharedList.search(known, c["query"] as? String ?? "").map(\.code) == c["codes"] as? [String], "\(c["name"] ?? "")")
+        }
+        for c in try #require(rules["order"]) {
+            #expect(SharedList.catalog(try #require(c["lists"] as? [Any]).map(list)).map(\.code) == c["codes"] as? [String], "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func brokenCharacterKeepsTheRest() throws {
+        let raw = Data(#"{"shareCode":"abcd","listName":"a\ud800b \ud83d\ude00 \\ud800"}"#.utf8)
+        #expect(try JSONDecoder().decode(SharedList.self, from: SharedList.repaired(raw)).name == "a\u{FFFD}b 😀 \\ud800")
+    }
+
+    @Test func topPercent() throws {
+        for c in try #require(try cases("annee-demandes.json")["topPercent"]) {
+            let stats = YearReview.Stats(totalMinutes: 0, uniqueTitles: 0, percentile: c["percentile"] as? Int)
+            #expect(stats.topPercent == c["top"] as? Int, "\(c["name"] ?? "")")
         }
     }
 }
