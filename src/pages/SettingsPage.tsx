@@ -3305,13 +3305,13 @@ const SettingsPage: React.FC = () => {
                           </span>
                           <span
                             className={`text-[10px] px-2 py-0.5 rounded-full shrink-0 ${
-                              available ? 'bg-green-500/20 text-green-300' : 'bg-gray-500/20 text-gray-400'
+                              selected ? 'bg-white/20 text-white' : available ? 'bg-green-500/20 text-green-300' : 'bg-gray-500/20 text-gray-400'
                             }`}
                           >
                             {available ? t('settings.extractions.method.available') : t('settings.extractions.method.unavailable')}
                           </span>
                         </div>
-                        <p className="text-xs text-gray-500 mt-1">
+                        <p className={`mt-1 text-xs ${selected ? 'text-white/80' : 'text-gray-500'}`}>
                           {t(`settings.extractions.method.${key}Desc`)}
                         </p>
                       </button>
