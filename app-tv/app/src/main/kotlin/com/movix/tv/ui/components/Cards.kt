@@ -1,12 +1,14 @@
 package com.movix.tv.ui.components
 
 import android.content.Context
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -94,6 +96,11 @@ fun PosterCard(
     onFocused: () -> Unit,
     modifier: Modifier = Modifier,
     rank: Int? = null,
+    /** Écart entre le rang et l'affiche. */
+    rankGap: Dp = 2.dp,
+    onHold: (() -> Unit)? = null,
+    /** Marque posée en haut à droite de l'affiche. */
+    corner: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val (source, focused) = rememberFocusable(onFocused)
     val progress = focusProgress(focused)
@@ -105,7 +112,8 @@ fun PosterCard(
             Text(
                 rank.toString(),
                 style = MovixType.Hero.copy(fontFamily = Bricolage, fontSize = 64.sp, color = MovixColors.Line),
-                modifier = Modifier.padding(end = 2.dp),
+                maxLines = 1,
+                modifier = Modifier.padding(end = rankGap),
             )
         }
         Box(
@@ -113,12 +121,24 @@ fun PosterCard(
                 .pressScale(press)
                 .focusScale(progress)
                 .focusBrackets { progress.value }
-                .clickable(interactionSource = source, indication = null, onClick = onClick)
+                .combinedClickable(interactionSource = source, indication = null, onLongClick = onHold, onClick = onClick)
                 .size(92.dp, 138.dp)
                 .clip(RoundedCornerShape(7.dp)),
         ) {
             TmdbImage(imageUrl, 92.dp, 138.dp, Modifier.fillMaxSize())
+            corner?.invoke(this)
         }
+    }
+}
+
+/** Coche d'un titre vu, en haut à droite de son image. */
+@Composable
+fun BoxScope.SeenMark() {
+    Box(
+        Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp).background(Color(0xB30A0A0A), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Image(rememberVectorPainter(MovixIcons.Check), null, Modifier.size(11.dp), colorFilter = ColorFilter.tint(MovixColors.Text))
     }
 }
 
@@ -135,6 +155,9 @@ fun LandscapeCard(
     height: Dp = 100.dp,
     badge: String? = null,
     watched: Boolean = false,
+    /** Image cachée par l'anti-spoil. */
+    masked: Boolean = false,
+    onHold: (() -> Unit)? = null,
 ) {
     val (source, focused) = rememberFocusable(onFocused)
     val progress = focusProgress(focused)
@@ -145,11 +168,11 @@ fun LandscapeCard(
                 .pressScale(press)
                 .focusScale(progress)
                 .focusBrackets { progress.value }
-                .clickable(interactionSource = source, indication = null, onClick = onClick)
+                .combinedClickable(interactionSource = source, indication = null, onLongClick = onHold, onClick = onClick)
                 .size(width, height)
                 .clip(CardShape),
         ) {
-            TmdbImage(imageUrl, width, height, Modifier.fillMaxSize())
+            if (masked) MaskedImage() else TmdbImage(imageUrl, width, height, Modifier.fillMaxSize())
             if (badge != null) {
                 Text(
                     badge,
@@ -157,14 +180,7 @@ fun LandscapeCard(
                     modifier = Modifier.padding(7.dp).background(Color(0xB30A0A0A), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
-            if (watched) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp).background(Color(0xB30A0A0A), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Image(rememberVectorPainter(MovixIcons.Check), null, Modifier.size(11.dp), colorFilter = ColorFilter.tint(MovixColors.Text))
-                }
-            }
+            if (watched) SeenMark()
             if (ratio != null) ProgressLine(ratio, Modifier.align(Alignment.BottomStart))
         }
         Spacer(Modifier.height(8.dp))
@@ -183,13 +199,15 @@ fun PillButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     selected: Boolean = false,
+    trailing: ImageVector? = null,
+    /** Fond hors focus. */
+    idle: Color = MovixColors.Chip,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val bg = when {
         focused -> MovixColors.Text
-        selected -> MovixColors.Chip
-        else -> MovixColors.Chip
+        else -> idle
     }
     val fg = if (focused) MovixColors.Ink else MovixColors.Text
     val press = pressProgress(source)
@@ -208,12 +226,36 @@ fun PillButton(
             Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(fg))
         }
         Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (trailing != null) Image(rememberVectorPainter(trailing), null, Modifier.size(12.dp), colorFilter = ColorFilter.tint(fg))
+    }
+}
+
+/** Bouton rond : son nom apparaît au focus, pour garder la place des autres. */
+@Composable
+fun IconPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val press = pressProgress(source)
+    val fg = if (focused) MovixColors.Ink else MovixColors.Text
+    Row(
+        modifier
+            .pressScale(press)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (focused) MovixColors.Text else MovixColors.Chip)
+            .clickable(interactionSource = source, indication = null, onClick = onClick)
+            .height(36.dp)
+            .padding(start = if (focused) 12.dp else 10.dp, end = if (focused) 16.dp else 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Image(rememberVectorPainter(icon), label, Modifier.size(16.dp), colorFilter = ColorFilter.tint(fg))
+        if (focused) Text(label, style = MovixType.Button.copy(color = fg), maxLines = 1)
     }
 }
 
 /** Pastille de saison : fond léger si choisie, blanche au focus. */
 @Composable
-fun TabPill(text: String, selected: Boolean, onClick: () -> Unit, onFocused: () -> Unit = {}) {
+fun TabPill(text: String, selected: Boolean, onClick: () -> Unit, onFocused: () -> Unit = {}, modifier: Modifier = Modifier, icon: ImageVector? = null) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     LaunchedEffect(focused) { if (focused) onFocused() }
@@ -228,16 +270,19 @@ fun TabPill(text: String, selected: Boolean, onClick: () -> Unit, onFocused: () 
         else -> MovixColors.Muted
     }
     val press = pressProgress(source)
-    Text(
-        text,
-        style = MovixType.Button.copy(fontSize = 13.sp, color = fg),
-        modifier = Modifier
+    Row(
+        modifier
             .pressScale(press)
             .clip(RoundedCornerShape(999.dp))
             .background(bg)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 6.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (icon != null) Image(rememberVectorPainter(icon), null, Modifier.size(14.dp), colorFilter = ColorFilter.tint(fg))
+        Text(text, style = MovixType.Button.copy(fontSize = 13.sp, color = fg), maxLines = 1)
+    }
 }
 
 @Composable

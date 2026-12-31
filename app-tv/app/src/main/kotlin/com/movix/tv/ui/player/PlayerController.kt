@@ -42,6 +42,9 @@ import com.movix.tv.data.movix.SourceSelector
 import com.movix.tv.data.movix.StreamKind
 import com.movix.tv.data.movix.SubtitleTrack
 import com.movix.tv.data.tmdb.Episode
+import com.movix.tv.data.party.PartyApi
+import com.movix.tv.data.party.PartyPlayer
+import com.movix.tv.data.party.WatchParty
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.player.DolbyMode
 import com.movix.tv.player.Codecs
@@ -69,6 +72,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import okhttp3.Request
+import kotlin.math.roundToInt
 
 /** Ce que le lecteur ouvre : la demande de sources et de quoi titrer l'écran. */
 @Immutable
@@ -308,7 +312,7 @@ class PlayerController(
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
-                if (next != null && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
+                if (next != null && !guided && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
             }
         }
 
@@ -798,7 +802,7 @@ class PlayerController(
                 // Même liste « Reprendre » que le site (synchronisée) : le titre et
                 // l'épisode ouverts sur la télé y remontent en tête.
                 val req = target.request
-                container.store.set(
+                if (!Library.historyDisabled(values)) container.store.set(
                     Library.CONTINUE_KEY,
                     Library.touchContinue(container.store.values.value, req.type, req.tmdbId, req.season, req.episode),
                 )
@@ -919,13 +923,14 @@ class PlayerController(
     fun saveProgress(ended: Boolean = false) {
         if (phase != PlayerPhase.PLAYING) return
         val dur = (player.duration.takeIf { it > 0 } ?: return) / 1000.0
-        val pos = if (ended) dur else player.currentPosition / 1000.0
+        val credits = segments.firstOrNull { isClosing(it) }?.let { it.range.first / 1000.0 }
+        val pos = Library.positionToSave(player.currentPosition / 1000.0, dur, ended, credits) ?: return
         val key = progressKey
         val req = target.request
         // Portée de l'appli : l'écriture finit même quand l'écran se ferme.
         container.appScope.launch {
             val values = container.store.values.value
-            Library.progressOnStop(pos, dur)?.let { container.store.set(key, it) }
+            container.store.set(key, Library.encodeProgress(pos, dur))
             if (req.isTv) {
                 Library.markOnFinish(values, req.tmdbId, req.season ?: 1, req.episode ?: 1, pos, dur)
                     ?.let { container.store.set(Library.watchedEpisodesKey(req.tmdbId), it) }
@@ -1023,6 +1028,7 @@ class PlayerController(
 
     /** Lance l'épisode [episode] de la saison [season] (panneau Épisodes, épisode suivant). */
     fun playEpisode(season: Int, episode: Int) {
+        if (guided) return
         val req = target.request
         if ((req.season ?: 1) == season && (req.episode ?: 1) == episode) return
         saveProgress()
@@ -1332,7 +1338,7 @@ class PlayerController(
         return code.takeIf { it.length in 2..3 && java.util.Locale(it).getDisplayLanguage(java.util.Locale.ENGLISH) != it }
     }
 
-    private fun showNotice(res: Int) {
+    internal fun showNotice(res: Int) {
         notice = res
         noticeJob?.cancel()
         noticeJob = scope.launch { delay(4_000); notice = null }
@@ -1365,6 +1371,43 @@ class PlayerController(
         qualityJob?.cancel()
         player.removeListener(listener)
         player.release()
+    }
+
+    // ---------- salon WatchParty ----------
+
+    var party by mutableStateOf<WatchParty?>(null)
+    /** Salon conduit par quelqu'un d'autre : épisodes, passages et suite viennent de lui. */
+    val guided: Boolean get() = party?.guided == true
+
+    /** Ce que le salon lit et commande d'ici. */
+    val partyPlayer = object : PartyPlayer {
+        override val request get() = target.request
+        override val ready get() = phase == PlayerPhase.PLAYING && metaWritten && !away && webSource == null && formatIssue == null
+        override val position get() = player.currentPosition / 1000.0
+        override val duration get() = player.duration.takeIf { it > 0 }?.let { it / 1000.0 }
+        override val ahead get() = player.totalBufferedDuration / 1000.0
+        override val playing get() = player.playWhenReady && !ended
+        override val rate get() = player.playbackParameters.speed.toDouble()
+        override val buffering get() = player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE
+        override val ended get() = player.playbackState == Player.STATE_ENDED
+        override fun play(on: Boolean) { player.playWhenReady = on }
+        override fun seek(position: Double) { player.seekTo((position * 1000).toLong()) }
+        override fun speed(rate: Double) {
+            player.playbackParameters = PlaybackParameters(rate.toFloat())
+            // Le menu montre la vitesse du salon, pas ses petites corrections.
+            speed = (rate * 4).roundToInt() / 4f
+        }
+        override fun open(request: PlayRequest, title: String) {
+            saveProgress()
+            if (request.type != target.request.type || request.tmdbId != target.request.tmdbId || request.isAnimeMode != isAnimeMode) {
+                seasonEpisodes.clear()
+                seasonNumbers = emptyList()
+                seasonLabels = emptyMap()
+            }
+            target = PlayTarget(request, title, null)
+            load()
+        }
+        override fun media(position: Double) = PartyApi.media(target.request, target.title, target.backdropPath, listOfNotNull(current) + sources, position)
     }
 
     // ---------- « Vérifier la qualité » ----------

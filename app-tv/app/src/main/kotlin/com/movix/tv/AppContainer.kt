@@ -112,12 +112,19 @@ class AppContainer(context: Context) {
         { store.set(TvKeys.VIP_KEY, it) },
     )
 
+    val live = com.movix.tv.data.live.LiveTv(movix) { vip.activeKey }
+
+    /** Salons WatchParty, sur le service du site. */
+    val party = com.movix.tv.data.party.PartyApi(http, json)
+
     val accountApi = AccountApi(http, json, movix.baseUrl)
     val accounts = AccountManager(context.applicationContext, store, accountApi, vip, json)
     /** Routes `/anime` : sources anime-sama et rangées du catalogue anime. */
     val anime = com.movix.tv.data.anime.AnimeApi(http, json, movix.baseUrl)
     /** Tous les titres affichés passent par ici, filtrés pour le profil qui regarde (restriction d'âge). */
     val catalog = CatalogRepository(tmdb, imdb, ages, accounts, anime)
+    /** Pages d'« Explorer ». */
+    val explore = com.movix.tv.data.explore.ExploreRepository(tmdb, catalog, movix, json)
     /** Œuvres d'anime-sama des titres ouverts : mode anime de la fiche et sources de lecture. */
     val animeWorks = com.movix.tv.data.anime.AnimeWorks(anime)
     private val animeSources = com.movix.tv.data.anime.AnimeSources(animeWorks, anime) { type, id ->

@@ -5,7 +5,11 @@ Jetpack Compose for TV et Media3.
 
 - Catalogue par genre, fiches, filmographie des acteurs, épisodes, recherche,
   Ma liste et réglages.
+- Explorer : Top 10 des membres, sagas, calendrier des sorties, titre au hasard et
+  grille filtrée ; alerte à la sortie d'un épisode.
 - Lecteur natif avec les sources du serveur Movix, reprise et épisode suivant.
+- WatchParty : regarder à plusieurs avec les salons du site ; lecture commune,
+  messages, réactions et invitation par code ou QR.
 - Animes : lecteurs d'anime-sama pour les titres d'animation (VF et VOSTFR),
   rangées « Disponibles en VF » et « Tout le catalogue anime » sur la page Animés.
 - Qualité réelle de chaque source mesurée à la demande ; langue audio,

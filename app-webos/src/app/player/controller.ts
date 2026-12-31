@@ -4,6 +4,7 @@ import * as account from '../lib/account';
 import * as anime from '../lib/anime';
 import { allows, limit } from '../lib/age';
 import { t } from '../lib/i18n';
+import { creditsStartOf } from '../../../../src/utils/watchProgress';
 import * as library from '../lib/library';
 import * as select from '../lib/select';
 import * as service from '../lib/service';
@@ -114,6 +115,10 @@ export class Player {
   /** Classification du titre, pour l'écran de refus. */
   get age(): number | null {
     return this.info ? this.info.age : null;
+  }
+  /** Vidéo lancée : sa position compte. */
+  get live(): boolean {
+    return this.started && !this.closed;
   }
   get request(): SourceRequest {
     const { type, id, season, episode, animeMode } = this.target;
@@ -501,7 +506,7 @@ export class Player {
     this.play(source, this.started ? this.position : this.startAt);
   }
 
-  private say(text: string): void {
+  say(text: string): void {
     this.notice = text;
     clearTimeout(this.noticeTimer);
     this.noticeTimer = setTimeout(() => {
@@ -548,7 +553,7 @@ export class Player {
     // Fin annoncée trop tôt : flux coupé, pas la fin du film.
     if (this.duration > 0 && this.video.currentTime < this.duration * 0.9) return this.broken();
     this.position = this.duration;
-    this.save();
+    this.save(true);
     this.ended = true;
     this.changed();
   };
@@ -556,11 +561,11 @@ export class Player {
     // Les erreurs d'un flux lu par hls.js passent par lui.
     if (!this.hls && this.video.getAttribute('src')) this.broken();
   };
-  save(): void {
+  save(ended = false): void {
     if (!this.started || !this.duration) return;
     this.lastSave = Date.now();
     const { type, id, season, episode } = this.target;
-    library.saveProgress(type, id, season, episode, this.position, this.duration);
+    library.saveProgress(type, id, season, episode, this.position, this.duration, ended, this.creditsStart);
   }
 
   // ---------- commandes ----------
@@ -811,6 +816,10 @@ export class Player {
   isClosing(s: Segment): boolean {
     return /outro|credits/.test(s.kind) && s.start >= this.duration / 2;
   }
+  /** Début du générique de fin, s'il est annoncé. */
+  private get creditsStart(): number | null {
+    return creditsStartOf(this.segments.filter((s) => this.isClosing(s)).map((s) => s.start), this.duration);
+  }
   get segment(): Segment | null {
     return this.segments.filter((s) => this.position >= s.start && this.position < s.end - 1)[0] || null;
   }
@@ -824,7 +833,7 @@ export class Player {
   /** Fin d'épisode : générique annoncé, sinon les 25 dernières secondes. */
   get nearEnd(): boolean {
     if (!this.next || !this.started || this.duration < 60) return false;
-    const outro = this.segments.filter((s) => this.isClosing(s))[0];
-    return this.position >= (outro ? outro.start : this.duration - 25);
+    const credits = this.creditsStart;
+    return this.position >= (credits === null ? this.duration - 25 : credits);
   }
 }

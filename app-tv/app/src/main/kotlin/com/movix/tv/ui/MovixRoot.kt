@@ -50,10 +50,29 @@ import com.movix.tv.ui.details.DetailsScreen
 import com.movix.tv.ui.person.PersonScreen
 import com.movix.tv.ui.home.BrowseScreen
 import com.movix.tv.ui.home.CollectionScreen
-import com.movix.tv.ui.home.WatchlistScreen
+import com.movix.tv.ui.library.LibraryScreen
+import com.movix.tv.ui.live.LivePlayerScreen
+import com.movix.tv.ui.live.LiveTvScreen
+import com.movix.tv.ui.explore.AlertBanner
+import com.movix.tv.ui.explore.CalendarScreen
+import com.movix.tv.ui.explore.DiscoverScreen
+import com.movix.tv.ui.explore.ExploreScreen
+import com.movix.tv.ui.explore.SagaScreen
+import com.movix.tv.ui.explore.SagasScreen
+import com.movix.tv.ui.explore.SurpriseScreen
+import com.movix.tv.ui.explore.TopTenScreen
+import com.movix.tv.ui.components.LocalTitleMenu
+import com.movix.tv.ui.components.TitleMenu
+import com.movix.tv.ui.library.ListPicker
+import com.movix.tv.ui.nav.ExplorePage
+import com.movix.tv.data.local.ShelfEntry
+import com.movix.tv.data.tmdb.MediaItem
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import com.movix.tv.ui.nav.Navigator
 import com.movix.tv.ui.nav.Route
 import com.movix.tv.ui.nav.Section
+import com.movix.tv.ui.party.PartiesScreen
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.player.PlayerScreen
 import com.movix.tv.ui.search.SearchScreen
@@ -77,12 +96,14 @@ fun MovixRoot(onExit: () -> Unit) {
     val container = LocalContext.current.container
     val values by container.store.values.collectAsStateWithLifecycle()
     // Entrées du menu de gauche cachées dans les réglages (lues en direct).
-    val railHidden = railHiddenSections(values)
+    val railChosen = railHiddenSections(values)
     // Restriction d'âge du profil : les écrans de titres en dépendent. Une autre
     // restriction (autre profil, réglage changé sur le site) leur donne un état
     // neuf : aucune carte, grille ni recherche de l'ancien profil ne reste.
     val ageLimit by container.catalog.ageLimit.collectAsStateWithLifecycle()
     val age = ageKey(ageLimit)
+    // La TV en direct n'a pas d'âge et un salon réunit des inconnus : masqués pour un profil limité.
+    val railHidden = if (ageLimit == 0) railChosen else railChosen + Section.LIVE + Section.PARTY
 
     // « Qui regarde ? » : au lancement (compte à plusieurs profils) ou depuis
     // Réglages › Compte. Rien n'est affiché avant de savoir s'il faut le montrer.
@@ -109,6 +130,12 @@ fun MovixRoot(onExit: () -> Unit) {
     // léger zoom. Toutes les sections partagent une clé : changer de section ne
     // recrée pas le rail (il perdrait le focus). Mode léger : fondu seul.
     val lowRam = LocalLowRam.current
+    // Appui long sur une affiche, de n'importe quel écran.
+    var held by remember { mutableStateOf<MediaItem?>(null) }
+    var listing by remember { mutableStateOf<ShelfEntry?>(null) }
+    held?.let { m -> TitleMenu(m, onPlay = { nav.push(Route.Player(it)) }, onLists = { listing = it }, onClose = { held = null }) }
+    listing?.let { ListPicker(it) { listing = null } }
+    CompositionLocalProvider(LocalTitleMenu provides { held = it }) {
     if (!started) {
         Box(Modifier.fillMaxSize().background(MovixColors.Ink))
     } else if (picker != null) {
@@ -122,6 +149,10 @@ fun MovixRoot(onExit: () -> Unit) {
                 is Route.Person -> "person:${r.id}"
                 is Route.Collection -> "collection:${r.rowId}:${r.openedAt}"
                 is Route.Player -> "player"
+                is Route.Channel -> "channel"
+                is Route.Explore -> "explore:${r.openedAt}"
+                is Route.Saga -> "saga:${r.id}"
+                is Route.Discover -> "discover:${r.openedAt}"
                 Route.Link -> "link"
             }
         },
@@ -149,7 +180,18 @@ fun MovixRoot(onExit: () -> Unit) {
                             onSwitchProfile = { picker = ProfilePickerFrom.SETTINGS },
                             onManageProfiles = { pickerManage = true; picker = ProfilePickerFrom.SETTINGS },
                         )
-                        Section.WATCHLIST -> WatchlistScreen(onOpen = { nav.push(Route.Details(it.type, it.id, it)) }, onEmptyBack = { railRequester.requestFocus() }, modifier = contentModifier.padding(start = 60.dp))
+                        Section.WATCHLIST -> LibraryScreen(
+                            onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
+                            onOpenSaga = { nav.push(Route.Saga(it.id)) },
+                            modifier = contentModifier.padding(start = 60.dp),
+                        )
+                        // Ignoré si un écran est déjà par-dessus (double appui sur OK pendant le fondu).
+                        Section.EXPLORE -> ExploreScreen(onOpen = { if (nav.current == route) nav.push(it) }, modifier = contentModifier)
+                        Section.LIVE -> LiveTvScreen(onOpen = { list, channel -> nav.push(Route.Channel(list, channel)) }, modifier = contentModifier.padding(start = 60.dp))
+                        Section.PARTY -> PartiesScreen(
+                            onJoin = { target, seat -> if (nav.current == route) nav.push(Route.Player(target, seat)) },
+                            modifier = contentModifier.padding(start = 60.dp),
+                        )
                         else -> BrowseScreen(
                             section = route.section,
                             onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
@@ -183,6 +225,7 @@ fun MovixRoot(onExit: () -> Unit) {
                         modifier = Modifier.fillMaxSize(),
                         onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
                         onPerson = { if (nav.current == route) nav.push(Route.Person(it.id, it.name, it.profilePath)) },
+                        onSaga = { if (nav.current == route) nav.push(Route.Saga(it)) },
                     )
                 }
             }
@@ -211,10 +254,32 @@ fun MovixRoot(onExit: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            is Route.Explore -> saveable.SaveableStateProvider("explore:${route.openedAt}|$age") {
+                val open = { m: MediaItem -> if (nav.current == route) nav.push(Route.Details(m.type, m.id, m)) }
+                when (route.page) {
+                    ExplorePage.TOPTEN -> TopTenScreen(route.openedAt, open, Modifier.fillMaxSize())
+                    ExplorePage.SAGAS -> SagasScreen({ if (nav.current == route) nav.push(Route.Saga(it)) }, Modifier.fillMaxSize())
+                    ExplorePage.CALENDAR -> CalendarScreen(route.openedAt, open, Modifier.fillMaxSize())
+                    ExplorePage.SURPRISE -> SurpriseScreen("${route.openedAt}|$age", open, Modifier.fillMaxSize())
+                }
+            }
+            is Route.Saga -> saveable.SaveableStateProvider("saga:${route.id}|$age") {
+                SagaScreen(route.id, onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, onPlay = { nav.push(Route.Player(it)) }, modifier = Modifier.fillMaxSize())
+            }
+            is Route.Discover -> saveable.SaveableStateProvider("discover:${route.openedAt}|$age") {
+                DiscoverScreen(route.filter, "${route.openedAt}|$age", onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, modifier = Modifier.fillMaxSize())
+            }
+            // Limite d'âge arrivée pendant la lecture (réglage changé sur le site) : la chaîne se ferme.
+            is Route.Channel -> if (ageLimit == 0) {
+                LivePlayerScreen(route.channels, route.channel, onExit = { if (nav.current == route) nav.pop() })
+            } else {
+                LaunchedEffect(route) { if (nav.current == route) nav.pop() }
+            }
             // L'épisode suivant reste dans la même série : la vérification vaut pour lui aussi.
             is Route.Player -> AgeGate(route.target.request.type, route.target.request.tmdbId, onBack = { if (nav.current == route) nav.pop() }) {
                 PlayerScreen(
                     target = route.target,
+                    seat = route.seat,
                     onExit = { nav.pop() },
                 )
             }
@@ -226,6 +291,9 @@ fun MovixRoot(onExit: () -> Unit) {
         }
         }
     }
+    }
+    val quiet = when (nav.current) { is Route.Player, is Route.Channel, Route.Link -> true; else -> false }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { AlertBanner(active = started && picker == null && !quiet) }
 
     // Premier lancement sans compte : l'écran de connexion est proposé une fois.
     LaunchedEffect(Unit) {
