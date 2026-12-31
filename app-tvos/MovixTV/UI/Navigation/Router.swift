@@ -148,6 +148,15 @@ final class Router {
         overlay = .player(target)
     }
 
+    /// Profil devenu limité : quitte la première page qui lui est fermée, et celles ouvertes depuis elle.
+    func leaveClosedPages() {
+        let closed = path.firstIndex { route in
+            guard case .explore(let page) = route else { return false }
+            return page.closedUnderLimit
+        }
+        if let closed { path.removeSubrange(closed...) }
+    }
+
     func show(_ section: Section) {
         path = []
         self.section = section

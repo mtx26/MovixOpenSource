@@ -34,7 +34,7 @@ struct DetailsScreen: View {
             }
 
             if case .blocked(let age, let limit)? = blocked {
-                MessageView(title: "Pas pour ce profil", message: blockedMessage(age: age, limit: limit), action: "Retour") {
+                MessageView(title: "Contenu restreint", message: .blocked(age: age, limit: limit), action: "Retour") {
                     if !router.path.isEmpty { router.path.removeLast() }
                 }
                 .padding(.leading, 120)
@@ -306,14 +306,6 @@ struct DetailsScreen: View {
     }
 
     // MARK: Chargement
-
-    private func blockedMessage(age: Int?, limit: Int) -> LocalizedStringKey {
-        if let age {
-            "Ce titre est classé \(age)+ : au-delà de la limite de ce profil (\(limit) ans)."
-        } else {
-            "Ce titre n'a pas de classification vérifiée : il est masqué pour les profils limités aux \(limit) ans."
-        }
-    }
 
     private func load() async {
         failed = false

@@ -90,7 +90,11 @@ struct PagedGrid<Header: View>: View {
     @State private var loading = false
     @State private var failed = false
     /// Liste à laquelle appartiennent `items`.
-    @State private var loadedSpec: RowSpec?
+    @State private var loadedList: Listing?
+
+    /// Une autre limite d'âge ou langue (`revision`) repart aussi de la page 1.
+    private struct Listing: Hashable { var spec: RowSpec, revision: Int }
+    private var listing: Listing { Listing(spec: spec, revision: model.catalogRevision) }
 
     var body: some View {
         ZStack {
@@ -110,13 +114,13 @@ struct PagedGrid<Header: View>: View {
         }
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: spec) {
-            guard loadedSpec != spec else { return }
+        .task(id: listing) {
+            guard loadedList != listing else { return }
             items = []
             page = 0
             hasMore = true
             loading = false
-            loadedSpec = spec
+            loadedList = listing
             await loadMore()
         }
     }
@@ -124,16 +128,16 @@ struct PagedGrid<Header: View>: View {
     private func loadMore() async {
         guard hasMore, !loading else { return }
         loading = true
-        let wanted = spec
+        let wanted = listing
         do {
             // Profil limité : une page peut ne rien garder ; on va chercher la
             // suivante (quelques-unes au plus), sinon la grille ne bougerait plus.
             var added = 0
             var tries = 0
             repeat {
-                let next = try await model.catalog.page(wanted, page: page + 1)
+                let next = try await model.catalog.page(wanted.spec, page: page + 1)
                 // Filtre changé pendant l'attente : ces titres ne sont plus à montrer.
-                guard wanted == loadedSpec else { return }
+                guard wanted == loadedList else { return }
                 let known = Set(items.map(\.key))
                 let fresh = next.items.filter { !known.contains($0.key) }
                 items += fresh
@@ -144,7 +148,7 @@ struct PagedGrid<Header: View>: View {
             } while added == 0 && hasMore && tries < 5
             failed = false
         } catch {
-            guard wanted == loadedSpec else { return }
+            guard wanted == loadedList else { return }
             failed = true
         }
         loading = false

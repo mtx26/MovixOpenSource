@@ -17,6 +17,14 @@ enum ExplorePage: Hashable {
     /// Titres demandés par les membres, et l'une de ces demandes.
     case requests
     case request(TitleRequest)
+
+    /// Sans restriction d'âge côté serveur : fermées à un profil limité.
+    var closedUnderLimit: Bool {
+        switch self {
+        case .sharedLists, .sharedList, .requests, .request, .parties, .cineGraph, .year: true
+        case .topTen, .sagas, .calendar, .surprise, .discover, .saga: false
+        }
+    }
 }
 
 struct ExploreDestination: View {
@@ -66,12 +74,8 @@ struct ExploreScreen: View {
     /// Pages ouvertes à ce profil.
     private var pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] {
         Self.pages.filter {
-            switch $0.page {
-            // Sans restriction d'âge côté serveur.
-            case .sharedLists, .requests, .parties, .cineGraph: model.accounts.ageLimit == 0
-            case .year: model.accounts.account != nil && model.accounts.ageLimit == 0
-            default: true
-            }
+            if $0.page == .year, model.accounts.account == nil { return false }
+            return model.accounts.ageLimit == 0 || !$0.page.closedUnderLimit
         }
     }
 

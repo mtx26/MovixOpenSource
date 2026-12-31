@@ -14,7 +14,7 @@ extension AppModel {
         let ticket = try await api.joinParty(code: code, nickname: name, seat: PartySeat.last?.token)
         let room = try await api.partyRoom(ticket)
         guard let request = room.media.request else { throw PartyProblem.unknownTitle }
-        enter(WatchParty(ticket: ticket, room: room, leads: false, api: api, session: session), name: name)
+        try enter(WatchParty(ticket: ticket, room: room, leads: false, api: api, session: session), name: name)
         return PlayTarget(request: request, title: room.media.title)
     }
 
@@ -26,7 +26,7 @@ extension AppModel {
         let ticket = try await api.createParty(nickname: name, media: media, mode: mode, isPublic: isPublic)
         let room = try await api.partyRoom(ticket)
         let made = WatchParty(ticket: ticket, room: room, leads: true, api: api, session: session)
-        enter(made, name: name)
+        try enter(made, name: name)
         made.attach(controller)
         made.start()
         // Un serveur qui ne connaît pas le mode demandé ouvre le salon en Classique, sans le dire.
@@ -41,7 +41,12 @@ extension AppModel {
         partyPanel = false
     }
 
-    private func enter(_ next: WatchParty, name: String) {
+    private func enter(_ next: WatchParty, name: String) throws {
+        // Limite d'âge arrivée pendant l'attente du serveur.
+        guard accounts.ageLimit == 0 else {
+            next.leave()
+            throw CancellationError()
+        }
         party?.leave()
         next.siteHost = accounts.siteHost
         party = next
