@@ -363,6 +363,7 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
                                 },
                                 onFocused = {},
                                 onHold = { menu(item) },
+                                title = item.title,
                                 modifier = at(item.key),
                             )
                         }

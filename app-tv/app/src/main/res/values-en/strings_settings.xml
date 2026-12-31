@@ -122,4 +122,7 @@
     <string name="playback_remember">Remember my last choices</string>
     <string name="playback_remember_body">Subtitles, audio language and version picked during playback become the preferences.</string>
     <string name="playback_prefs_reset">Reset playback preferences</string>
+    <string name="playback_prefs_reset_title">Reset playback preferences?</string>
+    <string name="playback_prefs_reset_body">Audio, version, quality and subtitles go back to the defaults for this profile on this TV.</string>
+    <string name="playback_prefs_reset_do">Reset</string>
 </resources>

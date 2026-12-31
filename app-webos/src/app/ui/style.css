@@ -106,6 +106,9 @@ svg.fill { fill: currentColor; stroke: none; }
 .row.resume .strip { padding-top: 44px; padding-left: 54px; }
 .im { position: relative; border-radius: 14px; background: var(--panel) center / cover; overflow: hidden; }
 .post .im { width: 184px; height: 276px; }
+/* Affiche absente : le titre. */
+.nt { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 14px; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 24px/30px Instrument, sans-serif; }
+.nt .five { -webkit-line-clamp: 5; }
 .rank { display: flex; align-items: flex-end; margin-right: 12px; }
 .rank .no { font: 800 128px/128px Bricolage, sans-serif; color: var(--line); padding-right: 4px; }
 .more .im { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px solid var(--line); }

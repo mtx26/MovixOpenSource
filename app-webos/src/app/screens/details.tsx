@@ -113,6 +113,8 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const heldSeen = !!held && library.watched(id, season, held.number);
   /** Pas encore sorti : on peut demander à être prévenu, pas le marquer vu. */
   const soon = !!held && !!held.airDate && held.airDate > toDateKey(new Date());
+  /** Sans date dans une série en cours : pas sorti non plus, et aucun jour où prévenir. */
+  const undated = !!held && !inMode && !held.airDate && d.status !== 'Ended' && d.status !== 'Canceled';
   const alerted = !!held && !!alerts()[alertId(id, season, held.number)];
   const before = held && eps.value ? eps.value.filter((e) => e.number < held.number) : [];
   return (
@@ -222,10 +224,10 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           picture={hides('episodeImages', id, season, held.number) ? null : image(held.still || d.backdrop, 'w500')}
           onClose={() => setHeld(null)}
           actions={[
-            soon
+            ...(undated ? [] : [soon
               ? { icon: 'bell', label: t(alerted ? 'alert_remove' : 'alert_add'), onOk: () => setJson(ALERTS, toggleAlert(alerts(), d, season, held, held.airDate!)) }
-              : { icon: heldSeen ? 'eyeoff' : 'eye', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) },
-            ...(before.length && !soon ? [{ icon: 'check', label: t('action_watched_upto'), onOk: () => mark(before.concat(held), true) }] : []),
+              : { icon: heldSeen ? 'eyeoff' : 'eye', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) }]),
+            ...(before.length && !soon && !undated ? [{ icon: 'check', label: t('action_watched_upto'), onOk: () => mark(before.concat(held), true) }] : []),
             { icon: 'check', label: t('action_season_watched'), onOk: () => mark(eps.value!, true) },
             { icon: 'eyeoff', label: t('action_season_unwatched'), onOk: () => mark(eps.value!, false) },
           ]}

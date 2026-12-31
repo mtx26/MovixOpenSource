@@ -211,7 +211,12 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     val animeWork = animeLoad?.getOrNull()
     // Choix fait avec le bouton « Mode anime » ; `null` : celui du site par défaut.
     var animeChoice by rememberSaveable(item.id) { mutableStateOf<Boolean?>(null) }
-    val animeMode = animeWork != null && (animeChoice ?: AnimeMode.onByDefault(item.id))
+    // La reprise d'un épisode qu'anime-sama n'a pas ouvre les saisons de TMDB : sinon elle se perdrait.
+    val animeDefault = remember(animeWork) {
+        val at = Library.resumeEpisode(values, item.id)
+        animeWork != null && AnimeMode.onByDefault(item.id) && (at == null || AnimeMode.resume(animeWork, at.first, at.second) != null)
+    }
+    val animeMode = animeWork != null && (animeChoice ?: animeDefault)
     // Œuvre encore demandée : ni saisons TMDB ni saisons anime, pour ne pas les voir basculer.
     val animePending = animeAllowed && animeLoad == null
     val seasonNumbers = when {
@@ -470,6 +475,8 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
             val before = episodes.filter { it.number < ep.number }
             // Pas encore sorti : on peut demander à être prévenu, pas le marquer vu.
             val airs = ep.airDate?.takeIf { it > Explore.day(Instant.now()) }
+            // Sans date dans une série en cours : pas sorti non plus, et aucun jour où prévenir.
+            val undated = ep.airDate.isNullOrBlank() && !d.ended
             val alerted = Explore.hasAlert(values[Explore.ALERTS], item.id, season, ep.number)
             fun mark(label: Int, icon: ImageVector, on: Boolean, list: List<Episode>) =
                 HoldAction(icon, context.getString(label)) { container.setEpisodes(item, season, list, on) }
@@ -481,8 +488,9 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     if (airs != null) HoldAction(MovixIcons.Bell, context.getString(if (alerted) R.string.alert_remove else R.string.alert_add)) {
                         container.appScope.launch { container.store.update(Explore.ALERTS) { Explore.toggleAlert(it, item.id, item.title, season, ep.number, ep.title, airs) } }
                     }
+                    else if (undated) null
                     else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else mark(R.string.action_watched_add, MovixIcons.Eye, true, listOf(ep)),
-                    if (before.isEmpty() || airs != null) null else mark(R.string.action_watched_upto, MovixIcons.Check, true, before + ep),
+                    if (before.isEmpty() || airs != null || undated) null else mark(R.string.action_watched_upto, MovixIcons.Check, true, before + ep),
                     mark(R.string.action_season_watched, MovixIcons.Check, true, episodes),
                     mark(R.string.action_season_unwatched, MovixIcons.EyeOff, false, episodes),
                 ),
@@ -567,7 +575,7 @@ private fun DetailsExtras(
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 items(d.similar, key = { it.key }) { m ->
-                    PosterCard(imageUrl = TmdbImage.poster(m.posterPath), onClick = { onOpen(m) }, onFocused = {}, onHold = { menu(m) })
+                    PosterCard(imageUrl = TmdbImage.poster(m.posterPath), onClick = { onOpen(m) }, onFocused = {}, onHold = { menu(m) }, title = m.title)
                 }
             }
         }

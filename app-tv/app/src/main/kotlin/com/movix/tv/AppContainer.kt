@@ -217,7 +217,8 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
     /** Langue de l'appli, choisie dans les réglages ou celle de la télé : titres TMDB, sous-titres en premier. */
-    fun uiLanguage(): String = UiPrefs.language(store.values.value) ?: appContext.resources.configuration.locales[0].language
+    fun uiLanguage(): String =
+        UiPrefs.language(store.values.value) ?: if (appContext.resources.configuration.locales[0].language == "fr") "fr" else "en"
 
     /** Langue des titres demandés à TMDB : « en », sinon « fr ». */
     fun titleLanguage(): String = tmdb.language().take(2)

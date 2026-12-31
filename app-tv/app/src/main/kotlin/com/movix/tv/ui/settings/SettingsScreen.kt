@@ -1,11 +1,8 @@
 package com.movix.tv.ui.settings
 
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.movix.tv.BuildConfig
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,15 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,18 +37,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.movix.tv.R
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.movix.tv.data.account.VipProfileRule
 import com.movix.tv.container
 import com.movix.tv.data.local.TvKeys
@@ -68,6 +54,7 @@ import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.components.rememberParentalGate
 import com.movix.tv.ui.library.ConfirmDialog
+import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.appLanguage
@@ -152,6 +139,8 @@ fun SettingsScreen(
                     // En revenant du contenu, le focus retrouve la section ouverte.
                     .focusRestorer(selectedTab)
                     .focusGroup()
+                    // Le dernier onglet ne touche pas le bord de l'écran.
+                    .padding(bottom = 24.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -195,7 +184,11 @@ fun SettingsScreen(
                             LanguageRow()
                         }
                         Pane.UPDATE -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { UpdateSection() }
-                        Pane.ABOUT -> PaneHeader(stringResource(R.string.settings_about), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
+                        Pane.ABOUT -> Column {
+                            PaneHeader(stringResource(R.string.settings_about), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
+                            Text(stringResource(R.string.settings_about_tmdb), style = MovixType.Body)
+                            Text(stringResource(R.string.settings_about_license), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp))
+                        }
                     }
                 }
             }
@@ -307,7 +300,7 @@ private fun VipPane() {
         Text(stringResource(R.string.settings_vip_body), style = MovixType.Body)
         Spacer(Modifier.height(12.dp))
         // Clé VIP : lettres, chiffres et tirets (`VIP-…`).
-        KeyField(vipInput, { vipInput = it.filter { c -> c.code < 128 && c.isLetterOrDigit() || c == '-' || c == '_' } }, ::saveVip, hidden = true)
+        NameField(vipInput, { vipInput = it.filter { c -> c.code < 128 && c.isLetterOrDigit() || c == '-' || c == '_' } }, "", KeyboardCapitalization.None, hidden = true, onDone = ::saveVip)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(stringResource(R.string.settings_vip_save), ::saveVip)
@@ -335,6 +328,7 @@ private fun TmdbPane() {
     val container = LocalContext.current.container
     val scope = rememberCoroutineScope()
     var key by remember { mutableStateOf(container.store.get(TvKeys.TMDB_KEY).orEmpty()) }
+    var saved by remember { mutableStateOf(key.isNotEmpty()) }
     var message by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -344,7 +338,7 @@ private fun TmdbPane() {
         scope.launch {
             val k = key.trim()
             message = when (runCatching { container.tmdb.validateKey(k) }.getOrNull()) {
-                true -> { container.store.set(TvKeys.TMDB_KEY, k); R.string.settings_tmdb_ok }
+                true -> { container.store.set(TvKeys.TMDB_KEY, k); saved = true; R.string.settings_tmdb_ok }
                 false -> R.string.settings_tmdb_bad
                 null -> R.string.settings_tmdb_network
             }
@@ -357,37 +351,22 @@ private fun TmdbPane() {
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.settings_tmdb_body), style = MovixType.Body)
         Spacer(Modifier.height(12.dp))
-        KeyField(key, { key = it.filter { c -> c.isLetterOrDigit() } }, ::save)
+        NameField(key, { key = it.filter { c -> c.isLetterOrDigit() } }, "", KeyboardCapitalization.None, hidden = true, onDone = ::save)
         Spacer(Modifier.height(12.dp))
-        PillButton(stringResource(R.string.settings_tmdb_save), ::save)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton(stringResource(R.string.settings_tmdb_save), ::save)
+            if (saved) {
+                PillButton(stringResource(R.string.settings_tmdb_reset), {
+                    scope.launch { container.store.set(TvKeys.TMDB_KEY, null); saved = false; key = ""; message = R.string.settings_tmdb_default }
+                })
+            }
+        }
         message?.let {
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(it), style = MovixType.Body.copy(color = if (it == R.string.settings_tmdb_ok) MovixColors.Text else MovixColors.Red))
+            Text(stringResource(it), style = MovixType.Body.copy(color = if (it == R.string.settings_tmdb_ok || it == R.string.settings_tmdb_default) MovixColors.Text else MovixColors.Red))
         }
         Spacer(Modifier.height(24.dp))
     }
-}
-
-@Composable
-private fun KeyField(value: String, onChange: (String) -> Unit, onDone: () -> Unit, hidden: Boolean = false) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    BasicTextField(
-        value = value,
-        onValueChange = onChange,
-        singleLine = true,
-        textStyle = MovixType.Button.copy(fontSize = 15.sp),
-        cursorBrush = SolidColor(MovixColors.Text),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        interactionSource = source,
-        visualTransformation = if (hidden) PasswordVisualTransformation() else VisualTransformation.None,
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MovixColors.Panel, RoundedCornerShape(10.dp))
-            .border(2.dp, if (focused) MovixColors.Text else MovixColors.Line, RoundedCornerShape(10.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-    )
 }
 
 /**

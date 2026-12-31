@@ -103,10 +103,14 @@
     <string name="settings_tmdb_ok">Clé acceptée.</string>
     <string name="settings_tmdb_bad">TMDB refuse cette clé. Vérifie-la puis réessaie.</string>
     <string name="settings_tmdb_network">TMDB ne répond pas. Vérifie la connexion.</string>
+    <string name="settings_tmdb_reset">Revenir à la clé de Movix</string>
+    <string name="settings_tmdb_default">La clé de Movix est de nouveau utilisée.</string>
     <string name="settings_language">Langue</string>
     <string name="lang_auto">Langue de la télé</string>
     <string name="settings_about">À propos</string>
     <string name="settings_version">Version %s</string>
+    <string name="settings_about_tmdb">Ce produit utilise l\'API de TMDB sans être approuvé ni certifié par TMDB.</string>
+    <string name="settings_about_license">Code ouvert sous licence CC BY-NC 4.0.</string>
 
     <string name="link_title">Connecte ta télé à ton compte Movix</string>
     <string name="link_step1_before">"Sur ton téléphone, ouvre "</string>

@@ -312,6 +312,12 @@ fun BrowseScreen(
                 action = stringResource(R.string.action_retry),
                 onAction = vm::load,
             )
+            BrowseStatus.AgeUnknown -> Message(
+                title = stringResource(R.string.age_unknown_title),
+                body = stringResource(R.string.age_unknown_body),
+                action = stringResource(R.string.action_retry),
+                onAction = vm::load,
+            )
             // Profil enfant : tout ce que la page propose dépasse sa restriction d'âge.
             BrowseStatus.OnlyHidden -> Message(
                 title = stringResource(R.string.age_page_empty_title),
@@ -380,8 +386,8 @@ fun BrowseScreen(
                                     restoreRequester = restore,
                                     onFocus = { focusedHero = it.hero(); heroPaused = false; lastKey = "${row.spec.id}|${it.key}" },
                                     onOpen = onOpen,
-                                    // Rangée qui porte une vraie collection : sa liste complète, paginée.
-                                    onSeeAll = if (row.spec.collection) ({ onOpenCollection(row.spec.id) }) else null,
+                                    // Liste complète, paginée ; un Top 10 n'a pas de suite.
+                                    onSeeAll = if (row.spec.layout != RowLayout.RANK) ({ onOpenCollection(row.spec.id) }) else null,
                                     onSeeAllFocus = { heroPaused = true; lastKey = "${row.spec.id}|$SEE_ALL_KEY" },
                                 )
                             }
@@ -509,6 +515,7 @@ private fun MediaRow(
                     onClick = { onOpen(item) },
                     onFocused = { onFocus(item) },
                     onHold = { menu(item) },
+                    title = item.title,
                     rank = if (layout == RowLayout.RANK) index + 1 else null,
                     modifier = Modifier
                         .then(if (index == 0 && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier)

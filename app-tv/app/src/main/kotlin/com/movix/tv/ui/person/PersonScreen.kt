@@ -278,6 +278,7 @@ private fun CreditRow(
                     onClick = { onOpen(c) },
                     onFocused = { focused = c },
                     onHold = { menu(c.item) },
+                    title = c.item.title,
                     modifier = Modifier
                         .then(if (index == 0 && firstRequester != null) Modifier.focusRequester(firstRequester) else Modifier)
                         .then(if (c.item.key == restoreKey) Modifier.focusRequester(restoreRequester) else Modifier),

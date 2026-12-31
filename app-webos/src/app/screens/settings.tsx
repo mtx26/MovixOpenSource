@@ -383,7 +383,22 @@ const Playback = () => {
       </Block>
       <Toggle title={t('playback_remember')} body={t('playback_remember_body')} on={p.remember} onOk={() => store.setPlayback({ remember: !p.remember })} />
       <div class="btns" style={{ marginTop: '8px' }}>
-        <Button label={t('playback_prefs_reset')} onOk={() => store.setPlayback(store.PLAYBACK)} />
+        <Button label={t('playback_prefs_reset')} onOk={() =>
+          nav.open('ask', {
+            title: t('playback_prefs_reset_title'),
+            body: t('playback_prefs_reset_body'),
+            actions: [
+              { label: t('list_cancel'), onOk: () => nav.close() },
+              {
+                label: t('playback_prefs_reset_do'),
+                onOk: () => {
+                  nav.close();
+                  store.setPlayback(store.PLAYBACK);
+                },
+              },
+            ],
+          })
+        } />
       </div>
     </Scroll>
   );
@@ -453,9 +468,14 @@ const TmdbPane = () => {
       <Field hidden value={key} onInput={(s) => setKey(s.replace(/[^\w-]/g, ''))} />
       <div class="btns">
         <Button label={t('settings_tmdb_save')} onOk={save} />
+        {!!store.prefs().tmdbKey && <Button label={t('settings_tmdb_reset')} onOk={() => {
+          store.setPrefs({ tmdbKey: '' });
+          setKey('');
+          setNote('default');
+        }} />}
       </div>
       {note && (
-        <p class={note === 'ok' ? 'body light' : 'body red'} style={{ marginTop: '20px' }}>
+        <p class={note === 'ok' || note === 'default' ? 'body light' : 'body red'} style={{ marginTop: '20px' }}>
           {t(`settings_tmdb_${note}`)}
         </p>
       )}
@@ -476,6 +496,8 @@ const Language = () => (
 const About = () => (
   <Scroll>
     <Head title={t('settings_about')} body={t('settings_version', __VERSION__)} />
+    <p class="body">{t('settings_about_tmdb')}</p>
+    <p class="body" style={{ marginTop: '16px' }}>{t('settings_about_license')}</p>
   </Scroll>
 );
 

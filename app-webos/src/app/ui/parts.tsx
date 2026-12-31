@@ -180,10 +180,13 @@ export const Bar = ({ ratio }: { ratio: number }) => (
   </div>
 );
 
-export const Poster = ({ item, rank, children, ...p }: FocusProps & { item: { poster: string | null }; rank?: number }) => (
+export const Poster = ({ item, rank, children, ...p }: FocusProps & { item: { poster: string | null; title?: string }; rank?: number }) => (
   <F {...p} class={rank ? 'card post rank' : 'card post'}>
     {rank && <span class="no">{rank}</span>}
-    <Picture src={image(item.poster, 'w342')}>{children}</Picture>
+    <Picture src={image(item.poster, 'w342')}>
+      {!item.poster && item.title && <span class="nt"><span class="clamp five">{item.title}</span></span>}
+      {children}
+    </Picture>
   </F>
 );
 /** Dernière carte d'une rangée : ouvre la liste entière. */

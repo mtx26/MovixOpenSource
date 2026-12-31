@@ -163,7 +163,7 @@ fun SharedListScreen(list: SharedList, onOpen: (MediaItem) -> Unit, modifier: Mo
             }
         }
         items(titles, key = { it.key }) { m ->
-            PosterCard(TmdbImage.poster(m.posterPath), { onOpen(m) }, {}, focus.at(m.key, default = m == titles.first()), onHold = { menu(m) })
+            PosterCard(TmdbImage.poster(m.posterPath), { onOpen(m) }, {}, focus.at(m.key, default = m == titles.first()), onHold = { menu(m) }, title = m.title)
         }
     }
 }
