@@ -186,7 +186,7 @@ fun PartyPanel(
                         else -> false
                     }
                 }
-                if (sub == PartyPage.WRITE) Write(draft, { draft = it }, side) {
+                if (sub == PartyPage.WRITE) Write(party, draft, { draft = it }, side) {
                     if (draft.isNotBlank()) {
                         party.say(draft)
                         draft = ""
@@ -221,12 +221,26 @@ fun PartyPanel(
 }
 
 @Composable
-private fun Write(draft: String, onChange: (String) -> Unit, modifier: Modifier, onSend: () -> Unit) {
+private fun Write(party: WatchParty, draft: String, onChange: (String) -> Unit, modifier: Modifier, onSend: () -> Unit) {
     val field = remember { FocusRequester() }
     Column(modifier.fillMaxHeight().padding(horizontal = 22.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.party_write), style = MovixType.Panel)
         Box(Modifier.fillMaxWidth().focusRequester(field).focusGroup()) { NameField(draft, { onChange(it.take(WatchParty.MAX_MESSAGE)) }, stringResource(R.string.party_message), KeyboardCapitalization.Sentences) }
         PillButton(stringResource(R.string.party_send), onSend)
+        // Le plus récent en haut, contre le champ : à l'écran, un message s'efface après 8 s.
+        val last = party.messages.filter { !it.isSystem }.takeLast(4).asReversed()
+        if (last.isNotEmpty()) Text(stringResource(R.string.party_last), style = MovixType.Kicker.copy(fontSize = 11.5.sp, color = MovixColors.Dim), modifier = Modifier.padding(start = 12.dp, top = 14.dp))
+        last.forEach { m ->
+            val mine = party.isMine(m)
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = if (mine) MovixColors.Dim else MovixColors.Red, fontWeight = FontWeight.SemiBold)) { append(if (mine) stringResource(R.string.party_you) else m.senderNickname) }
+                    append("  ${m.text}")
+                },
+                maxLines = 3, overflow = TextOverflow.Ellipsis,
+                style = MovixType.Button.copy(fontWeight = FontWeight.Medium, lineHeight = 19.sp, color = MovixColors.Text), modifier = Modifier.padding(horizontal = 12.dp),
+            )
+        }
     }
     LaunchedEffect(Unit) { delay(48); field.tryFocus() }
 }

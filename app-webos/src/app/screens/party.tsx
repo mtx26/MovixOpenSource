@@ -34,7 +34,7 @@ const names = (list: string[]) => (list.length < 2 ? list.join('') : t('party_an
 
 /** « WatchParty » : entrer dans un salon par son code, ou dans un salon public. */
 export function PartiesScreen() {
-  return limit() ? <Message title={t('live_blocked_title')} body={t('party_blocked')} /> : <Rooms />;
+  return limit() ? <Message title={t('live_blocked_title')} body={t('party_blocked')} action={t('age_blocked_back')} onOk={() => nav.root(nav.first(['live', 'party']))} /> : <Rooms />;
 }
 /** Salons publics relus pendant que l'écran est ouvert, comme sur le site. */
 const LIST_REFRESH_MS = 30_000;
@@ -189,6 +189,22 @@ const More = ({ name, icon, label, page, open }: { name: string; icon: string; l
 );
 const Group = ({ children }: { children?: ComponentChildren }) => <div class="grp">{children}</div>;
 
+/** Quatre derniers messages, le plus récent en haut, contre le champ : à l'écran, un message s'efface après 8 s. */
+const LastMessages = ({ party: r }: { party: Party }) => {
+  const last = r.messages.filter((m) => m.type !== 'system').slice(-4).reverse();
+  return last.length ? (
+    <div class="last">
+      <Group>{t('party_last')}</Group>
+      {last.map((m) => (
+        <p key={m.id}>
+          <b class={r.isMine(m) ? 'me' : ''}>{r.isMine(m) ? t('party_you') : m.senderNickname}</b>
+          {m.text}
+        </p>
+      ))}
+    </div>
+  ) : null;
+};
+
 const MODES: SyncMode[] = ['pro', 'lossless', 'classic'];
 const TITLES: { [page: string]: string } = { react: 'party_react', write: 'party_write', people: 'party_people', settings: 'party_settings' };
 
@@ -244,6 +260,7 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
               ))}
             {sub === 'write' && <Field auto value={draft} hint={t('party_message')} max={500} onInput={setDraft} />}
             {sub === 'write' && <Button label={t('party_send')} onOk={send} />}
+            {sub === 'write' && <LastMessages party={r} />}
             {leaving && <Row label={t('party_cancel')} onOk={() => open('party/people')} />}
             {leaving && <Row bad label={t('party_remove')} onOk={() => (r.remove(leaving.id), open('party/people'))} />}
             {sub === 'people' && !leaving &&

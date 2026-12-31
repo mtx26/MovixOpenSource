@@ -260,9 +260,10 @@ fun MovixRoot(onExit: () -> Unit) {
                         )
                         // Ignoré si un écran est déjà par-dessus (double appui sur OK pendant le fondu).
                         Section.EXPLORE -> ExploreScreen(onOpen = { if (nav.current == route) nav.push(it) }, modifier = contentModifier)
-                        Section.LIVE -> LiveTvScreen(onOpen = { list, channel -> nav.push(Route.Channel(list, channel)) }, modifier = contentModifier.padding(start = 60.dp))
+                        Section.LIVE -> LiveTvScreen(onOpen = { list, channel -> nav.push(Route.Channel(list, channel)) }, onHome = { nav.select(firstVisibleSection(railHidden)) }, modifier = contentModifier.padding(start = 60.dp))
                         Section.PARTY -> PartiesScreen(
                             onJoin = { target, seat -> if (nav.current == route) nav.push(Route.Player(target, seat)) },
+                            onHome = { nav.select(firstVisibleSection(railHidden)) },
                             modifier = contentModifier.padding(start = 60.dp),
                         )
                         else -> BrowseScreen(
