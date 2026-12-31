@@ -42,6 +42,9 @@ struct SettingsScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 8) {
                     ScreenTitle(text: Text("Paramètres"))
+                        // La colonne est étroite : le mot rétrécit un peu au lieu d'être coupé.
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .padding(.bottom, 24)
                     ForEach(SettingsPane.allCases, id: \.self, content: paneButton)
                 }
