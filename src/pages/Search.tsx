@@ -25,6 +25,7 @@ import { SearchExtras } from '../components/search/SearchExtras';
 import { useSearchExtras } from '../hooks/useSearchExtras';
 import { rememberSearch } from '../utils/recentSearches';
 import { EmptyState } from '../components/profile/ui';
+import { Input } from '@/components/ui/input';
 
 type ViewType = 'grid' | 'list';
 
@@ -999,14 +1000,14 @@ const Search: React.FC = () => {
                                                 {t('search.keywords')}
                                             </h3>
                                             <div className="relative">
-                                                <input
+                                                <Input
                                                     type="text"
                                                     ref={keywordInputRef}
                                                     value={keywordQuery}
                                                     onChange={handleKeywordChange}
                                                     onFocus={() => keywordQuery.length >= 2 && setShowKeywordSuggestions(true)}
                                                     placeholder={t('search.keywordPlaceholder')}
-                                                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
+                                                    className="h-12 px-4 pr-10"
                                                 />
                                                 {keywordQuery && (
                                                     <button
@@ -1089,14 +1090,14 @@ const Search: React.FC = () => {
                                                     {t('search.director')}
                                                 </h3>
                                                 <div className="relative">
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         ref={directorInputRef}
                                                         value={director}
                                                         onChange={handleDirectorChange}
                                                         onFocus={() => director.length >= 2 && setShowDirectorSuggestions(true)}
                                                         placeholder={t('search.directorPlaceholder')}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
+                                                        className="h-12 px-4 pr-10"
                                                     />
                                                     {director && (
                                                         <button
@@ -1167,14 +1168,14 @@ const Search: React.FC = () => {
                                                     {t('search.actor')}
                                                 </h3>
                                                 <div className="relative">
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         ref={actorInputRef}
                                                         value={actor}
                                                         onChange={handleActorChange}
                                                         onFocus={() => actor.length >= 2 && setShowActorSuggestions(true)}
                                                         placeholder={t('search.actorPlaceholder')}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
+                                                        className="h-12 px-4 pr-10"
                                                     />
                                                     {actor && (
                                                         <button
@@ -1245,13 +1246,13 @@ const Search: React.FC = () => {
                                                     {t('search.year')}
                                                 </h3>
                                                 <div className="relative">
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         value={year}
                                                         onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ''))}
                                                         placeholder={t('search.yearPlaceholder')}
                                                         maxLength={4}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-white/50 transition-colors pr-10"
+                                                        className="h-12 px-4 pr-10"
                                                     />
                                                     {year && (
                                                         <button

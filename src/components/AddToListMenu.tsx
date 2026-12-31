@@ -4,6 +4,7 @@ import { FolderPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import ReusableModal from '@/components/ui/reusable-modal';
+import { Input } from '@/components/ui/input';
 
 interface ListItem {
   id: number | string;
@@ -133,13 +134,13 @@ const AddToListMenu: React.FC<AddToListMenuProps> = ({
     </ReusableModal>
 
     <ReusableModal isOpen={showCreateForm} onClose={() => setShowCreateForm(false)} title={t('lists.createNewList')} className="max-w-sm">
-      <input
+      <Input
         type="text"
         value={newListName}
         onChange={(e) => setNewListName(e.target.value)}
         placeholder={t('lists.listName')}
         maxLength={100}
-        className="w-full p-3 bg-white/10 rounded-xl mb-4 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white border border-gray-600"
+        className="h-12 mb-4"
         autoFocus
       />
       <div className="flex gap-3">

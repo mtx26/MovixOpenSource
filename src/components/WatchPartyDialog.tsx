@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Input } from '@/components/ui/input';
 
 interface WatchPartyDialogProps {
   open: boolean;
@@ -52,8 +53,8 @@ const WatchPartyDialog: React.FC<WatchPartyDialogProps> = ({ open, onClose, onSt
       <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md">
         <h2 className="text-xl font-bold mb-4 text-white">{isHost ? t('watchParty.create') : t('watchParty.joinParty')}</h2>
         <label className="block text-white mb-2">{t('watchParty.pseudo')}</label>
-        <input
-          className="w-full p-2 rounded mb-4 bg-white/5 text-white"
+        <Input
+          className="mb-4"
           value={pseudo}
           onChange={e => setPseudo(e.target.value)}
           placeholder={t('watchParty.yourPseudo')}
@@ -62,8 +63,8 @@ const WatchPartyDialog: React.FC<WatchPartyDialogProps> = ({ open, onClose, onSt
         {!isHost && (
           <>
             <label className="block text-white mb-2">{t('watchParty.watchPartyCode')}</label>
-            <input
-              className="w-full p-2 rounded mb-4 bg-white/5 text-white"
+            <Input
+              className="mb-4"
               value={partyCode}
               onChange={e => setPartyCode(e.target.value)}
               placeholder={t('watchParty.enterWatchPartyCode')}

@@ -6,6 +6,7 @@ import { Select } from './ui/select';
 import ReusableModal from './ui/reusable-modal';
 import { useConfirm } from '../hooks/useConfirm';
 import { copyText } from '../utils/clipboard';
+import { Input } from '@/components/ui/input';
 
 interface VipKey {
   key_value: string;
@@ -266,13 +267,12 @@ const VipKeysManager: React.FC = () => {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t('admin.key')}
             </label>
-            <input
+            <Input
               type="text"
               value={newKey}
               onChange={(e) => setNewKey(e.target.value)}
               placeholder={t('admin.enterOrGenerateKey')}
               maxLength={255}
-              className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50"
             />
           </div>
           <div>
@@ -309,12 +309,12 @@ const VipKeysManager: React.FC = () => {
       {/* Search + Filter Buttons */}
       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
         <div className="relative flex-1 w-full sm:max-w-xs">
-          <input
+          <Input
             type="text"
             placeholder={t('admin.searchKeys')}
             value={searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50 text-sm"
+            className="pl-9 pr-3"
           />
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -519,11 +519,11 @@ const VipKeysManager: React.FC = () => {
               <label className="block text-sm font-medium text-gray-300 mb-2">
                 {t('admin.expirationDate', "Date d'expiration")}
               </label>
-              <input
+              <Input
                 type="datetime-local"
                 value={editExpiresAt}
                 onChange={(e) => setEditExpiresAt(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white focus:outline-none focus:border-white/50 transition-colors [color-scheme:dark]"
+                className="h-12 px-4"
               />
               {editExpiresAt && (
                 <p className="text-xs text-gray-500 mt-2">

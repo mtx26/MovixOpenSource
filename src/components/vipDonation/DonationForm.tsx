@@ -82,8 +82,8 @@ const AMOUNT_GRID_COLUMNS: Record<number, string> = {
 const RECIPIENT_MODES: readonly VipRecipientMode[] = ['self', 'gift'];
 
 const sectionLabelClass = 'text-sm font-semibold text-white';
-const focusRingClass = 'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-yellow-400/60';
-const inputClass = 'h-12 w-full rounded-xl border bg-black/40 text-base text-white outline-none transition-colors duration-150 placeholder:text-white/30 focus:border-white/50 focus:ring-2 focus:ring-white';
+const focusRingClass = 'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-white';
+const inputClass = 'h-12 w-full rounded-lg border bg-white/5 text-base text-white outline-none transition-colors duration-150 placeholder:text-white/50 focus:ring-2 focus:ring-white';
 
 const DonationForm: React.FC<DonationFormProps> = ({ settings, availability }) => {
   const { t, i18n } = useTranslation();

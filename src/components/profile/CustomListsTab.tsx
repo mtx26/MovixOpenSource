@@ -81,12 +81,12 @@ const API_URL = import.meta.env.VITE_MAIN_API;
 const LIGHT_ICON_BUTTON =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-white [&_svg]:opacity-80 ' +
   'transition-[background-color,color,transform] duration-150 hover:bg-white/[0.16] hover:[&_svg]:opacity-100 active:scale-[0.94] ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
 const DARK_ICON_BUTTON =
   'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/70 text-white ' +
   'transition-[background-color,transform] duration-150 hover:bg-black active:scale-[0.94] ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 cursor-grab active:cursor-grabbing';
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-grab active:cursor-grabbing';
 
 const MENU_CONTENT_CLASS = 'min-w-[200px] border-white/10 bg-gray-800 backdrop-blur-none';
 const MENU_ITEM_CLASS = 'gap-2 text-white/85 focus:text-white [&_svg]:text-white [&_svg]:opacity-85 focus:[&_svg]:opacity-100';
@@ -809,7 +809,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
                   type="button"
                   onClick={() => startRenaming(list.id)}
                   title={t('profilePage.customLists.clickToRename')}
-                  className="max-w-full truncate rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="max-w-full truncate rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {list.name}
                 </button>
@@ -910,7 +910,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
             openList(list);
           }}
           aria-label={t('profilePage.lists.openList', 'Ouvrir {{name}}', { name: list.name })}
-          className="grid w-full grid-cols-4 gap-1.5 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+          className="grid w-full grid-cols-4 gap-1.5 overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
           {Array.from({ length: 4 }, (_, index) => {
             const item = previews[index];
@@ -943,7 +943,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
                     startRenaming(list.id);
                   }}
                   title={t('profilePage.customLists.clickToRename')}
-                  className="block max-w-full truncate rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  className="block max-w-full truncate rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {list.name}
                 </button>

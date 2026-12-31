@@ -297,7 +297,7 @@ const WishboardPage: React.FC = () => {
                                 <Button
                                     size="lg"
                                     onClick={() => setIsLoginModalOpen(true)}
-                                    className="bg-white text-black hover:bg-white/90 rounded-full px-8 h-12 text-base font-semibold transition-transform hover:scale-105"
+                                    className="px-8 font-semibold"
                                 >
                                     {t('greenlight.joinMovement')}
                                 </Button>
@@ -389,7 +389,7 @@ const WishboardPage: React.FC = () => {
                                     {t('greenlight.noProjectMatch')}
                                 </p>
                                 <Link to="/wishboard/new">
-                                    <Button className="bg-white text-black hover:bg-gray-200">
+                                    <Button>
                                         {t('greenlight.proposeProject')}
                                     </Button>
                                 </Link>

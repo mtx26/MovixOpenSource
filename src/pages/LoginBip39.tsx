@@ -12,6 +12,7 @@ import {
 import { getSessionCreationHeaders } from '../utils/sessionClientId';
 import { useTurnstileBypass } from '../hooks/useTurnstileBypass';
 import { TURNSTILE_SITE_KEY } from '../utils/turnstileKeys';
+import { Textarea } from '@/components/ui/textarea';
 const API_URL = import.meta.env.VITE_MAIN_API;
 
 declare global {
@@ -236,11 +237,11 @@ const LoginBip39: React.FC<LoginBip39Props> = ({ mode = 'login' }) => {
                 {t('auth.bip39.phraseLabel')}
               </label>
               <div className="relative">
-                <textarea
+                <Textarea
                   value={mnemonic}
                   onChange={(e) => setMnemonic(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleLogin(); } }}
-                  className="w-full bg-gray-800/70 text-white px-4 py-3 pr-12 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300 resize-none"
+                  className="pr-12"
                   placeholder={t('auth.bip39.phrasePlaceholder')}
                   rows={3}
                 />

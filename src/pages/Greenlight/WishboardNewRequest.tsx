@@ -660,8 +660,7 @@ const WishboardNewRequest: React.FC = () => {
                                             <label className="text-sm text-white/60 mb-2 block">
                                                 {contentType === 'movie' ? t('greenlight.searchMovie') : t('greenlight.searchSeries')}
                                             </label>
-                                            <div className={`relative flex items-center bg-black/50 border rounded-xl p-2 transition-colors ${selectedContent ? 'border-red-500/50' : 'border-white/10 focus-within:border-red-500/50'
-                                                }`}>
+                                            <div className="relative flex items-center bg-white/5 border border-white/10 rounded-lg p-2 transition-colors focus-within:ring-2 focus-within:ring-white">
                                                 <Search className="ml-3 h-5 w-5 text-white opacity-30" />
                                                 <input
                                                     type="text"

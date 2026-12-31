@@ -47,6 +47,7 @@ import {
   type NextContentPrefs,
 } from '../utils/nextContentPrefs';
 import { PLAYER_CINEMA_ROOMS, type PlayerCinemaRoom } from '@/utils/playerCinemaRoom';
+import { Input } from '@/components/ui/input';
 
 /**
  * Milestone 4 — mapping des `source_main` types (labels internes du panneau
@@ -1831,7 +1832,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
 
                             {/* Recherche libre */}
                             <div className="mb-2">
-                              <input
+                              <Input
                                 type="text"
                                 value={subtitleFilters.query}
                                 onChange={(e) => {
@@ -1840,7 +1841,6 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                   setVisibleResultCount(60);
                                 }}
                                 placeholder={t('watch.searchByRelease')}
-                                className="w-full px-3 py-2 text-sm bg-white/5 border border-white/10 rounded text-white placeholder:text-white/30 focus:outline-none focus:border-white/50"
                               />
                             </div>
 

@@ -12,6 +12,7 @@ import ReusableModal from '@/components/ui/reusable-modal';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 import { Select } from '@/components/ui/select';
 import ParentalCodePanel from '../components/ParentalCodePanel';
+import { Input } from '@/components/ui/input';
 
 /** Sous une limite, le code est demandé avant de montrer les profils : sinon un enfant change ceux des autres. */
 const ProfileManagement: React.FC = () => {
@@ -255,7 +256,7 @@ const ProfileManagementPage: React.FC = () => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={handleBackToSelection}
-                className="px-8 py-3 bg-white text-black rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                className="px-8 py-3 bg-red-600 text-white rounded-[14px] hover:bg-red-700 transition-colors font-medium"
               >
                 {t('common.done')}
               </motion.button>
@@ -331,12 +332,12 @@ const ProfileManagementPage: React.FC = () => {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t('profile.username')}
             </label>
-            <input
+            <Input
               type="text"
               value={modalName}
               onChange={(e) => setModalName(e.target.value)}
               placeholder={t('profile.enterName')}
-              className="w-full p-3 bg-gray-800 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white"
+              className="h-12"
               maxLength={20}
             />
           </div>

@@ -16,6 +16,7 @@ import { hasAdToOpen } from '@/services/monetizationConfig';
 import { TURNSTILE_SITE_KEY } from '@/utils/turnstileKeys';
 import { copyText } from '@/utils/clipboard';
 import ReusableModal from '@/components/ui/reusable-modal';
+import { Input } from '@/components/ui/input';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
@@ -1507,13 +1508,13 @@ const DownloadPage: React.FC = () => {
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <div className="relative">
-                          <input
+                          <Input
                             type="number"
                             value={directEpisodeInput}
                             onChange={(e) => setDirectEpisodeInput(e.target.value)}
                             placeholder={t('download.episodePlaceholder')}
                             min="1"
-                            className="w-32 px-3 py-2 pr-8 bg-white/5 border border-gray-700/50 rounded-xl text-white placeholder-gray-400 focus:outline-none focus:border-white/50 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-32 pr-8 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             onKeyPress={(e) => {
                               if (e.key === 'Enter') {
                                 handleDirectEpisodeSelect();

@@ -40,6 +40,7 @@ import { useAgeUnrestricted } from '../hooks/useAgeUnrestricted';
 import { readLocalStorage } from '../utils/browserStorage';
 import CommunityMenu from './header/CommunityMenu';
 import { AMBIENT_TOGGLE_EVENT, readAmbientActive } from './ambient/ambientOptions';
+import { Input } from '@/components/ui/input';
 
 // Le moteur des effets d'ambiance ne se télécharge qu'une fois ceux-ci activés.
 const AmbientLayer = lazy(() => import('./ambient/AmbientLayer'));
@@ -584,13 +585,13 @@ const Header: React.FC = () => {
                   lui, la largeur minimale du champ écrasait le profil. */}
               <div className="hidden md:block relative min-w-0 w-[14rem] lg:w-[15rem] xl:w-[20rem] 2xl:w-[22rem]">
                 <form onSubmit={handleSearchSubmit} className="relative" data-header-search>
-                  <input
+                  <Input
                     ref={searchInputRef}
                     type="text"
                     value={headerQuery}
                     onChange={handleQueryChange}
                     placeholder={t('header.searchPlaceholder')}
-                    className="w-full py-2 pl-9 pr-3 bg-white/5 text-white rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-white focus:bg-white/10 placeholder-gray-500 text-sm transition-all"
+                    className="pl-9 pr-3"
                   />
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
                   {headerQuery && (
@@ -641,7 +642,7 @@ const Header: React.FC = () => {
                   <motion.button
                     type="button"
                     data-halloween-toggle
-                    className="group flex items-center justify-center p-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/70 max-[345px]:hidden"
+                    className="group flex items-center justify-center p-2 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white max-[345px]:hidden"
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setHalloweenTheme(!halloween)}
                     aria-label={t('settings.halloweenTheme')}
@@ -833,13 +834,13 @@ const Header: React.FC = () => {
           >
             <form onSubmit={handleSearchSubmit} className="flex items-center gap-3">
               <div className="flex-1 relative">
-                <input
+                <Input
                   ref={mobileSearchInputRef}
                   type="text"
                   value={headerQuery}
                   onChange={handleQueryChange}
                   placeholder={t('header.searchPlaceholder')}
-                  className="w-full py-3 pl-10 pr-4 bg-white/10 text-white rounded-lg border border-white/15 focus:outline-none focus:ring-2 focus:ring-white placeholder-gray-500 text-sm"
+                  className="h-12 pl-10 pr-4"
                 />
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
               </div>

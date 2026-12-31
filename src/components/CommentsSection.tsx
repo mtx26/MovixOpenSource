@@ -14,6 +14,7 @@ import { areCommentItemPropsEqual, type CommentItemProps } from './comments/comm
 import { useComments } from './comments/useComments';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 import ReportDialog from './ReportDialog';
+import { Textarea } from '@/components/ui/textarea';
 
 const mdComponents = {
   p: ({ children }: any) => <p className="mb-1 last:mb-0">{children}</p>,
@@ -284,12 +285,11 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
           {/* Contenu du commentaire */}
           {editingComment === comment.id ? (
             <div className="mt-2 sm:mt-3">
-              <textarea
+              <Textarea
                 ref={editTextareaRef}
                 value={editContent}
                 onChange={(e) => setEditContent(e.target.value)}
                 maxLength={500}
-                className="w-full bg-gray-700/50 text-white rounded-lg p-2 sm:p-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white resize-none"
                 rows={3}
               />
               <MarkdownToolbar
@@ -484,13 +484,12 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
                           </button>
                         </div>
                       )}
-                      <textarea
+                      <Textarea
                         ref={replyTextareaRef}
                         value={replyContent}
                         onChange={(e) => setReplyContent(e.target.value)}
                         placeholder={t('comments.writeReply')}
                         maxLength={500}
-                        className="w-full bg-gray-700/50 text-white rounded-lg p-2 sm:p-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white resize-none"
                         rows={2}
                       />
                       <MarkdownToolbar
@@ -608,11 +607,10 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
                           {/* Contenu de la réponse */}
                           {editingReply === reply.id ? (
                             <div className="mt-1 sm:mt-2">
-                              <textarea
+                              <Textarea
                                 value={editContent}
                                 onChange={(e) => setEditContent(e.target.value)}
                                 maxLength={500}
-                                className="w-full bg-gray-700/50 text-white rounded-lg p-2 sm:p-3 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-white resize-none"
                                 rows={2}
                               />
                               <div className="flex items-center gap-2 mt-2 flex-wrap">
@@ -768,12 +766,11 @@ const CommentItem = React.memo<CommentItemProps>((props) => {
                                 <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                               </button>
                             </div>
-                            <textarea
+                            <Textarea
                               value={replyContent}
                               onChange={(e) => setReplyContent(e.target.value)}
                               placeholder={t('comments.writeReply')}
                               maxLength={500}
-                              className="w-full bg-gray-700/50 text-white rounded-lg p-2 sm:p-3 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-white resize-none"
                               rows={2}
                             />
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-0 mt-2">
@@ -923,12 +920,12 @@ const CommentsSection: React.FC<CommentsSectionProps> = ({ contentType, contentI
                 {/* Placeholder dynamique selon le type de contenu */}
                 {/* movie => Qu'as-tu pensé de ce film ? */}
                 {/* tv => Qu'as-tu pensé de cette série ? */}
-                <textarea
+                <Textarea
                   ref={commentTextareaRef}
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder={contentType === 'movie' ? t('comments.moviePlaceholder') : t('comments.seriesPlaceholder')}
-                  className="w-full bg-gray-900/50 text-gray-100 rounded-xl p-4 pr-12 min-h-[100px] focus:ring-2 focus:ring-white focus:outline-none resize-y border border-gray-700/50 placeholder-gray-500 transition-colors duration-150"
+                  className="pr-12 min-h-[100px] resize-y"
                   maxLength={500}
                 />
                 <div className="absolute bottom-3 right-3 text-xs text-gray-500 font-medium bg-gray-900/80 px-2 py-1 rounded-md">

@@ -7,6 +7,7 @@ import { useVipModal } from '../context/VipModalContext';
 import { useTranslation } from 'react-i18next';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import ReusableModal from '@/components/ui/reusable-modal';
+import { Input } from '@/components/ui/input';
 
 // Interface SellAuth supprimée car nous utilisons désormais Discord pour les tickets VIP
 
@@ -69,12 +70,12 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
             <label htmlFor="code" className="block text-sm font-medium text-gray-300 mb-2">
               {t('auth.accessCode')}
             </label>
-            <input
+            <Input
               type="text"
               id="code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent transition-all duration-200"
+              className="h-12 px-4"
               placeholder={t('auth.enterAccessCode')}
               required
             />
@@ -158,12 +159,12 @@ const AccessCodeForm: React.FC<AccessCodeFormProps> = ({ isModal = false, hideNo
               <label htmlFor="code" className="block text-sm font-medium text-gray-300 mb-2">
                 {t('auth.accessCode')}
               </label>
-              <input
+              <Input
                 type="text"
                 id="code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="w-full px-4 py-3 bg-gray-700/50 border border-gray-600 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent transition-all duration-200"
+                className="h-12 px-4"
                 placeholder={t('auth.enterAccessCode')}
                 required
               />

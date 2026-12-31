@@ -11764,7 +11764,7 @@ const [, setIsBuffering] = useState(false);
               <button
                 onClick={() => toggleCast()}
                 aria-label={t('common.close')}
-                className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-white transition-colors duration-200 hover:bg-white/10 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+                className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-lg text-white transition-colors duration-200 hover:bg-white/10 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />

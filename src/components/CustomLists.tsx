@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Input } from '@/components/ui/input';
 
 interface CustomList {
   id: string;
@@ -71,12 +72,12 @@ const CustomLists: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="flex gap-2"
         >
-          <input
+          <Input
             type="text"
             value={newListName}
             onChange={(e) => setNewListName(e.target.value)}
             placeholder={t('lists.listNamePlaceholder')}
-            className="flex-grow p-2 bg-gray-800 rounded-lg text-white"
+            className="flex-grow"
             autoFocus
           />
           <button

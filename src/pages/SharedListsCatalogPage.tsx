@@ -19,6 +19,7 @@ import {
   writeSharedListFavorites,
   type SharedListFavorite,
 } from '../utils/sharedListFavorites';
+import { Input } from '@/components/ui/input';
 
 const API_URL = import.meta.env.VITE_MAIN_API;
 
@@ -326,11 +327,11 @@ const SharedListsCatalogPage: React.FC = () => {
               <form onSubmit={openByCode} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div className="relative flex-1">
                   <Link2 className="w-4 h-4 text-white opacity-40 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
+                  <Input
                     value={shareCodeInput}
                     onChange={(e) => setShareCodeInput(e.target.value)}
                     placeholder={t('lists.enterShareCode')}
-                    className="w-full bg-black/60 border border-white/15 focus:border-white/50 outline-none text-white rounded-lg py-2.5 pl-9 pr-3 text-sm"
+                    className="pl-9 pr-3"
                   />
                 </div>
                 <button
@@ -350,11 +351,11 @@ const SharedListsCatalogPage: React.FC = () => {
                 <div className="flex-1">
                   <div className="relative">
           <Search className="w-4 h-4 text-white opacity-[0.35] absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
+                    <Input
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder={t('lists.searchListsPlaceholder')}
-                      className="w-full bg-black/60 border border-white/15 focus:border-white/50 outline-none text-white rounded-lg py-2.5 pl-9 pr-3 text-sm"
+                      className="pl-9 pr-3"
                     />
                   </div>
                 </div>

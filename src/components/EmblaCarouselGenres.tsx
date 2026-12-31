@@ -129,7 +129,7 @@ const EmblaCarouselGenres: React.FC<EmblaCarouselGenresProps> = ({ title, items 
                   to={genre.route}
                   className={`block w-[180px] h-[100px] md:w-[220px] md:h-[120px] group select-none rounded-xl
                              transition-transform duration-150 ${PRESS_EASE} active:scale-[0.97]
-                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70`}
+                             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}
                 >
                   <div
                     data-ambient-surface

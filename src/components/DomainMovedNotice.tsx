@@ -75,7 +75,7 @@ const DomainMovedNotice: React.FC = () => {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-white/85"
+            className="inline-flex items-center justify-center rounded-[14px] bg-red-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-red-700"
           >
             {t('domainMoved.ok')}
           </button>

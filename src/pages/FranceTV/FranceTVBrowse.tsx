@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isUserVip } from '../../utils/authUtils';
 import { MAIN_API } from '../../config/runtime';
+import { Input } from '@/components/ui/input';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -190,15 +191,13 @@ const FranceTVBrowse: React.FC = () => {
         >
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
-            <input
+            <Input
               ref={searchInputRef}
               type="text"
               value={query}
               onChange={handleInputChange}
               placeholder={t('francetv.searchPlaceholder')}
-              className="w-full pl-12 pr-12 py-4 bg-zinc-900/80 border border-zinc-700/50 rounded-2xl 
-                text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/50 
-                focus:ring-2 focus:ring-white text-lg transition-all"
+              className="h-12 pl-12 pr-12"
             />
             {query && (
               <button

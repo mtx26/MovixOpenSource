@@ -15,6 +15,8 @@ import {
   addDownloadLinks,
   deleteDownloadLink,
 } from '@/services/downloadLinksService';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 interface MovieResult {
   id: number;
@@ -621,12 +623,12 @@ const StreamingLinksManager: React.FC = () => {
 
       {/* Search */}
       <div className="flex space-x-4">
-        <input
+        <Input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder={t('streamingLinks.searchPlaceholder')}
-          className="flex-1 px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50"
+          className="h-12 flex-1 px-4"
           onKeyPress={(e) => e.key === 'Enter' && searchContent(1)}
         />
         <button
@@ -905,12 +907,12 @@ const StreamingLinksManager: React.FC = () => {
                   <div className="space-y-3">
                     {links.map((link, index) => (
                       <div key={index} className="flex space-x-2">
-                        <input
+                        <Input
                           type="text"
                           value={link}
                           onChange={(e) => updateLink(index, e.target.value)}
                           placeholder={t('streamingLinks.linkPlaceholder')}
-                          className="flex-1 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50"
+                          className="flex-1"
                         />
                         {links.length > 1 && (
                           <button
@@ -954,12 +956,12 @@ const StreamingLinksManager: React.FC = () => {
               <div className="space-y-4">
                 <h3 className="text-lg font-semibold text-white">Nouveau lien de téléchargement</h3>
                 <div className="grid grid-cols-2 gap-3">
-                  <input
+                  <Input
                     type="text"
                     placeholder="URL"
                     value={downloadForm.url}
                     onChange={e => setDownloadForm({ ...downloadForm, url: e.target.value })}
-                    className="col-span-2 px-3 py-2 rounded bg-gray-800 text-white"
+                    className="col-span-2"
                   />
                   <Select
                     value={downloadForm.language}
@@ -977,20 +979,18 @@ const StreamingLinksManager: React.FC = () => {
                     options={DOWNLOAD_HOSTS.map(value => ({ value, label: value }))}
                   />
                   {downloadForm.host === 'Autre' && (
-                    <input
+                    <Input
                       type="text"
                       placeholder="Nom de l'hébergeur"
                       value={customHost}
                       onChange={e => setCustomHost(e.target.value)}
-                      className="px-3 py-2 rounded bg-gray-800 text-white"
                     />
                   )}
-                  <input
+                  <Input
                     type="text"
                     placeholder="Taille (ex: 2.3 GB)"
                     value={downloadForm.size ?? ''}
                     onChange={e => setDownloadForm({ ...downloadForm, size: e.target.value })}
-                    className="px-3 py-2 rounded bg-gray-800 text-white"
                   />
                   <label className="flex items-center gap-2 text-white">
                     <Checkbox
@@ -1066,12 +1066,12 @@ const StreamingLinksManager: React.FC = () => {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t('streamingLinks.startAtEpisode')}
             </label>
-            <input
+            <Input
               type="number"
               value={startEpisode}
               onChange={(e) => setStartEpisode(parseInt(e.target.value) || 1)}
               min="1"
-              className="w-20 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-white/50"
+              className="w-20"
             />
           </div>
 
@@ -1079,11 +1079,11 @@ const StreamingLinksManager: React.FC = () => {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t('streamingLinks.linksPerLine')}
             </label>
-            <textarea
+            <Textarea
               value={massLinksText}
               onChange={(e) => setMassLinksText(e.target.value)}
               placeholder={t('streamingLinks.pasteLinksPlaceholder')}
-              className="w-full h-48 px-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-white/50 font-mono text-sm"
+              className="h-48 font-mono"
             />
           </div>
 

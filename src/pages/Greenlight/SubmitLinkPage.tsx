@@ -14,6 +14,7 @@ import ShinyText from '../../components/ui/shiny-text';
 import AnimatedBorderCard from '../../components/ui/animated-border-card';
 import { SquareBackground } from '../../components/ui/square-background';
 import { getTmdbLanguage } from '../../i18n';
+import { Input } from '@/components/ui/input';
 
 interface TmdbResult {
     id: number;
@@ -875,12 +876,11 @@ const SubmitLinkPage: React.FC = () => {
                                                         <div key={epNum} className="flex items-center gap-2">
                                                             <span className="text-xs font-bold text-red-400 w-10 flex-shrink-0 text-right">E{epNum}</span>
                                                             <div className="flex-1 relative">
-                                                                <input
+                                                                <Input
                                                                     type="url"
                                                                     value={episodeUrls[epNum] || ''}
                                                                     onChange={(e) => setEpisodeUrls(prev => ({ ...prev, [epNum]: e.target.value }))}
                                                                     placeholder={epName ? t('greenlight.linkForEpisode', { name: epName }) : t('greenlight.linkEpisodeNum', { num: epNum })}
-                                                                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-sm text-white placeholder:text-white/20 focus:outline-none focus:ring-1 focus:ring-white focus:border-white/50"
                                                                 />
                                                                 {(episodeUrls[epNum] || '').toLowerCase().includes('uqload.') && (
                                                                     <Sparkles className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-emerald-400" />
@@ -894,11 +894,10 @@ const SubmitLinkPage: React.FC = () => {
                                             {/* Paste same URL for all button */}
                                             <div className="flex items-center gap-2 mb-4">
                                                 <div className="flex-1 relative">
-                                                    <input
+                                                    <Input
                                                         type="url"
                                                         id="bulk-url-input"
                                                         placeholder={t('greenlight.pasteForAll')}
-                                                        className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-lg text-xs text-white placeholder:text-white/25 focus:outline-none focus:ring-1 focus:ring-white"
                                                         onKeyDown={(e) => {
                                                             if (e.key === 'Enter') {
                                                                 const val = (e.target as HTMLInputElement).value.trim();
@@ -937,7 +936,7 @@ const SubmitLinkPage: React.FC = () => {
                                             <p className="text-xs text-white/40 mb-2">
                                                 {t('greenlight.textAreaHint', { first: Array.from(selectedEpisodes).sort((a, b) => a - b)[0], second: Array.from(selectedEpisodes).sort((a, b) => a - b)[1] || '...' })}
                                             </p>
-                                            <div className="relative mb-4 overflow-hidden rounded-lg border border-white/10 bg-white/5 focus-within:ring-1 focus-within:ring-red-500/50 focus-within:border-red-500/50">
+                                            <div className="relative mb-4 overflow-hidden rounded-lg border border-white/10 bg-white/5 focus-within:ring-2 focus-within:ring-white">
                                                 <div
                                                     className="absolute left-0 top-0 w-8 flex flex-col pt-[9px] text-right pr-1 pointer-events-none select-none"
                                                     style={{ lineHeight: '1.625rem', transform: `translateY(-${(() => { const ta = document.getElementById('bulk-textarea'); return ta ? ta.scrollTop : 0; })()}px)` }}
@@ -977,12 +976,12 @@ const SubmitLinkPage: React.FC = () => {
                                     {/* Source name (optional) */}
                                     <div className="mb-4">
                                         <label className="text-sm text-white/60 mb-1.5 block">{t('greenlight.sourceNameOptional')}</label>
-                                        <input
+                                        <Input
                                             type="text"
                                             value={sourceName}
                                             onChange={(e) => setSourceName(e.target.value)}
                                             placeholder={t('greenlight.sourceNamePlaceholder')}
-                                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
+                                            className="h-12 px-4"
                                         />
                                     </div>
 
@@ -1115,13 +1114,13 @@ const SubmitLinkPage: React.FC = () => {
                             <>
                                 <div className="relative mb-6">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-white opacity-30" />
-                                    <input
+                                    <Input
                                         type="text"
                                         value={searchQuery}
                                         onChange={(e) => setSearchQuery(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Enter' && searchTmdb()}
                                         placeholder={contentType === 'movie' ? t('greenlight.searchMoviePlaceholder') : t('greenlight.searchSeriesPlaceholder')}
-                                        className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
+                                        className="h-12 pl-10 pr-4"
                                         autoFocus
                                     />
                                     {loading && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-red-400" />}
@@ -1174,12 +1173,12 @@ const SubmitLinkPage: React.FC = () => {
                             <>
                                 <div className="relative mb-6">
                                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-white opacity-30" />
-                                    <input
+                                    <Input
                                         type="text"
                                         value={wishboardSearch}
                                         onChange={(e) => setWishboardSearch(e.target.value)}
                                         placeholder={t('greenlight.filterRequests')}
-                                        className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
+                                        className="h-12 pl-10 pr-4"
                                         autoFocus
                                     />
                                     {loadingWishboard && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 animate-spin text-red-400" />}
@@ -1305,12 +1304,12 @@ const LinkInputForm: React.FC<LinkInputFormProps> = ({
             {/* Link URL input */}
             <div className="mb-4">
                 <label className="text-sm text-white/60 mb-1.5 block">{t('greenlight.urlStreamingLabel')}</label>
-                <input
+                <Input
                     type="url"
                     value={linkUrl}
                     onChange={(e) => setLinkUrl(e.target.value)}
                     placeholder={t('greenlight.urlStreamingPlaceholder')}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
+                    className="h-12 px-4"
                     autoFocus
                 />
                 {isUqload && (
@@ -1327,12 +1326,12 @@ const LinkInputForm: React.FC<LinkInputFormProps> = ({
             {/* Source name (optional) */}
             <div className="mb-6">
                 <label className="text-sm text-white/60 mb-1.5 block">{t('greenlight.sourceNameOptional')}</label>
-                <input
+                <Input
                     type="text"
                     value={sourceName}
                     onChange={(e) => setSourceName(e.target.value)}
                     placeholder={t('greenlight.sourceNamePlaceholder')}
-                    className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:outline-none focus:ring-2 focus:ring-white focus:border-white/50"
+                    className="h-12 px-4"
                 />
             </div>
 

@@ -119,7 +119,7 @@ function DevicePicker({ value, onChange }: DevicePickerProps) {
             onKeyDown={(event) => handleKeyDown(index, event)}
             className={cn(
               'relative flex h-full min-w-0 items-start gap-3.5 rounded-2xl p-4 text-left transition-colors sm:p-5',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
               selected ? 'bg-red-600' : 'bg-white/[0.03] hover:bg-white/[0.06]',
             )}
           >
@@ -204,7 +204,7 @@ function StepVisual({ step, device, calm, release }: StepVisualProps) {
               event.preventDefault();
               scrollToSection('relier', calm);
             }}
-            className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-zinc-950 transition-transform hover:bg-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-[0.98]"
+            className="mt-5 inline-flex h-11 items-center gap-2 rounded-[14px] bg-red-600 px-5 text-sm font-semibold text-white transition-[background-color,transform] hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-95"
           >
             {t('tvApp.install.steps.open.cta')}
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

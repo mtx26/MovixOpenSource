@@ -1442,7 +1442,7 @@ const WatchAnime: React.FC = () => {
                     <h3 className="text-white text-lg font-bold">{t('watch.sourcesAndLanguages')}</h3>
                     <button
                       onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
+                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold"
                     >
                       ×
                     </button>

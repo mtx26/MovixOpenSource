@@ -11,6 +11,7 @@ import { getMediaColorExampleDetails, type MediaColorExampleDetails } from '@/se
 import { MEDIA_COLOR_ALGORITHMS, type MediaColorAlgorithm } from '@/utils/mediaColors';
 import { MediaColorPreview } from './MediaColorPreview';
 import { SettingsDisclosure } from './SettingsDisclosure';
+import { Input } from '@/components/ui/input';
 
 const FILE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
 const MAX_FILE_MB = 10;
@@ -414,7 +415,7 @@ export function MediaColorAlgorithmSettings({
                       {t('settings.mediaColors.customUrlLabel')}
                     </label>
                     <div className="mt-2 flex min-w-0 flex-col gap-2 sm:flex-row">
-                      <input
+                      <Input
                         id={`${id}-url`}
                         type="url"
                         inputMode="url"
@@ -430,7 +431,7 @@ export function MediaColorAlgorithmSettings({
                         placeholder={t('settings.mediaColors.customUrlPlaceholder')}
                         aria-invalid={urlInvalid}
                         aria-describedby={`${id}-url-hint${urlInvalid ? ` ${id}-url-error` : ''}`}
-                        className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-700/60 bg-gray-800/60 px-3 py-2 text-sm text-white placeholder:text-gray-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                        className="min-h-11 min-w-0 flex-1"
                       />
                       <button type="submit" className="min-h-11 shrink-0 rounded-[14px] bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                         {t('settings.mediaColors.customUrlTest')}

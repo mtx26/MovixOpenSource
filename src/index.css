@@ -2,6 +2,16 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  /* Contour clavier commun. En couche de base : un composant qui dessine le
+     sien (`focus-visible:ring-…`) l'emporte. Un bloc qui reçoit le focus par
+     le code (fenêtre, titre de page) n'est pas une cible du clavier. */
+  :focus-visible:not(:is(div, section, main, h1, h2, h3)[tabindex="-1"]) {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
 @layer utilities {
   /* Les anciens WebKit ignorent `dvh`. Ces classes gardent `vh` comme valeur
      de repli, tandis que les variantes responsive Tailwind restent libres de

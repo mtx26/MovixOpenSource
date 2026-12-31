@@ -17,6 +17,8 @@ import { useTurnstileBypass } from '../hooks/useTurnstileBypass';
 import { TURNSTILE_SITE_KEY } from '../utils/turnstileKeys';
 import { copyText } from '../utils/clipboard';
 import ReferralCodeField from '../components/referral/ReferralCodeField';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const API_URL = import.meta.env.VITE_MAIN_API;
 
@@ -438,11 +440,11 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
       {/* Username Input */}
       <div>
         <label className="block text-sm font-medium text-gray-300 mb-2">{t('auth.username', "Nom d'utilisateur")}</label>
-        <input
+        <Input
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300"
+          className="h-12 px-4"
           placeholder={t('auth.bip39.usernamePlaceholder')}
           maxLength={20}
         />
@@ -480,10 +482,9 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         <label className="block text-sm font-medium text-gray-300 mb-2">
           {t('auth.bip39.confirmPhrase')}
         </label>
-        <textarea
+        <Textarea
           value={verificationMnemonic}
           onChange={(e) => setVerificationMnemonic(e.target.value)}
-          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300 resize-none"
           placeholder={t('auth.bip39.phrasePlaceholder')}
           rows={3}
         />

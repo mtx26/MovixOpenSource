@@ -8,6 +8,7 @@ import { ExternalLink, ArrowRight, Search, X } from 'lucide-react';
 import { SquareBackground } from '../../components/ui/square-background';
 import ShinyText from '../../components/ui/shiny-text';
 import { TUTO_REGISTRY, TutoAccent } from './tutoRegistry';
+import { Input } from '@/components/ui/input';
 
 /** Tailwind class helpers keyed by accent color */
 const ACCENT_BORDER: Record<TutoAccent, string> = {
@@ -173,13 +174,13 @@ const HelpHubPage: React.FC = () => {
               className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500 pointer-events-none"
               aria-hidden="true"
             />
-            <input
+            <Input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('help.hub.searchPlaceholder')}
               aria-label={t('help.hub.searchPlaceholder')}
-              className="w-full rounded-xl border border-white/10 bg-white/[0.04] pl-10 pr-10 py-3 text-white placeholder:text-zinc-500 outline-none focus:border-white/50 focus:bg-white/[0.06] transition-colors"
+              className="h-12 pl-10 pr-10"
             />
             {query && (
               <button

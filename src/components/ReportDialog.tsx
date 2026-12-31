@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Flag } from 'lucide-react';
 import ReusableModal from './ui/reusable-modal';
+import { Textarea } from '@/components/ui/textarea';
 
 interface ReportDialogProps {
   isOpen: boolean;
@@ -44,12 +45,12 @@ export default function ReportDialog({
         ))}
       </div>
 
-      <textarea
+      <Textarea
         value={details}
         onChange={(e) => onDetailsChange(e.target.value.slice(0, 500))}
         placeholder={t('comments.reportDetailsPlaceholder')}
         aria-label={t('comments.reportDetailsPlaceholder')}
-        className="w-full bg-white/5 text-white text-sm rounded-xl px-4 py-3 border border-gray-700/50 focus:border-orange-500/50 focus:outline-none resize-none mb-5"
+        className="mb-5"
         rows={3}
       />
 

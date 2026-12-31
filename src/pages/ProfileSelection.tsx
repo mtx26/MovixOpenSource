@@ -10,6 +10,7 @@ import { limitOf, loosens } from '../utils/parentalCode';
 import AvatarSelector from '../components/AvatarSelector';
 import ReusableModal from '@/components/ui/reusable-modal';
 import { Select } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 
 const ProfileSelection: React.FC = () => {
   const { t } = useTranslation();
@@ -229,12 +230,12 @@ const ProfileSelection: React.FC = () => {
             <label className="block text-sm font-medium text-gray-300 mb-2">
               {t('profile.username')}
             </label>
-            <input
+            <Input
               type="text"
               value={newProfileName}
               onChange={(e) => setNewProfileName(e.target.value)}
               placeholder={t('profile.enterName')}
-              className="w-full p-3 bg-gray-800 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-white"
+              className="h-12"
               maxLength={20}
             />
           </div>

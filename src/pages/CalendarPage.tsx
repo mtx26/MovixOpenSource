@@ -26,6 +26,7 @@ import type {
   CalendarOccurrence, CalendarPreferences,
   CalendarSource, UserCalendarEntry,
 } from '../types/calendar';
+import { Input } from '@/components/ui/input';
 
 /**
  * Version 4 : les séries en diffusion sont une source à part entière, et les
@@ -459,7 +460,7 @@ const CalendarPage: React.FC = () => {
             {/* Recherche — filtre les événements affichés, toutes vues confondues. */}
             <div className="relative min-w-[10rem] flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white opacity-40" />
-              <input
+              <Input
                 type="search"
                 value={query}
                 onChange={(event) => {
@@ -469,7 +470,7 @@ const CalendarPage: React.FC = () => {
                   setSelectedDay(null);
                 }}
                 placeholder={t('calendar.searchPlaceholder')}
-                className="h-9 w-full rounded-lg border border-white/10 bg-white/5 pl-9 pr-8 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-white/50 focus:bg-white/[0.08] [&::-webkit-search-cancel-button]:hidden"
+                className="h-9 pl-9 pr-8 [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button

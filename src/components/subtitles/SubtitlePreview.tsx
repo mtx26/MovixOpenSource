@@ -17,6 +17,7 @@ import {
   type SubtitlePreferencePatch,
   type SubtitlePreferences,
 } from '@/utils/subtitlePreferences';
+import { Textarea } from '@/components/ui/textarea';
 
 export interface SubtitlePreviewProps {
   preferences: SubtitlePreferences;
@@ -729,7 +730,7 @@ export const SubtitlePreview: React.FC<SubtitlePreviewProps> = ({ preferences, o
       >
         <div className="min-h-0 overflow-hidden">
           <div className="space-y-2 pt-1">
-            <textarea value={customText} onChange={(event) => setCustomText(event.target.value)} placeholder={t('settings.subtitles.previewCustomPlaceholder')} rows={compact ? 2 : 3} className="w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-sm text-white" />
+            <Textarea value={customText} onChange={(event) => setCustomText(event.target.value)} placeholder={t('settings.subtitles.previewCustomPlaceholder')} rows={compact ? 2 : 3} />
             <button type="button" onClick={() => { setCustomText(''); setCustomMode(false); setSampleLines(1); }} className="min-h-11 rounded-lg px-3 py-2 text-sm text-gray-200 transition-colors hover:text-white"><RotateCcw className="mr-2 inline h-4 w-4" />{t('settings.subtitles.previewRestore')}</button>
           </div>
         </div>

@@ -815,7 +815,7 @@ const Home: React.FC = () => {
             <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
               <Link
                 to={`/tv/${encodeId(FEATURED_SERIES_TMDB_ID)}`}
-                className="inline-flex items-center gap-2 bg-white hover:bg-white/90 text-black px-6 md:px-7 py-3 rounded-2xl font-semibold transition-colors shadow-lg"
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-6 md:px-7 py-3 rounded-[14px] font-semibold transition-colors shadow-lg"
               >
                 <Info className="w-5 h-5" />
                 {t('home.viewDetails')}

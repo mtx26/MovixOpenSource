@@ -26,6 +26,7 @@ import {
   type ContribBlockReason,
 } from '../utils/segmentContribSites';
 import { copyText } from '../utils/clipboard';
+import { Input } from '@/components/ui/input';
 
 /** Une séquence déjà relevée, telle que le studio la voit. */
 export interface KnownRange {
@@ -178,7 +179,7 @@ const BoundField: React.FC<{
         </div>
       </div>
 
-      <input
+      <Input
         type="text"
         value={draft}
         onChange={(event) => { setEditing(true); setDraft(event.target.value); }}
@@ -188,7 +189,7 @@ const BoundField: React.FC<{
           if (event.key === 'Escape') { setEditing(false); setDraft(formatMs(valueMs)); }
         }}
         inputMode="numeric"
-        className="mb-2 w-full rounded border border-white/10 bg-black/40 px-2 py-1.5 text-center font-mono text-base tabular-nums text-white focus:border-white/50 focus:outline-none"
+        className="mb-2 px-2 text-center font-mono tabular-nums"
       />
 
       {/* `flex-wrap` + largeur plancher : les huit paliers passent sur deux

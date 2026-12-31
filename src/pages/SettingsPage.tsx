@@ -111,6 +111,8 @@ import { setMovieReleaseWarningsEnabled } from '@/utils/movieReleasePreferences'
 import { resetAllSettings } from '@/utils/resetAllSettings';
 import ReusableModal from '@/components/ui/reusable-modal';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const API_URL = import.meta.env.VITE_MAIN_API;
 // Délai minimal entre deux lectures de GET /api/sync/stats déclenchées par
@@ -2651,8 +2653,8 @@ const SettingsPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="flex flex-col md:flex-row gap-3">
-                      <input
-                        className="flex h-11 w-full rounded-lg pr-3 pl-4 py-2 text-sm bg-gray-900/60 border border-gray-700/50 focus:border-white/50 focus:bg-gray-900/80 text-white placeholder:text-gray-600 outline-none transition-colors"
+                      <Input
+                        className="h-11 pr-3 pl-4"
                         placeholder={t('settings.enterVipKey')}
                         value={premiumKey}
                         onChange={(e) => setPremiumKey(e.target.value)}
@@ -3742,10 +3744,10 @@ const SettingsPage: React.FC = () => {
         </div>
         <div className="mb-4">
           <label className="block text-sm font-medium text-gray-300 mb-2">{t('settings.jsonToImport')}</label>
-          <textarea
+          <Textarea
             value={importData}
             onChange={(e) => setImportData(e.target.value)}
-            className="w-full h-64 bg-gray-800 border border-gray-700 rounded-lg p-4 text-white font-mono text-sm focus:ring-2 focus:ring-white focus:border-transparent resize-none outline-none"
+            className="h-64 font-mono"
             placeholder='{"watched_tv_episodes": "...", "progress_14438": "..."}'
           />
         </div>

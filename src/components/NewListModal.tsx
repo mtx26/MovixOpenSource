@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ReusableModal from '@/components/ui/reusable-modal';
+import { Input } from '@/components/ui/input';
 
 interface NewListModalProps {
   onClose: () => void;
@@ -30,13 +31,13 @@ const NewListModal: React.FC<NewListModalProps> = ({ onClose, onCreateList }) =>
   return (
     <ReusableModal isOpen={!isClosing} onClose={handleClose} title={t('lists.createNewList')} className="max-w-md">
       <form onSubmit={handleSubmit} className="space-y-4">
-        <input
+        <Input
           type="text"
           value={listName}
           onChange={(e) => setListName(e.target.value)}
           placeholder={t('lists.listNamePlaceholder')}
           maxLength={100}
-          className="w-full p-3 bg-gray-700 rounded-xl text-white placeholder-gray-400 focus:ring-2 focus:ring-white outline-none transition-colors border border-gray-600"
+          className="h-12"
           autoFocus
         />
         <div className="flex justify-end gap-3">

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock, Trash2, Plus, Film } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { Input } from '@/components/ui/input';
 
 interface AdminLink {
   movieId: string;
@@ -99,21 +100,21 @@ const AdminPanel: React.FC = () => {
           <h2 className="text-2xl font-bold text-center mb-8 text-white">{t('admin.adminPanel')}</h2>
           <form onSubmit={handleLogin} className="space-y-6">
             <div>
-              <input
+              <Input
                 type="text"
                 placeholder={t('admin.username')}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="w-full p-3 bg-gray-700 rounded-lg text-white"
+                className="h-12"
               />
             </div>
             <div>
-              <input
+              <Input
                 type="password"
                 placeholder={t('admin.passwordLabel')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full p-3 bg-gray-700 rounded-lg text-white"
+                className="h-12"
               />
             </div>
             {error && <p className="text-red-500 text-center">{error}</p>}
@@ -141,19 +142,19 @@ const AdminPanel: React.FC = () => {
         <div className="bg-gray-800 p-6 rounded-lg mb-8">
           <h2 className="text-xl font-bold text-white mb-4">{t('admin.addSecondaryLink')}</h2>
           <div className="space-y-4">
-            <input
+            <Input
               type="text"
               placeholder={t('admin.movieIdLabel')}
               value={newMovieId}
               onChange={(e) => setNewMovieId(e.target.value)}
-              className="w-full p-3 bg-gray-700 rounded-lg text-white"
+              className="h-12"
             />
-            <input
+            <Input
               type="text"
               placeholder={t('admin.secondaryLinkLabel')}
               value={newLink}
               onChange={(e) => setNewLink(e.target.value)}
-              className="w-full p-3 bg-gray-700 rounded-lg text-white"
+              className="h-12"
             />
             {error && <p className="text-red-500">{error}</p>}
             <button
