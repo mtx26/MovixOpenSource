@@ -97,12 +97,14 @@ struct BrowseScreen: View {
             let item = hero.item
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            async let episode = resumedEpisode(hero.resume)
             let details = try? await model.catalog.details(type: item.type, id: item.id)
-            let found = await episode
+            guard !Task.isCancelled else { return }
+            // Série d'animation : anime-sama peut tarder, la série s'affiche sans l'attendre.
+            if details?.animation == true { heroDetails = details }
+            let episode = await resumedEpisode(hero.resume)
             guard !Task.isCancelled else { return }
             // Ensemble : le résumé de la série ne passe pas avant celui de l'épisode.
-            heroEpisode = found
+            heroEpisode = episode
             heroDetails = details
         }
     }
@@ -183,7 +185,7 @@ struct BrowseScreen: View {
     // MARK: Bannière
 
     private func resumedEpisode(_ entry: ContinueEntry?) async -> Episode? {
-        guard let entry, let season = entry.season else { return nil }
+        guard let entry, let season = entry.season, await !model.anime.resumesInAnimeMode(entry) else { return nil }
         return try? await model.catalog.episodes(tvId: entry.id, season: season).first { $0.number == entry.episode }
     }
 

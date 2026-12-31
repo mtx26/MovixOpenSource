@@ -34,6 +34,8 @@ nonisolated struct ContinueEntry: Sendable, Identifiable, Equatable {
     var episode: Int?
     var progress: Progress
     var meta: WatchMeta?
+    /// Numéros d'anime-sama et non de TMDB, d'après le serveur ; `nil` : entrée de la télé, inconnu.
+    var animeMode: Bool?
 
     var ratio: Double { progress.duration > 0 ? progress.position / progress.duration : 0 }
     var remainingSeconds: Int { max(0, Int(progress.duration - progress.position)) }
