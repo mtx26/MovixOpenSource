@@ -58,7 +58,10 @@ la garde.
 
 ## Code parental oublié
 
-Désinstalle l'appli puis réinstalle-la : le code part avec les données de
+Télé reliée à un compte : choisis-en un nouveau sur le site Movix, dans « Gérer
+les profils ».
+
+Télé sans compte : désinstalle l'appli puis réinstalle-la : le code part avec les données de
 l'appli, et le compte est à relier.
 
 ## Pas encore là
