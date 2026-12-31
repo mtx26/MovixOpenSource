@@ -50,6 +50,8 @@ interface HeroInfo {
   kicker?: string;
   /** Repos sur un genre ou « Voir tout » : pas de bande-annonce. */
   still?: boolean;
+  /** Clé d'une carte « Reprendre » : le bandeau suit la rangée, relue au retour du lecteur. */
+  resume?: string;
 }
 /** Bande-annonce muette derrière le titre, après deux secondes sur une carte et pendant trente au plus. */
 function useBanner(hero: HeroInfo | null, on: boolean): { src: string | null; shown: boolean } {
@@ -345,9 +347,9 @@ export function Browse({ page }: { page: string }) {
     };
   }, [at, scope]);
 
-  const show = (item: Item, kicker?: string) => {
+  const show = (info: HeroInfo) => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setHero({ item, kicker }), 160);
+    timer.current = setTimeout(() => setHero(info), 160);
   };
   /** Le bandeau garde son titre, sans bande-annonce. */
   const rest = () => {
@@ -393,16 +395,18 @@ export function Browse({ page }: { page: string }) {
     return {
       item: { ...base, overview: [placeholder(name) ? '' : name, about && hidden('episodeOverviews') ? t('spoiler_overview') : about].filter(Boolean).join(' · ') },
       kicker: entry.type === 'tv' ? t('resume_kicker', entry.season!, entry.episode!) : undefined,
+      resume: keyOf(entry),
     };
   };
   const first = shown.filter((r) => r.items && r.items.length)[0];
-  const lead = hero || (resume[0] ? resumeHero(resume[0]) : first ? { item: first.items![0] } : null);
+  const card = hero && hero.resume && resume.filter((r) => keyOf(r.entry) === hero.resume)[0];
+  const lead = card ? { ...resumeHero(card), still: hero!.still } : hero || (resume[0] ? resumeHero(resume[0]) : first ? { item: first.items![0] } : null);
   return (
     <div>
       {held && <ResumeMenu held={held} item={{ ...resumeHero(held).item, ...held.item }} onHide={() => setResume(resume.filter((r) => r !== held))} onClose={() => setHeld(null)} />}
       {lead && <Hero info={lead} video={!!hero && front && store.prefs().banner} />}
       <div class="rows" data-sy={genre ? '72' : 'row'} ref={list0}>
-        {genre > 0 && <PosterGrid pages={pages} auto={false} onFocus={(i) => show(i)} />}
+        {genre > 0 && <PosterGrid pages={pages} auto={false} onFocus={(item) => show({ item })} />}
         {!genre && home && resume.length > 0 && (
           <Strip title={t('row_continue')} kind="resume" pad={54}>
             {resume.map((r) => (
@@ -413,8 +417,7 @@ export function Browse({ page }: { page: string }) {
                 onHold={() => setHeld(r)}
                 onFocus={() => {
                   setAt(0);
-                  const h = resumeHero(r);
-                  show(h.item, h.kicker);
+                  show(resumeHero(r));
                 }}
                 onOk={() =>
                   nav.open('player', {
@@ -447,7 +450,7 @@ export function Browse({ page }: { page: string }) {
                       auto={n === 0 && k === 0 && !resume.length}
                       onFocus={() => {
                         setAt(n);
-                        show(i);
+                        show({ item: i });
                       }}
                     />
                   ))}

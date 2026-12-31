@@ -185,21 +185,22 @@ fun BrowseScreen(
     var heroDetails by remember { mutableStateOf<Details?>(null) }
     LaunchedEffect(focusedHero) {
         if (hero == null) hero = focusedHero else { delay(HERO_DEBOUNCE_MS); hero = focusedHero }
-        // Arrêté sur un titre : sa fiche donne la durée et les genres. Un titre du
-        // catalogue anime n'a ni image de fond ni résumé : elle les donne aussi.
-        focusedHero?.let { f ->
-            delay(250)
-            val d = runCatching { context.container.catalog.info(f.type, f.id) }.getOrNull() ?: return@let
-            heroDetails = d
-            if (f.backdropPath != null || f.kicker != null) return@let
-            hero = f.copy(
-                title = d.item.title.ifBlank { f.title },
-                backdropPath = d.item.backdropPath,
-                overview = d.item.overview,
-                rating = d.item.rating,
-                year = d.item.year ?: f.year,
-            )
-        }
+    }
+    // Titre affiché, choisi ou non : sa fiche donne la durée et les genres. Un titre du
+    // catalogue anime n'a ni image de fond ni résumé : elle les donne aussi.
+    LaunchedEffect(hero) {
+        val h = hero ?: return@LaunchedEffect
+        delay(250)
+        val d = runCatching { context.container.catalog.info(h.type, h.id) }.getOrNull() ?: return@LaunchedEffect
+        heroDetails = d
+        if (h.backdropPath != null || h.kicker != null) return@LaunchedEffect
+        hero = h.copy(
+            title = d.item.title.ifBlank { h.title },
+            backdropPath = d.item.backdropPath,
+            overview = d.item.overview,
+            rating = d.item.rating,
+            year = d.item.year ?: h.year,
+        )
     }
 
     // Carte arrêtée 2 s : sa bande-annonce, muette, remplace l'image du bandeau.
