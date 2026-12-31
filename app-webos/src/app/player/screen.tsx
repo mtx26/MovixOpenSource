@@ -92,9 +92,9 @@ export function PlayerScreen({ target }: { target: Target }) {
     hideBar.current = setTimeout(() => setBarOnly(false), 1500);
   };
 
-  const segment = playing ? p!.segment : null;
+  const segment = playing && !still ? p!.segment : null;
   // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
-  const ending = playing && ((p!.nearEnd && !dismissed) || (p!.ended && !!p!.next));
+  const ending = playing && !still && ((p!.nearEnd && !dismissed) || (p!.ended && !!p!.next));
   const visible = shown || !playing || p!.paused;
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
@@ -200,7 +200,7 @@ export function PlayerScreen({ target }: { target: Target }) {
   const { sub } = prefs();
   const look = subStyle(42);
   const raised = sub.position === 'raised';
-  const controls = visible && playing;
+  const controls = visible && playing && !still;
   const skipLabel = segment ? t(SKIP[segment.kind] || 'player_skip_credits') : '';
   const bar = () => (
     <div class="track">
@@ -351,8 +351,8 @@ export function PlayerScreen({ target }: { target: Target }) {
         <Dialog
           title={t('player_still_title')}
           body={t('player_still_body')}
-          extra={p && p.next ? t('player_next_kicker', p.next.season, p.next.episode) : ''}
-          actions={[{ label: t('player_still_continue'), onOk: () => p!.playNext(true) }, { label: t('player_still_stop'), onOk: () => nav.close() }]}
+          extra={p && p.next && <NextInfo player={p} />}
+          actions={[{ label: t('player_still_continue'), icon: 'play', onOk: () => p!.playNext(true) }, { label: t('player_still_stop'), onOk: () => nav.close() }]}
         />
       )}
     </div>

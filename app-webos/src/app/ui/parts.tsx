@@ -274,15 +274,15 @@ export const Message = ({ title, body, action, onOk }: { title: string; body?: s
   </div>
 );
 /** Question au-dessus de l'écran ; le premier bouton est choisi d'office. */
-export const Dialog = ({ title, body, extra, actions }: { title: string; body?: string; extra?: string; actions: Array<{ label: string; onOk: () => void }> }) => (
+export const Dialog = ({ title, body, extra, actions }: { title: string; body?: string; extra?: ComponentChildren; actions: Array<{ label: string; icon?: string; onOk: () => void }> }) => (
   <div class="veil" data-layer>
     <div class="ask">
       <h1 class="tt">{title}</h1>
       {body && <p class="body">{body}</p>}
-      {extra && <p class="mts">{extra}</p>}
+      {extra}
       <div class="btns" data-row>
         {actions.map((a) => (
-          <Button key={a.label} label={a.label} onOk={a.onOk} />
+          <Button key={a.label} icon={a.icon} label={a.label} onOk={a.onOk} />
         ))}
       </div>
     </div>
