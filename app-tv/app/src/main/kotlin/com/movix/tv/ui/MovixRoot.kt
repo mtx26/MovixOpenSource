@@ -65,6 +65,7 @@ import com.movix.tv.ui.explore.CineGraphScreen
 import com.movix.tv.ui.explore.RequestsScreen
 import com.movix.tv.ui.explore.SharedListsScreen
 import com.movix.tv.ui.explore.YearScreen
+import com.movix.tv.ui.explore.exploreShows
 import com.movix.tv.ui.explore.DiscoverScreen
 import com.movix.tv.ui.explore.ExploreScreen
 import com.movix.tv.ui.explore.SagaScreen
@@ -271,6 +272,8 @@ fun MovixRoot(onExit: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                 )
             }
+            // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site) : elle se ferme.
+            is Route.Explore if !exploreShows(route.page, ageLimit, linked = true) -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
             is Route.Explore -> saveable.SaveableStateProvider("explore:${route.openedAt}|$age") {
                 val open = { m: MediaItem -> if (nav.current == route) nav.push(Route.Details(m.type, m.id, m)) }
                 when (route.page) {
@@ -287,7 +290,6 @@ fun MovixRoot(onExit: () -> Unit) {
             is Route.Saga -> saveable.SaveableStateProvider("saga:${route.id}|$age") {
                 SagaScreen(route.id, onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, onPlay = { nav.push(Route.Player(it)) }, modifier = Modifier.fillMaxSize())
             }
-            // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site) : elle se ferme.
             is Route.CineMap if ageLimit != 0 -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
             is Route.CineWhy if ageLimit != 0 -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
             is Route.Shared if ageLimit != 0 -> LaunchedEffect(route) { if (nav.current == route) nav.pop() }
