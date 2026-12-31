@@ -16,14 +16,14 @@ class MissingTmdbKeyException : Exception("Clé TMDB absente")
 /**
  * Client TMDB v3, en direct (sans proxy Movix), comme l'ancienne appli TV.
  * `keyProvider` est relu à chaque appel : une clé saisie dans les réglages
- * sert tout de suite, sans redémarrer.
+ * sert tout de suite, sans redémarrer ; [language] (« fr-FR », « en-US ») aussi.
  */
 class TmdbApi(
     private val client: OkHttpClient,
     private val json: Json,
     private val keyProvider: () -> String?,
     private val baseUrl: HttpUrl = "https://api.themoviedb.org/3/".toHttpUrl(),
-    private val language: String = "fr-FR",
+    val language: () -> String = { "fr-FR" },
 ) {
     suspend fun list(path: String, params: Map<String, String>, page: Int = 1): TmdbPage =
         get(path, params + mapOf("page" to page.toString(), "include_adult" to (params["include_adult"] ?: "false")))
@@ -70,7 +70,7 @@ class TmdbApi(
         val url = baseUrl.newBuilder().apply {
             addPathSegments(path.trimStart('/'))
             addQueryParameter("api_key", key)
-            addQueryParameter("language", language)
+            addQueryParameter("language", language())
             params.forEach { (k, v) -> addQueryParameter(k, v) }
         }.build()
         val body = withContext(Dispatchers.IO) {

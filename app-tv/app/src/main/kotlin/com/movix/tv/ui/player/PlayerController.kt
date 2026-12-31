@@ -791,7 +791,7 @@ class PlayerController(
                 val values = container.store.values.value
                 // Résumé, note et année déjà trouvés par l'accueil : gardés.
                 val known = Library.watchMeta(values)[progressKey]
-                val meta = (known ?: WatchMeta(title)).copy(
+                val meta = (known ?: WatchMeta(title, lang = container.titleLanguage())).copy(
                     title = title, backdropPath = backdrop ?: known?.backdropPath, episodeName = episodeTitle ?: known?.episodeName,
                 )
                 container.store.set(TvKeys.WATCH_META, Library.putWatchMeta(values, progressKey, meta))

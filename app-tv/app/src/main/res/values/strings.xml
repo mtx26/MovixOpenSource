@@ -71,6 +71,8 @@
     <string name="settings_tmdb_ok">Clé acceptée.</string>
     <string name="settings_tmdb_bad">TMDB refuse cette clé. Vérifie-la puis réessaie.</string>
     <string name="settings_tmdb_network">TMDB ne répond pas. Vérifie la connexion.</string>
+    <string name="settings_language">Langue</string>
+    <string name="lang_auto">Langue de la télé</string>
     <string name="settings_about">À propos</string>
     <string name="settings_version">Version %s</string>
 

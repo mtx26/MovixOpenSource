@@ -4,7 +4,6 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.movix.tv.AppContainer
-import com.movix.tv.data.account.HistoryApi
 import com.movix.tv.data.account.SessionRevokedException
 import com.movix.tv.data.account.toContinueEntry
 import com.movix.tv.data.age.TitleRef
@@ -126,10 +125,10 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
         // le fait le site, puis gardés dans WATCH_META.
         // Rangée du serveur : déjà remplie, rien à demander à TMDB.
         if (withContinue) viewModelScope.launch {
-            // Fiche absente ou incomplète (sans titre ni image : écrite autrefois par une reprise sans titre).
+            // Fiche absente, dans une autre langue ou incomplète (sans titre ni image : écrite autrefois par une reprise sans titre).
             continueSource.collect { source ->
                 if (source.fromServer) return@collect
-                source.entries.filter { (it.meta == null || it.meta.title.isBlank() || it.meta.backdropPath == null || it.meta.overview == null) && enriching.add(it.key) }.forEach { enrich(it) }
+                source.entries.filter { (it.meta == null || it.meta.title.isBlank() || it.meta.lang != container.titleLanguage() || it.meta.backdropPath == null || it.meta.overview == null) && enriching.add(it.key) }.forEach { enrich(it) }
             }
         }
         if (withContinue) {
@@ -189,7 +188,7 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
     private suspend fun fetchServerRow() {
         val account = container.accounts.current ?: run { serverRow.value = null; return }
         try {
-            val items = container.history.continueWatching(account.token, account.profileId, HistoryApi.tmdbLanguage(container.uiLanguage()))
+            val items = container.history.continueWatching(account.token, account.profileId, container.tmdb.language())
             // Profil changé pendant l'appel : cette liste est celle de l'ancien.
             if (container.accounts.current?.profileId != account.profileId) return
             serverRow.value = ServerRow(account.profileId, items.mapNotNull { it.toContinueEntry() })
@@ -211,6 +210,7 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
     }
 
     private suspend fun enrichNow(e: ContinueEntry) {
+        val lang = container.titleLanguage()
         val d = runCatching { container.catalog.info(e.type, e.id) }
             .onFailure { android.util.Log.w("MovixContinue", "fiche ${e.type.path} ${e.id} introuvable : $it") }
             .getOrNull() ?: return
@@ -225,6 +225,7 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
             overview = episode?.overview?.takeIf { it.isNotBlank() } ?: d.item.overview,
             rating = d.item.rating,
             year = d.item.year,
+            lang = lang,
         )
         // Une écriture à la fois, relue sur disque : les fiches demandées en parallèle
         // s'écrasaient sinon les unes les autres (chacune partait de la même carte).

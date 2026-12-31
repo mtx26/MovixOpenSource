@@ -75,6 +75,7 @@ import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.ageKey
+import com.movix.tv.ui.theme.appLanguage
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.nav.Section
 import com.movix.tv.ui.theme.MovixColors
@@ -135,7 +136,9 @@ fun BrowseScreen(
             else -> RowRegistry.homeRows(homeRows?.order.orEmpty(), homeRows?.hidden.orEmpty())
         }
     }
-    val vm: BrowseViewModel = viewModel(key = "browse:${section.name}") {
+    // Autre langue : rangées rechargées dans cette langue.
+    val language = appLanguage()
+    val vm: BrowseViewModel = viewModel(key = "browse:${section.name}:$language") {
         BrowseViewModel(context.container, specs, withContinue = section == Section.HOME)
     }
     LaunchedEffect(specs) { vm.setSpecs(specs) }
@@ -156,7 +159,7 @@ fun BrowseScreen(
     }
     // Ouverte avant la première lecture de l'état : jamais une image de la grille
     // d'un autre genre, ni d'un autre profil (la restriction fait partie de la session).
-    val genreSession = "${section.name}:$genre|${ageKey(ageLimit)}"
+    val genreSession = "${section.name}:$genre|${ageKey(ageLimit)}|$language"
     remember(genreSession) {
         if (genrePage != null && genre != GENRE_ALL) genreVm?.open(genreSession, Genres.spec(genrePage, genre))
     }
@@ -331,7 +334,7 @@ fun BrowseScreen(
                         if (!showGrid) itemsIndexed(state.rows, key = { _, r -> r.spec.id }, contentType = { _, r -> r.spec.layout }) { index, row ->
                             CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                                 MediaRow(
-                                    title = row.spec.title,
+                                    title = row.spec.titleIn(language),
                                     items = row.items,
                                     layout = row.spec.layout,
                                     firstRequester = if (index == 0 && continueRow.isEmpty() && !focusedOnce) firstCard else null,

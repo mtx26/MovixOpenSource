@@ -4,15 +4,11 @@ import { prefs } from './store';
 /** Textes propres à cette version ; les autres viennent de l'appli Android TV. */
 const OWN: { [lang: string]: { [k: string]: string } } = {
   fr: {
-    settings_language: 'Langue',
     service_title: 'Movix ne démarre pas', service_body: 'Le service de l’appli ne répond pas. Réessaie, ou éteins puis rallume la télé.',
-    lang_auto: 'Langue de la télé',
     source_gone: 'vidéo introuvable',
   },
   en: {
-    settings_language: 'Language',
     service_title: 'Movix can’t start', service_body: 'The app’s service isn’t responding. Try again, or turn the TV off and on.',
-    lang_auto: 'TV language',
     source_gone: 'video not found',
   },
 };
