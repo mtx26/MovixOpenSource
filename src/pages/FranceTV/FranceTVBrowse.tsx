@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { isUserVip } from '../../utils/authUtils';
 import { MAIN_API } from '../../config/runtime';
+import { Input } from '@/components/ui/input';
 
 // ─── Types ──────────────────────────────────────────────────────────────────────
 
@@ -148,7 +149,7 @@ const FranceTVBrowse: React.FC = () => {
   const totalResults = results ? results.programs.length + results.videos.length : 0;
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] pt-24 pb-16 px-4">
+    <div className="min-h-screen bg-black pt-24 pb-16 px-4">
       <div className="max-w-6xl mx-auto">
 
         {/* Header */}
@@ -159,7 +160,7 @@ const FranceTVBrowse: React.FC = () => {
         >
           <button
             onClick={() => navigate(-1)}
-            className="p-2 rounded-xl bg-zinc-800/50 hover:bg-zinc-700/50 transition-colors cursor-pointer"
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5 text-zinc-300" />
           </button>
@@ -190,15 +191,13 @@ const FranceTVBrowse: React.FC = () => {
         >
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-500" />
-            <input
+            <Input
               ref={searchInputRef}
               type="text"
               value={query}
               onChange={handleInputChange}
               placeholder={t('francetv.searchPlaceholder')}
-              className="w-full pl-12 pr-12 py-4 bg-zinc-900/80 border border-zinc-700/50 rounded-2xl 
-                text-white placeholder:text-zinc-500 focus:outline-none focus:border-white/50 
-                focus:ring-2 focus:ring-white text-lg transition-all"
+              className="h-12 pl-12 pr-12"
             />
             {query && (
               <button

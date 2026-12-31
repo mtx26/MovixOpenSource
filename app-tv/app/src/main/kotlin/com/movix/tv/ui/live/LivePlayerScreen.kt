@@ -116,6 +116,11 @@ fun LivePlayerScreen(channels: List<LiveChannel>, first: LiveChannel, onExit: ()
         if (panel == null && !((playing && visible || c.phase == LivePhase.FAILED) && main.tryFocus())) root.tryFocus()
     }
 
+    // Bouton « Revenir au direct » parti : le focus qu'il avait peut-être revient à la lecture.
+    LaunchedEffect(c.behind) {
+        if (!c.behind && playing && visible && panel == null) { delay(16); main.tryFocus() }
+    }
+
     fun back() {
         when {
             panel != null -> panel = null
@@ -226,9 +231,10 @@ private fun Controls(c: LiveController, main: FocusRequester, liked: Boolean, on
             Text(c.channel.name, style = MovixType.Panel.copy(fontSize = 20.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 48.dp, end = 48.dp, bottom = 16.dp).height(48.dp)) {
-            Row(Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Chip(stringResource(R.string.live_now), MovixColors.Red)
                 c.quality?.let { Chip(it) }
+                if (c.behind) PillButton(stringResource(R.string.live_back_to_live), c::live, Modifier.padding(start = 4.dp))
             }
             Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircleButton(MovixIcons.Down, { c.zap(-1) }, description = stringResource(R.string.live_previous))

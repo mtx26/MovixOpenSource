@@ -50,11 +50,13 @@ import androidx.tv.material3.Text
 import com.movix.tv.AppContainer
 import com.movix.tv.R
 import com.movix.tv.container
-import com.movix.tv.data.local.TvKeys
+import com.movix.tv.data.local.FollowedSettings
+import com.movix.tv.data.local.UiPrefs
 import com.movix.tv.data.movix.MovixHttpException
 import com.movix.tv.data.party.PartySeat
 import com.movix.tv.data.party.PartySync
 import com.movix.tv.data.party.PublicParty
+import com.movix.tv.ui.components.Loading
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.focusBrackets
@@ -73,7 +75,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** Nom proposé dans un salon : le dernier choisi, sinon celui du profil. */
-internal suspend fun AppContainer.partyName(): String = store.read(TvKeys.PARTY_NAME)?.takeIf { it.isNotBlank() }
+internal suspend fun AppContainer.partyName(): String = UiPrefs.partyName(store.snapshot())
     ?: accounts.current?.let { a -> accounts.cachedProfiles().firstOrNull { it.id == a.profileId }?.name }.orEmpty()
 
 /** Pourquoi le salon ne s'ouvre pas. */
@@ -147,7 +149,7 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
                 val request = room.media.request
                 if (request == null) wrong = R.string.party_error_title
                 else {
-                    container.store.set(TvKeys.PARTY_NAME, nickname)
+                    container.store.save(FollowedSettings(partyName = nickname))
                     onJoin(PlayTarget(request, room.media.title, null), PartySeat(ticket, room))
                 }
             } catch (e: CancellationException) {
@@ -180,14 +182,14 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
                     Box(Modifier.width(240.dp)) { NameField(name, { name = it.take(MAX_NAME) }, stringResource(R.string.party_name)) }
                     PillButton(stringResource(R.string.party_join), { enter(PartySync.codeIn(code)) })
                 }
-                wrong?.let { Text(stringResource(it), style = MovixType.Body.copy(color = MovixColors.Red), modifier = Modifier.padding(top = 10.dp)) }
+                wrong?.let { Text(stringResource(it), style = MovixType.Body.copy(color = MovixColors.Error), modifier = Modifier.padding(top = 10.dp)) }
             }
         }
         line("public") { Text(stringResource(R.string.party_public), style = MovixType.Panel, modifier = Modifier.padding(top = 14.dp)) }
         val list = rooms
         when {
             failed -> line("failed") { Row { PillButton(stringResource(R.string.party_unreachable), { tries++ }) } }
-            list == null -> line("loading") { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
+            list == null -> line("loading") { Loading() }
             list.isEmpty() -> line("empty") { Text(stringResource(R.string.party_none), style = MovixType.Body) }
             else -> items(list, key = { it.code }, contentType = { "room" }) { r -> RoomCard(r, joining == r.code) { enter(r.code) } }
         }
@@ -208,7 +210,7 @@ private fun RoomCard(room: PublicParty, joining: Boolean, onClick: () -> Unit) {
         Modifier.zIndex(if (focused) 1f else 0f).alpha(if (joining) 0.45f else 1f)
             .focusScale(progress).focusBrackets { progress.value }
             .clickable(interactionSource = source, indication = null, onClick = onClick)
-            .size(250.dp, 85.dp).clip(RoundedCornerShape(8.dp)).background(MovixColors.Panel)
+            .size(250.dp, 85.dp).clip(RoundedCornerShape(7.dp)).background(MovixColors.Panel)
             .padding(horizontal = 14.dp, vertical = 13.dp),
     ) {
         Text(room.title, style = MovixType.Button.copy(lineHeight = 17.sp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -15,7 +15,7 @@ import Counter from '../../components/ui/counter';
 import WishboardDetailsModal, { WishboardRequest } from '../../components/Greenlight/WishboardDetailsModal';
 import BlurText from '../../components/ui/blur-text';
 import ShinyText from '../../components/ui/shiny-text';
-import AnimatedBorderCard from '../../components/ui/animated-border-card';
+import { buttonClass } from '../../components/ui/buttonClass';
 import { SquareBackground } from '../../components/ui/square-background';
 import { getTmdbLanguage } from '../../i18n';
 import { useTurnstile } from '../../context/TurnstileContext';
@@ -338,15 +338,9 @@ const WishboardUserRequests: React.FC = () => {
                                 : t('greenlight.noProjectSupportedHint')
                             }
                         </p>
-                        <Link to="/wishboard">
-                            <AnimatedBorderCard
-                                highlightColor="220 38 38"
-                                backgroundColor="20 20 20"
-                                className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-lg cursor-pointer hover:scale-105 transition-transform"
-                            >
-                                <Popcorn className="h-4 w-4 mr-2 text-red-400" />
-                                <span className="font-bold text-white">{t('greenlight.viewGreenlight')}</span>
-                            </AnimatedBorderCard>
+                        <Link to="/wishboard" className={buttonClass({ size: 'lg' }, 'mt-6 gap-2')}>
+                            <Popcorn className="h-4 w-4" aria-hidden="true" />
+                            {t('greenlight.viewGreenlight')}
                         </Link>
                     </motion.div>
                 ) : (

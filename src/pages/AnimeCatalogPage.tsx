@@ -25,6 +25,7 @@ import {
   type AnimeSamaGenre,
 } from '@/utils/animeSamaGenres';
 import { Select } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
 
 // Le serveur rend 60 œuvres au plus par page.
 const PAGE_SIZE = 48;
@@ -154,7 +155,7 @@ function Segmented<T extends string>({
             onClick={() => onChange(option.value)}
             className={cn(
               'h-8 whitespace-nowrap rounded-full px-3 text-[13px] font-medium transition-colors duration-150 motion-reduce:transition-none',
-              active ? 'bg-white text-black' : 'text-white/65 hover:text-white',
+              active ? 'bg-red-600 text-white' : 'text-white/65 hover:text-white',
               DETAILS_FOCUS,
             )}
           >
@@ -338,12 +339,12 @@ const AnimeCatalogPage: React.FC = () => {
           <label className="relative flex w-full items-center md:max-w-md">
             <span className="sr-only">{t('animeCatalog.searchPlaceholder')}</span>
             <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 size-4 text-white opacity-45" />
-            <input
+            <Input
               type="search"
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder={t('animeCatalog.searchPlaceholder')}
-              className="h-11 w-full rounded-full border border-white/[.12] bg-white/[.06] pl-10 pr-10 text-sm text-white outline-none transition-colors placeholder:text-white/40 focus:border-white/50 focus:bg-white/[.09] [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 pl-10 pr-10 [&::-webkit-search-cancel-button]:hidden"
             />
             {draft && (
               <button

@@ -29,7 +29,6 @@ import com.movix.tv.container
 import com.movix.tv.data.account.ParentalLock
 import com.movix.tv.data.account.ProfileChange
 import com.movix.tv.data.age.AgeRules
-import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.components.rememberParentalGate
@@ -131,7 +130,7 @@ internal fun KidsPane(
             limit >= 18 -> stringResource(R.string.kids_state_adult)
             else -> stringResource(R.string.kids_state_on, limit)
         }
-        Text(state, style = MovixType.Body.copy(color = if (failure != null && !busy) MovixColors.Red else MovixColors.Text))
+        Text(state, style = MovixType.Body.copy(color = if (failure != null && !busy) MovixColors.Error else MovixColors.Text))
         Spacer(Modifier.height(8.dp))
         val linked = account
         if (linked == null) {
@@ -161,7 +160,7 @@ internal fun KidsPane(
         }
         if (codeError) {
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.profiles_network), style = MovixType.Body.copy(color = MovixColors.Red))
+            Text(stringResource(R.string.profiles_network), style = MovixType.Body.copy(color = MovixColors.Error))
         }
         Spacer(Modifier.height(30.dp))
     }

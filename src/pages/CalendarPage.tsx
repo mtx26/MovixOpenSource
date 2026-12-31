@@ -26,6 +26,7 @@ import type {
   CalendarOccurrence, CalendarPreferences,
   CalendarSource, UserCalendarEntry,
 } from '../types/calendar';
+import { Input } from '@/components/ui/input';
 
 /**
  * Version 4 : les séries en diffusion sont une source à part entière, et les
@@ -402,7 +403,7 @@ const CalendarPage: React.FC = () => {
               <ArrowLeft className="h-5 w-5" />
             </Button>
             <div className="flex items-center gap-3">
-              <div className="rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-600/25 to-red-500/5 p-3">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
                 <CalendarDays className="h-7 w-7 text-red-400" />
               </div>
               <div>
@@ -459,7 +460,7 @@ const CalendarPage: React.FC = () => {
             {/* Recherche — filtre les événements affichés, toutes vues confondues. */}
             <div className="relative min-w-[10rem] flex-1 sm:max-w-xs">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white opacity-40" />
-              <input
+              <Input
                 type="search"
                 value={query}
                 onChange={(event) => {
@@ -469,7 +470,7 @@ const CalendarPage: React.FC = () => {
                   setSelectedDay(null);
                 }}
                 placeholder={t('calendar.searchPlaceholder')}
-                className="h-9 w-full rounded-lg border border-white/10 bg-white/5 pl-9 pr-8 text-sm text-white placeholder:text-white/35 outline-none transition-colors focus:border-white/50 focus:bg-white/[0.08] [&::-webkit-search-cancel-button]:hidden"
+                className="h-9 pl-9 pr-8 [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
@@ -692,13 +693,14 @@ const CalendarPage: React.FC = () => {
                       key={key}
                       onClick={() => setSelectedDay(isSelected ? null : key)}
                       className={`group relative min-h-[104px] border-b border-r border-white/[0.06] p-2 text-left align-top transition-colors [&:nth-child(7n)]:border-r-0 ${
-                        outside ? 'bg-black/20' : 'hover:bg-white/[0.04]'
-                      } ${isHit && !isSelected ? 'bg-red-500/[0.06] ring-1 ring-inset ring-red-500/25' : ''} ${
+                        isSelected ? '' : outside ? 'bg-black/20' : 'hover:bg-white/[0.04]'
+                      } ${isHit && !isSelected ? 'bg-white/10 ring-1 ring-inset ring-white/20' : ''} ${
                         isMiss ? 'opacity-40' : ''
-                      } ${isSelected ? 'bg-white/10 ring-2 ring-inset ring-red-600' : ''}`}
+                      } ${isSelected ? 'bg-red-600' : ''}`}
                     >
                       <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
-                        isToday ? 'bg-red-600 text-white'
+                        isSelected ? (isToday ? 'bg-white text-red-600' : 'text-white')
+                          : isToday ? 'bg-red-600 text-white'
                           : outside ? 'text-white/25' : 'text-white/70'
                       }`}>
                         {day.getDate()}
@@ -819,7 +821,7 @@ const CalendarPage: React.FC = () => {
                   <h2 className="text-sm font-semibold capitalize text-white">{dayLabel(selectedDay)}</h2>
                   <button
                     onClick={() => setDialog({ open: true, entry: null, date: selectedDay })}
-                    className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white group/icon"
+                    className="flex items-center gap-1.5 rounded-[10px] border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/70 transition-colors hover:bg-white/10 hover:text-white group/icon"
                   >
                     <CalendarPlus className="h-3.5 w-3.5 text-white opacity-70 group-hover/icon:opacity-100 transition-[color,opacity]" />
                     {t('calendar.addOnThisDay')}

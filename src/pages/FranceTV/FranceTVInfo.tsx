@@ -150,7 +150,7 @@ const FranceTVInfo: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] pt-24 flex items-center justify-center">
+      <div className="min-h-screen bg-black pt-24 flex items-center justify-center">
         <Loader2 className="w-10 h-10 text-red-500 animate-spin" />
       </div>
     );
@@ -160,14 +160,14 @@ const FranceTVInfo: React.FC = () => {
 
   if (error || !info) {
     return (
-      <div className="min-h-screen bg-[#0a0a0f] pt-24 px-4">
+      <div className="min-h-screen bg-black pt-24 px-4">
         <div className="max-w-2xl mx-auto text-center py-20">
           <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">{t('common.error')}</h2>
           <p className="text-zinc-400 mb-6">{error || t('francetv.cannotLoadInfo')}</p>
           <button
             onClick={() => navigate(-1)}
-            className="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-white transition-colors cursor-pointer"
+            className="px-6 py-3 bg-white/10 hover:bg-white/20 rounded-[14px] text-white transition-colors cursor-pointer"
           >
             {t('common.back')}
           </button>
@@ -187,7 +187,7 @@ const FranceTVInfo: React.FC = () => {
         : null;
 
     return (
-      <div className="min-h-screen bg-[#0a0a0f]">
+      <div className="min-h-screen bg-black">
         {/* Hero backdrop */}
         <div className="relative h-[50vh] md:h-[60vh] overflow-hidden">
           {data.thumbnail && (
@@ -197,8 +197,8 @@ const FranceTVInfo: React.FC = () => {
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/60 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0f]/80 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-transparent" />
             </>
           )}
 
@@ -232,7 +232,7 @@ const FranceTVInfo: React.FC = () => {
                   </span>
                 )}
                 {data.category && (
-                  <span className="px-3 py-1 rounded-lg bg-zinc-700/80 text-zinc-300 text-xs font-medium capitalize">
+                  <span className="px-3 py-1 rounded-lg bg-white/10 text-zinc-300 text-xs font-medium capitalize">
                     {data.category.replace(/_/g, ' ')}
                   </span>
                 )}
@@ -314,7 +314,7 @@ const FranceTVInfo: React.FC = () => {
     const currentSeason = data.seasons[selectedSeason];
 
     return (
-      <div className="min-h-screen bg-[#0a0a0f]">
+      <div className="min-h-screen bg-black">
         {/* Hero backdrop */}
         <div className="relative h-[45vh] md:h-[55vh] overflow-hidden">
           {data.thumbnail && (
@@ -324,8 +324,8 @@ const FranceTVInfo: React.FC = () => {
                 alt=""
                 className="absolute inset-0 w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-[#0a0a0f]/60 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0f]/80 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/80 to-transparent" />
             </>
           )}
 
@@ -357,7 +357,7 @@ const FranceTVInfo: React.FC = () => {
                   </span>
                 )}
                 {data.category && (
-                  <span className="px-3 py-1 rounded-lg bg-zinc-700/80 text-zinc-300 text-xs font-medium capitalize">
+                  <span className="px-3 py-1 rounded-lg bg-white/10 text-zinc-300 text-xs font-medium capitalize">
                     {data.category.replace(/_/g, ' ')}
                   </span>
                 )}
@@ -497,7 +497,7 @@ const FranceTVInfo: React.FC = () => {
                         {ep.title}
                       </h4>
                       {ep.csa && (
-                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold text-white bg-zinc-700">
+                        <span className="flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-bold text-white bg-white/10">
                           {ep.csa}
                         </span>
                       )}

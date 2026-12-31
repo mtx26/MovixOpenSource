@@ -17,6 +17,8 @@ import { useTurnstileBypass } from '../hooks/useTurnstileBypass';
 import { TURNSTILE_SITE_KEY } from '../utils/turnstileKeys';
 import { copyText } from '../utils/clipboard';
 import ReferralCodeField from '../components/referral/ReferralCodeField';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 
 const API_URL = import.meta.env.VITE_MAIN_API;
 
@@ -331,7 +333,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         </p>
       </div>
 
-      <div className="bg-gray-800/50 border border-gray-700 rounded-xl p-4">
+      <div className="bg-white/5 border border-white/10 rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
           <span className="text-sm text-gray-400">{t('auth.bip39.yourPhrase12')}</span>
           <button
@@ -345,7 +347,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         <div className="bg-black/30 rounded-lg p-4 mb-4">
           <div className="grid grid-cols-3 gap-2 text-sm">
             {(showMnemonic ? mnemonic.split(' ') : Array(12).fill('•••••')).map((word, index) => (
-              <div key={index} className="bg-gray-700/50 rounded px-2 py-1 text-center">
+              <div key={index} className="bg-white/10 rounded px-2 py-1 text-center">
                 <span className="text-gray-400 text-xs">{index + 1}.</span>
                 <span className="text-white ml-1">{word}</span>
               </div>
@@ -374,7 +376,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
               generateMnemonic();
             }}
             disabled={isGenerating}
-            className="px-4 bg-gray-600 hover:bg-gray-700 text-white py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-4 bg-white/10 hover:bg-white/20 text-white py-2 rounded-[14px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             title={t('auth.generateNewPhrase')}
           >
             🔄
@@ -438,11 +440,11 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
       {/* Username Input */}
       <div>
         <label className="block text-sm font-medium text-gray-300 mb-2">{t('auth.username', "Nom d'utilisateur")}</label>
-        <input
+        <Input
           type="text"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
-          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300"
+          className="h-12 px-4"
           placeholder={t('auth.bip39.usernamePlaceholder')}
           maxLength={20}
         />
@@ -480,10 +482,9 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         <label className="block text-sm font-medium text-gray-300 mb-2">
           {t('auth.bip39.confirmPhrase')}
         </label>
-        <textarea
+        <Textarea
           value={verificationMnemonic}
           onChange={(e) => setVerificationMnemonic(e.target.value)}
-          className="w-full bg-gray-800/70 text-white px-4 py-3 rounded-xl border border-gray-700 focus:ring-2 focus:ring-white outline-none transition-all duration-300 resize-none"
           placeholder={t('auth.bip39.phrasePlaceholder')}
           rows={3}
         />
@@ -501,7 +502,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
           whileHover={{ scale: 1.02 }}
           whileTap={{ scale: 0.98 }}
           onClick={() => setCurrentStep(3)}
-          className="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-medium transition-colors"
+          className="flex-1 bg-white/10 hover:bg-white/20 text-white py-3 rounded-[14px] font-medium transition-colors"
         >
           {t('common.back')}
         </motion.button>
@@ -576,7 +577,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         </div>
 
         {/* Step Content */}
-        <div className="bg-gray-900/50 border border-gray-800 rounded-2xl p-6 backdrop-blur-sm">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
           <div className="mb-6">
             <h2 className="text-xl font-semibold text-white mb-2">
               {steps[currentStep - 1]?.title}
