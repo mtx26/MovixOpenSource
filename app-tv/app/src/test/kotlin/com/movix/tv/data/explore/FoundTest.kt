@@ -35,6 +35,11 @@ class FoundTest {
     }
 
     @Test
+    fun `saga pour adultes jamais montrée`() = cases.each("sagaAdult") { c ->
+        assertEquals(c.str("adult") == "true", Found.sagaAdult(json.decodeFromJsonElement<List<TmdbItem>>(c.getValue("films"))))
+    }
+
+    @Test
     fun `saga montrée à partir de deux films avec affiche`() = cases.each("sagaShown") { c ->
         assertEquals(c.str("shown") == "true", Found.sagaShown(c.list("posters").map { it.jsonPrimitive.contentOrNull }))
     }

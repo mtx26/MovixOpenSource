@@ -19,8 +19,11 @@ export interface Saga {
 const SAGAS = [
   10, 1241, 531241, 748, 2344, 8091, 9485, 86311, 131295, 131296, 131292, 119, 121938, 1570, 528, 328, 295, 87359, 2150, 645, 230, 1575, 84, 2806, 10194, 86066, 8354, 33514, 131635, 404609, 556, 263, 448150, 173710,
 ];
+/** TMDB ne marque que les films, pas la saga : un seul film pour adultes suffit à l'écarter, quel que soit le profil. */
+export const sagaAdult = (films: Array<{ adult?: boolean }>) => films.some((f) => f.adult === true);
 export async function saga(id: number): Promise<Saga> {
   const c = await tmdb(`/collection/${id}`);
+  if (sagaAdult(c.parts || [])) throw new Error('saga');
   const films = sagaOrder((c.parts || []) as any[]).map((x) => toItem(x, 'movie')).filter(Boolean) as Item[];
   return { id, name: c.name || '', overview: c.overview || '', poster: c.poster_path || null, backdrop: c.backdrop_path || null, films: await allowed(films) };
 }
