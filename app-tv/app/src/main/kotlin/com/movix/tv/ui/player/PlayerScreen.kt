@@ -96,7 +96,7 @@ import com.movix.tv.ui.embed.EmbedView
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.rememberAgeLimit
-import com.movix.tv.ui.party.PartyNotices
+import com.movix.tv.ui.party.PlayerNotices
 import com.movix.tv.ui.party.PartyPage
 import com.movix.tv.ui.party.PartyPanel
 import com.movix.tv.ui.party.partyName
@@ -401,15 +401,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             StillWatching(c, onContinue = c::continueWatching, onStop = onExit)
         }
 
-        party?.let { PartyNotices(it, low = controls && !overlay && c.phase == PlayerPhase.PLAYING, invited, site) }
-
-        c.notice?.let {
-            Text(
-                stringResource(it), style = MovixType.Button,
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp)
-                    .background(MovixColors.Ink.copy(alpha = 0.85f), RoundedCornerShape(999.dp)).padding(horizontal = 14.dp, vertical = 7.dp),
-            )
-        }
+        PlayerNotices(c.notice?.let { stringResource(it.res, *it.args) }, party, low = controls && !overlay && c.phase == PlayerPhase.PLAYING, invited, site)
 
         panel?.let { page ->
             PlayerPanel(c, page, onPage = { panel = it }, onClose = { panel = null })

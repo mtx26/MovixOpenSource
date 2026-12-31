@@ -181,7 +181,7 @@ class PlayerController(
     var webSource by mutableStateOf<PlaybackSource?>(null); private set
     var current by mutableStateOf<PlaybackSource?>(null); private set
     /** Message passager (source en panne…), effacé après quelques secondes. */
-    var notice by mutableStateOf<Int?>(null); private set
+    var notice by mutableStateOf<Notice?>(null); private set
     /** Format illisible ici : la lecture est en pause et l'écran propose de changer de lecteur. */
     var formatIssue by mutableStateOf<FormatIssue?>(null); private set
 
@@ -508,7 +508,10 @@ class PlayerController(
                 // Rien de jouable côté serveur : extraction sur la télé.
                 val ok = playFromDevice(start)
                 extractAllInBackground()
-                if (ok) return@launch
+                if (ok) {
+                    sayMissingLanguage(all)
+                    return@launch
+                }
                 phase = PlayerPhase.NO_SOURCE
                 return@launch
             }
@@ -527,8 +530,16 @@ class PlayerController(
             }
             phase = PlayerPhase.PLAYING
             play(first, start)
+            sayMissingLanguage(all)
             extractAllInBackground()
         }
+    }
+
+    /** Rien dans la langue voulue : la suivante est lancée, et on le dit. [found] : toutes les sources trouvées. */
+    private fun sayMissingLanguage(found: List<PlaybackSource>) {
+        val launched = current?.language ?: return
+        if (!SourceSelector.languageMissing(preferredVersion, launched, found.map { it.language })) return
+        showNotice(com.movix.tv.R.string.player_language_missing, preferredVersion.name, launched.name)
     }
 
     /** Sonde pour choisir par qualité : un lien qui ne répond pas passe en dernier au lieu de rester inconnu. */
@@ -1398,8 +1409,11 @@ class PlayerController(
         return code.takeIf { it.length in 2..3 && java.util.Locale(it).getDisplayLanguage(java.util.Locale.ENGLISH) != it }
     }
 
-    internal fun showNotice(res: Int) {
-        notice = res
+    /** Message de 4 s : un texte et ses valeurs. */
+    class Notice(val res: Int, vararg val args: String)
+
+    internal fun showNotice(res: Int, vararg args: String) {
+        notice = Notice(res, *args)
         noticeJob?.cancel()
         noticeJob = scope.launch { delay(4_000); notice = null }
     }

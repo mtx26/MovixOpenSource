@@ -153,6 +153,7 @@
     <string name="player_loading">Looking for sources…</string>
     <string name="player_no_source">No playable source for this title.</string>
     <string name="player_source_failed">This source doesn\'t work, trying the next one…</string>
+    <string name="player_language_missing">No %1$s, playing in %2$s.</string>
     <string name="player_next_episode">Next episode</string>
     <string name="player_skip_intro">Skip intro</string>
     <string name="player_skip_recap">Skip recap</string>

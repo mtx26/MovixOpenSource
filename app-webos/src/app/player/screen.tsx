@@ -10,7 +10,7 @@ import { hides } from '../lib/spoiler';
 import { prefs, useStore } from '../lib/store';
 import { image } from '../lib/tmdb';
 import { Blocked } from '../screens/details';
-import { partyName, PartyNotices, PartyPanel, problem, rememberName, Seat } from '../screens/party';
+import { partyName, Notices, PartyPanel, problem, rememberName, Seat } from '../screens/party';
 import { subStyle } from '../screens/settings';
 import { bgImage, Button, Dialog, F, Icon, Spinner } from '../ui/parts';
 import { Player, Target } from './controller';
@@ -343,11 +343,6 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
           <span style={look.text}>{p.subtitle}</span>
         </div>
       )}
-      {p && p.notice && (
-        <div class="toast">
-          <span>{p.notice}</span>
-        </div>
-      )}
       <div class={controls ? 'ui' : 'ui hide'}>
         <div class="ptop">
           {tv && <div class="kick">{p && p.target.title}</div>}
@@ -429,7 +424,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
         </div>
       )}
       {panel === 'episodes' && <Episodes player={p!} onClose={() => setPanel(null)} />}
-      {together && <PartyNotices party={together} low={controls} invited={invited} />}
+      <Notices text={p ? p.notice : ''} party={together} low={controls} invited={invited} />
       {inParty && !limited && (
         <PartyPanel party={together} page={panel!} open={setPanel} invited={invited} invite={setInvited} create={openParty} leave={() => (leaveParty(), setPanel(null))} />
       )}

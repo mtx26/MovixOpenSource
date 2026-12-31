@@ -18,6 +18,7 @@ import * as tmdb from '../lib/tmdb';
 import { viewOf, watchedTime } from '../lib/watched';
 import { startWrappedSending } from '../../../../src/utils/wrappedTrackerCore';
 import { AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../../../../src/utils/autoTracks';
+import { isLanguageMissing } from '../../../../src/utils/missingLanguage';
 
 /** Lecture d'un film ou d'un épisode, du choix de la source à la suite (port de `PlayerController.kt`). */
 export interface Target {
@@ -290,6 +291,12 @@ export class Player {
       else this.phase = 'none';
       this.changed();
     }
+    // Rien dans la langue voulue : la suivante est lancée, et on le dit.
+    // La recherche doit être finie : une route lente peut encore apporter la bonne langue.
+    const launched = alive() && this.phase === 'playing' && this.current;
+    if (!launched) return;
+    await loading;
+    if (alive() && isLanguageMissing(this.prefer, launched.language, all.map((s) => s.language))) this.say(t('player_language_missing', this.prefer, launched.language));
   }
 
   private async setDevice(all: Source[]): Promise<void> {
