@@ -8,7 +8,6 @@ final class PlayerMenus {
     private(set) weak var viewController: AVPlayerViewController?
     /// Contenu des menus en place : un menu ouvert n'est reconstruit que s'il change.
     private var menuSignature: String?
-    private var placed: [UIMenuElement] = []
     private var shownAction: String?
 
     func attach(_ viewController: AVPlayerViewController) {
@@ -22,7 +21,7 @@ final class PlayerMenus {
     }
 
     /// Menus de la barre de lecture : Épisodes, Sous-titres, Qualité d'image, Source, Regarder ensemble.
-    func refresh() {
+    func refresh(retry: Bool = true) {
         guard let vc = viewController, let controller else { return }
         var menus: [UIMenuElement] = []
         // Dans un salon conduit par un autre, le titre vient de lui.
@@ -36,9 +35,8 @@ final class PlayerMenus {
         if signature != menuSignature {
             menuSignature = signature
             vc.transportBarCustomMenuItems = menus
-            placed = menus
             // Un choix dans un menu en change souvent un autre : tvOS garde l'ancien s'il se referme encore.
-            if controller.barVisible {
+            if retry, controller.barVisible {
                 Task { @MainActor [weak self] in
                     try? await Task.sleep(for: .seconds(1))
                     if self?.menuSignature == signature { self?.replace() }
@@ -50,7 +48,9 @@ final class PlayerMenus {
 
     /// Redonne au système les menus à jour, qu'il a pu ignorer pendant qu'un menu était ouvert.
     func replace() {
-        viewController?.transportBarCustomMenuItems = placed
+        // Des menus reconstruits : redonner les mêmes objets ne change rien à l'écran.
+        menuSignature = nil
+        refresh(retry: false)
     }
 
     /// Menu Qualité d'image : automatique, ou une définition à ne pas dépasser.
