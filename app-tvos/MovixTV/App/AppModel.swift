@@ -150,8 +150,9 @@ final class AppModel {
         sync.onProfileVip = { [weak self] raw in self?.syncProfileVip(raw) }
         // La clé VIP appartient au compte : gardée, elle serait recopiée dans le suivant.
         sync.onSignedOut = { [weak self] in
-            removedVip.save(nil)
-            self?.vip.clear()
+            guard let self else { return }
+            self.removedVip.save(nil)
+            self.vip.clear()
         }
         vip.start()
         let proposals = accounts.api.hosts.proposals
@@ -213,7 +214,6 @@ final class AppModel {
         return result
     }
 
-    /// « Supprimer la clé » : retirée aussi du profil, comme sur le site, sinon la synchro suivante la ramène.
     /// Date de sortie à annoncer avant de lancer un titre pas encore sorti ; `nil` : sorti, ou date inconnue.
     func unreleased(_ request: PlayRequest) async -> String? {
         // La question ne doit jamais retenir la lecture longtemps.
@@ -230,12 +230,13 @@ final class AppModel {
                let instant = await SourceRepository.withTimeout(.seconds(2), {
                    await Airing.instant(imdb: imdb, season: request.season ?? 1, episode: request.episode ?? 1, day: day)
                }) ?? nil {
-                return await Airing.upcoming(instant)
+                return Airing.upcoming(instant)
             }
-            return await ReleaseCalendar.scheduled(day)
+            return ReleaseCalendar.scheduled(day)
         } ?? nil
     }
 
+    /// « Supprimer la clé » : retirée aussi du profil, comme sur le site, sinon la synchro suivante la ramène.
     func removeVip() async {
         // Gardée jusqu'à ce que le profil ne l'ait plus : sans réseau, le retrait est retenté à la synchro.
         if accounts.account != nil { removedVip.save(vip.state.key) }
