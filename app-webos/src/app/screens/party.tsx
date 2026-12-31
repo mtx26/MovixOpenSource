@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { SyncMode } from '../../../../src/utils/watchparty';
 import { account, cachedProfiles } from '../lib/account';
 import { limit } from '../lib/age';
-import { focus, focusDefault } from '../lib/focus';
+import { current, focus, focusDefault } from '../lib/focus';
 import { t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { EMOJIS, join, Party, publicRooms, Room, roomOf, Ticket } from '../lib/party';
@@ -206,6 +206,10 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
     else focus(rowOf(from.name)) || focusDefault(main.current!);
     from.name = sub;
   }, [detail]);
+  // « Reprendre les commandes » disparaît sous le focus.
+  useEffect(() => {
+    if (!current()) focusDefault((sub ? side : main).current!);
+  });
   const send = () => {
     if (!draft.trim()) return;
     r!.say(draft);
