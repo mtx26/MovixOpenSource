@@ -41,10 +41,7 @@ struct LiveScreen: View {
     }
 
     /// Genres de la liste ouverte, les plus fournis d'abord.
-    private var genres: [String] {
-        Dictionary(grouping: (channels ?? []).compactMap(\.genre), by: { $0 })
-            .sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }.map(\.key)
-    }
+    private var genres: [String] { LiveTv.genres(channels ?? []) }
 
     /// Chaînes du genre choisi qui répondent à la recherche.
     private var shown: [LiveChannel] {

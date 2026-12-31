@@ -222,6 +222,12 @@ nonisolated enum LiveTv {
             .filter { $0.isLetter || $0.isNumber }
     }
 
+    /// Genres du plus fourni au moins fourni, puis par ordre alphabétique.
+    static func genres(_ channels: [LiveChannel]) -> [String] {
+        Dictionary(grouping: channels.compactMap(\.genre), by: { $0 })
+            .sorted { ($0.value.count, $1.key) > ($1.value.count, $0.key) }.map(\.key)
+    }
+
     static func search(_ channels: [LiveChannel], _ query: String) -> [LiveChannel] {
         let wanted = key(query)
         guard !wanted.isEmpty else { return channels }

@@ -47,7 +47,7 @@ nonisolated enum SyncMerge {
     }
 
     /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
-    private static let received = [Library.historyDisabledKey, Library.dataCollectionKey]
+    private static let received = [Library.historyDisabledKey, Library.dataCollectionKey, playerSkipSegments]
 
     /// Clé du site recopiée entre la télé et le profil. Les clés propres à la
     /// télé (`movix_tv_*`) et la clé VIP (`access_code`) n'en sont jamais.
@@ -56,6 +56,9 @@ nonisolated enum SyncMerge {
     }
 
     private static func isProgress(_ key: String) -> Bool { key.hasPrefix("progress_") }
+
+    /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
+    private static let received: Set<String> = [Library.historyDisabledKey, SkipSettings.key]
 
     /// `base` : pour les clés en attente, la valeur du serveur dont est partie la télé.
     static func merge(local: [String: String], remote: [String: String], pending: Set<String>, base: [String: String] = [:]) -> Result {
@@ -66,7 +69,7 @@ nonisolated enum SyncMerge {
             let l = local[key]
             let r = remote[key]
             if l == r { continue }
-            // Profil entièrement vide (serveur en panne) : réglage gardé.
+            // Profil entièrement vide (serveur en panne) : gardé.
             if received.contains(key) {
                 if !remote.isEmpty { apply.updateValue(r, forKey: key) }
                 continue
