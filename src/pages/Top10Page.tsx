@@ -13,6 +13,7 @@ import BlurText from '../components/ui/blur-text';
 import ShinyText from '../components/ui/shiny-text';
 import AnimatedBorderCard from '../components/ui/animated-border-card';
 import { Skeleton } from '../components/ui/Skeleton';
+import { LoadFailure } from '@/components/LoadFailure';
 import { wrappedGenre } from '@/utils/wrappedPresentation';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -549,9 +550,7 @@ const Top10Page: React.FC = () => {
               ))}
             </div>
           ) : currentError ? (
-            <AnimatedBorderCard highlightColor="239 68 68" backgroundColor="10 10 10" className="p-8 text-center">
-              <p className="text-red-400">{t(currentError)}</p>
-            </AnimatedBorderCard>
+            <LoadFailure title={t(currentError)} onRetry={() => void fetchOverview(activeTab)} />
           ) : currentData.length === 0 ? (
             <AnimatedBorderCard highlightColor="220 38 38" backgroundColor="10 10 10" className="p-12 text-center">
               <Trophy className="w-12 h-12 text-white opacity-20 mx-auto mb-4" />

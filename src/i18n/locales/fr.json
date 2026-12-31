@@ -3583,6 +3583,7 @@
     }
   },
   "lists": {
+    "unreachable": "Listes injoignables",
     "addToList": "Ajouter à une liste",
     "removeFromList": "Retirer de la liste",
     "createNewList": "Créer une nouvelle liste",
@@ -4411,6 +4412,7 @@
     "dateRangeTo": "Jusqu'au {{end}}"
   },
   "collections": {
+    "unreachable": "Fiche injoignable",
     "title": "Sagas",
     "browse": "Parcourir les sagas",
     "noCollections": "Aucune saga trouvée",
@@ -4851,6 +4853,8 @@
     "ctaDesc": "Installez l'extension Movix et accédez à l'ensemble des sources vidéo disponibles, sans restriction."
   },
   "greenlight": {
+    "unreachable": "Demandes injoignables",
+    "seasonsUnreachable": "Saisons injoignables",
     "title": "Greenlight",
     "wishboard": "Wishboard",
     "newRequest": "Nouvelle demande",
@@ -5136,7 +5140,7 @@
     "faq.a5": "Les données sont recalculées régulièrement avec un cache de quelques minutes. Le classement évolue en temps quasi-réel au fil des sessions de visionnage de la communauté. Si un film buzze soudainement, vous le verrez grimper rapidement.",
     "faq.q6": "Pourquoi ce classement existe ?",
     "faq.a6": "D'abord parce que c'est intéressant de voir ce que les autres regardent. Mais c'est aussi un bon moyen de découvrir des contenus populaires que vous auriez pu manquer. Et inversement, ça nous aide à repérer ce qui plaît vraiment à la communauté Movix.",
-    "loadError": "Impossible de charger le classement. Réessayez plus tard.",
+    "loadError": "Classement injoignable",
     "evolvingRanking": "Le classement évolue en continu",
     "evolvingRankingDesc": "Plus la communauté regarde, plus le Top 10 se précise. Chaque session de visionnage compte. Revenez régulièrement pour voir les tendances.",
     "exploreCatalog": "Explorer le catalogue",
@@ -5892,6 +5896,7 @@
     "detailCopied": "Détail copié"
   },
   "errors": {
+    "checkConnection": "Vérifie ta connexion, puis réessaie.",
     "general": "Une erreur est survenue",
     "network": "Erreur réseau. Veuillez vérifier votre connexion. Si ça continue, va sur movix.online.",
     "notFound": "La ressource demandée n'a pas été trouvée.",

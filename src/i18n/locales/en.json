@@ -3574,6 +3574,7 @@
     }
   },
   "lists": {
+    "unreachable": "Can't load lists",
     "addToList": "Add to a list",
     "removeFromList": "Remove from list",
     "createNewList": "Create a new list",
@@ -4402,6 +4403,7 @@
     "dateRangeTo": "Until {{end}}"
   },
   "collections": {
+    "unreachable": "Page unreachable",
     "title": "Sagas",
     "browse": "Browse sagas",
     "noCollections": "No sagas found",
@@ -4842,6 +4844,8 @@
     "ctaDesc": "Install the Movix extension and access all available video sources without restriction."
   },
   "greenlight": {
+    "unreachable": "Requests unavailable",
+    "seasonsUnreachable": "Seasons unavailable",
     "title": "Greenlight",
     "wishboard": "Wishboard",
     "newRequest": "New request",
@@ -5127,7 +5131,7 @@
     "faq.a5": "The data is recalculated regularly with a cache of a few minutes. The ranking evolves in near real-time as the community watches. If a movie suddenly buzzes, you'll see it climb quickly.",
     "faq.q6": "Why does this ranking exist?",
     "faq.a6": "First, because it's interesting to see what others are watching. But it's also a great way to discover popular content you might have missed. And conversely, it helps us identify what the Movix community really enjoys.",
-    "loadError": "Unable to load the ranking. Please try again later.",
+    "loadError": "Chart unavailable",
     "evolvingRanking": "The ranking is continuously evolving",
     "evolvingRankingDesc": "The more the community watches, the more precise the Top 10 becomes. Every viewing session counts. Come back regularly to see the trends.",
     "exploreCatalog": "Explore the catalog",
@@ -5883,6 +5887,7 @@
     "detailCopied": "Details copied"
   },
   "errors": {
+    "checkConnection": "Check your connection, then try again.",
     "general": "An error occurred",
     "network": "Network error. Please check your connection. If it keeps happening, go to movix.online.",
     "notFound": "The requested resource was not found.",

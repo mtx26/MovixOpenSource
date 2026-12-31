@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { Film, ArrowLeft, ChevronRight, Eye, EyeOff } from 'lucide-react';
 import AddToListMenu from '../components/AddToListMenu';
+import { LoadFailure } from '@/components/LoadFailure';
 import { getTmdbLanguage } from '../i18n';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { useSagaProgress } from '@/hooks/useSagaProgress';
@@ -94,7 +95,8 @@ const CollectionDetails: React.FC = () => {
   const [similarCollections, setSimilarCollections] = useState<SimilarCollection[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingSimilar, setLoadingSimilar] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'missing' | 'unreachable' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [viewMode, setViewMode] = useState<SagaViewMode>(getDefaultViewMode);
   const [showMoviesWithoutImages, setShowMoviesWithoutImages] = useState(false);
 
@@ -392,7 +394,7 @@ const CollectionDetails: React.FC = () => {
         // D'une collection à l'autre (collections similaires), la page reste
         // montée : on repart de zéro pour ne pas afficher les chiffres, les
         // similaires ou l'erreur de la collection précédente.
-        setError(false);
+        setError(null);
         setCollectionStats(null);
         setProductionInfo(null);
         setDetailedMovies([]);
@@ -403,9 +405,11 @@ const CollectionDetails: React.FC = () => {
           `${BASE_URL}/collection/${id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
         );
 
-        if (!response.ok) {
-          throw new Error('Collection non trouvée');
+        if (response.status === 404) {
+          setError('missing');
+          return;
         }
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
         const data = await response.json();
         setCollection(data);
@@ -417,14 +421,14 @@ const CollectionDetails: React.FC = () => {
         }
       } catch (error) {
         console.error('Erreur lors de la récupération de la collection:', error);
-        setError(true);
+        setError('unreachable');
       } finally {
         setLoading(false);
       }
     };
 
     fetchCollectionDetails();
-  }, [id, API_KEY]);
+  }, [id, API_KEY, attempt]);
 
   // Les écrans sans grande image ajoutent eux-mêmes la marge sous l'en-tête
   // fixe : la route n'en a plus (App.tsx, `isHeroHeaderPage`).
@@ -432,6 +436,14 @@ const CollectionDetails: React.FC = () => {
     return (
       <div data-square-bg="" className="bg-black text-white">
         <SagaDetailSkeleton label={t('collections.loadingCollection')} />
+      </div>
+    );
+  }
+
+  if (error === 'unreachable') {
+    return (
+      <div data-square-bg="" className="min-h-screen bg-black px-3 pb-24 pt-20 sm:px-6">
+        <LoadFailure title={t('collections.unreachable')} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
   }

@@ -6,6 +6,7 @@ import {
     ArrowLeft, Popcorn, Film, Tv, Calendar, Check, X, Clock,
     Search, AlertCircle, Loader2, MessageSquare, ArrowBigUp
 } from 'lucide-react';
+import { LoadFailure } from '@/components/LoadFailure';
 import { Button } from '../../components/ui/button';
 import { Badge } from '../../components/ui/badge';
 import Counter from '../../components/ui/counter';
@@ -58,6 +59,7 @@ const WishboardUserRequests: React.FC = () => {
     const [myRequests, setMyRequests] = useState<WishboardRequest[]>([]);
     const [upvotedRequests, setUpvotedRequests] = useState<WishboardRequest[]>([]);
     const [loading, setLoading] = useState(true);
+    const [failed, setFailed] = useState(false);
     const [activeTab, setActiveTab] = useState<TabType>('mine');
     const [expandedNotes, setExpandedNotes] = useState<number | null>(null);
     const [selectedRequestId, setSelectedRequestId] = useState<number | null>(null);
@@ -91,6 +93,7 @@ const WishboardUserRequests: React.FC = () => {
     // Fetch user's requests
     const fetchUserRequests = useCallback(async () => {
         setLoading(true);
+        setFailed(false);
         try {
             const authToken = localStorage.getItem('auth_token');
             const profileId = localStorage.getItem('selected_profile_id');
@@ -111,29 +114,28 @@ const WishboardUserRequests: React.FC = () => {
                 },
             });
 
-            if (myResponse.ok) {
-                const myData = await myResponse.json();
-                const myWithTmdb = await Promise.all(
-                    myData.requests.map(async (req: WishboardRequest) => {
-                        const tmdbData = await fetchTmdbData(req.tmdb_id, req.media_type);
-                        return { ...req, ...tmdbData };
-                    })
-                );
-                setMyRequests(myWithTmdb);
-            }
+            if (!myResponse.ok || !upvotedResponse.ok) throw new Error(`HTTP ${myResponse.status} / ${upvotedResponse.status}`);
 
-            if (upvotedResponse.ok) {
-                const upvotedData = await upvotedResponse.json();
-                const upvotedWithTmdb = await Promise.all(
-                    upvotedData.requests.map(async (req: WishboardRequest) => {
-                        const tmdbData = await fetchTmdbData(req.tmdb_id, req.media_type);
-                        return { ...req, ...tmdbData };
-                    })
-                );
-                setUpvotedRequests(upvotedWithTmdb);
-            }
+            const myData = await myResponse.json();
+            const myWithTmdb = await Promise.all(
+                myData.requests.map(async (req: WishboardRequest) => {
+                    const tmdbData = await fetchTmdbData(req.tmdb_id, req.media_type);
+                    return { ...req, ...tmdbData };
+                })
+            );
+            setMyRequests(myWithTmdb);
+
+            const upvotedData = await upvotedResponse.json();
+            const upvotedWithTmdb = await Promise.all(
+                upvotedData.requests.map(async (req: WishboardRequest) => {
+                    const tmdbData = await fetchTmdbData(req.tmdb_id, req.media_type);
+                    return { ...req, ...tmdbData };
+                })
+            );
+            setUpvotedRequests(upvotedWithTmdb);
         } catch (error) {
             console.error('Error fetching user requests:', error);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -376,6 +378,8 @@ const WishboardUserRequests: React.FC = () => {
                     <div className="flex items-center justify-center py-20">
                         <Loader2 className="h-8 w-8 animate-spin text-green-500" />
                     </div>
+                ) : failed ? (
+                    <LoadFailure title={t('greenlight.unreachable')} onRetry={fetchUserRequests} />
                 ) : displayedRequests.length === 0 ? (
                     <motion.div
                         initial={{ opacity: 0 }}
