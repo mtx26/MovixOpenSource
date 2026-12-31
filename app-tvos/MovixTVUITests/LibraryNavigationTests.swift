@@ -65,7 +65,7 @@ final class LibraryNavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Favoris"].exists)
         // Ma liste est vide : le focus va à son onglet.
         snapshot("ma-liste")
-        XCTAssertEqual(focused(app), "Ma liste")
+        XCTAssertEqual(focused(app), "À voir")
         press(.right)
         XCTAssertEqual(focused(app), "Favoris")
         press(.select)

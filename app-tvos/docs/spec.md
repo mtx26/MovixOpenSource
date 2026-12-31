@@ -51,12 +51,12 @@ Ce que tvOS change par rapport à Android TV :
 ## 3. Écrans (maquette)
 
 1. **Accueil** : rail d'icônes à gauche (Recherche, Accueil, Films, Séries,
-   Animés, Explorer, TV en direct, Ma liste, Réglages), bannière qui suit la carte sélectionnée avec
+   Animés, Explorer, TV en direct, À voir, Réglages), bannière qui suit la carte sélectionnée avec
    la bande-annonce muette du titre, rangées « Reprendre » puis rangées TMDB
    dans l'ordre choisi dans les réglages.
 2. **Films, Séries, Animés** : mêmes rangées, registres d'Android
    (`MovixTV/Resources/rows.json`) ; rangées d'anime-sama sur Animés.
-3. **Fiche** : titre, infos, résumé, boutons Reprendre / Ma liste / Favori /
+3. **Fiche** : titre, infos, résumé, boutons Reprendre / À voir / Favori /
    Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
    progression, distribution, titres similaires. Appui long sur un épisode :
    le marquer vu, avec ceux d'avant ou avec sa saison.
@@ -81,7 +81,7 @@ Ce que tvOS change par rapport à Android TV :
 12. **Top Shelf** : rangée « Reprendre » en haut de l'écran d'accueil de
     l'Apple TV quand l'icône Movix a le focus.
 
-**Ma liste** réunit quatre sortes de listes, en onglets : Ma liste, Favoris,
+**À voir** réunit quatre sortes de listes, en onglets : À voir, Favoris,
 Déjà vus et les listes perso (créer, renommer, supprimer).
 
 **Explorer** mène au Top 10 des membres, aux sagas (films vus, prochain à
@@ -128,7 +128,7 @@ icône en couches et image Top Shelf générées depuis le logo
 (`scripts/build-icons.swift`), CI sur simulateur (`.github/workflows/tvos.yml`).
 
 ### Phase 1 : socle et catalogue
-Rail, accueil, Films / Séries / Animés, fiche, recherche, Ma liste et
+Rail, accueil, Films / Séries / Animés, fiche, recherche, À voir et
 progression locales, réglages. Les rangées sont exportées du registre Kotlin
 par `scripts/export-rows.py` ; Android reste la référence et la CI vérifie que
 l'export est à jour.
@@ -228,7 +228,7 @@ l'export est à jour.
   télé a lu depuis ; sans réponse complète, elle est calculée sur la télé.
 - Restriction d'âge : mêmes règles qu'Android (`AgeRules`, `KidCatalog`,
   cache des âges), appliquées à chaque liste, à la recherche, à « Reprendre »,
-  à Ma liste, à la fiche, à la filmographie et au Top Shelf.
+  à la page « À voir », à la fiche, à la filmographie et au Top Shelf.
 - Profils : création, modification et suppression avec les règles de
   `API/Mainapi/routes/profiles.js` (5 profils au plus, ni le profil en cours
   ni le dernier supprimables) ; avatars du site dans `avatars.json`.
