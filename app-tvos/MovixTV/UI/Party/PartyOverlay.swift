@@ -49,7 +49,7 @@ struct PartyOverlay: View {
         guard let party = model.party else { return MenuState() }
         return MenuState(party: ObjectIdentifier(party),
                          room: [party.room.syncMode, party.room.controlMode, "\(party.room.isPublic == true)\(party.room.chatEnabled != false)",
-                                "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)"].map { $0 ?? "" }
+                                "\(party.isHost)\(party.canControl)\(party.asked)\(model.partyPanel)\(party.gap != nil)\(!party.skippable.isEmpty)"].map { $0 ?? "" }
                              + party.members.map(\.id) + party.requests.map(\.id),
                          guided: controller.guided)
     }
@@ -72,6 +72,7 @@ struct PartyOverlay: View {
     private func notices(_ party: WatchParty) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             if party.status == .reconnecting { pill(Text("Connexion au salon perdue, nouvel essai…")) }
+            if party.awaiting { pill(Text("En attente du salon")) }
             if let gap = party.gap {
                 let text = PartySync.gapText(Double(gap))
                 pill(gap > 0 ? Text("Vous êtes à \(text) du salon (en retard)") : Text("Vous êtes à \(text) du salon (en avance)"))
