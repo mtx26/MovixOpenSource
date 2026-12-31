@@ -4,12 +4,15 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Settings, Crown, ShieldCheck, ChevronDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
+import { useParentalCode } from '../context/ParentalCodeContext';
+import { loosens } from '../utils/parentalCode';
 import AvatarSelector from '../components/AvatarSelector';
 
 const ProfileSelection: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { profiles, selectProfile, createProfile, isLoading } = useProfile();
+  const { currentProfile, profiles, selectProfile, createProfile, isLoading } = useProfile();
+  const { hasCode, askCode } = useParentalCode();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showAvatarSelector, setShowAvatarSelector] = useState(false);
   const [newProfileName, setNewProfileName] = useState('');
@@ -42,7 +45,10 @@ const ProfileSelection: React.FC = () => {
 
   const currentSelectedOption = ageRestrictionOptions.find(o => o.value === newAgeRestriction) || ageRestrictionOptions[0];
 
-  const handleProfileSelect = (profileId: string) => {
+  const handleProfileSelect = async (profileId: string) => {
+    const target = profiles.find((profile) => profile.id === profileId)?.ageRestriction ?? 0;
+    if (hasCode && loosens(currentProfile?.ageRestriction ?? 0, target)
+      && await askCode(t('parentalCode.lessLimited')) === null) return;
     setIsFading(true);
     setTimeout(async () => {
       let navigated = false;
@@ -62,7 +68,7 @@ const ProfileSelection: React.FC = () => {
 
   const handleCreateProfile = async () => {
     if (newProfileName.trim() && selectedAvatar) {
-      await createProfile(newProfileName.trim(), selectedAvatar, newAgeRestriction);
+      if (!await createProfile(newProfileName.trim(), selectedAvatar, newAgeRestriction)) return;
       setShowCreateModal(false);
       setNewProfileName('');
       setSelectedAvatar('');

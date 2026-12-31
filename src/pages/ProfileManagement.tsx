@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
 import AvatarSelector from '../components/AvatarSelector';
+import ParentalCodePanel from '../components/ParentalCodePanel';
 import { Edit, Crown, Plus, ShieldCheck, ChevronDown } from 'lucide-react';
 
 const ProfileManagement: React.FC = () => {
@@ -92,12 +93,10 @@ const ProfileManagement: React.FC = () => {
     try {
       if (isCreating) {
         if (modalName.trim() && modalAvatar) {
-          await createProfile(modalName.trim(), modalAvatar, modalAgeRestriction);
-          handleCloseModal();
+          if (await createProfile(modalName.trim(), modalAvatar, modalAgeRestriction)) handleCloseModal();
         }
       } else if (editingProfileId && modalName.trim()) {
-        await updateProfile(editingProfileId, { name: modalName.trim(), avatar: modalAvatar, ageRestriction: modalAgeRestriction });
-        handleCloseModal();
+        if (await updateProfile(editingProfileId, { name: modalName.trim(), avatar: modalAvatar, ageRestriction: modalAgeRestriction })) handleCloseModal();
       }
     } catch {
       toast.error(t('profilePage.header.saveError', 'Impossible d’enregistrer pour l’instant. Réessaie dans un moment.'));
@@ -145,7 +144,7 @@ const ProfileManagement: React.FC = () => {
   const currentSelectedOption = ageRestrictionOptions.find(o => o.value === modalAgeRestriction) || ageRestrictionOptions[0];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black text-white flex flex-col items-center justify-center overflow-hidden">
+    <div className="fixed inset-0 z-50 bg-black text-white flex flex-col items-center overflow-y-auto py-16">
       <AnimatePresence mode="wait">
         {!isFading && (
           <motion.div
@@ -153,7 +152,7 @@ const ProfileManagement: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
-            className="w-full max-w-6xl px-4"
+            className="my-auto w-full max-w-6xl px-4"
           >
             {/* Header */}
             <div className="text-center mb-6 xs:mb-8 sm:mb-12">
@@ -246,6 +245,8 @@ const ProfileManagement: React.FC = () => {
                 </motion.div>
               )}
             </div>
+
+            <ParentalCodePanel />
 
             {/* Done Button */}
             <div className="text-center">
