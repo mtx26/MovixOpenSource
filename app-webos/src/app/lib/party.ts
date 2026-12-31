@@ -209,6 +209,8 @@ export class Party {
     private readonly changed: () => void,
     /** Geste refusé : seul l'hôte commande. */
     private readonly refused: () => void,
+    /** Nouvel essai : la vidéo a continué sans le salon, sa place est celle du lecteur. */
+    private stays = false,
   ) {
     this.shared = requestOf(room.media);
     this.follower.setMode(room.syncMode);
@@ -486,7 +488,7 @@ export class Party {
     this.shared = wanted;
     if (sameTitle(this.player.target, wanted)) return;
     this.playback = this.planned = this.resumeAt = null;
-    this.placed = this.apart = this.awaiting = false;
+    this.placed = this.apart = this.awaiting = this.stays = false;
     this.player.open({ ...wanted, title: this.room.media.title, backdrop: null });
   }
 
@@ -628,16 +630,18 @@ export class Party {
   /** Lecteur à placer : sur le salon, ou là où il en était s'il revient. */
   private place(state: PlaybackState): void {
     this.placed = true;
-    const back = this.mode === 'pro' || this.kept ? this.resumeAt : null;
+    const stay = this.stays && this.mode === 'pro';
+    const back = !this.stays && (this.mode === 'pro' || this.kept) ? this.resumeAt : null;
     this.resumeAt = null;
-    if (back === null || this.mode === 'classic') {
+    this.stays = false;
+    if (!stay && (back === null || this.mode === 'classic')) {
       this.placing = PLACEMENT_ATTEMPTS;
       return this.align(state, true);
     }
     this.placing = 0;
     this.setPlaying(state.isPlaying);
     this.setRate(state.playbackRate || 1);
-    this.jumpTo(back);
+    if (back !== null) this.jumpTo(back);
   }
   private save(position: number): void {
     if (Date.now() - this.savedAt < 1000) return;

@@ -128,12 +128,13 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     val container = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val c = remember { PlayerController(container, scope, target) }
-    /** [leads] : salon ouvert ici, qui part de cette lecture. */
-    fun sit(place: PartySeat, leads: Boolean) {
+    /** [leads] : salon ouvert ici, qui part de cette lecture ; [stays] : la vidéo n'a pas quitté l'écran. */
+    fun sit(place: PartySeat, leads: Boolean, stays: Boolean = false) {
         val made = WatchParty(
             place.ticket, place.room, leads, container.party, scope,
             allowed = { container.catalog.ageLimit.value == 0 },
             refused = { c.showNotice(R.string.party_guided) },
+            stays = stays,
         )
         c.party = made
         made.start(c.partyPlayer)
@@ -255,7 +256,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
         holding != null -> stringResource(R.string.party_stop_waiting)
         else -> segment?.let { stringResource(skipLabel(it.kind)) }
     }
-    fun corner() = voting?.castVote(false) ?: pausing?.cancelPause() ?: retry?.let { lost = null; sit(it, leads = false) } ?: away?.rejoin() ?: holding?.run { stopWaiting(skippable.first()) } ?: c.skipSegment(onExit)
+    fun corner() = voting?.castVote(false) ?: pausing?.cancelPause() ?: retry?.let { lost = null; sit(it, leads = false, stays = true) } ?: away?.rejoin() ?: holding?.run { stopWaiting(skippable.first()) } ?: c.skipSegment(onExit)
 
     fun back() {
         when {

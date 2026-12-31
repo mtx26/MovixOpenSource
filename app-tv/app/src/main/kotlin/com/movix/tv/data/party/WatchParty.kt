@@ -98,6 +98,8 @@ class WatchParty(
     private val allowed: () -> Boolean,
     /** Geste refusé : seul l'hôte commande. */
     private val refused: () -> Unit,
+    /** Nouvel essai : la vidéo a continué sans le salon, sa place est celle du lecteur. */
+    private var stays: Boolean = false,
 ) {
     var room by mutableStateOf(room); private set
     var status by mutableStateOf(PartyStatus.CONNECTING); private set
@@ -406,6 +408,7 @@ class WatchParty(
         playback = null
         planned = null
         resumeAt = null
+        stays = false
         placed = false
         apart = false
         awaiting = false
@@ -533,13 +536,15 @@ class WatchParty(
     /** Lecteur à placer : sur le salon, ou là où il en était s'il revient. */
     private fun place(p: PartyPlayer, state: PartyPlayback) {
         placed = true
-        val back = resumeAt.takeIf { mode == SyncMode.FLUID || (mode == SyncMode.SYNCHRO && kept) }
+        val stay = stays && mode == SyncMode.FLUID
+        val back = if (stay) p.position else resumeAt.takeIf { !stays && (mode == SyncMode.FLUID || (mode == SyncMode.SYNCHRO && kept)) }
         resumeAt = null
+        stays = false
         placing = if (back == null) PLACEMENT_ATTEMPTS else 0
         if (back == null) return align(state, exactly = true)
         setPlaying(p, state.isPlaying)
         setRate(p, state.rate)
-        jumpTo(p, back)
+        if (!stay) jumpTo(p, back)
     }
     private fun save(position: Double) {
         if (now() - savedAt < 1000) return

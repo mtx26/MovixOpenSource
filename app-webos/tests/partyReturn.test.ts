@@ -167,6 +167,26 @@ test('« Ne plus attendre » : une personne à la fois', () =>
     eq(JSON.stringify(envois.filter(([nom]) => nom === 'lossless:skip')), JSON.stringify([['lossless:skip', { participantId: 'a' }]]));
   }, { syncMode: 'lossless' }));
 
+for (const [mode, place] of [['pro', 160], ['lossless', 500]] as const) {
+  test(`« Réessayer » en ${mode} : la vidéo a continué sans le salon, elle ne revient pas à la coupure`, () =>
+    salon(({ party, video, dit, passe }) => {
+      dit(100);
+      passe(2);
+      const { ticket, room, player } = party;
+      party.leave();
+      video.currentTime = 160;
+      const retour: any = new Party(ticket, room, false, () => {}, () => {}, true);
+      eq(Math.round(retour.resumeAt) < 110, true, 'la place gardée est celle de la coupure');
+      retour.connect = retour.emit = () => {};
+      retour.start(player, video);
+      retour.onJoined('paul');
+      retour.follow({ isPlaying: true, position: 500, updatedAt: Date.now(), updatedBy: 'hote', playbackRate: 1 });
+      retour.tick();
+      eq(Math.round(video.currentTime), place);
+      retour.leave();
+    }, { syncMode: mode }));
+}
+
 test('Hôte passé à l’épisode suivant : sa place se reconnaît après un arrêt de l’appli', () =>
   salon(({ party, passe }) => {
     party.player.target = { type: 'tv', id: 1, season: 1, episode: 3, title: 'Série', backdrop: '/b.jpg', imdbId: 'tt1' };

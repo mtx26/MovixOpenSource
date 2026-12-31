@@ -92,8 +92,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     party.current = null;
     setInvited(false);
   }
-  /** [leads] : salon ouvert ici, qui part de cette lecture. */
-  function sit({ ticket, room }: Seat, leads: boolean): Party {
+  /** [leads] : salon ouvert ici, qui part de cette lecture ; [stays] : la vidéo n'a pas quitté l'écran. */
+  function sit({ ticket, room }: Seat, leads: boolean, stays = false): Party {
     const made: Party = new Party(
       ticket, room, leads,
       () => {
@@ -106,6 +106,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
         redraw((n) => n + 1);
       },
       () => player.current!.say(t('party_guided')),
+      stays,
     );
     party.current = made;
     setLost(null);
@@ -216,7 +217,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const offers: Offer[] = partyOffers.length
     ? partyOffers
     : segment ? [{ label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip(!guided) }]
-    : retry ? [{ label: t('party_retry'), run: () => sit(lost!.seat, false) }] : [];
+    : retry ? [{ label: t('party_retry'), run: () => sit(lost!.seat, false, true) }] : [];
   /** Vote, fin de pause, nouvel essai : jamais sur un OK donné à la vidéo, il faut aller sur le bouton. */
   const chosen = voting || canCancel || (retry && !segment);
   const offer = chosen ? undefined : offers[0];
