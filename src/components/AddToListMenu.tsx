@@ -14,6 +14,7 @@ interface CustomList {
   id: number | string;
   name: string;
   items?: ListItem[];
+  createdAt?: string;
 }
 
 interface AddToListMenuProps {
