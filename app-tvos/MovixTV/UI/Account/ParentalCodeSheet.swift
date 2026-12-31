@@ -91,6 +91,9 @@ private struct ParentalCodeSheet: View {
             }
         }
         .padding(80)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Ouverte par-dessus « Qui regarde ? », une feuille n'a pas de fond : les réglages se verraient derrière.
+        .background { Theme.background.ignoresSafeArea() }
     }
 
     @ViewBuilder
