@@ -248,7 +248,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             .map { CastMember(id: $0.id ?? 0, name: $0.name ?? "", character: $0.character.flatMap { $0.isEmpty ? nil : $0 }, profilePath: $0.profilePath) }
         return Details(
             item: item,
-            genres: (genres ?? []).compactMap(\.name).filter { !$0.isEmpty },
+            genres: (genres ?? []).map { GenreNames.name($0.id, tmdb: $0.name) }.filter { !$0.isEmpty },
             runtime: runtime ?? episodeRunTime?.first,
             seasonNumbers: seasonNumbers,
             studio: (networks?.first ?? companies?.first)?.name,

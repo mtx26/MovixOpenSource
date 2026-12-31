@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import MovixTV
 
@@ -8,6 +9,15 @@ struct GenrePagesTests {
         #expect(Set(GenrePages.genres(.series)).isSubset(of: DiscoverFilter.tvGenres))
         // « Tout » couvre déjà l'animation sur la page Animés.
         #expect(!GenrePages.genres(.anime).contains(16))
+    }
+
+    @Test func namesComeFromTheIdentifier() throws {
+        #expect(Set(GenreNames.all.keys) == Set(DiscoverFilter.movieGenres + DiscoverFilter.tvGenres))
+        #expect(GenreNames.all[80]?.key == "Policier" && GenreNames.all[10751]?.key == "Famille" && GenreNames.all[10762]?.key == "Jeunesse")
+        let json = #"{"id": 1, "title": "A", "genres": [{"id": 80, "name": "Nom de TMDB"}, {"id": 10767, "name": "Talk"}]}"#
+        let genres = try JSONDecoder().decode(TmdbDetails.self, from: Data(json.utf8)).toDetails(type: .movie).genres
+        #expect(genres == [GenreNames.name(80), "Talk"])
+        #expect(Set(GenreNames.sorted(.tv).map(\.id)) == Set(DiscoverFilter.tvGenres))
     }
 
     @Test func genreQueries() {

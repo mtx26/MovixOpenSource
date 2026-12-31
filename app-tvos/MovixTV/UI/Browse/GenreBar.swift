@@ -12,7 +12,7 @@ struct GenreBar: View {
             HStack(spacing: 8) {
                 chip(nil, "Tout")
                 ForEach(GenrePages.genres(page), id: \.self) { id in
-                    if let name = Self.name(id) { chip(id, name) }
+                    if let name = GenreNames.all[id] { chip(id, LocalizedStringKey(name.key)) }
                 }
             }
             .padding(.leading, Theme.Layout.contentLeading)
@@ -30,36 +30,5 @@ struct GenreBar: View {
     private func chip(_ id: Int?, _ name: LocalizedStringKey) -> some View {
         Button { genre = id } label: { Text(name) }
             .buttonStyle(PillButtonStyle(selected: genre == id))
-    }
-
-    /// Mêmes noms que sur Android TV et LG : ceux de TMDB restent en partie en anglais.
-    private static func name(_ id: Int) -> LocalizedStringKey? {
-        switch id {
-        case 28: "Action"
-        case 12: "Aventure"
-        case 35: "Comédie"
-        case 18: "Drame"
-        case 27: "Horreur"
-        case 53: "Thriller"
-        case 878: "Science-fiction"
-        case 10749: "Romance"
-        case 16: "Animation"
-        case 80: "Policier"
-        case 14: "Fantastique"
-        case 10751: "Famille"
-        case 9648: "Mystère"
-        case 99: "Documentaire"
-        case 10752: "Guerre"
-        case 36: "Histoire"
-        case 10402: "Musique"
-        case 37: "Western"
-        case 10759: "Action et aventure"
-        case 10765: "SF et fantastique"
-        case 10762: "Jeunesse"
-        case 10764: "Téléréalité"
-        case 10766: "Feuilleton"
-        case 10768: "Guerre et politique"
-        default: nil
-        }
     }
 }

@@ -101,6 +101,28 @@ nonisolated struct Genre: Decodable, Sendable, Identifiable, Hashable {
     var name: String
 }
 
+/// Noms des genres montrés partout, d'après leur identifiant : TMDB en écrit certains autrement (« Crime », « Familial »).
+nonisolated enum GenreNames {
+    /// Mêmes noms que sur le site, Android TV et LG.
+    static let all: [Int: LocalizedStringResource] = [
+        28: "Action", 12: "Aventure", 35: "Comédie", 18: "Drame", 27: "Horreur", 53: "Thriller", 878: "Science-fiction",
+        10749: "Romance", 16: "Animation", 80: "Policier", 14: "Fantastique", 10751: "Famille", 9648: "Mystère",
+        99: "Documentaire", 10752: "Guerre", 36: "Histoire", 10402: "Musique", 37: "Western", 10759: "Action et aventure",
+        10765: "SF et fantastique", 10762: "Jeunesse", 10764: "Téléréalité", 10766: "Feuilleton", 10768: "Guerre et politique",
+    ]
+
+    /// Un genre absent de la table garde le nom de TMDB.
+    static func name(_ id: Int?, tmdb: String? = nil) -> String {
+        id.flatMap { all[$0] }.map { L10n.bundle.localizedString(forKey: $0.key, value: nil, table: nil) } ?? tmdb ?? ""
+    }
+
+    /// Genres d'Explorer et des filtres, par ordre alphabétique dans la langue de l'appli.
+    static func sorted(_ type: MediaType) -> [Genre] {
+        (type == .movie ? DiscoverFilter.movieGenres : DiscoverFilter.tvGenres).map { Genre(id: $0, name: name($0)) }
+            .sorted { $0.name.compare($1.name, locale: L10n.locale) == .orderedAscending }
+    }
+}
+
 /// Plateforme de streaming, avec son logo TMDB.
 nonisolated struct StreamingProvider: Decodable, Sendable, Identifiable, Hashable {
     var id: Int
@@ -117,13 +139,6 @@ nonisolated struct StreamingProvider: Decodable, Sendable, Identifiable, Hashabl
 }
 
 extension TmdbClient {
-    nonisolated func genres(_ type: MediaType) async throws -> [Genre] {
-        struct Answer: Decodable { var genres: [Genre] }
-        let answer: Answer = try await get("/genre/\(type.path)/list", [:])
-        let order = type == .movie ? DiscoverFilter.movieGenres : DiscoverFilter.tvGenres
-        return answer.genres.filter { order.contains($0.id) }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
-    }
-
     /// Plateformes par abonnement les plus courantes en France.
     nonisolated func providers(_ type: MediaType = .movie, limit: Int = 24) async throws -> [StreamingProvider] {
         let answer: TmdbResults<StreamingProvider> = try await get("/watch/providers/\(type.path)", ["watch_region": "FR"])
