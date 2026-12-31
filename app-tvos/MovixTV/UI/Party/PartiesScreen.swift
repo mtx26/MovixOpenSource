@@ -68,7 +68,7 @@ struct PartiesScreen: View {
     }
 
     private var publicRooms: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 28) {
             Text("Salons publics").font(Theme.display(38)).foregroundStyle(Theme.text)
             if let rooms, !rooms.isEmpty {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(540), spacing: 24, alignment: .top), count: 3), alignment: .leading, spacing: 32) {

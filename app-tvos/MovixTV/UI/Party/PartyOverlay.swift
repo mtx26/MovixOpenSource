@@ -87,8 +87,9 @@ struct PartyOverlay: View {
         }
         .frame(maxWidth: 900, alignment: .leading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.leading, 80)
-        .padding(.top, 60)
+        .padding(.leading, 96)
+        .padding(.top, 56)
+        .ignoresSafeArea()
     }
 
     /// Qui « Ne plus attendre » vise, quand le salon attend plusieurs personnes. tvOS cache ce bouton sous sa barre de lecture : le nom aussi.
@@ -112,12 +113,12 @@ struct PartyOverlay: View {
     }
 
     private func pill(_ text: Text) -> some View {
-        text.font(Theme.body(26, weight: .medium))
+        text.font(Theme.body(27, weight: .medium))
             .foregroundStyle(Theme.text)
             .lineLimit(3)
             .padding(.horizontal, 28)
-            .padding(.vertical, 16)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 28))
+            .padding(.vertical, 14)
+            .background(Theme.background.opacity(0.85), in: RoundedRectangle(cornerRadius: 28))
             .transition(.opacity)
     }
 }
@@ -135,7 +136,10 @@ private struct PartyInvitation: View {
                 .frame(width: 300, height: 300)
                 .background(Theme.text, in: RoundedRectangle(cornerRadius: 24))
             Text(verbatim: party.ticket.roomCode)
-                .font(.system(size: 56, weight: .bold, design: .monospaced))
+                .font(Theme.display(60, extraBold: true))
+                .tracking(5)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(Theme.text)
                 .accessibilityLabel(Text("Code du salon"))
                 .accessibilityValue(Text(verbatim: party.ticket.roomCode))
@@ -148,7 +152,8 @@ private struct PartyInvitation: View {
         .frame(width: 400)
         .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 36))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .padding(.trailing, 80)
-        .padding(.top, 60)
+        .padding(.trailing, 96)
+        .padding(.top, 56)
+        .ignoresSafeArea()
     }
 }
