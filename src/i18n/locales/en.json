@@ -2746,7 +2746,6 @@
       "expirationChanged": "Your key's expiration date has been changed.",
       "keyNotFound": "Access key not found.",
       "verificationError": "Error verifying access key.",
-      "rateLimited": "Please wait {{remaining}} seconds before retrying",
       "invalidCode": "Invalid access code.",
       "expiredKey": "This key has expired.",
       "serviceUnavailable": "Service temporarily unavailable.",
@@ -3374,7 +3373,6 @@
     "storageLegacyData": "Legacy data still present on the server",
     "storageLegacyDataDesc": "These are older sync keys still stored at account level from before profile-based sync. They no longer drive the active profile, but they still take up space on the server.",
     "mobileTabsHint": "Swipe to see more",
-    "waitBeforeRetry": "Please wait {{seconds}} seconds before trying again",
     "extractions": {
       "title": "Extraction controls",
       "description": "Choose which extractors and Live TV sources the extension, userscript and app are allowed to use.",

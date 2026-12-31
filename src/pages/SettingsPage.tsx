@@ -605,7 +605,7 @@ const SettingsPage: React.FC = () => {
   const [vipKeyError, setVipKeyError] = useState<string | null>(null);
   const [isActivatingKey, setIsActivatingKey] = useState(false);
   const [isVipKeyHovered, setIsVipKeyHovered] = useState(false);
-  const { checkAccessCode, error: authError, lastAttempt } = useAuth();
+  const { checkAccessCode, error: authError } = useAuth();
 
   // ─── Sessions state ──────────────────────────────────────────────────────
 
@@ -1243,14 +1243,6 @@ const SettingsPage: React.FC = () => {
 
   const handleActivatePremiumKey = async () => {
     if (!premiumKey.trim()) return;
-    if (lastAttempt) {
-      const elapsed = Date.now() - lastAttempt;
-      if (elapsed < 30000) {
-        const remaining = Math.ceil((30000 - elapsed) / 1000);
-        setVipKeyError(t('settings.waitBeforeRetry', { seconds: remaining }));
-        return;
-      }
-    }
     setIsActivatingKey(true);
     setVipKeyError(null);
     try {
