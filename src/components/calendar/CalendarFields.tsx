@@ -357,7 +357,7 @@ export const CalendarRecurrenceField: React.FC<RecurrenceFieldProps> = ({ value,
               type="button"
               onClick={() => { onChange(option); setOpen(false); }}
               className={`w-full rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-                value === option ? 'bg-red-600/20 text-red-200' : 'text-white/75 hover:bg-white/10'
+                value === option ? 'bg-red-600 text-white' : 'text-white/75 hover:bg-white/10'
               }`}
             >
               {t(`calendar.recurrence.${option}`)}

@@ -350,8 +350,8 @@ const SeasonDropdown: React.FC<{
                 }}
                 className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${
                   isDarkiWorld 
-                    ? (selectedDarkiWorldSeason?.id === (season as DarkiWorldSeason).id ? 'bg-red-600/20 text-red-400' : 'text-gray-200 hover:bg-gray-700')
-                    : (selectedSeason === (season as Season).season_number ? 'bg-red-600/20 text-red-400' : 'text-gray-200 hover:bg-gray-700')
+                    ? (selectedDarkiWorldSeason?.id === (season as DarkiWorldSeason).id ? 'bg-red-600 text-white' : 'text-gray-200 hover:bg-gray-700')
+                    : (selectedSeason === (season as Season).season_number ? 'bg-red-600 text-white' : 'text-gray-200 hover:bg-gray-700')
                 }`}
               >
                 {isDarkiWorld
@@ -497,8 +497,8 @@ const EpisodeDropdown: React.FC<{
                 }}
                 className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${
                   isDarkiWorld 
-                    ? (selectedDarkiWorldEpisode?.id === (episode as DarkiWorldEpisode).id ? 'bg-red-600/20 text-red-400' : 'text-gray-200 hover:bg-gray-700')
-                    : (selectedEpisode === (episode as Episode).episode_number ? 'bg-red-600/20 text-red-400' : 'text-gray-200 hover:bg-gray-700')
+                    ? (selectedDarkiWorldEpisode?.id === (episode as DarkiWorldEpisode).id ? 'bg-red-600 text-white' : 'text-gray-200 hover:bg-gray-700')
+                    : (selectedEpisode === (episode as Episode).episode_number ? 'bg-red-600 text-white' : 'text-gray-200 hover:bg-gray-700')
                 }`}
               >
                 {isDarkiWorld

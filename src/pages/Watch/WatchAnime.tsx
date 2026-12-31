@@ -1548,12 +1548,12 @@ const WatchAnime: React.FC = () => {
                                 setShowSeasonDropdown(false); // Close dropdown on selection
                               }}
                               className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${displayedSeasonNumber === index + 1
-                                ? 'bg-red-800/50 text-red-100 font-semibold'
+                                ? 'bg-red-600 text-white font-semibold'
                                 : 'text-gray-200 hover:bg-gray-700/50'
                                 }`}
                             >
                               {s.name}
-                              <span className="text-xs text-gray-400 ml-1">({t('watch.episodesCount', { count: s.episodes.length })})</span>
+                              <span className="text-xs opacity-70 ml-1">({t('watch.episodesCount', { count: s.episodes.length })})</span>
                             </button>
                           ))}
                         </motion.div>
@@ -1584,7 +1584,7 @@ const WatchAnime: React.FC = () => {
                           navigate(`/watch/anime/${encodeId(id)}/season/${displayedSeasonNumber}/episode/${index + 1}`);
                         }}
                         className={`flex items-start gap-3 p-2 rounded-lg transition-colors ${Number(episode) === index + 1 && displayedSeasonNumber === Number(season) // Highlight only if season and episode match URL
-                          ? 'bg-red-900/30 border border-red-800/50'
+                          ? 'bg-red-600 border border-red-600'
                           : 'hover:bg-gray-800/50'
                           }`}
                       >

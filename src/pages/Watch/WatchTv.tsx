@@ -4469,12 +4469,12 @@ const WatchTv: React.FC = () => {
                                 setShowSeasonDropdown(false);
                               }}
                               className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${selectedSeasonNumber === season.season_number
-                                ? 'bg-red-800/50 text-red-100 font-semibold'
+                                ? 'bg-red-600 text-white font-semibold'
                                 : 'text-gray-200 hover:bg-gray-700/50'
                                 }`}
                             >
                               {t('watch.seasonN', { n: season.season_number })}
-                              <span className="text-xs text-gray-400 ml-1">({t('watch.episodesCount', { count: season.episode_count })})</span>
+                              <span className="text-xs opacity-70 ml-1">({t('watch.episodesCount', { count: season.episode_count })})</span>
                             </button>
                           ))}
                         </motion.div>
@@ -4528,7 +4528,7 @@ const WatchTv: React.FC = () => {
                           setShowEpisodesMenu(false);
                         }}
                         className={`flex items-start gap-3 p-2 rounded-lg transition-colors ${episodeNumber === episode.episode_number && seasonNumber === selectedSeasonNumber
-                          ? 'bg-red-900/30 border border-red-800/50'
+                          ? 'bg-red-600 border border-red-600'
                           : 'hover:bg-gray-800/50'
                           }`}
                       >
@@ -4550,7 +4550,7 @@ const WatchTv: React.FC = () => {
                           </div>
                         )}
                         <div className="flex-1 text-left">
-                          <div className="text-xs text-gray-400">{t('watch.episodeN', { n: episode.episode_number })}</div>
+                          <div className="text-xs text-white/70">{t('watch.episodeN', { n: episode.episode_number })}</div>
                           <h5 className="text-sm text-white font-medium line-clamp-1">
                             {shouldHide('episodeNames')
                               ? getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)

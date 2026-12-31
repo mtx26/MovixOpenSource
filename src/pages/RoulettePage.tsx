@@ -1056,7 +1056,7 @@ const RoulettePage: React.FC = () => {
                         {selectedGenres.map(id => (
                           <motion.button key={id} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
                             onClick={() => toggleMulti(selectedGenres, id, setSelectedGenres)}
-                            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-red-500/20 border border-red-500/30 text-red-300 text-xs hover:bg-red-500/30 transition-colors">
+                            className="flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600 border border-red-600 text-white text-xs hover:bg-red-700 transition-colors">
                             {getLabel(genreOptions, id)} <X className="w-3 h-3" />
                           </motion.button>
                         ))}

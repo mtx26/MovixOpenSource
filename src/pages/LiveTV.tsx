@@ -1108,7 +1108,7 @@ const LiveTV: React.FC = () => {
           className={cn(
             'w-3.5 h-3.5 transition-[color,opacity] duration-200',
             isActive
-              ? 'text-red-400'
+              ? 'text-white'
               : isLocked
                 ? 'text-white opacity-25'
                 : 'text-white opacity-60 group-hover/icon:opacity-90',
@@ -1358,7 +1358,7 @@ const LiveTV: React.FC = () => {
                       className={cn(
                         'group/icon relative flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 border shrink-0',
                         isActive
-                          ? 'bg-red-500/15 text-red-400 border-red-500/30 shadow-sm shadow-red-500/10'
+                          ? 'bg-red-600 text-white border-red-600'
                           : isLocked
                             ? 'bg-white/[0.02] text-white/25 border-white/[0.04] cursor-not-allowed'
                             : 'bg-white/[0.03] text-white/60 border-white/[0.06] hover:bg-white/[0.06] hover:text-white/90 hover:border-white/10'

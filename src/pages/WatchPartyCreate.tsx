@@ -503,23 +503,23 @@ const WatchPartyCreate: React.FC = () => {
                         type="button"
                         onClick={() => setSyncMode('pro')}
                         className={`rounded-xl border p-4 text-left transition-all ${syncMode === 'pro'
-                          ? 'border-red-500/40 bg-red-500/10 shadow-lg shadow-red-500/10'
+                          ? 'border-red-600 bg-red-600'
                           : 'border-white/10 bg-white/[0.03] hover:bg-white/10'
                           }`}
                       >
                         <p className="mb-1 text-sm font-semibold text-white">{t('watchParty.syncModePro')}</p>
-                        <p className="text-xs leading-5 text-white/60">{t('watchParty.syncModeProDesc')}</p>
+                        <p className="text-xs leading-5 text-white/80">{t('watchParty.syncModeProDesc')}</p>
                       </button>
                       <button
                         type="button"
                         onClick={() => setSyncMode('lossless')}
                         className={`rounded-xl border p-4 text-left transition-all ${syncMode === 'lossless'
-                          ? 'border-red-500/40 bg-red-500/10 shadow-lg shadow-red-500/10'
+                          ? 'border-red-600 bg-red-600'
                           : 'border-white/10 bg-white/[0.03] hover:bg-white/10'
                           }`}
                       >
                         <p className="mb-1 text-sm font-semibold text-white">{t('watchParty.syncModeLossless')}</p>
-                        <p className="text-xs leading-5 text-white/60">{t('watchParty.syncModeLosslessDesc')}</p>
+                        <p className="text-xs leading-5 text-white/80">{t('watchParty.syncModeLosslessDesc')}</p>
                       </button>
                     </div>
                   </div>
@@ -549,7 +549,7 @@ const WatchPartyCreate: React.FC = () => {
                           <div
                             key={group.id}
                             className={`rounded-xl border p-4 transition-all ${activeSourceGroup?.id === group.id
-                              ? 'border-red-500/30 bg-red-500/8'
+                              ? 'border-red-600 bg-white/5'
                               : 'border-white/10 bg-white/[0.03]'
                               }`}
                           >

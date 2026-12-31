@@ -1832,7 +1832,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                     }}
                                     className={`px-2.5 py-1 text-xs rounded-full border transition-colors ${
                                       subtitleFilters.source === option.value
-                                        ? 'bg-red-800/60 border-red-600 text-white'
+                                        ? 'bg-red-600 border-red-600 text-white'
                                         : 'bg-gray-900/40 border-gray-700/60 text-gray-300 hover:bg-gray-800/60'
                                     }`}
                                   >
@@ -1876,7 +1876,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                     onClick={() => loadExternalSubtitle(track)}
                                     className={`w-full px-3 py-2 text-sm text-left hover:bg-gray-800/50 rounded flex justify-between items-center ${
                                       selectedExternalSub?.id === track.id
-                                        ? 'bg-red-800/60 ring-1 ring-red-600'
+                                        ? 'bg-red-600'
                                         : 'bg-gray-900/40 text-white'
                                     }`}
                                   >
@@ -1998,7 +1998,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                 key={entry.id}
                                 onClick={() => activateTranslatedSubtitle(entry.id)}
                                 className={`w-full px-3 py-2.5 text-left rounded-lg transition-colors ${isActive
-                                  ? 'bg-red-950/50 ring-1 ring-red-600/80'
+                                  ? 'bg-red-600'
                                   : 'bg-gray-900/40 hover:bg-gray-800/70'}`}
                               >
                                 <div className="flex items-start justify-between gap-3">

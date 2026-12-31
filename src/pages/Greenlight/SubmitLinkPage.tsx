@@ -838,11 +838,11 @@ const SubmitLinkPage: React.FC = () => {
                                                 }}
                                                 className={`group/icon flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                                                     linkInputMode === 'individual'
-                                                        ? 'bg-red-500/20 text-red-400'
+                                                        ? 'bg-red-600 text-white'
                                                         : 'text-white/40 hover:text-white/60'
                                                 }`}
                                             >
-                                                <List className={`w-3.5 h-3.5 transition-[color,opacity] ${(linkInputMode === 'individual' ? "text-red-400 opacity-100" : "text-white opacity-40 group-hover/icon:opacity-60")}`} />
+                                                <List className={`w-3.5 h-3.5 transition-[color,opacity] ${(linkInputMode === 'individual' ? "text-white opacity-100" : "text-white opacity-40 group-hover/icon:opacity-60")}`} />
                                                 {t('greenlight.detailedMode')}
                                             </button>
                                             <button
@@ -855,11 +855,11 @@ const SubmitLinkPage: React.FC = () => {
                                                 }}
                                                 className={`group/icon flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
                                                     linkInputMode === 'textarea'
-                                                        ? 'bg-red-500/20 text-red-400'
+                                                        ? 'bg-red-600 text-white'
                                                         : 'text-white/40 hover:text-white/60'
                                                 }`}
                                             >
-                                                <AlignLeft className={`w-3.5 h-3.5 transition-[color,opacity] ${(linkInputMode === 'textarea' ? "text-red-400 opacity-100" : "text-white opacity-40 group-hover/icon:opacity-60")}`} />
+                                                <AlignLeft className={`w-3.5 h-3.5 transition-[color,opacity] ${(linkInputMode === 'textarea' ? "text-white opacity-100" : "text-white opacity-40 group-hover/icon:opacity-60")}`} />
                                                 {t('greenlight.textMode')}
                                             </button>
                                         </div>

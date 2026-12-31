@@ -1683,8 +1683,8 @@ const SettingsPage: React.FC = () => {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-gradient-to-br from-red-600/20 to-orange-600/20 border border-red-500/20">
-            <Settings className="w-5 h-5 text-red-400" />
+          <div className="p-2 rounded-xl bg-white/10">
+            <Settings className="w-5 h-5 text-gray-300" />
           </div>
           <h1 className="text-lg font-semibold text-white">{t('settings.title')}</h1>
         </div>
@@ -1723,7 +1723,7 @@ const SettingsPage: React.FC = () => {
                     <button
                       onClick={() => scrollToSection(id)}
                       className={`relative w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 border focus:outline-none ${isActive
-                        ? 'text-red-400 border-transparent'
+                        ? 'text-white border-transparent'
                         : 'border-transparent text-gray-400 hover:text-gray-200 hover:bg-gray-800/40'
                         }`}
                     >
@@ -1734,11 +1734,11 @@ const SettingsPage: React.FC = () => {
                       {isActive && (
                         <motion.div
                           layoutId="settings-sidebar-indicator"
-                          className="absolute inset-0 bg-red-600/15 border border-red-500/20 rounded-xl shadow-sm shadow-red-600/5 pointer-events-none"
+                          className="absolute inset-0 bg-red-600 rounded-xl pointer-events-none"
                           transition={{ type: 'spring', bounce: 0.18, duration: 0.45 }}
                         />
                       )}
-                      <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 ${isActive ? 'text-red-400' : 'text-gray-500'}`} />
+                      <Icon className={`relative z-10 w-4 h-4 flex-shrink-0 ${isActive ? 'text-white' : 'text-gray-500'}`} />
                       <span className="relative z-10">{t(labelKey)}</span>
                     </button>
                   </li>
@@ -1781,7 +1781,7 @@ const SettingsPage: React.FC = () => {
                       <button
                         key={id}
                         onClick={() => scrollToSection(id)}
-                        className={`flex w-[92px] flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-center transition-colors ${isActive ? 'text-red-400' : 'text-gray-500'
+                        className={`flex w-[92px] flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-center transition-colors ${isActive ? 'text-white' : 'text-gray-500'
                           }`}
                       >
                         <Icon className="w-4 h-4" />
@@ -1899,14 +1899,14 @@ const SettingsPage: React.FC = () => {
                           onClick={() => handleEpisodeListSourceChange(opt.id)}
                           className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                             active
-                              ? 'bg-red-600/10 border-red-500/40 text-white'
+                              ? 'bg-red-600 border-red-600 text-white'
                               : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                           }`}
                         >
                           <div className="text-xs font-semibold">{t(opt.labelKey)}</div>
-                          <div className="text-[10px] text-gray-500 mt-0.5">
+                          <div className="text-[10px] mt-0.5 opacity-80">
                             {t(opt.descKey)}
-                            {'warnKey' in opt && <strong className="block font-bold text-red-500">{t(opt.warnKey)}</strong>}
+                            {'warnKey' in opt && <strong className={`block font-bold ${active ? 'text-white' : 'text-red-500'}`}>{t(opt.warnKey)}</strong>}
                           </div>
                         </button>
                       );
@@ -1959,14 +1959,12 @@ const SettingsPage: React.FC = () => {
                             }}
                             className={`flex-1 min-w-[100px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                               active
-                                ? (isOff
-                                    ? 'bg-gray-600/15 border-gray-500/40 text-white'
-                                    : 'bg-red-500/10 border-red-500/30 text-white')
+                                ? 'bg-red-600 border-red-600 text-white'
                                 : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                             }`}
                           >
                             <div className="text-xs font-semibold">{t(opt.labelKey, opt.fallbackLabel)}</div>
-                            <div className="text-[10px] text-gray-500 mt-0.5">{t(opt.descKey, opt.fallbackDesc)}</div>
+                            <div className="text-[10px] mt-0.5 opacity-80">{t(opt.descKey, opt.fallbackDesc)}</div>
                           </button>
                         );
                       })}
@@ -2049,7 +2047,7 @@ const SettingsPage: React.FC = () => {
                                 aria-pressed={active}
                                 className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
                                   active
-                                    ? 'bg-red-500/15 border-red-500/50 text-white'
+                                    ? 'bg-red-600 border-red-600 text-white'
                                     : 'border-gray-700/60 text-gray-400 hover:bg-white/5 hover:text-white'
                                 }`}
                               >
@@ -2074,7 +2072,7 @@ const SettingsPage: React.FC = () => {
                                 aria-pressed={active}
                                 className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
                                   active
-                                    ? 'bg-red-500/15 border-red-500/50 text-white'
+                                    ? 'bg-red-600 border-red-600 text-white'
                                     : 'border-gray-700/60 text-gray-400 hover:bg-white/5 hover:text-white'
                                 }`}
                               >
@@ -2114,7 +2112,7 @@ const SettingsPage: React.FC = () => {
                                 aria-pressed={active}
                                 className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
                                   active
-                                    ? 'bg-red-500/15 border-red-500/50 text-white'
+                                    ? 'bg-red-600 border-red-600 text-white'
                                     : 'border-gray-700/60 text-gray-400 hover:bg-white/5 hover:text-white'
                                 }`}
                               >
@@ -2236,12 +2234,12 @@ const SettingsPage: React.FC = () => {
                         aria-pressed={detailsPageStyle === opt.value}
                         onClick={() => setDetailsPageStyle(opt.value)}
                         className={`flex-1 min-w-[100px] p-3 rounded-xl text-left transition-colors border ${detailsPageStyle === opt.value
-                          ? 'bg-red-600/10 border-red-500/30 text-white'
+                          ? 'bg-red-600 border-red-600 text-white'
                           : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                         }`}
                       >
                         <div className="text-xs font-semibold">{opt.label}</div>
-                        <div className="text-[10px] text-gray-500 mt-0.5">{opt.desc}</div>
+                        <div className="text-[10px] mt-0.5 opacity-80">{opt.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -2273,12 +2271,12 @@ const SettingsPage: React.FC = () => {
                         key={opt.value}
                         onClick={() => handleBgModeChange(opt.value)}
                         className={`flex-1 min-w-[100px] p-3 rounded-xl text-left transition-colors border ${bgMode === opt.value
-                          ? 'bg-red-600/10 border-red-500/30 text-white'
+                          ? 'bg-red-600 border-red-600 text-white'
                           : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                         }`}
                       >
                         <div className="text-xs font-semibold">{opt.label}</div>
-                        <div className="text-[10px] text-gray-500 mt-0.5">{opt.desc}</div>
+                        <div className="text-[10px] mt-0.5 opacity-80">{opt.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -2407,12 +2405,12 @@ const SettingsPage: React.FC = () => {
                             onClick={() => handleBgSquareSizeChange(opt.value)}
                             className={`flex-1 min-w-[100px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                               active
-                                ? 'bg-red-500/10 border-red-500/30 text-white'
+                                ? 'bg-red-600 border-red-600 text-white'
                                 : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                             }`}
                           >
                             <div className="text-xs font-semibold">{t(opt.labelKey, opt.fallbackLabel)}</div>
-                            <div className="text-[10px] text-gray-500 mt-0.5">{t(opt.descKey, opt.fallbackDesc)}</div>
+                            <div className="text-[10px] mt-0.5 opacity-80">{t(opt.descKey, opt.fallbackDesc)}</div>
                           </button>
                         );
                       })}
@@ -2501,12 +2499,12 @@ const SettingsPage: React.FC = () => {
                                   key={opt.value}
                                   onClick={() => handleScreensaverModeChange(opt.value)}
                                   className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border ${screensaverMode === opt.value
-                                    ? 'bg-red-600/10 border-red-500/30 text-white'
+                                    ? 'bg-red-600 border-red-600 text-white'
                                     : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                                     }`}
                                 >
                                   <div className="text-xs font-semibold">{opt.label}</div>
-                                  <div className="text-[10px] text-gray-500 mt-0.5">{opt.desc}</div>
+                                  <div className="text-[10px] mt-0.5 opacity-80">{opt.desc}</div>
                                 </button>
                               ))}
                             </div>
@@ -2611,17 +2609,17 @@ const SettingsPage: React.FC = () => {
                         onClick={() => changeLanguage(lang.code as SupportedLanguage)}
                         className={`flex items-center gap-4 p-4 rounded-xl border transition-colors ${
                           isActive
-                            ? 'bg-sky-600/15 border-sky-500/30 text-white shadow-sm shadow-sky-600/5'
+                            ? 'bg-red-600 border-red-600 text-white'
                             : 'bg-gray-800/30 border-gray-700/40 text-gray-400 hover:bg-gray-800/50 hover:border-gray-600/50 hover:text-white'
                         }`}
                       >
                         <span className="text-2xl"><img src={lang.flagUrl} alt={lang.label} className="w-8 h-6 rounded-sm object-cover" /></span>
                         <div className="text-left">
-                          <div className={`text-sm font-medium ${isActive ? 'text-sky-300' : 'text-white'}`}>{lang.label}</div>
-                          <div className="text-xs text-gray-500">{lang.code.toUpperCase()}</div>
+                          <div className="text-sm font-medium text-white">{lang.label}</div>
+                          <div className={`text-xs ${isActive ? 'text-white/80' : 'text-gray-500'}`}>{lang.code.toUpperCase()}</div>
                         </div>
                         {isActive && (
-                          <div className="ml-auto w-2 h-2 rounded-full bg-sky-400" />
+                          <div className="ml-auto w-2 h-2 rounded-full bg-white" />
                         )}
                       </button>
                     );
@@ -3022,7 +3020,7 @@ const SettingsPage: React.FC = () => {
                           disabled={isActionDisabled}
                           className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-colors md:min-w-[180px] ${
                             status.linked
-                              ? 'bg-red-500/10 text-red-300 border border-red-500/20 hover:bg-red-500/15'
+                              ? 'bg-red-600 text-white border border-red-600 hover:bg-red-700'
                               : 'bg-white/10 text-white/80 border border-white/20 hover:bg-white/15'
                           } ${isActionDisabled ? 'opacity-50 cursor-not-allowed hover:bg-transparent' : ''}`}
                         >
@@ -3224,7 +3222,7 @@ const SettingsPage: React.FC = () => {
                         }`}
                       >
                         <div className="text-xs font-semibold">{t(opt.labelKey)}</div>
-                        <div className="text-[10px] text-gray-500 mt-0.5">{t(opt.descKey)}</div>
+                        <div className="text-[10px] mt-0.5 opacity-80">{t(opt.descKey)}</div>
                       </button>
                     );
                   })}
@@ -3297,7 +3295,7 @@ const SettingsPage: React.FC = () => {
                         onClick={() => handleSetExtractionMethod(key)}
                         className={`text-left rounded-lg border p-3 transition-colors ${
                           selected
-                            ? 'border-red-600 bg-red-500/15 ring-2 ring-red-500/40'
+                            ? 'border-red-600 bg-red-600 text-white'
                             : 'border-white/10 bg-white/5 hover:bg-white/10'
                         }`}
                       >

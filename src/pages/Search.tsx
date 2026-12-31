@@ -1068,7 +1068,7 @@ const Search: React.FC = () => {
                                                             key={keyword.id}
                                                             type="button"
                                                             onClick={() => removeKeyword(keyword.id)}
-                                                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-600/15 border border-red-500/30 text-sm text-white hover:bg-red-600/25 transition-colors"
+                                                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-600 border border-red-600 text-sm text-white hover:bg-red-700 transition-colors"
                                                         >
                                                             <span>{keyword.name}</span>
                                                             <X size={14} />

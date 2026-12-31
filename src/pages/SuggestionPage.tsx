@@ -682,7 +682,7 @@ const SuggestionPage: React.FC = () => {
                       whileTap={{ scale: 0.98 }}
                       className={`relative p-4 rounded-xl text-left transition-all duration-200 border ${
                         isSelected 
-                          ? 'bg-red-500/20 border-red-600 text-white' 
+                          ? 'bg-red-600 border-red-600 text-white' 
                           : 'bg-white/5 border-white/10 hover:border-white/30 text-white/80 hover:text-white'
                       }`}
                       onClick={() => handleAnswerSelect(currentQuestionData.id, option)}

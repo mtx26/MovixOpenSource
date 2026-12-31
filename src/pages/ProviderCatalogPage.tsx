@@ -237,7 +237,7 @@ const ProviderCatalogPage: React.FC = () => {
                             <CatalogSelect label={t('filter.genre')} value={genre} options={genreOptions} onChange={updateGenre} />
                             <CatalogSelect label={t('filter.sortBy')} value={filters.sort} options={sortOptions} onChange={value => updateFilter('sort', value)} />
                             <button type="button" aria-expanded={isFilterOpen} aria-controls="provider-catalog-filters"
-                                className={`${buttonClass} flex items-center justify-center gap-2 ${isFilterOpen ? 'border-red-500/60 bg-red-600/20' : 'bg-white/5'}`}
+                                className={`${buttonClass} flex items-center justify-center gap-2 ${isFilterOpen ? 'border-red-600 bg-red-600' : 'bg-white/5'}`}
                                 onClick={() => setIsFilterOpen(open => !open)}>
                                 <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
                                 {t('filter.title')}
