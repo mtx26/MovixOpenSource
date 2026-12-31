@@ -13,7 +13,7 @@ import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import type { WatchItem } from './types';
 import { fetchTmdb, readStoredArray, readStoredRecord } from './storage';
 import { applyValues, unmarkEpisode } from './watchMarks';
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/buttonClass';
 import { IconButton } from './ui';
 
 type EpisodeListType = 'watched' | 'watchlist';

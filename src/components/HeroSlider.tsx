@@ -22,7 +22,7 @@ import { HERO_OVERVIEW_SLOT, HERO_TITLE_SLOT } from './heroLayout';
 import { MorphContent, type MorphFrame } from './hero/MorphContent';
 import type { MorphBackdropProps, MorphStatus } from './hero/MorphBackdrop';
 import { HeroPromoContent } from './hero/HeroPromoContent';
-import { detailsButtonClass } from './details/DetailsButton';
+import { detailsButtonClass } from './details/detailsButtonClass';
 import { HERO_PROMO_FOCUS_Y, HERO_PROMO_OBJECT_POSITIONS } from './hero/heroPromoStyle';
 import { useHeroPromos, type HeroPromoDisplay } from '@/hooks/useHeroPromos';
 import type { HeroPromoPage } from '@/services/heroPromoService';
