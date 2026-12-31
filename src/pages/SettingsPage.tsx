@@ -1781,7 +1781,7 @@ const SettingsPage: React.FC = () => {
                       <button
                         key={id}
                         onClick={() => scrollToSection(id)}
-                        className={`flex w-[92px] flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-center transition-colors ${isActive ? 'text-white' : 'text-gray-500'
+                        className={`flex w-[92px] flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-center transition-colors ${isActive ? 'bg-red-600 text-white' : 'text-gray-500'
                           }`}
                       >
                         <Icon className="w-4 h-4" />
