@@ -414,6 +414,7 @@ class PlayerController(
         // Nouvel épisode : les préférences décident à nouveau (un choix manuel ne vaut que pour l'épisode).
         subsManual = false; subsAutoDone = false
         applySubtitle(SubtitleChoice.Off)
+        subtitleOffsetMs = 0L
         preferredVersion = SourceSelector.versionOf(prefs().version)
         val prefer = preferredVersion
         player.stop()
