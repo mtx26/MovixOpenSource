@@ -1,11 +1,17 @@
 package com.movix.tv.ui.explore
 
+import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.runtime.Composable
@@ -18,12 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -33,14 +41,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
+import com.movix.tv.AppContainer
 import com.movix.tv.R
 import com.movix.tv.container
+import com.movix.tv.data.account.SessionRevokedException
 import com.movix.tv.data.explore.ExploreRepository
+import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
+import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.person.requestFocusSoon
+import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
+import java.text.NumberFormat
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Dernières réponses, gardées pendant qu'une fiche est ouverte par-dessus la page. */
@@ -136,4 +150,23 @@ internal fun Failed(title: Int, onRetry: () -> Unit, modifier: Modifier = Modifi
         Text(stringResource(R.string.error_body), style = MovixType.Body)
         PillButton(stringResource(R.string.action_retry), onRetry, modifier)
     }
+}
+
+/** Image du titre en haut à droite, fondue dans le noir de la page. */
+@Composable
+internal fun BoxScope.CornerBackdrop(path: String?) = Box(Modifier.align(Alignment.TopEnd).size(640.dp, 400.dp)) {
+    TmdbImage(TmdbImage.backdrop(path), 640.dp, 400.dp, Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to MovixColors.Ink, 0.35f to MovixColors.Ink.copy(alpha = 0.6f), 0.7f to MovixColors.Ink.copy(alpha = 0f))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to MovixColors.Ink.copy(alpha = 0f), 0.98f to MovixColors.Ink)))
+}
+
+/** Nombre écrit dans la langue de l'appli. */
+internal fun Context.count(n: Int): String = NumberFormat.getIntegerInstance(resources.configuration.locales[0]).format(n)
+
+/** Demande faite au nom du compte ; une session coupée depuis le site délie la télé. */
+internal suspend fun <T> AppContainer.asMember(load: suspend () -> T): T = try {
+    load()
+} catch (e: SessionRevokedException) {
+    accounts.logout(remote = false)
+    throw e
 }

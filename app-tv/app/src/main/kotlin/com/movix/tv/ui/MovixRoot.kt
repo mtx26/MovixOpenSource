@@ -56,6 +56,7 @@ import com.movix.tv.ui.live.LiveTvScreen
 import com.movix.tv.ui.explore.AlertBanner
 import com.movix.tv.ui.explore.CalendarScreen
 import com.movix.tv.ui.explore.CineGraphScreen
+import com.movix.tv.ui.explore.RequestScreen
 import com.movix.tv.ui.explore.RequestsScreen
 import com.movix.tv.ui.explore.SharedListsScreen
 import com.movix.tv.ui.explore.YearScreen
@@ -156,6 +157,7 @@ fun MovixRoot(onExit: () -> Unit) {
                 is Route.Channel -> "channel"
                 is Route.Explore -> "explore:${r.openedAt}"
                 is Route.Saga -> "saga:${r.id}"
+                is Route.Request -> "request:${r.request.id}"
                 is Route.Discover -> "discover:${r.openedAt}"
                 Route.Link -> "link"
             }
@@ -267,12 +269,15 @@ fun MovixRoot(onExit: () -> Unit) {
                     ExplorePage.SURPRISE -> SurpriseScreen("${route.openedAt}|$age", open, Modifier.fillMaxSize())
                     ExplorePage.CINEGRAPH -> CineGraphScreen(Modifier.fillMaxSize())
                     ExplorePage.SHARED -> SharedListsScreen(Modifier.fillMaxSize())
-                    ExplorePage.YEAR -> YearScreen(open, Modifier.fillMaxSize())
-                    ExplorePage.REQUESTS -> RequestsScreen(open, Modifier.fillMaxSize())
+                    ExplorePage.YEAR -> YearScreen(route.openedAt, open, Modifier.fillMaxSize())
+                    ExplorePage.REQUESTS -> RequestsScreen(route.openedAt, { if (nav.current == route) nav.push(Route.Request(it)) }, Modifier.fillMaxSize())
                 }
             }
             is Route.Saga -> saveable.SaveableStateProvider("saga:${route.id}|$age") {
                 SagaScreen(route.id, onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, onPlay = { nav.push(Route.Player(it)) }, modifier = Modifier.fillMaxSize())
+            }
+            is Route.Request -> saveable.SaveableStateProvider("request:${route.request.id}|$age") {
+                RequestScreen(route.request, onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, modifier = Modifier.fillMaxSize())
             }
             is Route.Discover -> saveable.SaveableStateProvider("discover:${route.openedAt}|$age") {
                 DiscoverScreen(route.filter, "${route.openedAt}|$age", onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, modifier = Modifier.fillMaxSize())

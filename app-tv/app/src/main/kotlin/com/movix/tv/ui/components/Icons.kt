@@ -13,6 +13,7 @@ private const val EYE = "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"
 private const val PUPIL = "M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"
 private const val HEART = "M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"
 private const val MARK = "M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"
+private const val THUMB = "M7 10v12M15 5.880 14 10h5.830a2 2 0 0 1 1.920 2.560l-2.330 8A2 2 0 0 1 17.500 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.760a2 2 0 0 0 1.790-1.110L12 2a3.130 3.130 0 0 1 3 3.880Z"
 private const val STAR = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"
 
 /**
@@ -93,6 +94,11 @@ object MovixIcons {
     val ListPlus = stroke("listPlus", "M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6")
     val Swap = stroke("swap", "M8 4 4 8l4 4M4 8h16M16 12l4 4-4 4M20 16H4")
     val Close = stroke("close", "M6 6l12 12M18 6 6 18")
+    val Clock = stroke("clock", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3.500 2")
+    val Question = stroke("question", "M8.500 9a3.500 3.500 0 0 1 7 0c0 2.500-3.500 3-3.500 5.500M12 19v.01")
+    val Hourglass = stroke("hourglass", "M5 22h14M5 2h14M17 22v-4.170a2 2 0 0 0-.590-1.420L12 12l-4.410 4.410A2 2 0 0 0 7 17.830V22M7 2v4.170a2 2 0 0 0 .590 1.420L12 12l4.410-4.410A2 2 0 0 0 17 6.170V2")
+    val Thumb = stroke("thumb", THUMB)
+    val ThumbFull = stroke("thumb-full", THUMB, filled = true)
     val Bell = stroke("bell", "M18 9a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7M10 20a2 2 0 0 0 4 0")
     val Delete =stroke("delete", "M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z", "M17 9l-6 6M11 9l6 6")
 }

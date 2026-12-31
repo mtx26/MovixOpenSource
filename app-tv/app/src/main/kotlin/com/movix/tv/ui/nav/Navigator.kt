@@ -3,6 +3,7 @@ package com.movix.tv.ui.nav
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
 import com.movix.tv.data.explore.DiscoverFilter
+import com.movix.tv.data.explore.TitleRequest
 import com.movix.tv.data.live.LiveChannel
 import com.movix.tv.data.party.PartySeat
 import com.movix.tv.data.tmdb.MediaItem
@@ -29,6 +30,8 @@ sealed interface Route {
     /** Chaque ouverture repart du début ; le retour d'une fiche garde la même. */
     data class Explore(val page: ExplorePage, val openedAt: Long = System.nanoTime()) : Route
     data class Saga(val id: Int) : Route
+    /** Une demande, ouverte depuis « Demandes ». */
+    data class Request(val request: TitleRequest) : Route
     data class Discover(val filter: DiscoverFilter, val openedAt: Long = System.nanoTime()) : Route
     /** Chaîne de TV en direct ; [channels] : la liste d'où elle vient, pour zapper. */
     data class Channel(val channels: List<LiveChannel>, val channel: LiveChannel) : Route
