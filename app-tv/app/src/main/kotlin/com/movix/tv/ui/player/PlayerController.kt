@@ -874,7 +874,7 @@ class PlayerController(
     fun skipSegment(onEnd: () -> Unit) {
         val s = activeSegment ?: return
         val to = s.range.last + 1
-        if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000 && (next != null || party == null)) {
+        if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000 && (if (next != null) !guided else party == null)) {
             if (next != null) playNext() else onEnd()
             return
         }
@@ -945,9 +945,11 @@ class PlayerController(
 
     // ---------- commandes ----------
 
-    fun togglePlay() {
-        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-        player.playWhenReady = !player.playWhenReady
+    fun togglePlay() = setPlaying(player.playbackState == Player.STATE_ENDED || !player.playWhenReady)
+
+    fun setPlaying(on: Boolean) {
+        if (on && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+        player.playWhenReady = on
     }
 
     fun seekBy(deltaMs: Long) {

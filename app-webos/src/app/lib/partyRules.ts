@@ -24,7 +24,7 @@ export function requestOf(m: PartyMedia): Pick<Target, 'type' | 'id' | 'season' 
   if (!m.mediaId || !/^\d+$/.test(m.mediaId)) return null;
   const id = Number(m.mediaId);
   if (m.mediaType !== 'tv') return { type: 'movie', id };
-  return { type: 'tv', id, season: m.seasonNumber || 1, episode: m.episodeNumber || 1, animeMode: !!m.isAnime };
+  return { type: 'tv', id, season: m.seasonNumber ?? 1, episode: m.episodeNumber || 1, animeMode: !!m.isAnime };
 }
 /** Titre d'un lecteur, sous la forme que donne le salon : les deux se comparent aussi en texte. */
 export const sharedOf = ({ type, id, season, episode, animeMode }: Target) =>

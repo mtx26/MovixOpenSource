@@ -178,3 +178,36 @@ test('Hôte passé à l’épisode suivant : sa place se reconnaît après un ar
     eq(retour.resumeAt, place.position);
     retour.leave();
   }, { hostId: 'paul' }));
+
+test('Hôte sur un épisode spécial : le salon reçoit la saison 0', () =>
+  salon(({ party, envois, passe }) => {
+    party.player.target = { type: 'tv', id: 1, season: 0, episode: 2, title: 'Série', backdrop: null };
+    passe(2);
+    const changes = envois.filter(([nom]) => nom === 'media:change');
+    eq(changes.length, 1);
+    eq(changes[0][1].seasonNumber, 0);
+  }, { hostId: 'paul' }));
+
+for (const [qui, change, attendu] of [['l’hôte', { hostId: 'paul' }, 1], ['un co-hôte', { coHosts: ['paul'] }, 0]] as const) {
+  test(`Fin de la vidéo chez ${qui} : annoncée ${attendu} fois`, () =>
+    salon(({ party, video, dit, passe, envois }) => {
+      dit(100);
+      passe(1);
+      video.dispatchEvent(new Event('seeked'));
+      passe(4);
+      video.ended = video.paused = true;
+      passe(3);
+      eq(envois.filter(([nom, p]) => nom === 'playback:update' && p.reason === 'ended').length, attendu);
+      eq(envois.filter(([nom, p]) => nom === 'playback:update' && p.reason === 'pause').length, 0);
+    }, change));
+}
+
+for (const [syncMode, attendu] of [['lossless', 100], ['pro', 104]] as const) {
+  test(`Saut vers le salon : place visée après un chargement de 4 s (${syncMode})`, () =>
+    salon(({ party, video, dit }) => {
+      dit(100);
+      party.lead = 4;
+      party.tick();
+      eq(Math.round(video.currentTime), attendu);
+    }, { syncMode }));
+}

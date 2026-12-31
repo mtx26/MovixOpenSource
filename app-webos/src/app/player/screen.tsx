@@ -166,7 +166,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     hideBar.current = setTimeout(() => setBarOnly(false), 1500);
   };
 
-  const segment = playing && !guided ? p!.segment : null;
+  const segment = playing && (!guided || together!.canControl) ? p!.segment : null;
   const ending = playing && !guided && (p!.nearEnd || (p!.ended && !!p!.next)) && !dismissed;
   const gap = playing && together ? together.gap : null;
   const skipped = playing && together ? together.skippable[0] : undefined;
@@ -181,7 +181,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   /** Bouton du coin : ce que propose le salon, sinon passer le passage en cours. */
   const offer = partyOffer
     ? partyOffer
-    : segment ? { label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip() } : null;
+    : segment ? { label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip(!guided) } : null;
   const visible = shown || !playing || p!.paused;
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;

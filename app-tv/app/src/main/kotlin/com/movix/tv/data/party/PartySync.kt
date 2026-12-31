@@ -44,7 +44,7 @@ data class PartyMedia(
         get() {
             val id = mediaId?.takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toIntOrNull() ?: return null
             if (mediaType != "tv") return PlayRequest(MediaType.MOVIE, id)
-            return PlayRequest(MediaType.TV, id, seasonNumber?.takeIf { it > 0 } ?: 1, episodeNumber?.takeIf { it > 0 } ?: 1, anime = isAnime == true)
+            return PlayRequest(MediaType.TV, id, seasonNumber ?: 1, episodeNumber?.takeIf { it > 0 } ?: 1, anime = isAnime == true)
         }
 }
 

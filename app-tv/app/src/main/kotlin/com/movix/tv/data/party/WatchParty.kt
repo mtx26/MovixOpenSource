@@ -535,7 +535,8 @@ class WatchParty(
         }
         when {
             gesture is Gesture.Speed -> if (room.mode != SyncMode.CLASSIC) emit("playback:setRate", buildJsonObject { put("rate", gesture.rate) })
-            gesture == Gesture.Pause && end -> { if (!endTold) tell(p, "ended"); endTold = true }
+            // Une version plus courte chez un co-hôte n'arrête pas le salon.
+            gesture == Gesture.Pause && p.ended -> { if (isHost && !endTold) tell(p, "ended"); endTold = true }
             else -> tell(p, when (gesture) { Gesture.Play -> "play"; Gesture.Pause -> "pause"; else -> "seek" })
         }
     }
@@ -625,7 +626,8 @@ class WatchParty(
         if (abs(target - p.position) <= if (exactly && !state.isPlaying) 0.3 else 1.0) return
         if (placing > 0) placing--
         measuring = state.isPlaying
-        jumpTo(p, target + if (state.isPlaying) lead else 0.0)
+        // Synchro : l'image exacte, pour ne rien faire manquer à qui charge lentement.
+        jumpTo(p, target + if (state.isPlaying && mode != SyncMode.SYNCHRO) lead else 0.0)
     }
     private fun jumpTo(p: PartyPlayer, position: Double) {
         jumpedAt = now()

@@ -823,10 +823,11 @@ export class Player {
   get segment(): Segment | null {
     return this.segments.filter((s) => this.position >= s.start && this.position < s.end - 1)[0] || null;
   }
-  skip(): boolean {
+  /** [onward] : un générique de fin lance la suite ; sinon, il se passe seulement. */
+  skip(onward = true): boolean {
     const s = this.segment;
     if (!s) return false;
-    if (this.isClosing(s) && this.duration - s.end < 5 && this.next) this.playNext(true);
+    if (this.isClosing(s) && this.duration - s.end < 5 && this.next && onward) this.playNext(true);
     else this.seek(s.end);
     return true;
   }

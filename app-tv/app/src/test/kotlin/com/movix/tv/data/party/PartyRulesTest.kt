@@ -95,6 +95,13 @@ class PartyRulesTest {
         assertEquals(c.str("typicalRttMs")?.toLong(), sync.trip)
     }
 
+    @Test fun `episode special reconnu`() {
+        val special = PlayRequest(MediaType.TV, 1, 0, 2)
+        val room = PartyMedia(mediaType = "tv", mediaId = "1", seasonNumber = 0, episodeNumber = 2).request!!
+        assertEquals(true, special.sameTitle(room))
+        assertEquals(false, special.sameTitle(PlayRequest(MediaType.TV, 1, 1, 2)))
+    }
+
     /** Place gardée après un arrêt de l'appli : le titre se retrouve en texte. */
     @Test fun `titre du lecteur comme celui du salon`() {
         val lu = com.movix.tv.data.movix.PlayRequest(com.movix.tv.data.tmdb.MediaType.TV, 1, null, 3, imdbId = "tt1")

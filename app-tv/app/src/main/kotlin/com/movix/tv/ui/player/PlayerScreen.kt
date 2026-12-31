@@ -214,7 +214,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     // Retour ferme le bouton « Passer… » de ce passage, comme sur Netflix,
     // au lieu de quitter l'épisode.
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
-    val segment = c.activeSegment?.takeUnless { c.guided || (c.isClosing(it) && c.next != null) || it == dismissedSegment }
+    val segment = c.activeSegment?.takeUnless { (c.guided && c.party?.canControl != true) || (!c.guided && c.isClosing(it) && c.next != null) || it == dismissedSegment }
     var creditsKept by remember(c.target.request) { mutableStateOf(false) }
     val nextCard = c.nearEnd && !c.guided && !creditsKept && !c.stillWatching
     val autoplay = UiPrefs.flag(values, UiKeys.AUTOPLAY_NEXT)
@@ -308,7 +308,9 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
                 // Toute touche remet à zéro le compteur de « Vous regardez toujours ? ».
                 c.userActivity()
                 when (e.key) {
-                    Key.MediaPlayPause, Key.MediaPlay, Key.MediaPause -> { c.togglePlay(); return@onPreviewKeyEvent true }
+                    Key.MediaPlayPause -> { c.togglePlay(); return@onPreviewKeyEvent true }
+                    Key.MediaPlay -> { c.setPlaying(true); return@onPreviewKeyEvent true }
+                    Key.MediaPause -> { c.setPlaying(false); return@onPreviewKeyEvent true }
                     Key.MediaFastForward -> { c.seekBy(SEEK_STEP_MS); seekFlash = System.nanoTime(); return@onPreviewKeyEvent true }
                     Key.MediaRewind -> { c.seekBy(-SEEK_STEP_MS); seekFlash = System.nanoTime(); return@onPreviewKeyEvent true }
                     Key.MediaNext -> { c.playNext(); return@onPreviewKeyEvent true }

@@ -74,7 +74,7 @@ export const EMOJIS = ['😂', '❤️', '🔥', '👏', '😍', '🥳'];
 
 /** Page du titre sur le site, donnée aux invités quand aucun flux ne se partage. */
 const pageOf = ({ type, id, season, episode }: Target) =>
-  `https://${siteNow() || 'movix.online'}/watch/${type}/${id}${type === 'tv' ? `/s/${season || 1}/e/${episode || 1}` : ''}`;
+  `https://${siteNow() || 'movix.online'}/watch/${type}/${id}${type === 'tv' ? `/s/${season ?? 1}/e/${episode || 1}` : ''}`;
 
 /** Place dans le dernier salon, gardée si l'appli s'arrête : la lecture reprendra où elle en était. */
 interface LastSeat {
@@ -104,7 +104,7 @@ export const socketUrl = (t: Ticket, origin: string) =>
   `${origin.replace(/^http/, 'ws')}/socket.io/?EIO=4&transport=websocket&roomId=${encodeURIComponent(t.roomId)}&nickname=${encodeURIComponent(t.nickname)}&token=${encodeURIComponent(t.token)}`;
 
 export const sameTitle = (a: Pick<Target, 'type' | 'id' | 'season' | 'episode' | 'animeMode'>, b: typeof a) =>
-  a.type === b.type && a.id === b.id && (a.type === 'movie' || ((a.season || 1) === (b.season || 1) && (a.episode || 1) === (b.episode || 1) && !a.animeMode === !b.animeMode));
+  a.type === b.type && a.id === b.id && (a.type === 'movie' || ((a.season ?? 1) === (b.season ?? 1) && (a.episode || 1) === (b.episode || 1) && !a.animeMode === !b.animeMode));
 
 /** Ce que le salon annonce du titre : sa fiche, et les flux que le site sait lire. */
 export function mediaOf(p: Pick<PartyPlayer, 'target' | 'sources' | 'current'>, position: number): any {
@@ -114,7 +114,7 @@ export function mediaOf(p: Pick<PartyPlayer, 'target' | 'sources' | 'current'>, 
   const { type, id, title, season, episode, animeMode, backdrop } = p.target;
   return {
     src: streams.length ? streams[0].url : pageOf(p.target), title, position, mediaType: type, mediaId: String(id), isAnime: !!animeMode, nexusSources: streams,
-    ...(type === 'tv' ? { seasonNumber: season || 1, episodeNumber: episode || 1 } : {}),
+    ...(type === 'tv' ? { seasonNumber: season ?? 1, episodeNumber: episode || 1 } : {}),
     ...(backdrop ? { poster: `https://image.tmdb.org/t/p/w1280${backdrop}` } : {}),
   };
 }
@@ -617,8 +617,9 @@ export class Party {
     }
     if (g.kind === 'speed') {
       if (this.room.syncMode !== 'classic') this.emit('playback:setRate', { rate: g.rate });
-    } else if (g.kind === 'pause' && end) {
-      if (!this.endTold) this.tell('ended');
+    } else if (g.kind === 'pause' && this.video!.ended) {
+      // Une version plus courte chez un co-hôte n'arrête pas le salon.
+      if (this.isHost && !this.endTold) this.tell('ended');
       this.endTold = true;
     } else this.tell(g.kind);
   }
@@ -713,7 +714,8 @@ export class Party {
     if (Math.abs(target - v.currentTime) <= (exactly && !state.isPlaying ? 0.3 : 1)) return;
     if (this.placing) this.placing--;
     this.measuring = state.isPlaying;
-    this.jumpTo(target + (state.isPlaying ? this.lead : 0));
+    // Synchro : l'image exacte, pour ne rien faire manquer à qui charge lentement.
+    this.jumpTo(target + (state.isPlaying && this.mode !== 'lossless' ? this.lead : 0));
   }
   private jumpTo(position: number): void {
     const v = this.video!;

@@ -62,6 +62,7 @@
   ],
   "title": [
     {"name": "Épisode", "media": {"title": "A", "mediaType": "tv", "mediaId": "94997", "seasonNumber": 2, "episodeNumber": 3, "isAnime": false}, "request": {"type": "tv", "id": 94997, "season": 2, "episode": 3, "animeMode": false}},
+    {"name": "Épisode spécial (saison 0)", "media": {"title": "A", "mediaType": "tv", "mediaId": "94997", "seasonNumber": 0, "episodeNumber": 2, "isAnime": false}, "request": {"type": "tv", "id": 94997, "season": 0, "episode": 2, "animeMode": false}},
     {"name": "Film", "media": {"title": "A", "mediaType": "movie", "mediaId": "27205", "seasonNumber": null}, "request": {"type": "movie", "id": 27205}},
     {"name": "Titre inconnu", "media": {"title": "A", "mediaType": "movie", "mediaId": null}, "request": null}
   ]
