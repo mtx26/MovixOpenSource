@@ -602,18 +602,6 @@ button.cg-trail-step:hover {
   background: rgba(0, 0, 0, 0.72);
 }
 
-.cg-error {
-  position: relative;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 60px 24px;
-  color: #d1d5db;
-  text-align: center;
-}
-
 .cg-empty {
   display: flex;
   flex-direction: column;

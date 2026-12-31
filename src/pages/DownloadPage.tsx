@@ -1,3 +1,5 @@
+import { Spinner } from '@/components/profile/ui';
+import { LoadFailure } from '@/components/LoadFailure';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -814,6 +816,7 @@ const DownloadPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [loadingLinks, setLoadingLinks] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   
   // États pour les dropdowns
   const [isSeasonDropdownOpen, setIsSeasonDropdownOpen] = useState(false);
@@ -873,6 +876,7 @@ const DownloadPage: React.FC = () => {
     const fetchTMDBDetails = async () => {
       try {
         setLoading(true);
+        setError(null);
         const response = await axios.get(
           `https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_API_KEY}&language=${getTmdbLanguage()}`
         );
@@ -882,7 +886,7 @@ const DownloadPage: React.FC = () => {
           setSeasons(response.data.seasons);
         }
       } catch (err) {
-        setError(t('download.errorLoadingDetails'));
+        setError(t('errors.serverSilent'));
       } finally {
         setLoading(false);
       }
@@ -891,7 +895,7 @@ const DownloadPage: React.FC = () => {
     if (id) {
       fetchTMDBDetails();
     }
-  }, [id, type]);
+  }, [id, type, attempt]);
 
   // Récupérer les épisodes pour la saison sélectionnée
   useEffect(() => {
@@ -1391,10 +1395,7 @@ const DownloadPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="flex flex-col items-center justify-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-red-500 mb-4"></div>
-          <p className="text-gray-400 text-center">{t('download.loadingDetails')}</p>
-        </div>
+        <Spinner label={t('download.loadingDetails')} />
       </div>
     );
   }
@@ -1404,10 +1405,7 @@ const DownloadPage: React.FC = () => {
   if (error && !tmdbDetails) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <p className="text-white text-lg">{error}</p>
-        </div>
+        <LoadFailure title={error} onRetry={() => setAttempt((n) => n + 1)} />
       </div>
     );
   }
@@ -1415,7 +1413,7 @@ const DownloadPage: React.FC = () => {
   if (tmdbDetails && isFilteringDetailsByAge) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-red-500" />
+        <Spinner />
       </div>
     );
   }

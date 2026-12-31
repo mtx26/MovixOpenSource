@@ -2430,7 +2430,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                 {t('liveTV.streamedTryEmbed')}
                             </button>
                         )}
-                        <Button onClick={() => setAttempt((n) => n + 1)}>{t('liveTV.retry')}</Button>
+                        <Button onClick={() => setAttempt((n) => n + 1)}>{t('common.retry')}</Button>
                         {channels.length > 1 && (
                             <Button variant="secondary" onClick={() => setShowChannels(true)}>
                                 <List size={16} className="mr-2" /> {t('liveTV.channels')}

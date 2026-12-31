@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Filter, X, Film, Tv, FolderOpen, SortAsc, SortDesc, Type, Monitor, Share2, CalendarDays } from 'lucide-react';
+import { Search, Filter, X, Film, Tv, FolderOpen, SortAsc, SortDesc, Type, Monitor, Share2, CalendarDays, Loader2 } from 'lucide-react';
 import InputMask from 'react-input-mask';
 import { useTranslation } from 'react-i18next';
 import { Select } from '@/components/ui/select';
@@ -269,7 +269,7 @@ const FilterSystem: React.FC<FilterSystemProps> = ({
              title={`${filters.sortOrder === 'asc' ? t('filter.sortOrderDesc') : t('filter.sortOrderAsc')}`}
            >
              {isSorting ? (
-               <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
              ) : filters.sortOrder === 'asc' ? (
                <SortAsc className="w-4 h-4" />
              ) : (

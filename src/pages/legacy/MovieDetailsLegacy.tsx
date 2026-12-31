@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -567,9 +568,7 @@ const ImagesSection = ({ movieId, images, loading }: { movieId: string; images: 
             style={{ overflow: 'visible' }}
           >
             {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader className="w-8 h-8 animate-spin text-blue-400" />
-              </div>
+              <Spinner className="py-12" />
             ) : images ? (
               <div>
                 {/* Tabs catégories — pattern shadcn (pastille rouge animée via layoutId).

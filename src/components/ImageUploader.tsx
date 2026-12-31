@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Upload, X, Camera } from 'lucide-react';
@@ -182,7 +183,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ onImageUpload, currentIma
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          <div className="w-8 h-8 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+          <Spinner className="py-0" />
         </motion.div>
       )}
     </motion.div>

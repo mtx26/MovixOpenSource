@@ -1,7 +1,8 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Copy, Check, Eye, EyeOff, ArrowLeft, Camera, Shield } from 'lucide-react';
+import { Copy, Check, Eye, EyeOff, ArrowLeft, Camera, Shield, Loader2 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Checkbox } from '../components/ui/checkbox';
@@ -300,10 +301,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
       </div>
 
       {isGenerating ? (
-        <div className="flex items-center justify-center py-8">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-red-500"></div>
-          <span className="ml-3 text-gray-300">{t('auth.bip39.generating')}</span>
-        </div>
+        <Spinner label={t('auth.bip39.generating')} className="py-8" />
       ) : (
         <motion.button
           whileHover={{ scale: 1.02 }}
@@ -515,7 +513,7 @@ const CreateAccount: React.FC<CreateAccountProps> = ({ mode = 'create' }) => {
         >
           {isCreating ? (
             <>
-              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               {isLinkMode
                 ? t('auth.bip39.createAndLinkLoading', 'Création et liaison en cours...')
                 : t('auth.bip39.creating')}

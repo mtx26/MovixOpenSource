@@ -1354,12 +1354,12 @@ const Search: React.FC = () => {
                     ) : !query && !hasCriteria && results.length === 0 ? (
                         <RecentSearches onSelect={(text) => navigate(`/search?q=${encodeURIComponent(text)}`)} />
                     ) : ageFilteredResults.length === 0 && !showExtras ? (
-                        <div className="flex flex-col items-center justify-center py-20">
-                            <Film className="w-16 h-16 text-white opacity-10 mb-4" />
-                            <p className="text-white/40">{t('search.noResults')}</p>
-                            <p className="text-white/40 text-sm mt-2">
-                                {maxPages > 1 ? t('search.emptyPageHint') : t('search.modifyCriteria')}
-                            </p>
+                        <div className="py-10">
+                            <EmptyState
+                                icon={<SearchIcon />}
+                                title={t('search.noResults')}
+                                description={maxPages > 1 ? t('search.emptyPageHint') : t('search.modifyCriteria')}
+                            />
                             {/* Une page peut être vide après filtrage client (sans affiche,
                                 sans synopsis, non sorti) : on garde la pagination pour ne
                                 pas forcer l'utilisateur à recommencer sa recherche. */}

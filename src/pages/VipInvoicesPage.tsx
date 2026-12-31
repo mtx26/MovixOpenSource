@@ -1,3 +1,4 @@
+import { EmptyState } from '@/components/profile/ui';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +8,7 @@ import {
   HandHeart,
   Heart,
   Loader2,
-  RefreshCcw
+  RefreshCcw, WifiOff
 } from 'lucide-react';
 
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -263,19 +264,12 @@ const VipInvoicesPage: React.FC = () => {
                 <p className="mt-4 text-sm text-white/55">{t('vipDonations.myDonations.loading')}</p>
               </div>
             ) : hasError ? (
-              <div className={`${PANEL_CLASS} p-6 text-center`}>
-                <p className="text-white/75">{t('vipDonations.myDonations.loadError')}</p>
-                <Button
-                  variant="outline"
-                  className="mt-4 h-10 border-white/15 focus-visible:ring-white"
-                  onClick={handleRefresh}
-                  disabled={isRefreshing}
-                >
-                  {isRefreshing
-                    ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    : <RefreshCcw className="mr-2 h-4 w-4" />}
-                  {t('vipDonations.myDonations.retry')}
-                </Button>
+              <div role="alert">
+                <EmptyState
+                  icon={<WifiOff />}
+                  title={t('vipDonations.myDonations.loadError')}
+                  action={{ label: t('vipDonations.myDonations.retry'), onClick: handleRefresh, pending: isRefreshing }}
+                />
               </div>
             ) : invoices.length === 0 ? (
               <AnimatedBorderCard

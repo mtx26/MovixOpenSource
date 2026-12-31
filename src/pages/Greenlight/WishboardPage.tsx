@@ -1,3 +1,4 @@
+import { EmptyState, Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -369,31 +370,16 @@ const WishboardPage: React.FC = () => {
 
                         {/* Grid */}
                         {loading ? (
-                            <div className="flex flex-col items-center justify-center py-32 space-y-4">
-                                <Loader2 className="h-10 w-10 animate-spin text-red-500" />
-                                <p className="text-white/30 animate-pulse-soft">{t('greenlight.searchingGems')}</p>
-                            </div>
+                            <Spinner label={t('greenlight.searchingGems')} />
                         ) : failed ? (
                             <LoadFailure title={t('greenlight.unreachable')} onRetry={() => fetchRequests()} />
                         ) : requests.length === 0 ? (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                className="flex flex-col items-center justify-center py-32 text-center bg-white/5 rounded-3xl border border-dashed border-white/10"
-                            >
-                                <div className="bg-white/5 p-6 rounded-full mb-6">
-                                    <Ghost className="h-12 w-12 text-white opacity-20" />
-                                </div>
-                                <h3 className="text-xl font-bold text-white mb-2">{t('greenlight.emptyHere')}</h3>
-                                <p className="text-white/50 max-w-sm mx-auto mb-8">
-                                    {t('greenlight.noProjectMatch')}
-                                </p>
-                                <Link to="/wishboard/new">
-                                    <Button>
-                                        {t('greenlight.proposeProject')}
-                                    </Button>
-                                </Link>
-                            </motion.div>
+                            <EmptyState
+                                icon={<Ghost />}
+                                title={t('greenlight.emptyHere')}
+                                description={t('greenlight.noProjectMatch')}
+                                action={{ label: t('greenlight.proposeProject'), to: '/wishboard/new' }}
+                            />
                         ) : (
                             <>
                                 <motion.div

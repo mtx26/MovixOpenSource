@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -349,10 +350,7 @@ const VipKeysManager: React.FC = () => {
       {/* Keys List */}
       <div className="space-y-4">
         {isLoading ? (
-          <div className="text-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white mx-auto mb-4"></div>
-            <p className="text-gray-400">{t('admin.loadingKeys')}</p>
-          </div>
+          <Spinner label={t('admin.loadingKeys')} />
         ) : keys.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-gray-400">{t('admin.noKeysFound')}</p>

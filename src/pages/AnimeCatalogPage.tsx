@@ -1,7 +1,8 @@
+import { EmptyState } from '@/components/profile/ui';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { ChevronDown, Film, RotateCw, Search, X } from 'lucide-react';
+import { ChevronDown, Film, Search, X, WifiOff } from 'lucide-react';
 import SEO from '../components/SEO';
 import { cn } from '@/lib/utils';
 import { DETAILS_FOCUS, DETAILS_GRID, DETAILS_IMAGE_EDGE } from '@/components/details/layout';
@@ -453,23 +454,17 @@ const AnimeCatalogPage: React.FC = () => {
 
         <div className="mt-8 md:mt-10">
           {failed && items.length === 0 ? (
-            <div className="flex flex-col items-start gap-4 py-10">
-              <p className="text-white/70">{t('animeCatalog.error')}</p>
-              <DetailsButton variant="glass" size="compact" icon={<RotateCw />} onClick={() => load(1)}>
-                {t('animeCatalog.retry')}
-              </DetailsButton>
+            <div role="alert">
+              <EmptyState icon={<WifiOff />} title={t('animeCatalog.error')} action={{ label: t('animeCatalog.retry'), onClick: () => load(1) }} />
             </div>
           ) : items.length === 0 && (loading || isFiltering) ? (
             <GridSkeleton count={18} />
           ) : items.length === 0 && !hasMore ? (
-            <div className="flex flex-col items-start gap-4 py-10">
-              <p className="text-white/70">{t('animeCatalog.empty')}</p>
-              {hasFilters && (
-                <DetailsButton variant="glass" size="compact" onClick={clearFilters}>
-                  {t('animeCatalog.clearFilters')}
-                </DetailsButton>
-              )}
-            </div>
+            <EmptyState
+              icon={<Search />}
+              title={t('animeCatalog.empty')}
+              action={hasFilters ? { label: t('animeCatalog.clearFilters'), onClick: clearFilters } : undefined}
+            />
           ) : (
             <>
               <ul className={POSTER_GRID}>

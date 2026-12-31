@@ -1,3 +1,4 @@
+import { Spinner } from '@/components/profile/ui';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -138,10 +139,7 @@ const ProfileManagementPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="fixed inset-0 z-50 bg-black text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-          <p>{t('profile.loadingProfiles')}</p>
-        </div>
+        <Spinner label={t('profile.loadingProfiles')} />
       </div>
     );
   }

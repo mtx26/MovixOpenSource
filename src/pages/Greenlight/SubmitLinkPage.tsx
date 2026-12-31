@@ -603,7 +603,7 @@ const SubmitLinkPage: React.FC = () => {
                                                     <p className="text-xs text-white/70 truncate">
                                                         {sub._title || `TMDB #${sub.tmdb_id}`}
                                                         {sub.media_type === 'tv' && sub.season_number != null && (
-                                                            <span className="text-white/40 ml-1">S{sub.season_number}{sub.episode_number != null ? `E${sub.episode_number}` : ''}</span>
+                                                            <span className="text-white/40 ml-1">{sub.episode_number != null ? t('watch.seasonEpisodeShort', { season: sub.season_number, episode: sub.episode_number }) : `S${sub.season_number}`}</span>
                                                         )}
                                                     </p>
                                                     <p className="text-xs text-white/40 truncate">{sub.url}</p>

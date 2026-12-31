@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Eye, EyeOff, Shield, LogIn, UserPlus } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Shield, LogIn, UserPlus, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -281,7 +281,7 @@ const LoginBip39: React.FC<LoginBip39Props> = ({ mode = 'login' }) => {
             >
               {isLoading ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                   {isLinkMode
                     ? t('auth.bip39.linking', 'Liaison en cours...')
                     : t('auth.bip39.connecting')}
