@@ -94,7 +94,7 @@ interface NextEpisodeType {
   episode_number: number;
   name: string;
   overview: string;
-  air_date: string;
+  air_date?: string;
   vote_average: number;
   still_path?: string | null;
   aired: boolean;

@@ -6,10 +6,10 @@ import { getTvmazeSeasonsOverride } from './tvmazeEpisodeList';
 interface EpisodeDetails {
   season_number: number;
   episode_number: number;
-  name?: string;
-  overview?: string;
-  air_date?: string | null;
-  vote_average?: number;
+  name: string;
+  overview: string;
+  air_date?: string;
+  vote_average: number;
   still_path?: string | null;
 }
 
