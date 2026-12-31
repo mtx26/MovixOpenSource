@@ -36,6 +36,8 @@ const SCREENS: { [name: string]: (props: any) => any } = {
   explore: ExploreScreen, topten: TopTenScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
   cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen,
 };
+/** Page d'Explorer dont dépend une sous-page, pour la limite d'âge. */
+const PARENT: { [name: string]: string } = { cinemap: 'cinegraph', cinewhy: 'cinegraph', sharedlist: 'shared', request: 'requests' };
 
 const Rail = ({ page }: { page: string }) => {
   // Les chaînes n'ont pas de restriction d'âge ; un profil limité ne discute pas avec des inconnus.
@@ -107,7 +109,7 @@ function App() {
         const over = r.name === 'titlemenu';
         const under = i === all.length - 2 && all[i + 1].name === 'titlemenu';
         // Limite d'âge arrivée pendant que la page est ouverte (réglage changé sur le site).
-        const closed = !shows(r.name === 'request' ? 'requests' : r.name, limit(), true);
+        const closed = !shows(PARENT[r.name] || r.name, limit(), true);
         const content = closed ? <Blocked key={r.key} age={null} /> : Page ? <Page key={r.key} {...r.props} /> : <Browse key={r.key} page={r.name} />;
         // Une seule couche pour toutes les pages du menu : il garde le focus en changeant de page.
         return (
