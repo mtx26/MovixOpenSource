@@ -19,7 +19,8 @@ enum ExplorePage: Hashable {
     case request(TitleRequest)
 
     /// Page ouverte à ce profil : ces pages n'ont pas de restriction d'âge côté serveur, et le bilan demande un compte.
-    func isOpen(ageLimit: Int, linked: Bool) -> Bool {
+    /// `ageLimit` : `nil` tant que la limite du profil est inconnue, les pages restent alors fermées.
+    func isOpen(ageLimit: Int?, linked: Bool) -> Bool {
         switch self {
         case .sharedLists, .requests, .parties, .cineGraph: ageLimit == 0
         case .year: linked && ageLimit == 0
