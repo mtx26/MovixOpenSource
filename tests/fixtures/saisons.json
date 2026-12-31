@@ -1,0 +1,8 @@
+[
+  { "name": "saison annoncée sans épisode : pas comptée", "seasons": [{ "season_number": 1, "episode_count": 9 }, { "season_number": 2, "episode_count": 10 }, { "season_number": 3, "episode_count": 0 }], "expected": [1, 2] },
+  { "name": "épisodes spéciaux (saison 0) : pas comptés", "seasons": [{ "season_number": 0, "episode_count": 5 }, { "season_number": 1, "episode_count": 8 }], "expected": [1] },
+  { "name": "nombre d'épisodes absent : pas comptée", "seasons": [{ "season_number": 1, "episode_count": 6 }, { "season_number": 2 }], "expected": [1] },
+  { "name": "trou au milieu : les numéros restent ceux de TMDB", "seasons": [{ "season_number": 1, "episode_count": 6 }, { "season_number": 2, "episode_count": 0 }, { "season_number": 3, "episode_count": 4 }], "expected": [1, 3] },
+  { "name": "série annoncée sans aucun épisode : aucune saison", "seasons": [{ "season_number": 1, "episode_count": 0 }], "expected": [] },
+  { "name": "aucune saison connue", "seasons": [], "expected": [] }
+]

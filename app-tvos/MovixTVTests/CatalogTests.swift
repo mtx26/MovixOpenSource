@@ -156,6 +156,18 @@ struct DetailsDecodingTests {
         #expect(details.cast.map(\.name) == ["A", "B"])
     }
 
+    /// Cas communs : `tests/fixtures/saisons.json`.
+    @Test func onlySeasonsWithEpisodesCount() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let cases = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/saisons.json"))) as? [[String: Any]])
+        #expect(!cases.isEmpty)
+        for c in cases {
+            let show = try JSONSerialization.data(withJSONObject: ["id": 95396, "name": "Severance", "seasons": #require(c["seasons"])])
+            let details = try JSONDecoder().decode(TmdbDetails.self, from: show).toDetails(type: .tv)
+            #expect(details.seasonNumbers == c["expected"] as? [Int], "\(c["name"] ?? "")")
+        }
+    }
+
     @Test func unreadableListEntryDoesNotDropThePage() throws {
         let page = try JSONDecoder().decode(TmdbPage.self, from: Data(#"{"results": [{"id": 1, "title": "A"}, {"title": "sans id"}], "total_pages": 3}"#.utf8))
         #expect(page.results.map(\.id) == [1])

@@ -225,8 +225,8 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             year: TmdbItem.year(releaseDate ?? firstAirDate),
             adult: adult ?? false
         )
-        // La saison 0 (« épisodes spéciaux ») est masquée, comme sur le site.
-        let seasonNumbers = Array(Set((seasons ?? []).map(\.seasonNumber).filter { $0 > 0 })).sorted()
+        // Ni la saison 0 (« épisodes spéciaux »), ni une saison annoncée sans épisode : cas communs dans `tests/fixtures/saisons.json`.
+        let seasonNumbers = Set((seasons ?? []).filter { $0.seasonNumber > 0 && ($0.episodeCount ?? 0) > 0 }.map(\.seasonNumber)).sorted()
         let certification: String? = switch type {
         case .tv:
             contentRatings?.results?.first { $0.country == "FR" }?.rating
