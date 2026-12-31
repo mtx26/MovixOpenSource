@@ -46,7 +46,7 @@ import SEO from '@/components/SEO';
 import { getTmdbLanguage } from '@/i18n';
 import i18n from '@/i18n';
 import { useProfile } from '@/context/ProfileContext';
-import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, isContentAllowed, pickTvCertification } from '@/utils/certificationUtils';
+import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, ageCertification, isContentAllowed, pickTvCertification } from '@/utils/certificationUtils';
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import {
   EPISODE_LIST_SOURCE_EVENT,
@@ -78,6 +78,7 @@ const MAIN_API = import.meta.env.VITE_MAIN_API;
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
 
 interface TVShow {
+  adult?: boolean;
   id?: string | number;
   name: string;
   overview: string;
@@ -2689,7 +2690,8 @@ const TVDetails: React.FC = () => {
 
   // Age restriction check
   const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (!isContentAllowed(contentCert, profileAgeRestriction)) {
+  const blockingCert = ageCertification(contentCert, tvShow?.adult);
+  if (!isContentAllowed(blockingCert, profileAgeRestriction)) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
         <div className="text-center max-w-md">
@@ -2700,7 +2702,7 @@ const TVDetails: React.FC = () => {
           </div>
           <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
           <p className="text-gray-400 mb-6">
-            {getBlockedMessage(contentCert, profileAgeRestriction, t)}
+            {getBlockedMessage(blockingCert, profileAgeRestriction, t)}
           </p>
           <button
             onClick={() => navigate(-1)}

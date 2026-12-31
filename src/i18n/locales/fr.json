@@ -3921,7 +3921,11 @@
     "title": "Pas pour ce profil",
     "watchParty": "WatchParty réunit des inconnus : elle est masquée pour les profils limités.",
     "liveTV": "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
-    "franceTV": "France TV n'a pas de restriction d'âge : elle est masquée pour les profils limités."
+    "franceTV": "France TV n'a pas de restriction d'âge : elle est masquée pour les profils limités.",
+    "cinegraph": "CinéGraph n'a pas de restriction d'âge : il est masqué pour les profils limités.",
+    "sharedLists": "Les listes partagées n'ont pas de restriction d'âge : elles sont masquées pour les profils limités.",
+    "requests": "Les demandes n'ont pas de restriction d'âge : elles sont masquées pour les profils limités.",
+    "wrapped": "Le bilan de l'année n'a pas de restriction d'âge : il est masqué pour les profils limités."
   },
   "watchParty": {
     "title": "Watch Party",

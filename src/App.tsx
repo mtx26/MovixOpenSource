@@ -8,6 +8,7 @@ import DnsBlockBanner from './components/DnsBlockBanner';
 import DomainMovedNotice from './components/DomainMovedNotice';
 import WatchPartyMediaChangeNotice from './components/WatchPartyMediaChangeNotice';
 import { AgeBlocked } from './components/AgeBlocked';
+import { WatchAgeGate } from './routing/WatchAgeGate';
 import { useAgeUnrestricted } from './hooks/useAgeUnrestricted';
 import { AdFreePopupProvider } from './context/AdFreePopupContext';
 import { SearchProvider } from './context/SearchContext';
@@ -504,7 +505,7 @@ const IOSHomeScreenHandler = () => {
   return null;
 };
 
-const AgeUnrestrictedRoute = ({ reason, children }: { reason: 'liveTV' | 'franceTV' | 'watchParty'; children: React.ReactNode }) => {
+const AgeUnrestrictedRoute = ({ reason, children }: { reason: RouteEntry['ageReason']; children: React.ReactNode }) => {
   const { t } = useTranslation();
   return useAgeUnrestricted()
     ? children
@@ -601,8 +602,9 @@ const renderRouteEntry = (entry: RouteEntry) => {
   if (entry.guard === 'private') {
     element = <PrivateRoute>{element}</PrivateRoute>;
   } else if (entry.guard === 'ageUnrestricted') {
-    element = <AgeUnrestrictedRoute reason={entry.path === '/live-tv' ? 'liveTV' : entry.path.startsWith('/ftv') ? 'franceTV' : 'watchParty'}>{element}</AgeUnrestrictedRoute>;
+    element = <AgeUnrestrictedRoute reason={entry.ageReason}>{element}</AgeUnrestrictedRoute>;
   }
+  if (entry.ageCheck) element = <WatchAgeGate mediaType={entry.ageCheck}>{element}</WatchAgeGate>;
   return <Route key={entry.path} path={entry.path} element={element} />;
 };
 

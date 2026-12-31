@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Film, Layers, ListVideo, Monitor, Tv, X } from 'lucide-react';
 import { useAgeRestrictedContent } from '@/hooks/useAgeRestrictedContent';
+import { useAgeUnrestricted } from '@/hooks/useAgeUnrestricted';
 import { encodeId } from '@/utils/idEncoder';
 import { getWatchItemKey, getWatchItemTitle, isTmdbWatchItem, posterUrl } from './storage';
 import TvEpisodePanel from './TvEpisodePanel';
@@ -46,13 +47,14 @@ export default function LibraryGrid({ items, listType, onRemove }: LibraryGridPr
   const { t, i18n } = useTranslation();
   const [openShowId, setOpenShowId] = useState<number | null>(null);
 
-  // Filtre d'âge du profil, en un seul passage (avant : absent de cette grille).
+  // Filtre d'âge du profil. Listes partagées et chaînes n'ont pas d'âge : masquées sous une limite.
+  const ageUnrestricted = useAgeUnrestricted();
   const tmdbItems = useMemo(() => items.filter(isTmdbWatchItem), [items]);
   const { items: allowedTmdb } = useAgeRestrictedContent(tmdbItems);
   const allowedKeys = useMemo(() => new Set(allowedTmdb.map(getWatchItemKey)), [allowedTmdb]);
   const visible = useMemo(
-    () => items.filter((item) => !isTmdbWatchItem(item) || allowedKeys.has(getWatchItemKey(item))),
-    [items, allowedKeys],
+    () => items.filter((item) => (isTmdbWatchItem(item) ? allowedKeys.has(getWatchItemKey(item)) : ageUnrestricted)),
+    [items, allowedKeys, ageUnrestricted],
   );
 
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' }), [i18n.language]);

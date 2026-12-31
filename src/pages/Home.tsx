@@ -25,6 +25,7 @@ import { readLocalStorage } from '../utils/browserStorage';
 import { isHalloweenSeason } from '../hooks/useHalloweenTheme';
 import { isChristmasSeason } from '../hooks/useChristmasTheme';
 import { isHiddenOnTv } from '../routing/registry';
+import { useAgeUnrestricted } from '../hooks/useAgeUnrestricted';
 import { WRAPPED_HOME_BANNER_KEY, wrappedHomeBannerYear } from '../utils/wrappedPromo';
 
 // Rangée « Spécial Halloween » : téléchargée seulement quand elle s'affiche
@@ -424,6 +425,7 @@ const Home: React.FC = () => {
   const showHalloweenRow = isHalloweenSeason();
   // « Spécial Noël » : même règle, en décembre.
   const showChristmasRow = isChristmasSeason();
+  const ageUnrestricted = useAgeUnrestricted();
   // Bannière du Wrapped : décembre, compte connecté, collecte active, hors TV.
   const [wrappedBannerYear] = useState(() => wrappedHomeBannerYear({
     now: new Date(),
@@ -1309,7 +1311,7 @@ const Home: React.FC = () => {
               </div>
             )}
 
-            {wrappedBannerYear !== null && (
+            {wrappedBannerYear !== null && ageUnrestricted && (
               <Suspense fallback={null}>
                 <WrappedHomeBanner year={wrappedBannerYear} />
               </Suspense>

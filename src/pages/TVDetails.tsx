@@ -25,7 +25,7 @@ import LazySection from '../components/LazySection';
 import SEO from '../components/SEO';
 import i18n from '../i18n';
 import { useProfile } from '../context/ProfileContext';
-import { getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
+import { ageCertification, getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import { formatAiringDate, getAiringLabel, getEpisodeTimeline, resolveEpisodeAiring, resolveShowAiring } from '@/utils/tvAiring';
 import { genreSearchHref } from '@/utils/genreSearchLink';
@@ -296,8 +296,9 @@ const TVDetails = (): JSX.Element => {
 
   // Restriction d'âge du profil
   const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (!isContentAllowed(contentCert, profileAgeRestriction)) {
-    return <DetailsAgeBlocked certification={contentCert} ageRestriction={profileAgeRestriction} />;
+  const blockingCert = ageCertification(contentCert, tvShow.adult);
+  if (!isContentAllowed(blockingCert, profileAgeRestriction)) {
+    return <DetailsAgeBlocked certification={blockingCert} ageRestriction={profileAgeRestriction} />;
   }
 
   const language = i18n.language;

@@ -260,6 +260,7 @@ interface CustomListsTabProps {
 }
 
 export default function CustomListsTab({ lists, saveLists, loading }: CustomListsTabProps): JSX.Element {
+  const ageUnrestricted = useAgeUnrestricted();
   const { t } = useTranslation();
 
   const [selectedListId, setSelectedListId] = useState<number | null>(null);
@@ -1027,10 +1028,12 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-semibold tracking-tight text-white">{t('profilePage.customLists.title')}</h2>
           <div className="flex flex-wrap gap-2">
-            <Link to="/list-catalog" className={buttonClass('secondary')}>
-              <Globe className="h-4 w-4" aria-hidden="true" />
-              {t('profilePage.customLists.listCatalog')}
-            </Link>
+            {ageUnrestricted && (
+              <Link to="/list-catalog" className={buttonClass('secondary')}>
+                <Globe className="h-4 w-4" aria-hidden="true" />
+                {t('profilePage.customLists.listCatalog')}
+              </Link>
+            )}
             <Button variant="primary" onClick={() => setShowNewListModal(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               {t('profilePage.customLists.createList')}

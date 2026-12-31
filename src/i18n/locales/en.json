@@ -3912,7 +3912,11 @@
     "title": "Not for this profile",
     "watchParty": "WatchParty brings strangers together, so it's hidden for restricted profiles.",
     "liveTV": "Live TV has no age ratings, so it's hidden for restricted profiles.",
-    "franceTV": "France TV has no age ratings, so it's hidden for restricted profiles."
+    "franceTV": "France TV has no age ratings, so it's hidden for restricted profiles.",
+    "cinegraph": "CineGraph has no age ratings, so it's hidden for restricted profiles.",
+    "sharedLists": "Shared lists have no age ratings, so they're hidden for restricted profiles.",
+    "requests": "Requests have no age ratings, so they're hidden for restricted profiles.",
+    "wrapped": "The year in review has no age ratings, so it's hidden for restricted profiles."
   },
   "watchParty": {
     "title": "Watch Party",

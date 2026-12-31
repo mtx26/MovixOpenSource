@@ -23,7 +23,7 @@ import SEO from '@/components/SEO';
 import { getTmdbLanguage } from '@/i18n';
 import i18n from '@/i18n';
 import { useProfile } from '@/context/ProfileContext';
-import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, isContentAllowed, pickMovieCertification } from '@/utils/certificationUtils';
+import { getBlockedMessage, getClassificationLabel as getClassificationLabelUtil, ageCertification, isContentAllowed, pickMovieCertification } from '@/utils/certificationUtils';
 import CharactersSection from '@/components/CharactersSection';
 import DetailExtraMetadata from '@/components/DetailExtraMetadata';
 import { isLikelyAnime } from '@/utils/animeSignals';
@@ -72,6 +72,7 @@ const updateStoredMediaList = (key: string, update: (items: any[]) => any[]): bo
 };
 
 interface Movie {
+  adult?: boolean;
   title: string;
   overview: string;
   poster_path: string;
@@ -1845,7 +1846,8 @@ const MovieDetails = (): JSX.Element => {
 
   // Age restriction check
   const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (!isContentAllowed(contentCert, profileAgeRestriction)) {
+  const blockingCert = ageCertification(contentCert, movie?.adult);
+  if (!isContentAllowed(blockingCert, profileAgeRestriction)) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-gray-900 to-black flex items-center justify-center px-4">
         <div className="text-center max-w-md">
@@ -1856,7 +1858,7 @@ const MovieDetails = (): JSX.Element => {
           </div>
           <h2 className="text-2xl font-bold text-white mb-3">{t('details.contentBlocked')}</h2>
           <p className="text-gray-400 mb-6">
-            {getBlockedMessage(contentCert, profileAgeRestriction, t)}
+            {getBlockedMessage(blockingCert, profileAgeRestriction, t)}
           </p>
           <button
             onClick={() => navigate(-1)}
