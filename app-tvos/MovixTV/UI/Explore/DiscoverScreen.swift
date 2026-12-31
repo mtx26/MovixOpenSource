@@ -5,7 +5,6 @@ struct DiscoverScreen: View {
     @State var filter: DiscoverFilter
 
     @Environment(AppModel.self) private var model
-    @State private var genres: [Genre] = []
     @State private var providers: [StreamingProvider] = []
     @State private var opened: DiscoverPart?
 
@@ -23,12 +22,11 @@ struct DiscoverScreen: View {
             }
         }
         .task(id: "\(model.catalogRevision)|\(filter.type)") {
-            async let names = model.api.genres(filter.type)
-            async let platforms = model.api.providers(filter.type)
-            genres = (try? await names) ?? genres
-            providers = (try? await platforms) ?? providers
+            providers = (try? await model.api.providers(filter.type)) ?? providers
         }
     }
+
+    private var genres: [Genre] { GenreNames.sorted(filter.type) }
 
     private var title: Text {
         if let provider = providers.first(where: { $0.id == filter.provider }) { return Text(verbatim: provider.name) }
@@ -49,7 +47,8 @@ struct DiscoverScreen: View {
                     Image(systemName: opened == part ? "chevron.up" : "chevron.down").font(.system(size: 18, weight: .bold))
                 }
             }
-            .buttonStyle(PillButtonStyle(selected: value(part) != nil || opened == part))
+            // Filtre déjà réglé : gris plus clair, comme sur Android TV.
+            .buttonStyle(PillButtonStyle(selected: value(part) != nil ? true : nil, idle: value(part) == nil ? Theme.chip : Theme.text.opacity(0.28)))
             .accessibilityLabel(Text(part.label))
         }
         if filter != DiscoverFilter(type: filter.type) {

@@ -7,10 +7,24 @@ struct PosterCard: View {
     /// Coche « Vu » dans un coin (films d'une saga).
     var watched = false
     @Environment(\.cardState) private var state
+    /// Affiche annoncée, mais illisible.
+    @State private var missing = false
 
     var body: some View {
-        RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 420)
+        RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 420, onMissing: { missing = true })
             .frame(width: size.width, height: size.height)
+            // Sans affiche, rien d'autre ne dirait quel titre c'est.
+            .overlay {
+                if missing || item.posterPath == nil {
+                    Text(verbatim: item.title)
+                        .font(Theme.body(24, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(5)
+                        .minimumScaleFactor(0.8)
+                        .padding(14)
+                }
+            }
             .overlay(alignment: .topTrailing) { if watched { WatchedBadge().padding(12) } }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
             .cardFocusEffect(state)
@@ -22,14 +36,19 @@ struct PosterCard: View {
 struct RankCard: View {
     let item: MediaItem
     let rank: Int
+    var size: CGFloat = 170
+    /// Négatif : l'affiche recouvre un peu le chiffre.
+    var gap: CGFloat = -18
     @Environment(\.cardState) private var state
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: -18) {
+        HStack(alignment: .bottom, spacing: gap) {
             Text(verbatim: "\(rank)")
-                .font(Theme.display(170, extraBold: true))
-                .kerning(rank > 9 ? -20 : 0)
+                .font(Theme.display(size, extraBold: true))
+                .kerning(rank > 9 ? -size * 0.12 : 0)
                 .lineLimit(1)
+                // Avec le retrait du bas : le pied du chiffre au ras de l'affiche, à toute taille.
+                .padding(.bottom, 28 - size * 0.165)
                 .fixedSize()
                 .foregroundStyle(state.focused ? Theme.text : Color(hex: 0x3A3A3A))
                 .padding(.bottom, -28)
@@ -143,6 +162,7 @@ private struct WatchedBadge: View {
 
 struct ProgressBar: View {
     let ratio: Double
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { geo in
@@ -151,7 +171,7 @@ struct ProgressBar: View {
                 Rectangle().fill(Theme.accent).frame(width: geo.size.width * min(max(ratio, 0), 1))
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
     }
 }
 

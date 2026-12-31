@@ -11,25 +11,15 @@ struct PosterGrid<Header: View>: View {
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
 
-    private let columns = Array(
-        repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top),
-        count: 8
-    )
-
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 48) {
                 header()
                 // Vide, la grille garderait le focus venu du rail sans rien à qui le donner.
                 if !items.isEmpty {
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
+                    LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
                         ForEach(Array(items.enumerated()), id: \.element.key) { index, item in
-                            Button { router.open(item) } label: {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    PosterCard(item: item)
-                                    GridCaption(title: item.title)
-                                }
-                            }
+                            Button { router.open(item) } label: { PosterCard(item: item) }
                             .buttonStyle(CardButtonStyle())
                             .titleMenu(item)
                             .prefersRootFocus(index == 0, in: rootFocus)
@@ -60,22 +50,6 @@ struct PosterGrid<Header: View>: View {
     }
 }
 
-/// Titre sous une affiche de grille ; il s'écarte des crochets au focus.
-private struct GridCaption: View {
-    let title: String
-    @Environment(\.cardState) private var state
-
-    var body: some View {
-        Text(verbatim: title)
-            .font(Theme.body(22, weight: .medium))
-            .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
-            .lineLimit(2, reservesSpace: true)
-            .frame(width: Theme.Layout.poster.width, alignment: .leading)
-            .offset(y: state.focused ? 14 : 0)
-            .animation(.easeOut(duration: 0.15), value: state.focused)
-    }
-}
-
 /// Titre d'écran (Ma liste, collection, recherche).
 struct ScreenTitle: View {
     let text: Text
@@ -101,7 +75,7 @@ struct CollectionScreen: View {
 struct PagedGrid<Header: View>: View {
     let spec: RowSpec
     /// Marge ajoutée à gauche, à la place du rail ; 0 à côté du rail.
-    var leading: CGFloat = 72
+    var leading = Theme.Layout.railWidth
     @ViewBuilder var header: () -> Header
 
     @Environment(AppModel.self) private var model

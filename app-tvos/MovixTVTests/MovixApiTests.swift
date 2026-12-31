@@ -585,6 +585,17 @@ struct MovixSourcesTests {
             let asked = SourcesStubServer.requests.last
             #expect(asked?.query("season") == "saison2")
             #expect(asked?.query("episode") == "2")
+
+            // « Reprendre » : le serveur dit s'il s'agit du mode anime ; sinon, la règle du lecteur.
+            func entry(_ season: Int, _ episode: Int, animeMode: Bool? = nil) -> ContinueEntry {
+                ContinueEntry(key: "", id: 9, type: .tv, season: season, episode: episode,
+                              progress: Progress(position: 60, duration: 600, timestamp: ""), animeMode: animeMode)
+            }
+            #expect(await anime.resumesInAnimeMode(entry(2, 2)))
+            #expect(await !anime.resumesInAnimeMode(entry(1, 3))) // numéros de TMDB
+            #expect(await !anime.resumesInAnimeMode(entry(2, 2, animeMode: false)))
+            #expect(await !live.resumesInAnimeMode(entry(1, 1)))
+            #expect(await live.resumesInAnimeMode(entry(1, 1, animeMode: true)))
         }
     }
 }

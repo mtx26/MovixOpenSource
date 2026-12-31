@@ -272,12 +272,13 @@ struct AccountApiTests {
     }
 
     @Test func continueRowIsReadOnlyWhenComplete() async throws {
-        let item = #"{"mediaType":"tv","tmdbId":7,"season":1,"episode":2,"position":60,"duration":600,"lastWatchedAt":"2026-12-10T00:00:00.000Z","title":"A","posterPath":"/p.jpg","year":2020}"#
+        let item = #"{"mediaType":"tv","tmdbId":7,"season":1,"episode":2,"position":60,"duration":600,"lastWatchedAt":"2026-12-10T00:00:00.000Z","title":"A","posterPath":"/p.jpg","year":2020,"animeMode":true}"#
         StubMainApi.reset { _ in (200, #"{"items":[\#(item),{"mediaType":"movie","tmdbId":8,"title":null}],"complete":true}"#) }
         let row = try await StubMainApi.api().continueWatching(token: "t", profileId: "p1", language: "fr-FR")
         #expect(row.map(\.key) == ["progress_tv_7_s1_e2"])
         #expect(row.first?.meta?.backdropPath == "/p.jpg")
         #expect(row.first?.meta?.year == "2020")
+        #expect(row.first?.animeMode == true)
         StubMainApi.reset { _ in (200, #"{"items":[],"complete":false}"#) }
         await #expect(throws: AccountError.badResponse) {
             try await StubMainApi.api().continueWatching(token: "t", profileId: "p1", language: "fr-FR")

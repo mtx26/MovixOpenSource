@@ -6,24 +6,23 @@ struct SagasScreen: View {
     @State private var sagas: [Saga]?
     @State private var failed = false
 
-    private let columns = Array(repeating: GridItem(.fixed(Theme.Layout.poster.width), spacing: Theme.Layout.rowSpacing, alignment: .top), count: 8)
-
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
-            if failed {
-                MessageView(title: "Liste injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                            action: "Réessayer") { Task { await load() } }
-            } else if let sagas {
+            if failed || sagas != nil {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: 48) {
                         ScreenTitle(text: Text("Sagas"))
-                        LazyVGrid(columns: columns, alignment: .leading, spacing: 48) {
-                            ForEach(sagas) { SagaButton(saga: $0) }
+                        if let sagas {
+                            LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: 48) {
+                                ForEach(sagas) { SagaButton(saga: $0) }
+                            }
+                            .focusSection()
+                        } else {
+                            LoadFailure("Liste injoignable") { Task { await load() } }
                         }
-                        .focusSection()
                     }
-                    .padding(.leading, 120)
+                    .padding(.leading, Theme.Layout.pageLeading)
                     .padding(.vertical, 72)
                 }
                 .scrollClipDisabled()
@@ -91,8 +90,7 @@ struct SagaScreen: View {
                     if !shown.films.isEmpty {
                         SagaFilms(films: shown.films, watched: progress.watched)
                     } else if failed {
-                        MessageView(title: "Fiche injoignable", message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
-                                    action: "Réessayer") { Task { await load() } }
+                        LoadFailure("Fiche injoignable") { Task { await load() } }
                     }
                 }
                 .padding(.leading, 168)

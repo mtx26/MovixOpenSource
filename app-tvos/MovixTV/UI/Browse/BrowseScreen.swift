@@ -19,6 +19,8 @@ struct BrowseScreen: View {
     /// Genre choisi en haut de la page ; `nil` : les rangées.
     @State private var genre: Int?
     @State private var heroDetails: Details?
+    /// Épisode à reprendre de la bannière.
+    @State private var heroEpisode: Episode?
     /// « Reprendre » filtré pour un profil limité.
     @State private var allowedContinue: [ContinueEntry] = []
     @State private var allowedRevision: Int?
@@ -50,8 +52,8 @@ struct BrowseScreen: View {
                 ) { router.show(.settings) }
             case .failed:
                 MessageView(
-                    title: "Catalogue injoignable",
-                    message: "Vérifie la connexion de l'Apple TV, puis réessaie.",
+                    title: "Impossible de charger le catalogue",
+                    message: "Vérifie la connexion de la télé, puis réessaie.",
                     action: "Réessayer"
                 ) { Task { await load() } }
             case .ageUnknown:
@@ -63,8 +65,9 @@ struct BrowseScreen: View {
             case .emptyForProfile:
                 MessageView(
                     title: "Rien pour ce profil ici",
-                    message: "Aucun titre de cette page n'est classé pour l'âge de ce profil."
-                )
+                    message: "Aucun titre de cette page n'est classé pour l'âge de ce profil.",
+                    action: "Réessayer"
+                ) { Task { await load() } }
             case .loaded(let rows):
                 if let genre {
                     PagedGrid(spec: GenrePages.spec(page, genre: genre), leading: 0) { EmptyView() }
@@ -95,14 +98,25 @@ struct BrowseScreen: View {
             guard let key else { return }
             withAnimation(.easeOut(duration: 0.2)) { heroKey = key }
         }
-        .task(id: heroItem?.item.key) {
+        .task(id: heroItem.map { $0.resume?.key ?? $0.item.key }) {
             // Infos de la bannière (genres, saisons) un court instant après le focus :
             // défiler vite ne lance pas une requête par carte.
-            heroDetails = nil
-            guard let item = heroItem?.item else { return }
+            heroEpisode = nil
+            // Épisode suivant de la même série : son titre reste affiché.
+            if heroDetails?.item.key != heroItem?.item.key { heroDetails = nil }
+            guard let hero = heroItem else { return }
+            let item = hero.item
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            heroDetails = try? await model.catalog.details(type: item.type, id: item.id)
+            let details = try? await model.catalog.details(type: item.type, id: item.id)
+            guard !Task.isCancelled else { return }
+            // Série d'animation : anime-sama peut tarder, la série s'affiche sans l'attendre.
+            if details?.animation == true { heroDetails = details }
+            let episode = await resumedEpisode(hero.resume)
+            guard !Task.isCancelled else { return }
+            // Ensemble : le résumé de la série ne passe pas avant celui de l'épisode.
+            heroEpisode = episode
+            heroDetails = details
         }
     }
 
@@ -142,7 +156,8 @@ struct BrowseScreen: View {
                 .frame(width: 1920 - Theme.Layout.railWidth, alignment: .trailing)
 
             VStack(alignment: .leading, spacing: 0) {
-                HeroInfo(item: heroItem?.item, details: heroDetails, resume: heroItem?.resume)
+                HeroInfo(item: heroItem?.item, details: heroDetails, resume: heroItem?.resume,
+                         overview: heroItem?.resume?.bannerOverview(episode: heroEpisode, show: heroDetails?.item.overview, values: model.store.values))
                     .frame(height: 470, alignment: .bottomLeading)
                     .padding(.leading, Theme.Layout.contentLeading)
 
@@ -234,6 +249,11 @@ struct BrowseScreen: View {
     }
 
     // MARK: Bannière
+
+    private func resumedEpisode(_ entry: ContinueEntry?) async -> Episode? {
+        guard let entry, let season = entry.season, await !model.anime.resumesInAnimeMode(entry) else { return nil }
+        return try? await model.catalog.episodes(tvId: entry.id, season: season).first { $0.number == entry.episode }
+    }
 
     private struct HeroItem {
         var item: MediaItem
@@ -355,6 +375,8 @@ struct HeroInfo: View {
     let item: MediaItem?
     let details: Details?
     var resume: ContinueEntry?
+    /// Remplace le résumé du titre (épisode à reprendre).
+    var overview: String?
 
     var body: some View {
         if let item {
@@ -363,10 +385,6 @@ struct HeroInfo: View {
                     Badge(text: item.type == .tv ? "Série" : "Film")
                     if let resume, let s = resume.season, let e = resume.episode {
                         Text("Reprendre saison \(s), épisode \(e)")
-                            .font(Theme.body(27, weight: .medium))
-                            .foregroundStyle(Theme.textMuted)
-                    } else if let studio = details?.studio {
-                        Text(verbatim: studio)
                             .font(Theme.body(27, weight: .medium))
                             .foregroundStyle(Theme.textMuted)
                     }
@@ -379,7 +397,7 @@ struct HeroInfo: View {
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: 1300, alignment: .leading)
                 MetaLine(item: details?.item ?? item, details: details)
-                Text(verbatim: (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)
+                Text(verbatim: overview ?? (details?.item.overview).flatMap { $0.isEmpty ? nil : $0 } ?? item.overview)
                     .font(Theme.body(27))
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(2, reservesSpace: true)
@@ -409,8 +427,8 @@ struct MetaLine: View {
             }
             if let year = item.year { Text(verbatim: year) }
             if let details {
-                if item.type == .tv, !details.seasonNumbers.isEmpty {
-                    Text("^[\(details.seasonNumbers.count) saison](inflect: true)")
+                if item.type == .tv, !details.startedSeasons.isEmpty {
+                    Text("^[\(details.startedSeasons.count) saison](inflect: true)")
                 } else if item.type == .movie, let runtime = details.runtime, runtime > 0 {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
@@ -432,22 +450,23 @@ struct MetaLine: View {
         .lineLimit(1)
     }
 
-    /// Deux genres au plus, « Fantastique, drame ».
+    /// Deux genres au plus, « Drame, Policier », comme sur le site.
     static func genres(_ names: [String]) -> String {
-        names.prefix(2).enumerated().map { $0.offset == 0 ? $0.element : $0.element.lowercased() }.joined(separator: ", ")
+        names.prefix(2).joined(separator: ", ")
     }
 }
 
 struct Badge: View {
     let text: LocalizedStringKey
+    var size: CGFloat = 26
 
     var body: some View {
         Text(text)
-            .font(Theme.body(26, weight: .bold))
+            .font(Theme.body(size, weight: .bold))
             .foregroundStyle(Theme.text)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.chip))
+            .padding(.horizontal, size * 0.6)
+            .padding(.vertical, size * 0.23)
+            .background(RoundedRectangle(cornerRadius: size * 0.4).fill(Theme.chip))
     }
 }
 
@@ -455,28 +474,33 @@ struct Badge: View {
 struct MessageView: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
+    /// Sans bouton, le focus reste sur le menu de gauche, qui s'élargit sur le message : en donner un sur une page avec menu.
     var action: LocalizedStringKey?
     var perform: () -> Void = {}
     @Environment(\.rootFocus) private var rootFocus
 
     var body: some View {
-        // Centré : sans bouton, le focus reste sur le rail, qui s'élargit sur la gauche du contenu.
-        VStack(spacing: 28) {
+        VStack(alignment: .leading, spacing: 28) {
             Text(title)
-                .font(Theme.display(56))
+                .font(Theme.display(64, extraBold: true))
                 .foregroundStyle(Theme.text)
             Text(message)
-                .font(Theme.body(30))
-                .foregroundStyle(Theme.textMuted)
-                .frame(maxWidth: 1000)
+                .font(Theme.body(27))
+                .lineSpacing(8)
+                .foregroundStyle(Color(hex: 0xD2D2CE))
             if let action {
                 Button(action: perform) { Text(action) }
                     .buttonStyle(PillButtonStyle())
                     .prefersRootFocus(true, in: rootFocus)
-                    .padding(.top, 12)
+                    .padding(.top, 16)
             }
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: 1040, alignment: .leading)
+        // La page laisse déjà sa place au menu de gauche.
+        .padding(.leading, Theme.Layout.message.x - Theme.Layout.railWidth)
+        .padding(.top, Theme.Layout.message.y)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Bas, depuis les genres rangés au-dessus, atteint le bouton.
+        .focusSection()
     }
 }
