@@ -133,7 +133,7 @@ struct ProfilePickerScreen: View {
                 Text("Choisis le profil à modifier. Les changements valent aussi sur le site.")
             } else if model.accounts.currentProfileGone {
                 Text("Ton profil a été supprimé sur le site : choisis-en un autre.")
-                    .foregroundStyle(Theme.accent)
+                    .foregroundStyle(Theme.error)
             } else {
                 Text("Reprise, historique et « À voir » suivent le profil choisi.")
             }

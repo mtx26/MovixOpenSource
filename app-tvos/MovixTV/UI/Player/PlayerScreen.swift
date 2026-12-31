@@ -391,7 +391,7 @@ private struct PlayerMessage: View {
                     .font(Theme.body(30))
                     .foregroundStyle(Theme.textMuted)
                     .frame(maxWidth: 900, alignment: .leading)
-                HStack(spacing: 24) {
+                HStack(spacing: Theme.Layout.buttonSpacing) {
                     if let onRetry {
                         Button(action: onRetry) { Text("Réessayer") }
                             .focused($focused)

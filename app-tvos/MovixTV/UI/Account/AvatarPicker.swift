@@ -39,13 +39,15 @@ struct AvatarPicker: View {
                     .font(Theme.body(26))
                     .foregroundStyle(Theme.textMuted)
             }
-            .padding(.horizontal, 80)
+            .padding(.leading, Theme.Layout.pageLeading)
+            .padding(.trailing, Theme.Layout.pageTrailing)
 
             if groups.isEmpty {
                 Text("Aucun avatar disponible.")
                     .font(Theme.body(28))
                     .foregroundStyle(Theme.textMuted)
-                    .padding(.horizontal, 80)
+                    .padding(.leading, Theme.Layout.pageLeading)
+                    .padding(.trailing, Theme.Layout.pageTrailing)
             } else {
                 platforms
                 rows
@@ -70,7 +72,8 @@ struct AvatarPicker: View {
                     .focused($pill, equals: index)
                 }
             }
-            .padding(.horizontal, 80)
+            .padding(.leading, Theme.Layout.pageLeading)
+            .padding(.trailing, Theme.Layout.pageTrailing)
             .padding(.vertical, 12)
         }
         .scrollClipDisabled()
@@ -97,7 +100,8 @@ struct AvatarPicker: View {
                             Text(verbatim: category.name)
                                 .font(Theme.body(28, weight: .semibold))
                                 .foregroundStyle(Theme.text)
-                                .padding(.horizontal, 80)
+                                .padding(.leading, Theme.Layout.pageLeading)
+                                .padding(.trailing, Theme.Layout.pageTrailing)
                             ScrollView(.horizontal) {
                                 HStack(spacing: 32) {
                                     ForEach(category.avatars, id: \.self) { path in
@@ -109,7 +113,8 @@ struct AvatarPicker: View {
                                         .id(Spot(category: index, path: path))
                                     }
                                 }
-                                .padding(.horizontal, 80)
+                                .padding(.leading, Theme.Layout.pageLeading)
+                                .padding(.trailing, Theme.Layout.pageTrailing)
                                 .padding(.vertical, 16)
                             }
                             .scrollClipDisabled()
