@@ -14,6 +14,7 @@ import { checkKey, image, list } from '../lib/tmdb';
 import { Age, bgImage, Button, Chip, F, Field, Icon, useLoad } from '../ui/parts';
 import { homeChoices, homeRows } from './browse';
 import { retryWithCode, withCode } from './code';
+import { UpdateRow } from './update';
 
 const Head = ({ title, body }: { title: string; body?: string }) => (
   <div class="ph2">
@@ -498,6 +499,7 @@ const About = () => (
     <Head title={t('settings_about')} body={t('settings_version', __VERSION__)} />
     <p class="body">{t('settings_about_tmdb')}</p>
     <p class="body" style={{ marginTop: '16px' }}>{t('settings_about_license')}</p>
+    <UpdateRow />
   </Scroll>
 );
 

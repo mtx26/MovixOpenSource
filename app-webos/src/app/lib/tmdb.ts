@@ -270,6 +270,11 @@ export interface Person {
   place: string;
   movies: Credit[];
   series: Credit[];
+  /** Titres réalisés, écrits ou créés. */
+  made: Credit[];
+  /** Plus connue derrière la caméra : [made] passe devant. */
+  madeFirst: boolean;
+  age: number | null;
 }
 const NON_FICTION = [10767, 10763, 10764, 99];
 const SELF = 'self|himself|herself|themselves|themself|myself|yourself|host|co-host|guest|guest host|presenter|interviewee|contestant|lui-même|elle-même|eux-mêmes|elles-mêmes|soi-même|présentateur|présentatrice|invité|invitée'.split('|');
@@ -281,16 +286,17 @@ function notARole(character: string, name: string, order?: number): boolean {
   const parts = character.toLowerCase().replace(/\([^)]*\)/g, ' ').split(/\s+[-–—]\s+|\s*[/:]\s*/).map((s) => s.trim()).filter(Boolean);
   return parts.some((s) => SELF.indexOf(s) >= 0 || s === name.trim().toLowerCase() || (NARRATOR.indexOf(s) >= 0 && (/\b(voice|voix)\b/i.test(character) || !(order! <= 2))));
 }
-/** Une personne et sa filmographie (port de `PersonModels.kt`). */
-export async function person(id: number): Promise<Person> {
-  const p = await tmdb(`/person/${id}`, { append_to_response: 'combined_credits,translations' });
-  const titles = new Map<string, { item: Credit; votes: number; popularity: number; episodes: number }>();
-  for (const c of (p.combined_credits && p.combined_credits.cast) || []) {
+type Titles = Map<string, { item: Credit; votes: number; popularity: number; episodes: number }>;
+/** Titres d'une liste de crédits, une fois chacun, les plus connus d'abord. */
+function credited(name: string, list: any[], crew: boolean): Credit[] {
+  const titles: Titles = new Map();
+  for (const c of list) {
     const item = toItem(c);
     const genres: number[] | undefined = c.genre_ids;
     if (!item || c.adult || !item.poster || !item.title) continue;
-    if (genres && (genres.some((g) => NON_FICTION.indexOf(g) >= 0) || (item.type === 'tv' && !genres.length))) continue;
-    if ((!item.year && !c.vote_count) || notARole(c.character || '', p.name, c.order)) continue;
+    // Un documentaire se réalise ; on n'y joue pas.
+    if (genres && (genres.some((g) => NON_FICTION.indexOf(g) >= 0 && !(crew && g === 99)) || (item.type === 'tv' && !genres.length))) continue;
+    if ((!item.year && !c.vote_count) || notARole(c.character || '', name, c.order)) continue;
     const role = (c.character || '').replace(/\s*\((voice|voix)\)/gi, '').trim();
     const old = titles.get(keyOf(item));
     if (old) {
@@ -298,14 +304,38 @@ export async function person(id: number): Promise<Person> {
       old.episodes = Math.max(old.episodes, c.episode_count || 0);
     } else titles.set(keyOf(item), { item: { ...item, role }, votes: c.vote_count || 0, popularity: c.popularity || 0, episodes: c.episode_count || 0 });
   }
-  // Les plus connus d'abord ; un passage d'un seul épisode vient après les vrais rôles.
+  // Un passage d'un seul épisode vient après les vrais rôles.
   const guest = (r: { item: Item; episodes: number }) => (r.item.type === 'tv' && r.episodes === 1 ? 1 : 0);
-  const sorted = Array.from(titles.values()).sort((a, b) => guest(a) - guest(b) || b.votes - a.votes || b.popularity - a.popularity).map((r) => r.item);
-  const items = (await allowed(sorted.slice(0, 120))) as Credit[];
+  return Array.from(titles.values()).sort((a, b) => guest(a) - guest(b) || b.votes - a.votes || b.popularity - a.popularity).map((r) => r.item);
+}
+/** Rôles joués, et titres réalisés, écrits ou créés (port de `PersonModels.kt`, cas partagés : `tests/fixtures/filmographie.json`). */
+export function filmography(p: any): { played: Credit[]; made: Credit[]; madeFirst: boolean } {
+  const all = p.combined_credits || {};
+  // `Directing` compte aussi les assistants et les scriptes.
+  const makes = (c: any) => c.job === 'Director' || c.job === 'Creator' || c.department === 'Writing';
+  return {
+    played: credited(p.name || '', all.cast || [], false),
+    made: credited(p.name || '', (all.crew || []).filter(makes), true),
+    madeFirst: ['Directing', 'Writing', 'Creator'].indexOf(p.known_for_department) >= 0,
+  };
+}
+/** Âge d'une personne en vie. */
+function ageOf(birthday: string | null, deathday: string | null): number | null {
+  const born = /^(\d{4})-(\d{2}-\d{2})$/.exec(birthday || '');
+  if (!born || deathday) return null;
+  const now = new Date();
+  return now.getFullYear() - Number(born[1]) - (`0${now.getMonth() + 1}`.slice(-2) + '-' + `0${now.getDate()}`.slice(-2) < born[2] ? 1 : 0);
+}
+/** Une personne et sa filmographie. */
+export async function person(id: number): Promise<Person> {
+  const p = await tmdb(`/person/${id}`, { append_to_response: 'combined_credits,translations' });
+  const { played, made, madeFirst } = filmography(p);
+  const items = (await allowed(played.slice(0, 120))) as Credit[];
   const english = ((p.translations && p.translations.translations) || []).filter((x: any) => x.iso_639_1 === 'en')[0];
   return {
     name: p.name || '', photo: p.profile_path, bio: (p.biography || (english && english.data && english.data.biography) || '').trim(),
-    born: (p.birthday || '').slice(0, 4), died: (p.deathday || '').slice(0, 4), place: (p.place_of_birth || '').trim(),
+    born: (p.birthday || '').slice(0, 4), died: (p.deathday || '').slice(0, 4), place: (p.place_of_birth || '').trim(), age: ageOf(p.birthday, p.deathday),
     movies: items.filter((i) => i.type === 'movie'), series: items.filter((i) => i.type === 'tv'),
+    made: (await allowed(made.slice(0, 120))) as Credit[], madeFirst,
   };
 }
