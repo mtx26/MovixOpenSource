@@ -276,13 +276,14 @@ nonisolated extension Library {
         }.sorted { ($0.airDate, $0.id) < ($1.airDate, $1.id) }
     }
 
+    /// Prévenue un jour avant la sortie, comme sur le site.
     static func toggleAlert(_ values: [String: String], show: MediaItem, season: Int, episode: Episode, airDate: String,
                             now: String = now()) -> [String: String?] {
         var map = alertMap(values)
         let id = alertId(show.id, season, episode.number)
         if map.removeValue(forKey: id) == nil {
             var alert: [String: Any] = ["id": id, "showId": String(show.id), "showName": show.title, "season": season, "episode": episode.number,
-                                        "airDate": airDate, "notifyBeforeDays": 0, "createdAt": now, "dismissed": false]
+                                        "airDate": airDate, "notifyBeforeDays": 1, "createdAt": now, "dismissed": false]
             if !episode.title.isEmpty { alert["episodeName"] = episode.title }
             map[id] = alert
         }
