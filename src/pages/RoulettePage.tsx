@@ -1,3 +1,5 @@
+import { formatRating } from '@/components/sagas/sagaFormat';
+import i18n from '@/i18n';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { useTranslation } from 'react-i18next';
@@ -1069,7 +1071,7 @@ const RoulettePage: React.FC = () => {
                       <SmoothRange className="flex-grow" label={t('roulette.minRating')} min={0} max={10} step={0.5} value={localMinRating}
                         onPreview={setLocalMinRating} onCommit={setMinRating} />
                       <span className="min-w-[3rem] px-2 py-1 bg-white/5 border border-white/10 rounded-xl text-center font-mono text-sm">
-                        {localMinRating.toFixed(1)}
+                        {formatRating(localMinRating, i18n.language)}
                       </span>
                     </div>
                   </motion.div>
@@ -1262,7 +1264,7 @@ const RoulettePage: React.FC = () => {
                     <div className="flex items-center gap-3 text-sm text-white/50 mb-3">
                       <div className="flex items-center gap-1">
                         <Star className="w-4 h-4 text-yellow-400" fill="currentColor" />
-                        <span className="text-white/80">{winner.vote_average?.toFixed(1)}</span>
+                        <span className="text-white/80">{winner.vote_average != null && formatRating(winner.vote_average, i18n.language)}</span>
                       </div>
                       <div className="flex items-center gap-1">
                     <Calendar className="w-4 h-4 text-white opacity-30" />

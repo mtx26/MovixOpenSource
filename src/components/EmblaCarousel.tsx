@@ -1,3 +1,5 @@
+import { formatRating } from '@/components/sagas/sagaFormat';
+import i18n from '@/i18n';
 import { useLightMode } from '@/context/LightModeContext';
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import useEmblaCarousel, {
@@ -453,7 +455,7 @@ export const CarouselCard = React.memo<{
               <div data-card-rating className="flex items-center gap-1">
                 <Star className="w-3 h-3 text-yellow-400" />
                 <span className="text-xs text-white/80">
-                  {item.vote_average.toFixed(1)}
+                  {formatRating(item.vote_average, i18n.language)}
                 </span>
               </div>
             ) : null}

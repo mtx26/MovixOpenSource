@@ -1,3 +1,5 @@
+import { formatRating } from '@/components/sagas/sagaFormat';
+import i18n from '@/i18n';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -889,7 +891,7 @@ const SuggestionPage: React.FC = () => {
                     {suggestion.vote_average > 0 && (
                       <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
                         <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                        <span className="font-bold text-white">{suggestion.vote_average.toFixed(1)}</span>
+                        <span className="font-bold text-white">{formatRating(suggestion.vote_average, i18n.language)}</span>
                         <span className="text-white/50">/ 10</span>
                       </div>
                     )}

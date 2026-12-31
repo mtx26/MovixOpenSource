@@ -1,3 +1,5 @@
+import { formatRating } from '@/components/sagas/sagaFormat';
+import i18n from '@/i18n';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiquidPopover } from '@/components/header/liquidMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
@@ -9426,7 +9428,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   ), [nextEpisode, t]);
 
   const nextEpisodeMeta = useMemo(() => (
-    nextEpisode?.vote_average ? `${nextEpisode.vote_average.toFixed(1)}/10` : null
+    nextEpisode?.vote_average ? `${formatRating(nextEpisode.vote_average, i18n.language)}/10` : null
   ), [nextEpisode?.vote_average]);
 
   const playNextMovie = useCallback(() => {
@@ -13825,7 +13827,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           imageUrl={nextMovieImageUrl}
           logoUrl={nextMovieLogoUrl}
           showName={nextMovie.title}
-          meta={nextMovie.vote_average ? `${nextMovie.vote_average.toFixed(1)}/10` : null}
+          meta={nextMovie.vote_average ? `${formatRating(nextMovie.vote_average, i18n.language)}/10` : null}
           primaryLabel={t('watch.playback')}
           secondaryLabel={t('watch.rewatch')}
           // Les deux actions étaient inversées : « Lecture » ouvrait la fiche
@@ -13849,7 +13851,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
           imageUrl={nextMovieImageUrl}
           logoUrl={nextMovieLogoUrl}
           showName={nextMovie.title}
-          meta={`${nextMovieInfo.rating.toFixed(1)}/10`}
+          meta={`${formatRating(nextMovieInfo.rating, i18n.language)}/10`}
           primaryLabel={t('watch.playback')}
           secondaryLabel={t('watch.later')}
           onPrimary={openNextMovieDetails}

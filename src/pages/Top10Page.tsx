@@ -1,3 +1,4 @@
+import { formatRating } from '@/components/sagas/sagaFormat';
 import React, { useLayoutEffect, useEffect, useState, useCallback, useRef, startTransition } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../i18n';
@@ -630,7 +631,7 @@ const Top10Page: React.FC = () => {
                                 {entry.voteAverage && entry.voteAverage > 0 && (
                                   <span className="flex items-center gap-0.5 text-xs text-amber-400/80">
                                     <Star className="w-3 h-3 fill-current text-amber-400 opacity-80" />
-                                    {entry.voteAverage.toFixed(1)}
+                                    {formatRating(entry.voteAverage, i18n.language)}
                                   </span>
                                 )}
                               </div>
