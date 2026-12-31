@@ -73,7 +73,7 @@ export function TopTenScreen() {
   const [kind, setKind] = useState('movies');
   const [period, setPeriod] = useState('week');
   const l = useLoad(() => topTen(kind, period), [kind, period, limit()]);
-  useFirstCard(!!l.value || l.error);
+  useFirstCard(l.error);
   return (
     <div class="scroll sub" data-sy="row" data-off="240">
       <h1 class="tt">{t('topten_title')}</h1>
@@ -91,7 +91,7 @@ export function TopTenScreen() {
       {l.value && !l.value.length && <p class="body none">{t('topten_empty')}</p>}
       <div class="grid tops">
         {(l.value || []).map((i, n) => (
-          <TitlePoster key={keyOf(i)} item={i} rank={n + 1} auto={n === 0} />
+          <TitlePoster key={keyOf(i)} item={i} rank={n + 1} />
         ))}
       </div>
     </div>
@@ -137,7 +137,7 @@ export function SagaScreen({ id }: { id: number }) {
   const l = useLoad(() => saga(id), [id, limit()]);
   const s = l.value;
   const minutes = useLoad(async () => (s ? sagaRuntime(s.films) : 0), [s]).value;
-  if (l.error) return <div class="scroll sub"><Failed title="saga_error" onOk={l.retry} /></div>;
+  if (l.error) return <Failed title="saga_error" onOk={l.retry} />;
   if (!s) return <Spinner />;
   const { watched, next } = sagaProgress(s.films);
   const film = s.films.filter((f) => f.id === next)[0];
@@ -234,7 +234,7 @@ const eventText = (e: Release) => {
 export function CalendarScreen() {
   const [scope, setScope] = useState('all');
   const l = useLoad(() => releases(), [limit()]);
-  useFirstCard(!!l.value || l.error);
+  useFirstCard(l.error);
   const r = l.value;
   const days = r ? calendar(r.lists.map((x) => x.filter(SCOPES[scope][1])), r.from, r.to) : [];
   return (
@@ -248,7 +248,7 @@ export function CalendarScreen() {
       {!r && !l.error && <Spinner />}
       {l.error && <Failed title="calendar_error" onOk={l.retry} />}
       {r && !days.length && <p class="body none">{t(scope === 'all' ? 'calendar_empty' : 'calendar_empty_filter')}</p>}
-      {days.map(({ day, events }, d) => {
+      {days.map(({ day, events }) => {
         const name = day === r!.from ? t('calendar_today') : dayName(day, 'long');
         return (
           <div class="row day" key={day} data-block>
@@ -256,9 +256,9 @@ export function CalendarScreen() {
               <h2 class={day === r!.from ? 'red' : ''}>{name.charAt(0).toUpperCase() + name.slice(1)}</h2>
             </div>
             <div class="strip" data-row data-pin data-sx="168">
-              {events.map((e, n) => (
+              {events.map((e) => (
                 <div class="nc" key={`${keyOf(e.item)}${e.season}${e.episode}${e.label}${e.lang}`}>
-                  <TitlePoster item={e.item} auto={!d && !n}>
+                  <TitlePoster item={e.item}>
                     {e.mine && (
                       <span class="mine">
                         <Icon name="mark" full />

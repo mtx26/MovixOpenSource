@@ -88,6 +88,7 @@ import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
+import com.movix.tv.ui.home.Message
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.titleLine
@@ -260,7 +261,7 @@ fun CineMapScreen(kind: CineKind, id: Int, trail: List<String>, onOpen: (CineEnt
     val focus = rememberReturnFocus(ready = load.value != null || load.failed)
     Box(modifier) {
         val map = load.value
-        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.cinegraph_error, focus.again(load.retry), focus.at("retry", default = true), top = 0.dp) }
+        if (load.failed) Message(stringResource(R.string.cinegraph_error), stringResource(R.string.error_body), stringResource(R.string.action_retry), onAction = focus.again(load.retry))
         else if (map == null) {
             Loading()
             Text(stringResource(R.string.cinegraph_loading), style = MovixType.Meta, modifier = Modifier.align(Alignment.Center).offset(y = 45.dp))
@@ -361,7 +362,7 @@ fun CineWhyScreen(map: CineMap, start: String, onExplore: (CineEntity) -> Unit, 
                         }
                     }
                     Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PillButton(stringResource(R.string.cinegraph_explore), { onExplore(e) }, focus.at("explore", default = true), icon = MovixIcons.Graph)
+                        PillButton(stringResource(R.string.cinegraph_explore), { onExplore(e) }, focus.at("explore", default = true))
                         PillButton(stringResource(openLabel(e)), { onOpen(e) }, focus.at("open"))
                     }
                 }

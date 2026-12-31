@@ -118,9 +118,7 @@ export function CineMapScreen({ center }: { center: Center }) {
   const map = l.value;
   if (l.error)
     return (
-      <div class="scroll sub">
-        <Message title={t('cinegraph_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />
-      </div>
+      <Message title={t('cinegraph_error')} body={t('error_body')} action={t('action_retry')} onOk={l.retry} />
     );
   if (!map)
     return (
@@ -194,7 +192,7 @@ export function CineWhyScreen({ map, start }: { map: CineMap; start: string }) {
             </div>
           ))}
           <div class="btns" data-row>
-            <Button auto icon="graph" label={t('cinegraph_explore')} onOk={() => (nav.close(), openMap(centerOf(item)))} />
+            <Button auto label={t('cinegraph_explore')} onOk={() => (nav.close(), openMap(centerOf(item)))} />
             <Button label={t(item.type === 'person' ? 'cinegraph_open_person' : 'cinegraph_open_title')} onOk={() => (nav.close(), openPage(item))} />
           </div>
         </div>

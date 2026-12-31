@@ -14,7 +14,7 @@ const EMPTY: { [s in Shelf]: string } = { watchlist: 'empty_watchlist', favorite
 export const isSaga = (i: Entry) => i.type === 'collection';
 export const toCard = (e: Entry) => ({ id: e.id, type: e.type, title: e.title, poster: e.poster, overview: '', backdrop: null, year: '', rating: 0 }) as Item;
 
-export const EntryPoster = ({ entry, auto }: { entry: Entry; auto: boolean }) =>
+export const EntryPoster = ({ entry, auto }: { entry: Entry; auto?: boolean }) =>
   isSaga(entry) ? <Poster item={entry} auto={auto} onOk={() => nav.open('saga', { id: entry.id })} /> : <TitlePoster item={toCard(entry)} auto={auto} />;
 
 /** Titres et affiches qui manquent (marques posées par le serveur), lus sur TMDB quelques fiches à la fois. */
@@ -101,9 +101,9 @@ export function LibraryScreen() {
       )}
       <div class="wish" data-sy key={own ? own.id : shelf!}>
         <div class="grid">
-          {(shown || []).map((e, n) => {
+          {(shown || []).map((e) => {
             const i = filled[keyOf(e)] || e;
-            return <EntryPoster key={keyOf(i)} entry={i} auto={n === 0} />;
+            return <EntryPoster key={keyOf(i)} entry={i} />;
           })}
         </div>
         {shown && !shown.length && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : EMPTY[shelf!])}</p>}
