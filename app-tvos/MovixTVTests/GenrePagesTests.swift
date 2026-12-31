@@ -4,7 +4,7 @@ import Testing
 
 struct GenrePagesTests {
     @MainActor @Test func twoGenresAtMost() {
-        #expect(MetaLine.genres(["Science-Fiction", "Aventure", "Drame"]) == "Science-Fiction, aventure")
+        #expect(MetaLine.genres(["Science-Fiction", "Aventure", "Drame"]) == "Science-Fiction, Aventure")
         #expect(MetaLine.genres(["Drame", "SF et fantastique"]) == "Drame, SF et fantastique")
         #expect(MetaLine.genres([]) == "")
     }

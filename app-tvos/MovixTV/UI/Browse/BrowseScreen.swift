@@ -383,7 +383,7 @@ struct MetaLine: View {
         .lineLimit(1)
     }
 
-    /// Deux genres au plus, « Fantastique, drame ». Un sigle garde ses majuscules : « Drame, SF et fantastique ».
+    /// Deux genres au plus, « Drame, Policier », comme sur le site.
     static func genres(_ names: [String]) -> String {
         names.prefix(2).enumerated().map { $0.offset == 0 || $0.element.dropFirst().first?.isUppercase == true ? $0.element : $0.element.lowercased() }.joined(separator: ", ")
     }
