@@ -5,6 +5,7 @@ import { MediaType } from '../../shared/types';
 import { account } from '../lib/account';
 import { limit } from '../lib/age';
 import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType } from '../lib/explore';
+import { current, focus } from '../lib/focus';
 import { duration, stars, t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { providers, Release, releases, Saga, saga, sagaRuntime, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
@@ -189,7 +190,7 @@ export function SagaScreen({ id }: { id: number }) {
               onOk={() => nav.open('player', { target: { type: 'movie', id: film.id, title: film.title, backdrop: film.backdrop } })}
             />
           )}
-          <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', entry)} />
+          <Button auto={!film} icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', entry)} />
           <IconButton icon="heart" full={liked} label={t(liked ? 'action_favorite_remove' : 'action_favorite_add')} onOk={() => shelves.toggle('favorites', entry)} />
           <IconButton icon="mark" full={shelves.lists().some((x) => shelves.inList(x, entry))} label={t('action_lists')} onOk={() => nav.open('lists', { item: entry })} />
         </div>
@@ -380,6 +381,12 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
   const all = useLoad(() => providers(f.type), [f.type]).value || [];
   const pages = usePages(discover(f));
   useFirstCard(pages.items.length > 0);
+  /** « Effacer » disparaît : la sélection va sur le premier bouton. */
+  const clear = () => {
+    const row = (current() as HTMLElement).closest('[data-row]');
+    focus(row && row.querySelector<HTMLElement>('[data-f]'));
+    setF({ type: f.type });
+  };
   const genres = f.genres || [];
   const names = genres.map((g) => t(`genre_${g}`));
   const provider = all.filter((p) => p.id === f.provider)[0];
@@ -413,7 +420,7 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
             <Icon name={part === p ? 'up' : 'down'} />
           </F>
         ))}
-        {PARTS.some((p) => !!values[p]) && <Button icon="x" label={t('filter_clear')} onOk={() => setF({ type: f.type })} />}
+        {PARTS.some((p) => !!values[p]) && <Button icon="x" label={t('filter_clear')} onOk={clear} />}
       </div>
       {part && (
         <div class="chips cho2" key={part} data-row data-sx="24">
