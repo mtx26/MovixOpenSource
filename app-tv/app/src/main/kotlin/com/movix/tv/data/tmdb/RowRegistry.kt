@@ -991,7 +991,7 @@ object RowRegistry {
         RowSpec(
             id = "animes-catalogue",
             collection = true,
-            title = "Tout le catalogue anime",
+            title = "Tout le catalogue des animés",
             path = "/anime/catalogue",
             fallbackType = MediaType.TV,
             tier = 2,
