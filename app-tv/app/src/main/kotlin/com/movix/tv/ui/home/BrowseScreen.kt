@@ -1,5 +1,6 @@
 package com.movix.tv.ui.home
 
+import android.provider.Settings
 import com.movix.tv.ui.components.stars
 import android.os.SystemClock
 import com.movix.tv.ui.components.MovixIcons
@@ -212,7 +213,9 @@ fun BrowseScreen(
     // Carte arrêtée 2 s : sa bande-annonce, muette, remplace l'image du bandeau.
     // Arrêt dès que le focus bouge, quitte la page, ou que l'appli passe en fond.
     val trailer = rememberBannerTrailer()
-    val bannerVideo = UiPrefs.flag(values, UiKeys.BANNER_VIDEO)
+    // Télé réglée sans animations : pas de bande-annonce non plus.
+    val bannerVideo = UiPrefs.flag(values, UiKeys.BANNER_VIDEO) &&
+        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
     val lifeState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val resumed = lifeState.isAtLeast(Lifecycle.State.RESUMED)
     // « Reprendre » relu sur le serveur au retour au premier plan (appli, lecteur, fiche).
@@ -558,7 +561,7 @@ private fun ContinueRow(
         LazyRow(
             Modifier.fillMaxWidth().padding(start = RailWidth).focusRestorer(),
             contentPadding = PaddingValues(start = RowInset + 12.dp, end = 48.dp, top = 10.dp, bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             items(entries, key = { it.card }, contentType = { "continue" }) { e ->
                 val title = e.meta?.title ?: ""
