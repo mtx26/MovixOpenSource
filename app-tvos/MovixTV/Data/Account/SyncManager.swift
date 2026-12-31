@@ -39,7 +39,7 @@ final class SyncManager {
     static let pullThrottle: TimeInterval = 30
     static let flushDelay: Duration = .seconds(5)
     static let periodicPull: Duration = .seconds(300)
-    static let profilesRefresh: Duration = .seconds(900)
+    static let profilesRefresh: Duration = .seconds(60)
 
     init(store: LocalStore, accounts: AccountManager) {
         self.store = store
@@ -80,16 +80,22 @@ final class SyncManager {
     func onForeground() {
         guard accounts.account != nil else { return }
         Task { await pull(force: false) }
-        // Restriction d'âge changée sur le site : profils relus au plus tous les quarts d'heure.
+        // Restriction d'âge changée sur le site : profils relus au retour, puis avec chaque synchro.
         Task { await accounts.refreshProfiles(every: Self.profilesRefresh) }
         periodicTask?.cancel()
         periodicTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.periodicPull)
                 guard !Task.isCancelled else { return }
-                await self?.pull(force: true)
+                await self?.refresh()
             }
         }
+    }
+
+    /// Toutes les cinq minutes, appli ouverte : bibliothèque, restriction d'âge et code parental.
+    func refresh() async {
+        await pull(force: true)
+        await accounts.refreshProfiles(every: .zero)
     }
 
     func onBackground() {

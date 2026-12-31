@@ -94,6 +94,15 @@ struct SyncManagerTests {
         #expect(store[TvKeys.syncOutbox] == #"["watchlist_movie"]"#)
     }
 
+    @Test func limitChangedElsewhereAppliesWhileTheAppStaysOpen() async {
+        SyncStubServer.reset(["/api/profiles": .init(body: #"{"success":true,"profiles":[{"id":"p1","name":"Camille","ageRestriction":0}]}"#)])
+        await sync.refresh()
+        #expect(accounts.ageLimit == 0)
+        SyncStubServer.reset(["/api/profiles": .init(body: #"{"success":true,"profiles":[{"id":"p1","name":"Camille","ageRestriction":12}]}"#)])
+        await sync.refresh()
+        #expect(accounts.ageLimit == 12)
+    }
+
     @Test func nothingQueuedWithoutAccount() async {
         accounts.signOutLocally()
         store.set("watchlist_movie", "[]")
