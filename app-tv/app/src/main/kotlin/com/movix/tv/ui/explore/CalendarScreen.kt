@@ -109,6 +109,7 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
             }
         }
         val r = load.value
+        if (r?.partial == true) item(key = "partial") { Note(stringResource(R.string.calendar_partial)) }
         when {
             load.failed -> item(key = "failed") { Failed(R.string.calendar_error, load.retry, retry) }
             r == null || days == null -> item(key = "loading") { Loading() }

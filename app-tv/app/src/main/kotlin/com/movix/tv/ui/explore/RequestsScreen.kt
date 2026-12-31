@@ -123,6 +123,7 @@ private fun Votes(r: TitleRequest, style: TextStyle) = Row(horizontalArrangement
 @Composable
 private fun rememberTitle(r: TitleRequest): MediaItem {
     val catalog = LocalContext.current.container.catalog
+    val unknown = stringResource(R.string.title_unknown)
     return produceState(card(r.tmdbId, r.type), r.type, r.tmdbId) {
         try {
             value = catalog.info(r.type, r.tmdbId).item
@@ -130,6 +131,7 @@ private fun rememberTitle(r: TitleRequest): MediaItem {
             throw e
         } catch (e: Exception) {
             android.util.Log.w("MovixExplore", "titre ${r.type.path} ${r.tmdbId} : $e")
+            value = card(r.tmdbId, r.type, unknown)
         }
     }.value
 }
@@ -211,7 +213,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
         when {
             load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry, retry) }
             feed == null -> item(key = "loading") { Loading() }
-            feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.requests_empty)) }
+            feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(if (scope == RequestScope.ALL && status != null) R.string.requests_no_match else R.string.requests_empty)) }
             else -> {
                 val all = feed.items
                 items(all.chunked(columns), key = { "row:${it.first().id}" }, contentType = { "row" }) { row ->

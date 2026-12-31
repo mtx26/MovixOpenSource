@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -41,6 +42,7 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.explore.YearReview
+import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
@@ -102,6 +104,7 @@ fun YearScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier =
     val container = LocalContext.current.container
     val account by container.accounts.state.collectAsStateWithLifecycle()
     var year by rememberSaveable { mutableIntStateOf(YearReview.defaultYear()) }
+    val values by container.store.values.collectAsStateWithLifecycle()
     val focus = rememberReturnFocus()
     val load = account?.let { a -> rememberLoad("year", openedAt, year, a.profileId) { container.asMember { container.members.year(a, year) } } }
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 48.dp)) {
@@ -117,6 +120,12 @@ fun YearScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier =
             load.failed -> item(key = "failed") { Failed(R.string.year_error, load.retry) }
             answer == null -> item(key = "loading") { Loading() }
             answer.review != null -> review(answer.review, year, focus, onOpen)
+            values[TvKeys.DATA_COLLECTION] == "false" -> item(key = "off") {
+                Column(Modifier.padding(start = ContentStart, top = 30.dp)) {
+                    Text(stringResource(R.string.year_off), style = MovixType.Panel.copy(fontSize = 19.sp))
+                    Text(stringResource(R.string.year_off_body), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
             else -> item(key = "empty") {
                 Column(Modifier.padding(start = ContentStart, top = 30.dp)) {
                     Text(stringResource(R.string.year_empty), style = MovixType.Panel.copy(fontSize = 19.sp))
@@ -147,7 +156,7 @@ private fun LazyListScope.review(r: YearReview, year: Int, focus: ReturnFocus, o
             Fact(context.count(r.titles), R.string.year_titles)
             r.days?.let { Fact(context.count(it), R.string.year_days) }
             r.streak?.let { Fact(context.count(it), R.string.year_streak) }
-            r.rank?.let { Fact("$it %", R.string.year_rank) }
+            YearReview.topPercent(r.rank)?.let { Fact(stringResource(R.string.year_top_percent, it), R.string.year_rank) }
         }
     }
     r.persona?.let { p ->
@@ -182,7 +191,7 @@ private fun LazyListScope.review(r: YearReview, year: Int, focus: ReturnFocus, o
 }
 
 @Composable
-private fun Fact(value: String, label: Int) = Column(Modifier.size(129.dp, 94.dp).background(MovixColors.Panel, RoundedCornerShape(7.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Fact(value: String, label: Int) = Column(Modifier.widthIn(min = 129.dp).height(94.dp).background(MovixColors.Panel, RoundedCornerShape(7.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(value, style = MovixType.Panel.copy(fontSize = 26.sp, lineHeight = 30.sp), maxLines = 1)
     Text(stringResource(label), style = MovixType.Meta.copy(fontSize = 12.sp, lineHeight = 15.sp), maxLines = 2)
 }

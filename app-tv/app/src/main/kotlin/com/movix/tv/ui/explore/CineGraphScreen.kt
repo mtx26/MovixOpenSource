@@ -202,7 +202,7 @@ fun CineGraphScreen(openedAt: Long, onOpen: (CineEntity) -> Unit, modifier: Modi
                 load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.catalog_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 0.dp) }
                 hits == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Loading() }
                 hits.isEmpty() -> item(key = "none", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.cinegraph_none), style = MovixType.Body) }
-                else -> items(hits.distinctBy { it.key }, key = { it.key }) { e ->
+                else -> items(hits, key = { it.key }) { e ->
                     Box(Modifier.padding(bottom = 22.dp)) { CineCard(e, hitText(e), { onOpen(e) }, focus.at(e.key, default = e == hits.first())) }
                 }
             }
@@ -222,7 +222,7 @@ private fun Meta(e: CineEntity, genres: List<String> = emptyList(), modifier: Mo
         Badge(stringResource(when (e.kind) { CineKind.PERSON -> R.string.cinegraph_artist; CineKind.TV -> R.string.badge_tv; CineKind.MOVIE -> R.string.badge_movie }))
         e.year?.let { Text(it, style = MovixType.Meta) }
         e.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.MetaStrong) }
-        if (genres.isNotEmpty()) Text(genres.take(3).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (genres.isNotEmpty()) Text(genres.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 
 /** Page qui reste en haut tant que le focus est dans [header], puis cale la vignette choisie toujours à la même hauteur. */

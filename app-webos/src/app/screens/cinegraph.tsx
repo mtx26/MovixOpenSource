@@ -82,7 +82,7 @@ const Meta = ({ e, genres = [] }: { e: MapEntity; genres?: string[] }) => (
     {e.type === 'person' ? <span class="badge">{t('cinegraph_artist')}</span> : <Badge type={e.type} />}
     {e.year && <span>{e.year}</span>}
     {!!e.rating && <span class="light">{stars(e.rating)}</span>}
-    {genres.length > 0 && <span class="cut">{genres.slice(0, 3).join(', ')}</span>}
+    {genres.length > 0 && <span class="cut">{genres.slice(0, 2).join(', ')}</span>}
   </div>
 );
 
