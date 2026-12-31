@@ -144,7 +144,7 @@ const Parental = () => {
         {has && <Button label={t('parental_remove')} onOk={() => withCode(true, remove)} />}
       </div>
       {problem && (
-        <p class="body red" style={{ marginTop: '20px' }}>
+        <p class="body err" style={{ marginTop: '20px' }}>
           {t(problem)}
         </p>
       )}
@@ -173,7 +173,7 @@ const Kids = () => {
     <Scroll>
       <Head title={t('kids_title')} body={t('kids_body')} />
       <Choice options={ageChoices(now, t('kids_off'))} value={now} onPick={choose} />
-      <p class={error && !busy ? 'body red' : 'body light'} style={{ margin: '20px 0 16px' }}>
+      <p class={error && !busy ? 'body err' : 'body light'} style={{ margin: '20px 0 16px' }}>
         {busy ? t('kids_saving') : error || ageState(now)}
       </p>
       {!a && <p class="body">{t('kids_scope_tv')}</p>}
@@ -215,6 +215,9 @@ export const SUB_CHOICES = {
   position: () => ['bottom', 'raised'].map((p) => [p, t(`subs_pos_${p}`)]) as Choices<string>,
   outline: () => [[true, t('subs_yes')], [false, t('subs_no')]] as Choices<boolean>,
 };
+/** Valeur choisie sur le site et absente de la liste : ajoutée au bout. */
+const withCurrent = <T,>(options: Choices<T>, value: T, name: string): Choices<T> => (options.some(([v]) => v === value) ? options : options.concat([[value, name]]));
+const subName = (key: string, v: any) => (key === 'color' ? t('subs_color_other') : t('subs_percent', v));
 export const setSub = (change: Partial<store.SubStyle>) => store.setPrefs({ sub: { ...store.prefs().sub, ...change } });
 /** Texte et fond d'un sous-titre ; [px] : taille à 100 %. */
 export function subStyle(px: number) {
@@ -222,7 +225,7 @@ export function subStyle(px: number) {
   const edge = Math.max(2, (px * s.size) / 1400);
   const around = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([x, y]) => `${x * edge}px ${y * edge}px 0 #000`).join(',');
   return {
-    box: { fontFamily: `${store.SUB_FONTS[s.font] || 'Instrument'}, sans-serif`, fontSize: `${(px * s.size) / 100}px`, color: store.SUB_COLORS[s.color] || '#fff' },
+    box: { fontFamily: `${store.SUB_FONTS[s.font] || 'Instrument'}, sans-serif`, fontSize: `${(px * s.size) / 100}px`, color: store.subColor(s.color) },
     text: { background: `rgba(0,0,0,${s.background / 100})`, textShadow: s.outline ? around : s.background ? 'none' : '0 2px 8px rgba(0,0,0,.9)' },
   };
 }
@@ -231,7 +234,7 @@ const Subtitles = () => {
   const l = useLoad(() => list(ROWS[PAGES.home[0]]).then((p) => p.items.filter((i) => i.backdrop)[0]), [limit()]);
   const style = subStyle(26);
   const row = (key: keyof typeof SUB_CHOICES) => (
-    <Choice key={key} label={t(`subs_${key}`)} options={SUB_CHOICES[key]() as Choices<any>} value={sub[key]} onPick={(v) => setSub({ [key]: v })} />
+    <Choice key={key} label={t(`subs_${key}`)} options={withCurrent(SUB_CHOICES[key]() as Choices<any>, sub[key], subName(key, sub[key]))} value={sub[key]} onPick={(v) => setSub({ [key]: v })} />
   );
   return (
     <div>
@@ -271,7 +274,7 @@ const Home = () => {
       <Toggle title={t('home_banner_video')} body={t('home_banner_video_body')} on={p.banner} onOk={() => store.setPrefs({ banner: !p.banner })} />
       <Block title={t('home_screensaver')} body={t('home_screensaver_body')}>
         <Choice
-          options={[0, 2, 5, 10, 30].map((n) => [n, n ? t('home_screensaver_min', n) : t('home_screensaver_off')] as [number, string])}
+          options={withCurrent([0, 2, 5, 10, 30].map((n) => [n, n ? t('home_screensaver_min', n) : t('home_screensaver_off')] as [number, string]), p.saver, p.saver % 1 ? t('home_screensaver_sec', Math.round(p.saver * 60)) : t('home_screensaver_min', p.saver))}
           value={p.saver}
           onPick={(saver) => store.setPrefs({ saver })}
         />
@@ -324,7 +327,7 @@ const RailPane = () => {
           />
         );
       })}
-      {refused && <p class="body red">{t('rail_last')}</p>}
+      {refused && <p class="body err">{t('rail_last')}</p>}
     </Scroll>
   );
 };
@@ -438,7 +441,7 @@ const VipPane = () => {
           />
         )}
       </div>
-      <p class={error ? 'body red' : 'body light'} style={{ marginTop: '20px' }}>
+      <p class={error ? 'body err' : 'body light'} style={{ marginTop: '20px' }}>
         {error || state}
       </p>
     </Scroll>
@@ -476,7 +479,7 @@ const TmdbPane = () => {
         }} />}
       </div>
       {note && (
-        <p class={note === 'ok' || note === 'default' ? 'body light' : 'body red'} style={{ marginTop: '20px' }}>
+        <p class={note === 'ok' || note === 'default' ? 'body light' : 'body err'} style={{ marginTop: '20px' }}>
           {t(`settings_tmdb_${note}`)}
         </p>
       )}

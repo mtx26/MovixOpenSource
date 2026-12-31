@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.VideoSize
 import androidx.media3.exoplayer.ExoPlayer
 import com.movix.tv.AppContainer
@@ -36,6 +37,8 @@ private const val LAST_PATIENCE_MS = 25_000L
 private const val BLIND_MS = 4_000L
 /** Coupures réparées sur place avant de changer de serveur. */
 private const val REPAIRS = 2
+/** En retard au-delà : une chaîne avance par morceaux, un écart plus court est normal (même valeur sur LG). */
+private const val BEHIND_MS = 15_000L
 
 /** Lecture d'une chaîne : ses serveurs essayés l'un après l'autre, et le zapping (mêmes règles que `player/live.ts` de LG). */
 @Stable
@@ -48,6 +51,8 @@ class LiveController(private val container: AppContainer, private val scope: Cor
     var buffering by mutableStateOf(false); private set
     var paused by mutableStateOf(false); private set
     var isPlaying by mutableStateOf(false); private set
+    /** En retard sur le direct. */
+    var behind by mutableStateOf(false); private set
     var quality by mutableStateOf<String?>(null); private set
     var aspect by mutableFloatStateOf(16f / 9f); private set
 
@@ -95,8 +100,12 @@ class LiveController(private val container: AppContainer, private val scope: Cor
     }
 
     fun toggle() {
-        if (player.playWhenReady) return player.pause()
-        // Le direct reprend au présent.
+        // La lecture reprend où elle en était ; si la chaîne ne garde plus ce passage : [onPlayerError].
+        if (player.playWhenReady) player.pause() else player.play()
+    }
+
+    /** « Revenir au direct ». */
+    fun live() {
         player.seekToDefaultPosition()
         player.play()
     }
@@ -189,6 +198,15 @@ class LiveController(private val container: AppContainer, private val scope: Cor
 
     override fun onPlaybackStateChanged(playbackState: Int) { buffering = playbackState == Player.STATE_BUFFERING }
 
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) = measure()
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = measure()
+
+    private fun measure() {
+        val timeline = player.currentTimeline
+        behind = !timeline.isEmpty && timeline.getWindow(player.currentMediaItemIndex, Timeline.Window()).let { it.isLive && it.defaultPositionMs - player.currentPosition > BEHIND_MS }
+    }
+
     override fun onVideoSizeChanged(videoSize: VideoSize) {
         if (videoSize.width <= 0 || videoSize.height <= 0) return
         aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height
@@ -198,7 +216,8 @@ class LiveController(private val container: AppContainer, private val scope: Cor
     override fun onPlayerError(error: PlaybackException) {
         android.util.Log.w("MovixLive", "serveur ${server?.id} : ${error.errorCodeName}")
         if (phase == LivePhase.PLAYING) {
-            if (repairs++ < REPAIRS) {
+            // La chaîne ne garde plus ce passage : retour au direct, ce n'est pas une panne.
+            if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW || repairs++ < REPAIRS) {
                 player.seekToDefaultPosition()
                 player.prepare()
                 return

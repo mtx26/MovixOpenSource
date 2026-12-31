@@ -45,12 +45,14 @@ import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.data.tmdb.TmdbNamed
 import com.movix.tv.ui.components.Badge
 import com.movix.tv.ui.components.IconPill
+import com.movix.tv.ui.components.Loading
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.ProgressLine
 import com.movix.tv.ui.components.SeenMark
+import com.movix.tv.ui.components.Spinner
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.components.stars
@@ -78,7 +80,7 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
         val sagas = load.value
         when {
             load.failed -> item(key = "failed", span = { GridItemSpan(maxLineSpan) }) { Failed(R.string.sagas_error, focus.again(load.retry), focus.at("retry", default = true), start = 0.dp, top = 8.dp) }
-            sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.grid_loading), style = MovixType.Meta) }
+            sagas == null -> item(key = "loading", span = { GridItemSpan(maxLineSpan) }) { Loading() }
             sagas.isEmpty() -> item(key = "empty", span = { GridItemSpan(maxLineSpan) }) { Text(stringResource(R.string.age_grid_empty), style = MovixType.Body, modifier = Modifier.padding(top = 16.dp)) }
             else -> items(sagas, key = { it.id }) { s ->
                 Box(Modifier.padding(bottom = 22.dp)) { SagaCard(s, values, { onOpen(s.id) }, focus.at("${s.id}", default = s == sagas.first())) }
@@ -137,7 +139,10 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
     Box(modifier) {
         val s = load.value
         if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.saga_error, focus.again(load.retry), focus.at("retry", default = true), top = 0.dp) }
-        if (s == null) return@Box
+        if (s == null) {
+            if (!load.failed) Spinner(Modifier.align(Alignment.Center))
+            return@Box
+        }
         val (watched, next) = s.progress(values)
         val film = s.films.firstOrNull { it.id == next }
         val listed = Shelves.has(values, Shelf.WATCHLIST, s.entry)

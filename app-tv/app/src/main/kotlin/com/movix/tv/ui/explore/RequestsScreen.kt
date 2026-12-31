@@ -66,6 +66,7 @@ import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.components.HeaderBringIntoViewSpec
+import com.movix.tv.ui.components.Loading
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PosterCard
@@ -209,7 +210,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
         val feed = load.value
         when {
             load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry, card("retry")) }
-            feed == null -> item(key = "loading") { Note(stringResource(R.string.grid_loading)) }
+            feed == null -> item(key = "loading") { Loading() }
             feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.requests_empty)) }
             else -> {
                 val all = feed.items

@@ -162,11 +162,12 @@ const speedName = (n: number) => (n === 1 ? t('player_normal') : `×${comma(n)}`
 const offsetName = (n: number) => `${n > 0 ? '+' : ''}${comma(n.toFixed(1))} s`;
 const styleName = (key: string, v: any): string => {
   if (key === 'font') return t(`subs_font_${v}`);
+  if (key === 'color' && !store.SUB_COLORS[v]) return t('subs_color_other');
   if (key === 'color' || key === 'position') return t(`player_st_${v}`);
   if (key === 'outline') return t(v ? 'player_st_outline_on' : 'player_st_outline_off');
   return key === 'background' && !v ? t('player_st_no_background') : t('player_st_percent', v);
 };
-export const parentOf = (page: string): string | null => (page.indexOf('/') > 0 ? page.split('/')[0] : page && page !== 'party' ? '' : null);
+export const parentOf = (page: string): string | null => (page.indexOf('/') > 0 ? page.slice(0, page.lastIndexOf('/')) : page && page !== 'party' ? '' : null);
 /** Panneau en deux colonnes : la liste à droite, le détail ouvert à sa gauche ; Gauche et Droite passent de l'une à l'autre. */
 export function useSides(page: string, open: (page: string | null) => void, opened: () => Element | null | undefined) {
   const main = useRef<HTMLDivElement>(null);

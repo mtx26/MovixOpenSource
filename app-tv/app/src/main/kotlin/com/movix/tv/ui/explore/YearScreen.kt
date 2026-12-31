@@ -42,6 +42,7 @@ import com.movix.tv.data.explore.YearReview
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
+import com.movix.tv.ui.components.Loading
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.ProgressLine
 import com.movix.tv.ui.components.TabPill
@@ -112,7 +113,7 @@ fun YearScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier =
         when {
             load == null -> item(key = "none") { Note(stringResource(R.string.year_none)) }
             load.failed -> item(key = "failed") { Failed(R.string.year_error, load.retry) }
-            answer == null -> item(key = "loading") { Note(stringResource(R.string.grid_loading)) }
+            answer == null -> item(key = "loading") { Loading() }
             answer.review != null -> review(answer.review, year, focus, onOpen)
             else -> item(key = "empty") {
                 Column(Modifier.padding(start = ContentStart, top = 30.dp)) {

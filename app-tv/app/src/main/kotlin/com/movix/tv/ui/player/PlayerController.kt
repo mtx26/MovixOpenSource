@@ -23,6 +23,7 @@ import com.movix.tv.AppContainer
 import com.movix.tv.data.account.WrappedTracker
 import com.movix.tv.data.account.WrappedView
 import com.movix.tv.data.local.Library
+import com.movix.tv.data.local.FollowedSettings
 import com.movix.tv.data.local.PlaybackPrefs
 import com.movix.tv.data.local.SubtitleStyle
 import com.movix.tv.data.local.TvKeys
@@ -341,7 +342,7 @@ class PlayerController(
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
-                val autoplay = UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)
+                val autoplay = UiPrefs.autoplayNext(container.store.values.value)
                 if (!guided && !choosingEpisode && EndOfVideo.of(next != null, autoplay) == EndOfVideo.SUITE) autoAdvance()
             }
         }
@@ -958,11 +959,11 @@ class PlayerController(
             return if (outro != null) positionMs >= outro else durationMs - positionMs <= 25_000
         }
 
-    /** Saute le passage en cours ; un générique qui va jusqu'au bout ferme le film ou lance la suite. */
+    /** Saute le passage en cours ; un générique qui va jusqu'au bout ferme le film ou lance la suite. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
     fun skipSegment(onEnd: () -> Unit) {
         val s = activeSegment ?: return
         val to = s.range.last + 1
-        if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000) {
+        if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000 && (if (next != null) !guided else party == null)) {
             if (next != null) playNext() else onEnd()
             return
         }
@@ -1023,9 +1024,11 @@ class PlayerController(
 
     // ---------- commandes ----------
 
-    fun togglePlay() {
-        if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-        player.playWhenReady = !player.playWhenReady
+    fun togglePlay() = playOrPause(player.playbackState == Player.STATE_ENDED || !player.playWhenReady)
+
+    fun playOrPause(on: Boolean) {
+        if (on && player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+        player.playWhenReady = on
     }
 
     /** Touche Lecture : ne met jamais en pause. */
@@ -1151,7 +1154,7 @@ class PlayerController(
 
     /** Écrit le style des sous-titres choisi dans le panneau (appliqué en direct). */
     fun setSubtitleStyle(style: SubtitleStyle) {
-        container.appScope.launch { container.store.set(UiKeys.SUBTITLE_STYLE, UiPrefs.encode(style)) }
+        container.appScope.launch { container.store.save(FollowedSettings(subtitles = style)) }
     }
 
     fun selectVideo(option: TrackOption?) {
@@ -1252,9 +1255,9 @@ class PlayerController(
         val next = update(now)
         if (next == now) return
         savedPrefs = next
-        val key = UiPrefs.playbackKey(prefScope)
+        val scope = prefScope
         // Portée de l'appli : l'écriture finit même si le lecteur se ferme.
-        container.appScope.launch { container.store.set(key, UiPrefs.encode(next)) }
+        container.appScope.launch { container.store.savePlayback(scope, next) }
     }
 
     private fun applySubtitle(choice: SubtitleChoice) {
@@ -1514,6 +1517,7 @@ class PlayerController(
         override val position get() = player.currentPosition / 1000.0
         override val duration get() = player.duration.takeIf { it > 0 }?.let { it / 1000.0 }
         override val ahead get() = player.totalBufferedDuration / 1000.0
+        override val full get() = !player.isLoading
         override val playing get() = player.playWhenReady && !ended
         override val rate get() = player.playbackParameters.speed.toDouble()
         override val buffering get() = player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE
