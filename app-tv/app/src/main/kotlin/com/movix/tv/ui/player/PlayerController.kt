@@ -220,6 +220,8 @@ class PlayerController(
     var nextEpisode by mutableStateOf<Episode?>(null); private set
     /** Saisons de la série (panneau Épisodes). */
     var seasonNumbers by mutableStateOf<List<Int>>(emptyList()); private set
+    /** Saisons dont le premier épisode n'est pas sorti. */
+    var upcomingSeasons by mutableStateOf<Set<Int>>(emptySet()); private set
     /** Mode anime : nom de chaque saison d'anime-sama (rang → nom) ; vide sinon. */
     var seasonLabels by mutableStateOf<Map<Int, String>>(emptyMap()); private set
     /** Épisode d'anime-sama numéroté comme sur le site ([PlayRequest.anime]). */
@@ -564,7 +566,9 @@ class PlayerController(
                 seasonLabels = seasons.withIndex().mapNotNull { (i, s) -> s.name.takeIf { it.isNotBlank() }?.let { i + 1 to it } }.toMap()
                 seasons.indices.map { it + 1 }
             } else {
-                runCatching { container.catalog.info(MediaType.TV, req.tmdbId).seasonNumbers }.getOrDefault(emptyList())
+                val info = runCatching { container.catalog.info(MediaType.TV, req.tmdbId) }.getOrNull()
+                upcomingSeasons = info?.upcomingSeasons.orEmpty()
+                info?.seasonNumbers.orEmpty()
             }
         }
         if (!hasNextHere) next = seasonNumbers.firstOrNull { it > s }?.let { it to 1 }

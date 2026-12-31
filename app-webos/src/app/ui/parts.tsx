@@ -1,7 +1,7 @@
 import { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { KEY, onKeys } from '../lib/focus';
-import { t } from '../lib/i18n';
+import { scheduled, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import { hides } from '../lib/spoiler';
 import { Episode, image, Item } from '../lib/tmdb';
@@ -246,7 +246,7 @@ export const EpisodeCard = ({ ep, tvId, season, fallback, badge, ...p }: FocusPr
       src={image(ep.still || fallback, 'w500')}
       masked={hide('episodeImages')}
       title={hide('episodeNames') ? t('episode_n', ep.number) : ep.title || t('episode_short', ep.number)}
-      sub={[ep.runtime ? t('duration_min', ep.runtime) : '', ep.overview && hide('episodeOverviews') ? t('spoiler_overview') : ep.overview].filter(Boolean).join('. ')}
+      sub={[scheduled(ep.airDate), ep.runtime ? t('duration_min', ep.runtime) : '', ep.overview && hide('episodeOverviews') ? t('spoiler_overview') : ep.overview].filter(Boolean).join('. ')}
       ratio={done || library.finished(seen) ? null : library.ratio(seen)}
       badge={badge ? t('episode_short', ep.number) : null}
       watched={done}

@@ -1,3 +1,4 @@
+import { SeasonSummary, seasonStarted, shownSeasons } from '../../../../src/utils/tvSeasons';
 import { MediaType } from '../../shared/types';
 import * as age from './age';
 import { tmdbLang } from './i18n';
@@ -143,7 +144,8 @@ export interface Details extends Item {
   genres: string[];
   animation: boolean;
   imdb: string | null;
-  seasons: Array<{ number: number; name: string; count: number }>;
+  /** `upcoming` : premier épisode pas sorti ; montrée, pas comptée. */
+  seasons: Array<{ number: number; name: string; count: number; upcoming: boolean }>;
   /** Dernier épisode diffusé, hors épisodes spéciaux ; `null` : inconnu. */
   lastAired: { season: number; episode: number } | null;
   /** Saga d'un film. */
@@ -176,7 +178,7 @@ export async function details(type: MediaType, id: number): Promise<Details> {
     genres: (d.genres || []).map((g: any) => g.name),
     animation: (d.genres || []).some((g: any) => g.id === 16),
     imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null,
-    seasons: (d.seasons || []).filter((s: any) => s.season_number > 0 && s.episode_count > 0).map((s: any) => ({ number: s.season_number, name: s.name, count: s.episode_count })),
+    seasons: shownSeasons<SeasonSummary & { name?: string }>(d.seasons).map((s) => ({ number: s.season_number, name: s.name || '', count: s.episode_count || 0, upcoming: !seasonStarted(s, d) })),
     lastAired: last && last.season_number > 0 ? { season: last.season_number, episode: last.episode_number } : null,
     saga: d.belongs_to_collection ? { id: d.belongs_to_collection.id, name: d.belongs_to_collection.name || '' } : null,
     cast: ((d.credits && d.credits.cast) || [])

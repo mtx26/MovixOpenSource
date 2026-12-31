@@ -92,6 +92,7 @@ import com.movix.tv.data.local.toShelfEntry
 import com.movix.tv.data.movix.PlayRequest
 import com.movix.tv.data.tmdb.Details
 import com.movix.tv.data.tmdb.Episode
+import com.movix.tv.data.tmdb.EpisodeDates
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
@@ -223,7 +224,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     }
     fun seasonLabel(n: Int): String =
         animeWork?.takeIf { animeMode }?.let { AnimeMode.season(it, n)?.name?.takeIf(String::isNotBlank) }
-            ?: context.getString(R.string.season_n, n)
+            ?: context.getString(R.string.season_n, n).let { if (!animeMode && n in d.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it }
     val playRequester = remember { FocusRequester() }
     // Distribution sans doublon de clé (TMDB crédite parfois deux fois le même
     // rôle) : deux clés identiques font planter la rangée.
@@ -294,9 +295,10 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 if (seen) Text("✓ " + stringResource(R.string.watched), style = MovixType.MetaStrong)
                 item.rating?.let { Text("★ " + String.format(Locale.FRANCE, "%.1f", it), style = MovixType.MetaStrong) }
                 item.year?.let { Text(it, style = MovixType.Meta) }
-                if (item.type == MediaType.TV && seasonNumbers.isNotEmpty()) {
+                val counted = if (animeMode) seasonNumbers.size else (seasonNumbers - d.upcomingSeasons).size
+                if (item.type == MediaType.TV && counted > 0) {
                     Text(
-                        if (seasonNumbers.size == 1) stringResource(R.string.season_one) else stringResource(R.string.seasons_count, seasonNumbers.size),
+                        if (counted == 1) stringResource(R.string.season_one) else stringResource(R.string.seasons_count, counted),
                         style = MovixType.Meta,
                     )
                 }
@@ -390,7 +392,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                             // Mode anime : le nom d'anime-sama est déjà un numéro.
                             fun hide(what: Boolean) = !animeMode && spoiler.hides(what, watched, season, ep.number)
                             val overview = ep.overview.takeIf { it.isNotBlank() }?.let { if (hide(spoiler.episodeOverviews)) context.getString(R.string.spoiler_overview) else it }
-                            val sub = listOfNotNull(ep.runtime?.let { context.getString(R.string.duration_min, it) }, overview)
+                            val sub = listOfNotNull(EpisodeDates.label(context, ep.airDate), ep.runtime?.let { context.getString(R.string.duration_min, it) }, overview)
                                 .joinToString(". ")
                             LandscapeCard(
                                 imageUrl = TmdbImage.still(ep.stillPath) ?: TmdbImage.landscape(item.backdropPath),

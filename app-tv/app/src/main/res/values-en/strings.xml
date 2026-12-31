@@ -15,6 +15,8 @@
     <string name="rating_all_ages">All ages</string>
     <string name="season_one">1 season</string>
     <string name="season_n">Season %d</string>
+    <string name="season_upcoming">%s · Upcoming</string>
+    <string name="scheduled_date">Scheduled for %s</string>
     <string name="episode_short">E%d</string>
     <string name="episode_n">Episode %d</string>
     <string name="minutes_left">%d min left</string>
