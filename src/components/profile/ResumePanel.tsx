@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Clapperboard, Play } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { backdropUrl } from './storage';
-import { buttonClass } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/buttonClass';
 import { DetailsLinkButton } from '@/components/details/DetailsButton';
 import type { ResumeItem } from './useResumeItem';
 

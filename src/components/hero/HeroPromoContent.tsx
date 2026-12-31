@@ -8,7 +8,7 @@ import type { HeroPromoDisplay } from '@/hooks/useHeroPromos';
 import { getHeroPromoGoUrl, trackHeroPromoClick } from '@/services/heroPromoService';
 import { isMovixAppWebView } from '@/utils/wrappedShareFile';
 import ShinyText from '../ui/shiny-text';
-import { detailsButtonClass } from '../details/DetailsButton';
+import { detailsButtonClass } from '../details/detailsButtonClass';
 import { HERO_OVERVIEW_SLOT, HERO_TITLE_SLOT } from '../heroLayout';
 import { getReadableTextColor } from './heroPromoStyle';
 

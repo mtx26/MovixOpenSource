@@ -5,7 +5,8 @@
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { Button as CommonButton, buttonClass, type ButtonProps } from '@/components/ui/button';
+import { Button as CommonButton, type ButtonProps } from '@/components/ui/button';
+import { buttonClass } from '@/components/ui/buttonClass';
 import { cn } from '@/lib/utils';
 
 interface ProfileButtonProps extends ButtonProps {
