@@ -204,8 +204,6 @@ data class Details(
     val genres: List<String>,
     val runtime: Int?,
     val seasonNumbers: List<Int>,
-    /** Saisons montrées dont le premier épisode n'est pas sorti : pas comptées. */
-    val upcomingSeasons: Set<Int> = emptySet(),
     val studio: String?,
     val certification: String?,
     val trailerKey: String?,
@@ -224,6 +222,8 @@ data class Details(
     val animation: Boolean = false,
     /** Nombre d'épisodes de chaque saison (saison 0 comprise), pour relier les épisodes d'anime-sama. */
     val episodeCounts: Map<Int, Int> = emptyMap(),
+    /** Saisons montrées dont le premier épisode n'est pas sorti : pas comptées. */
+    val upcomingSeasons: Set<Int> = emptySet(),
 )
 
 @Immutable
