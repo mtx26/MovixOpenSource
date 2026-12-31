@@ -21,7 +21,7 @@ Jetpack Compose for TV et Media3.
 - Lecteur web avec bloqueur de pubs ([`adblock/`](adblock/README.md)).
 - Liaison au compte Movix par un code affiché sur la télé ; profils du compte,
   avec la restriction d'âge des profils enfant.
-- Mode enfant réglable sur la télé (Réglages › Mode enfant), avec ou sans
+- Mode enfant réglable sur la télé (Paramètres › Mode enfant), avec ou sans
   compte, et code parental facultatif, celui du compte s'il est relié
   (oublié : en choisir un autre sur le site ; sans compte, effacer les données
   de l'appli) ; le catalogue d'un profil 7+, 12+ ou 16+ est rempli à partir des

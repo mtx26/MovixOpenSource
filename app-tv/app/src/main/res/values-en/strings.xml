@@ -21,7 +21,7 @@
     <string name="hours_minutes_left">%1$d h %2$02d left</string>
     <string name="resume_episode">Resume S%1$d E%2$d</string>
     <string name="resume_kicker">Resume season %1$d, episode %2$d</string>
-    <string name="action_play">Play</string>
+    <string name="action_play">Watch</string>
     <string name="action_resume">Resume</string>
     <string name="watched">Watched</string>
     <string name="action_watchlist_add">My list</string>
@@ -39,7 +39,7 @@
     <string name="action_trailer">Trailer</string>
     <string name="action_anime_mode">Anime mode</string>
     <string name="details_videos">Trailers and extras</string>
-    <string name="details_similar">More like this</string>
+    <string name="details_similar">Similar titles</string>
     <string name="details_cast">Cast</string>
     <string name="video_trailer">Trailer</string>
     <string name="video_teaser">Teaser</string>
@@ -65,7 +65,7 @@
     <string name="search_empty">No results for “%s”.</string>
     <string name="search_space">Space</string>
     <string name="search_delete">Delete</string>
-    <string name="search_clear">Clear</string>
+    <string name="search_clear">Clear all</string>
     <string name="search_voice">Voice search</string>
     <string name="search_voice_prompt">Say the title of a movie or show</string>
     <string name="search_loading">Searching…</string>
@@ -104,8 +104,8 @@
     <string name="settings_account_none">Link the TV to your account: resume, history and My list follow you on the website, and your VIP is imported.</string>
     <string name="settings_account_link">Connect my account</string>
     <string name="settings_account_profile">Profile %s</string>
-    <string name="settings_account_logout">Sign out</string>
-    <string name="settings_logout_title">Sign out?</string>
+    <string name="settings_account_logout">Log out</string>
+    <string name="settings_logout_title">Log out?</string>
     <string name="settings_logout_body">History and lists will be erased from this TV, not from your account.</string>
     <string name="settings_account_synced">Resume, history and My list are synced with the website.</string>
 

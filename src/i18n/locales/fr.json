@@ -1977,7 +1977,7 @@
     "providerStatusUnauthorized": "refusée",
     "dismiss": "Ignorer",
     "segmentCredits": "Crédits",
-    "skipCredits": "Passer les crédits",
+    "skipCredits": "Passer le générique",
     "creditsSkipped": "Crédits passés",
     "segmentTypes": "Séquences concernées",
     "segmentModeInherit": "Hériter",
@@ -2012,7 +2012,7 @@
     "moveDown": "Descendre",
     "secondsValue": "{{sec}} s",
     "skipIntro": "Passer l'intro",
-    "skipOutro": "Passer l'outro",
+    "skipOutro": "Passer le générique",
     "skipRecap": "Passer le résumé",
     "skipPreview": "Passer l'aperçu",
     "segmentIntro": "Intro",
@@ -8964,7 +8964,7 @@
       "title": "Relie ta télé à ton compte",
       "body": "Au premier lancement, la télé affiche un code de 5 caractères et un QR. Scanne le QR avec ton téléphone, ou tape le code ici.",
       "sync": "Ta reprise, ton historique et Ma liste sont les mêmes sur le site et sur la télé. Le VIP du profil choisi passe aussi sur la télé.",
-      "code": "Le code change toutes les 10 minutes. Sur la télé, tu le retrouves dans Réglages › Compte › Connecter mon compte."
+      "code": "Le code change toutes les 10 minutes. Sur la télé, tu le retrouves dans Paramètres › Compte › Connecter mon compte."
     },
     "faq": {
       "title": "Questions fréquentes",
@@ -8980,11 +8980,11 @@
         },
         "vip": {
           "q": "Mon VIP marche sur la télé ?",
-          "a": "Oui. En reliant la télé, tu choisis un profil et son VIP est importé. Tu peux aussi entrer ta clé dans Réglages › Clé VIP."
+          "a": "Oui. En reliant la télé, tu choisis un profil et son VIP est importé. Tu peux aussi entrer ta clé dans Paramètres › Clé VIP."
         },
         "update": {
           "q": "Comment je mets l'appli à jour ?",
-          "a": "L'appli cherche les mises à jour toute seule et affiche un bandeau quand il y en a une. Tu peux aussi passer par Réglages › Mise à jour. Pas besoin de refaire le tuto."
+          "a": "L'appli cherche les mises à jour toute seule et affiche un bandeau quand il y en a une. Tu peux aussi passer par Paramètres › Mise à jour. Pas besoin de refaire le tuto."
         },
         "playProtect": {
           "q": "Play Protect bloque l'installation.",
@@ -8996,7 +8996,7 @@
         },
         "unlink": {
           "q": "Comment je déconnecte une télé ?",
-          "a": "Sur le site, supprime-la de tes sessions, dans Paramètres. Sur la télé, va dans Réglages › Compte › Se déconnecter."
+          "a": "Sur le site, supprime-la de tes sessions, dans Paramètres. Sur la télé, va dans Paramètres › Compte › Se déconnecter."
         }
       }
     }
@@ -9882,12 +9882,12 @@
       "step6": "Dans le champ, tape le code Downloader indiqué sur la page <1>Appli TV</1>, ou à défaut l'adresse de l'APK. Appuie sur « Go ».",
       "step7": "Quand le fichier est téléchargé, choisis « Installer », puis « Ouvrir ». Downloader propose ensuite de supprimer le fichier APK : tu peux accepter, l'appli reste installée.",
       "linkTitle": "Relier ta télé à ton compte",
-      "link1": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Réglages › Compte › « Connecter mon compte ».",
+      "link1": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Paramètres › Compte › « Connecter mon compte ».",
       "link2": "Scanne le QR code avec ton téléphone, ou tape le code sur la page <1>Appli TV</1> du site. Connecte-toi à ton compte si le site te le demande.",
       "link3": "Choisis le profil à utiliser sur la télé, puis appuie sur « Connecter la télé ». Le code change toutes les 10 minutes : s'il a expiré, tape celui qui s'affiche maintenant.",
-      "linkBody": "Une fois reliée, la télé synchronise la reprise, l'historique et Ma liste avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Réglages › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les <1>Paramètres</1> du site. Tu peux aussi choisir « Se déconnecter » dans Réglages › Compte, sur la télé.",
+      "linkBody": "Une fois reliée, la télé synchronise la reprise, l'historique et Ma liste avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Paramètres › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les <1>Paramètres</1> du site. Tu peux aussi choisir « Se déconnecter » dans Paramètres › Compte, sur la télé.",
       "updateTitle": "Mettre à jour",
-      "updateBody": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Réglages › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer ».",
+      "updateBody": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer ».",
       "troubleTitle": "Ça bloque ?",
       "troubleIntro": "Trouve ton souci ou le message affiché : la solution est juste en dessous.",
       "causeOptionsTitle": "Je ne trouve pas les options",
@@ -9902,7 +9902,7 @@
       "causeStorageTitle": "Plus assez de place",
       "causeStorageBody": "Un Fire TV Stick a peu de stockage. Désinstalle les applis dont tu ne te sers plus, puis relance l'installation. Quand Downloader propose de supprimer le fichier APK, accepte : ça libère aussi de la place.",
       "causeVideoTitle": "La vidéo ne démarre pas",
-      "causeVideoBody": "Dans le lecteur, ouvre Réglages › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix.",
+      "causeVideoBody": "Dans le lecteur, ouvre Paramètres › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix.",
       "causeVideoCta": "Devenir VIP"
     },
     "tvGoogle": {
@@ -9920,12 +9920,12 @@
       "step6": "Quand le fichier est téléchargé, choisis « Installer ». Si Play Protect affiche « Appli bloquée », choisis « Plus de détails », puis « Installer quand même ».",
       "step7": "Choisis « Ouvrir ». Downloader propose ensuite de supprimer le fichier APK : tu peux accepter, l'appli reste installée.",
       "linkTitle": "Relier ta télé à ton compte",
-      "link1": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Réglages › Compte › « Connecter mon compte ».",
+      "link1": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Paramètres › Compte › « Connecter mon compte ».",
       "link2": "Scanne le QR code avec ton téléphone, ou tape le code sur la page <1>Appli TV</1> du site. Connecte-toi à ton compte si le site te le demande.",
       "link3": "Choisis le profil à utiliser sur la télé, puis appuie sur « Connecter la télé ». Le code change toutes les 10 minutes : s'il a expiré, tape celui qui s'affiche maintenant.",
-      "linkBody": "Une fois reliée, la télé synchronise la reprise, l'historique et Ma liste avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Réglages › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les <1>Paramètres</1> du site. Tu peux aussi choisir « Se déconnecter » dans Réglages › Compte, sur la télé.",
+      "linkBody": "Une fois reliée, la télé synchronise la reprise, l'historique et Ma liste avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Paramètres › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les <1>Paramètres</1> du site. Tu peux aussi choisir « Se déconnecter » dans Paramètres › Compte, sur la télé.",
       "updateTitle": "Mettre à jour",
-      "updateBody": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Réglages › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer ».",
+      "updateBody": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer ».",
       "troubleTitle": "Ça bloque ?",
       "troubleIntro": "Trouve ton souci ou le message affiché : la solution est juste en dessous.",
       "causeOptionsTitle": "Je ne trouve pas « Sources inconnues »",
@@ -9940,7 +9940,7 @@
       "causeNotInstalledTitle": "« Application non installée »",
       "causeNotInstalledBody": "Une ancienne version de Movix TV est peut-être installée avec une autre signature (le tampon numérique de l'appli). Désinstalle-la, puis relance l'installation. Ce message peut aussi venir d'un manque de place : désinstalle les applis dont tu ne te sers plus.",
       "causeVideoTitle": "La vidéo ne démarre pas",
-      "causeVideoBody": "Dans le lecteur, ouvre Réglages › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix.",
+      "causeVideoBody": "Dans le lecteur, ouvre Paramètres › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix.",
       "causeVideoCta": "Devenir VIP"
     },
     "tvAndroid": {
@@ -9958,12 +9958,12 @@
       "step6": "Quand le fichier est téléchargé, choisis « Installer ». Si Play Protect affiche « Appli bloquée », choisis « Plus de détails », puis « Installer quand même ».",
       "step7": "Choisis « Ouvrir ». Downloader propose ensuite de supprimer le fichier APK : tu peux accepter, l'appli reste installée.",
       "linkTitle": "Relier ta télé à ton compte",
-      "link1": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Réglages › Compte › « Connecter mon compte ».",
+      "link1": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Paramètres › Compte › « Connecter mon compte ».",
       "link2": "Scanne le QR code avec ton téléphone, ou tape le code sur la page <1>Appli TV</1> du site. Connecte-toi à ton compte si le site te le demande.",
       "link3": "Choisis le profil à utiliser sur la télé, puis appuie sur « Connecter la télé ». Le code change toutes les 10 minutes : s'il a expiré, tape celui qui s'affiche maintenant.",
-      "linkBody": "Une fois reliée, la télé synchronise la reprise, l'historique et Ma liste avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Réglages › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les <1>Paramètres</1> du site. Tu peux aussi choisir « Se déconnecter » dans Réglages › Compte, sur la télé.",
+      "linkBody": "Une fois reliée, la télé synchronise la reprise, l'historique et Ma liste avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Paramètres › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les <1>Paramètres</1> du site. Tu peux aussi choisir « Se déconnecter » dans Paramètres › Compte, sur la télé.",
       "updateTitle": "Mettre à jour",
-      "updateBody": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Réglages › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer ».",
+      "updateBody": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer ».",
       "troubleTitle": "Ça bloque ?",
       "troubleIntro": "Trouve ton souci ou le message affiché : la solution est juste en dessous.",
       "causeOptionsTitle": "Je ne trouve pas « Sources inconnues »",
@@ -9978,7 +9978,7 @@
       "causeNotInstalledTitle": "« Application non installée »",
       "causeNotInstalledBody": "Une ancienne version de Movix TV est peut-être installée avec une autre signature (le tampon numérique de l'appli). Désinstalle-la, puis relance l'installation. Ce message peut aussi venir d'un manque de place : désinstalle les applis dont tu ne te sers plus.",
       "causeVideoTitle": "La vidéo ne démarre pas",
-      "causeVideoBody": "Dans le lecteur, ouvre Réglages › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix.",
+      "causeVideoBody": "Dans le lecteur, ouvre Paramètres › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix.",
       "causeVideoCta": "Devenir VIP"
     },
     "feedback": {

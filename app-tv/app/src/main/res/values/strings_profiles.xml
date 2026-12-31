@@ -35,6 +35,6 @@
 
     <!-- Session supprimée depuis le site pendant la gestion des profils -->
     <string name="profiles_signed_out_title">Plus de compte relié</string>
-    <string name="profiles_signed_out">La session de cette télé a été supprimée depuis le site : elle n\'est plus reliée au compte. Reconnecte-la dans Réglages › Compte.</string>
+    <string name="profiles_signed_out">La session de cette télé a été supprimée depuis le site : elle n\'est plus reliée au compte. Reconnecte-la dans Paramètres › Compte.</string>
     <string name="profiles_close">Fermer</string>
 </resources>
