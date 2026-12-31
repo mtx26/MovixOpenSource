@@ -3,6 +3,7 @@ import Foundation
 nonisolated struct CatalogRow: Sendable, Identifiable {
     var spec: RowSpec
     var items: [MediaItem]
+    var providers: [StreamingProvider] = []
 
     var id: String { spec.id }
 }

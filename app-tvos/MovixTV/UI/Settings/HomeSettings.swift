@@ -31,8 +31,8 @@ struct HomeRowsSettingsView: View {
 
     private var registry: RowRegistry { model.registry }
     private var order: [String] { registry.homeOrder(model.homeRows) }
-    /// Ce que l'accueil affiche vraiment (même règle que l'écran d'accueil).
-    private var visible: Set<String> { Set(registry.homeRows(model.homeRows).map(\.id)) }
+    /// Même règle que l'écran d'accueil ; une rangée de Noël reste cochée le reste de l'année.
+    private var visible: Set<String> { Set(registry.homeRows(model.homeRows, month: nil).map(\.id)) }
 
     var body: some View {
         let order = order

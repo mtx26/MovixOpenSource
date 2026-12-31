@@ -130,7 +130,6 @@ notes en français et en anglais dans `version.json`. Pousser ensuite un tag
 | `Config/` | Clés ajoutées aux Info.plist générés, droits (trousseau partagé) |
 | `scripts/build-icons.swift` | Génère l'icône en couches et l'image Top Shelf à partir du logo d'`app-tv/` |
 | `scripts/build-fonts.py` | Copie les polices d'`app-tv/` avec des noms utilisables sur tvOS |
-| `scripts/export-rows.py` | Exporte le registre des rangées d'`app-tv/` vers `MovixTV/Resources/rows.json` |
 | `scripts/export-keywords.py` | Exporte les mots-clés du CinéGraph du site vers `MovixTV/Resources/keywords.json` |
 | `scripts/embed-tmdb-key.sh` | Étape de build : intègre la clé TMDB du site à l'appli compilée |
 | `scripts/sync-extract.sh` | Recopie l'hôte JavaScript de l'extraction depuis `app-tv/` (le userscript vient directement de `userscript/`) |

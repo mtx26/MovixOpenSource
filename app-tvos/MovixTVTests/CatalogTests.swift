@@ -19,7 +19,9 @@ struct RowRegistryTests {
             #expect(!ids.isEmpty)
             #expect(ids.allSatisfy { registry.all[$0] != nil }, "rangée inconnue dans \(page)")
         }
-        #expect(registry.rows(for: .home).count == registry.defaultVisibleRows)
+        #expect(registry.homeExtras.count == registry.homeExtraIds.count)
+        #expect(registry.all["animes-vf"]?.source == .animeCatalogue && registry.all["sagas"]?.source == .sagas)
+        #expect(registry.sagas.count >= Catalog.homeSagas)
         #expect(registry.rows(for: .movies).first?.id == "films-selection")
     }
 

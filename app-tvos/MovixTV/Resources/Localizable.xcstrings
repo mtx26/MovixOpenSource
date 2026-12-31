@@ -361,17 +361,6 @@
         }
       }
     },
-    "Action asiatique" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Asian action"
-          }
-        }
-      }
-    },
     "Action et aventure" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1686,17 +1675,6 @@
         }
       }
     },
-    "Comédies" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comedies"
-          }
-        }
-      }
-    },
     "Confirme le code" : {
       "localizations" : {
         "en" : {
@@ -1997,28 +1975,6 @@
         }
       }
     },
-    "Diffusion en cours" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Airing now"
-          }
-        }
-      }
-    },
-    "Disponibles en VF" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dubbed in French"
-          }
-        }
-      }
-    },
     "Distribution" : {
       "localizations" : {
         "en" : {
@@ -2059,17 +2015,6 @@
         }
       }
     },
-    "Donghua, l’animation chinoise" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Donghua, Chinese animation"
-          }
-        }
-      }
-    },
     "Donne un nom au profil." : {
       "localizations" : {
         "en" : {
@@ -2086,17 +2031,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drama"
-          }
-        }
-      }
-    },
-    "Drames" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dramas"
           }
         }
       }
@@ -2247,34 +2181,12 @@
         }
       }
     },
-    "En cours de diffusion" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On the air"
-          }
-        }
-      }
-    },
     "En direct" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live"
-          }
-        }
-      }
-    },
-    "En famille" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Family"
           }
         }
       }
@@ -2550,144 +2462,12 @@
         }
       }
     },
-    "Films d’action" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Action"
-          }
-        }
-      }
-    },
-    "Films d’action africains" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "African action"
-          }
-        }
-      }
-    },
-    "Films d’action coréens" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Korean action"
-          }
-        }
-      }
-    },
-    "Films d’action indiens" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indian action"
-          }
-        }
-      }
-    },
-    "Films d’action nigérians" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nigerian action"
-          }
-        }
-      }
-    },
-    "Films d’animation cultes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cult anime movies"
-          }
-        }
-      }
-    },
-    "Films d’animation japonais" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anime movies"
-          }
-        }
-      }
-    },
-    "Films d’animation récents" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Recent anime movies"
-          }
-        }
-      }
-    },
     "Films et séries" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movies and TV shows"
-          }
-        }
-      }
-    },
-    "Films français" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "French movies"
-          }
-        }
-      }
-    },
-    "Films les mieux notés" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top rated movies"
-          }
-        }
-      }
-    },
-    "Films populaires" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Popular movies"
-          }
-        }
-      }
-    },
-    "Films récents" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New movies"
           }
         }
       }
@@ -2914,17 +2694,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hours"
-          }
-        }
-      }
-    },
-    "Hentai" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hentai"
           }
         }
       }
@@ -3630,34 +3399,12 @@
         }
       }
     },
-    "Les années 2010" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The 2010s"
-          }
-        }
-      }
-    },
     "Les changements valent aussi sur le site et sur tes autres appareils." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changes also apply on the site and your other devices."
-          }
-        }
-      }
-    },
-    "Les classiques" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Classics"
           }
         }
       }
@@ -3718,28 +3465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Most recent"
-          }
-        }
-      }
-    },
-    "Les mieux notés" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top rated"
-          }
-        }
-      }
-    },
-    "Les plus populaires" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Most popular"
           }
         }
       }
@@ -3860,17 +3585,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shared lists"
-          }
-        }
-      }
-    },
-    "L’animation coréenne" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Korean animation"
           }
         }
       }
@@ -4041,17 +3755,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Top rated"
-          }
-        }
-      }
-    },
-    "Mini-séries" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Miniseries"
           }
         }
       }
@@ -4297,17 +4000,6 @@
         }
       }
     },
-    "Nollywood, le meilleur du Nigéria" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nollywood"
-          }
-        }
-      }
-    },
     "Nom" : {
       "localizations" : {
         "en" : {
@@ -4388,17 +4080,6 @@
         }
       }
     },
-    "Notre sélection du jour" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This week’s picks"
-          }
-        }
-      }
-    },
     "Nouveau code dans %lld min %@" : {
       "localizations" : {
         "en" : {
@@ -4415,17 +4096,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New profile"
-          }
-        }
-      }
-    },
-    "Nouveaux animés" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New anime"
           }
         }
       }
@@ -5835,17 +5505,6 @@
         }
       }
     },
-    "Science-fiction et fantastique" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sci-fi and fantasy"
-          }
-        }
-      }
-    },
     "Se déconnecter" : {
       "localizations" : {
         "en" : {
@@ -6076,17 +5735,6 @@
         }
       }
     },
-    "Studio Ghibli" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Studio Ghibli"
-          }
-        }
-      }
-    },
     "Suit l'hôte" : {
       "localizations" : {
         "en" : {
@@ -6207,17 +5855,6 @@
         }
       }
     },
-    "Séoul à l’écran" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "K-dramas"
-          }
-        }
-      }
-    },
     "Série" : {
       "localizations" : {
         "en" : {
@@ -6244,105 +5881,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows"
-          }
-        }
-      }
-    },
-    "Séries africaines" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "African shows"
-          }
-        }
-      }
-    },
-    "Séries animées" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animated shows"
-          }
-        }
-      }
-    },
-    "Séries françaises" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "French shows"
-          }
-        }
-      }
-    },
-    "Séries indiennes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indian shows"
-          }
-        }
-      }
-    },
-    "Séries les mieux notées" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top rated shows"
-          }
-        }
-      }
-    },
-    "Séries nigérianes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nigerian shows"
-          }
-        }
-      }
-    },
-    "Séries populaires" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Popular shows"
-          }
-        }
-      }
-    },
-    "Séries récentes" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New shows"
-          }
-        }
-      }
-    },
-    "Séries terminées" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Finished shows"
           }
         }
       }
@@ -6468,17 +6006,6 @@
         }
       }
     },
-    "Tout le catalogue des animés" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full anime catalogue"
-          }
-        }
-      }
-    },
     "TV en direct" : {
       "localizations" : {
         "en" : {
@@ -6529,17 +6056,6 @@
         }
       }
     },
-    "Tendances du jour" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trending today"
-          }
-        }
-      }
-    },
     "Terminé" : {
       "localizations" : {
         "en" : {
@@ -6586,17 +6102,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Themes in common: %@"
-          }
-        }
-      }
-    },
-    "Thrillers" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thrillers"
           }
         }
       }
@@ -6661,39 +6166,6 @@
         }
       }
     },
-    "Top 10 des animés les mieux notés" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top 10 anime"
-          }
-        }
-      }
-    },
-    "Top 10 des films aujourd’hui" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top 10 movies today"
-          }
-        }
-      }
-    },
-    "Top 10 des séries aujourd’hui" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Top 10 shows today"
-          }
-        }
-      }
-    },
     "Tous les titres sont proposés." : {
       "localizations" : {
         "en" : {
@@ -6730,17 +6202,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
-          }
-        }
-      }
-    },
-    "Tout le catalogue" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full catalogue"
           }
         }
       }

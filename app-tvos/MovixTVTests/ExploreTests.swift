@@ -29,7 +29,7 @@ struct ExploreTests {
         #expect(p["with_origin_country"] == "KR")
         #expect(p["with_watch_providers"] == "8" && p["watch_region"] == "FR")
         filter = DiscoverFilter(sort: .newest)
-        #expect(filter.spec.params["primary_release_date.lte"] == "@today")
+        #expect(filter.spec.params["primary_release_date.lte"] == "-0")
         #expect(DiscoverFilter().spec.params["vote_count.gte"] == nil)
     }
 
