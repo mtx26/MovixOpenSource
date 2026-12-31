@@ -52,12 +52,14 @@ struct PartiesScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             HStack(spacing: 32) {
                 TextField("Code du salon", text: $code)
+                    .font(Theme.body(28))
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .prefersRootFocus(true, in: rootFocus)
                     .accessibilityLabel(Text("Code du salon"))
                     .frame(width: 520)
                 TextField("Ton nom", text: $name)
+                    .font(Theme.body(28))
                     .autocorrectionDisabled()
                     .accessibilityLabel(Text("Ton nom"))
                     .frame(width: 520)
