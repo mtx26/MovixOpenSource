@@ -50,11 +50,8 @@ private struct CineStartScreen: View {
                         .font(Theme.body(28))
                         .foregroundStyle(Theme.textMuted)
                 }
-                TextField("Film, série, artiste", text: $query)
-                    .font(Theme.body(28))
-                    .autocorrectionDisabled()
-                    .accessibilityLabel(Text("Film, série, artiste"))
-                    .frame(width: 900)
+                InputField(label: String(localized: "Film, série, artiste", bundle: L10n.bundle), text: $query)
+                    .frame(width: 900, height: 92)
                     .focusSection()
                 if typed.count < 2 { Text("Tendances").font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text) }
                 if failed {

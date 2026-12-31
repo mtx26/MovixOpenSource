@@ -66,9 +66,8 @@ struct LiveScreen: View {
                     ScreenTitle(text: Text("TV en direct"))
                     Spacer()
                     if !all.isEmpty {
-                        TextField("Chercher une chaîne", text: $query)
-                            .font(Theme.body(28))
-                            .frame(width: 520)
+                        InputField(label: String(localized: "Chercher une chaîne", bundle: L10n.bundle), text: $query)
+                            .frame(width: 520, height: 92)
                     }
                 }
                 .focusSection()

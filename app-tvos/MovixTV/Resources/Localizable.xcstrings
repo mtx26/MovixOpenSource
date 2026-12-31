@@ -4450,6 +4450,16 @@
         }
       }
     },
+    "OK pour modifier" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press OK to edit"
+          }
+        }
+      }
+    },
     "On se retrouve demain à l'aube.\nEt cette fois, ne sois pas en retard." : {
       "localizations" : {
         "en" : {
