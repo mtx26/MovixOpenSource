@@ -248,7 +248,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .found .rec { padding: 8px 0 0 24px; }
 .found h2 { font: 700 30px/36px Bricolage, sans-serif; margin-bottom: 28px; }
 .found .in h2 { margin: 28px 0 0; }
-.found .named .nc { margin: 0 67px 20px 0; }
+.found .named .nc { margin: 0 44px 20px 0; }
 .found .named .card { margin: 0; }
 .found .named .ct { height: auto; margin-top: 14px; }
 .found .strip { margin: 0 -96px 0 -48px; padding: 24px 0 24px 32px; }
