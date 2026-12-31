@@ -101,6 +101,7 @@ struct RootView: View {
             guard model.accounts.ageLimit != 0 else { return }
             if case .live = router.overlay { router.overlay = nil }
             router.leaveClosedPages()
+            if case .player(let target) = router.overlay { Task { await recheck(target) } }
         }
         // Profil en cours supprimé sur le site : choisir un autre profil.
         .onChange(of: model.accounts.currentProfileGone) {
@@ -140,6 +141,12 @@ struct RootView: View {
                 open(link)
             }
         }
+    }
+
+    /// Limite changée pendant une lecture : la vidéo s'arrête si le profil n'y a plus droit.
+    private func recheck(_ target: PlayTarget) async {
+        let access = try? await model.catalog.access(type: target.request.type, id: target.request.tmdbId)
+        if access != .allowed, router.overlay == .player(target) { router.overlay = nil }
     }
 
     /// Lancement : écran de liaison proposé une fois, sinon « Qui regarde ? »
