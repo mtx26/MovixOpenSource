@@ -184,7 +184,7 @@ struct SharedPartyTests {
 
     @Test func jumpsAndGaps() {
         for c in cases.roomJump { #expect(PartySync.roomJump(from: c.before, to: c.after) == c.jump, "\(c.name)") }
-        for c in cases.length { #expect(PartySync.lengthText(Int(c.seconds)) == c.text, "\(c.name)") }
+        for c in cases.length { #expect(PartySync.gapText(c.seconds) == c.text, "\(c.name)") }
         for c in cases.left { #expect(PartySync.secondsLeft(until: c.end, now: c.now) == c.seconds, "\(c.name)") }
         for c in cases.gap { #expect(PartySync.gapText(c.seconds) == c.text, "\(c.name)") }
         #expect(PartySync.wholeGap(1e300) == 359_999 && PartySync.wholeGap(-.infinity) == -359_999 && PartySync.wholeGap(.nan) == nil)

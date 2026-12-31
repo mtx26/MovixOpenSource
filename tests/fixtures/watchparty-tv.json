@@ -58,7 +58,8 @@
   "gap": [
     {"name": "Écart en secondes", "seconds": -11.6, "text": "12 s"},
     {"name": "Écart en minutes", "seconds": 65, "text": "1 min 05"},
-    {"name": "Écart en heures", "seconds": 3725, "text": "1 h 02"}
+    {"name": "Écart en heures", "seconds": 3725, "text": "1 h 02"},
+    {"name": "Heure ronde", "seconds": 3600, "text": "1 h"}
   ],
   "length": [
     {"name": "Durée ronde", "seconds": 120, "text": "2 min"},
@@ -72,6 +73,7 @@
   ],
   "title": [
     {"name": "Épisode", "media": {"title": "A", "mediaType": "tv", "mediaId": "94997", "seasonNumber": 2, "episodeNumber": 3, "isAnime": false}, "request": {"type": "tv", "id": 94997, "season": 2, "episode": 3, "animeMode": false}},
+    {"name": "Épisode spécial (saison 0)", "media": {"title": "A", "mediaType": "tv", "mediaId": "94997", "seasonNumber": 0, "episodeNumber": 2, "isAnime": false}, "request": {"type": "tv", "id": 94997, "season": 0, "episode": 2, "animeMode": false}},
     {"name": "Film", "media": {"title": "A", "mediaType": "movie", "mediaId": "27205", "seasonNumber": null}, "request": {"type": "movie", "id": 27205}},
     {"name": "Titre inconnu", "media": {"title": "A", "mediaType": "movie", "mediaId": null}, "request": null}
   ]

@@ -71,15 +71,9 @@ nonisolated enum PartySync {
     /// Écart avec le salon, écrit comme sur le site.
     static func gapText(_ seconds: Double) -> String {
         let total = Int(abs(seconds).rounded()), minutes = total / 60
-        func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
         if total < 60 { return "\(total) s" }
-        return minutes < 60 ? "\(minutes) min \(two(total % 60))" : "\(minutes / 60) h \(two(minutes % 60))"
-    }
-
-    /// Durée ronde écrite sans ses secondes : « 2 min ».
-    static func lengthText(_ seconds: Int) -> String {
-        let text = gapText(Double(seconds))
-        return text.hasSuffix(" 00") ? String(text.dropLast(3)) : text
+        let (whole, rest) = minutes < 60 ? ("\(minutes) min", total % 60) : ("\(minutes / 60) h", minutes % 60)
+        return rest == 0 ? whole : "\(whole) \(rest < 10 ? "0" : "")\(rest)"
     }
 
     /// Secondes restantes avant `end`, à l'heure du serveur `now`, en millisecondes.

@@ -4811,12 +4811,12 @@
         }
       }
     },
-    "Salons injoignables. Réessayer" : {
+    "Salons injoignables" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rooms unreachable. Try again"
+            "value" : "Rooms unreachable"
           }
         }
       }

@@ -89,7 +89,11 @@ struct PartiesScreen: View {
             } else if rooms != nil {
                 Text("Aucun salon public en ce moment.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
             } else if failed {
-                Button { Task { await load() } } label: { Text("Salons injoignables. Réessayer") }.buttonStyle(PillButtonStyle())
+                VStack(alignment: .leading, spacing: 24) {
+                    Text("Salons injoignables").font(Theme.display(34)).foregroundStyle(Theme.text)
+                    Text("Vérifie la connexion, puis réessaie.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                    Button { Task { await load() } } label: { Text("Réessayer") }.buttonStyle(PillButtonStyle())
+                }
             } else {
                 ProgressView()
             }

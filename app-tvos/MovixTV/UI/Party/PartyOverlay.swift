@@ -96,9 +96,9 @@ struct PartyOverlay: View {
                 pill(gap > 0 ? Text("Tu es à \(text) du salon (en retard)") : Text("Tu es à \(text) du salon (en avance)"))
             }
             if let vote = party.vote, party.voteLeft > 0 {
-                pill(Text("\(vote.nickname) demande une pause de \(PartySync.lengthText(vote.seconds)) · encore \(party.voteLeft) s"))
+                pill(Text("\(vote.nickname) demande une pause de \(PartySync.gapText(Double(vote.seconds))) · encore \(party.voteLeft) s"))
             }
-            if party.pauseLeft > 0 { pill(Text("Pause : reprise dans \(PartySync.lengthText(party.pauseLeft))")) }
+            if party.pauseLeft > 0 { pill(Text("Pause : reprise dans \(PartySync.gapText(Double(party.pauseLeft)))")) }
             if party.resumeIn > 0 { pill(Text("Reprise dans \(party.resumeIn) s")) }
             if party.waitedFor { pill(Text("Le salon attend que ta vidéo charge…")) } else if !party.waitingFor.isEmpty { pill(Text("Le salon attend \(L10n.names(party.waitingFor.map(\.nickname), in: model.language.resolved))")) }
             if let reaction = party.reaction { pill(Text(verbatim: "\(reaction.emoji)  \(reaction.nickname)")) }
