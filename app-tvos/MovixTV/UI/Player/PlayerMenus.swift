@@ -204,6 +204,6 @@ private final class RemoteActivity: UIGestureRecognizer {
 }
 
 /// Le menu Vitesse du système écrit le nom chiffré (« 0,25× »), pas `localizedName` : les deux disent la même chose ici.
-private final class NamedSpeed: AVPlaybackSpeed {
+nonisolated private final class NamedSpeed: AVPlaybackSpeed {
     override var localizedNumericName: String { localizedName }
 }
