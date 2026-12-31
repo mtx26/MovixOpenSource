@@ -39,6 +39,8 @@ interface PartyPlayer {
     val duration: Double?
     /** Secondes déjà chargées devant la lecture. */
     val ahead: Double
+    /** Réserve pleine : le lecteur ne charge plus rien. */
+    val full: Boolean
     /** Lecture voulue, même pendant un chargement. */
     val playing: Boolean
     val rate: Double
@@ -695,7 +697,8 @@ class WatchParty(
         // Pas encore placé : sa position n'est pas celle d'où il repartira.
         if (placing > 0) return emitReport(waiting = false, position = null, ready = false)
         val rest = (p.duration ?: Double.MAX_VALUE) - p.position
-        val ready = p.ended || (!p.buffering && p.ahead >= minOf(needed, rest - 0.1))
+        // Une vidéo lourde remplit la mémoire de la télé avant `needed` : elle ne serait jamais prête.
+        val ready = p.ended || (!p.buffering && (p.ahead >= minOf(needed, rest - 0.1) || (p.full && p.ahead >= READY_AHEAD)))
         emitReport(waiting, p.position, ready)
     }
     private fun emitReport(waiting: Boolean, position: Double?, ready: Boolean, apart: Boolean = false) {

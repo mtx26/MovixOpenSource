@@ -614,6 +614,11 @@ export class Player {
     this.open({ ...this.target, ...this.next });
   }
 
+  /** hls.js réduit `maxMaxBufferLength` quand la mémoire de la télé est pleine. */
+  get bufferTarget(): number | null {
+    return this.hls ? Math.min(this.hls.config.maxBufferLength, this.hls.config.maxMaxBufferLength) : null;
+  }
+
   // ---------- pistes ----------
 
   levels(): Array<{ index: number; height: number }> {

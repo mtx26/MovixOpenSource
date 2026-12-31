@@ -279,3 +279,16 @@ test('Réseau perdu trop longtemps : le salon n’est pas dit fermé', () =>
     }
     eq(party.ending, 'dropped');
   }));
+
+for (const [nom, reserve, pret] of [['pleine à 10 s', 10, true], ['qui peut encore grandir', 40, false]] as const) {
+  test(`Synchro : 24 s d’avance exigées, réserve ${nom}`, () =>
+    salon(({ party, video, envois, attend }) => {
+      party.player.bufferTarget = reserve;
+      (video as any).buffered = { length: 1, start: () => 0, end: () => video.currentTime + 12 };
+      party.onMessage('lossless:state', { waitingFor: [], readyBuffers: { paul: 24 } });
+      attend(10000);
+      party.placing = 0;
+      party.report(false);
+      eq(envois.filter(([n]) => n === 'lossless:report').pop()![1].ready, pret);
+    }, { syncMode: 'lossless' }));
+}

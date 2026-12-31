@@ -52,6 +52,8 @@ export interface PartyPlayer {
   current: Source | null;
   readonly live: boolean;
   speed: number;
+  /** Secondes que ce lecteur sait charger d'avance ; `null` : inconnu. */
+  readonly bufferTarget: number | null;
   open(target: Target): void;
 }
 /** `dropped` : réseau perdu trop longtemps ; le salon existe peut-être encore. */
@@ -816,8 +818,10 @@ export class Party {
   private report(waiting: boolean): void {
     if (Date.now() - this.lastBeat < HEARTBEAT_MS) return;
     this.lastBeat = Date.now();
+    // Jamais plus que ce que ce lecteur sait charger : il ne serait jamais prêt.
+    const needed = Math.min(this.needed, this.player!.bufferTarget ?? LOSSLESS_READY_BUFFER_SECONDS);
     // Pas encore placé : sa position n'est pas celle d'où il repartira.
-    this.emitReport(this.placing ? { waiting: false, position: null, ready: false } : { waiting, position: this.video!.currentTime, ready: isReadyToResume(this.video!, this.needed) });
+    this.emitReport(this.placing ? { waiting: false, position: null, ready: false } : { waiting, position: this.video!.currentTime, ready: isReadyToResume(this.video!, needed) });
   }
   private emitReport(report: { waiting: boolean; position: number | null; ready: boolean; apart?: boolean }): void {
     if (this.mode === 'lossless') this.emit('lossless:report', report);

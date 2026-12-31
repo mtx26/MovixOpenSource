@@ -1394,6 +1394,7 @@ class PlayerController(
         override val position get() = player.currentPosition / 1000.0
         override val duration get() = player.duration.takeIf { it > 0 }?.let { it / 1000.0 }
         override val ahead get() = player.totalBufferedDuration / 1000.0
+        override val full get() = !player.isLoading
         override val playing get() = player.playWhenReady && !ended
         override val rate get() = player.playbackParameters.speed.toDouble()
         override val buffering get() = player.playbackState == Player.STATE_BUFFERING || player.playbackState == Player.STATE_IDLE
