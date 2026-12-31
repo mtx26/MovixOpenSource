@@ -307,6 +307,5 @@ fun lengthText(context: Context, type: MediaType, seasons: Int, minutes: Int?): 
     else -> context.getString(R.string.duration_hm, minutes / 60, minutes % 60)
 }
 
-/** Deux genres au plus : « Fantastique, drame ». Un sigle garde ses majuscules : « Drame, SF et fantastique ». */
-fun genresText(names: List<String>): String =
-    names.take(2).mapIndexed { i, name -> if (i == 0 || name.getOrNull(1)?.isUpperCase() == true) name else name.lowercase() }.joinToString(", ")
+/** Deux genres au plus : « Drame, Policier ». */
+fun genresText(names: List<String>): String = names.take(2).joinToString(", ")

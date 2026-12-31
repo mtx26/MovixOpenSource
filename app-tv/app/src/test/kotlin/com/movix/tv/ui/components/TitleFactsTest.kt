@@ -5,9 +5,8 @@ import org.junit.Test
 
 class TitleFactsTest {
     @Test
-    fun `deux genres au plus, le second en minuscules`() {
-        assertEquals("Science-Fiction, aventure", genresText(listOf("Science-Fiction", "Aventure", "Drame")))
-        assertEquals("Drame, SF et fantastique", genresText(listOf("Drame", "SF et fantastique")))
+    fun `deux genres au plus`() {
+        assertEquals("Science-Fiction, Aventure", genresText(listOf("Science-Fiction", "Aventure", "Drame")))
         assertEquals("Drame", genresText(listOf("Drame")))
         assertEquals("", genresText(emptyList()))
     }

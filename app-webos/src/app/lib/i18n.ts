@@ -51,8 +51,8 @@ export function lengthText(type: string, seasons: number, minutes: number): stri
 }
 /** Texte [key], ou [name] si l'appli ne le traduit pas. */
 export const known = (key: string, name: string) => (t(key) === key ? name : t(key));
-/** Deux genres au plus : « Fantastique, drame ». Un sigle garde ses majuscules : « Drame, SF et fantastique ». */
-export const genresText = (names: string[]) => names.slice(0, 2).map((n, i) => (i && !/^.[A-Z]/.test(n) ? n.toLowerCase() : n)).join(', ');
+/** Deux genres au plus : « Drame, Policier ». */
+export const genresText = (names: string[]) => names.slice(0, 2).join(', ');
 export function clock(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds || 0));
   const h = Math.floor(s / 3600);
