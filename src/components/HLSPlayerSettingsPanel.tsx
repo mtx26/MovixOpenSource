@@ -1,13 +1,13 @@
 import React, {
   useCallback, useEffect, useMemo, useRef, useState,
 } from 'react';
+import { SwitchMark } from '@/components/ui/switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLightMode } from '../context/LightModeContext';
 import { ChevronRight, ExternalLink, Gauge, Loader2 } from 'lucide-react';
 import ReactCountryFlag from 'react-country-flag';
 import { isPlainLanguageLabel, resolveLanguageCode } from '../utils/languageAliases';
-import { Select, SelectTrigger, SelectContent, SelectItem } from '@/components/ui/select';
-import CustomDropdown from './CustomDropdown';
+import { Select } from '@/components/ui/select';
 import { computeFacets, filterTracks } from '../services/subtitles/index.ts';
 import type { SubtitleFilters, SubtitleTrack } from '../services/subtitles/index.ts';
 import { SubtitleDelayControl } from './subtitles/SubtitleDelayControl';
@@ -1703,9 +1703,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                           <span className="block text-white">{t('watch.pauseGrayscale')}</span>
                           <span className="block mt-1 text-xs text-gray-400">{t('watch.pauseGrayscaleDesc')}</span>
                         </span>
-                        <span aria-hidden="true" className={`relative w-10 h-5 shrink-0 rounded-full transition-colors ${pauseGrayscaleEnabled ? 'bg-red-600' : 'bg-gray-600'}`}>
-                          <span className={`absolute top-0.5 left-0.5 h-4 w-4 bg-white rounded-full transition-transform ${pauseGrayscaleEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
-                        </span>
+                        <SwitchMark checked={pauseGrayscaleEnabled} size="sm" />
                       </button>
                     </div>
 
@@ -1851,7 +1849,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                     ) : (
                       <div className="mb-4 p-3 bg-gray-800/40 rounded-lg border border-gray-700/50">
                         <div className="flex items-start space-x-3">
-                          <div className="text-blue-400 text-lg">ℹ️</div>
+                          <div className="text-white/80 text-lg">ℹ️</div>
                           <div className="flex-1">
                             <h4 className="text-sm text-white font-medium mb-1">{t('watch.noBuiltInSubtitles')}</h4>
                             <p className="text-xs text-gray-300 mb-2">
@@ -1871,7 +1869,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                       <div className="px-2">
                         {/* Show info about what type of content is supported */}
                         {tvShowId && seasonNumber && episodeNumber ? (
-                          <div className="text-xs text-blue-400 mb-2 px-2 py-1 bg-blue-900/20 rounded">
+                          <div className="text-xs text-red-400 mb-2 px-2 py-1 bg-white/10 rounded">
                             {t('watch.tvShowSeasonEp', { season: seasonNumber, episode: episodeNumber })}
                           </div>
                         ) : movieId ? (
@@ -1906,31 +1904,18 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                               <label className="text-xs text-gray-300 block mb-1">{t('watch.chooseLanguage')}</label>
                               <Select
                                 value={subtitleFilters.lang}
-                                onValueChange={(val) => {
+                                onChange={(val) => {
                                   setSubtitleFilters(prev => ({ ...prev, lang: val }));
                                   setVisibleResultCount(60);
                                 }}
-                              >
-                                <SelectTrigger>
-                                  <span className="flex items-center gap-2 truncate">
-                                    {subtitleFilters.lang === 'all'
-                                      ? t('watch.filterAllLanguages')
-                                      : getLanguageName?.(subtitleFilters.lang)}
-                                  </span>
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {subtitleFacets.languages.map(option => (
-                                    <SelectItem key={option.value} value={option.value}>
-                                      <span className="flex items-center gap-2">
-                                        {option.value === 'all'
-                                          ? t('watch.filterAllLanguages')
-                                          : getLanguageName?.(option.value)}
-                                        <span className="text-gray-500 text-xs">({option.count})</span>
-                                      </span>
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                                placeholder={t('watch.filterAllLanguages')}
+                                options={subtitleFacets.languages.map(option => ({
+                                  value: option.value,
+                                  label: option.value === 'all' ? t('watch.filterAllLanguages') : getLanguageName?.(option.value) ?? option.value,
+                                  count: option.count,
+                                  pinned: option.value === 'all',
+                                }))}
+                              />
                             </div>
 
                             {/* Filtre source */}
@@ -2041,40 +2026,16 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <label className="text-xs text-gray-300 block mb-1">{t('watch.translateTo')}</label>
                         <Select
                           value={translateSubsTo || ''}
-                          onValueChange={(val) => setTranslateSubsTo(val || null)}
-                        >
-                          <SelectTrigger>
-                            {translateSubsTo && TRANSLATION_LANGS.find(l => l.code === translateSubsTo) ? (
-                              <span className="flex items-center gap-2 truncate">
-                                <ReactCountryFlag
-                                  countryCode={TRANSLATION_LANGS.find(l => l.code === translateSubsTo)!.country}
-                                  svg
-                                  style={{ width: 18, height: 18, borderRadius: '3px' }}
-                                />
-                                {t(`watch.translationLanguages.${translateSubsTo}`)}
-                              </span>
-                            ) : (
-                              <span className="truncate">{t('watch.noTranslation')}</span>
-                            )}
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="">
-                              {t('watch.noTranslation')}
-                            </SelectItem>
-                            {TRANSLATION_LANGS.map((lang) => (
-                              <SelectItem key={lang.code} value={lang.code}>
-                                <span className="flex items-center gap-2">
-                                  <ReactCountryFlag
-                                    countryCode={lang.country}
-                                    svg
-                                    style={{ width: 18, height: 18, borderRadius: '3px' }}
-                                  />
-                                  {t(`watch.translationLanguages.${lang.code}`)}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          onChange={(val) => setTranslateSubsTo(val || null)}
+                          options={[
+                            { value: '', label: t('watch.noTranslation'), pinned: true },
+                            ...TRANSLATION_LANGS.map((lang) => ({
+                              value: lang.code,
+                              label: t(`watch.translationLanguages.${lang.code}`),
+                              icon: <ReactCountryFlag countryCode={lang.country} svg style={{ width: 18, height: 18, borderRadius: '3px' }} />,
+                            })),
+                          ]}
+                        />
                       </div>
 
                       {/* Translate / Cancel button */}
@@ -2303,7 +2264,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                           }`}
                       >
                         <span>{saveProgressEnabled ? t('watch.enabled') : t('watch.disabled')}</span>
-                        <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${saveProgressEnabled ? 'bg-green-500' : 'bg-gray-600'}`}>
+                        <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${saveProgressEnabled ? 'bg-red-600' : 'bg-white/20'}`}>
                           <motion.div
                             className="w-3.5 h-3.5 bg-white rounded-full shadow-md"
                             layout
@@ -2324,7 +2285,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                           }`}
                       >
                         <span>{autoNextEpisodeEnabled ? t('watch.enabled') : t('watch.disabled')}</span>
-                        <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${autoNextEpisodeEnabled ? 'bg-green-500' : 'bg-gray-600'}`}>
+                        <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${autoNextEpisodeEnabled ? 'bg-red-600' : 'bg-white/20'}`}>
                           <motion.div
                             className="w-3.5 h-3.5 bg-white rounded-full shadow-md"
                             layout
@@ -2346,7 +2307,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                             }`}
                         >
                           <span>{keepFullscreenOnEpisodeChange ? t('watch.enabled') : t('watch.disabled')}</span>
-                          <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${keepFullscreenOnEpisodeChange ? 'bg-green-500' : 'bg-gray-600'}`}>
+                          <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${keepFullscreenOnEpisodeChange ? 'bg-red-600' : 'bg-white/20'}`}>
                             <motion.div
                               className="w-3.5 h-3.5 bg-white rounded-full shadow-md"
                               layout
@@ -2369,7 +2330,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                             }`}
                         >
                           <span>{resumePlaybackOnEpisodeChange ? t('watch.enabled') : t('watch.disabled')}</span>
-                          <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${resumePlaybackOnEpisodeChange ? 'bg-green-500' : 'bg-gray-600'}`}>
+                          <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${resumePlaybackOnEpisodeChange ? 'bg-red-600' : 'bg-white/20'}`}>
                             <motion.div
                               className="w-3.5 h-3.5 bg-white rounded-full shadow-md"
                               layout
@@ -2392,7 +2353,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                             }`}
                         >
                           <span>{keepPipOnEpisodeChange ? t('watch.enabled') : t('watch.disabled')}</span>
-                          <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${keepPipOnEpisodeChange ? 'bg-green-500' : 'bg-gray-600'}`}>
+                          <div className={`w-10 h-5 flex items-center rounded-full p-1 transition-colors ${keepPipOnEpisodeChange ? 'bg-red-600' : 'bg-white/20'}`}>
                             <motion.div
                               className="w-3.5 h-3.5 bg-white rounded-full shadow-md"
                               layout
@@ -2644,49 +2605,49 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                     {/* Cinema */}
                     <button
                       onClick={() => handleAudioEnhancerChange('cinema')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'cinema' ? 'bg-gray-800 border-l-4 border-purple-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'cinema' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={audioEnhancerMode === 'cinema' ? 'text-purple-400 font-medium' : 'text-white'}>{t('watch.audioCinema')}</span>
+                        <span className={audioEnhancerMode === 'cinema' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.audioCinema')}</span>
                         <span className="text-xs text-gray-500">{t('watch.audioCinemaDesc')}</span>
                       </div>
-                      {audioEnhancerMode === 'cinema' && <span className="text-xs px-2 py-1 bg-purple-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {audioEnhancerMode === 'cinema' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Music */}
                     <button
                       onClick={() => handleAudioEnhancerChange('music')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'music' ? 'bg-gray-800 border-l-4 border-blue-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'music' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={audioEnhancerMode === 'music' ? 'text-blue-400 font-medium' : 'text-white'}>{t('watch.audioMusic')}</span>
+                        <span className={audioEnhancerMode === 'music' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.audioMusic')}</span>
                         <span className="text-xs text-gray-500">{t('watch.audioMusicDesc')}</span>
                       </div>
-                      {audioEnhancerMode === 'music' && <span className="text-xs px-2 py-1 bg-blue-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {audioEnhancerMode === 'music' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Dialogue */}
                     <button
                       onClick={() => handleAudioEnhancerChange('dialogue')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'dialogue' ? 'bg-gray-800 border-l-4 border-green-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'dialogue' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={audioEnhancerMode === 'dialogue' ? 'text-green-400 font-medium' : 'text-white'}>{t('watch.audioDialogue')}</span>
+                        <span className={audioEnhancerMode === 'dialogue' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.audioDialogue')}</span>
                         <span className="text-xs text-gray-500">{t('watch.audioDialogueDesc')}</span>
                       </div>
-                      {audioEnhancerMode === 'dialogue' && <span className="text-xs px-2 py-1 bg-green-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {audioEnhancerMode === 'dialogue' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Custom */}
                     <button
                       onClick={() => handleAudioEnhancerChange('custom')}
-                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'custom' ? 'bg-gray-800 border-l-4 border-orange-600 pl-3' : 'bg-gray-900/60 text-white'}`}
+                      className={`w-full px-4 py-3 text-sm text-left hover:bg-gray-800/80 rounded-lg flex justify-between items-center transition-colors ${audioEnhancerMode === 'custom' ? 'bg-gray-800 border-l-4 border-red-600 pl-3' : 'bg-gray-900/60 text-white'}`}
                     >
                       <div className="flex flex-col">
-                        <span className={audioEnhancerMode === 'custom' ? 'text-orange-400 font-medium' : 'text-white'}>{t('watch.audioCustom')}</span>
+                        <span className={audioEnhancerMode === 'custom' ? 'text-red-400 font-medium' : 'text-white'}>{t('watch.audioCustom')}</span>
                         <span className="text-xs text-gray-500">{t('watch.audioCustomDesc')}</span>
                       </div>
-                      {audioEnhancerMode === 'custom' && <span className="text-xs px-2 py-1 bg-orange-600 text-white rounded-full">{t('watch.active')}</span>}
+                      {audioEnhancerMode === 'custom' && <span className="text-xs px-2 py-1 bg-red-600 text-white rounded-full">{t('watch.active')}</span>}
                     </button>
 
                     {/* Custom Audio Sliders */}

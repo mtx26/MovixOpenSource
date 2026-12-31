@@ -7,7 +7,7 @@ import {
 import { useHeroHidden } from '@/hooks/useHeroVisibility';
 import { createMediaColorFilePreview, releaseMediaColorFilePreview, type MediaColorPreviewImage } from '@/services/mediaColorService';
 import { BgColorPickerPanel } from './BgColorPickerPanel';
-import { SettingsToggle } from './SettingsToggle';
+import { Switch } from '../ui/switch';
 import { MediaColorAlgorithmSettings } from './MediaColorAlgorithmSettings';
 import { SettingsDisclosure } from './SettingsDisclosure';
 import {
@@ -198,11 +198,11 @@ export function MediaColorSettings() {
                           </label>
                           <p id={`${id}-shared-description`} className="mt-1 text-xs leading-relaxed text-gray-300">{t('settings.mediaColors.sharedDescription')}</p>
                         </div>
-                        <SettingsToggle
+                        <Switch
                           id={`${id}-shared`}
                           checked={settings.sharedFixedColor}
                           aria-describedby={`${id}-shared-description`}
-                          onToggle={() => save({
+                          onCheckedChange={() => save({
                             sharedFixedColor: !settings.sharedFixedColor,
                             ...(!settings.sharedFixedColor && target === 'cards' ? { heroColor: settings.cardsColor } : {}),
                           })}
@@ -218,11 +218,11 @@ export function MediaColorSettings() {
                           <label htmlFor={`${id}-ignore-light-bg`} className="cursor-pointer text-sm font-medium text-white">{t('settings.mediaColors.ignoreLightBackgrounds')}</label>
                           <p id={`${id}-ignore-light-bg-description`} className="mt-1 max-w-prose text-xs leading-relaxed text-gray-300">{t('settings.mediaColors.ignoreLightBackgroundsDescription')}</p>
                         </div>
-                        <SettingsToggle
+                        <Switch
                           id={`${id}-ignore-light-bg`}
                           checked={target === 'hero' ? settings.heroIgnoreLightBackgrounds : settings.cardsIgnoreLightBackgrounds}
                           aria-describedby={`${id}-ignore-light-bg-description`}
-                          onToggle={() => save(target === 'hero'
+                          onCheckedChange={() => save(target === 'hero'
                             ? { heroIgnoreLightBackgrounds: !settings.heroIgnoreLightBackgrounds }
                             : { cardsIgnoreLightBackgrounds: !settings.cardsIgnoreLightBackgrounds })}
                         />
@@ -233,11 +233,11 @@ export function MediaColorSettings() {
                         <label htmlFor={`${id}-base-gradient`} className="cursor-pointer text-sm font-medium text-white">{t('settings.mediaColors.readability')}</label>
                         <p id={`${id}-base-gradient-description`} className="mt-1 max-w-prose text-xs leading-relaxed text-gray-300">{t(`settings.mediaColors.${target}BaseGradientDescription`)}</p>
                       </div>
-                      <SettingsToggle
+                      <Switch
                         id={`${id}-base-gradient`}
                         checked={target === 'hero' ? settings.heroBaseGradient : settings.cardsBaseGradient}
                         aria-describedby={`${id}-base-gradient-description`}
-                        onToggle={() => save(target === 'hero'
+                        onCheckedChange={() => save(target === 'hero'
                           ? { heroBaseGradient: !settings.heroBaseGradient }
                           : { cardsBaseGradient: !settings.cardsBaseGradient })}
                       />

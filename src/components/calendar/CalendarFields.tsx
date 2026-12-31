@@ -9,7 +9,7 @@
  * Ce popover est rendu **en portail, en position fixe**, et non en `absolute`
  * sous son champ : le formulaire vit dans une modale dont le corps défile
  * (`overflow-y-auto`), qui rognerait un menu débordant vers le bas. Même
- * approche que `CustomDropdown`, dont ces champs reprennent la mécanique sans
+ * approche que la liste `Select`, dont ces champs reprennent la mécanique sans
  * en reprendre l'habillage — celui-ci est gris et bleu, là où le calendrier
  * suit le rouge du site.
  */

@@ -6,7 +6,7 @@ import type { TFunction } from 'i18next';
 import { MotionConfig } from 'framer-motion';
 import AddToListMenu from '../components/AddToListMenu';
 import DetailsSkeleton from '../components/skeletons/DetailsSkeleton';
-import { DetailsSelect } from '@/components/details/DetailsSelect';
+import { Select } from '@/components/ui/select';
 import ShareButtons from '../components/ShareButtons';
 import { useAdFreePopup } from '../context/AdFreePopupContext';
 import CharactersSection from '../components/CharactersSection';
@@ -833,7 +833,7 @@ const TVDetails = (): JSX.Element => {
                 // data-reveal-grid : le titre puis le menu montent en cascade, comme les épisodes.
                 <div data-reveal-grid className="mt-3 max-w-md">
                   <p className="mb-2 text-sm font-medium text-white/60">{t('details.selectEpisode')}</p>
-                  <DetailsSelect
+                  <Select
                     options={dropdownOptions}
                     value={selectedEpisode ? selectedEpisode.toString() : ''}
                     onChange={(value) => playEpisode(Number(value))}
