@@ -31,7 +31,7 @@ export function UpdateScreen() {
   );
 }
 
-/** Paramètres > À propos. */
+/** Paramètres > Mise à jour. */
 export function UpdateRow() {
   const [state, setState] = useState<'' | 'checking' | 'up_to_date' | 'err_network'>('');
   const m = available();
@@ -42,7 +42,7 @@ export function UpdateRow() {
   };
   const note = state === 'err_network' ? t('update_err_network') : m ? t('update_available', m.versionName) : state === 'up_to_date' ? t('update_up_to_date') : '';
   return (
-    <div style={{ marginTop: '36px' }}>
+    <div style={{ marginTop: '24px' }}>
       <div class="btns" data-row>
         {m && <Button label={t('update_show')} onOk={() => nav.open('update')} />}
         <Button label={t(state === 'checking' ? 'update_checking' : 'update_check')} onOk={search} />

@@ -499,13 +499,19 @@ const About = () => (
     <Head title={t('settings_about')} body={t('settings_version', __VERSION__)} />
     <p class="body">{t('settings_about_tmdb')}</p>
     <p class="body" style={{ marginTop: '16px' }}>{t('settings_about_license')}</p>
+  </Scroll>
+);
+
+const Update = () => (
+  <Scroll>
+    <Head title={t('update_title')} body={t('update_current', __VERSION__)} />
     <UpdateRow />
   </Scroll>
 );
 
 const TABS: Array<[string, () => any]> = [
   ['settings_account_title', Account], ['kids_title', Kids], ['settings_section_appearance', Appearance], ['settings_section_subtitles', Subtitles], ['settings_section_home', Home],
-  ['settings_section_rail', RailPane], ['settings_section_playback', Playback], ['settings_vip_title', VipPane], ['settings_tmdb_title', TmdbPane], ['settings_language', Language], ['settings_about', About],
+  ['settings_section_rail', RailPane], ['settings_section_playback', Playback], ['settings_vip_title', VipPane], ['settings_tmdb_title', TmdbPane], ['settings_language', Language], ['update_title', Update], ['settings_about', About],
 ];
 
 export function SettingsScreen() {
@@ -515,7 +521,7 @@ export function SettingsScreen() {
   return (
     <div class="page">
       <h1 class="tt">{t('nav_settings')}</h1>
-      <div class="tabs" data-col data-memo data-right=".pane">
+      <div class="tabs" data-col data-memo data-sy data-right=".pane">
         {TABS.map(([name], i) => (
           <F
             key={name}

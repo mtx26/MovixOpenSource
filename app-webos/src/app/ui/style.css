@@ -255,7 +255,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .found .btn { display: inline-flex; margin-bottom: 20px; max-width: 720px; }
 
 /* Réglages */
-.tabs { position: absolute; left: 0; top: 128px; width: 360px; }
+.tabs { position: absolute; left: -20px; top: 128px; bottom: 0; width: 380px; padding: 0 0 48px 20px; overflow: hidden; }
 .tab { position: relative; padding: 18px 28px; margin-bottom: 4px; border-radius: 20px; font: 600 27px/34px Instrument, sans-serif; color: var(--muted); }
 .tab.on { background: var(--chip); color: var(--text); }
 .tabs .tab { overflow: visible; }
