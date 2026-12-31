@@ -156,7 +156,6 @@ internal fun KidsPane(
                 stringResource(if (hasCode) R.string.parental_change else R.string.parental_create),
                 { codeError = false; gate.ask(hasCode) { gate.create(it) } },
                 Modifier.focusRequester(codeRequester),
-                icon = MovixIcons.Lock,
             )
             if (hasCode) PillButton(stringResource(R.string.parental_remove), { gate.ask(true, ::removeCode) })
         }

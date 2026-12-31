@@ -211,9 +211,9 @@ const sliderStyles = `
 }
 
 .provider-tab.active {
-  background: linear-gradient(135deg, #e50914, #b20710);
+  background: rgb(var(--movix-red-600));
   color: white;
-  box-shadow: 0 4px 15px rgba(229, 9, 20, 0.4);
+  box-shadow: 0 4px 15px rgb(var(--movix-red-600) / 0.4);
 }
 
 .provider-tab:not(.active) {
@@ -278,7 +278,7 @@ const sliderStyles = `
 
 .see-all-btn:hover {
   color: #fff;
-  background: rgba(229, 9, 20, 0.3);
+  background: rgb(var(--movix-red-600) / 0.3);
 }
 
 .category-header {

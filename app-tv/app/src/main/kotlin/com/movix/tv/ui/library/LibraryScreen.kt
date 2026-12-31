@@ -149,12 +149,12 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         }
     }
 
-    // Arrivée sur la page : la carte ouverte avant, sinon la première, sinon l'onglet.
+    // Arrivée sur la page : l'onglet choisi, ou la carte ouverte avant.
     val ready = items != null
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
         delay(32)
-        if (!card.tryFocus()) tab.tryFocus()
+        if (openedKey == null || !card.tryFocus()) tab.tryFocus()
     }
 
     if (naming) {

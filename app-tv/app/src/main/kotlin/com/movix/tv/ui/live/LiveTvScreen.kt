@@ -119,6 +119,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
     var openedKey by rememberSaveable { mutableStateOf<String?>(null) }
     val grid = rememberLazyGridState()
     val card = remember { FocusRequester() }
+    val tab = remember { FocusRequester() }
 
     LaunchedEffect(vip.vip) { vm.loadCatalogs(vip.vip) }
     val favorites = values[LiveRules.KEY]
@@ -161,7 +162,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
         )
     }
 
-    // Sous le titre et les onglets : à l'arrivée sur la première chaîne, ils restent entiers.
+    // Sous le titre et les onglets : sur la première rangée de chaînes, ils restent entiers.
     val density = LocalDensity.current
     val pivot = remember(density) { PivotBringIntoViewSpec(with(density) { 200.dp.toPx() }) }
     CompositionLocalProvider(LocalBringIntoViewSpec provides pivot) {
@@ -187,7 +188,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
                                 // Clé propre à la télé : la synchro n'a pas à la voir.
                                 container.appScope.launch { container.store.writeAll(mapOf(TvKeys.LIVE_CATALOG to c.id)) }
                             }
-                        })
+                        }, modifier = if (c.id == at) Modifier.focusRequester(tab) else Modifier)
                     }
                 }
             }
@@ -229,14 +230,14 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
         }
     }
 
-    // Première liste affichée, ou retour d'une chaîne : le focus va sur sa carte.
-    val ready = shown.isNotEmpty()
+    // À l'arrivée, l'onglet choisi ; au retour d'une chaîne, sa carte.
+    val ready = if (openedKey == null) tabs.isNotEmpty() else shown.isNotEmpty()
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(ready) {
         if (!ready || focused) return@LaunchedEffect
         focused = true
         delay(32)
-        card.tryFocus()
+        if (openedKey == null || !card.tryFocus()) tab.tryFocus()
     }
 }
 

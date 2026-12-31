@@ -55,6 +55,7 @@ import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
+import com.movix.tv.ui.home.Message
 import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.player.PlayTarget
 import com.movix.tv.ui.player.Spinner
@@ -137,7 +138,7 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
     var listing by remember { mutableStateOf(false) }
     Box(modifier) {
         val s = load.value
-        if (load.failed) Column(Modifier.padding(top = 150.dp)) { Failed(R.string.saga_error, focus.again(load.retry), focus.at("retry", default = true), top = 0.dp) }
+        if (load.failed) Message(stringResource(R.string.saga_error), stringResource(R.string.error_body), stringResource(R.string.action_retry), onAction = focus.again(load.retry))
         if (s == null) {
             if (!load.failed) Spinner(Modifier.align(Alignment.Center))
             return@Box

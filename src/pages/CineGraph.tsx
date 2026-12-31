@@ -172,7 +172,7 @@ function SearchBox({ query, results, searching, failed, open, compact, container
           >
             {searching && results.length === 0 ? (
               <div className="cg-search-state">
-                <Loader size={20} className="animate-spin" style={{ color: '#e50914' }} aria-hidden="true" />
+                <Loader size={20} className="animate-spin" style={{ color: 'rgb(var(--movix-red-600))' }} aria-hidden="true" />
               </div>
             ) : failed ? (
               <LoadFailure title={t('cinegraph.catalogUnreachable')} onRetry={onRetry} />
@@ -588,7 +588,7 @@ const CineGraphPage: React.FC = () => {
   }, [hasMap, view, isFullscreen, trail.length, map]);
 
   return (
-    <SquareBackground squareSize={48} borderColor="rgba(229, 9, 20, 0.10)" className="cinegraph-page">
+    <SquareBackground squareSize={48} borderColor="rgba(220, 38, 38, 0.10)" className="cinegraph-page">
       <div className="cinegraph-header">
         <div className="cinegraph-title-container">
           {(hasMap || mapType) && (

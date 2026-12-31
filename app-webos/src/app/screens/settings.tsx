@@ -140,7 +140,7 @@ const Parental = () => {
     <div style={{ margin: '40px 0 60px' }}>
       <Head title={t('parental_title')} body={t(!has ? 'parental_off' : parental.ofAccount() ? 'parental_on_account' : 'parental_on')} />
       <div class="btns" data-row>
-        <Button class="pcode" icon="lock" label={t(has ? 'parental_change' : 'parental_create')} onOk={() => withCode(has, create)} />
+        <Button class="pcode" label={t(has ? 'parental_change' : 'parental_create')} onOk={() => withCode(has, create)} />
         {has && <Button label={t('parental_remove')} onOk={() => withCode(true, remove)} />}
       </div>
       {problem && (

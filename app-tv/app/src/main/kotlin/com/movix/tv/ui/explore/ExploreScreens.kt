@@ -202,26 +202,26 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
     val menu = LocalTitleMenu.current
     // Prêt avec la première réponse : au retour d'une fiche, elle est déjà là.
     val focus = rememberReturnFocus()
-    val card = rememberCardFocus(top.failed || !top.value.isNullOrEmpty(), focus, "${TopKind.MOVIES}")
+    val retry = rememberRetryFocus(top.failed, top.value != null, focus, "$kind")
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 60.dp)) {
         item(key = "title") { PageTitle(stringResource(R.string.topten_title)) }
         item(key = "filters") {
             Strip(6.dp, inset = ContentStart - 12.dp) {
-                items(TopKind.entries, key = { it }) { k -> TabPill(stringResource(k.label), k == kind, { kind = k }, modifier = focus.at("$k", default = k == TopKind.MOVIES)) }
+                items(TopKind.entries, key = { it }) { k -> TabPill(stringResource(k.label), k == kind, { kind = k }, modifier = focus.at("$k", default = k == kind)) }
                 item(key = "gap") { Spacer(Modifier.width(14.dp)) }
                 items(TopPeriod.entries, key = { "p$it" }) { p -> TabPill(stringResource(p.label), p == period, { period = p }, modifier = focus.at("p$p")) }
             }
         }
         val titles = top.value
         when {
-            top.failed -> item(key = "failed") { Failed(R.string.topten_error, top.retry, card("retry")) }
+            top.failed -> item(key = "failed") { Failed(R.string.topten_error, top.retry, retry) }
             titles == null -> item(key = "loading") { Loading() }
             titles.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.topten_empty)) }
             else -> items(titles.withIndex().chunked(5), key = { row -> row.first().index }) { row ->
                 Row(Modifier.padding(start = ContentStart - 12.dp, top = 14.dp, bottom = 14.dp)) {
                     row.forEach { (n, item) ->
                         Box(Modifier.width(170.dp), contentAlignment = Alignment.BottomEnd) {
-                            PosterCard(TmdbImage.poster(item.posterPath), { onOpen(item) }, {}, if (n == 0) card(item.key) else focus.at(item.key), rank = n + 1, rankGap = 13.dp, onHold = { menu(item) })
+                            PosterCard(TmdbImage.poster(item.posterPath), { onOpen(item) }, {}, focus.at(item.key), rank = n + 1, rankGap = 13.dp, onHold = { menu(item) })
                         }
                     }
                 }
