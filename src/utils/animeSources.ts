@@ -1,4 +1,4 @@
-import type { QualitySort } from '../types/sourcePriority';
+import type { QualitySort } from './qualityRule';
 import { compareHeights } from './sourceQuality.ts';
 
 /** Ce que l'ordre de lecture regarde dans une source d'anime. */
