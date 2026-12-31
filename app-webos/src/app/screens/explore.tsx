@@ -292,12 +292,14 @@ export function SurpriseScreen() {
   const [kind, setKind] = useState('movie');
   const [pick, setPick] = useState<Item | null>(null);
   const [failed, setFailed] = useState(false);
-  const pool = useRef<{ [kind: string]: Item[] }>({});
+  const pool = useRef<{ [from: string]: Item[] }>({});
   const run = useRef(0);
+  // Une réserve par limite d'âge : la changer efface le titre affiché et en tire un autre.
+  const from = `${kind}:${limit()}`;
   const draw = async () => {
     const mine = ++run.current;
     setFailed(false);
-    if (!(pool.current[kind] || []).length) {
+    if (!(pool.current[from] || []).length) {
       const spec = discover(LUCKY[kind][1]);
       let found: Item[] = [];
       // Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours.
@@ -306,9 +308,9 @@ export function SurpriseScreen() {
         if (mine !== run.current) return;
         if (found.length >= 30) break;
       }
-      pool.current[kind] = shuffled(found.filter((i) => i.overview && i.backdrop));
+      pool.current[from] = shuffled(found.filter((i) => i.overview && i.backdrop));
     }
-    const next = pool.current[kind].pop();
+    const next = pool.current[from].pop();
     if (next) setPick(next);
     else setFailed(true);
   };
@@ -318,10 +320,7 @@ export function SurpriseScreen() {
     return () => {
       run.current++;
     };
-  }, [kind]);
-  useEffect(() => {
-    pool.current = {};
-  }, [limit()]);
+  }, [from]);
   return (
     <div class="surp">
       {pick && (
