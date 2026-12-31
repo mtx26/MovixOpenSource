@@ -156,6 +156,7 @@
     <string name="player_loading">Recherche des sources…</string>
     <string name="player_no_source">Aucune source lisible pour ce titre.</string>
     <string name="player_source_failed">Cette source ne marche pas, essai de la suivante…</string>
+    <string name="player_language_missing">Pas de %1$s, lecture en %2$s.</string>
     <string name="player_next_episode">Épisode suivant</string>
     <string name="player_skip_intro">Passer l\'intro</string>
     <string name="player_skip_recap">Passer le résumé</string>

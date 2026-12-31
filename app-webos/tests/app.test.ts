@@ -26,6 +26,7 @@ import auto from '../../tests/fixtures/sous-titres.json';
 import passer from '../../tests/fixtures/passer.json';
 import { applyProviderPreferences, mergeTrustedProposals } from '../../src/utils/segmentConsensus';
 import { parseSkipSettings, resolveSegmentMode } from '../../src/utils/skipSegmentPrefs';
+import { isLanguageMissing } from '../../src/utils/missingLanguage';
 
 const src = (o: Partial<Source>): Source => ({ id: Math.random().toString(), provider: 'FSTREAM', label: '', language: 'VF', kind: 'hls', headers: {}, subtitles: [], ...o } as Source);
 
@@ -61,6 +62,7 @@ test('qualité : cas partagés entre les plateformes', () => {
     same(byQuality(list, ratings, 'VF', c.quality as any, c.max as any).map((s) => s.id), c.expected, c.name);
   });
   cases.extract.forEach((c) => eq(extractFirst(c.first as any, c.over, c.prefer as any, c.device as any), c.expected, c.name));
+  cases.missing.forEach((c) => eq(isLanguageMissing(c.prefer, c.launched, c.known), c.expected, c.name));
   cases.hosts.forEach((c) => same(playable(c.hosts.map((host) => src({ streamUrl: host, host })), 'VF').map((s) => s.host), c.expected, c.name));
   cases.played.forEach((c) => eq(playedHeight(c.heights, c.max as any), c.expected, c.name));
 });
