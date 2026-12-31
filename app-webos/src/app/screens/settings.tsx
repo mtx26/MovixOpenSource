@@ -86,7 +86,25 @@ const Account = () => {
           <div class="btns" style={{ margin: '24px 0 32px' }}>
             <Button label={t('settings_account_switch')} onOk={() => nav.open('profiles', { from: 'settings' })} />
             <Button label={t('profiles_manage')} onOk={() => nav.open('profiles', { from: 'settings', manage: true })} />
-            <Button label={t('settings_account_logout')} onOk={() => account.logout()} />
+            <Button
+              label={t('settings_account_logout')}
+              onOk={() =>
+                nav.open('ask', {
+                  title: t('settings_logout_title'),
+                  body: t('settings_logout_body'),
+                  actions: [
+                    { label: t('list_cancel'), onOk: () => nav.close() },
+                    {
+                      label: t('settings_account_logout'),
+                      onOk: () => {
+                        nav.close();
+                        account.logout();
+                      },
+                    },
+                  ],
+                })
+              }
+            />
           </div>
           <Toggle title={t('settings_account_prompt')} body={t('settings_account_prompt_body')} on={prompt} onOk={() => store.setPrefs({ prompt: !prompt })} />
         </div>

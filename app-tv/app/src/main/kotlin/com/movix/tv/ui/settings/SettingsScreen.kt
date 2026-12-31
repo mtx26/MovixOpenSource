@@ -62,6 +62,7 @@ import com.movix.tv.data.movix.VipSubmitResult
 import com.movix.tv.ui.components.AgeBadge
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.rememberAgeLimit
+import com.movix.tv.ui.library.ConfirmDialog
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.update.UpdateSection
@@ -237,11 +238,18 @@ private fun AccountPane(
             }
             Text(stringResource(R.string.settings_account_synced), style = MovixType.Body)
             Spacer(Modifier.height(12.dp))
+            var leaving by remember { mutableStateOf(false) }
+            if (leaving) {
+                ConfirmDialog(
+                    stringResource(R.string.settings_logout_title), stringResource(R.string.settings_logout_body), stringResource(R.string.settings_account_logout),
+                    onClose = { leaving = false },
+                ) { scope.launch { container.sync.flush(); container.accounts.logout(remote = true) } }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(stringResource(R.string.settings_account_switch), onSwitchProfile, Modifier.focusRequester(switchRequester))
                 // Avatar, nom, limite d'âge et suppression des profils, sans passer par le site.
                 PillButton(stringResource(R.string.profiles_manage), onManageProfiles, Modifier.focusRequester(manageRequester))
-                PillButton(stringResource(R.string.settings_account_logout), { scope.launch { container.sync.flush(); container.accounts.logout(remote = true) } })
+                PillButton(stringResource(R.string.settings_account_logout), { leaving = true })
             }
             Spacer(Modifier.height(16.dp))
             val prompt = UiPrefs.flag(values, UiKeys.PROFILE_PROMPT)
