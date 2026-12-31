@@ -234,11 +234,7 @@ struct ProfilePickerScreen: View {
                     .frame(height: 40)
 
                 Button { managing ? setManaging(false) : ifUnlocked { setManaging(true) } } label: {
-                    if managing {
-                        Label("Terminé", systemImage: "checkmark")
-                    } else {
-                        Label("Gérer les profils", systemImage: "pencil")
-                    }
+                    Text(managing ? "Terminé" : "Gérer les profils")
                 }
                 .buttonStyle(PillButtonStyle())
                 .focused($focus, equals: .manage)
@@ -485,7 +481,7 @@ struct ProfilePickerScreen: View {
     }
 }
 
-/// Un profil : avatar (crochets et zoom au focus), nom dessous, âge éventuel.
+/// Un profil : avatar (crochets et zoom au focus) avec son âge éventuel, nom dessous.
 /// En gestion, un voile et un crayon sur l'avatar.
 private struct ProfileTile: View {
     let profile: LinkedProfile
@@ -497,7 +493,7 @@ private struct ProfileTile: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            ProfileAvatar(profile: profile, siteHost: siteHost, size: 220, isCurrent: isCurrent && !managing)
+            ProfileAvatar(profile: profile, siteHost: siteHost, size: 220)
                 .overlay {
                     if switching {
                         Circle().fill(Color.black.opacity(0.55))
@@ -509,17 +505,25 @@ private struct ProfileTile: View {
                             .foregroundStyle(Theme.text)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    if let limit = profile.ageRestriction, limit > 0 {
+                        ProfileAgeBadge(limit: limit).offset(x: 2, y: 2)
+                    }
+                }
                 .cardFocusEffect(state)
 
-            Text(verbatim: profile.name.isEmpty ? "—" : profile.name)
-                .font(Theme.body(30, weight: .semibold))
-                .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
-                .lineLimit(1)
-                .frame(maxWidth: 260)
-
-            if let limit = profile.ageRestriction, limit > 0 {
-                ProfileAgeBadge(limit: limit)
+            VStack(spacing: 0) {
+                Text(verbatim: profile.name.isEmpty ? "—" : profile.name)
+                    .font(Theme.body(30, weight: .semibold))
+                    .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
+                    .lineLimit(1)
+                if isCurrent && !managing {
+                    Text("Profil actuel")
+                        .font(Theme.body(22, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                }
             }
+            .frame(maxWidth: 260)
         }
         .accessibilityElement(children: .combine)
     }

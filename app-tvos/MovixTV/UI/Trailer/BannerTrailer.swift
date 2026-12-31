@@ -20,25 +20,12 @@ struct BannerTrailerToggle: View {
     @State private var on = BannerTrailerSetting.enabled()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Bande-annonce dans le bandeau")
-                .font(Theme.body(30, weight: .semibold))
-            Text("Lecture muette derrière le titre mis en avant.")
-                .font(Theme.body(24))
-                .foregroundStyle(Theme.textMuted)
-            HStack(spacing: 16) {
-                choice("Oui", true)
-                choice("Non", false)
-            }
+        SettingsToggle(title: Text("Bande-annonce dans le bandeau"),
+                       detail: "Lecture muette derrière le titre mis en avant.", isOn: on) {
+            on.toggle()
+            BannerTrailerSetting.set(on)
         }
-    }
-
-    private func choice(_ label: LocalizedStringKey, _ value: Bool) -> some View {
-        Button {
-            on = value
-            BannerTrailerSetting.set(value)
-        } label: { Text(label) }
-            .buttonStyle(PillButtonStyle(selected: on == value))
+        .padding(.top, 12)
     }
 }
 

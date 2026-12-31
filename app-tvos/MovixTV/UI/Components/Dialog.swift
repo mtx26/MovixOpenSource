@@ -7,7 +7,7 @@ struct DialogAction {
 }
 
 extension View {
-    /// Question au-dessus de l'écran, la même que sur Android TV et LG. Le premier
+    /// Question dans une boîte au centre de l'écran, la même que sur Android TV et LG. Le premier
     /// bouton a le focus : y mettre la réponse sans risque. Menu ferme sans rien
     /// faire, sauf si une réponse est obligatoire (`dismissible: false`).
     func dialog(_ title: LocalizedStringKey, message: LocalizedStringKey, isPresented: Binding<Bool>,
@@ -37,7 +37,7 @@ private struct DialogModifier: ViewModifier {
                 isPresented = false
             }
             .onExitCommand { if dismissible { isPresented = false } }
-            .presentationBackground(Theme.background.opacity(0.86))
+            .presentationBackground(Theme.background.opacity(0.8))
         }
     }
 }
@@ -52,13 +52,13 @@ private struct DialogScreen: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
-                .font(Theme.display(80, extraBold: true))
+                .font(Theme.display(44))
                 .foregroundStyle(Theme.text)
             Text(message)
                 .font(Theme.body(27))
                 .lineSpacing(8)
                 .foregroundStyle(Color(hex: 0xD2D2CE))
-                .padding(.top, 24)
+                .padding(.top, 32)
             HStack(spacing: 20) {
                 ForEach(actions.indices, id: \.self) { index in
                     Button { onChoose(actions[index].action) } label: { Text(actions[index].label) }
@@ -66,11 +66,12 @@ private struct DialogScreen: View {
                         .focused($focused, equals: index)
                 }
             }
-            .padding(.top, 48)
+            .padding(.top, 36)
         }
+        .padding(56)
         .frame(width: 1040, alignment: .leading)
-        .padding(.leading, 168)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 28).fill(Theme.surface))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
         .defaultFocus($focused, 0)
     }

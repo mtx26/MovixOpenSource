@@ -122,14 +122,13 @@ struct SettingsScreen: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
             Button { editingKey = true } label: {
-                Label(keyAction, systemImage: "key")
+                Text(keyAction)
             }
             .buttonStyle(PillButtonStyle())
         case .language:
-            HStack(spacing: 16) {
+            SettingsChoiceRow {
                 ForEach(AppLanguage.allCases, id: \.self) { language in
-                    Button { model.setLanguage(language) } label: { Text(language.label) }
-                        .buttonStyle(PillButtonStyle(selected: model.language == language))
+                    SettingsChoice(label: Text(language.label), selected: model.language == language) { model.setLanguage(language) }
                 }
             }
             Text("La langue de l'appli et celle des titres et résumés.")
@@ -165,7 +164,7 @@ struct SettingsScreen: View {
                     .foregroundStyle(Theme.textMuted)
             }
             HStack(spacing: 16) {
-                Button { editingVip = true } label: { Label("Changer de clé", systemImage: "crown") }
+                Button { editingVip = true } label: { Text("Changer de clé") }
                     .buttonStyle(PillButtonStyle())
                 Button { model.vip.clear() } label: { Text("Supprimer la clé") }
                     .buttonStyle(PillButtonStyle())
@@ -175,7 +174,7 @@ struct SettingsScreen: View {
                 .font(Theme.body(28))
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
-            Button { editingVip = true } label: { Label("Saisir une clé VIP", systemImage: "crown") }
+            Button { editingVip = true } label: { Text("Saisir une clé VIP") }
                 .buttonStyle(PillButtonStyle())
         }
     }
@@ -225,7 +224,7 @@ struct SettingsScreen: View {
                     .buttonStyle(PillButtonStyle())
             }
             .focusSection()
-            SettingsToggle(title: "Demander « Qui regarde ? » au lancement",
+            SettingsToggle(title: Text("Demander « Qui regarde ? » au lancement"),
                            detail: "Seulement si le compte a plusieurs profils.",
                            isOn: model.profilePrompt) { model.setProfilePrompt(!model.profilePrompt) }
                 .padding(.top, 12)
@@ -235,7 +234,7 @@ struct SettingsScreen: View {
                 .foregroundStyle(Theme.textMuted)
                 .frame(maxWidth: 1100, alignment: .leading)
             Button { ifUnlocked { router.overlay = .link } } label: {
-                Label("Connecter mon compte", systemImage: "link")
+                Text("Connecter mon compte")
             }
             .buttonStyle(PillButtonStyle())
         }
@@ -246,13 +245,11 @@ struct SettingsScreen: View {
     @ViewBuilder
     private var kidsSection: some View {
         let limit = model.accounts.ageLimit
-        HStack(spacing: 16) {
+        SettingsChoiceRow {
             ForEach(AgeRules.choicesFor(limit), id: \.self) { value in
-                Button { chooseLimit(value) } label: {
-                    if value == 0 { Text("Désactivé") } else { Text(verbatim: "\(value)+") }
-                }
-                // Pas désactivé pendant l'envoi (`chooseLimit` l'ignore) : le focus partirait dans le rail.
-                .buttonStyle(PillButtonStyle(selected: value == limit))
+                // Pas désactivée pendant l'envoi (`chooseLimit` l'ignore) : le focus partirait dans le rail.
+                SettingsChoice(label: value == 0 ? Text("Désactivé") : Text(verbatim: "\(value)+"),
+                               selected: value == limit) { chooseLimit(value) }
             }
         }
         Group {
@@ -298,7 +295,7 @@ struct SettingsScreen: View {
         HStack(spacing: 16) {
             // Un seul bouton pour créer et changer : remplacé, il perdrait le focus au profit du rail.
             Button { parental.hasCode ? withCode(createCode) : createCode() } label: {
-                Label(parental.hasCode ? "Changer le code" : "Créer un code", systemImage: "lock")
+                Text(parental.hasCode ? "Changer le code" : "Créer un code")
             }
             .buttonStyle(PillButtonStyle())
             .focused($codeButtonFocused)

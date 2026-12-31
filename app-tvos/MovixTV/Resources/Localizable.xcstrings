@@ -143,16 +143,6 @@
         }
       }
     },
-    "Activé" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On"
-          }
-        }
-      }
-    },
     "Ajoute ta clé TMDB" : {
       "localizations" : {
         "en" : {
@@ -681,16 +671,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide the entries you don't use. Settings always stays."
-          }
-        }
-      }
-    },
-    "Cachée" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hidden"
           }
         }
       }

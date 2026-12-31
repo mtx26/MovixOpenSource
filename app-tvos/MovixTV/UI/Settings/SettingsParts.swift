@@ -35,23 +35,35 @@ struct SettingsTabStyle: ButtonStyle {
     }
 }
 
+enum SettingsLayout {
+    /// Largeur des lignes et des cartes, comme sur Android TV et LG.
+    static let width: CGFloat = 1000
+}
+
 /// Réglage oui / non : toute la ligne est le bouton, l'interrupteur montre l'état.
 struct SettingsToggle: View {
-    let title: LocalizedStringKey
+    let title: Text
     var detail: LocalizedStringKey?
+    var icon: String?
     let isOn: Bool
+    var width: CGFloat = SettingsLayout.width
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title).font(Theme.body(27, weight: .semibold))
-                if let detail {
-                    Text(detail).font(Theme.body(25, weight: .medium)).modifier(SecondaryText())
+            HStack(spacing: 24) {
+                if let icon {
+                    Image(systemName: icon).font(.system(size: 28, weight: .semibold)).frame(width: 40)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    title.font(Theme.body(27, weight: .semibold))
+                    if let detail {
+                        Text(detail).font(Theme.body(25, weight: .medium)).modifier(SecondaryText())
+                    }
                 }
             }
         }
-        .buttonStyle(ToggleStyle(isOn: isOn))
+        .buttonStyle(ToggleStyle(isOn: isOn, width: width))
         .accessibilityValue(isOn ? Text("Oui") : Text("Non"))
     }
 
@@ -65,15 +77,17 @@ struct SettingsToggle: View {
 
     private struct ToggleStyle: ButtonStyle {
         let isOn: Bool
+        let width: CGFloat
 
         func makeBody(configuration: Configuration) -> some View {
-            ToggleBody(configuration: configuration, isOn: isOn)
+            ToggleBody(configuration: configuration, isOn: isOn, width: width)
         }
     }
 
     private struct ToggleBody: View {
         let configuration: ButtonStyleConfiguration
         let isOn: Bool
+        let width: CGFloat
         @Environment(\.isFocused) private var focused
 
         private var track: Color {
@@ -95,12 +109,143 @@ struct SettingsToggle: View {
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 20)
-            .frame(width: 1000)
+            .frame(width: width)
             .frame(minHeight: 86)
             .background(RoundedRectangle(cornerRadius: 24).fill(focused ? Theme.text : Theme.surface))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.15), value: focused)
             .animation(.easeOut(duration: 0.15), value: isOn)
+        }
+    }
+}
+
+/// Carte d'un réglage à choix : titre, explication, puis ses pastilles.
+struct SettingsBlock<Content: View>: View {
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title)
+                .font(Theme.body(27, weight: .semibold))
+                .foregroundStyle(Theme.text)
+            Text(detail)
+                .font(Theme.body(25, weight: .medium))
+                .foregroundStyle(Theme.textMuted)
+            content
+        }
+        .padding(.horizontal, 28)
+        .padding(.vertical, 16)
+        .frame(width: SettingsLayout.width, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 24).fill(Theme.surface))
+    }
+}
+
+/// Ligne de pastilles, son nom à gauche ; elle défile si elle dépasse.
+struct SettingsChoiceRow<Content: View>: View {
+    var label: LocalizedStringKey?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 24) {
+            if let label {
+                Text(label)
+                    .font(Theme.body(25, weight: .medium))
+                    .foregroundStyle(Theme.textMuted)
+                    .frame(width: 180, alignment: .leading)
+            }
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) { content }
+                    .padding(.vertical, 8)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .focusSection()
+    }
+}
+
+/// Pastille d'une ligne de choix.
+struct SettingsChoice: View {
+    let label: Text
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { label }
+            .buttonStyle(PillButtonStyle(selected: selected, compact: true))
+    }
+}
+
+/// Bouton carré à flèche, pour changer la place d'une rangée. Au bout de la liste
+/// il ne fait rien mais garde le focus : désactivé, il l'enverrait ailleurs.
+struct SettingsArrow: View {
+    let icon: String
+    let label: LocalizedStringKey
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button { if enabled { action() } } label: {
+            Image(systemName: icon).accessibilityLabel(Text(label))
+        }
+        .buttonStyle(ArrowStyle(enabled: enabled))
+    }
+
+    private struct ArrowStyle: ButtonStyle {
+        let enabled: Bool
+
+        func makeBody(configuration: Configuration) -> some View {
+            ArrowBody(configuration: configuration, enabled: enabled)
+        }
+    }
+
+    private struct ArrowBody: View {
+        let configuration: ButtonStyleConfiguration
+        let enabled: Bool
+        @Environment(\.isFocused) private var focused
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(focused ? Theme.background : (enabled ? Theme.text : Color(hex: 0x6B6B6B)))
+                .frame(width: 72, height: 72)
+                .background(RoundedRectangle(cornerRadius: 20).fill(focused ? Theme.text : Theme.surface))
+                .scaleEffect(configuration.isPressed ? 0.93 : 1)
+                .animation(.easeOut(duration: 0.15), value: focused)
+        }
+    }
+}
+
+/// Pastille ronde de couleur : anneau blanc au focus, coche si elle est choisie.
+struct SwatchButtonStyle: ButtonStyle {
+    let color: Color
+    let selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        SwatchBody(configuration: configuration, color: color, selected: selected)
+    }
+
+    private struct SwatchBody: View {
+        let configuration: ButtonStyleConfiguration
+        let color: Color
+        let selected: Bool
+        @Environment(\.isFocused) private var focused
+
+        var body: some View {
+            Circle()
+                .fill(color)
+                .overlay {
+                    if selected {
+                        Image(systemName: "checkmark").font(.system(size: 32, weight: .semibold)).foregroundStyle(.white)
+                    }
+                }
+                .padding(12)
+                .overlay { Circle().strokeBorder(focused ? Theme.text : .clear, lineWidth: 6) }
+                .frame(width: 104, height: 104)
+                .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.12 : 1))
+                .animation(.easeOut(duration: 0.15), value: focused)
+                .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 }
