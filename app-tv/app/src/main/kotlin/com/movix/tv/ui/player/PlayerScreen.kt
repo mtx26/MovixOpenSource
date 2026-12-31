@@ -191,8 +191,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit) {
         // « Vous regardez toujours ? » gardent le focus.
         if (panel == null && c.formatIssue == null && !overlay) runCatching { if (controls && c.phase == PlayerPhase.PLAYING) playRequester.requestFocus() else rootRequester.requestFocus() }
     }
-    // En pause, les contrôles restent visibles.
-    LaunchedEffect(c.isPlaying) { if (!c.isPlaying && c.phase == PlayerPhase.PLAYING && !c.buffering) controls = true }
+    // En pause, les contrôles restent visibles ; à la fin, ils laissent la place à la carte « Épisode suivant ».
+    LaunchedEffect(c.isPlaying) { if (!c.isPlaying && c.phase == PlayerPhase.PLAYING && !c.buffering && !(c.ended && nextCard)) controls = true }
 
     Box(
         Modifier
