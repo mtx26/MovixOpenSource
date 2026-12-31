@@ -1,5 +1,5 @@
 import { EmptyState, Spinner } from '@/components/profile/ui';
-import { CircleAlert } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
@@ -120,7 +120,7 @@ const GoogleAuth: React.FC = () => {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center p-6">
         <EmptyState
-          icon={<CircleAlert />}
+          icon={<AlertCircle />}
           title={error}
           action={{ label: t('common.retry'), to: '/create-account' }}
         />

@@ -76,7 +76,7 @@ function UhdHeroBackdrop({ backdropUrl }: { backdropUrl: string | null }) {
  * reste en place.
  */
 export function UhdHero({ item, soon, now, toolbar }: UhdHeroProps) {
-  const { t, quality } = useUhdTranslation();
+  const { t, i18n, quality } = useUhdTranslation();
   const sizing = useDetailsImageSizing();
   const urlsOf = (entry: UhdHeroItem) => detailsHeroImages(sizing, { backdrop: entry.backdrop, poster: entry.poster, logo: entry.logo });
 

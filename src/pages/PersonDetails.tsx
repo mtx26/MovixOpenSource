@@ -12,7 +12,7 @@ import { useSagaProgress } from '@/hooks/useSagaProgress';
 import { cn } from '@/lib/utils';
 import {
   DETAILS_FOCUS, DETAILS_GRID,
-  DetailsActionButton, DetailsActionRow, DetailsBarIconButton, DetailsButton, DetailsFacts, DetailsHero,
+  DetailsActionButton, DetailsActionRow, DetailsBarIconButton, DetailsButton, DetailsFacts, DetailsHero, DetailsLoadError,
   DetailsMetaLine, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
   DetailsSynopsis, DetailsTitle, DetailsTmdbNote,
   detailsHeroImages, formatDetailsLongDate, scrollToDetailsSection, useDetailsImageSizing,

@@ -1,5 +1,5 @@
 import { Button, EmptyState } from '@/components/profile/ui';
-import { CircleAlert } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -1104,7 +1104,7 @@ const WatchAnime: React.FC = () => {
       {!id ? (
         <div className="flex items-center justify-center h-full">
           <EmptyState
-            icon={<CircleAlert />}
+            icon={<AlertCircle />}
             title={t('watch.invalidId')}
             description={t('watch.animeInvalidIdDesc')}
             action={{ label: t('watch.backToAnimes'), to: '/anime' }}
@@ -1115,7 +1115,7 @@ const WatchAnime: React.FC = () => {
       ) : error ? (
         <div className="flex items-center justify-center h-full">
           <div role="alert" className="mx-auto max-h-full max-w-2xl overflow-y-auto">
-            <EmptyState icon={<CircleAlert />} title={error}>
+            <EmptyState icon={<AlertCircle />} title={error}>
               {animeData && animeData.seasons.length > 0 && (
                 <div className="mt-6">
                   <h4 className="mb-4 font-semibold">{t('watch.availableSeasons')}</h4>

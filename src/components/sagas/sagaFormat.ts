@@ -5,8 +5,6 @@ import { formatDuration } from '../../utils/duration.ts';
 import { withIntl } from '../details/format.ts';
 import type { SagaProductionData } from './types';
 
-type Translate = (key: string, options?: Record<string, unknown>) => string;
-
 /** Vrai si au moins une des quatre listes de production a du contenu. */
 export const hasProductionData = (info: SagaProductionData): boolean =>
   info.productionCompanies.length > 0

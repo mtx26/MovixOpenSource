@@ -1,4 +1,4 @@
-import { Spinner } from '@/components/profile/ui';
+import { Button, Spinner } from '@/components/profile/ui';
 import React, { useEffect, useLayoutEffect, useState, useRef, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigationType, useNavigate } from 'react-router-dom';
 import { Toaster } from './components/ui/sonner';
@@ -1575,14 +1575,17 @@ const DefaultProfileNudge: React.FC = () => {
       toast(t('profile.defaultProfileNudgeTitle'), {
         id,
         icon: <UserRound className="h-5 w-5 text-gray-400" />,
-        description: t('profile.defaultProfileNudgeMessage'),
+        description: (
+          <>
+            <p>{t('profile.defaultProfileNudgeMessage')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="default" size="sm" onClick={() => { toast.dismiss(id); navigate('/profile'); }}>{t('profile.defaultProfileNudgeCta')}</Button>
+              <Button size="sm" onClick={() => toast.dismiss(id)}>{t('profile.defaultProfileNudgeDismiss')}</Button>
+            </div>
+          </>
+        ),
         duration: Infinity,
         onDismiss: handleDismiss,
-        action: {
-          label: t('profile.defaultProfileNudgeCta'),
-          onClick: () => { handleDismiss(); navigate('/profile'); },
-        },
-        cancel: { label: t('profile.defaultProfileNudgeDismiss'), onClick: handleDismiss },
       });
     }, 2500);
     return () => {
