@@ -26,6 +26,7 @@ struct SharedListsScreen: View {
                     ScreenTitle(text: Text("Listes partagées"))
                     HStack(spacing: 32) {
                         TextField("Chercher, ou entrer un code", text: $query)
+                            .font(Theme.body(28))
                             .autocorrectionDisabled()
                             .accessibilityLabel(Text("Chercher, ou entrer un code"))
                             .textInputAutocapitalization(.never)

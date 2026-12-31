@@ -53,6 +53,7 @@ private struct CineStartScreen: View {
                         .foregroundStyle(Theme.textMuted)
                 }
                 TextField("Film, série, artiste", text: $query)
+                    .font(Theme.body(28))
                     .autocorrectionDisabled()
                     .accessibilityLabel(Text("Film, série, artiste"))
                     .frame(width: 900)
