@@ -294,6 +294,21 @@ class SyncManagerTest {
     }
 
     @Test
+    fun `profil rendu vide par une panne - le choix de collecte connu reste, jamais celui d'un autre profil`() = runBlocking {
+        p1["user_language"] = "fr"
+        link("p1")
+        p1.clear()
+        sync.pull(force = true)
+        assertEquals("true", store.read(TvKeys.DATA_COLLECTION))
+        // p2 est vide aussi : son choix, peut-être un refus, n'est pas connu.
+        sync.switchProfile(LinkedProfile("p2", "Autre", null))
+        assertNull(store.read(TvKeys.DATA_COLLECTION))
+        profiles.getValue("p2")["privacy_data_collection"] = "false"
+        sync.pull(force = true)
+        assertEquals("false", store.read(TvKeys.DATA_COLLECTION))
+    }
+
+    @Test
     fun `le choix de collecte est inconnu tant que le compte ne l'a pas donné`() = runBlocking {
         p1["user_language"] = "fr"
         assertNull(store.read(TvKeys.DATA_COLLECTION))
