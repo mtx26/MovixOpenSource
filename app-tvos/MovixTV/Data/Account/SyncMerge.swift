@@ -53,6 +53,9 @@ nonisolated enum SyncMerge {
 
     private static func isProgress(_ key: String) -> Bool { key.hasPrefix("progress_") }
 
+    /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
+    private static let received: Set<String> = [Library.historyDisabledKey, SkipSettings.key]
+
     /// `base` : pour les clés en attente, la valeur du serveur dont est partie la télé.
     static func merge(local: [String: String], remote: [String: String], pending: Set<String>, base: [String: String] = [:]) -> Result {
         var apply: [String: String?] = [:]
@@ -62,9 +65,8 @@ nonisolated enum SyncMerge {
             let l = local[key]
             let r = remote[key]
             if l == r { continue }
-            // Réglage du site : reçu, jamais envoyé, pour qu'une vieille valeur de la télé ne le change pas.
             // Profil entièrement vide (serveur en panne) : gardé.
-            if key == Library.historyDisabledKey {
+            if received.contains(key) {
                 if !remote.isEmpty { apply.updateValue(r, forKey: key) }
                 continue
             }
@@ -169,7 +171,7 @@ nonisolated enum SyncMerge {
     /// `base`, comme le site : envoyer la valeur entière effacerait ce qu'un
     /// autre appareil vient d'y ajouter. Vide si rien n'a changé.
     static func ops(key: String, value: String?, base baseRaw: String?) -> [SyncOp] {
-        if key == Library.historyDisabledKey { return [] }
+        if received.contains(key) { return [] }
         guard let value else { return [SyncOp(key: key, value: nil)] }
         guard !isProgress(key), let new = parse(value) else { return [SyncOp(key: key, value: value)] }
         let base = baseRaw.flatMap(parse)
