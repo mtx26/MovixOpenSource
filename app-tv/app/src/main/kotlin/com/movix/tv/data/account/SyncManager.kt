@@ -179,7 +179,13 @@ class SyncManager(
      */
     private suspend fun refreshLists(account: Account) {
         if (synchronized(outbox) { Shelves.LISTS !in outbox }) return
-        val remote = api.profileData(account.token, account.profileId)
+        val remote = try {
+            api.profileData(account.token, account.profileId)
+        } catch (e: MovixHttpException) {
+            // Profil supprimé : l'envoi qui suit est refusé aussi, et abandonné là.
+            if (!isRefused(e.code)) throw e
+            return
+        }
         // Profil entièrement vide : le serveur n'a pas pu lire son fichier.
         if (remote.isEmpty()) return
         val pending = synchronized(outbox) { outbox.filterKeys { it == Shelves.LISTS } }
