@@ -347,7 +347,7 @@ const VipPane = () => {
     if (!key || busy) return;
     setBusy(true);
     try {
-      setBad((await account.checkVip(key)) ? '' : t('settings_vip_bad'));
+      setBad((await account.submitVip(key)) ? '' : t('settings_vip_bad'));
     } catch (e) {
       setBad(t('settings_vip_network'));
     }

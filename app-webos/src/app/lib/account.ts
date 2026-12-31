@@ -4,7 +4,7 @@ import { Continue, continueSince, continueWatching, hideLocally, progressKey } f
 import { HttpError, api, site } from './service';
 import { LISTS } from './shelves';
 import * as store from './store';
-import { isRefused } from '../../../../src/utils/syncOps';
+import { SyncOp, isRefused } from '../../../../src/utils/syncOps';
 import { isSent, isSynced, merge, ops } from './syncMerge';
 
 /** Compte relié, clé VIP, profils et synchronisation (ports de `AccountManager.kt` et `SyncManager.kt`). */
@@ -227,6 +227,8 @@ const dropRefused = (e: any) => {
   if (!(e instanceof HttpError && isRefused(e.status))) throw e;
 };
 
+const post = (a: Account, list: SyncOp[]) => guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops: list } }));
+
 export const push = (): Promise<void> => inTurn(send);
 /** Envoie ce que la télé a changé dans chaque clé en attente. */
 async function send(): Promise<void> {
@@ -244,7 +246,7 @@ async function send(): Promise<void> {
     all.push(...ops(k, sent[k], waiting[k]));
   });
   for (let i = 0; i < all.length; i += 100) {
-    await guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops: all.slice(i, i + 100) } })).catch(dropRefused);
+    await post(a, all.slice(i, i + 100)).catch(dropRefused);
     if (!isCurrent(a)) return;
   }
   // Une clé réécrite pendant l'envoi reste à envoyer, depuis ce que le serveur a maintenant.
@@ -280,10 +282,29 @@ async function library(profileId: string): Promise<{ [k: string]: string }> {
   for (const k of Object.keys(data)) if (data[k] !== null) remote[k] = typeof data[k] === 'string' ? data[k] : JSON.stringify(data[k]);
   return remote;
 }
-/** Clé VIP du profil, si la télé n'en a pas de valable. */
+/**
+ * Clé VIP entre la télé et le profil, même règle qu'Android TV (`VipProfileRule.kt`) : la télé sans clé valable prend
+ * celle du profil, un profil sans clé reçoit celle de la télé. Deux clés différentes : personne n'écrase l'autre.
+ */
 function profileVip(remote: { [k: string]: string }): void {
   const key = (remote.access_code || '').trim().replace(/^"|"$/g, '').trim();
-  if (key && !vipKey()) checkVip(key).catch(() => {});
+  const mine = vipKey();
+  if (key && !mine) checkVip(key).catch(() => {});
+  else if (!key && mine) submitVip(mine).catch(() => {});
+}
+/** Vérifie une clé, puis la range dans le profil ; le serveur la recopie dans les autres profils du compte. */
+export async function submitVip(key: string): Promise<boolean> {
+  const a = account();
+  const valid = await checkVip(key);
+  if (valid && a && isCurrent(a)) {
+    // Envoi raté : refait à la prochaine synchronisation, si le profil n'a toujours pas de clé.
+    await post(a, [
+      { op: 'set', key: 'access_code', value: key },
+      { op: 'set', key: 'access_code_expires', value: String(vip()!.expiresAt || 'never') },
+      { op: 'set', key: 'is_vip', value: 'true' },
+    ]).catch(() => {});
+  }
+  return valid;
 }
 
 /** Collecte de données : acceptée sauf refus, mais inconnue (donc rien d'envoyé) tant que le profil n'a pas été lu. */

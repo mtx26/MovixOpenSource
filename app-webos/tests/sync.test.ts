@@ -42,7 +42,8 @@ let during: (() => void) | null = null;
   const { url, body } = JSON.parse(o.body);
   if (status !== 200 && /api\/sync$|\/a\/data$/.test(url)) return { ok: true, json: async () => ({ status, body: '{}' }) };
   let out: any = {};
-  if (url.endsWith('/data')) out = { data: raw(server[url.split('/').slice(-2)[0]]) };
+  if (url.endsWith('api/check-vip')) out = { vip: o.body.indexOf('CLE-') >= 0, expiresAt: '2030-01-01' };
+  else if (url.endsWith('/data')) out = { data: raw(server[url.split('/').slice(-2)[0]]) };
   else if (url.endsWith('api/sync')) {
     const b = JSON.parse(body);
     const data = server[b.profileId];
@@ -50,6 +51,7 @@ let during: (() => void) | null = null;
       const list = (data[op.key] || []).filter((x: any) => !op.value || x.id !== op.value.id);
       if (op.op === 'arrayAdd') data[op.key] = list.concat(op.value);
       else if (op.op === 'arrayRemove') data[op.key] = list;
+      else if (op.op === 'set' && /access_code|is_vip/.test(op.key)) data[op.key] = op.value;
       else throw new Error(`inattendu : ${op.op}`);
     }
     if (during) during();
@@ -161,6 +163,28 @@ test('historique désactivé sur le compte : ni « Vu » ni « Reprendre » sur 
   await account.logout();
   await link([1]);
   same(play(), [true, [777]]);
+  await account.logout();
+});
+test('clé VIP : tapée sur la télé, elle rejoint le profil ; refusée, non', async () => {
+  await link([1]);
+  store.set('tv_vip', null);
+  eq(await account.submitVip('fausse'), false);
+  eq(server.a.access_code, undefined);
+  eq(await account.submitVip('CLE-TV'), true);
+  same([server.a.access_code, server.a.access_code_expires, server.a.is_vip], ['CLE-TV', '2030-01-01', 'true']);
+});
+test('clé VIP : un profil sans clé reçoit celle de la télé, une autre clé n’est pas écrasée', async () => {
+  await link([1]);
+  store.setJson('tv_vip', { key: 'CLE-TV', active: true, expiresAt: null });
+  server.b.access_code = 'CLE-AUTRE';
+  await account.sync();
+  await new Promise((r) => setTimeout(r, 20));
+  eq(server.a.access_code, 'CLE-TV');
+  await account.switchProfile({ id: 'b', name: 'B', avatar: null });
+  await new Promise((r) => setTimeout(r, 20));
+  eq(server.b.access_code, 'CLE-AUTRE');
+  eq(account.vipKey(), 'CLE-TV');
+  store.set('tv_vip', null);
   await account.logout();
 });
 for (const c of refus.refus)
