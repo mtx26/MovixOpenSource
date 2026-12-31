@@ -40,6 +40,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const [dismissed, setDismissed] = useState(false);
   const [still, setStill] = useState(false);
   const [count, setCount] = useState<number | null>(null);
+  /** En pause, Retour a caché les commandes : elles reviennent à la touche suivante. */
+  const [tucked, setTucked] = useState(false);
   const hide = useRef<any>(null);
   const hideBar = useRef<any>(null);
   const party = useRef<Party | null>(null);
@@ -134,17 +136,21 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   // Profil limité depuis un autre appareil : il ne discute plus avec des inconnus.
   const limited = !!limit();
   useEffect(() => {
-    if (limited) leaveParty();
+    if (!limited || !party.current) return;
+    leaveParty();
+    player.current!.say(t('party_limited'));
   }, [limited]);
 
   const p = player.current;
   const playing = !!p && p.phase === 'playing';
   const wake = () => {
+    setTucked(false);
     setShown(true);
     clearTimeout(hide.current);
     hide.current = setTimeout(() => setShown(false), HIDE_MS);
   };
   useEffect(wake, []);
+  useEffect(() => setTucked(false), [!!p && p.paused]);
 
   /** Avance ou recule ; les appuis rapprochés sont réunis, par pas de plus en plus grands. */
   const nudge = (way: number, quiet = false) => {
@@ -182,7 +188,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const offer = partyOffer
     ? partyOffer
     : segment ? { label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip(!guided) } : null;
-  const visible = shown || !playing || p!.paused;
+  const visible = shown || !playing || (p!.paused && !tucked);
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
   const back = () => {
@@ -190,7 +196,10 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     else if (wrongFormat) setFormatOk(p!.current!.id);
     else if (panel !== null) setPanel(panel === 'episodes' ? null : parentOf(panel));
     else if (ending) setDismissed(true);
-    else if (playing && shown && !p!.paused) setShown(false);
+    else if (playing && visible) {
+      setShown(false);
+      setTucked(p!.paused);
+    }
     else nav.close();
     setTimeout(keepFocus, 0);
   };

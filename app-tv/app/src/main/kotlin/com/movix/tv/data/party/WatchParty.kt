@@ -69,7 +69,7 @@ data class ControlRequest(val participantId: String, val nickname: String = "")
 data class PartyReaction(val id: String, val emoji: String, val nickname: String)
 
 enum class PartyStatus { CONNECTING, CONNECTED, RECONNECTING, ENDED }
-enum class PartyEnding { REMOVED, CLOSED, REFUSED }
+enum class PartyEnding { REMOVED, CLOSED, REFUSED, LIMITED }
 
 /**
  * Salon en cours : chacun lit sa source, seule la position est commune. Même
@@ -170,7 +170,7 @@ class WatchParty(
     }
 
     fun start(player: PartyPlayer) {
-        if (!allowed()) return finish(PartyEnding.REFUSED)
+        if (!allowed()) return finish(PartyEnding.LIMITED)
         this.player = player
         connect()
         job = scope.launch {
@@ -424,7 +424,7 @@ class WatchParty(
     private fun tick() {
         val p = player ?: return
         // La limite peut arriver ou changer en cours de salon.
-        if (!allowed()) return finish(PartyEnding.REFUSED)
+        if (!allowed()) return finish(PartyEnding.LIMITED)
         if (status != PartyStatus.CONNECTED || !p.ready) {
             seen = null
             gap = null

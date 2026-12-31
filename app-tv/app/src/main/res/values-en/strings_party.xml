@@ -24,6 +24,7 @@
     <string name="party_removed">The host removed you from the room. The video keeps playing for you.</string>
     <string name="party_closed">The room closed. The video keeps playing for you.</string>
     <string name="party_refused">The room is full or no longer exists. The video keeps playing for you.</string>
+    <string name="party_limited">Not for this profile: you left the room. The video keeps playing for you.</string>
     <string name="party_together">Watch together</string>
     <string name="party_open_mode">Open a %1$s room</string>
     <string name="party_mode_pro">Smooth</string>
