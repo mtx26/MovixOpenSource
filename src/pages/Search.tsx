@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Search as SearchIcon, Loader, Filter, Star, Calendar, User, Film, Award, X, LayoutGrid, List, ExternalLink, Globe, Tag, Sparkles, Tv, ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search as SearchIcon, Loader, Filter, Star, Calendar, User, Film, Award, X, LayoutGrid, List, ExternalLink, Globe, Tag, Sparkles, Tv, ArrowUpDown, ChevronDown, ChevronUp, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearch, SortByOption, MIN_VOTE_COUNT_WHEN_RATING_MATTERS } from '../context/SearchContext';
 import { hasUsefulContent, isReleased } from '../utils/searchResultFilters';
@@ -19,6 +19,7 @@ import { SmoothRange } from '../components/ui/SmoothRange';
 import { SearchGridCard, SearchListCard } from '../components/SearchCard';
 import ReactCountryFlag from 'react-country-flag';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
+import { EmptyState } from '../components/profile/ui';
 
 type ViewType = 'grid' | 'list';
 
@@ -125,6 +126,7 @@ const Search: React.FC = () => {
         results,
         loading,
         performSearch,
+        error,
         showFilters,
         setShowFilters,
         loadingGenres,
@@ -491,6 +493,9 @@ const Search: React.FC = () => {
             performSearch(selectedPage, true);
         }
     };
+
+    // Relance la page demandée, celle de l'adresse.
+    const retrySearch = () => performSearch(parseInt(new URLSearchParams(location.search).get('page') || '1', 10), true);
 
     // Clear all filters
     const clearAllFilters = () => {
@@ -1323,6 +1328,15 @@ const Search: React.FC = () => {
                         >
                             <SearchResultsSkeleton gridClassName={getGridClasses()} viewType={viewType} count={results.length || 20} />
                         </motion.div>
+                    ) : error && results.length === 0 ? (
+                        <div className="container mx-auto px-4 py-8" role="alert">
+                            <EmptyState
+                                icon={<WifiOff />}
+                                title={error}
+                                description={t('common.checkConnection')}
+                                action={{ label: t('common.retry'), onClick: retrySearch }}
+                            />
+                        </div>
                     ) : ageFilteredResults.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-20">
                             <Film className="w-16 h-16 text-white opacity-10 mb-4" />
@@ -1349,6 +1363,16 @@ const Search: React.FC = () => {
                             exit={{ opacity: 0 }}
                             className="container mx-auto px-4 py-8"
                         >
+                            {error && (
+                                <div className="mb-6" role="alert">
+                                    <EmptyState
+                                        icon={<WifiOff />}
+                                        title={t('search.moreError')}
+                                        description={t('common.checkConnection')}
+                                        action={{ label: t('common.retry'), onClick: retrySearch }}
+                                    />
+                                </div>
+                            )}
                             {maxPages > 0 && (
                                 <>
                                     {/* Results controls bar */}

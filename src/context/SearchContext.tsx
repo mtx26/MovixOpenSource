@@ -600,6 +600,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     try {
       let searchResults: SearchResult[] = [];
       let tmdbInitialResults: any[] = [];
+      let tmdbFailure: unknown = null;
       let currentTotalPages = 0;
 
       // Filtres que TMDB n'applique pas sur `search/*` : vérifiés côté client.
@@ -808,6 +809,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           console.log('Initial TMDB results count:', tmdbInitialResults.length);
         } catch (error) {
           console.error('Error getting initial TMDB results:', error);
+          tmdbFailure = error;
         }
 
         tmdbInitialResults = tmdbInitialResults.filter(matchesQueryFilters);
@@ -968,6 +970,12 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         searchResults = [...searchResults, ...fromIndex];
       }
 
+      // Le catalogue local peut répondre quand TMDB est en panne : on montre ce qu'il a.
+      if (tmdbFailure) {
+        if (searchResults.length === 0) throw tmdbFailure;
+        setError(i18n.t('search.searchError'));
+      }
+
       if (isNewSearch) {
         setResults(searchResults);
       } else {
@@ -978,6 +986,11 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } catch (error) {
       console.error('Error searching:', error);
       setError(i18n.t('search.searchError'));
+      // Page suivante en panne : les titres déjà affichés restent.
+      if (pageNum === 1) {
+        setResults([]);
+        setTotalPages(0);
+      }
     } finally {
       setLoading(false);
       setIsLoading(false);

@@ -486,6 +486,7 @@
     "ok": "OK",
     "submit": "Soumettre",
     "retry": "Réessayer",
+    "checkConnection": "Vérifiez votre connexion, puis réessayez.",
     "refresh": "Actualiser",
     "all": "Tous",
     "none": "Aucun",
@@ -998,7 +999,8 @@
       "specialEventAnnouncement": "Sur Movix le 27 août entre 21h et 22h"
     },
     "streamingPlatforms": "Plateformes de streaming",
-    "yourHistory": "Votre historique",
+    "yourHistory": "Reprendre",
+    "removeFromHistory": "Retirer de « Reprendre »",
     "trendingToday": "Tendances du jour",
     "recommendationsForYou": "Recommandations pour vous",
     "legendaryCollections": "Les sagas incontournables",
@@ -1009,8 +1011,8 @@
     "recentMovies": "Films récents",
     "recentShows": "Séries récentes",
     "bestRated": "Les Mieux Notés",
-    "confirmRemoveItem": "Êtes-vous sûr de vouloir supprimer cet élément de votre liste \"Reprendre votre lecture\" ?",
-    "confirmRemoveAll": "Êtes-vous sûr de vouloir supprimer tous les éléments de votre liste \"Reprendre votre lecture\" ?",
+    "confirmRemoveItem": "Êtes-vous sûr de vouloir supprimer cet élément de « Reprendre » ?",
+    "confirmRemoveAll": "Êtes-vous sûr de vouloir supprimer tous les éléments de « Reprendre » ?",
     "errorLoadingData": "Erreur lors du chargement des données.",
     "errorLoadingMain": "Erreur lors du chargement des données principales.",
     "perEpisode": "épisode",
@@ -2558,6 +2560,7 @@
     "noResults": "Aucun résultat trouvé",
     "tryDifferentQuery": "Essayez avec d'autres termes",
     "modifyCriteria": "Essayez de modifier vos critères de recherche",
+    "moreError": "La suite n'a pas pu être chargée.",
     "emptyPageHint": "Aucun résultat sur cette page, essayez une autre page",
     "filters": "Filtres",
     "searchFilters": "Filtres de recherche",
@@ -2635,7 +2638,7 @@
     "noKeywordResults": "Aucun mot-clé trouvé",
     "retirer": "Retirer",
     "watchlist": "Watchlist",
-    "searchError": "Une erreur est survenue lors de la recherche. Veuillez réessayer."
+    "searchError": "La recherche n'a pas abouti."
   },
   "auth": {
     "login": "Connexion",
@@ -4245,7 +4248,6 @@
     "freeModeOtherSources": "Northlive, Vavoo et le lecteur intégré Streamed sont accessibles gratuitement. Les autres lecteurs nécessitent le VIP, l'extension ou l'application mobile.",
     "mobileApp": "Application",
     "matchesCatalogSource": "👑 Catalogue matchs",
-    "retry": "Réessayer",
     "loadChannelsError": "Chaînes injoignables",
     "freeSourceActive": "Source gratuite active",
     "becomeVip": "Devenir VIP",

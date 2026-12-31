@@ -360,8 +360,8 @@ export const CarouselCard = React.memo<{
               e.stopPropagation();
               onRemoveItem(item.id, item.media_type);
             }}
-            title={t('common.deleteAll')}
-            aria-label={t('common.deleteAll')}
+            title={t('home.removeFromHistory')}
+            aria-label={t('home.removeFromHistory')}
             className="absolute top-2 right-2 z-20 p-2 rounded-full bg-red-600/95 hover:bg-red-600 active:scale-[0.85] text-white transition-[colors,transform] duration-150"
           >
             <Trash className="w-3.5 h-3.5" />

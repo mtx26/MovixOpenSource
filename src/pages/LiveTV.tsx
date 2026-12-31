@@ -2,7 +2,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import ReactCountryFlag from 'react-country-flag';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
-import { Tv, Radio, Search, Crown, Puzzle, Lock, Globe, Wifi, Star, Smartphone } from 'lucide-react';
+import { Tv, Radio, Search, Crown, Puzzle, Lock, Globe, Wifi, WifiOff, Star, Smartphone } from 'lucide-react';
+import { EmptyState } from '../components/profile/ui';
 import { toast } from 'sonner';
 
 
@@ -700,11 +701,17 @@ const LiveTV: React.FC = () => {
     return Array.isArray(data?.metas) ? data.metas : [];
   }, [API_BASE, t]);
 
+  // « Réessayer » relit seulement ce qui a échoué : la recherche et la liste choisie restent.
+  const [manifestAttempt, setManifestAttempt] = useState(0);
+  const [channelsAttempt, setChannelsAttempt] = useState(0);
+  const retry = () => (catalogs.length === 0 ? setManifestAttempt : setChannelsAttempt)((count) => count + 1);
+
   // Fetch catalogs from manifest
   useEffect(() => {
     const fetchManifest = async () => {
       try {
         setLoadingCatalogs(true);
+        setError(null);
         // 1. Toujours récupérer le manifest local (qui contient Linkzy)
         let localCatalogs: Catalog[] = [];
         try {
@@ -760,7 +767,7 @@ const LiveTV: React.FC = () => {
     };
 
     fetchManifest();
-  }, [hasFullAccess]);
+  }, [hasFullAccess, manifestAttempt]);
 
   useEffect(() => {
     if (!launchTarget || catalogs.length === 0) return;
@@ -818,7 +825,7 @@ const LiveTV: React.FC = () => {
     };
 
     fetchChannels();
-  }, [selectedCatalog, hasAccess]);
+  }, [selectedCatalog, hasAccess, channelsAttempt]);
 
   const playbackRef = useRef<LiveTVPlaybackHandle>(null);
   const openPlayer = useCallback((channel: Channel) => playbackRef.current?.openPlayer(channel), []);
@@ -1423,16 +1430,15 @@ const LiveTV: React.FC = () => {
         {loadingCatalogs && <ChannelSkeleton />}
 
         {/* ── ERROR STATE ── */}
-        {error && !loadingCatalogs && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col items-center justify-center py-24 gap-4">
-            <div className="p-4 rounded-2xl bg-red-500/[0.06] border border-red-500/10">
-              <Wifi className="w-8 h-8 text-red-400 opacity-60" />
-            </div>
-            <p className="text-white/50 text-sm max-w-xs text-center">{error}</p>
-            <Button variant="outline" size="sm" onClick={() => window.location.reload()} className="text-xs">
-              {t('liveTV.retry')}
-            </Button>
-          </motion.div>
+        {error && !loadingCatalogs && !loadingChannels && (
+          <div className="py-8" role="alert">
+            <EmptyState
+              icon={<WifiOff />}
+              title={error}
+              description={t('common.checkConnection')}
+              action={{ label: t('common.retry'), onClick: retry }}
+            />
+          </div>
         )}
 
         {/* ── NO ACCESS ── */}
@@ -1472,7 +1478,7 @@ const LiveTV: React.FC = () => {
         )}
 
         {/* ── CHANNELS GRID ── */}
-        {!loadingCatalogs && hasAccess && (
+        {!loadingCatalogs && hasAccess && (loadingChannels || !error) && (
           <div className="pb-12">
             {loadingChannels ? (
               <ChannelSkeleton />

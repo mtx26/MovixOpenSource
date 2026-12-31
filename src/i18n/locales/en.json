@@ -486,6 +486,7 @@
     "ok": "OK",
     "submit": "Submit",
     "retry": "Retry",
+    "checkConnection": "Check your connection, then try again.",
     "refresh": "Refresh",
     "all": "All",
     "none": "None",
@@ -998,7 +999,8 @@
       "specialEventAnnouncement": "On Movix on August 27 between 9 PM and 10 PM"
     },
     "streamingPlatforms": "Streaming Platforms",
-    "yourHistory": "Your History",
+    "yourHistory": "Continue watching",
+    "removeFromHistory": "Remove from “Continue watching”",
     "trendingToday": "Today's Trends",
     "recommendationsForYou": "Recommendations for You",
     "legendaryCollections": "Legendary Sagas",
@@ -1009,8 +1011,8 @@
     "recentMovies": "Recent Movies",
     "recentShows": "Recent Shows",
     "bestRated": "Top Rated",
-    "confirmRemoveItem": "Are you sure you want to remove this item from your Continue Watching list?",
-    "confirmRemoveAll": "Are you sure you want to remove all items from your Continue Watching list?",
+    "confirmRemoveItem": "Are you sure you want to remove this item from “Continue watching”?",
+    "confirmRemoveAll": "Are you sure you want to remove all items from “Continue watching”?",
     "errorLoadingData": "Error loading data.",
     "errorLoadingMain": "Error loading main data.",
     "perEpisode": "episode",
@@ -2549,6 +2551,7 @@
     "noResults": "No results found",
     "tryDifferentQuery": "Try different search terms",
     "modifyCriteria": "Try modifying your search criteria",
+    "moreError": "The rest couldn't be loaded.",
     "emptyPageHint": "No results on this page, try another one",
     "filters": "Filters",
     "searchFilters": "Search filters",
@@ -2626,7 +2629,7 @@
     "noKeywordResults": "No keyword found",
     "retirer": "Remove",
     "watchlist": "Watchlist",
-    "searchError": "An error occurred while searching. Please try again."
+    "searchError": "The search failed."
   },
   "auth": {
     "login": "Login",
@@ -4236,7 +4239,6 @@
     "freeModeOtherSources": "Northlive, Vavoo and the embedded Streamed player are free. Other players require VIP, the extension or the mobile app.",
     "mobileApp": "App",
     "matchesCatalogSource": "👑 Matches catalog",
-    "retry": "Retry",
     "loadChannelsError": "Channels unavailable",
     "freeSourceActive": "Free source active",
     "becomeVip": "Become VIP",

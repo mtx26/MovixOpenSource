@@ -41,7 +41,7 @@ import {
   DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
   DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
-  DetailsVideoModal,
+  DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCount,
   formatDetailsLongDate, formatDetailsRating, pickDetailsCertification, scrollToDetailsSection, toDetailsPeople,
   useDetailsImageSizing, useDetailsModal, useExpandableSections,
@@ -80,7 +80,7 @@ const EPISODE_PAGE_SIZE = 60;
 /** Types de vidéos TMDB qui ont leur propre groupe, dans l'ordre d'affichage. */
 const VIDEO_TYPES = ['Trailer', 'Teaser', 'Clip', 'Behind the Scenes', 'Featurette'];
 
-const TVDetails = (): JSX.Element => {
+const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { t } = useTranslation();
   const sizing = useDetailsImageSizing();
   const { viewportWidth } = sizing;
@@ -291,7 +291,7 @@ const TVDetails = (): JSX.Element => {
   if (loading) {
     return <DetailsSkeleton mediaType="tv" />;
   }
-  if (error) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-red-500">{error}</div>;
+  if (error) return <DetailsLoadError message={error} onRetry={onRetry} />;
   if (!tvShow) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-white">{t('details.tvNotFound')}</div>;
 
   // Restriction d'âge du profil
@@ -1253,4 +1253,10 @@ const TVDetails = (): JSX.Element => {
   );
 };
 
-export default TVDetails;
+// Nouvelle clé : toute la fiche repart de zéro, vidéos et générique compris.
+const TVDetailsRoute = (): JSX.Element => {
+  const [attempt, setAttempt] = useState(0);
+  return <TVDetails key={attempt} onRetry={() => setAttempt((count) => count + 1)} />;
+};
+
+export default TVDetailsRoute;

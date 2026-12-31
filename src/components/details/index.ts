@@ -84,6 +84,7 @@ export { readStoredMediaList, updateStoredMediaList, type DetailsStoredMedia } f
 export { useExpandableSections, type DetailsExpandableSection } from './useExpandableSections';
 export { useDetailsModal } from './useDetailsModal';
 export { useDetailCharacters } from './useDetailCharacters';
+export { DetailsLoadError } from './DetailsLoadError';
 export { DetailsAgeBlocked, type DetailsAgeBlockedProps } from './DetailsAgeBlocked';
 export {
   DetailsInlineLinks, DetailsMovixRatingValue, DetailsSynopsisBlock, DetailsTmdbNote,
