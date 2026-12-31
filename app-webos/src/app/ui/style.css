@@ -207,6 +207,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .who1 .mt { margin-top: 16px; }
 .who1 .body { margin-top: 20px; }
 .who1 .btns { margin-top: 24px; }
+/* Sans cela, l'image de fond passe devant le titre et le rôle. */
+.who1 ~ div { position: relative; }
 .who1 ~ div .rh { padding: 48px 96px 12px 168px; }
 .who1 ~ div .strip { margin-left: 0; padding-left: 168px; }
 .say2 { position: relative; padding: 64px 0 0 168px; width: 1208px; }

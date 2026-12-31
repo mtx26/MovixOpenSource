@@ -276,7 +276,7 @@ export async function person(id: number): Promise<Person> {
     if (!item || c.adult || !item.poster || !item.title) continue;
     if (genres && (genres.some((g) => NON_FICTION.indexOf(g) >= 0) || (item.type === 'tv' && !genres.length))) continue;
     if ((!item.year && !c.vote_count) || notARole(c.character || '', p.name, c.order)) continue;
-    const role = (c.character || '').replace(/\s*\((voice|voix)\)/gi, '').replace(/^[\s\u200b-\u200f\u2060\ufeff]+$/, '').trim();
+    const role = (c.character || '').replace(/\s*\((voice|voix)\)/gi, '').trim();
     const old = titles.get(keyOf(item));
     if (old) {
       old.item.role = old.item.role || role;
