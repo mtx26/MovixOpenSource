@@ -50,9 +50,12 @@ nonisolated struct TmdbItem: Decodable, Sendable {
     var releaseDate: String?
     var firstAirDate: String?
     var adult: Bool?
+    var popularity: Double?
+    var genreIds: [Int]?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, adult
+        case id, title, name, overview, adult, popularity
+        case genreIds = "genre_ids"
         case mediaType = "media_type"
         case posterPath = "poster_path"
         case backdropPath = "backdrop_path"

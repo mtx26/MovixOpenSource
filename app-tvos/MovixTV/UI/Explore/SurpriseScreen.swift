@@ -13,12 +13,12 @@ struct SurpriseScreen: View {
             }
         }
 
-        var filters: [DiscoverFilter] {
+        var filter: DiscoverFilter {
             switch self {
-            case .movie: [DiscoverFilter(type: .movie, minRating: 6)]
-            case .series: [DiscoverFilter(type: .tv, minRating: 6)]
-            // Films et séries, comme sur le site.
-            case .anime: [MediaType.tv, .movie].map { DiscoverFilter(type: $0, genres: [16], minRating: 6, anime: true) }
+            case .movie: DiscoverFilter(type: .movie, minRating: 6)
+            case .series: DiscoverFilter(type: .tv, minRating: 6)
+            // Séries seulement, comme sur le site.
+            case .anime: DiscoverFilter(type: .tv, genres: [16], minRating: 6, anime: true)
             }
         }
     }
@@ -79,13 +79,8 @@ struct SurpriseScreen: View {
         if pool[kind, default: []].isEmpty {
             // Trois pages au hasard parmi les vingt premières ; un profil limité en a moins.
             var found: [MediaItem] = []
-            for filter in kind.filters {
-                var count = 0
-                for page in (Array((2...20).shuffled().prefix(2)) + [1]) where count < 30 {
-                    let items = (try? await model.catalog.page(filter.spec, page: page))?.items ?? []
-                    count += items.count
-                    found += items
-                }
+            for page in (Array((2...20).shuffled().prefix(2)) + [1]) where found.count < 30 {
+                found += (try? await model.catalog.page(kind.filter.spec, page: page))?.items ?? []
             }
             guard !Task.isCancelled else { return }
             pool[kind] = found.filter { !$0.overview.isEmpty && $0.backdropPath != nil }.shuffled()

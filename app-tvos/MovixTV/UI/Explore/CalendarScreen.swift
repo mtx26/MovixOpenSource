@@ -99,15 +99,8 @@ struct CalendarScreen: View {
         let (from, to) = window
         let shows = model.followedShows
         async let episodes = model.catalog.upcomingEpisodes(shows, from: from, to: to)
-        let followed = Set(model.entries(.watchlist).map { "\($0.type):\($0.id)" })
         do {
-            let releases = try await model.catalog.releases(from: from, to: to).map { list in
-                list.map { event in
-                    var event = event
-                    event.mine = followed.contains(event.item.key)
-                    return event
-                }
-            }
+            let releases = try await model.catalog.releases(from: from, to: to).map(marked)
             let mine = await episodes
             guard !Task.isCancelled else { return }
             lists = [mine] + releases
@@ -123,22 +116,27 @@ struct CalendarScreen: View {
 
     /// Le plus long, une fois la page déjà montrée : alertes, animés et séries populaires non suivies.
     private func loadMore(_ shows: [Int], from: String, to: String) async {
-        let alerts = Library.alerts(model.store.values).filter { !shows.contains($0.showId) }
-        let ids = Set(alerts.map(\.id))
-        let alerted = await model.catalog.upcomingEpisodes(Array(Set(alerts.map(\.showId))).sorted(), from: from, to: to).filter { event in
-            guard case .episode(let season, let number, _, _) = event.kind else { return false }
-            return ids.contains(Library.alertId(event.item.id, season, number))
-        }
+        let alerted = await model.catalog.alertedEpisodes(Library.alerts(model.store.values), from: from, to: to)
         guard !Task.isCancelled else { return }
         lists.append(alerted)
         let planned = await model.movix.animePlanning(from: Date(), to: Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400)) ?? []
-        let animes = await model.catalog.animeReleases(planned, from: from, to: to)
+        let animes = await marked(model.catalog.animeReleases(planned, from: from, to: to))
         guard !Task.isCancelled else { return }
         lists.append(animes)
         let others = await model.catalog.airingShows(from: from, to: to).filter { !shows.contains($0) }
         let airing = await model.catalog.upcomingEpisodes(others, from: from, to: to, mine: false)
         guard !Task.isCancelled else { return }
         lists.append(airing)
+    }
+
+    /// Titres d'« À voir » : en tête de leur jour.
+    private func marked(_ events: [CalendarEvent]) -> [CalendarEvent] {
+        let followed = Set(model.entries(.watchlist).map { "\($0.type):\($0.id)" })
+        return events.map { event in
+            var event = event
+            event.mine = followed.contains(event.item.key)
+            return event
+        }
     }
 }
 
@@ -174,7 +172,7 @@ private struct CalendarCard: View {
         case .digital: Text("En numérique")
         case .series: Text("Nouvelle série")
         case .episode(let season, let number, _, let last?) where last > number:
-            Text("S\(season) É\(number)–É\(last) · \(last - number + 1) épisodes")
+            Text("S\(season) É\(number)–É\(last)")
         case .episode(let season, let number, _, _): Text("S\(season) É\(number)")
         case .anime(_, let note, let time, let label):
             switch note {

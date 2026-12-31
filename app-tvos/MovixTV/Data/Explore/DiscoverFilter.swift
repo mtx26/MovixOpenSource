@@ -56,7 +56,9 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     /// En dessous, une moyenne ne veut rien dire (même seuil que le site).
     static let minVotes = 100
 
-    var spec: RowSpec {
+    var spec: RowSpec { spec(at: Date()) }
+
+    func spec(at now: Date) -> RowSpec {
         var p = ["sort_by": sort.param(type), "include_adult": "false"]
         let date = type == .movie ? "primary_release_date" : "first_air_date"
         // « K-Drama » : le genre Drame compris, comme le raccourci du site.
@@ -66,12 +68,12 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
             p["\(date).gte"] = "\(years.lowerBound)-01-01"
         }
         // Jamais de titre pas encore sorti.
-        p["\(date).lte"] = years.flatMap { $0.upperBound < Calendar(identifier: .gregorian).component(.year, from: Date()) ? "\($0.upperBound)-12-31" : nil } ?? "@today"
+        p["\(date).lte"] = years.map { "\($0.upperBound)-12-31" }.flatMap { $0 < RowSpec.isoDay(now) ? $0 : nil } ?? "@today"
         if minRating > 0 { p["vote_average.gte"] = String(minRating) }
         if minRating > 0 || sort == .rating {
             p["vote_count.gte"] = String(Self.minVotes)
-        } else {
-            // Sans ça, des fiches vides se glissent dans la liste.
+        } else if sort == .newest || sort == .oldest {
+            // Un tri par date commence sinon par des fiches vides.
             p["vote_count.gte"] = "5"
         }
         if anime { p["with_keywords"] = Self.animeKeyword }

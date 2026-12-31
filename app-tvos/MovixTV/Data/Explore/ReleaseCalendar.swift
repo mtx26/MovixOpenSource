@@ -20,13 +20,20 @@ nonisolated struct CalendarEvent: Sendable, Hashable, Identifiable {
     var day: String
     var item: MediaItem
     var kind: Kind
-    /// Titre de Ma liste, des favoris, des alertes ou de « Reprendre ».
+    /// Titre d'« À voir », des alertes ou de « Reprendre ».
     var mine: Bool
+
+    var isEpisode: Bool {
+        switch kind {
+        case .episode, .anime: true
+        default: false
+        }
+    }
 
     var id: String {
         switch kind {
         case .episode(let season, let number, _, _): "\(item.key):\(season):\(number)"
-        case .anime(let id, _, _, _): "\(id):\(day)"
+        case .anime(let id, _, _, let label): "\(id):\(day):\(label)"
         default: item.key
         }
     }
@@ -38,7 +45,11 @@ nonisolated enum ReleaseCalendar {
     /// Un titre une seule fois (la première liste l'emporte), triés par jour, titres suivis d'abord.
     static func merge(_ lists: [[CalendarEvent]], from: String, to: String) -> [(day: String, events: [CalendarEvent])] {
         var seen = Set<String>()
-        let kept = lists.joined().filter { $0.day >= from && $0.day <= to && seen.insert($0.id).inserted }
+        // Une sortie s'efface devant l'épisode du même jour, qui dit plus.
+        let told = Set(lists.joined().filter(\.isEpisode).map { "\($0.day):\($0.item.key)" })
+        let kept = lists.joined().filter {
+            $0.day >= from && $0.day <= to && ($0.isEpisode || !told.contains("\($0.day):\($0.item.key)")) && seen.insert($0.id).inserted
+        }
         let byDay = Dictionary(grouping: kept, by: \.day)
         return byDay.keys.sorted().map { day in
             (day, grouped(byDay[day]!.filter(\.mine) + byDay[day]!.filter { !$0.mine }))
@@ -60,6 +71,30 @@ nonisolated enum ReleaseCalendar {
             all[place].kind = .episode(season: season, number: numbers.min()!, name: name, last: numbers.max()!)
         }
         return all
+    }
+
+    /// Journaux, talk-shows, téléréalité, feuilletons : diffusés chaque jour, ils noieraient le reste.
+    static let dailyGenres = [10763, 10767, 10764, 10766]
+
+    /// Séries dont on cherche les épisodes : les quarante plus populaires, puis les plus votées. La popularité grimpe
+    /// après une sortie, pas avant : une série connue passe donc en plus du plafond.
+    static func airingShows(today: [TmdbItem], week: [TmdbItem], airing: [TmdbItem], known: [TmdbItem]) -> [Int] {
+        // `/tv/airing_today` et `/tv/on_the_air` ne savent pas écarter un genre.
+        let daily = (today + week).filter { Set($0.genreIds ?? []).isDisjoint(with: dailyGenres) }
+        var best: [Int: Double] = [:], order: [Int] = []
+        for show in daily + airing {
+            if best[show.id] == nil { order.append(show.id) }
+            best[show.id] = max(best[show.id] ?? 0, show.popularity ?? 0)
+        }
+        let popular = order.sorted { best[$0]! > best[$1]! }.prefix(40)
+        var seen = Set<Int>()
+        return (popular + known.map(\.id)).filter { seen.insert($0).inserted }
+    }
+
+    /// Titre surtout en lettres latines : sans traduction, TMDB rend le titre d'origine.
+    static func isReadable(_ title: String) -> Bool {
+        let letters = title.unicodeScalars.filter(\.properties.isAlphabetic)
+        return letters.count { $0.value < 0x250 || (0x1E00...0x1EFF).contains($0.value) } * 2 >= letters.count
     }
 
     /// Nom du jour montré : « Mercredi 30 décembre ».
@@ -112,7 +147,7 @@ extension Catalog {
                 let found = try await client.list(path: path, params: params.merging(["sort_by": "popularity.desc"]) { $1 }, page: page)
                 events += found.results.compactMap { raw in
                     guard let day = raw.releaseDate ?? raw.firstAirDate, raw.posterPath != nil,
-                          let item = raw.toMediaItem(fallback: path.hasSuffix("tv") ? .tv : .movie) else { return nil }
+                          let item = raw.toMediaItem(fallback: path.hasSuffix("tv") ? .tv : .movie), ReleaseCalendar.isReadable(item.title) else { return nil }
                     return CalendarEvent(day: day, item: item, kind: kind, mine: false)
                 }
                 if page >= found.totalPages { break }
@@ -128,27 +163,29 @@ extension Catalog {
         return try await [cinema, digital, series]
     }
 
-    /// Séries populaires ou connues qui diffusent un épisode dans la période, suivies ou non.
+    /// Séries du moment, suivies ou non : TMDB ne cherche que les séries, pas leurs épisodes.
     func airingShows(from: String, to: String) async -> [Int] {
-        func ids(_ sort: String) async -> [Int] {
-            var found: [Int] = []
-            for page in 1...2 {
-                let list = try? await client.list(path: "/discover/tv", params: [
-                    "air_date.gte": from, "air_date.lte": to, "sort_by": sort, "include_adult": "false",
-                    // Sans les journaux, talk-shows, téléréalités et feuilletons quotidiens.
-                    "without_genres": "10763,10767,10764,10766",
-                ], page: page)
-                found += list?.results.filter { $0.posterPath != nil }.compactMap { $0.toMediaItem(fallback: .tv) }
-                    // Un titre écrit dans un autre alphabet n'a pas été traduit : personne ici ne le cherche.
-                    .filter { $0.title.contains { $0.isLetter && $0.unicodeScalars.allSatisfy { $0.value < 0x250 } } }.map(\.id) ?? []
-            }
+        func list(_ path: String, _ params: [String: String], pages: Int = 1) async -> [TmdbItem] {
+            var found: [TmdbItem] = []
+            for page in 1...pages { found += (try? await client.list(path: path, params: params, page: page))?.results ?? [] }
             return found
         }
-        // La popularité grimpe après une sortie, pas avant : le nombre de votes dit quelle série est connue.
-        async let popular = ids("popularity.desc")
-        async let known = ids("vote_count.desc")
-        var seen = Set<Int>()
-        return await (Array(popular.prefix(40)) + known).filter { seen.insert($0).inserted }
+        let dates = ["air_date.gte": from, "air_date.lte": to, "without_genres": ReleaseCalendar.dailyGenres.map(String.init).joined(separator: ",")]
+        async let today = list("/tv/airing_today", ["region": "FR"])
+        async let week = list("/tv/on_the_air", ["region": "FR"])
+        async let popular = list("/discover/tv", dates.merging(["sort_by": "popularity.desc"]) { $1 }, pages: 2)
+        async let known = list("/discover/tv", dates.merging(["sort_by": "vote_count.desc"]) { $1 }, pages: 2)
+        return await ReleaseCalendar.airingShows(today: today, week: week, airing: popular, known: known)
+    }
+
+    /// Épisodes qui ont une alerte : elle vaut pour le sien, pas pour toute la série.
+    func alertedEpisodes(_ alerts: [EpisodeAlert], from: String, to: String) async -> [CalendarEvent] {
+        var events: [CalendarEvent] = []
+        for alert in alerts where alert.airDate >= from && alert.airDate <= to {
+            guard let show = try? await details(type: .tv, id: alert.showId).item else { continue }
+            events.append(CalendarEvent(day: alert.airDate, item: show, kind: .episode(season: alert.season, number: alert.episode, name: ""), mine: true))
+        }
+        return await allowedOnly(events) { TitleRef(type: .tv, id: $0.item.id, adult: $0.item.adult) }
     }
 
     /// Sorties du planning d'anime-sama ; sans fiche TMDB, une ligne ne mènerait nulle part.
@@ -164,14 +201,15 @@ extension Catalog {
             let found = await withTaskGroup(of: (Int, [CalendarEvent]).self) { group in
                 for (place, id) in shows[start..<min(start + 6, shows.count)].enumerated() {
                     group.addTask {
-                        guard let details = try? await self.details(type: .tv, id: id), !details.ended, let last = details.seasonNumbers.last else { return (place, []) }
+                        guard let details = try? await self.details(type: .tv, id: id), !details.ended, let last = details.seasonNumbers.last,
+                              mine || ReleaseCalendar.isReadable(details.item.title) else { return (place, []) }
                         var found: [CalendarEvent] = []
                         // La prochaine saison existe souvent sans épisode daté : l'avant-dernière peut être en cours.
                         for season in Set([last, max(1, last - 1)]).sorted() {
-                            for e in (try? await self.episodes(tvId: id, season: season)) ?? [] {
-                                guard let day = e.airDate, day >= from, day <= to else { continue }
-                                found.append(CalendarEvent(day: day, item: details.item,
-                                                           kind: .episode(season: season, number: e.number, name: e.title), mine: mine))
+                            let coming = ((try? await self.episodes(tvId: id, season: season)) ?? []).filter { e in e.airDate.map { $0 >= from && $0 <= to } ?? false }
+                            // Une quotidienne remplirait la page.
+                            found += coming.prefix(12).map { e in
+                                CalendarEvent(day: e.airDate ?? "", item: details.item, kind: .episode(season: season, number: e.number, name: e.title), mine: mine)
                             }
                         }
                         return (place, found)
@@ -211,15 +249,16 @@ nonisolated struct AnimePlanning: Decodable, Sendable {
             let released = releaseAt.map { Date(timeIntervalSince1970: $0) }
             let day = released.map { RowSpec.isoDay($0, in: zone) } ?? day
             guard day >= from, day <= to else { return nil }
-            var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: L10n.locale)
-            style.timeZone = zone
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = zone
+            let time = released.map { calendar.dateComponents([.hour, .minute], from: $0) }.map { String(format: "%02d:%02d", $0.hour ?? 0, $0.minute ?? 0) }
             let note: CalendarEvent.AnimeNote? = state == "delayed" ? .delayed : estimated == true ? .estimated : nil
             // « Saison 1 · Épisode 6 » : la saison ne tient pas sous l'affiche.
             let short = (label ?? "").components(separatedBy: " · ").last ?? ""
             return CalendarEvent(day: day,
                                  item: MediaItem(id: tmdb.id, type: tmdb.type == "movie" ? .movie : .tv, title: name, posterPath: posterPath,
                                                  backdropPath: nil, overview: "", rating: nil, year: nil),
-                                 kind: .anime(id: "\(slug):\(seasonPath):\(lang)", note: note, time: released?.formatted(style),
+                                 kind: .anime(id: "\(slug):\(seasonPath):\(lang)", note: note, time: time,
                                               label: [short, lang.uppercased()].filter { !$0.isEmpty }.joined(separator: " · ")),
                                  mine: false)
         }

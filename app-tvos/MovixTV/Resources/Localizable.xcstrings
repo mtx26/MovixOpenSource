@@ -5674,12 +5674,12 @@
         }
       }
     },
-    "S%lld É%lld–É%lld · %lld épisodes" : {
+    "S%lld É%lld–É%lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S%1$lld E%2$lld–E%3$lld · %4$lld episodes"
+            "value" : "S%1$lld E%2$lld–E%3$lld"
           }
         }
       }
