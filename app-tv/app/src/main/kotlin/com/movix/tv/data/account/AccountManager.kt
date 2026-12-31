@@ -362,7 +362,10 @@ class AccountManager(
     internal suspend fun syncProfileVip(raw: String?) {
         val key = VipProfileRule.profileKey(raw)
         when (VipProfileRule.action(vip.state.value, key)) {
-            VipProfileRule.Action.IMPORT -> runCatching { vip.submit(key!!) }
+            VipProfileRule.Action.IMPORT -> {
+                val token = current?.token
+                runCatching { vip.submit(key!!) { current?.token == token } }
+            }
             VipProfileRule.Action.SHARE -> shareVip()
             VipProfileRule.Action.NONE -> Unit
         }
@@ -403,6 +406,7 @@ class AccountManager(
         if (remote) account.sessionId?.let { api.deleteSession(account.token, it) }
         store.writeAll(SyncManager.libraryKeys(store.snapshot()).plus(listOf(TvKeys.ACCOUNT, PROFILES_CACHE)).associateWith { null })
         publish(null)
+        vip.clear()
         onSignedOut()
     }
 

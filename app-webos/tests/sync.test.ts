@@ -138,8 +138,17 @@ test('clé VIP : un profil sans clé reçoit celle de la télé, une autre clé 
   await new Promise((r) => setTimeout(r, 20));
   eq(server.b.access_code, 'CLE-AUTRE');
   eq(account.vipKey(), 'CLE-TV');
-  store.set('tv_vip', null);
   await account.logout();
+  eq(store.get('tv_vip'), null);
+});
+test('clé VIP : une vérification en retard ne la remet pas après la déconnexion', async () => {
+  await link([1]);
+  store.setJson('tv_vip', { key: 'CLE-TV', active: true, expiresAt: null });
+  const late = [account.refreshVip(), account.submitVip('CLE-2')];
+  store.set('tv_account', null);
+  store.set('tv_vip', null);
+  await Promise.all(late);
+  eq(store.get('tv_vip'), null);
 });
 for (const c of refus.refus)
   test(`envoi refusé, changement de profil : ${c.name}`, async () => {
