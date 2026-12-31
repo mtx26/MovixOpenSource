@@ -9,6 +9,8 @@ final class PlayerMenus {
     /// Contenu des menus en place : un menu ouvert n'est reconstruit que s'il change.
     private var menuSignature: String?
     private var shownAction: String?
+    /// Dernier choix fait dans le menu du salon.
+    var chosenAt: Date?
 
     func attach(_ viewController: AVPlayerViewController) {
         self.viewController = viewController
@@ -34,7 +36,17 @@ final class PlayerMenus {
         let signature = Self.signature(menus)
         if signature != menuSignature {
             menuSignature = signature
+            // tvOS garde l'ancien menu tant que sa barre est à l'écran : après un choix qui le change, elle se referme.
+            let closes = controller.barVisible && chosenAt.map { Date.now.timeIntervalSince($0) < 3 } == true
+            if closes { vc.showsPlaybackControls = false }
             vc.transportBarCustomMenuItems = menus
+            if closes {
+                chosenAt = nil
+                Task { @MainActor [weak vc] in
+                    try? await Task.sleep(for: .milliseconds(400))
+                    vc?.showsPlaybackControls = true
+                }
+            }
         }
         refreshContextualActions()
     }

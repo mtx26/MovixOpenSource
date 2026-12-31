@@ -11,7 +11,8 @@ extension PlayerMenus {
         guard let party = model.party else {
             guard controller.phase == .playing else { return nil }
             return UIMenu(title: title, image: UIImage(systemName: "person.2"), children: [PartyMode.fluid, .synchro].map { mode in
-                UIAction(title: String(localized: "Ouvrir un salon \(mode.label)", bundle: L10n.bundle), subtitle: mode.hint) { [weak controller] _ in
+                UIAction(title: String(localized: "Ouvrir un salon \(mode.label)", bundle: L10n.bundle), subtitle: mode.hint) { [weak self, weak controller] _ in
+                    self?.chosenAt = .now
                     controller?.openParty(mode)
                 }
             })
@@ -23,13 +24,13 @@ extension PlayerMenus {
         let names = L10n.names(party.members.map(\.nickname))
         var actions: [UIMenuElement] = [
             UIAction(title: String(localized: "Inviter", bundle: L10n.bundle), subtitle: String(localized: "Salon \(party.ticket.roomCode)", bundle: L10n.bundle),
-                     image: UIImage(systemName: "qrcode"), state: model.partyPanel ? .on : .off) { [weak model] _ in model?.partyPanel.toggle() },
+                     image: UIImage(systemName: "qrcode"), state: model.partyPanel ? .on : .off) { [weak self, weak model] _ in self?.chosenAt = .now; model?.partyPanel.toggle() },
         ]
         if party.isHost {
             for request in party.requests {
                 actions.append(UIMenu(title: String(localized: "\(request.nickname) demande les commandes", bundle: L10n.bundle), options: .displayInline, children: [
-                    UIAction(title: String(localized: "Accepter", bundle: L10n.bundle)) { [weak party] _ in party?.answer(request, yes: true) },
-                    UIAction(title: String(localized: "Refuser", bundle: L10n.bundle)) { [weak party] _ in party?.answer(request, yes: false) },
+                    UIAction(title: String(localized: "Accepter", bundle: L10n.bundle)) { [weak self, weak party] _ in self?.chosenAt = .now; party?.answer(request, yes: true) },
+                    UIAction(title: String(localized: "Refuser", bundle: L10n.bundle)) { [weak self, weak party] _ in self?.chosenAt = .now; party?.answer(request, yes: false) },
                 ]))
             }
         }
@@ -46,11 +47,11 @@ extension PlayerMenus {
             actions.append(settings(party))
         } else if !party.canControl {
             actions.append(UIAction(title: party.asked ? String(localized: "Demande envoyée à l'hôte", bundle: L10n.bundle) : String(localized: "Demander les commandes", bundle: L10n.bundle),
-                                    image: UIImage(systemName: "hand.raised"), attributes: party.asked ? .disabled : []) { [weak party] _ in party?.askControl() })
+                                    image: UIImage(systemName: "hand.raised"), attributes: party.asked ? .disabled : []) { [weak self, weak party] _ in self?.chosenAt = .now; party?.askControl() })
         }
         actions.append(UIMenu(title: names, options: .displayInline, children: [
             UIAction(title: String(localized: "Quitter le salon", bundle: L10n.bundle), image: UIImage(systemName: "rectangle.portrait.and.arrow.right"),
-                     attributes: .destructive) { [weak model] _ in model?.leaveParty() },
+                     attributes: .destructive) { [weak self, weak model] _ in self?.chosenAt = .now; model?.leaveParty() },
         ]))
         return actions
     }
@@ -60,7 +61,7 @@ extension PlayerMenus {
             let inControl = party.inControl(member.id)
             var actions: [UIAction] = []
             if inControl {
-                actions.append(UIAction(title: String(localized: "Reprendre les commandes", bundle: L10n.bundle)) { [weak party] _ in party?.takeBack(from: member) })
+                actions.append(UIAction(title: String(localized: "Reprendre les commandes", bundle: L10n.bundle)) { [weak self, weak party] _ in self?.chosenAt = .now; party?.takeBack(from: member) })
             }
             actions.append(UIAction(title: String(localized: "Retirer du salon", bundle: L10n.bundle), attributes: .destructive) { [weak self, weak party] _ in
                 self?.askToRemove(member, from: party)
@@ -72,20 +73,20 @@ extension PlayerMenus {
     private func askToRemove(_ member: PartyMember, from party: WatchParty?) {
         let alert = UIAlertController(title: String(localized: "Retirer \(member.nickname) du salon ?", bundle: L10n.bundle), message: nil, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "Annuler", bundle: L10n.bundle), style: .cancel))
-        alert.addAction(UIAlertAction(title: String(localized: "Retirer du salon", bundle: L10n.bundle), style: .destructive) { [weak party] _ in party?.remove(member) })
+        alert.addAction(UIAlertAction(title: String(localized: "Retirer du salon", bundle: L10n.bundle), style: .destructive) { [weak self, weak party] _ in self?.chosenAt = .now; party?.remove(member) })
         present(alert)
     }
 
     private func settings(_ party: WatchParty) -> UIMenu {
         let modes = PartyMode.allCases.map { mode in
-            UIAction(title: mode.label, subtitle: mode.hint, state: mode == party.room.mode ? .on : .off) { [weak party] _ in party?.set(mode) }
+            UIAction(title: mode.label, subtitle: mode.hint, state: mode == party.room.mode ? .on : .off) { [weak self, weak party] _ in self?.chosenAt = .now; party?.set(mode) }
         }
         let shared = party.room.controlMode == "democratic", isPublic = party.room.isPublic == true, chat = party.room.chatEnabled != false
         return UIMenu(title: String(localized: "Réglages du salon", bundle: L10n.bundle), image: UIImage(systemName: "slider.horizontal.3"), children: [
             UIMenu(title: String(localized: "Mode", bundle: L10n.bundle), options: .displayInline, children: modes),
-            UIAction(title: String(localized: "Tout le monde commande", bundle: L10n.bundle), state: shared ? .on : .off) { [weak party] _ in party?.share(control: !shared) },
-            UIAction(title: String(localized: "Visible dans les salons publics", bundle: L10n.bundle), state: isPublic ? .on : .off) { [weak party] _ in party?.setPublic(!isPublic) },
-            UIAction(title: String(localized: "Chat ouvert", bundle: L10n.bundle), state: chat ? .on : .off) { [weak party] _ in party?.setChat(!chat) },
+            UIAction(title: String(localized: "Tout le monde commande", bundle: L10n.bundle), state: shared ? .on : .off) { [weak self, weak party] _ in self?.chosenAt = .now; party?.share(control: !shared) },
+            UIAction(title: String(localized: "Visible dans les salons publics", bundle: L10n.bundle), state: isPublic ? .on : .off) { [weak self, weak party] _ in self?.chosenAt = .now; party?.setPublic(!isPublic) },
+            UIAction(title: String(localized: "Chat ouvert", bundle: L10n.bundle), state: chat ? .on : .off) { [weak self, weak party] _ in self?.chosenAt = .now; party?.setChat(!chat) },
         ])
     }
 
