@@ -71,9 +71,14 @@ nonisolated enum PartySync {
     /// Écart avec le salon, écrit comme sur le site.
     static func gapText(_ seconds: Double) -> String {
         let total = Int(abs(seconds).rounded()), minutes = total / 60
-        func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
         if total < 60 { return "\(total) s" }
-        return minutes < 60 ? "\(minutes) min \(two(total % 60))" : "\(minutes / 60) h \(two(minutes % 60))"
+        let (whole, rest) = minutes < 60 ? ("\(minutes) min", total % 60) : ("\(minutes / 60) h", minutes % 60)
+        return rest == 0 ? whole : "\(whole) \(rest < 10 ? "0" : "")\(rest)"
+    }
+
+    /// Secondes restantes avant `end`, à l'heure du serveur `now`, en millisecondes.
+    static func secondsLeft(until end: Double, now: Double) -> Int {
+        max(0, Int(min(359_999, ((end - now) / 1000).rounded(.up))))
     }
 
     enum Gesture: Equatable, Sendable { case play, pause, seek, speed(Double) }

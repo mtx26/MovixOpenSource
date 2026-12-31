@@ -33,6 +33,15 @@ extension AppModel {
         }
     }
 
+    /// Salon perdu avec le réseau : y retourner, s'il existe encore.
+    func retryParty(_ controller: PlayerController) {
+        guard let lost = partyLost else { return }
+        let made = WatchParty(ticket: lost.ticket, room: lost.room, leads: false, api: accounts.api, session: session, stays: true)
+        do { try enter(made, name: lost.ticket.nickname) } catch { return controller.show(PartyProblem.text(error)) }
+        made.attach(controller)
+        made.start()
+    }
+
     func leaveParty() {
         party?.leave()
         party = nil
@@ -43,9 +52,10 @@ extension AppModel {
         // Limite d'âge arrivée pendant l'attente du serveur.
         guard accounts.ageLimit == 0 else {
             next.leave()
-            throw CancellationError()
+            throw PartyProblem.limited
         }
         party?.leave()
+        partyLost = nil
         next.siteHost = accounts.siteHost
         party = next
         UserDefaults.standard.set(name, forKey: PartyName.key)
@@ -54,11 +64,12 @@ extension AppModel {
 }
 
 enum PartyProblem: Error {
-    case unknownTitle
+    case unknownTitle, limited
 
-    static func text(_ error: Error) -> String {
+    @MainActor static func text(_ error: Error) -> String {
         switch error {
         case PartyProblem.unknownTitle: String(localized: "Ce salon passe une vidéo que l'appli ne sait pas retrouver.", bundle: L10n.bundle)
+        case PartyProblem.limited: WatchParty.Ending.limited.text
         case AccountError.http(404): String(localized: "Aucun salon avec ce code.", bundle: L10n.bundle)
         case AccountError.http(400): String(localized: "Ce salon est complet.", bundle: L10n.bundle)
         case AccountError.http(429): String(localized: "Trop d'essais ou de salons ouverts. Réessaie dans quelques minutes.", bundle: L10n.bundle)
@@ -73,6 +84,8 @@ extension WatchParty.Ending {
         switch self {
         case .removed: String(localized: "L'hôte t'a retiré du salon. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .refused: String(localized: "Le salon est complet ou n'existe plus. La vidéo continue pour toi.", bundle: L10n.bundle)
+        case .limited: String(localized: "Pas pour ce profil : tu as quitté le salon. La vidéo continue pour toi.", bundle: L10n.bundle)
+        case .dropped: String(localized: "Connexion au salon perdue. La vidéo continue pour toi.", bundle: L10n.bundle)
         case .closed: String(localized: "Le salon a fermé. La vidéo continue pour toi.", bundle: L10n.bundle)
         }
     }

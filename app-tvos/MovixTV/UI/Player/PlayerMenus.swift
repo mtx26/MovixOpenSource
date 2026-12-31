@@ -156,20 +156,29 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
         guard let vc = viewController, let controller else { return }
         var id: String?
         var actions: [UIAction] = []
-        if let party = controller.model.party, party.gap != nil {
+        if let party = controller.model.party, party.voting {
+            id = "vote"
+            actions = [
+                UIAction(title: String(localized: "Non", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(false) },
+                UIAction(title: String(localized: "Oui", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(true) },
+            ]
+        } else if let party = controller.model.party, party.canCancelPause {
+            id = "cancel-pause"
+            actions = [UIAction(title: String(localized: "Annuler la pause", bundle: L10n.bundle)) { [weak party] _ in party?.cancelPause() }]
+        } else if let party = controller.model.party, party.gap != nil {
             id = "rejoin"
             actions = [UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }]
         } else if let party = controller.model.party, let member = party.skippable.first {
             // tvOS limite la largeur du bouton : à plusieurs absents, `PartyOverlay` écrit le nom au-dessus.
             id = "stop-waiting-\(member.id)"
             actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
-        } else if controller.guided {
+        } else if controller.guided, controller.model.party?.canControl != true {
             // Rien à passer : la lecture est celle du salon.
-        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),
+        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), controller.guided || !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),
                   controller.skipSettings.offers(s, at: controller.position) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
-        } else if controller.next != nil,
+        } else if !controller.guided, controller.next != nil,
                   controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
             // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
             let counting = controller.nextUp.countdown != nil
@@ -181,6 +190,11 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
                     controller?.keepCredits()
                 }, at: 0)
             }
+        } else if controller.model.partyLost != nil {
+            id = "retry-party"
+            actions = [UIAction(title: String(localized: "Réessayer", bundle: L10n.bundle)) { [weak controller] _ in
+                if let controller { controller.model.retryParty(controller) }
+            }]
         }
         guard id != shownAction else { return }
         shownAction = id

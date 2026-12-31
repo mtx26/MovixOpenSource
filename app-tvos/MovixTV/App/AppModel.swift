@@ -104,6 +104,8 @@ final class AppModel {
     /// Salon en cours (« Regarder ensemble »), et son invitation à l'écran.
     var party: WatchParty?
     var partyPanel = false
+    /// Dernier salon, perdu avec le réseau : « Réessayer » le propose un moment.
+    var partyLost: WatchParty?
     /// Version montrée par l'avis (`Overlay.update`).
     var updateShown: TvUpdateManifest?
 
@@ -366,7 +368,7 @@ final class AppModel {
         guard limit != lastAgeLimit else { return }
         lastAgeLimit = limit
         // Un profil limité ne reste pas dans un salon avec des inconnus.
-        if limit != 0 { leaveParty() }
+        if limit != 0 { party?.finish(.limited) }
         catalogRevision += 1
     }
 

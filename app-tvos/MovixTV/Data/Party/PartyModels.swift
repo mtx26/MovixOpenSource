@@ -68,6 +68,8 @@ nonisolated struct PartyMessage: Decodable, Equatable, Identifiable, Sendable {
     let senderId: String
     let senderNickname: String
     let text: String
+    /// Message du système en anglais ; absent d'un ancien serveur.
+    let textEn: String?
     let type: String
     let timestamp: Double
 
