@@ -65,14 +65,19 @@ export function isVostfrSource(item: QualityItem): boolean {
   return !/multi/.test(text) && (!!item.isVostfr || /vostfr/.test(text));
 }
 
+/** Langue annoncée (`vf`, `vostfr`, `vo`…). `undefined` : MULTI ou inconnue. */
+export function sourceLanguage(item: QualityItem): string | undefined {
+  const text = versionText(item);
+  if (/multi/.test(text)) return undefined;
+  if (isVostfrSource(item)) return 'vostfr';
+  if (/\b(vf[fqi]?|(true)?french|fran[cç]ais)\b/.test(text)) return 'vf';
+  return /\b(vo|vj|va|vkr|vcn)\b/.exec(text)?.[1];
+}
+
 /** Rang de langue. MULTI ou langue inconnue : rien ne dit qu'elle ne convient pas, rang 0. */
 function languageRank(item: QualityItem, languages: readonly string[]): number {
-  const text = versionText(item);
-  if (/multi/.test(text)) return 0;
-  let language: string | undefined;
-  if (isVostfrSource(item)) language = 'vostfr';
-  else if (/\b(vf[fqi]?|(true)?french|fran[cç]ais)\b/.test(text)) language = 'vf';
-  else language = /\b(vo|vj|va|vkr|vcn)\b/.exec(text)?.[1];
+  if (/multi/.test(versionText(item))) return 0;
+  const language = sourceLanguage(item);
   // Langue non annoncée : après les langues voulues, avant celles qui sont éteintes.
   if (!language) return languages.length;
   const rank = languages.indexOf(language);

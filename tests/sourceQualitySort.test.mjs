@@ -190,3 +190,14 @@ test('reconnaît une source VOSTFR, pas une MULTI', () => {
   assert.equal(mod.isVostfrSource({ language: 'MULTI (VF, VOSTFR)' }), false);
   assert.equal(mod.isVostfrSource({ category: 'VF' }), false);
 });
+
+test('langue absente : on dit ce qui est lancé, seulement si on en est sûr', () => {
+  const vostfr = { id: 'viper', hasData: true, items: [{ language: 'VOSTFR' }] };
+  const vf = { id: 'fstream', hasData: true, items: [{ category: 'VFF' }] };
+  const find = (launched, sources) => mod.findMissingLanguage(launched, sources);
+  assert.deepEqual(find('viper', [vostfr]), { wanted: 'VF', launched: 'VOSTFR' });
+  assert.deepEqual(find(null, [{ id: 'fstream', hasData: false }]), { wanted: 'VF', launched: 'VO' });
+  assert.equal(find('viper', [vostfr, vf]), null, 'une VF existe');
+  assert.equal(find('viper', [vostfr, { id: 'frembed', hasData: true }]), null, 'Frembed ne dit pas sa langue');
+  assert.equal(find('viper', [{ ...vostfr, items: [{ label: 'MULTI VOSTFR' }] }]), null, 'MULTI contient peut-être la VF');
+});

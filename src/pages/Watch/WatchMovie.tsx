@@ -15,8 +15,9 @@ import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvid
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
 import { isQualityActive } from '../../utils/sourceQuality';
+import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
 import { sortByQuality, sortSourcesByQuality } from '../../utils/sourceQualitySort';
-import { pickAutoSelectedSource, sortHostersByPriority, hosterKeyOf, type SourceAvailability } from '../../utils/sourceAutoSelect';
+import { findMissingLanguage, pickAutoSelectedSource, sortHostersByPriority, hosterKeyOf, type MissingLanguage, type SourceAvailability } from '../../utils/sourceAutoSelect';
 import {
   isEmbedOriginUrl, EMBED_SOURCE_IDS, isRememberedPick, hasRememberedPlayer, pickCustomLink,
 } from '../../utils/embedOrigin';
@@ -54,7 +55,6 @@ import {
 } from '../../utils/hlsAutoFallbackGuard';
 import { readLocalStorage, writeLocalStorage } from '../../utils/browserStorage';
 import WatchLoadingScreen from '@/components/watch/loading/WatchLoadingScreen';
-import WatchNotFoundScreen from '@/components/watch/loading/WatchNotFoundScreen';
 import { useSourceRadar } from '@/components/watch/loading/useSourceRadar';
 import type { RadarLinkInput } from '@/components/watch/loading/sourceRadar';
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -529,7 +529,7 @@ const WatchMovie: React.FC = () => {
   const [loadingViper, setLoadingViper] = useState(true);
   const [loadingExtractions, setLoadingExtractions] = useState(true); // Nouvel état pour les extractions
   const [, setVipRetryMessage] = useState<string | null>(null);
-  const [onlyVostfrAvailable, setOnlyVostfrAvailable] = useState<boolean>(false);
+  const [missingLanguage, setMissingLanguage] = useState<MissingLanguage | null>(null);
 
   // KissKH resolution is movie-scoped. Abort plus generation checks keep a
   // late response from a previous route from replacing the current movie.
@@ -742,6 +742,10 @@ const WatchMovie: React.FC = () => {
 
   // Ajout de l'état pour savoir si l'utilisateur a cliqué sur la pub
   const [hasClickedAd, setHasClickedAd] = useState(false);
+  useMissingLanguageNotice(
+    missingLanguage,
+    !isLoading && !loadingScreenOpen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
+  );
 
   // Movix Wrapped 2026 - Track movie viewing time
   useWrappedTracker({
@@ -2049,7 +2053,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(null);
             setEmbedType(null);
             currentSourceRef.current = 'mp4';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'nexus_hls': {
@@ -2083,7 +2086,6 @@ const WatchMovie: React.FC = () => {
             setSelectedNexusHlsSource(idxNh >= 0 ? idxNh : 0);
             setVideoSource(firstSource.url);
             currentSourceRef.current = 'nexus_hls';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'nexus_file': {
@@ -2108,7 +2110,6 @@ const WatchMovie: React.FC = () => {
             setSelectedNexusFileSource(idxNf >= 0 ? idxNf : 0);
             setVideoSource(topFile.url);
             currentSourceRef.current = 'nexus_file';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'bravo': {
@@ -2137,7 +2138,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(null);
             setEmbedType(null);
             currentSourceRef.current = 'bravo';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'mp4': {
@@ -2158,7 +2158,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(null);
             setEmbedType(null);
             currentSourceRef.current = 'swiftflux';
-            setOnlyVostfrAvailable(false);
             setSwiftfluxGateOpen(true);
             return true;
           }
@@ -2210,7 +2209,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(sortedFstreamLocal[0].url);
             setEmbedType('fstream');
             currentSourceRef.current = 'fstream';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'omega': {
@@ -2246,7 +2244,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(sortedWiflixLocal[0].url);
             setEmbedType('wiflix');
             currentSourceRef.current = 'wiflix';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'j1f': {
@@ -2267,7 +2264,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(sortedJ1fLocal[0].url);
             setEmbedType('j1f');
             currentSourceRef.current = 'j1f';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'swiftflow': {
@@ -2288,7 +2284,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(sortedSwiftflowLocal[0].url);
             setEmbedType('swiftflow');
             currentSourceRef.current = 'swiftflow';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           case 'coflix': {
@@ -2341,7 +2336,6 @@ const WatchMovie: React.FC = () => {
             setEmbedUrl(sortedViperLocal[0].url);
             setEmbedType('viper');
             currentSourceRef.current = 'viper';
-            setOnlyVostfrAvailable(false);
             return true;
           }
           // Les ids restants (vostfr, vox) ne sont pas auto-sélectionnables dans
@@ -2403,7 +2397,6 @@ const WatchMovie: React.FC = () => {
           setEmbedUrl(embedOriginLink ?? uqloadLink ?? null);
           setEmbedType('custom');
           currentSourceRef.current = 'custom';
-          setOnlyVostfrAvailable(false);
           uqloadPromoted = true;
         }
       }
@@ -2441,6 +2434,7 @@ const WatchMovie: React.FC = () => {
         // semble dispo mais est invalide), on marque le slot unavailable et on retry
         // pour retomber sur le candidat suivant.
         let applied = false;
+        let launched: TopLevelSourceId | null = null;
         const availList: SourceAvailability[] = [...availability];
         // Max iterations = #sources, garde-fou contre boucle infinie.
         for (let i = 0; i < availList.length; i++) {
@@ -2454,6 +2448,7 @@ const WatchMovie: React.FC = () => {
           // eslint-disable-next-line no-await-in-loop
           if (await applyEmbedConfig(target)) {
             applied = true;
+            launched = target;
             break;
           }
           // applyEmbedConfig a renvoyé false → retirer ce candidat et retry
@@ -2461,10 +2456,12 @@ const WatchMovie: React.FC = () => {
           if (idx >= 0) availList[idx] = { ...availList[idx], hasData: false };
         }
 
+        setMissingLanguage(findMissingLanguage(launched, availability));
         if (!applied) {
           // Aucune source dispo → fallback vostfr (ancien comportement fin de chain)
           setSelectedSource('vostfr');
-          setOnlyVostfrAvailable(true);
+          setEmbedUrl(`https://player.videasy.net/movie/${id}`);
+          setEmbedType('vostfr');
           setLoadingError(false);
         }
       }
@@ -2485,7 +2482,8 @@ const WatchMovie: React.FC = () => {
 
       // Default to VOSTFR when no sources are available
       setSelectedSource('vostfr');
-      setOnlyVostfrAvailable(true);
+      setEmbedUrl(`https://player.videasy.net/movie/${id}`);
+      setEmbedType('vostfr');
       setLoadingError(false);
 
       // Make sure to set all loading states to false in case of a top-level error
@@ -2585,7 +2583,6 @@ const WatchMovie: React.FC = () => {
         setShowEmbedQuality(false);
         // Déjà débloquée pour ce film : rien à redemander, on bascule.
         if (swiftfluxPlayback) {
-          setOnlyVostfrAvailable(false);
           setEmbedUrl(null);
           setEmbedType(null);
           setVideoSource('');
@@ -2701,7 +2698,6 @@ const WatchMovie: React.FC = () => {
       }
 
       // When any source is picked from the menu, hide the "no content" message and the menu itself.
-      setOnlyVostfrAvailable(false);
       setShowEmbedQuality(false);
 
       // Handle HLS source selections
@@ -2858,7 +2854,7 @@ const WatchMovie: React.FC = () => {
     // State values used in logic
     darkinoSources, mp4Sources, darkinoAvailable, nexusHlsSources, nexusFileSources, fstreamSources, wiflixSources, j1fSources, swiftflowSources, sortedFstream, sortedWiflix, sortedJ1f, sortedSwiftflow, viperSources, purstreamSources, kisskhSources, canUseBravo, swiftfluxPlayback,
     // State setters
-    setOnlyVostfrAvailable, setShowEmbedQuality, setEmbedUrl, setEmbedType, setSwiftfluxGateOpen,
+    setShowEmbedQuality, setEmbedUrl, setEmbedType, setSwiftfluxGateOpen,
     setSelectedSource, setSelectedDarkinoSource, setSelectedMp4Source, setSelectedNexusHlsSource, setSelectedNexusFileSource, setSelectedFstreamSource, setSelectedWiflixSource, setSelectedViperSource, setVideoSource,
     // Refs (currentSourceRef.current is mutated, so the ref object itself is a dependency)
     currentSourceRef, autoFallbackGuard
@@ -3153,7 +3149,6 @@ const WatchMovie: React.FC = () => {
         radar={radar}
         onBack={() => navigate(-1)}
         onVisibleChange={setLoadingScreenOpen}
-        endsOn={onlyVostfrAvailable ? 'notFound' : 'player'}
       />
       {isLoading ? (
         <div className="h-full bg-black" />
@@ -3164,83 +3159,6 @@ const WatchMovie: React.FC = () => {
         </div>
       ) : adPopupTriggered && !shouldLoadIframe && !hasClickedAd ? (
         <AdWaitingScreen />
-      ) : onlyVostfrAvailable ? (
-        <div className="h-full bg-black text-white">
-          <WatchNotFoundScreen
-            kind="movie"
-            backdropUrl={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : null}
-            logoUrl={logoUrl}
-            title={movieTitle}
-            meta={loadingMeta}
-            genres={loadingDetails.genres}
-            rating={loadingDetails.rating}
-            onBack={() => navigate(`/movie/${id}`)}
-            onChooseVo={() => { setShowEmbedQuality(true); setOnlyVostfrAvailable(true); }}
-          />
-          {/* Sources Menu Overlay */}
-          <PlayerOverlayPortal>
-          <AnimatePresence>
-            {showEmbedQuality && (
-              <motion.div
-                key="embed-quality-menu"
-                initial={{ opacity: 0, x: 300 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 300 }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-                className="fixed inset-0 z-[10000] bg-black/50 flex justify-end pointer-events-auto"
-              >
-                <div className="bg-black border-l border-gray-800 shadow-2xl w-full max-w-md h-full overflow-y-auto z-[10000]">
-                  <div className="flex justify-between items-center p-4 border-b border-gray-700/60 sticky top-0 bg-black z-10" data-source-panel-header>
-                    <h3 className="text-white text-lg font-bold">{t('watch.changeSource')}</h3>
-                    <button
-                      onClick={() => setShowEmbedQuality(false)}
-                      className="text-gray-400 hover:text-red-500 transition-colors text-2xl font-bold focus:outline-none"
-                    >
-                      ×
-                    </button>
-                  </div>
-                  <div className="p-4">
-                    <HLSPlayer
-                      priorityCategory="moviesTv"
-                      autoFallbackGuard={autoFallbackGuard}
-                      src={''}
-                      className="hidden"
-                      movieId={id || undefined}
-                      controls={false}
-                      nexusHlsSources={nexusHlsSources}
-                      nexusFileSources={nexusFileSources}
-                      purstreamSources={purstreamSources}
-                      darkinoSources={darkinoSources}
-                      mp4Sources={mp4Sources}
-                      swiftfluxAvailable={swiftfluxEntries.length > 0}
-                      swiftfluxUrl={swiftfluxPlayback?.url}
-                      frembedAvailable={frembedAvailable}
-                      customSources={customSources}
-                      omegaSources={sortedOmega}
-                      coflixSources={sortedCoflix}
-                      fstreamSources={sortedFstream}
-                      wiflixSources={sortedWiflix}
-                      j1fSources={sortedJ1f}
-                      swiftflowSources={sortedSwiftflow}
-                      viperSources={sortedViper}
-                      kisskhSources={kisskhSources}
-                      kisskhSubtitles={kisskhSubtitles}
-                      loadingKisskh={loadingKisskh}
-
-                      autoPlay={false}
-                      onlyQualityMenu={true}
-                      embedType={embedType || undefined}
-                      embedUrl={embedUrl || undefined}
-                      title={movieTitle}
-                      initialTime={watchProgress}
-                    />
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-          </PlayerOverlayPortal>
-        </div>
       ) : selectedSource === 'fstream' && fstreamSources.length > 0 && (!adPopupTriggered || shouldLoadIframe || hasClickedAd) ? (
         <div className="w-full h-full flex items-center justify-center">
           {/* Back to Info Button */}
