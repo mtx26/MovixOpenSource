@@ -3453,7 +3453,7 @@
         "lowest": "Lowest quality"
       },
       "qualitySortHint": {
-        "manual": "Your preferred language first, then the first available source in the list below.",
+        "manual": "Your preferred language first, then a source in 720p or higher. The source order below breaks ties.",
         "best": "The site measures the enabled sources and launches the best one. The order no longer matters.",
         "lowest": "The site measures the enabled sources and launches the lightest one. The order no longer matters."
       },

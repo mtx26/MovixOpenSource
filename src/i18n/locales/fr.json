@@ -3462,7 +3462,7 @@
         "lowest": "Plus basse qualité"
       },
       "qualitySortHint": {
-        "manual": "Ta langue préférée d'abord, puis la première source disponible de la liste ci-dessous.",
+        "manual": "Ta langue préférée d'abord, puis une source en 720p ou plus. L'ordre des sources ci-dessous départage.",
         "best": "Le site mesure les sources allumées et lance la meilleure. L'ordre ne compte plus.",
         "lowest": "Le site mesure les sources allumées et lance la plus légère. L'ordre ne compte plus."
       },

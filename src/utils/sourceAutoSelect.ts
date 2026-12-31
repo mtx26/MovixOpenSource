@@ -27,7 +27,7 @@ const enabledIds = (order: Array<{ id: string; enabled: boolean }>): string[] =>
  * il l'emporte sur le tri user. Fallback sur l'ordre user sinon.
  *
  * La langue préférée passe avant l'ordre des sources, comme sur les télés ;
- * puis la hauteur si le tri par qualité est choisi. L'ordre user départage.
+ * puis la hauteur (en « Auto », 720p ou plus d'abord). L'ordre user départage.
  *
  * La qualité maximale passe avant tout le reste sauf la langue, même en ordre
  * user et pour le dernier lecteur : l'appareil peut ne pas savoir lire plus.
@@ -38,7 +38,7 @@ export function pickAutoSelectedSource(
   // Fix N2 — Map pour O(1) lookup au lieu de array.find() O(n) par itération.
   const availMap = new Map(availability.map((a) => [a.id, a.hasData]));
 
-  const { sourceOrder } = getSourcePriorityPrefs().categories.moviesTv;
+  const { sourceOrder, qualitySort, pinnedSource } = getSourcePriorityPrefs().categories.moviesTv;
   const compare = launchOrder();
   const topOf = (id: TopLevelSourceId): QualityItem =>
     [...(availability.find((a) => a.id === id)?.items ?? [])].sort(compare)[0] ?? {};
@@ -48,11 +48,18 @@ export function pickAutoSelectedSource(
     if (last && availMap.get(last) && !isItemOverLimit(topOf(last))) return last;
   }
 
-  const [first] = sourceOrder
+  const candidates = sourceOrder
     .filter(({ id, enabled }) => enabled && availMap.get(id))
-    .map(({ id }) => ({ id, top: topOf(id) }))
-    .sort((a, b) => compare(a.top, b.top));
-  return first?.id ?? null;
+    .map(({ id }) => ({ id, top: topOf(id) }));
+  if (candidates.length === 0) return null;
+  const [first] = candidates;
+  if (qualitySort === 'manual') {
+    // Une source épinglée est un choix explicite : seule la limite la recule.
+    if (first.id === pinnedSource?.id && !isItemOverLimit(first.top)) return first.id;
+    // Beaucoup de lecteurs directs n'annoncent pas leur langue : sans défaut connu, la première reste première.
+    if (compare(first.top, {}) === 0) return first.id;
+  }
+  return candidates.sort((a, b) => compare(a.top, b.top))[0].id;
 }
 
 /** Langue préférée, puis hauteur si la qualité ou la limite décide. À égalité, l'ordre réglé par la personne reste. */
