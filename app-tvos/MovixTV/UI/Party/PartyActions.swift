@@ -65,7 +65,7 @@ extension AppModel {
 enum PartyProblem: Error {
     case unknownTitle, limited
 
-    static func text(_ error: Error) -> String {
+    @MainActor static func text(_ error: Error) -> String {
         switch error {
         case PartyProblem.unknownTitle: String(localized: "Ce salon passe une vidéo que l'appli ne sait pas retrouver.", bundle: L10n.bundle)
         case PartyProblem.limited: WatchParty.Ending.limited.text
