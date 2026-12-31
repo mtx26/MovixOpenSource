@@ -39,6 +39,11 @@ final class LiveController {
     @ObservationIgnored private var tried: Set<String> = []
     /// Serveurs dont le son ne suit pas l'image : seulement faute de mieux.
     @ObservationIgnored private var outOfSync: [Server] = []
+    /// En retard sur le direct, après une pause ou un retour en arrière.
+    private(set) var isLate = false
+    @ObservationIgnored private var edgeTask: Task<Void, Never>?
+    /// Écart habituel de cette lecture avec la fin de la liste.
+    @ObservationIgnored private var usualGap: Double?
     @ObservationIgnored private let log = Logger(subsystem: "com.movix.tvos", category: "live")
 
     /// Une image est à l'écran. Certains flux donnent le son sans l'image : les croire lancés laisserait un écran noir.
@@ -123,7 +128,48 @@ final class LiveController {
         stopPlayback()
     }
 
+    // MARK: Retard sur le direct
+
+    /// Suit l'écart avec le direct, chaque seconde.
+    private func followEdge(_ item: AVPlayerItem) {
+        edgeTask?.cancel()
+        usualGap = nil
+        setLate(false)
+        edgeTask = Task { [weak self, weak item] in
+            var lost = 0
+            while (try? await Task.sleep(for: .seconds(1))) != nil {
+                guard let self, let item, self.player.currentItem === item, self.phase == .playing else { return }
+                let range = item.seekableTimeRanges.last?.timeRangeValue
+                let now = item.currentTime().seconds
+                let kept = range.map { LiveEdge.isKept(now, from: $0.start.seconds) } ?? false
+                if kept, let end = range?.end.seconds, (end - now).isFinite {
+                    let gap = end - now
+                    self.usualGap = min(self.usualGap ?? gap, gap)
+                    self.setLate(LiveEdge.isLate(gap: gap, usual: self.usualGap ?? gap))
+                }
+                // Après une longue pause, la chaîne n'a plus ce passage : retour au direct, sans erreur.
+                lost = !kept && self.player.timeControlStatus == .waitingToPlayAtSpecifiedRate ? lost + 1 : 0
+                if lost >= LiveEdge.patience, let server = self.server { return self.choose(server) }
+            }
+        }
+    }
+
+    private func setLate(_ late: Bool) {
+        guard late != isLate else { return }
+        isLate = late
+        onChange?()
+    }
+
+    func backToLive() {
+        guard let item = player.currentItem, let end = item.seekableTimeRanges.last?.timeRangeValue.end else { return resume() }
+        setLate(false)
+        player.seek(to: end - CMTime(seconds: usualGap ?? 0, preferredTimescale: 600))
+        player.play()
+    }
+
     private func stopPlayback() {
+        edgeTask?.cancel()
+        setLate(false)
         observers = []
         player.pause()
         player.replaceCurrentItem(with: nil)
@@ -183,6 +229,7 @@ final class LiveController {
                               isOutOfSync: { repaired && !anySound && delay == 0 && LocalProxy.shared.lostSync(url) }) {
             case .picture:
                 phase = .playing
+                followEdge(item)
                 log.info("chaîne lancée\(repaired ? ", réparée" : "", privacy: .public)")
                 return
             case .outOfSync:

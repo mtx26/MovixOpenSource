@@ -4140,12 +4140,12 @@
         }
       }
     },
-    "OK choisit l'avatar, Retour garde celui d'avant." : {
+    "OK choisit l'avatar, Retour garde celui d'avant. Haut et Bas changent de série." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OK picks the avatar, Back keeps the previous one."
+            "value" : "OK picks the avatar, Back keeps the previous one. Up and Down switch series."
           }
         }
       }
@@ -7528,6 +7528,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Le passionné d’anime"
+          }
+        }
+      }
+    },
+    "Revenir au direct" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to live"
           }
         }
       }

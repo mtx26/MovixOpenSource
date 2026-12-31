@@ -60,6 +60,19 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
     var playable: Bool { event.map { $0.servers > 0 } ?? true }
 }
 
+/// Place de la lecture par rapport au direct, en secondes.
+nonisolated enum LiveEdge {
+    /// La liste avance par morceaux de quelques secondes : en dessous, ce n'est pas un retard.
+    static let margin = 15.0
+    /// Attente, en secondes, avant de relancer une chaîne qui n'a plus le passage demandé.
+    static let patience = 4
+
+    static func isLate(gap: Double, usual: Double) -> Bool { gap - usual > margin }
+
+    /// Le passage est-il encore dans ce que garde la chaîne ?
+    static func isKept(_ position: Double, from start: Double) -> Bool { position >= start }
+}
+
 /// Flux d'une chaîne.
 nonisolated struct LiveStream: Sendable, Hashable {
     var title: String

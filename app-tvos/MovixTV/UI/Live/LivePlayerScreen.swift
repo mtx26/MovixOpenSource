@@ -84,6 +84,12 @@ private struct LiveSystemPlayer: UIViewControllerRepresentable {
         private func refreshMenu() {
             guard let viewController else { return }
             var menus: [UIMenuElement] = []
+            // La barre d'Apple dit « en direct », sans bouton pour y revenir.
+            if controller.isLate {
+                menus.append(UIAction(title: String(localized: "Revenir au direct", bundle: L10n.bundle), image: UIImage(systemName: "forward.end.fill")) {
+                    [weak controller] _ in controller?.backToLive()
+                })
+            }
             if controller.channels.count > 1 {
                 menus.append(UIMenu(title: String(localized: "Chaînes", bundle: L10n.bundle), image: UIImage(systemName: "list.bullet"),
                                     children: controller.nearby.map { channel in
