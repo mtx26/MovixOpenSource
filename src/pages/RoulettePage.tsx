@@ -1,5 +1,4 @@
 import { formatRating } from '@/components/sagas/sagaFormat';
-import i18n from '@/i18n';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { useTranslation } from 'react-i18next';
