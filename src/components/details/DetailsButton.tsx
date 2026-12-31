@@ -39,7 +39,8 @@ const VARIANTS = {
   glass: 'border-white/[.22] bg-white/[.14] hover:bg-white/[.22]',
 } as const;
 
-const buttonClass = ({ variant = 'glass', size = 'default' }: DetailsButtonLook, className?: string) => cn(
+/** Habillage seul, pour un lien qui a ses propres attributs (bandeau de l'accueil). */
+export const detailsButtonClass = ({ variant = 'glass', size = 'default' }: DetailsButtonLook, className?: string) => cn(
   'relative inline-flex select-none items-center justify-center gap-[9px] overflow-hidden whitespace-nowrap rounded-[14px] border font-semibold text-white md:gap-2.5',
   '[&>svg]:size-5 [&>svg]:flex-none disabled:pointer-events-none disabled:opacity-50',
   DETAILS_PRESS,
@@ -75,7 +76,7 @@ export const DetailsButton = forwardRef<HTMLButtonElement, DetailsButtonProps>(f
   { variant, size, icon, trailingIcon, detail, progress, className, children, type = 'button', ...rest }, ref,
 ) {
   return (
-    <button ref={ref} type={type} className={buttonClass({ variant, size }, className)} {...rest}>
+    <button ref={ref} type={type} className={detailsButtonClass({ variant, size }, className)} {...rest}>
       <ButtonContent icon={icon} trailingIcon={trailingIcon} detail={detail} progress={progress}>{children}</ButtonContent>
     </button>
   );
@@ -84,7 +85,7 @@ export const DetailsButton = forwardRef<HTMLButtonElement, DetailsButtonProps>(f
 /** Même habillage que `DetailsButton`, pour un lien vers une autre page du site. */
 export function DetailsLinkButton({ to, variant, size, icon, trailingIcon, detail, progress, className, children }: DetailsLinkButtonProps) {
   return (
-    <Link to={to} className={buttonClass({ variant, size }, className)}>
+    <Link to={to} className={detailsButtonClass({ variant, size }, className)}>
       <ButtonContent icon={icon} trailingIcon={trailingIcon} detail={detail} progress={progress}>{children}</ButtonContent>
     </Link>
   );

@@ -213,7 +213,7 @@ export default function SessionsTab() {
 
                 {!isCurrent && (
                   <Button
-                    variant="danger"
+                    variant="destructive"
                     size="sm"
                     className="self-start sm:self-center"
                     onClick={() => setPending(session)}
