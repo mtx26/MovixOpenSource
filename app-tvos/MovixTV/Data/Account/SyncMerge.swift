@@ -47,7 +47,7 @@ nonisolated enum SyncMerge {
     }
 
     /// Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas.
-    private static let received = [Library.historyDisabledKey, Library.dataCollectionKey, playerSkipSegments]
+    private static let received = [Library.historyDisabledKey, Library.dataCollectionKey, SkipSettings.key]
 
     /// Clé du site recopiée entre la télé et le profil. Les clés propres à la
     /// télé (`movix_tv_*`) et la clé VIP (`access_code`) n'en sont jamais.
