@@ -5,6 +5,7 @@ import { SwitchMark } from '@/components/ui/switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLightMode } from '../context/LightModeContext';
 import { ChevronRight, ExternalLink, Gauge, Loader2 } from 'lucide-react';
+import { SmoothRange } from '@/components/ui/SmoothRange';
 import ReactCountryFlag from 'react-country-flag';
 import { isPlainLanguageLabel, resolveLanguageCode } from '../utils/languageAliases';
 import { Select } from '@/components/ui/select';
@@ -302,12 +303,6 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
     `flex-1 px-3 py-2 text-sm rounded-lg transition-colors ${active
       ? 'bg-red-600 text-white font-medium'
       : 'bg-gray-800 text-gray-300 hover:bg-gray-700'}`;
-
-  /** Remplissage rouge d'un curseur, comme les autres réglages du panneau. */
-  const sliderFill = (value: number, min: number, max: number) => {
-    const ratio = max > min ? ((value - min) / (max - min)) * 100 : 0;
-    return `linear-gradient(to right, #dc2626 0%, #dc2626 ${ratio}%, #374151 ${ratio}%, #374151 100%)`;
-  };
 
   const [subtitleFilters, setSubtitleFilters] = useState<SubtitleFilters>({
     lang: 'all',
@@ -1722,18 +1717,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                             </button>
                           )}
                         </div>
-                        <input
-                          type="range"
-                          min="1"
-                          max="3"
-                          step="0.1"
-                          value={volumeBoost}
-                          onChange={(e) => handleVolumeBoostChange(parseFloat(e.target.value))}
-                          className="w-full accent-red-600 appearance-none h-2 rounded-full cursor-pointer"
-                          style={{
-                            background: `linear-gradient(to right, #dc2626 ${((volumeBoost - 1) / 2) * 100}%, rgba(255, 255, 255, 0.2) ${((volumeBoost - 1) / 2) * 100}%)`
-                          }}
-                        />
+                        <SmoothRange className="-my-2" label={t('watch.volumeBooster')} min={1} max={3} step={0.1} value={volumeBoost} onPreview={handleVolumeBoostChange} />
                         <div className="flex justify-between text-xs text-gray-500 mt-1">
                           <span>100%</span>
                           <span>200%</span>
@@ -2457,15 +2441,14 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                               {t('watch.atPercentOfVideo', { value: nextContent.percentage.toFixed(0) })}
                             </span>
                           </div>
-                          <input
-                            type="range"
+                          <SmoothRange
+                            className="-my-2"
+                            label={t('watch.atPercentOfVideo', { value: nextContent.percentage.toFixed(0) })}
                             min={PERCENTAGE_MIN}
                             max={PERCENTAGE_MAX}
-                            step="1"
+                            step={1}
                             value={nextContent.percentage}
-                            onChange={(e) => setNextContent({ percentage: parseFloat(e.target.value) })}
-                            className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-red-600"
-                            style={{ background: sliderFill(nextContent.percentage, PERCENTAGE_MIN, PERCENTAGE_MAX) }}
+                            onPreview={(percentage) => setNextContent({ percentage })}
                           />
                           <div className="flex justify-between text-xs text-gray-400 mt-1">
                             <span>{PERCENTAGE_MIN}%</span>
@@ -2485,15 +2468,14 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                 : t('watch.secondsBeforeEnd', { sec: nextContent.timeBeforeEnd })}
                             </span>
                           </div>
-                          <input
-                            type="range"
+                          <SmoothRange
+                            className="-my-2"
+                            label={t('watch.timeBeforeEnd')}
                             min={TIME_BEFORE_END_MIN}
                             max={TIME_BEFORE_END_MAX}
-                            step="10"
+                            step={10}
                             value={nextContent.timeBeforeEnd}
-                            onChange={(e) => setNextContent({ timeBeforeEnd: parseFloat(e.target.value) })}
-                            className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-red-600"
-                            style={{ background: sliderFill(nextContent.timeBeforeEnd, TIME_BEFORE_END_MIN, TIME_BEFORE_END_MAX) }}
+                            onPreview={(timeBeforeEnd) => setNextContent({ timeBeforeEnd })}
                           />
                           <div className="flex justify-between text-xs text-gray-400 mt-1">
                             <span>{t('watch.subtitleDelayPreset30Seconds')}</span>
@@ -2513,15 +2495,14 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                               : t('watch.autoplayAfter', { sec: nextContent.autoplaySeconds })}
                           </span>
                         </div>
-                        <input
-                          type="range"
+                        <SmoothRange
+                          className="-my-2"
+                          label={t('watch.autoplayCountdown')}
                           min={0}
                           max={AUTOPLAY_SECONDS_MAX}
-                          step="1"
+                          step={1}
                           value={nextContent.autoplaySeconds}
-                          onChange={(e) => setNextContent({ autoplaySeconds: parseFloat(e.target.value) })}
-                          className="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-red-600"
-                          style={{ background: sliderFill(nextContent.autoplaySeconds, 0, AUTOPLAY_SECONDS_MAX) }}
+                          onPreview={(autoplaySeconds) => setNextContent({ autoplaySeconds })}
                         />
                         <p className="text-xs text-gray-400 mt-1 px-1">{t('watch.autoplayCountdownDesc')}</p>
                       </div>
@@ -2656,99 +2637,78 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="mt-3 p-4 bg-gray-900/80 rounded-xl border border-orange-600/30 space-y-4"
+                        className="mt-3 p-4 bg-gray-900/80 rounded-xl border border-white/10 space-y-4"
                       >
-                        <h4 className="text-sm font-semibold text-orange-400 mb-2">{t('watch.equalizer')}</h4>
+                        <h4 className="text-sm font-semibold text-white mb-2">{t('watch.equalizer')}</h4>
 
                         {/* Bass Gain */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.bassGain')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.bassGain > 0 ? '+' : ''}{customAudio.bassGain} dB</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.bassGain > 0 ? '+' : ''}{customAudio.bassGain} dB</span>
                           </div>
-                          <input type="range" min="-10" max="15" step="0.5" value={customAudio.bassGain}
-                            onChange={(e) => handleCustomAudioChange('bassGain', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.bassGain + 10) / 25) * 100}%, #374151 ${((customAudio.bassGain + 10) / 25) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.bassGain')} min={-10} max={15} step={0.5} value={customAudio.bassGain}
+                            onPreview={(value) => handleCustomAudioChange('bassGain', value)} />
                         </div>
 
                         {/* Bass Frequency */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.bassFreq')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.bassFreq} Hz</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.bassFreq} Hz</span>
                           </div>
-                          <input type="range" min="60" max="400" step="10" value={customAudio.bassFreq}
-                            onChange={(e) => handleCustomAudioChange('bassFreq', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.bassFreq - 60) / 340) * 100}%, #374151 ${((customAudio.bassFreq - 60) / 340) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.bassFreq')} min={60} max={400} step={10} value={customAudio.bassFreq}
+                            onPreview={(value) => handleCustomAudioChange('bassFreq', value)} />
                         </div>
 
                         {/* Mid Gain */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.midGain')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.midGain > 0 ? '+' : ''}{customAudio.midGain} dB</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.midGain > 0 ? '+' : ''}{customAudio.midGain} dB</span>
                           </div>
-                          <input type="range" min="-10" max="15" step="0.5" value={customAudio.midGain}
-                            onChange={(e) => handleCustomAudioChange('midGain', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.midGain + 10) / 25) * 100}%, #374151 ${((customAudio.midGain + 10) / 25) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.midGain')} min={-10} max={15} step={0.5} value={customAudio.midGain}
+                            onPreview={(value) => handleCustomAudioChange('midGain', value)} />
                         </div>
 
                         {/* Mid Frequency */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.midFreq')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.midFreq} Hz</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.midFreq} Hz</span>
                           </div>
-                          <input type="range" min="500" max="5000" step="100" value={customAudio.midFreq}
-                            onChange={(e) => handleCustomAudioChange('midFreq', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.midFreq - 500) / 4500) * 100}%, #374151 ${((customAudio.midFreq - 500) / 4500) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.midFreq')} min={500} max={5000} step={100} value={customAudio.midFreq}
+                            onPreview={(value) => handleCustomAudioChange('midFreq', value)} />
                         </div>
 
                         {/* Mid Q */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.midQ')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.midQ.toFixed(1)}</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.midQ.toFixed(1)}</span>
                           </div>
-                          <input type="range" min="0.1" max="5" step="0.1" value={customAudio.midQ}
-                            onChange={(e) => handleCustomAudioChange('midQ', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.midQ - 0.1) / 4.9) * 100}%, #374151 ${((customAudio.midQ - 0.1) / 4.9) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.midQ')} min={0.1} max={5} step={0.1} value={customAudio.midQ}
+                            onPreview={(value) => handleCustomAudioChange('midQ', value)} />
                         </div>
 
                         {/* Treble Gain */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.trebleGain')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.trebleGain > 0 ? '+' : ''}{customAudio.trebleGain} dB</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.trebleGain > 0 ? '+' : ''}{customAudio.trebleGain} dB</span>
                           </div>
-                          <input type="range" min="-10" max="15" step="0.5" value={customAudio.trebleGain}
-                            onChange={(e) => handleCustomAudioChange('trebleGain', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.trebleGain + 10) / 25) * 100}%, #374151 ${((customAudio.trebleGain + 10) / 25) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.trebleGain')} min={-10} max={15} step={0.5} value={customAudio.trebleGain}
+                            onPreview={(value) => handleCustomAudioChange('trebleGain', value)} />
                         </div>
 
                         {/* Treble Frequency */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.trebleFreq')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.trebleFreq} Hz</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.trebleFreq} Hz</span>
                           </div>
-                          <input type="range" min="3000" max="16000" step="500" value={customAudio.trebleFreq}
-                            onChange={(e) => handleCustomAudioChange('trebleFreq', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.trebleFreq - 3000) / 13000) * 100}%, #374151 ${((customAudio.trebleFreq - 3000) / 13000) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.trebleFreq')} min={3000} max={16000} step={500} value={customAudio.trebleFreq}
+                            onPreview={(value) => handleCustomAudioChange('trebleFreq', value)} />
                         </div>
 
                         <h4 className="text-sm font-semibold text-orange-400 mt-4 mb-2 pt-3 border-t border-gray-700/50">{t('watch.compressorTitle')}</h4>
@@ -2757,52 +2717,40 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.thresholdLabel')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.compThreshold} dB</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.compThreshold} dB</span>
                           </div>
-                          <input type="range" min="-50" max="0" step="1" value={customAudio.compThreshold}
-                            onChange={(e) => handleCustomAudioChange('compThreshold', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.compThreshold + 50) / 50) * 100}%, #374151 ${((customAudio.compThreshold + 50) / 50) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.thresholdLabel')} min={-50} max={0} step={1} value={customAudio.compThreshold}
+                            onPreview={(value) => handleCustomAudioChange('compThreshold', value)} />
                         </div>
 
                         {/* Compressor Ratio */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.ratioLabel')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{customAudio.compRatio}:1</span>
+                            <span className="text-xs tabular-nums text-white">{customAudio.compRatio}:1</span>
                           </div>
-                          <input type="range" min="1" max="20" step="0.5" value={customAudio.compRatio}
-                            onChange={(e) => handleCustomAudioChange('compRatio', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.compRatio - 1) / 19) * 100}%, #374151 ${((customAudio.compRatio - 1) / 19) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.ratioLabel')} min={1} max={20} step={0.5} value={customAudio.compRatio}
+                            onPreview={(value) => handleCustomAudioChange('compRatio', value)} />
                         </div>
 
                         {/* Compressor Attack */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.attackLabel')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{(customAudio.compAttack * 1000).toFixed(0)} ms</span>
+                            <span className="text-xs tabular-nums text-white">{(customAudio.compAttack * 1000).toFixed(0)} ms</span>
                           </div>
-                          <input type="range" min="0" max="0.1" step="0.001" value={customAudio.compAttack}
-                            onChange={(e) => handleCustomAudioChange('compAttack', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${(customAudio.compAttack / 0.1) * 100}%, #374151 ${(customAudio.compAttack / 0.1) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.attackLabel')} min={0} max={0.1} step={0.001} value={customAudio.compAttack}
+                            onPreview={(value) => handleCustomAudioChange('compAttack', value)} />
                         </div>
 
                         {/* Compressor Release */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.releaseLabel')}</span>
-                            <span className="text-xs text-orange-400 font-mono">{(customAudio.compRelease * 1000).toFixed(0)} ms</span>
+                            <span className="text-xs tabular-nums text-white">{(customAudio.compRelease * 1000).toFixed(0)} ms</span>
                           </div>
-                          <input type="range" min="0.01" max="1" step="0.01" value={customAudio.compRelease}
-                            onChange={(e) => handleCustomAudioChange('compRelease', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-orange-500"
-                            style={{ background: `linear-gradient(to right, #ea580c 0%, #ea580c ${((customAudio.compRelease - 0.01) / 0.99) * 100}%, #374151 ${((customAudio.compRelease - 0.01) / 0.99) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.releaseLabel')} min={0.01} max={1} step={0.01} value={customAudio.compRelease}
+                            onPreview={(value) => handleCustomAudioChange('compRelease', value)} />
                         </div>
 
                         {/* Reset custom audio */}
@@ -2910,19 +2858,16 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: 'auto' }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="mt-3 p-4 bg-gray-900/80 rounded-xl border border-cyan-600/30 space-y-4"
+                        className="mt-3 p-4 bg-gray-900/80 rounded-xl border border-white/10 space-y-4"
                       >
                         {/* Contrast */}
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.contrastLabel')}</span>
-                            <span className="text-xs text-cyan-400 font-mono">{(customOled.contrast ?? 1).toFixed(2)}</span>
+                            <span className="text-xs tabular-nums text-white">{(customOled.contrast ?? 1).toFixed(2)}</span>
                           </div>
-                          <input type="range" min="0.5" max="2" step="0.01" value={customOled.contrast ?? 1}
-                            onChange={(e) => handleCustomOledChange('contrast', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-                            style={{ background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${(((customOled.contrast ?? 1) - 0.5) / 1.5) * 100}%, #374151 ${(((customOled.contrast ?? 1) - 0.5) / 1.5) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.contrastLabel')} min={0.5} max={2} step={0.01} value={customOled.contrast ?? 1}
+                            onPreview={(value) => handleCustomOledChange('contrast', value)} />
                           <div className="flex justify-between text-[10px] text-gray-500 mt-0.5"><span>0.50</span><span>1.00</span><span>2.00</span></div>
                         </div>
 
@@ -2930,13 +2875,10 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.saturationLabel')}</span>
-                            <span className="text-xs text-cyan-400 font-mono">{(customOled.saturate ?? 1).toFixed(2)}</span>
+                            <span className="text-xs tabular-nums text-white">{(customOled.saturate ?? 1).toFixed(2)}</span>
                           </div>
-                          <input type="range" min="0" max="3" step="0.01" value={customOled.saturate ?? 1}
-                            onChange={(e) => handleCustomOledChange('saturate', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-                            style={{ background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${((customOled.saturate ?? 1) / 3) * 100}%, #374151 ${((customOled.saturate ?? 1) / 3) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.saturationLabel')} min={0} max={3} step={0.01} value={customOled.saturate ?? 1}
+                            onPreview={(value) => handleCustomOledChange('saturate', value)} />
                           <div className="flex justify-between text-[10px] text-gray-500 mt-0.5"><span>{t('watch.bwLabel')}</span><span>{t('watch.normalLabel')}</span><span>3.00</span></div>
                         </div>
 
@@ -2944,13 +2886,10 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.brightnessLabel')}</span>
-                            <span className="text-xs text-cyan-400 font-mono">{(customOled.brightness ?? 1).toFixed(2)}</span>
+                            <span className="text-xs tabular-nums text-white">{(customOled.brightness ?? 1).toFixed(2)}</span>
                           </div>
-                          <input type="range" min="0.3" max="1.8" step="0.01" value={customOled.brightness ?? 1}
-                            onChange={(e) => handleCustomOledChange('brightness', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-                            style={{ background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${(((customOled.brightness ?? 1) - 0.3) / 1.5) * 100}%, #374151 ${(((customOled.brightness ?? 1) - 0.3) / 1.5) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.brightnessLabel')} min={0.3} max={1.8} step={0.01} value={customOled.brightness ?? 1}
+                            onPreview={(value) => handleCustomOledChange('brightness', value)} />
                           <div className="flex justify-between text-[10px] text-gray-500 mt-0.5"><span>{t('watch.darkLabel')}</span><span>{t('watch.normalLabel')}</span><span>{t('watch.brightLabel')}</span></div>
                         </div>
 
@@ -2958,13 +2897,10 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                         <div>
                           <div className="flex justify-between items-center mb-1">
                             <span className="text-xs text-gray-300">{t('watch.sepiaLabel')}</span>
-                            <span className="text-xs text-cyan-400 font-mono">{(customOled.sepia ?? 0).toFixed(2)}</span>
+                            <span className="text-xs tabular-nums text-white">{(customOled.sepia ?? 0).toFixed(2)}</span>
                           </div>
-                          <input type="range" min="0" max="1" step="0.01" value={customOled.sepia ?? 0}
-                            onChange={(e) => handleCustomOledChange('sepia', parseFloat(e.target.value))}
-                            className="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-cyan-500"
-                            style={{ background: `linear-gradient(to right, #06b6d4 0%, #06b6d4 ${(customOled.sepia ?? 0) * 100}%, #374151 ${(customOled.sepia ?? 0) * 100}%, #374151 100%)` }}
-                          />
+                          <SmoothRange className="-my-2" label={t('watch.sepiaLabel')} min={0} max={1} step={0.01} value={customOled.sepia ?? 0}
+                            onPreview={(value) => handleCustomOledChange('sepia', value)} />
                           <div className="flex justify-between text-[10px] text-gray-500 mt-0.5"><span>0</span><span>0.50</span><span>1.00</span></div>
                         </div>
 

@@ -15,7 +15,7 @@ import { SearchResult } from '../context/SearchContext';
 import { encodeId } from '../utils/idEncoder';
 import { getLanguages } from '../data/languages';
 import { getCountries } from '../data/countries';
-import CustomSlider from '../components/CustomSlider';
+import { SmoothRange } from '../components/ui/SmoothRange';
 import { SearchGridCard, SearchListCard } from '../components/SearchCard';
 import ReactCountryFlag from 'react-country-flag';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
@@ -805,17 +805,15 @@ const Search: React.FC = () => {
                                                     {t('search.minRating')}
                                                 </h3>
                                                 <div className="flex items-center gap-4">
-                                                    <CustomSlider
+                                                    <SmoothRange
+                                                        className="flex-grow"
+                                                        label={t('search.minRating')}
                                                         min={0}
                                                         max={10}
                                                         step={0.5}
                                                         value={localMinRating}
-                                                        onChange={setLocalMinRating}
-                                                        onCommit={(val) => {
-                                                            setLocalMinRating(val);
-                                                            setMinRating(val);
-                                                        }}
-                                                        className="flex-grow"
+                                                        onPreview={setLocalMinRating}
+                                                        onCommit={setMinRating}
                                                     />
                                                     <div className="min-w-[3rem] px-2 py-1 bg-white/5 border border-white/10 rounded-xl text-center font-mono text-sm">
                                                         {localMinRating.toFixed(1)}

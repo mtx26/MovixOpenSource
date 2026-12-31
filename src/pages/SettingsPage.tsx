@@ -10,6 +10,7 @@ import {
   Zap, RefreshCw, ChevronDown, ListOrdered, Gauge, Megaphone, Square, Captions, Ghost, Leaf, CloudRain, Flower2, Popcorn, TreePine,
   type LucideIcon,
 } from 'lucide-react';
+import { SmoothRange } from '@/components/ui/SmoothRange';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 
@@ -2087,15 +2088,14 @@ const SettingsPage: React.FC = () => {
                           <h5 className="font-medium text-white text-sm">{t('settings.ambientOpacity')}</h5>
                           <span className="text-xs text-gray-400 tabular-nums">{Math.round(ambientOptions.opacity * 100)} %</span>
                         </div>
-                        <input
-                          type="range"
+                        <SmoothRange
+                          className="-my-2"
+                          label={t('settings.ambientOpacity')}
                           min={AMBIENT_MIN_OPACITY * 100}
                           max={100}
                           step={5}
                           value={Math.round(ambientOptions.opacity * 100)}
-                          onChange={(e) => updateAmbientOptions({ opacity: Number(e.target.value) / 100 })}
-                          aria-label={t('settings.ambientOpacity')}
-                          className="w-full accent-blue-500 cursor-pointer"
+                          onPreview={(percent) => updateAmbientOptions({ opacity: percent / 100 })}
                         />
                       </div>
 

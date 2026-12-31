@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ArrowLeft, AlertCircle, Crown, Settings, Volume2, VolumeX, Volume1, Play, Pause, Maximize, Minimize, Rewind, FastForward, PictureInPicture, X } from 'lucide-react';
+import { SmoothRange } from '@/components/ui/SmoothRange';
+import { formatVolumePercent } from '@/utils/playerVolume';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -465,10 +467,9 @@ const FranceTVPlayer: React.FC = () => {
     video.currentTime = pct * duration;
   }, [duration]);
 
-  const handleVolumeChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVolumeChange = useCallback((val: number) => {
     const video = videoRef.current;
     if (!video) return;
-    const val = parseFloat(e.target.value);
     video.volume = val;
     setVolume(val);
     setIsMuted(val === 0);
@@ -585,7 +586,7 @@ const FranceTVPlayer: React.FC = () => {
     const clampVolume = (v: number) => Math.max(0, Math.min(1, Math.round(v * 100) / 100));
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.defaultPrevented || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
       switch (e.code) {
         case 'Space':
@@ -994,18 +995,7 @@ const FranceTVPlayer: React.FC = () => {
 
                   <div className="overflow-hidden transition-all duration-200 flex items-center h-full w-0 group-hover/volume:w-[112px] ml-0 group-hover/volume:ml-2">
                     <div className="w-[100px] mx-[6px] flex items-center h-full">
-                      <input
-                        type="range"
-                        min="0"
-                        max="1"
-                        step="0.01"
-                        value={isMuted ? 0 : volume}
-                        onChange={handleVolumeChange}
-                        className="w-full accent-red-600 appearance-none h-1 rounded-full cursor-pointer"
-                        style={{
-                          background: `linear-gradient(to right, #dc2626 ${(isMuted ? 0 : volume) * 100}%, rgba(255, 255, 255, 0.2) ${(isMuted ? 0 : volume) * 100}%)`
-                        }}
-                      />
+                      <SmoothRange size="sm" label={t('watch.volume')} min={0} max={1} step={0.01} value={isMuted ? 0 : volume} formatValue={formatVolumePercent} animateExternalValue={false} onPreview={handleVolumeChange} />
                     </div>
                   </div>
                 </div>

@@ -18,7 +18,7 @@ import SEO from '../components/SEO';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
 import { Select } from '@/components/ui/select';
-import CustomSlider from '../components/CustomSlider';
+import { SmoothRange } from '@/components/ui/SmoothRange';
 import { SearchGridCard } from '../components/SearchCard';
 import { encodeId } from '../utils/idEncoder';
 import { getTmdbLanguage } from '../i18n';
@@ -1067,10 +1067,8 @@ const RoulettePage: React.FC = () => {
                   <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
                     <label className="block text-xs font-semibold text-white/50 uppercase tracking-wider mb-2">{t('roulette.minRating')}</label>
                     <div className="flex items-center gap-3">
-                      <CustomSlider min={0} max={10} step={0.5} value={localMinRating}
-                        onChange={setLocalMinRating}
-                        onCommit={(val) => { setLocalMinRating(val); setMinRating(val); }}
-                        className="flex-grow" />
+                      <SmoothRange className="flex-grow" label={t('roulette.minRating')} min={0} max={10} step={0.5} value={localMinRating}
+                        onPreview={setLocalMinRating} onCommit={setMinRating} />
                       <span className="min-w-[3rem] px-2 py-1 bg-white/5 border border-white/10 rounded-xl text-center font-mono text-sm">
                         {localMinRating.toFixed(1)}
                       </span>

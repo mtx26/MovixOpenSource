@@ -5,6 +5,8 @@ import { getFrembedBase } from '../utils/frembedConfig';
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, memo, useMemo, useSyncExternalStore } from 'react';
 import type HlsType from 'hls.js';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, Rewind, FastForward, Volume1, ChevronRight, PictureInPicture, Users, Loader2, Repeat, Cast, Airplay, Info, X, Copy, Check, Lock, Gauge, Scissors, MoreHorizontal } from 'lucide-react';
+import { SmoothRange } from '@/components/ui/SmoothRange';
+import { formatVolumePercent } from '@/utils/playerVolume';
 import { useLocation, useNavigate } from 'react-router-dom';
 import SkipSegmentPrompt from './SkipSegmentPrompt';
 import SkipTransitionOverlay, { SKIP_FADE_IN_MS, SKIP_FADE_OUT_MS } from './SkipTransitionOverlay';
@@ -6189,13 +6191,11 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   };
 
   // Updated Volume Slider Handler
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleVolumeChange = (nextVolume: number) => {
     const video = videoRef.current;
     if (!video) return;
 
-    let newVolume = parseFloat(e.target.value);
-    if (isNaN(newVolume)) return;
-    newVolume = clampVolume(newVolume);
+    const newVolume = clampVolume(nextVolume);
     video.volume = newVolume;
     setVolume(newVolume);
     writeLocalStorage('playerVolume', newVolume.toString());
@@ -13252,18 +13252,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
                       ${!isMobile && !isFullscreen ? 'w-0 group-hover/volume:w-[112px]' : ''}
                     `}>
                       <div className="w-[100px] mx-[6px] flex items-center h-full">
-                        <input
-                          type="range"
-                          min="0"
-                          max="1"
-                          step="0.01"
-                          value={volume} // Keep slider value controlled by state
-                          onChange={handleVolumeChange} // Use updated handler
-                          className="w-full accent-red-600 appearance-none h-1 rounded-full"
-                          style={{
-                            background: `linear-gradient(to right, #dc2626 ${volume * 100}%, rgba(255, 255, 255, 0.2) ${volume * 100}%)`
-                          }}
-                        />
+                        <SmoothRange size="sm" label={t('watch.volume')} min={0} max={1} step={0.01} value={volume} formatValue={formatVolumePercent} animateExternalValue={false} onPreview={handleVolumeChange} />
                       </div>
                     </div>
                   </div>

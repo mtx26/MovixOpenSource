@@ -34,6 +34,8 @@ const loadMpegts = async (): Promise<typeof MpegtsType> => {
 };
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, X, Loader2, Volume1, Cast, Airplay, Settings, ArrowLeft, ExternalLink } from 'lucide-react';
+import { SmoothRange } from '@/components/ui/SmoothRange';
+import { formatVolumePercent } from '@/utils/playerVolume';
 import { isExtensionAvailable, fetchFromExtension } from '../utils/extensionProxy';
 import { isLiveTvSourceEnabled, type LiveTvSourceKey } from '../utils/extractionPrefs';
 import {
@@ -2093,7 +2095,7 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
     // Keyboard shortcuts (e.code, pattern HLSPlayer)
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+            if (e.defaultPrevented || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
 
             switch (e.code) {
                 case 'Space':
@@ -2524,20 +2526,8 @@ const LiveTVPlayer: React.FC<LiveTVPlayerProps> = ({
                                         </button>
 
                                         <div className="overflow-hidden transition-all duration-200 flex items-center h-full w-0 group-hover/volume:w-[112px] ml-0 group-hover/volume:ml-2">
-                                            <div className="w-[100px] mx-[6px] flex items-center h-full">
-                                                <input
-                                                    type="range"
-                                                    min="0"
-                                                    max="1"
-                                                    step="0.01"
-                                                    value={volume}
-                                                    onChange={(e) => { e.stopPropagation(); setVolume(parseFloat(e.target.value)); }}
-                                                    onClick={(e) => e.stopPropagation()}
-                                                    className="w-full accent-red-600 appearance-none h-1 rounded-full cursor-pointer"
-                                                    style={{
-                                                        background: `linear-gradient(to right, #dc2626 ${volume * 100}%, rgba(255, 255, 255, 0.2) ${volume * 100}%)`
-                                                    }}
-                                                />
+                                            <div className="w-[100px] mx-[6px] flex items-center h-full" onClick={(e) => e.stopPropagation()}>
+                                                <SmoothRange size="sm" label={t('watch.volume')} min={0} max={1} step={0.01} value={volume} formatValue={formatVolumePercent} animateExternalValue={false} onPreview={setVolume} />
                                             </div>
                                         </div>
                                     </div>
