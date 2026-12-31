@@ -44,7 +44,11 @@ struct PartiesScreen: View {
         .claimRootFocus(on: 0)
         .task {
             if name.isEmpty { name = model.partyName }
-            await load()
+            // Relue pendant que l'écran est ouvert, comme sur le site.
+            while !Task.isCancelled {
+                await load()
+                try? await Task.sleep(for: .seconds(30))
+            }
         }
     }
 

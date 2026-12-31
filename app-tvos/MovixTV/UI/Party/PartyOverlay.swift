@@ -106,7 +106,8 @@ struct PartyOverlay: View {
     }
 
     private func line(_ message: PartyMessage) -> AttributedString {
-        var text = AttributedString(message.text), name = AttributedString(message.senderNickname + "  ")
+        let shown = model.language.resolved == .en ? message.textEn ?? message.text : message.text
+        var text = AttributedString(shown), name = AttributedString(message.senderNickname + "  ")
         text.foregroundColor = message.isSystem ? Theme.textMuted : Theme.text
         name.foregroundColor = Theme.accent
         return message.isSystem ? text : name + text
