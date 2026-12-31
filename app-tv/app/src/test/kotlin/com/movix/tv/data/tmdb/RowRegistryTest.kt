@@ -62,6 +62,16 @@ class RowRegistryTest {
     }
 
     @Test
+    fun titresTraduits() {
+        RowRegistry.all.values.forEach { assertTrue("Pas de titre anglais pour ${it.id}", it.titleEn.isNotBlank()) }
+        val spec = RowRegistry.find("films-recents")!!
+        assertEquals("New movies", spec.titleIn("en"))
+        assertEquals("Films récents", spec.titleIn("fr"))
+        // Même repli que les textes de l'appli : français pour toute autre langue.
+        assertEquals("Films récents", spec.titleIn("de"))
+    }
+
+    @Test
     fun cheminsCommencentParUneBarre() {
         RowRegistry.all.values.forEach { spec ->
             assertTrue("Chemin invalide pour ${spec.id} : ${spec.path}", spec.path.startsWith("/"))

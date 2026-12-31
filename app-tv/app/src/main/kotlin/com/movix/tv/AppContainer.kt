@@ -12,6 +12,7 @@ import com.movix.tv.data.imdb.ImdbSuggestions
 import com.movix.tv.data.local.LocalStore
 import kotlinx.coroutines.launch
 import com.movix.tv.data.local.TvKeys
+import com.movix.tv.data.local.UiPrefs
 import com.movix.tv.data.movix.MovixApi
 import com.movix.tv.data.movix.SourceRepository
 import com.movix.tv.data.movix.StreamProbe
@@ -80,7 +81,7 @@ class AppContainer(context: Context) {
     fun tmdbKey(): String? = store.get(TvKeys.TMDB_KEY)?.takeIf { it.isNotBlank() }
         ?: BuildConfig.TMDB_KEY.takeIf { it.isNotBlank() }
 
-    val tmdb = TmdbApi(http, json, ::tmdbKey)
+    val tmdb = TmdbApi(http, json, ::tmdbKey, language = { HistoryApi.tmdbLanguage(uiLanguage()) })
     /** Titres connus en tête de la recherche (barre de recherche d'imdb.com). */
     val imdb = ImdbSuggestions(http, json)
 
@@ -200,8 +201,11 @@ class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
-    /** Langue de l'appli (« fr », « en ») : ses sous-titres passent devant. */
-    fun uiLanguage(): String = appContext.resources.configuration.locales[0].language
+    /** Langue de l'appli, choisie dans les réglages ou celle de la télé : titres TMDB, sous-titres en premier. */
+    fun uiLanguage(): String = UiPrefs.language(store.values.value) ?: appContext.resources.configuration.locales[0].language
+
+    /** Langue des titres demandés à TMDB : « en », sinon « fr ». */
+    fun titleLanguage(): String = tmdb.language().take(2)
 
     val streamProbe = StreamProbe(http, context.applicationContext)
     val codecSupport = CodecSupport(context.applicationContext)

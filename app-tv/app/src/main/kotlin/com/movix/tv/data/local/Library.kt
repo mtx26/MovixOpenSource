@@ -25,6 +25,8 @@ data class WatchMeta(
     val overview: String? = null,
     val rating: Double? = null,
     val year: String? = null,
+    /** Langue de ces textes : redemandés à TMDB quand celle de l'appli change. */
+    val lang: String = "fr",
 )
 
 @Immutable

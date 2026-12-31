@@ -275,7 +275,7 @@ data class CastMember(val name: String, val character: String?, val profilePath:
 @Immutable
 data class VideoClip(val key: String, val name: String, val type: String)
 
-fun TmdbDetails.toDetails(type: MediaType): Details {
+fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
     val item = MediaItem(
         id = id,
         type = type,
@@ -296,7 +296,7 @@ fun TmdbDetails.toDetails(type: MediaType): Details {
     }?.takeIf { it.isNotBlank() }
     val trailer = videos?.results
         ?.filter { it.site == "YouTube" }
-        ?.sortedByDescending { it.type == "Trailer" }
+        ?.sortedWith(compareBy({ it.type != "Trailer" }, { it.language != language }))
         ?.firstOrNull()?.key
     return Details(
         item = item,
@@ -317,9 +317,9 @@ fun TmdbDetails.toDetails(type: MediaType): Details {
             .mapNotNull { it.toMediaItem(type) }.filter { it.id != id && it.posterPath != null }.take(20),
         cast = credits?.cast.orEmpty().sortedBy { it.order }.filter { it.name.isNotBlank() }.take(20)
             .map { CastMember(it.name, it.character?.takeIf { c -> c.isNotBlank() }, it.profilePath, it.id) },
-        // Bandes-annonces d'abord, en français d'abord, puis teasers, extraits, coulisses.
+        // Bandes-annonces d'abord, dans la langue de l'appli d'abord, puis teasers, extraits, coulisses.
         videos = videos?.results.orEmpty().filter { it.site == "YouTube" && it.key.isNotBlank() }
-            .sortedWith(compareBy({ VIDEO_ORDER.indexOf(it.type).let { i -> if (i < 0) VIDEO_ORDER.size else i } }, { if (it.language == "fr") 0 else 1 }, { if (it.official) 0 else 1 }))
+            .sortedWith(compareBy({ VIDEO_ORDER.indexOf(it.type).let { i -> if (i < 0) VIDEO_ORDER.size else i } }, { if (it.language == language) 0 else 1 }, { if (it.official) 0 else 1 }))
             .distinctBy { it.key }.take(12)
             .map { VideoClip(it.key, it.name, it.type) },
         // Mêmes données que `/movie/{id}/release_dates` et `/tv/{id}/content_ratings` : aucune requête de plus.

@@ -41,6 +41,7 @@ import com.movix.tv.ui.account.LinkScreen
 import com.movix.tv.ui.components.AgeGate
 import com.movix.tv.ui.components.Rail
 import com.movix.tv.ui.components.ageKey
+import com.movix.tv.ui.theme.appLanguage
 import com.movix.tv.ui.components.firstVisibleSection
 import com.movix.tv.ui.components.railHiddenSections
 import com.movix.tv.ui.profiles.ProfilePickerScreen
@@ -99,9 +100,10 @@ fun MovixRoot(onExit: () -> Unit) {
     val railChosen = railHiddenSections(values)
     // Restriction d'âge du profil : les écrans de titres en dépendent. Une autre
     // restriction (autre profil, réglage changé sur le site) leur donne un état
-    // neuf : aucune carte, grille ni recherche de l'ancien profil ne reste.
+    // neuf : aucune carte, grille ni recherche de l'ancien profil ne reste. Une
+    // autre langue aussi : les titres viennent de TMDB dans celle de l'appli.
     val ageLimit by container.catalog.ageLimit.collectAsStateWithLifecycle()
-    val age = ageKey(ageLimit)
+    val age = "${ageKey(ageLimit)}|${appLanguage()}"
     // La TV en direct n'a pas d'âge et un salon réunit des inconnus : masqués pour un profil limité.
     val railHidden = if (ageLimit == 0) railChosen else railChosen + Section.LIVE + Section.PARTY
 
