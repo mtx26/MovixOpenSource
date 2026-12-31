@@ -100,10 +100,12 @@ nonisolated struct TmdbNamed: Decodable, Sendable {
 nonisolated struct TmdbSeasonSummary: Decodable, Sendable {
     var seasonNumber: Int
     var episodeCount: Int?
+    var airDate: String?
 
     enum CodingKeys: String, CodingKey {
         case seasonNumber = "season_number"
         case episodeCount = "episode_count"
+        case airDate = "air_date"
     }
 }
 
@@ -213,7 +215,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
         case releaseDates = "release_dates"
     }
 
-    func toDetails(type: MediaType) -> Details {
+    func toDetails(type: MediaType, today: String = RowSpec.isoDay(Date())) -> Details {
         let item = MediaItem(
             id: id,
             type: type,
@@ -226,7 +228,13 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             adult: adult ?? false
         )
         // Ni la saison 0 (« épisodes spéciaux »), ni une saison annoncée sans épisode : cas communs dans `tests/fixtures/saisons.json`.
-        let seasonNumbers = Set((seasons ?? []).filter { $0.seasonNumber > 0 && ($0.episodeCount ?? 0) > 0 }.map(\.seasonNumber)).sorted()
+        let shown = (seasons ?? []).filter { $0.seasonNumber > 0 && ($0.episodeCount ?? 0) > 0 }
+        let seasonNumbers = Set(shown.map(\.seasonNumber)).sorted()
+        let ended = status == "Ended" || status == "Canceled"
+        let started = shown.filter { season in
+            let day = season.airDate ?? ""
+            return (day.isEmpty ? ended : day <= today) || season.seasonNumber <= (lastEpisode?.seasonNumber ?? 0)
+        }
         let certification: String? = switch type {
         case .tv:
             contentRatings?.results?.first { $0.country == "FR" }?.rating
@@ -251,6 +259,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             genres: (genres ?? []).map { GenreNames.name($0.id, tmdb: $0.name) }.filter { !$0.isEmpty },
             runtime: runtime ?? episodeRunTime?.first,
             seasonNumbers: seasonNumbers,
+            startedSeasons: Set(started.map(\.seasonNumber)),
             studio: (networks?.first ?? companies?.first)?.name,
             certification: certification.flatMap { $0.isEmpty ? nil : $0 },
             trailerKey: trailer,
@@ -261,7 +270,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             animation: (genres ?? []).contains { $0.id == 16 },
             episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
             lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
-            ended: status == "Ended" || status == "Canceled",
+            ended: ended,
             saga: collection?.saga
         )
     }
@@ -346,7 +355,10 @@ nonisolated struct Details: Sendable {
     var item: MediaItem
     var genres: [String]
     var runtime: Int?
+    /// Saisons montrées : celles dont des épisodes sont connus.
     var seasonNumbers: [Int]
+    /// Celles qui ont commencé : seules comptées dans « 2 saisons ».
+    var startedSeasons: Set<Int> = []
     var studio: String?
     var certification: String?
     var trailerKey: String?

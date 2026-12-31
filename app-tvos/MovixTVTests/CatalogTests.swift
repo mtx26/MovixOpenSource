@@ -157,14 +157,17 @@ struct DetailsDecodingTests {
     }
 
     /// Cas communs : `tests/fixtures/saisons.json`.
-    @Test func onlySeasonsWithEpisodesCount() throws {
+    @Test func seasonsShownAndCounted() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let cases = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/saisons.json"))) as? [[String: Any]])
         #expect(!cases.isEmpty)
         for c in cases {
-            let show = try JSONSerialization.data(withJSONObject: ["id": 95396, "name": "Severance", "seasons": #require(c["seasons"])])
-            let details = try JSONDecoder().decode(TmdbDetails.self, from: show).toDetails(type: .tv)
-            #expect(details.seasonNumbers == c["expected"] as? [Int], "\(c["name"] ?? "")")
+            var show = try #require(c["show"] as? [String: Any])
+            show.merge(["id": 95396, "name": "Severance", "seasons": try #require(c["seasons"])]) { $1 }
+            let today = try #require(c["today"] as? String)
+            let details = try JSONDecoder().decode(TmdbDetails.self, from: JSONSerialization.data(withJSONObject: show)).toDetails(type: .tv, today: today)
+            #expect(details.seasonNumbers == c["tabs"] as? [Int], "\(c["name"] ?? "")")
+            #expect(details.startedSeasons.sorted() == c["counted"] as? [Int], "\(c["name"] ?? "")")
         }
     }
 

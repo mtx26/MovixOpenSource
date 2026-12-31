@@ -360,8 +360,8 @@ struct MetaLine: View {
             }
             if let year = item.year { Text(verbatim: year) }
             if let details {
-                if item.type == .tv, !details.seasonNumbers.isEmpty {
-                    Text("^[\(details.seasonNumbers.count) saison](inflect: true)")
+                if item.type == .tv, !details.startedSeasons.isEmpty {
+                    Text("^[\(details.startedSeasons.count) saison](inflect: true)")
                 } else if item.type == .movie, let runtime = details.runtime, runtime > 0 {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
