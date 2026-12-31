@@ -135,7 +135,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
     val genres = remember(context) { MediaType.entries.associateWith { context.sortedGenres(it) } }
     fun open(filter: DiscoverFilter) = onOpen(Route.Discover(filter))
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 60.dp)) {
-        item(key = "title") { PageTitle(stringResource(R.string.nav_explore)) }
+        item(key = "title") { PageTitle(stringResource(R.string.nav_explore), bottom = 12.dp) }
         item(key = "pages") {
             Strip(18.dp, RailWidth) {
                 items(pages, key = { it.third }) { (page, icon, label) ->
@@ -201,6 +201,7 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
     val menu = LocalTitleMenu.current
     // Prêt avec la première réponse : au retour d'une fiche, elle est déjà là.
     val focus = rememberReturnFocus()
+    val retry = rememberRetryFocus(top.failed, focus, "${TopKind.MOVIES}")
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 60.dp)) {
         item(key = "title") { PageTitle(stringResource(R.string.topten_title)) }
         item(key = "filters") {
@@ -212,7 +213,7 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
         }
         val titles = top.value
         when {
-            top.failed -> item(key = "failed") { Failed(R.string.topten_error, top.retry) }
+            top.failed -> item(key = "failed") { Failed(R.string.topten_error, top.retry, retry) }
             titles == null -> item(key = "loading") { Note(stringResource(R.string.grid_loading)) }
             titles.isEmpty() -> item(key = "empty") { Note(stringResource(R.string.topten_empty)) }
             else -> items(titles.withIndex().chunked(5), key = { row -> row.first().index }) { row ->

@@ -109,6 +109,11 @@ object Explore {
 
     fun day(at: Instant, zone: ZoneId = ZoneId.systemDefault()): String = at.atZone(zone).toLocalDate().toString()
 
+    private val sagaSuffix = Regex("""\s*(?:[-–—:]\s*(?:saga|collection)|\s+collection)\s*$""", RegexOption.IGNORE_CASE)
+
+    /** Nom à afficher, sans le suffixe de TMDB (`stripSagaSuffix` du site) ; les listes gardent le nom complet. */
+    fun sagaName(name: String): String = name.replace(sagaSuffix, "").trim().ifEmpty { name }
+
     /** Ordre de sortie ; sans date, à la fin. */
     fun <T> sagaOrder(parts: List<T>, date: (T) -> String?): List<T> = parts.sortedBy { date(it)?.ifEmpty { null } ?: "9999" }
 

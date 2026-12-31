@@ -587,7 +587,6 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .named .nc { width: 184px; margin: 0 36px 44px 0; }
 .named .card { margin: 0; }
 .nc .ct, .day .ct { margin-top: 18px; }
-.named .ct { height: 60px; }
 .day { margin-top: 36px; }
 .mine { position: absolute; right: 12px; top: 10px; color: var(--red); }
 .strip .nc { flex: none; width: 184px; margin-right: 36px; }
@@ -602,16 +601,17 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .sagr .btns { padding: 12px 0 0 168px; }
 .surp .bg { height: 1080px; }
 .sub > .body { margin: -8px 0 0 168px; width: 1500px; }
-.sub > .field { width: 900px; margin: 28px 0 0 168px; }
-.sub > h2 { font: 700 30px/36px Bricolage, sans-serif; margin: 40px 0 -8px 168px; }
+.sub > .field { width: 800px; margin: 28px 0 0 168px; }
+.sub > h2 { font: 700 30px/36px Bricolage, sans-serif; margin: 40px 0 4px 168px; }
 
 /* CinéGraph */
 .cg { flex: none; width: 184px; margin: 0 36px 44px 0; text-align: center; }
 .strip .cg { margin-bottom: 0; }
 .cg .card { margin: 0; }
 .cg .cast { width: 184px; margin: 0; }
-.cg .ph { width: 184px; height: 184px; margin: 46px auto; }
-.cg .ct { margin-top: 18px; }
+.cg .ph { margin: 42px -4px; }
+/* Le bord déborde : sur un texte centré, les points de suspension sortent un peu de la ligne. */
+.cg .ct { margin: 18px -12px 0; padding: 0 12px; }
 .cg .cs { margin-top: 4px; font-weight: 500; line-height: 28px; }
 .cgt { position: relative; display: flex; align-items: center; padding: 96px 96px 0 168px; }
 .cgt > .im { flex: none; width: 200px; height: 300px; margin-right: 48px; }
@@ -619,6 +619,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .cgt .in { width: 1160px; }
 .cgt .tt { margin: 14px 0 16px; padding-bottom: 2px; }
 .cgt .btns { margin-top: 28px; }
+.cgt .line > * + *, .cgw .line > * + * { margin-left: 28px; }
 .cgz { position: relative; margin-top: 64px; }
 .cgz::before { content: ""; position: absolute; left: 128px; top: 4px; bottom: 0; width: 6px; border-radius: 3px; background: currentColor; opacity: .35; }
 .cgz:focus-within::before { opacity: 1; }
@@ -647,7 +648,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 /* Listes partagées */
 .shl { display: flex; align-items: center; margin-left: 168px; }
 .shl .field { width: 800px; margin: 0 28px 0 0; }
-.shg { display: flex; flex-wrap: wrap; padding: 48px 0 96px 168px; }
+.shg { display: flex; flex-wrap: wrap; padding: 56px 0 96px 168px; }
 .shg > div { width: 516px; margin: 0 54px 56px 0; }
 .shg > div:nth-child(3n) { margin-right: 0; }
 .shg .card { margin: 0; }
@@ -668,7 +669,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .surp > .btns { position: absolute; left: 168px; bottom: 136px; align-items: center; }
 .sub > .fil { padding-left: 48px; }
 .fil .btn { margin-right: 16px; }
-.fil .btn span + svg.i { width: 24px; height: 24px; margin: 0 0 0 12px; }
+.fil .btn span + svg.i { width: 24px; height: 24px; margin: 0 0 0 16px; }
 .fil .set:not(:focus) { background: rgba(255,255,255,.28); }
 .sub > .cho2 { margin-top: 20px; }
 .disc .grid .card, .lst .grid .card { margin-bottom: 56px; }
