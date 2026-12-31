@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { getResolvedAppLanguage } from '@/i18n';
 import { useAgeLimit } from '@/hooks/useAgeUnrestricted';
 import { loadRow, type CatalogItem } from '@/services/catalogRows';
 import { PAGES, ROWS, rowTitle, withoutRepeats, type CatalogPage } from '@/utils/catalogRows';
@@ -19,8 +20,6 @@ interface CatalogRowsProps {
 }
 
 const Rows = ({ page, rowClassName, custom = {}, after = {}, ageLimit }: CatalogRowsProps & { ageLimit: number }) => {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language ?? 'fr';
   const [loaded, setLoaded] = useState<Record<string, CatalogItem[] | undefined>>({});
   const ids = PAGES[page];
   const shown = useMemo(() => withoutRepeats(ids, loaded), [ids, loaded]);
@@ -43,7 +42,7 @@ const Rows = ({ page, rowClassName, custom = {}, after = {}, ageLimit }: Catalog
           showLoadingDuringFetch
         >
           {items && (
-            <EmblaCarousel title={rowTitle(id, language)} items={items} mediaType={id} showRanking={ROWS[id]?.rank} ageChecked />
+            <EmblaCarousel title={rowTitle(id, getResolvedAppLanguage())} items={items} mediaType={id} showRanking={ROWS[id]?.rank} ageChecked />
           )}
         </LazySection>
       </div>
