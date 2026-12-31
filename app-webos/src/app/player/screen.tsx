@@ -14,6 +14,7 @@ import { partyName, PartyNotices, PartyPanel, problem, rememberName, Seat } from
 import { subStyle } from '../screens/settings';
 import { bgImage, Button, Dialog, F, Icon, Spinner } from '../ui/parts';
 import { Player, Target } from './controller';
+import { endOfVideo } from './end';
 import { Episodes, NextCard, NextInfo, Panel, parentOf } from './panels';
 
 const HIDE_MS = 4000;
@@ -170,25 +171,36 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     hideBar.current = setTimeout(() => setBarOnly(false), 1500);
   };
 
-  const segment = playing && !guided ? p!.segment : null;
-  const ending = playing && !guided && (p!.nearEnd || (p!.ended && !!p!.next)) && !dismissed;
-  const gap = playing && together ? together.gap : null;
-  const skips = playing && !!together && together.skippable.length > 0;
+  /** « Vous regardez toujours ? » reste seule à l'écran. */
+  const live = playing && !still;
+  const segment = live && !guided ? p!.segment : null;
+  // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
+  const ending = live && !guided && ((p!.nearEnd && !dismissed) || (p!.ended && !!p!.next));
+  const gap = live && together ? together.gap : null;
+  const skipped = live && together ? together.skippable[0] : undefined;
   const partyOffer = gap !== null
     ? { label: t('party_rejoin'), run: together!.rejoin }
-    : skips ? { label: t('party_stop_waiting'), run: together!.stopWaiting } : null;
+    : skipped ? {
+      label: together!.waitingFor.length > 1 ? t('party_stop_waiting_for', skipped.nickname) : t('party_stop_waiting'),
+      run: () => together!.stopWaiting(skipped),
+    } : null;
+  /** En pause, OK relance la vidéo : « Rejoindre » se choisit, sans prendre la sélection. */
+  const optional = gap !== null && p!.paused;
   /** Bouton du coin : ce que propose le salon, sinon passer le passage en cours. */
   const offer = partyOffer
     ? partyOffer
     : segment ? { label: t(SKIP[segment.kind] || 'player_skip_credits'), run: () => p!.skip() } : null;
-  const visible = shown || !playing || p!.paused;
+  /** Vidéo au bout : la carte reste seule ; haut ou bas ramène les commandes. */
+  const cardLast = ending && p!.ended && panel === null;
+  const visible = shown || !playing || (p!.paused && !cardLast);
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
   const back = () => {
     if (still) nav.close();
     else if (wrongFormat) setFormatOk(p!.current!.id);
     else if (panel !== null) setPanel(panel === 'episodes' ? null : parentOf(panel));
-    else if (ending) setDismissed(true);
+    else if (ending && !p!.ended) setDismissed(true);
+    else if (ending) nav.close();
     else if (playing && shown && !p!.paused) setShown(false);
     else nav.close();
     setTimeout(keepFocus, 0);
@@ -220,7 +232,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       if (code === KEY.ok) p.toggle();
       else if (code !== KEY.up && code !== KEY.down) return false;
       // Ce que propose le salon est choisi d'abord.
-      setTimeout(() => focus(document.querySelector<HTMLElement>(partyOffer ? '.corner .btn' : '.cb.big')), 30);
+      setTimeout(() => focus(document.querySelector<HTMLElement>(partyOffer && !optional ? '.corner .btn' : '.cb.big')), 30);
     } else {
       wake();
       if (!el || !el.classList.contains('prog') || !arrows[code]) return false;
@@ -245,26 +257,40 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     setStill(false);
     setSeekTo(null);
   }, [id]);
+  /** Suite sans touche ; après 3 épisodes d'affilée, on demande d'abord. */
+  const advance = () => {
+    if (p!.chained < 3) return p!.playNext(false);
+    p!.pause();
+    setStill(true);
+  };
   // Compte à rebours de l'épisode suivant, arrêté pendant une pause ; on choisit un autre épisode : rien ne part.
   const choosing = panel === 'episodes';
   useEffect(() => {
     // Première seconde entamée tout de suite : le bouton se remplit sans attendre.
-    if (!ending || choosing || !prefs().autoplay) return setCount(null);
+    if (!ending || choosing || still || !prefs().autoplay) return setCount(null);
     setCount(NEXT_SECONDS);
     const timer = setInterval(() => (!p!.paused || p!.ended) && setCount((n) => (n === null ? null : n - 1)), 1000);
     return () => clearInterval(timer);
-  }, [ending, choosing, id]);
+  }, [ending, choosing, still, id]);
   useEffect(() => {
     if (count === null || count > 0 || !p) return;
     setCount(null);
-    if (p.chained < 3) return p.playNext(false);
-    p.pause();
-    setStill(true);
+    advance();
   }, [count]);
-  const over = !!p && !together && p.ended && (!p.next || dismissed);
+  const end = playing && p!.ended ? endOfVideo(!!p!.next, prefs().autoplay) : null;
   useEffect(() => {
-    if (over) nav.close();
-  }, [over]);
+    if (end === 'suite' && !choosing && !guided) advance();
+  }, [end]);
+  // Le focus va à la carte : resté sur Lecture, OK relancerait l'épisode fini.
+  useEffect(() => {
+    if (!cardLast) return;
+    setShown(false);
+    focus(document.querySelector<HTMLElement>('.corner.nx'));
+  }, [cardLast]);
+  // Dans un salon, la vidéo finie reste ouverte : la fermer ferait quitter le salon.
+  useEffect(() => {
+    if (end === 'ferme' && !choosing && !together) nav.close();
+  }, [end, choosing, !!together]);
 
   const at = seekTo !== null ? seekTo : p ? p.position : 0;
   const pct = (n: number) => `${p && p.duration ? Math.min(100, (n / p.duration) * 100) : 0}%`;
@@ -274,7 +300,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const { sub } = prefs();
   const look = subStyle(42);
   const raised = sub.position === 'raised';
-  const controls = visible && playing;
+  const controls = visible && live;
   const inParty = panel !== null && panel.indexOf('party') === 0;
   const bar = () => (
     <div class="track">
@@ -341,7 +367,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
                   <Icon name="back" />
                   <b>10</b>
                 </F>
-                <F class="cb big" auto={!offer && !ending} current onOk={() => p!.toggle()}>
+                <F class="cb big" auto={(!offer || optional) && !ending} current onOk={() => p!.toggle()}>
                   <Icon name={p!.paused && !(together && together.awaiting) ? 'play' : 'pause'} />
                 </F>
                 <F class="cb" onOk={() => nudge(1)}>
@@ -393,7 +419,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       )}
       {!ending && !peek && offer && controls && (
         <div class="corner">
-          <Button auto label={offer.label} onOk={offer.run} />
+          <Button auto={!optional} label={offer.label} onOk={offer.run} />
         </div>
       )}
       {!ending && offer && !controls && playing && !barOnly && (
@@ -432,10 +458,11 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       )}
       {still && (
         <Dialog
+          page
           title={t('player_still_title')}
           body={t('player_still_body')}
-          extra={p && p.next ? t('player_next_kicker', p.next.season, p.next.episode) : ''}
-          actions={[{ label: t('player_still_continue'), onOk: () => p!.playNext(true) }, { label: t('player_still_stop'), onOk: () => nav.close() }]}
+          extra={p && p.next && <NextInfo player={p} />}
+          actions={[{ label: t('player_still_continue'), icon: 'play', onOk: () => p!.playNext(true) }, { label: t('player_still_stop'), onOk: () => nav.close() }]}
         />
       )}
     </div>

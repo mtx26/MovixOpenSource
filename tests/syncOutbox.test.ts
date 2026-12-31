@@ -161,9 +161,10 @@ const library = {
   custom_lists: '[]', shared_list_favorites: '[]', live_tv_favorite_channels: '[]', movixCalendarEntries: '[]',
   episodeReleaseAlerts: '[]', favorite_movie: '[]', favorites_tv: '[]',
 };
-const settings = { settings_disable_history: 'true', user_language: 'fr', access_code: 'fictif', is_vip: 'true' };
+const settings = { settings_disable_history: 'true', user_language: 'fr' };
+const vip = { access_code: 'fictif', access_code_expires: 'never', is_vip: 'true' };
 const fill = (storage: Storage) => {
-  for (const [key, value] of Object.entries({ ...library, ...settings })) storage.setItem(key, value);
+  for (const [key, value] of Object.entries({ ...library, ...settings, ...vip })) storage.setItem(key, value);
 };
 const kept = (storage: Storage, keys: object) => Object.keys(keys).filter((key) => storage.getItem(key) !== null);
 
@@ -181,6 +182,7 @@ test('déconnexion : tout part au compte, puis l’historique et les listes sont
     await s.wait(20_000);
     assert.deepEqual(kept(s.storage, library), []);
     assert.deepEqual(kept(s.storage, settings), Object.keys(settings));
+    assert.deepEqual(kept(s.storage, vip), []);
     assert.equal(s.storage.getItem('auth_token'), null);
     assert.deepEqual(s.received(), ['arrayAdd 2']);
   } finally { s.stop(); }
@@ -200,7 +202,7 @@ for (const [name, fault] of [['sans réseau', { status: 0 }], ['serveur en panne
       await s.wait(15_000);
       assert.ok(done);
       endSession();
-      assert.deepEqual(kept(s.storage, library), []);
+      assert.deepEqual(kept(s.storage, { ...library, ...vip }), []);
       assert.equal(s.outbox(), null);
       Object.assign(s.server, { status: 200, mute: false });
       s.storage.setItem('auth_token', 'autre');
@@ -223,13 +225,30 @@ test('session refusée pendant un envoi : l’envoi raté n’est pas gardé apr
   } finally { s.stop(); }
 });
 
-test('visiteur sans compte : son historique, seule copie, n’est jamais effacé', (t) => {
+test('déconnexion pendant une vérification de la clé : la réponse ne la remet pas', async (t) => {
+  const s = setup(t);
+  try {
+    fill(s.storage);
+    let answer = (_: unknown) => {};
+    const check = sourceFunction('src/utils/vipUtils.ts', '_performCheck', {
+      MAIN_API: '', console, localStorage: s.storage, window, CustomEvent, lastCheckTime: 0, lastCheckResult: null, revokeVipStatus: () => {},
+      readLocalStorage: (key: string) => s.storage.getItem(key),
+      fetch: () => new Promise((resolve) => { answer = resolve; }),
+    })('fictif');
+    endSession();
+    answer({ ok: true, json: async () => ({ vip: true, expiresAt: '2030-01-01T00:00:00Z' }) });
+    assert.equal(await check, false);
+    assert.deepEqual(kept(s.storage, vip), []);
+  } finally { s.stop(); }
+});
+
+test('visiteur sans compte : son historique et sa clé, seules copies, ne sont jamais effacés', (t) => {
   const s = setup(t);
   try {
     s.storage.removeItem('auth_token');
     fill(s.storage);
     endSession();
-    assert.deepEqual(kept(s.storage, library), Object.keys(library));
+    assert.deepEqual(kept(s.storage, { ...library, ...vip }), Object.keys({ ...library, ...vip }));
   } finally { s.stop(); }
 });
 

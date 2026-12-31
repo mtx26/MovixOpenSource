@@ -5,6 +5,8 @@ import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.list
 import com.movix.tv.raw
 import com.movix.tv.str
+import com.movix.tv.ui.explore.exploreShows
+import com.movix.tv.ui.nav.ExplorePage
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -50,6 +52,12 @@ class ExploreTest {
         val films = c.list("films").map { it.jsonObject }.map { it.str("id")!!.toInt() to it.str("date") }
         val values = c.getValue("values").jsonObject.mapValues { it.value.jsonPrimitive.content }
         assertEquals(SagaProgress(ints(c["watched"]), c.str("next")?.toInt()), Explore.sagaProgress(films, values, Explore.day(c.now, ZoneOffset.UTC)))
+    }
+
+    @Test
+    fun `pages ouvertes au profil`() = cases.each("pages") { c ->
+        val shown = ExplorePage.entries.filter { exploreShows(it, c.str("age")!!.toInt(), c.str("linked") == "true") }
+        assertEquals(c.list("pages").map { it.jsonPrimitive.content }, shown.map { it.name.lowercase() })
     }
 
     @Test

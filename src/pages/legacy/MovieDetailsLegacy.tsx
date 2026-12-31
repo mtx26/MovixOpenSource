@@ -3015,7 +3015,7 @@ const MovieDetails = (): JSX.Element => {
                                 <ul className="list-disc pl-4 text-xs text-gray-300 space-y-0.5">
                                   {movie.vote_average >= 7 && <li>{t('details.highRating', { rating: movie.vote_average })}</li>}
                                   {movie.belongs_to_collection && <li>{t('details.belongsToFranchise')}</li>}
-                                  {movie.genres?.some(g => ['Action', 'Adventure', 'Animation', 'Fantasy', 'Science Fiction'].includes(g.name)) &&
+                                  {movie.genres?.some(g => [28, 12, 16, 14, 878].includes(g.id)) &&
                                     <li>{t('details.popularGenre')}</li>}
                                   {movie.production_companies?.some(c =>
                                     ['Walt Disney Pictures', 'Marvel Studios', 'Universal Pictures', 'Warner Bros.'].includes(c.name)) &&
@@ -3029,7 +3029,7 @@ const MovieDetails = (): JSX.Element => {
                                   {movie.budget && movie.budget > 150000000 && <li>{t('details.veryHighBudget')}</li>}
                                   {movie.production_countries?.every(c => c.iso_3166_1 !== 'US') &&
                                     <li>{t('details.nonHollywood')}</li>}
-                                  {movie.genres?.some(g => ['Documentary', 'Foreign', 'History', 'War'].includes(g.name)) &&
+                                  {movie.genres?.some(g => [99, 36, 10752].includes(g.id)) &&
                                     <li>{t('details.nicheGenre')}</li>}
                                   {movie.release_date && new Date(movie.release_date) > new Date(2020, 0, 1) && new Date(movie.release_date) < new Date(2022, 0, 1) &&
                                     <li>{t('details.pandemicRelease')}</li>}

@@ -219,10 +219,6 @@ class CatalogRepository(
      */
     suspend fun info(type: MediaType, id: Int): Details = rawDetails(type, id).copy(similar = emptyList())
 
-    suspend fun prefetchDetails(type: MediaType, id: Int) {
-        runCatching { rawDetails(type, id) }
-    }
-
     /**
      * Fiche ou lecture de [type] [id] permise au profil qui regarde ? Âge lu
      * dans la fiche (déjà en cache le plus souvent).

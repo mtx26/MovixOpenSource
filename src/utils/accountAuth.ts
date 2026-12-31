@@ -408,6 +408,10 @@ export function clearPendingAuthAction() {
   clearCookie(PENDING_AUTH_ACTION_COOKIE);
 }
 
+function clearVip() {
+  ['is_vip', 'access_code', 'access_code_expires'].forEach((key) => localStorage.removeItem(key));
+}
+
 function clearStoredAuthSession() {
   AUTH_KEYS.forEach((key) => localStorage.removeItem(key));
 }
@@ -437,7 +441,7 @@ export async function sendPendingSync(): Promise<void> {
 }
 
 /**
- * Déconnecte ce navigateur : oublie le compte, son historique et ses listes, même
+ * Déconnecte ce navigateur : oublie le compte, sa clé VIP, son historique et ses listes, même
  * ce qui n'a pas pu être envoyé. Le compte, lui, garde tout.
  */
 export function endSession(): void {
@@ -448,12 +452,15 @@ export function endSession(): void {
     && localStorage.getItem('auth_token')
     && localStorage.getItem('selected_profile_id')
   );
+  const hasAccount = Boolean(localStorage.getItem('auth_token'));
   // L'effacement ne concerne que ce navigateur : il ne doit pas partir au compte.
   syncWindow.__forceClearInProgress = true;
   setTimeout(() => { syncWindow.__forceClearInProgress = false; }, 1000);
   clearStoredAuthSession();
   localStorage.removeItem(SYNC_OUTBOX_STORAGE_KEY);
   if (isSynced) clearLibrary();
+  // La clé reste sur le compte ; un visiteur garde celle qu'il a saisie ici.
+  if (hasAccount) clearVip();
   broadcastAuthChange();
 }
 
@@ -617,8 +624,6 @@ export function persistTvLinkedSession(payload: TvLinkedSessionPayload): void {
       localStorage.setItem('access_code_expires', 'never');
     }
   } else {
-    localStorage.removeItem('is_vip');
-    localStorage.removeItem('access_code');
-    localStorage.removeItem('access_code_expires');
+    clearVip();
   }
 }

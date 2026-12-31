@@ -4,7 +4,7 @@ Appli Android TV native de Movix (Fire TV, Google TV, Android TV) : Kotlin,
 Jetpack Compose for TV et Media3.
 
 - Catalogue par genre, fiches, filmographie des acteurs, épisodes, recherche,
-  Ma liste et réglages.
+  À voir et réglages.
 - Explorer : Top 10 des membres, sagas, calendrier des sorties, titre au hasard et
   grille filtrée ; alerte à la sortie d'un épisode.
 - Lecteur natif avec les sources du serveur Movix, reprise et épisode suivant.

@@ -96,7 +96,7 @@ class TmdbApiTest {
     fun seasonZeroIsHiddenInDetails() = runTest {
         server.enqueue(
             MockResponse.Builder().body(
-                """{"id":7,"name":"S","number_of_seasons":2,"seasons":[{"season_number":0},{"season_number":1},{"season_number":2}]}""",
+                """{"id":7,"name":"S","number_of_seasons":2,"seasons":[{"season_number":0,"episode_count":3},{"season_number":1,"episode_count":9},{"season_number":2,"episode_count":10}]}""",
             ).build(),
         )
         val d = api.details(MediaType.TV, 7).toDetails(MediaType.TV)

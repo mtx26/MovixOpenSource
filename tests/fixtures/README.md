@@ -21,7 +21,7 @@ Cas partagés : `synchro.json` et `refus.json`. Code du site et de LG : `src/uti
 - Un envoi raté est gardé, puis renvoyé avant les suivants. Un refus définitif du serveur (400, 403, 404, 413…) est abandonné. Une panne passagère, jamais.
 - Titre ouvert sur deux appareils : la dernière ouverture gagne.
 - Titre retiré ailleurs : il ne revient pas.
-- Se déconnecter envoie d'abord ce qui attend, puis efface l'historique et les listes de l'appareil, jamais du compte, même si l'envoi a échoué (`deconnexion.json`). Les réglages restent.
+- Se déconnecter envoie d'abord ce qui attend, puis efface l'historique et les listes de l'appareil, jamais du compte, même si l'envoi a échoué (`deconnexion.json`). La clé VIP est retirée aussi. Les réglages restent.
 - Profil entièrement vide reçu du serveur : les reprises de l'appareil sont gardées.
 - « Historique désactivé » vient du compte. Les télés le suivent, sans le modifier.
 
@@ -42,8 +42,11 @@ Cas partagés : `next` de `vu.json`.
 
 - Le lecteur propose l'épisode suivant au début du générique de fin, sinon dans les 25 dernières secondes.
 - Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
-- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ».
+- Après « Regarder le générique », l'épisode suivant part à la fin du générique, si l'enchaînement est actif.
+- Télés, vidéo au bout (`fin-video.json`) : l'enchaînement coupé, la carte de l'épisode suivant reste et rien ne part tout seul ; sans épisode suivant, la vidéo se ferme.
+- Après 3 épisodes enchaînés sans action, il demande « Vous regardez toujours ? ». Sur les télés, Retour ferme alors la vidéo et garde la place.
 - Un épisode pas encore diffusé n'est ni proposé ni lancé.
+- Fiche de la série illisible : l'épisode suivant de la même saison, seulement si sa date est connue et passée (`nextUnread` de `vu.json` ; `airDate` absent du cas : pas d'épisode suivant dans la liste).
 
 ## « Vu » à la main, « Reprendre » et anti-spoil
 
@@ -68,7 +71,7 @@ Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.t
 
 Cas partagés : `listes.json`.
 
-- Mêmes clés que le site : favoris, « Ma liste », « Déjà vus » et listes perso suivent le profil.
+- Mêmes clés que le site : favoris, « À voir », « Déjà vus » et listes perso suivent le profil.
 - Le dernier ajouté est en tête. Un titre déjà présent est retiré.
 - Une liste perso modifiée sur deux appareils garde les titres des deux.
 - Un nom vide ne crée pas et ne renomme pas de liste.
@@ -150,7 +153,40 @@ Cas partagés : `explorer.json`.
 
 - Grille filtrée : les notes demandent assez de votes, et « Plus récents » s'arrête à aujourd'hui.
 - Passer des films aux séries garde les filtres. Un genre sans équivalent est retiré.
-- Saga : films dans l'ordre de sortie. Le prochain à voir est le premier film sorti et pas encore vu.
+- Saga : films dans l'ordre de sortie. Seule la marque « Vu » compte. Le prochain à voir est le premier film sorti et pas encore vu.
 - Calendrier : 30 jours, un titre une seule fois, les titres suivis en tête de chaque jour.
+- CinéGraph, Listes partagées et Demandes sont cachés à un profil limité. Mon année demande en plus un compte relié.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
+
+## Noms de genres
+
+Cas partagés : `genres.json`, un nom par identifiant TMDB, en français et en anglais.
+
+- Le nom vient de l'identifiant, jamais du texte de TMDB. Un genre absent de la table garde le nom de TMDB.
+- La table ne sert qu'aux genres : un mot-clé peut avoir le même numéro.
+
+## CinéGraph
+
+Cas partagés : `cinegraph.json`, tirés du calcul du site (`src/services/cineGraph/build.ts`).
+
+- Un titre n'apparaît qu'une fois, dans la zone la plus forte ; ses autres liens sont des raisons en plus.
+- Ordre des zones : équipe, saga, réalisateur, acteurs, ambiance. Pour un artiste, son métier principal d'abord.
+- Une ambiance s'explique toujours : un thème commun, ou deux genres.
+
+## Listes partagées
+
+Cas partagés : `listes-partagees.json`.
+
+- Un code se tape seul ou avec son adresse. Chaque titre n'est montré qu'une fois.
+- Une liste vient d'un autre membre : seules les affiches de TMDB et les avatars de Movix sont chargés.
+
+## Mon année et Demandes
+
+Cas partagés : `annee-demandes.json`.
+
+- Mon année s'ouvre sur l'année en cours, et en janvier sur celle qui vient de finir. Première année : 2024.
+- Une année pas assez remplie montre l'avancement vers le bilan. Un chiffre absent n'est pas montré.
+- La TV en direct n'a pas de fiche : elle ne figure pas dans les titres de l'année.
+- Demandes : un état inconnu se lit « En attente », la saison 0 veut dire toute la série, une ligne abîmée est écartée.
+- Demander un titre et voter restent sur le site, qui vérifie que ce n'est pas un robot.

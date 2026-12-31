@@ -78,12 +78,14 @@ data class TmdbSeasonSummary(
     @SerialName("season_number") val seasonNumber: Int,
     val name: String? = null,
     @SerialName("episode_count") val episodeCount: Int = 0,
+    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
 data class TmdbLastEpisode(
     @SerialName("season_number") val seasonNumber: Int = 0,
     @SerialName("episode_number") val episodeNumber: Int = 0,
+    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
@@ -153,6 +155,7 @@ data class TmdbDetails(
     val seasons: List<TmdbSeasonSummary> = emptyList(),
     val status: String? = null,
     @SerialName("last_episode_to_air") val lastEpisode: TmdbLastEpisode? = null,
+    @SerialName("next_episode_to_air") val nextEpisode: TmdbLastEpisode? = null,
     @SerialName("belongs_to_collection") val collection: TmdbNamed? = null,
     val videos: TmdbVideos? = null,
     @SerialName("content_ratings") val contentRatings: TmdbRatings? = null,
@@ -169,11 +172,11 @@ data class TmdbExternalIds(@SerialName("imdb_id") val imdbId: String? = null)
 @Serializable
 data class TmdbEpisode(
     @SerialName("episode_number") val episodeNumber: Int,
-    @SerialName("air_date") val airDate: String? = null,
     val name: String? = null,
     val overview: String? = null,
     @SerialName("still_path") val stillPath: String? = null,
     val runtime: Int? = null,
+    @SerialName("air_date") val airDate: String? = null,
 )
 
 @Serializable
@@ -239,7 +242,7 @@ data class Episode(
 @Immutable
 data class Details(
     val item: MediaItem,
-    val genres: List<String>,
+    val genres: List<TmdbNamed>,
     val runtime: Int?,
     val seasonNumbers: List<Int>,
     val studio: String?,
@@ -266,6 +269,8 @@ data class Details(
     val ended: Boolean = false,
     /** Saga d'un film. */
     val saga: TmdbNamed? = null,
+    /** Saisons montrées dont le premier épisode n'est pas sorti : pas comptées. */
+    val upcomingSeasons: Set<Int> = emptySet(),
 )
 
 @Immutable
@@ -287,8 +292,7 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         year = (releaseDate ?: firstAirDate)?.take(4)?.takeIf { it.length == 4 },
         adult = adult,
     )
-    // La saison 0 (« épisodes spéciaux ») est masquée, comme sur le site.
-    val seasons = seasons.map { it.seasonNumber }.filter { it > 0 }.distinct().sorted()
+    val shown = Seasons.shown(this)
     val certification = when (type) {
         MediaType.TV -> contentRatings?.results?.firstOrNull { it.country == "FR" }?.rating
         MediaType.MOVIE -> releaseDates?.results?.firstOrNull { it.country == "FR" }
@@ -300,15 +304,16 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         ?.firstOrNull()?.key
     return Details(
         item = item,
-        genres = genres.map { it.name }.filter { it.isNotBlank() },
+        genres = genres.filter { it.name.isNotBlank() },
         runtime = runtime ?: episodeRunTime.firstOrNull(),
-        seasonNumbers = seasons,
+        seasonNumbers = shown.map { it.seasonNumber },
+        upcomingSeasons = shown.filterNot { Seasons.started(it, this) }.map { it.seasonNumber }.toSet(),
         studio = (networks.firstOrNull() ?: companies.firstOrNull())?.name,
         certification = certification,
         trailerKey = trailer,
         imdbId = externalIds?.imdbId?.takeIf { it.startsWith("tt") },
         animation = genres.any { it.id == ANIMATION_GENRE },
-        episodeCounts = this.seasons.associate { it.seasonNumber to it.episodeCount },
+        episodeCounts = seasons.associate { it.seasonNumber to it.episodeCount },
         lastAired = lastEpisode?.takeIf { it.seasonNumber > 0 }?.let { it.seasonNumber to it.episodeNumber },
         saga = collection,
         ended = status == "Ended" || status == "Canceled",

@@ -65,14 +65,12 @@ const PLACEMENT_ATTEMPTS = 3;
 const ANSWER_MS = 3000;
 /** Coupure trop courte pour être une absence (même délai que le serveur). */
 const SHORT_CUT_MS = 5000;
-/** Fluide : à une pause du salon, qui est en avance de moins de 2 s recule jusqu'à l'image. */
-const MAX_REWIND = 2;
 /** Le serveur garde un salon vide cinq minutes. */
 const MAX_RETRIES = 20;
 const MAX_MESSAGE = 500;
 const FRESH_MS = 20000;
 const SHOWN_MS = 8000;
-export const EMOJIS = ['😂', '😍', '😮', '😢', '👏', '🔥'];
+export const EMOJIS = ['😂', '❤️', '🔥', '👏', '😍', '🥳'];
 
 /** Page du titre sur le site, donnée aux invités quand aucun flux ne se partage. */
 const pageOf = ({ type, id, season, episode }: Target) =>
@@ -415,7 +413,7 @@ export class Party {
   };
   setChat = (enabled: boolean) => this.emit('room:toggleChat', { enabled });
   shareControl = (everyone: boolean) => this.emit('control:setMode', { mode: everyone ? 'democratic' : 'host-only' });
-  stopWaiting = () => this.skippable.forEach((w) => this.emit('lossless:skip', { participantId: w.id }));
+  stopWaiting = (member: Member) => this.emit('lossless:skip', { participantId: member.id });
   askControl = () => this.emit('control:request');
   answer = (participantId: string, yes: boolean) => this.emit(yes ? 'control:approve' : 'control:deny', { participantId });
 
@@ -541,8 +539,8 @@ export class Party {
     const g = gesture(before!, now);
     if (g) this.done(g);
     else if (this.playback && !this.apart) this.keepUp(this.playback);
-    // Saut pour soi : la personne voit où est le salon, et peut le rejoindre.
-    else this.setGap(this.playback && this.apart && now.playing ? this.positionAt(this.playback) - now.position : null);
+    // Saut ou pause pour soi : la personne voit où est le salon, et peut le rejoindre.
+    else this.setGap(this.playback && this.apart ? this.positionAt(this.playback) - now.position : null);
     if (this.room.syncMode === 'classic' && this.isHost && Date.now() - this.lastBeat >= HEARTBEAT_MS) {
       this.lastBeat = Date.now();
       this.tell('heartbeat');
@@ -675,8 +673,7 @@ export class Party {
       this.setPlaying(false);
       this.report(false);
       // Chacun s'arrête où il est ; en Synchro, le serveur échelonne la reprise.
-      const rewinds = mode === 'pro' && m.drift < -0.3 && m.drift > -MAX_REWIND;
-      if (this.placing || (mode === 'classic' ? Math.abs(m.drift) > 0.5 : rewinds)) this.align(state, true);
+      if (this.placing || (mode === 'classic' && Math.abs(m.drift) > 0.5)) this.align(state, true);
       return;
     }
     if (v.paused) {

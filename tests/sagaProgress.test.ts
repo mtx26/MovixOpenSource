@@ -51,21 +51,21 @@ const NOT_STARTED = { status: 'not_started', ratio: null };
 
 const SAGA = [11, 1891, 1892, 1893, 1894, 1895, 140607, 181808];
 
-test('local seul : coché « Vu », fini dans le lecteur, en cours avec son avancement ; 2 films vus sur 8', () => {
+test('local seul : coché « Vu », fini sans la marque (pas compté), en cours avec son avancement ; 1 film vu sur 8', () => {
   const local = localOf(SAGA, {
     watched_movie: marked(11, 999),
-    progress_1891: progress(7000, 7200), // 97 % : fini dans le lecteur
+    progress_1891: progress(7000, 7200), // 97 % : fini dans le lecteur, sans la marque « Vu »
     progress_1892: progress(1800, 7200), // 25 % : en cours
     progress_1893: progress(20, 7200), // moins de 30 s : pas commencé
   });
   const result = saga.computeSagaProgress(SAGA, local, null, false);
 
-  assert.equal(result.watchedCount, 2);
+  assert.equal(result.watchedCount, 1);
   assert.equal(result.total, 8);
-  assert.equal(next(SAGA, result), 1892);
+  assert.equal(next(SAGA, result), 1891);
   assert.equal(result.loading, false);
   assert.deepEqual(result.films.get(11), WATCHED);
-  assert.deepEqual(result.films.get(1891), WATCHED);
+  assert.deepEqual(result.films.get(1891), NOT_STARTED);
   assert.deepEqual(result.films.get(1892), { status: 'in_progress', ratio: 0.25 });
   assert.deepEqual(result.films.get(1893), NOT_STARTED);
   assert.deepEqual(result.films.get(181808), NOT_STARTED);
@@ -130,7 +130,7 @@ test('en cours : seuils de la fiche film (plus de 30 s, moins de 95 %), ratio bo
   assert.deepEqual(local(30, 7200), NOT_STARTED);
   assert.deepEqual(local(31, 6200), { status: 'in_progress', ratio: 0.005 });
   assert.deepEqual(local(6800, 7200).status, 'in_progress');
-  assert.deepEqual(local(6840, 7200), WATCHED); // 95 %
+  assert.deepEqual(local(6840, 7200), NOT_STARTED); // 95 % : fini, mais pas marqué « Vu »
   // Durée inconnue : ni fini ni en cours.
   assert.deepEqual(local(600, 0), NOT_STARTED);
   // Position lue en texte ou valeur d'une autre forme : pas une reprise.

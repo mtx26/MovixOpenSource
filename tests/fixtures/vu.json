@@ -40,6 +40,14 @@
     {"name": "« Vu » sans position (lecteur web) : on passe au suivant", "position": null, "duration": null, "marked": true, "over": true},
     {"name": "Ouvert sans position ni marque : on reste dessus", "position": null, "duration": null, "marked": false, "over": false}
   ],
+  "nextUnread": [
+    {"name": "Sorti hier : proposé", "today": "2026-12-31", "airDate": "2026-12-30", "offered": true},
+    {"name": "Sorti aujourd'hui : proposé", "today": "2026-12-31", "airDate": "2026-12-31", "offered": true},
+    {"name": "Sort demain : rien", "today": "2026-12-31", "airDate": "2027-01-01", "offered": false},
+    {"name": "Sans date : rien", "today": "2026-12-31", "airDate": null, "offered": false},
+    {"name": "Date vide : rien", "today": "2026-12-31", "airDate": "", "offered": false},
+    {"name": "Dernier de la liste : rien, pas de saut de saison", "today": "2026-12-31", "offered": false}
+  ],
   "next": [
     {"name": "Milieu de saison : épisode suivant", "seasons": [{"season": 1, "episodes": 8}], "lastAired": {"season": 1, "episode": 8}, "season": 1, "episode": 3, "next": {"season": 1, "episode": 4}},
     {"name": "Dernier de la saison 1 : saison 2", "seasons": [{"season": 1, "episodes": 8}, {"season": 2, "episodes": 6}], "lastAired": {"season": 2, "episode": 6}, "season": 1, "episode": 8, "next": {"season": 2, "episode": 1}},

@@ -223,6 +223,8 @@ class PlayerController(
     var nextEpisode by mutableStateOf<Episode?>(null); private set
     /** Saisons de la série (panneau Épisodes). */
     var seasonNumbers by mutableStateOf<List<Int>>(emptyList()); private set
+    /** Saisons dont le premier épisode n'est pas sorti. */
+    var upcomingSeasons by mutableStateOf<Set<Int>>(emptySet()); private set
     /** Mode anime : nom de chaque saison d'anime-sama (rang → nom) ; vide sinon. */
     var seasonLabels by mutableStateOf<Map<Int, String>>(emptyMap()); private set
     /** Épisode d'anime-sama numéroté comme sur le site ([PlayRequest.anime]). */
@@ -331,7 +333,8 @@ class PlayerController(
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
-                if (next != null && !guided && !choosingEpisode && UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)) autoAdvance()
+                val autoplay = UiPrefs.flag(container.store.values.value, UiKeys.AUTOPLAY_NEXT)
+                if (!guided && !choosingEpisode && EndOfVideo.of(next != null, autoplay) == EndOfVideo.SUITE) autoAdvance()
             }
         }
 
@@ -605,11 +608,13 @@ class PlayerController(
                 seasonLabels = seasons.withIndex().mapNotNull { (i, s) -> s.name.takeIf { it.isNotBlank() }?.let { i + 1 to it } }.toMap()
                 seasons.indices.map { it + 1 }
             } else {
+                upcomingSeasons = show?.upcomingSeasons.orEmpty()
                 show?.seasonNumbers.orEmpty()
             }
         }
         next = when {
             show != null -> Library.nextEpisode(show.episodeCounts, show.lastAired, s, e)
+            !req.isAnimeMode -> Library.nextUnread(episodes.associate { it.number to it.airDate }, s, e)
             hasNextHere -> s to e + 1
             else -> seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
         }
@@ -1093,11 +1098,6 @@ class PlayerController(
         stillWatching = false
         autoChained = 0
         playNext()
-    }
-
-    /** Retour sur « Vous regardez toujours ? » : on reste en pause sur cet épisode. */
-    fun dismissStillWatching() {
-        stillWatching = false
     }
 
     /** Écrit le style des sous-titres choisi dans le panneau (appliqué en direct). */

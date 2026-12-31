@@ -590,7 +590,7 @@ private fun ProfileTile(
                     .padding(4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // Initiales sous l'image : visibles tant qu'elle charge ou si elle manque.
+                // Initiale sous l'image : visible tant qu'elle charge ou si elle manque.
                 AvatarFace(avatarUrl, profile.name, profile.id, 98.dp)
                 if (managing) {
                     Box(Modifier.size(98.dp).clip(CircleShape).background(ManageVeil), contentAlignment = Alignment.Center) {

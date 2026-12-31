@@ -4,12 +4,15 @@ import { test } from 'node:test';
 import { Source } from '../src/shared/types';
 import { colorIndex } from '../src/app/lib/account';
 import { ageOf, allows, certificationAge } from '../src/app/lib/age';
+import { genresText, lengthText } from '../src/app/lib/i18n';
 import * as library from '../src/app/lib/library';
 import * as store from '../src/app/lib/store';
 import cases from '../../tests/fixtures/sources.json';
 import { playedHeight } from '../../src/utils/qualityRule';
 import { byQuality, declaredHeight, extractFirst, pick, playable, Rating, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
+import { endOfVideo } from '../src/app/player/end';
+import fin from '../../tests/fixtures/fin-video.json';
 import reprendre from '../../tests/fixtures/reprendre.json';
 import vu from '../../tests/fixtures/vu.json';
 import manuel from '../../tests/fixtures/vu-manuel.json';
@@ -100,6 +103,9 @@ test('« Reprendre » : retiré à la main, caché dans la rangée du serveur, d
   eq(library.continueSince([card('progress_901')], '2026-12-03T00:00:00Z').some((x) => x.id === 901), true);
   store.set('progress_901', null);
 });
+test('fin de vidéo : cas communs', () => {
+  for (const c of fin) eq(endOfVideo(c.next, c.autoplay), c.expected, c.name);
+});
 // Règles communes à toutes les plateformes : tests/fixtures/vu.json, à la racine du dépôt.
 test('vu et reprise : cas communs', () => {
   for (const c of vu.save) eq(positionToSave(c.position, c.duration, c.ended, c.creditsStart), c.saved, c.name);
@@ -126,6 +132,10 @@ test('vu et reprise : cas communs', () => {
     eq(library.watched(3000 + i, 1, 1), c.shown, c.name);
   });
   for (const c of vu.over) eq(library.over(p(c.position, c.duration), c.marked), c.over, c.name);
+  for (const c of vu.nextUnread) {
+    const list = 'airDate' in c ? [{ number: 3 }, { number: 4, airDate: c.airDate }] : [{ number: 3 }];
+    eq(library.nextUnread(list, 3, c.today), c.offered, c.name);
+  }
   for (const c of vu.next) {
     const show = { seasons: c.seasons.map((x) => ({ number: x.season, count: x.episodes })), lastAired: c.lastAired };
     same(library.nextEpisode(show, c.season, c.episode), c.next, c.name);
@@ -192,4 +202,11 @@ test('profils : la même couleur sur chaque télé', () => {
   eq(colorIndex('p1'), 0);
   eq(colorIndex('3f2504e0-4f89-41d3-9a0c-0305e82c3301'), 5);
   eq(colorIndex('1b4e28ba-2fa1-41d2-883f-0016d3cca427'), 1);
+});
+
+test('bandeau : saisons ou durée, puis deux genres', () => {
+  // Les textes sont vides ici : seule leur clé est rendue.
+  same([lengthText('movie', 0, 165), lengthText('movie', 0, 120), lengthText('movie', 0, 42), lengthText('movie', 0, 0)], ['duration_hm', '2 h', 'duration_min', '']);
+  same([lengthText('tv', 3, 50), lengthText('tv', 1, 50), lengthText('tv', 0, 50)], ['seasons_count', 'season_one', '']);
+  eq(genresText(['Science-Fiction', 'Aventure', 'Drame']), 'Science-Fiction, Aventure');
 });

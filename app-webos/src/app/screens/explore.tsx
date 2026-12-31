@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseDateKey, toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
+import { account } from '../lib/account';
 import { limit } from '../lib/age';
-import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, SORTS, withType } from '../lib/explore';
+import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType } from '../lib/explore';
 import { t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { providers, Release, releases, Saga, saga, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
@@ -12,7 +13,8 @@ import { image, Item, keyOf, list } from '../lib/tmdb';
 import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useLoad } from '../ui/parts';
 import { Badge, openItem, PosterGrid, stars, TitlePoster, usePages } from './browse';
 
-const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders']];
+const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
+  ['cinegraph', 'graph'], ['shared', 'people'], ['year', 'chart'], ['requests', 'listplus']];
 const TYPES: MediaType[] = ['movie', 'tv'];
 /** Par ordre alphabétique, dans la langue de l'appli. */
 const genresOf = (type: MediaType) => GENRES[type].map((id) => ({ id, name: t(`genre_${id}`) })).sort((a, b) => a.name.localeCompare(b.name));
@@ -28,7 +30,7 @@ export function ExploreScreen() {
     <div class="scroll expl" data-sy="row" data-off="200">
       <h1 class="tt">{t('nav_explore')}</h1>
       <div class="strip" data-row data-pin data-sx="168" data-block>
-        {PAGES.map(([name, icon], n) => (
+        {PAGES.filter(([name]) => shows(name, limit(), !!account())).map(([name, icon], n) => (
           <F key={name} class="card xt" auto={n === 0} onOk={() => nav.open(name)}>
             <div class="fw">
               <div class="im">
@@ -101,11 +103,11 @@ export const Watched = ({ s, watched }: { s: Saga; watched: number[] }) => <span
 export function SagasScreen() {
   store.useStore();
   const l = useLoad(sagas, [limit()]);
-  if (l.error) return <Failed title="sagas_error" onOk={l.retry} />;
   return (
     <div class="scroll sub" data-sy>
       <h1 class="tt">{t('sagas_title')}</h1>
-      {!l.value && <Spinner />}
+      {!l.value && !l.error && <Spinner />}
+      {l.error && <Failed title="sagas_error" onOk={l.retry} />}
       <div class="grid named">
         {(l.value || []).map((s, n) => (
           <div class="nc" key={s.id}>
@@ -141,7 +143,7 @@ export function SagaScreen({ id }: { id: number }) {
   store.useStore();
   const l = useLoad(() => saga(id), [id, limit()]);
   const s = l.value;
-  if (l.error) return <Failed title="saga_error" onOk={l.retry} />;
+  if (l.error) return <div class="scroll sub"><Failed title="saga_error" onOk={l.retry} /></div>;
   if (!s) return <Spinner />;
   const { watched, next } = sagaProgress(s.films);
   const film = s.films.filter((f) => f.id === next)[0];

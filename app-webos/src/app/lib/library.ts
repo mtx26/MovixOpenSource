@@ -1,5 +1,6 @@
 import { nextPointer, returningEpisode } from '../../../../API/Mainapi/utils/historyRules';
 import { markTitle } from '../../../../src/components/profile/watchMarks';
+import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { positionToSave } from '../../../../src/utils/watchProgress';
 import { MediaType } from '../../shared/types';
 import * as store from './store';
@@ -181,6 +182,9 @@ export function nextEpisode({ seasons, lastAired }: Aired, s: number, e: number)
   const next = nextPointer({ mediaType: 'tv', season: s, episode: e, finished: true, seasons: known });
   return next.finished ? null : { season: next.season, episode: next.episode };
 }
+/** Épisode suivant quand la fiche n'a pas pu être lue : dans la même saison, et déjà sorti. */
+export const nextUnread = (list: Array<{ number: number; airDate?: string | null }>, episode: number, today = toDateKey(new Date())): boolean =>
+  list.some((e) => e.number === episode + 1 && !!e.airDate && e.airDate <= today);
 /** Dernier épisode regardé d'une série, ou le suivant s'il est fini. Sans [show] (fiche pas encore lue, mode anime) : le numéro suivant. */
 export function resume(id: number, show?: Aired | null): { season: number; episode: number } | null {
   const last = latest().filter((x) => x.type === 'tv' && x.id === id)[0];

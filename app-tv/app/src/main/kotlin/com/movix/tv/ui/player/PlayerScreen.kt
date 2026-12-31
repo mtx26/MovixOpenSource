@@ -216,12 +216,16 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
     val segment = c.offeredSegment?.takeUnless { c.guided || (c.isClosing(it) && c.next != null) || it == dismissedSegment }
     var creditsKept by remember(c.target.request) { mutableStateOf(false) }
-    val nextCard = (c.nearEnd || (c.ended && c.next != null)) && !c.guided && !creditsKept && !c.stillWatching
+    // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
+    val nextCard = !c.guided && ((c.nearEnd && !creditsKept) || (c.ended && c.next != null)) && !c.stillWatching
     val autoplay = UiPrefs.flag(values, UiKeys.AUTOPLAY_NEXT)
     var countdown by remember { mutableIntStateOf(NEXT_COUNTDOWN_S) }
     LaunchedEffect(episodesOpen) { c.choosingEpisode = episodesOpen }
     // Vidéo finie : les commandes ne se cachent plus seules et masqueraient le compte à rebours.
     LaunchedEffect(c.ended, episodesOpen) { if (c.ended && !episodesOpen && nextCard) controls = false }
+    // Film ou dernier épisode au bout : rien à proposer, la vidéo se ferme, sauf dans un salon, qu'on quitterait.
+    val finished = c.party == null && c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay) == EndOfVideo.FERME
+    LaunchedEffect(finished, episodesOpen) { if (finished && !episodesOpen) onExit() }
     LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen) {
         if (!nextCard || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
         if (!c.isPlaying && !c.ended) return@LaunchedEffect
@@ -235,20 +239,21 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     val holding = c.party?.takeIf { away == null && it.skippable.isNotEmpty() }
     val cornerLabel = when {
         away != null -> stringResource(R.string.party_rejoin)
+        holding != null && holding.waitingFor.size > 1 -> stringResource(R.string.party_stop_waiting_for, holding.skippable.first().nickname)
         holding != null -> stringResource(R.string.party_stop_waiting)
         else -> segment?.let { stringResource(skipLabel(it.kind)) }
     }
-    fun corner() = away?.rejoin() ?: holding?.stopWaiting() ?: c.skipSegment(onExit)
+    fun corner() = away?.rejoin() ?: holding?.run { stopWaiting(skippable.first()) } ?: c.skipSegment(onExit)
 
     fun back() {
         when {
             c.webSource != null -> c.closeWeb()
-            c.stillWatching -> { c.dismissStillWatching(); controls = true }
+            c.stillWatching -> onExit()
             episodesOpen -> episodesOpen = false
             panel != null -> panel = panel?.parent
             partyPage != null -> partyPage = PartyPage.MAIN.takeIf { partyPage != it }
             c.formatIssue != null -> c.dismissFormatIssue()
-            nextCard -> creditsKept = true
+            nextCard -> if (c.ended) onExit() else creditsKept = true
             controls && c.phase == PlayerPhase.PLAYING -> controls = false
             segment != null -> dismissedSegment = segment
             else -> onExit()
@@ -281,8 +286,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
         if (panel == null && partyPage == null && c.formatIssue == null && !overlay) runCatching {
             when {
                 !controls || c.phase != PlayerPhase.PLAYING -> rootRequester.requestFocus()
-                // Ce que propose le salon est choisi d'abord.
-                away != null || holding != null -> cornerRequester.requestFocus()
+                // Ce que propose le salon est choisi d'abord ; en pause, OK relance plutôt la vidéo.
+                holding != null || (away != null && c.isPlaying) -> cornerRequester.requestFocus()
                 else -> playRequester.requestFocus()
             }
         }
@@ -571,7 +576,7 @@ private fun Controls(
 
         // Bouton « Rejoindre » ou « Passer… » juste au-dessus de la barre, à droite (Haut depuis la barre).
         if (cornerLabel != null) {
-            PillButton(cornerLabel, onCorner, Modifier.focusRequester(cornerRequester).align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
+            PillButton(cornerLabel, onCorner, Modifier.focusRequester(cornerRequester).align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM), idle = MovixColors.Ink.copy(alpha = 0.85f))
         }
 
         // Haut depuis les boutons : la barre prend le focus, Gauche/Droite déplacent la lecture.
@@ -793,14 +798,14 @@ private fun NextEpisodeCard(c: PlayerController, seconds: Int?, modifier: Modifi
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(context.getString(R.string.player_next_keys), style = MovixType.Meta.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.End))
+        Text(context.getString(if (c.ended) R.string.player_next_keys_end else R.string.player_next_keys), style = MovixType.Meta.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.End))
     }
 }
 
 /**
  * « Vous regardez toujours ? » après plusieurs épisodes enchaînés sans
  * touche : la lecture est en pause ; Continuer lance l'épisode suivant,
- * Arrêter quitte le lecteur.
+ * Arrêter ou Retour quitte le lecteur.
  */
 @Composable
 private fun StillWatching(c: PlayerController, onContinue: () -> Unit, onStop: () -> Unit) {

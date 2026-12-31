@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Page « Ma liste » : favoris, déjà vus et listes perso. -->
+    <!-- Page « À voir » : favoris, déjà vus et listes perso. -->
     <string name="library_favorites">Favoris</string>
     <string name="library_watched">Déjà vu</string>
     <string name="library_empty_favorites">Ajoute un favori depuis une fiche, avec le cœur.</string>

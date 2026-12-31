@@ -7,6 +7,10 @@
     <string name="calendar_title">Calendar</string>
     <string name="surprise_title">Surprise me</string>
     <string name="discover_title">Filter</string>
+    <string name="cinegraph_title">CinéGraph</string>
+    <string name="shared_title">Shared lists</string>
+    <string name="year_title">My year</string>
+    <string name="requests_title">Requests</string>
     <string name="explore_providers">Streaming services</string>
     <string name="explore_movie_genres">Movie genres</string>
     <string name="explore_tv_genres">TV genres</string>
@@ -36,7 +40,7 @@
     <string name="filter_any">All</string>
     <string name="filter_clear">Clear</string>
     <string name="filter_decade">%ds</string>
-    <string name="period_day">Today</string>
+    <string name="period_day">Day</string>
     <string name="period_week">Week</string>
     <string name="period_month">Month</string>
     <string name="period_year">Year</string>
@@ -68,6 +72,6 @@
     <string name="alert_due_one">%1$s S%2$d E%3$d %4$s, and one more</string>
     <string name="alert_due_more">%1$s S%2$d E%3$d %4$s, and %5$d more</string>
     <string name="menu_play">Watch</string>
-    <string name="menu_watchlist_add">Add to my list</string>
+    <string name="menu_watchlist_add">Add to watchlist</string>
     <string name="menu_favorite_add">Add to favorites</string>
 </resources>

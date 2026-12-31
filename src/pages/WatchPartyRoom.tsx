@@ -20,8 +20,9 @@ import WatchPartySyncPanel, { type SyncPanelParticipant } from '../components/Wa
 import { CLASSIC_HOST_INTERVAL_MS, CLOCK_SAMPLE_WINDOW, bufferedRangeStart, classicSyncThreshold, isOwnSeekInProgress, isReadyToResume, isTimelineJump, LocalPlayerSnapshot, LOSSLESS_READY_BUFFER_SECONDS, measureSeekLoad, medianRttMs, SYNC_RECALIBRATE_INTERVAL_MS, usesSyncEngine, WatchPartySyncWorkerInput, WatchPartySyncWorkerOutput } from '../utils/watchpartySync';
 import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } from '../utils/playerFullscreenPersistence';
 import { copyText } from '../utils/clipboard';
+import { joinNames } from '../utils/joinNames';
 import { loadVodixSources, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
-import { FROM_ROOM_STATE_KEY, findNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
+import { FROM_ROOM_STATE_KEY, findRoomNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
 
 const MAIN_API = WATCHPARTY_API;
 const SYNC_WORKER_STARTUP_TIMEOUT_MS = 5000;
@@ -1294,6 +1295,9 @@ const WatchPartyRoom: React.FC = () => {
         // Un nouveau contenu part du début, comme le serveur l'annonce : le lecteur
         // monté ensuite ne doit pas reprendre la position de l'ancien.
         setLocalPlayerVisualState({ isPlaying: false, position: 0 });
+        // La place gardée pour un retour vaut seulement pour l'ancien contenu.
+        resumePositionRef.current = null;
+        if (usesSyncEngine(syncModeRef.current)) postSyncWorkerMessage({ type: 'source-changed', sameMedia: false });
         setAwaitingChosenMedia(false);
         // Reset player to new source
         if (playerRef.current) {
@@ -2124,7 +2128,7 @@ const WatchPartyRoom: React.FC = () => {
     if (!isCurrentUserHost || currentMedia?.mediaType !== 'tv' || currentMedia.isAnime || !currentMedia.mediaId
       || currentMedia.seasonNumber == null || !currentMedia.episodeNumber) return;
     let cancelled = false;
-    findNextEpisode(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
+    findRoomNextEpisode(currentMedia.mediaId, currentMedia.seasonNumber, currentMedia.episodeNumber)
       .then((episode) => { if (!cancelled) setNextEpisode(episode); })
       .catch(() => undefined);
     return () => { cancelled = true; };
@@ -2532,7 +2536,7 @@ const WatchPartyRoom: React.FC = () => {
                       <p>
                         {othersWaitedFor.length < losslessWaitingFor.length
                           ? t('watchParty.losslessWaitingForYou')
-                          : t('watchParty.losslessWaitingFor', { names: losslessWaitingFor.map((waited) => waited.nickname).join(', ') })}
+                          : t('watchParty.losslessWaitingFor', { names: joinNames(t, losslessWaitingFor.map((waited) => waited.nickname)) })}
                       </p>
                       {canControlPlayback && othersWaitedFor.map((waited) => (
                         <button

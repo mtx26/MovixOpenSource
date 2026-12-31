@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from './ui/button';
 
 interface StillWatchingPromptProps {
   /** « S1 E5 » de l'épisode qui attend. */
@@ -46,22 +47,13 @@ const StillWatchingPrompt: React.FC<StillWatchingPromptProps> = ({ eyebrow, titl
           </div>
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            ref={continueRef}
-            type="button"
-            onClick={onContinue}
-            className="flex items-center gap-2 rounded bg-white px-5 py-2.5 text-sm font-medium text-black transition-colors hover:bg-gray-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
+          <Button ref={continueRef} type="button" onClick={onContinue} className="gap-2 rounded-[14px] shadow-none focus-visible:ring-white">
             <Play size={14} className="fill-current" />
             {t('watch.stillWatchingContinue')}
-          </button>
-          <button
-            type="button"
-            onClick={onStop}
-            className="rounded bg-gray-600/50 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-gray-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
+          </Button>
+          <Button type="button" variant="secondary" onClick={onStop} className="rounded-[14px] focus-visible:ring-white">
             {t('watch.stillWatchingStop')}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
