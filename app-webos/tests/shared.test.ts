@@ -14,6 +14,8 @@ for (const c of cases.read)
   test(c.name, () => {
     const l = shared.toShared(c.list);
     same([l.items.length, shared.titles(l).map(keyOf), l.likes], [c.items, c.titles, c.likes]);
+    if (c.texts) same([l.name, l.author, l.items[0].title], c.texts);
+    shared.matching([l], 'x');
   });
 for (const c of cases.images)
   test(c.name, () => {

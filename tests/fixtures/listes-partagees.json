@@ -8,6 +8,7 @@
   ],
   "read": [
     {"name": "Films, séries et sagas une seule fois, dans l'ordre, sans entrée abîmée", "list": {"shareCode": "abcd1234", "listName": "Soirée", "username": "Camille", "avatar": null, "likesCount": 3, "items": [{"id": 1, "type": "movie", "title": "Un", "poster_path": "/1.jpg"}, {"id": 1, "type": "movie", "title": "Un"}, {"id": 1, "type": "tv", "name": "Série un"}, {"id": 9, "type": "collection", "title": "Saga"}, null, {"type": "movie"}]}, "items": 4, "titles": ["movie:1", "tv:1", "collection:9"], "likes": 3},
+    {"name": "Textes d'un autre type : lus comme vides", "list": {"shareCode": "abcd1234", "listName": {}, "username": 12, "items": [{"id": 1, "type": "movie", "title": {"a": 1}, "name": ["b"]}]}, "items": 1, "titles": ["movie:1"], "likes": 0, "texts": ["", "", ""]},
     {"name": "Champs absents", "list": {"shareCode": "abcd1234"}, "items": 0, "titles": [], "likes": 0}
   ],
   "images": [

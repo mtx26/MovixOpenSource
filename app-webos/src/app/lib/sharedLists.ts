@@ -15,14 +15,15 @@ export interface SharedList {
 }
 
 // Contenu écrit par d'autres membres : seules les affiches de TMDB et les avatars de Movix sont chargés.
+const text = (v: unknown) => (typeof v === 'string' ? v : '');
 const posterOf = (v: unknown) => (typeof v === 'string' && /^\/[\w-]+\.(jpg|jpeg|png|webp|svg)$/.test(v) ? v : null);
 const avatarOf = (v: unknown) => (typeof v === 'string' && /^\/avatars\/[^"\\<>?#\ud800-\udfff]+\.(png|jpg|jpeg|webp|gif|svg)$/i.test(v) && v.indexOf('..') < 0 ? v : null);
 
 export function toShared(r: any): SharedList {
   const items = (Array.isArray(r.items) ? r.items : [])
     .filter((x: any) => x && Number(x.id) && ['movie', 'tv', 'collection'].indexOf(x.type) >= 0)
-    .map((x: any) => ({ id: Number(x.id), type: x.type, title: x.title || x.name || '', poster: posterOf(x.poster_path) }));
-  return { code: String(r.shareCode), name: r.listName || '', author: r.username || '', avatar: avatarOf(r.avatar), likes: Number(r.likesCount) || 0, at: Number(r.sharedAt) || 0, items };
+    .map((x: any) => ({ id: Number(x.id), type: x.type, title: text(x.title) || text(x.name), poster: posterOf(x.poster_path) }));
+  return { code: String(r.shareCode), name: text(r.listName), author: text(r.username), avatar: avatarOf(r.avatar), likes: Number(r.likesCount) || 0, at: Number(r.sharedAt) || 0, items };
 }
 /** La liste publiée en dernier d'abord ; une liste vide n'est pas montrée. */
 export const catalog = (all: any[]): SharedList[] =>

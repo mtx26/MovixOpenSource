@@ -26,6 +26,7 @@ class SharedListsTest {
         assertEquals(c.str("items")!!.toInt(), list.items.size)
         assertEquals(c.list("titles").map { it.jsonPrimitive.content }, list.titles.map { "${it.type}:${it.id}" })
         assertEquals(c.str("likes")!!.toInt(), list.likes)
+        if ("texts" in c) assertEquals(c.list("texts").map { it.jsonPrimitive.content }, listOf(list.name, list.author, list.items[0].title))
     }
 
     @Test
