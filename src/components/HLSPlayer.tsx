@@ -13474,10 +13474,10 @@ const [, setIsBuffering] = useState(false);
 
       {nextEpisodePromptVisible && nextEpisode && (
         <UpNextPanel
-          visible
+          // Cachée pendant qu'on choisit un autre épisode ; le décompte repart du début ensuite, comme sur les télés.
+          visible={!showInternalEpisodesMenu}
           display={nextPrefs.display}
-          // Pas de décompte pendant qu'on choisit un autre épisode ; il repart du début ensuite, comme sur les télés.
-          autoplaySeconds={showInternalEpisodesMenu ? 0 : nextPrefs.autoplaySeconds}
+          autoplaySeconds={nextPrefs.autoplaySeconds}
           paused={!isPlaying}
           showKeyboardHint={!isMobile}
           eyebrow={nextEpisodeEyebrow}
