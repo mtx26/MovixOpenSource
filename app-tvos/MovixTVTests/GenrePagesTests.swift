@@ -3,6 +3,12 @@ import Testing
 @testable import MovixTV
 
 struct GenrePagesTests {
+    @MainActor @Test func twoGenresAtMost() {
+        #expect(MetaLine.genres(["Science-Fiction", "Aventure", "Drame"]) == "Science-Fiction, aventure")
+        #expect(MetaLine.genres(["Drame", "SF et fantastique"]) == "Drame, SF et fantastique")
+        #expect(MetaLine.genres([]) == "")
+    }
+
     @Test func everyPageOffersItsOwnGenres() {
         #expect(GenrePages.genres(.home).isEmpty)
         #expect(Set(GenrePages.genres(.movies)).isSubset(of: DiscoverFilter.movieGenres))
