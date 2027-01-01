@@ -13,7 +13,7 @@ struct MovixPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeScreen()
+            RootScreen()
                 .environment(model)
                 .environment(\.locale, model.language.locale)
                 .preferredColorScheme(.dark)

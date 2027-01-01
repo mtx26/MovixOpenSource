@@ -1,0 +1,239 @@
+import SwiftUI
+
+/// Couleurs de l'appli iPhone : celles de la page de style de Movix, fond noir.
+enum Ink {
+    static let background = Color.black
+    static let card = Color(hex: 0x1F1F1F)
+    static let line = Color.white.opacity(0.14)
+    static let muted = Color(hex: 0xA1A1AA)
+    static let soft = Color(hex: 0xD4D4D8)
+    static let star = Color(hex: 0xFACC15)
+    /// Bord gauche et droit de toutes les pages.
+    static let side: CGFloat = 16
+    static let corner: CGFloat = 12
+    /// Place laissée sous le contenu par la barre d'onglets.
+    static let tabBar: CGFloat = 84
+}
+
+/// Bouton plein : rouge pour l'action principale, gris sinon.
+struct WideButtonStyle: ButtonStyle {
+    var primary = true
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .padding(.horizontal, 12)
+            .background(primary ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.14)), in: RoundedRectangle(cornerRadius: Ink.corner))
+            .overlay { if !primary { RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line) } }
+            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// Retour visuel au toucher, sans habillage.
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+    }
+}
+
+/// Bouton rond de l'en-tête d'une page.
+struct RoundButton: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var on = false
+    var badge = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.ultraThinMaterial), in: Circle())
+                .overlay(Circle().stroke(Ink.line))
+                .overlay(alignment: .topTrailing) {
+                    if badge { Circle().fill(Theme.accent).frame(width: 9, height: 9).offset(x: -9, y: 10) }
+                }
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(Text(title))
+    }
+}
+
+/// Choix parmi plusieurs (onglets, filtres) : le choisi est rouge plein.
+struct Chip: View {
+    let label: Text
+    var icon: String?
+    var selected = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                if let icon { Image(systemName: icon) }
+                label.lineLimit(1)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(selected ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Ink.card), in: RoundedRectangle(cornerRadius: 10))
+            .overlay { if !selected { RoundedRectangle(cornerRadius: 10).stroke(Ink.line) } }
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Rangée de choix qui défile jusqu'aux bords de l'écran.
+struct ChipRow<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { content }.padding(.horizontal, Ink.side).padding(.vertical, 2)
+        }
+    }
+}
+
+/// Petite étiquette (« FILM », « 2026 », « 12+ »).
+struct Tag: View {
+    let text: Text
+    var icon: String?
+    var color: Color = .white
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
+            text
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(color)
+        .padding(.horizontal, 9)
+        .frame(minHeight: 24)
+        .background(color == .white ? Color.black.opacity(0.55) : color.opacity(0.18), in: Capsule())
+        .overlay(Capsule().stroke(color.opacity(color == .white ? 0.18 : 0.5)))
+    }
+}
+
+/// Carré d'un menu (Explorer, Profil).
+struct Tile: View {
+    let title: LocalizedStringKey
+    let icon: String
+    var count: Int?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Image(systemName: icon).font(.system(size: 20, weight: .medium)).frame(height: 24)
+                    Spacer()
+                    if let count, count > 0 { Text(verbatim: "\(count)").font(.subheadline).foregroundStyle(Ink.muted) }
+                }
+                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(.white)
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
+/// Deux colonnes de carrés.
+struct TileGrid<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) { content }
+    }
+}
+
+struct BlockTitle: View {
+    let text: Text
+
+    init(_ key: LocalizedStringKey) { text = Text(key) }
+    init(verbatim: String) { text = Text(verbatim: verbatim) }
+
+    var body: some View {
+        text.font(.title3.bold()).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Attente, panne ou page vide : le même écran partout.
+struct StateView: View {
+    var icon: String?
+    let title: LocalizedStringKey
+    var detail: LocalizedStringKey?
+    var action: LocalizedStringKey?
+    var perform: () -> Void = {}
+
+    var body: some View {
+        VStack(spacing: 12) {
+            if let icon { Image(systemName: icon).font(.system(size: 34)).foregroundStyle(Ink.muted).padding(.bottom, 4) }
+            Text(title).font(.headline)
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(Ink.muted) }
+            if let action {
+                Button(action: perform) { Text(action) }
+                    .buttonStyle(WideButtonStyle())
+                    .frame(maxWidth: 220)
+                    .padding(.top, 8)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(32)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Page ordinaire : fond noir, grand titre, place pour la barre d'onglets.
+struct Page<Content: View>: View {
+    let title: LocalizedStringKey
+    var subtitle: Text?
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if let subtitle { subtitle.font(.subheadline).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side) }
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
+            .padding(.bottom, Ink.tabBar + 24)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .background(Ink.background)
+        .navigationTitle(Text(title))
+        .navigationBarTitleDisplayMode(.large)
+    }
+}
+
+/// Progression d'une lecture, en bas d'une image ou d'un bouton.
+struct WatchBar: View {
+    let ratio: Double
+    var color: Color = Theme.accent
+
+    var body: some View {
+        GeometryReader { area in
+            Rectangle().fill(.white.opacity(0.28))
+            Rectangle().fill(color).frame(width: area.size.width * min(max(ratio, 0), 1))
+        }
+        .frame(height: 4)
+        .accessibilityHidden(true)
+    }
+}

@@ -1,0 +1,133 @@
+import SwiftUI
+
+/// Filmographie d'une personne : photo, biographie, puis ses titres les plus connus.
+struct PersonScreen: View {
+    let person: CastMember
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var page: PersonPage?
+    @State private var failed = false
+    @State private var unfolded = false
+
+    private var name: String { page.map(\.name).flatMap { $0.isEmpty ? nil : $0 } ?? person.name }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(spacing: 10) {
+                    PersonPhoto(name: name, path: page?.profilePath ?? person.profilePath, size: 132, large: true)
+                    Text(verbatim: name).font(.title.bold()).multilineTextAlignment(.center)
+                    if let meta { Text(verbatim: meta).font(.subheadline).foregroundStyle(Ink.muted).multilineTextAlignment(.center) }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Ink.side)
+                if let page {
+                    if !page.biography.isEmpty {
+                        Button { unfolded.toggle() } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(verbatim: page.biography).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(unfolded ? nil : 4).multilineTextAlignment(.leading)
+                                Text(unfolded ? "Réduire" : "Lire la suite").font(.subheadline.weight(.semibold))
+                            }
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, Ink.side)
+                    }
+                    if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
+                        Button {
+                            router.push(.explore(.cineGraph(CineEntity(kind: .person, tmdbId: person.id, title: name, image: page.profilePath ?? person.profilePath))))
+                        } label: { Label("Voir dans le CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
+                            .buttonStyle(WideButtonStyle(primary: false))
+                            .padding(.horizontal, Ink.side)
+                    }
+                    if page.isEmpty { StateView(icon: "film", title: "Aucun titre à montrer") }
+                    if page.madeFirst { credits("Réalisation et scénario", "megaphone", page.made) }
+                    credits("Films", "film", page.movies)
+                    credits("Séries", "tv", page.series)
+                    if !page.madeFirst { credits("Réalisation et scénario", "megaphone", page.made) }
+                } else if failed {
+                    StateView(icon: "wifi.slash", title: "Filmographie injoignable", action: "Réessayer") { Task { await load() } }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(40)
+                }
+            }
+            .foregroundStyle(.white)
+            .padding(.bottom, Ink.tabBar + 24)
+        }
+        .background(Ink.background)
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: model.catalogRevision) { await load() }
+    }
+
+    @ViewBuilder
+    private func credits(_ title: LocalizedStringKey, _ icon: String, _ list: [PersonCredit]) -> some View {
+        if !list.isEmpty {
+            Strip(title: Text(title), icon: icon) { ForEach(list, id: \.item.key) { PosterButton(item: $0.item) } }
+        }
+    }
+
+    /// « 1970 – 2020 · Paris, France », et les films déjà vus.
+    private var meta: String? {
+        guard let page else { return nil }
+        let life: String? = switch (page.birthYear, page.deathYear) {
+        case let (born?, died?): "\(born) – \(died)"
+        case let (born?, nil):
+            [String(localized: "Naissance en \(born)", bundle: L10n.bundle), page.age.map { String(localized: "\($0) ans", bundle: L10n.bundle) }]
+                .compactMap { $0 }.joined(separator: " · ")
+        default: nil
+        }
+        let seen = Library.ids(model.store[Shelf.watched.key(.movie)]).intersection(page.movies.map(\.item.id)).count
+        let parts = [life, page.placeOfBirth, seen == 0 ? nil : String(localized: "Films vus : \(seen)", bundle: L10n.bundle)].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func load() async {
+        failed = false
+        do { page = try await model.catalog.person(id: person.id) } catch { failed = page == nil && !Task.isCancelled }
+    }
+}
+
+struct PersonButton: View {
+    let person: CastMember
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Button { router.open(person) } label: {
+            VStack(spacing: 8) {
+                PersonPhoto(name: person.name, path: person.profilePath, size: 88)
+                VStack(spacing: 2) {
+                    Text(verbatim: person.name).font(.footnote.weight(.semibold)).foregroundStyle(.white)
+                    if let role = person.character { Text(verbatim: role).font(.caption).foregroundStyle(Ink.muted) }
+                }
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+            }
+            .frame(width: 104)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Photo ronde d'une personne, ses initiales à défaut.
+struct PersonPhoto: View {
+    let name: String
+    let path: String?
+    let size: CGFloat
+    var large = false
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Ink.card)
+            if let url = large ? TmdbImage.portrait(path) : TmdbImage.profile(path) {
+                RemoteImage(url: url, maxPixel: Int(size * 3), placeholder: .clear)
+            } else {
+                Text(verbatim: name.split(separator: " ").prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined())
+                    .font(.system(size: size * 0.32, weight: .bold)).foregroundStyle(Ink.muted)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+}

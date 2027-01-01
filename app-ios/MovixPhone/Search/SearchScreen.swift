@@ -1,0 +1,187 @@
+import SwiftUI
+
+/// Recherche : le champ est en bas, près du pouce et du clavier.
+struct SearchScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var query = ""
+    @State private var results: [MediaItem] = []
+    @State private var sagas: [Saga] = []
+    @State private var people: [CastMember] = []
+    /// Résultats masqués par la restriction d'âge du profil.
+    @State private var hidden = 0
+    @State private var kind: MediaType?
+    @State private var recent: [String] = []
+    @State private var status: Status = .idle
+    @FocusState private var typing: Bool
+
+    private enum Status { case idle, searching, done, missingKey, failed }
+
+    /// Historique propre au profil relié.
+    private var scope: String? { PlaybackSettings.scope(model.accounts.account) }
+
+    private var shown: [MediaItem] { kind.map { kind in results.filter { $0.type == kind } } ?? results }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                switch status {
+                case .idle: idle
+                case .searching where results.isEmpty: ProgressView().frame(maxWidth: .infinity).padding(60)
+                case .searching, .done: found
+                case .missingKey: StateView(icon: "key", title: "Ajoute ta clé TMDB dans les paramètres pour chercher.")
+                case .failed:
+                    StateView(icon: "wifi.slash", title: "Recherche impossible", detail: "Vérifie ta connexion, puis réessaie.",
+                              action: "Réessayer") { Task { await search() } }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .scrollDismissesKeyboard(.immediately)
+        .background(Ink.background)
+        .navigationTitle(Text("Recherche"))
+        .safeAreaInset(edge: .bottom) { field.padding(.bottom, typing ? 8 : Ink.tabBar - 14) }
+        .task(id: "\(model.catalogRevision)|\(query)") { await search() }
+        .onChange(of: model.catalogRevision) { clear() }
+        .task(id: scope) { recent = SearchHistory.recent(scope: scope) }
+        .onChange(of: router.scrollsToTop) { if router.tab == .search { typing = true } }
+        // Un résultat ouvert : la recherche rejoint l'historique.
+        .onChange(of: router.paths[.search]?.count ?? 0) { old, new in if new > old { remember() } }
+    }
+
+    private var field: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Ink.muted)
+            TextField(text: $query) { Text("Film, série, personne…") }
+                .focused($typing)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+                .onSubmit(remember)
+                .accessibilityIdentifier("search-field")
+            if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Ink.muted).frame(width: 44, height: 44) }
+                    .accessibilityLabel(Text("Effacer"))
+            }
+        }
+        .padding(.leading, 18)
+        .padding(.trailing, query.isEmpty ? 18 : 4)
+        .frame(minHeight: 52)
+        .background(.ultraThinMaterial, in: Capsule())
+        .overlay(Capsule().stroke(Ink.line))
+        .padding(.horizontal, 20)
+    }
+
+    @ViewBuilder
+    private var idle: some View {
+        if !recent.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    BlockTitle("Recherches récentes")
+                    Spacer()
+                    Button("Tout effacer") {
+                        recent = []
+                        SearchHistory.save([], scope: scope)
+                    }
+                    .font(.subheadline)
+                    .frame(minHeight: 44)
+                }
+                ForEach(recent, id: \.self) { text in
+                    Button { query = text } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(Ink.muted)
+                            Text(verbatim: text).lineLimit(1)
+                            Spacer()
+                        }
+                        .foregroundStyle(.white)
+                        .frame(minHeight: 46)
+                        .contentShape(.rect)
+                    }
+                }
+            }
+            .padding(.horizontal, Ink.side)
+        }
+        genres("Genres de films", .movie)
+        genres("Genres de séries", .tv)
+    }
+
+    private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            BlockTitle(title).padding(.horizontal, Ink.side)
+            ChipRow {
+                ForEach(GenreNames.sorted(type)) { genre in
+                    Chip(label: Text(verbatim: genre.name)) { router.push(.explore(.discover(DiscoverFilter(type: type, genres: [genre.id])))) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var found: some View {
+        if results.isEmpty, sagas.isEmpty, people.isEmpty {
+            StateView(icon: "magnifyingglass", title: "Aucun résultat pour « \(query) »",
+                      detail: hidden > 0 ? "La restriction d'âge de ce profil en cache." : "Vérifie l'orthographe ou essaie le titre original.")
+        }
+        if Set(results.map(\.type)).count > 1 {
+            ChipRow {
+                Chip(label: Text("Tout"), selected: kind == nil) { kind = nil }
+                Chip(label: Text("Films"), icon: "film", selected: kind == .movie) { kind = .movie }
+                Chip(label: Text("Séries"), icon: "tv", selected: kind == .tv) { kind = .tv }
+            }
+        }
+        if kind == nil {
+            if !people.isEmpty { Strip(title: Text("Personnes"), icon: "person.2") { ForEach(people, id: \.id) { PersonButton(person: $0) } } }
+            if !sagas.isEmpty { Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(sagas) { SagaButton(saga: $0) } } }
+        }
+        PosterGrid(items: shown)
+    }
+
+    private func remember() {
+        guard SearchHistory.searchable(query) != nil else { return }
+        recent = SearchHistory.push(recent, query)
+        SearchHistory.save(recent, scope: scope)
+    }
+
+    private func clear() { (results, sagas, people, hidden) = ([], [], [], 0) }
+
+    private func job(_ person: TmdbPersonHit) -> String? {
+        switch Found.job(department: person.department, gender: person.gender) {
+        case .actress: String(localized: "Actrice", bundle: L10n.bundle)
+        case .actor: String(localized: "Acteur", bundle: L10n.bundle)
+        case .directing: String(localized: "Réalisation", bundle: L10n.bundle)
+        case nil: nil
+        }
+    }
+
+    private func search() async {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 2 else {
+            clear()
+            kind = nil
+            return status = .idle
+        }
+        // Lettre par lettre : une courte pause avant d'interroger TMDB.
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        status = .searching
+        do {
+            let catalog = model.catalog
+            async let foundSagas = Catalog.within(Found.timeout) { try await catalog.searchSagas(text) }
+            async let foundPeople = Catalog.within(Found.timeout) { try await catalog.searchPeople(text) }
+            let found = try await catalog.searchResults(text)
+            let (newSagas, newPeople) = await (foundSagas ?? [], foundPeople ?? [])
+            guard !Task.isCancelled else { return }
+            results = found.items
+            hidden = found.hidden
+            sagas = newSagas
+            people = newPeople.map { CastMember(id: $0.id, name: $0.name ?? "", character: job($0), profilePath: $0.profilePath) }
+            if let kind, !results.contains(where: { $0.type == kind }) { self.kind = nil }
+            status = .done
+        } catch {
+            guard !Task.isCancelled else { return }
+            clear()
+            if case TmdbError.missingKey = error { status = .missingKey } else { status = .failed }
+        }
+    }
+}

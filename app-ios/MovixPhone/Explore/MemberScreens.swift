@@ -1,0 +1,427 @@
+import Charts
+import SwiftUI
+
+/// Listes publiées par les membres ; le code d'une liste reçue ouvre directement la sienne.
+struct SharedListsScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var lists: [SharedList]?
+    @State private var failed = false
+    @State private var query = ""
+    @State private var opening = false
+    @State private var unknown = false
+
+    private var shown: [SharedList] { SharedList.search(lists ?? [], query) }
+
+    var body: some View {
+        Page(title: "Listes partagées") {
+            TextField(text: $query) { Text("Chercher, ou entrer un code") }
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+                .padding(.horizontal, 16).frame(minHeight: 48)
+                .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+                .padding(.horizontal, Ink.side)
+            if let code = SharedList.code(in: query), shown.isEmpty {
+                Button { Task { await open(code) } } label: { if opening { ProgressView() } else { Text("Ouvrir la liste") } }
+                    .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
+            }
+            if unknown {
+                Text("Elle n'est plus partagée, ou son lien est incomplet.").font(.subheadline).foregroundStyle(Theme.error).padding(.horizontal, Ink.side)
+            }
+            if failed {
+                StateView(icon: "wifi.slash", title: "Listes injoignables", action: "Réessayer") { Task { await load() } }
+            } else if lists == nil {
+                ProgressView().frame(maxWidth: .infinity).padding(60)
+            } else if shown.isEmpty, !unknown {
+                StateView(icon: "person.2", title: "Aucune liste")
+            }
+            LazyVStack(spacing: 22) { ForEach(shown) { card($0) } }.padding(.horizontal, Ink.side)
+        }
+        .onChange(of: query) { unknown = false }
+        .refreshable { await load() }
+        .task { if lists == nil { await load() } }
+    }
+
+    private func card(_ list: SharedList) -> some View {
+        Button { router.push(.explore(.sharedList(list))) } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 3) {
+                    ForEach(0..<4, id: \.self) { index in
+                        Color.clear.aspectRatio(2 / 3, contentMode: .fit).overlay {
+                            RemoteImage(url: TmdbImage.poster(list.items.indices.contains(index) ? list.items[index].posterPath : nil), maxPixel: 342, placeholder: Ink.card)
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
+                Text(verbatim: list.name).font(.headline).lineLimit(1)
+                HStack(spacing: 8) {
+                    ProfileAvatar(profile: LinkedProfile(id: list.author, name: list.author, avatar: list.avatar), siteHost: model.accounts.siteHost, size: 24)
+                    Text(verbatim: list.author).lineLimit(1)
+                    Text("^[\(list.items.count) titre](inflect: true)").layoutPriority(1)
+                    if list.likes > 0 { Label { Text(list.likes, format: .number) } icon: { Image(systemName: "hand.thumbsup") }.labelStyle(TightLabel()) }
+                }
+                .font(.footnote).foregroundStyle(Ink.muted)
+            }
+            .foregroundStyle(.white)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private func load() async {
+        failed = false
+        do { lists = try await model.accounts.api.sharedLists() } catch { if !Task.isCancelled, lists == nil { failed = true } }
+    }
+
+    private func open(_ code: String) async {
+        guard !opening else { return }
+        opening = true
+        defer { opening = false }
+        guard let list = try? await model.accounts.api.sharedList(code: code) else { return unknown = true }
+        query = ""
+        router.push(.explore(.sharedList(list)))
+    }
+}
+
+struct SharedListScreen: View {
+    let list: SharedList
+    @Environment(AppModel.self) private var model
+    /// `nil` tant que la restriction d'âge n'est pas vérifiée.
+    @State private var titles: [MediaItem]?
+    @State private var copied: Bool?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 12) {
+                    ProfileAvatar(profile: LinkedProfile(id: list.author, name: list.author, avatar: list.avatar), siteHost: model.accounts.siteHost, size: 40)
+                    VStack(alignment: .leading) {
+                        Text("Par \(list.author)").font(.subheadline.weight(.semibold))
+                        Text("^[\(list.items.count) titre](inflect: true)").font(.caption).foregroundStyle(Ink.muted)
+                    }
+                }
+                .padding(.horizontal, Ink.side)
+                Button {
+                    guard copied != true else { return }
+                    copied = model.createList(list.name, with: list.items)
+                } label: { Label(copied == true ? "Ajoutée" : "Copier dans mes listes", systemImage: copied == true ? "checkmark" : "plus") }
+                    .buttonStyle(WideButtonStyle(primary: false)).padding(.horizontal, Ink.side)
+                if copied == false { Text("Copie impossible.").font(.subheadline).foregroundStyle(Theme.error).padding(.horizontal, Ink.side) }
+                if let titles {
+                    if !list.sagas.isEmpty, model.accounts.ageLimit == 0 {
+                        Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(list.sagas) { SagaButton(saga: $0) } }
+                    } else if titles.isEmpty {
+                        StateView(icon: "film.stack", title: "Aucun titre à montrer.")
+                    }
+                    PosterGrid(items: titles)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(60)
+                }
+            }
+            .padding(.top, 8).padding(.bottom, Ink.tabBar + 24)
+        }
+        .background(Ink.background)
+        .navigationTitle(Text(verbatim: list.name))
+        .task(id: model.catalogRevision) {
+            let all = list.titles
+            titles = model.accounts.ageLimit == 0 ? all : await model.catalog.allowedOnly(all) { TitleRef(type: $0.type, id: $0.id) }
+        }
+    }
+}
+
+/// Titres demandés par les membres, et l'état de ses propres demandes.
+struct RequestsScreen: View {
+    @Environment(AppModel.self) private var model
+    @State private var scope = RequestFeed.Scope.all
+    @State private var filter = RequestFilter()
+    @State private var feed = RequestFeed()
+    @State private var attempt = 0
+
+    private var query: RequestFeed.Query {
+        RequestFeed.Query(scope: scope, filter: scope == .all ? filter : RequestFilter(), profile: model.accounts.account?.profileId, attempt: attempt)
+    }
+
+    var body: some View {
+        Page(title: "Demandes") {
+            if model.accounts.account != nil {
+                Picker("Demandes", selection: $scope) {
+                    Text("Toutes").tag(RequestFeed.Scope.all)
+                    Text("Mes demandes").tag(RequestFeed.Scope.made)
+                    Text("Mes votes").tag(RequestFeed.Scope.voted)
+                }
+                .pickerStyle(.segmented).padding(.horizontal, Ink.side)
+            }
+            if scope == .all {
+                HStack {
+                    Picker("Tri", selection: $filter.sort) {
+                        ForEach(RequestFilter.Sort.allCases, id: \.self) { $0 == .votes ? Text("Les plus demandées").tag($0) : Text("Les plus récentes").tag($0) }
+                    }
+                    Spacer()
+                    Picker("Statut", selection: $filter.status) {
+                        Text("Tous les statuts").tag(TitleRequest.Status?.none)
+                        ForEach(TitleRequest.Status.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                    }
+                }
+                .tint(.white).padding(.horizontal, 6)
+            }
+            if feed.failed {
+                StateView(icon: "wifi.slash", title: "Demandes injoignables", action: "Réessayer") { attempt += 1 }
+            } else if let requests = feed.items {
+                if requests.isEmpty {
+                    StateView(icon: "text.badge.plus", title: "Aucune demande", detail: "Une demande se fait sur le site Movix.")
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 20) {
+                    ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
+                        RequestCard(request: request)
+                            .onAppear { if index >= requests.count - 8 { Task { await feed.more(from: model.accounts) } } }
+                    }
+                }
+                .padding(.horizontal, Ink.side)
+                if feed.hasMore { ProgressView().frame(maxWidth: .infinity) }
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(60)
+            }
+        }
+        .onChange(of: model.accounts.account == nil) { scope = .all }
+        .task(id: query) { await feed.load(query, from: model.accounts) }
+    }
+}
+
+/// Le serveur ne rend que l'identifiant : l'affiche et le titre viennent de TMDB.
+private struct RequestCard: View {
+    let request: TitleRequest
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var item: MediaItem?
+
+    var body: some View {
+        Button { router.push(.explore(.request(request))) } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                PosterCard(item: item ?? request.card(), width: nil)
+                HStack {
+                    StatusBadge(status: request.status)
+                    Spacer()
+                    Label { Text(request.votes, format: .number) } icon: { Image(systemName: request.voted ? "hand.thumbsup.fill" : "hand.thumbsup") }
+                        .labelStyle(TightLabel()).font(.caption).foregroundStyle(Ink.muted)
+                        .accessibilityLabel(Text("Votes : \(request.votes)"))
+                }
+            }
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .combine)
+        .task(id: request.tmdbId) { item = await model.title(of: request) }
+    }
+}
+
+/// Une demande : son état, ce qu'en dit l'équipe, son historique.
+struct RequestScreen: View {
+    let request: TitleRequest
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var item: MediaItem?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(alignment: .top, spacing: 14) {
+                    RemoteImage(url: TmdbImage.poster(item?.posterPath), maxPixel: 513, placeholder: Ink.card)
+                        .frame(width: 110, height: 165).clipShape(RoundedRectangle(cornerRadius: Ink.corner))
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(verbatim: item?.title ?? " ").font(.title2.bold())
+                        StatusBadge(status: request.status, size: 14)
+                        (request.season.map { Text("Saison \($0)") } ?? (request.type == .movie ? Text("Film") : Text("Toute la série")))
+                            .font(.subheadline).foregroundStyle(Ink.muted)
+                        Text("Votes : \(request.votes)").font(.subheadline).foregroundStyle(Ink.muted)
+                    }
+                }
+                Button { router.open(item ?? request.card()) } label: { Label("Voir la fiche", systemImage: "info.circle") }.buttonStyle(WideButtonStyle())
+                if request.status == .rejected, let reason = request.history.last(where: { $0.status == .rejected })?.reason {
+                    section("Raison du refus") { Text(verbatim: reason) }
+                }
+                if !request.notes.isEmpty {
+                    section("Note de l'équipe") { ForEach(Array(request.notes.enumerated()), id: \.offset) { Text(verbatim: $1) } }
+                }
+                if !request.history.isEmpty {
+                    section("Historique") {
+                        ForEach(Array(request.history.enumerated().reversed()), id: \.offset) { _, step in
+                            VStack(alignment: .leading, spacing: 5) {
+                                HStack {
+                                    StatusBadge(status: step.status)
+                                    if let date = step.date { Text(date, format: .dateTime.day().month(.wide).year()).foregroundStyle(Ink.muted) }
+                                }
+                                if let reason = step.reason { Text(verbatim: reason) }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                }
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Ink.side)
+            .padding(.bottom, Ink.tabBar + 24)
+        }
+        .background(Ink.background)
+        .navigationTitle(Text("Demande"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: model.catalogRevision) { item = await model.title(of: request) }
+    }
+
+    private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            BlockTitle(title)
+            content()
+        }
+        .font(.subheadline)
+    }
+}
+
+/// Bilan de l'année.
+struct YearScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var year = YearAnswer.defaultYear()
+    @State private var answer: YearAnswer?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    private struct Query: Hashable { var year: Int, attempt: Int, profile: String? }
+
+    private var locale: Locale { model.language.locale }
+    private var years: [Int] { (YearAnswer.firstYear...max(YearAnswer.firstYear, Calendar.current.component(.year, from: Date()))).reversed() }
+
+    var body: some View {
+        Page(title: "Mon année") {
+            ChipRow { ForEach(years, id: \.self) { value in Chip(label: Text(verbatim: "\(value)"), selected: value == year) { year = value } } }
+            VStack(alignment: .leading, spacing: 24) {
+                if model.accounts.account == nil {
+                    StateView(icon: "person.crop.circle", title: "Lie ton compte Movix pour voir ton année.", action: "Se connecter") { router.overlay = .link }
+                } else if failed {
+                    StateView(icon: "wifi.slash", title: "Bilan injoignable", action: "Réessayer") { attempt += 1 }
+                } else if let answer {
+                    if let review = answer.wrapped {
+                        content(review)
+                    } else if model.store.values[Library.dataCollectionKey] == "false" {
+                        StateView(icon: "chart.bar", title: "Collecte de données désactivée", detail: "Active-la dans les paramètres pour avoir ton bilan.")
+                    } else {
+                        notYet(answer.progress)
+                    }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(60)
+                }
+            }
+            .padding(.horizontal, Ink.side)
+        }
+        .task(id: Query(year: year, attempt: attempt, profile: model.accounts.account?.profileId)) {
+            (answer, failed) = (nil, false)
+            guard let account = model.accounts.account else { return }
+            do {
+                let found = try await model.accounts.api.yearReview(year, token: account.token, profileId: account.profileId)
+                if !Task.isCancelled { answer = found }
+            } catch {
+                guard !Task.isCancelled else { return }
+                model.accounts.leaveIfRevoked(error, token: account.token)
+                failed = true
+            }
+        }
+    }
+
+    private func notYet(_ progress: YearAnswer.Progress?) -> some View {
+        let percent = progress?.completionPercent ?? 0
+        return VStack(alignment: .leading, spacing: 16) {
+            BlockTitle("Pas encore de bilan")
+            Text("Il faut avoir regardé un peu plus cette année-là.").font(.subheadline).foregroundStyle(Ink.muted)
+            WatchBar(ratio: Double(percent) / 100).clipShape(Capsule())
+            Text("Progression : \(percent) %").font(.subheadline)
+            if let have = progress?.current, let need = progress?.requirements {
+                line("Temps regardé", "\(duration(Int(have.minutes))) / \(duration(Int(need.minutes)))")
+                line("Titres uniques", "\(have.uniqueTitles) / \(need.uniqueTitles)")
+                line("Séances", "\(have.sessions) / \(need.sessions)")
+                line("Jours actifs", "\(have.activeDays) / \(need.activeDays)")
+            }
+        }
+    }
+
+    private func line(_ label: LocalizedStringKey, _ value: String) -> some View {
+        HStack { Text(label).foregroundStyle(Ink.muted); Spacer(); Text(verbatim: value).monospacedDigit() }
+            .font(.subheadline).accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private func content(_ review: YearReview) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: duration(review.stats.totalMinutes)).font(.system(size: 56, weight: .heavy)).foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.4)
+            Text("regardées en \(String(review.year))").font(.headline).foregroundStyle(Ink.muted)
+        }
+        TileGrid {
+            number(Text(review.stats.uniqueTitles, format: .number), "Titres")
+            if let days = review.stats.totalActiveDays { number(Text(days, format: .number), "Jours actifs") }
+            if let streak = review.stats.longestStreak { number(Text(streak, format: .number), "Jours d'affilée") }
+            if let top = review.stats.topPercent { number(Text("Top \(top) %"), "des membres") }
+        }
+        if let persona = review.persona {
+            HStack(spacing: 16) {
+                Text(verbatim: persona.emoji).font(.system(size: 44)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: persona.id.map { L10n.bundle.localizedString(forKey: "persona-\($0)", value: persona.title, table: nil) } ?? persona.title).font(.headline)
+                    // Le serveur n'écrit cette phrase qu'en français.
+                    if locale.language.languageCode == .french { Text(verbatim: persona.subtitle).font(.subheadline).foregroundStyle(Ink.muted) }
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+        let top = review.topContent.compactMap { title in title.item.map { (item: $0, minutes: title.minutes) } }.prefix(5)
+        if !top.isEmpty {
+            BlockTitle("Tes titres de l'année")
+            ForEach(Array(top.enumerated()), id: \.offset) { _, title in
+                Button { router.open(title.item) } label: {
+                    HStack(spacing: 12) {
+                        RemoteImage(url: TmdbImage.poster(title.item.posterPath), maxPixel: 342, placeholder: Ink.card)
+                            .frame(width: 48, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: title.item.title).font(.subheadline.weight(.semibold))
+                            Text(verbatim: duration(title.minutes)).font(.caption).foregroundStyle(Ink.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(PressStyle())
+            }
+        }
+        if review.monthlyGraph.contains(where: { $0.minutes > 0 }) {
+            BlockTitle("Mois par mois")
+            Chart(review.monthlyGraph, id: \.month) { month in
+                BarMark(x: .value(Text("Mois"), String(month.month)), y: .value(Text("Heures"), Double(month.minutes) / 60), width: .ratio(0.62))
+                    .foregroundStyle(Theme.accent).cornerRadius(4)
+            }
+            .chartXScale(domain: (1...12).map(String.init))
+            .frame(height: 200)
+        }
+        if !review.topGenres.isEmpty {
+            BlockTitle("Genres")
+            ForEach(Array(review.topGenres.prefix(5).enumerated()), id: \.offset) { _, genre in
+                VStack(spacing: 6) {
+                    line(LocalizedStringKey(stringLiteral: GenreNames.name(GenreNames.id(of: genre.name), tmdb: genre.name)), "\(genre.percent) %")
+                    WatchBar(ratio: Double(genre.percent) / 100).clipShape(Capsule())
+                }
+            }
+        }
+    }
+
+    private func number(_ value: Text, _ label: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            value.font(.title.bold()).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(.footnote).foregroundStyle(Ink.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func duration(_ minutes: Int) -> String {
+        let hours = (minutes / 60).formatted(.number.locale(locale)), rest = minutes % 60
+        if minutes < 60 { return "\(minutes) min" }
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
+    }
+}

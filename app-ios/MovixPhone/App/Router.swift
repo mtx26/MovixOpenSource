@@ -1,0 +1,139 @@
+import Observation
+import SwiftUI
+
+enum AppTab: String, CaseIterable {
+    case home, explore, library, profile, search
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .home: "Accueil"
+        case .explore: "Explorer"
+        case .library: "Ma liste"
+        case .profile: "Profil"
+        case .search: "Recherche"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .home: "house"
+        case .explore: "safari"
+        case .library: "bookmark"
+        case .profile: "person"
+        case .search: "magnifyingglass"
+        }
+    }
+}
+
+/// Pages poussées dans un onglet ; le glissé depuis le bord gauche revient en arrière.
+enum Route: Hashable {
+    case details(MediaItem)
+    case person(CastMember)
+    case collection(RowSpec)
+    case browse(BrowsePage)
+    case explore(ExplorePage)
+}
+
+/// Feuilles par-dessus la page.
+enum Overlay: Identifiable, Hashable {
+    case link, profiles
+    case lists(CustomList.Item)
+
+    var id: String {
+        switch self {
+        case .link: "link"
+        case .profiles: "profiles"
+        case .lists(let item): "lists:\(item.key)"
+        }
+    }
+}
+
+/// Navigation : une pile de pages par onglet. Mêmes noms que celui de la télé (`open`, `launch`,
+/// `overlay`), dont se servent les menus partagés.
+@Observable
+final class Router {
+    var tab: AppTab = .home
+    var paths: [AppTab: [Route]] = [:]
+    var overlay: Overlay?
+    var playing: PlayTarget?
+    /// Hausse quand on retouche l'onglet ouvert, déjà à sa première page : elle remonte en haut.
+    private(set) var scrollsToTop = 0
+    /// Partie de « Ma liste » à ouvrir, depuis le profil.
+    var libraryPart: LibraryPart = .shelf(.watchlist)
+
+    var path: [Route] {
+        get { paths[tab] ?? [] }
+        set { paths[tab] = newValue }
+    }
+
+    func binding(_ tab: AppTab) -> Binding<[Route]> {
+        Binding(get: { self.paths[tab] ?? [] }, set: { self.paths[tab] = $0 })
+    }
+
+    func select(_ tab: AppTab) {
+        guard tab == self.tab else { return self.tab = tab }
+        if path.isEmpty { scrollsToTop += 1 } else { path = [] }
+    }
+
+    func push(_ route: Route) { path.append(route) }
+
+    func open(_ item: MediaItem) { push(.details(item)) }
+
+    func open(_ person: CastMember) { push(.person(person)) }
+
+    func openLibrary(_ part: LibraryPart) {
+        libraryPart = part
+        paths[.library] = []
+        tab = .library
+    }
+
+    /// Titre pas encore sorti, le temps de la question.
+    struct Upcoming { var day: String; var target: PlayTarget }
+    private(set) var upcoming: Upcoming?
+    var askingUpcoming = false
+
+    /// Lit le titre ; pas encore sorti, on demande d'abord, comme sur le site.
+    func launch(_ target: PlayTarget, model: AppModel) {
+        Task {
+            guard let day = await model.unreleased(target.request) else { return play(target) }
+            upcoming = Upcoming(day: day, target: target)
+            askingUpcoming = true
+        }
+    }
+
+    func play(_ target: PlayTarget) { playing = target }
+
+    /// Film, ou épisode à reprendre d'une série.
+    func launch(_ item: MediaItem, model: AppModel) {
+        Task {
+            let request = item.type == .movie ? PlayRequest(type: .movie, tmdbId: item.id) : await model.episodeToPlay(item.id)
+            launch(PlayTarget(request: request, title: item.title, backdropPath: item.backdropPath), model: model)
+        }
+    }
+
+    func launch(_ entry: ContinueEntry, model: AppModel) {
+        let request = PlayRequest(type: entry.type, tmdbId: entry.id, season: entry.season, episode: entry.episode, anime: entry.animeMode)
+        play(PlayTarget(request: request, title: entry.meta?.title ?? "", backdropPath: entry.meta?.backdropPath, episodeTitle: entry.meta?.episodeName))
+    }
+
+    /// Autre profil : rien des pages de l'ancien ne reste ouvert.
+    func restart() {
+        paths = [:]
+        tab = .home
+    }
+
+    /// Profil devenu limité : quitte la première page qui lui est fermée, et celles ouvertes depuis elle.
+    func leaveClosedPages() {
+        for (tab, path) in paths {
+            let closed = path.firstIndex { route in
+                guard case .explore(let page) = route else { return false }
+                return page.closedUnderLimit
+            }
+            if let closed { paths[tab] = Array(path[..<closed]) }
+        }
+    }
+}
+
+extension PlayTarget: Identifiable {
+    var id: String { progressKey }
+}
