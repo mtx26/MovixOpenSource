@@ -24,7 +24,7 @@ struct RecommendationsTests {
         #expect(rows["genre-prefere"]?.first?.spec.english == "Popular in Science-fiction")
         #expect(rows["memes-gouts"] == nil)
         // Sans plateformes ni titres, seules les sagas (qui se chargent seules) et les rangées reçues restent, dans l'ordre.
-        #expect(BrowseScreen.arrange(specs, [], personal: rows).map(\.id) == ["parce-que:movie-1", "genre-prefere:878", "sagas"])
+        #expect(CatalogRow.arrange(specs, [], personal: rows).map(\.id) == ["parce-que:movie-1", "genre-prefere:878", "sagas"])
     }
 
     /// Cas communs : `tests/fixtures/recommandations.json`.

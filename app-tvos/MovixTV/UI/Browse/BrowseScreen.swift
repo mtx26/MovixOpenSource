@@ -351,20 +351,6 @@ struct BrowseScreen: View {
         return model.registry.providers.compactMap { id in all.first { $0.id == id } }
     }
 
-    /// Rangées dans l'ordre de l'accueil ; les sagas chargent elles-mêmes leurs cartes.
-    nonisolated static func arrange(_ specs: [RowSpec], _ loaded: [CatalogRow], providers: [StreamingProvider] = [],
-                                    personal: [String: [CatalogRow]] = [:]) -> [CatalogRow] {
-        let byId = Dictionary(loaded.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return specs.flatMap { spec -> [CatalogRow] in
-            switch spec.source {
-            case .tmdb, .animeCatalogue: byId[spec.id].map { [$0] } ?? []
-            case .providers: providers.isEmpty ? [] : [CatalogRow(spec: spec, items: [], providers: providers)]
-            case .sagas: [CatalogRow(spec: spec, items: [])]
-            case .because, .genres, .also: personal[spec.id] ?? []
-            }
-        }
-    }
-
     private func load() async {
         if case .loaded = visibleState {} else { state = .loading }
         if loadedRevision != model.catalogRevision { moved = false }
@@ -386,7 +372,7 @@ struct BrowseScreen: View {
                 // En échec, la seconde vague décide du message.
                 let rows = (try? await model.catalog.load(first)) ?? []
                 guard !Task.isCancelled else { return }
-                if !rows.isEmpty { state = .loaded(Self.arrange(specs, rows, providers: await platforms)) }
+                if !rows.isEmpty { state = .loaded(CatalogRow.arrange(specs, rows, providers: await platforms)) }
             }
             let rows = try await model.catalog.load(titles)
             guard !Task.isCancelled else { return }
@@ -395,7 +381,7 @@ struct BrowseScreen: View {
             } else {
                 let mine = await recommended
                 guard !Task.isCancelled else { return }
-                state = .loaded(Self.arrange(specs, rows, providers: await platforms, personal: mine))
+                state = .loaded(CatalogRow.arrange(specs, rows, providers: await platforms, personal: mine))
             }
         } catch {
             guard !Task.isCancelled else { return }
@@ -445,14 +431,6 @@ private struct LoadKey: Equatable {
 private struct ContinueFilterKey: Equatable {
     var entries: [ContinueEntry]
     var revision: Int
-}
-
-extension ContinueEntry {
-    /// Titre minimal tiré des infos gardées avec la progression ; la fiche complète vient de TMDB.
-    var placeholderItem: MediaItem {
-        MediaItem(id: id, type: type, title: meta?.title ?? "", posterPath: nil, backdropPath: meta?.backdropPath,
-                  overview: meta?.overview ?? "", rating: meta?.rating, year: meta?.year)
-    }
 }
 
 /// Rangées à venir : des cases vides à leur place, pour que la page ne saute pas à leur arrivée.
@@ -706,16 +684,5 @@ struct MessageView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Bas, depuis les genres rangés au-dessus, atteint le bouton.
         .focusSection()
-    }
-}
-
-extension LocalizedStringKey {
-    /// Titre bloqué par la limite d'âge : même phrase sur la fiche et dans le lecteur, et que sur le site.
-    static func blocked(age: Int?, limit: Int) -> LocalizedStringKey {
-        if let age {
-            "Ce contenu est classé \(age)+ et n'est pas disponible pour le profil actuel (\(limit)+)."
-        } else {
-            "Ce contenu n'a pas de classification d'âge et n'est pas disponible pour le profil actuel (\(limit)+)."
-        }
     }
 }
