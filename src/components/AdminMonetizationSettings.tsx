@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LoadFailure } from '@/components/LoadFailure';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import {
@@ -31,7 +31,6 @@ import {
   summarizeMonetizationStats,
   validateMonetizationSettings
 } from './adminMonetization/monetizationForm';
-import { Button } from './ui/button';
 import ConfirmDialog from './ui/confirm-dialog';
 import { Skeleton } from './ui/Skeleton';
 
@@ -266,19 +265,7 @@ const AdminMonetizationSettings: React.FC = () => {
   }
 
   if (loadState === 'error' || !draft || !payload || !normalizedDraft) {
-    return (
-      <div className="flex flex-col items-center gap-4 rounded-xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
-        <AlertTriangle className="h-8 w-8 text-red-300" aria-hidden="true" />
-        <div>
-          <p className="font-semibold text-white">{t('admin.monetization.loadError')}</p>
-          {loadError && <p className="mt-1 text-sm text-white/55">{loadError}</p>}
-        </div>
-        <Button type="button" variant="outline" onClick={() => void load()}>
-          <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-          {t('admin.monetization.retry')}
-        </Button>
-      </div>
-    );
+    return <LoadFailure title={t('admin.monetization.loadError')} description={loadError} onRetry={() => void load()} />;
   }
 
   const saved = payload.settings;

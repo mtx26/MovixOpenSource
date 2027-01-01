@@ -435,7 +435,6 @@ const AdminReports: React.FC = () => {
                                                     variant="outline"
                                                     onClick={() => handleResolve(report, false)}
                                                     disabled={submitting === report.id}
-                                                    className="border-green-600/50 text-green-400 hover:bg-green-600/10"
                                                 >
                                                     {submitting === report.id ? <Loader2 className="w-3 h-3 animate-spin mr-1" /> : <CheckCircle className="w-3 h-3 mr-1" />}
                                                     {t('admin.keepContent')}

@@ -354,10 +354,10 @@ const AdminSharedLists: React.FC = () => {
                                                         href={`/list/${list.shareCode}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="p-2 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 transition-colors"
+                                                        className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                         title={t('admin.viewList')}
                                                     >
-                                                        <ExternalLink className="h-4 w-4 text-blue-400" />
+                                                        <ExternalLink className="h-4 w-4 text-white" />
                                                     </a>
 
                                                     {activeTab === 'moderated' ? (
@@ -366,7 +366,7 @@ const AdminSharedLists: React.FC = () => {
                                                                 whileHover={{ scale: 1.1 }}
                                                                 whileTap={{ scale: 0.9 }}
                                                                 onClick={() => handleApprove(list)}
-                                                                className="p-2 rounded-lg bg-green-500/10 hover:bg-green-500/20 transition-colors"
+                                                                className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                                 title={t('admin.approveCatalog')}
                                                                 disabled={submitting}
                                                             >

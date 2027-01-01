@@ -717,7 +717,7 @@ const AdminComments: React.FC = () => {
                         <AdminIconButton
                             compact={!shouldAnimateBanRows}
                             onClick={() => handleUnban(ban.id, true)}
-                            className="p-2 rounded-lg bg-green-500/10 hover:bg-green-500/20 transition-colors"
+                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                             title={t('admin.unbanAndRestore')}
                         >
                             <CheckCircle className="h-4 w-4 text-green-400" />
@@ -725,7 +725,7 @@ const AdminComments: React.FC = () => {
                         <AdminIconButton
                             compact={!shouldAnimateBanRows}
                             onClick={() => handleUnban(ban.id, false)}
-                            className="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors"
+                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                             title={t('admin.unbanOnly')}
                         >
                             <Ban className="h-4 w-4 text-white opacity-40" />
@@ -885,7 +885,7 @@ const AdminComments: React.FC = () => {
                                 <AdminIconButton
                                     compact={shouldUseCompactCommentRows}
                                     onClick={() => handleApprove(comment)}
-                                    className="p-2 rounded-lg bg-green-500/10 hover:bg-green-500/20 transition-colors"
+                                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                     title={t('admin.approveVisible')}
                                     disabled={submitting}
                                 >
@@ -894,7 +894,7 @@ const AdminComments: React.FC = () => {
                                 <AdminIconButton
                                     compact={shouldUseCompactCommentRows}
                                     onClick={() => handlePermanentDelete(comment)}
-                                    className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                     title={t('admin.deletePermanently')}
                                     disabled={submitting}
                                 >
@@ -908,7 +908,7 @@ const AdminComments: React.FC = () => {
                                     setSelectedComment(comment);
                                     setDeleteModalOpen(true);
                                 }}
-                                className="p-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors"
+                                className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                 title={t('admin.delete')}
                             >
                                 <Trash2 className="h-4 w-4 text-red-400" />
@@ -917,19 +917,19 @@ const AdminComments: React.FC = () => {
                         <AdminIconButton
                             compact={shouldUseCompactCommentRows}
                             onClick={() => openBanModal(comment)}
-                            className="p-2 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 transition-colors"
+                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                             title={t('admin.banUser')}
                         >
-                            <Ban className="h-4 w-4 text-orange-400" />
+                            <Ban className="h-4 w-4 text-white" />
                         </AdminIconButton>
                         <AdminIconButton
                             compact={shouldUseCompactCommentRows}
                             onClick={() => handleDeleteAllByUser(comment)}
-                            className="p-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 transition-colors"
+                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                             title={t('admin.deleteAllByUser')}
                             disabled={submitting}
                         >
-                            <UserX className="h-4 w-4 text-purple-400" />
+                            <UserX className="h-4 w-4 text-white" />
                         </AdminIconButton>
                     </div>
                 </td>
@@ -1304,7 +1304,7 @@ const AdminComments: React.FC = () => {
                                                                     whileHover={{ scale: 1.1 }}
                                                                     whileTap={{ scale: 0.9 }}
                                                                     onClick={() => handleApprove(comment)}
-                                                                    className="p-2 rounded-lg bg-green-500/10 hover:bg-green-500/20 transition-colors"
+                                                                    className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                                     title={t('admin.approveVisible')}
                                                                     disabled={submitting}
                                                                 >
@@ -1340,21 +1340,21 @@ const AdminComments: React.FC = () => {
                                                             whileHover={{ scale: 1.1 }}
                                                             whileTap={{ scale: 0.9 }}
                                                             onClick={() => openBanModal(comment)}
-                                                            className="p-2 rounded-lg bg-orange-500/10 hover:bg-orange-500/20 transition-colors"
+                                                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                             title={t('admin.banUser')}
                                                         >
-                                                            <Ban className="h-4 w-4 text-orange-400" />
+                                                            <Ban className="h-4 w-4 text-white" />
                                                         </motion.button>
                                                         {/* Delete all by user button */}
                                                         <motion.button
                                                             whileHover={{ scale: 1.1 }}
                                                             whileTap={{ scale: 0.9 }}
                                                             onClick={() => handleDeleteAllByUser(comment)}
-                                                            className="p-2 rounded-lg bg-purple-500/10 hover:bg-purple-500/20 transition-colors"
+                                                            className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors"
                                                             title={t('admin.deleteAllByUser')}
                                                             disabled={submitting}
                                                         >
-                                                            <UserX className="h-4 w-4 text-purple-400" />
+                                                            <UserX className="h-4 w-4 text-white" />
                                                         </motion.button>
                                                     </div>
                                                 </td>
@@ -1757,7 +1757,6 @@ const AdminComments: React.FC = () => {
                                 <Button
                                     variant="default"
                                     size="sm"
-                                    className="bg-green-600 hover:bg-green-500"
                                     onClick={() => {
                                         handleApprove(viewComment);
                                         setViewComment(null);

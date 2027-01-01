@@ -1120,7 +1120,6 @@ const AdminWishboard: React.FC = () => {
                 <Button
                     variant={activeView === 'requests' ? 'default' : 'ghost'}
                     onClick={() => setActiveView('requests')}
-                    className={activeView === 'requests' ? 'bg-red-600 hover:bg-red-700' : ''}
                 >
                     <ListChecks className="h-4 w-4 mr-2" />
                     Demandes
@@ -1128,7 +1127,6 @@ const AdminWishboard: React.FC = () => {
                 <Button
                     variant={activeView === 'leaderboard' ? 'default' : 'ghost'}
                     onClick={() => setActiveView('leaderboard')}
-                    className={activeView === 'leaderboard' ? 'bg-amber-600 hover:bg-amber-700' : ''}
                 >
                     <Star className="h-4 w-4 mr-2" />
                     Classement mensuel
@@ -1368,9 +1366,9 @@ const AdminWishboard: React.FC = () => {
                 />
 
                 <Button
-                    variant="secondary"
+                    variant={vipFilter ? 'default' : 'secondary'}
+                    aria-pressed={vipFilter}
                     onClick={() => setVipFilter(v => !v)}
-                    className={vipFilter ? 'bg-yellow-500/20 hover:bg-yellow-500/30 text-yellow-400 border-yellow-500/30' : ''}
                 >
                     <Crown className="h-4 w-4 mr-2" />
                     VIP
@@ -1385,7 +1383,6 @@ const AdminWishboard: React.FC = () => {
                     variant="secondary"
                     onClick={handleBatchCheck}
                     disabled={loading || batchChecking}
-                    className="bg-purple-500/20 hover:bg-purple-500/30 text-purple-400"
                 >
                     <ListChecks className="h-4 w-4 mr-2" />
                     {t('admin.checkAll')}

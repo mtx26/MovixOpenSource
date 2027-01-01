@@ -536,7 +536,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openRickroll('wishboardApprove')}
-                        className="rounded-[10px] bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-400"
+                        className="rounded-[10px] bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
                       >
                         {t('aprilAdmin.wishboard.approveButton')}
                       </button>
@@ -578,7 +578,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.95, opacity: 0 }}
                   transition={{ duration: RICKROLL_MODAL_DURATION_MS / 1000 }}
-                  className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-[#090909] shadow-2xl"
+                  className="relative w-full max-w-4xl overflow-hidden rounded-2xl border border-white/10 bg-gray-800 shadow-2xl"
                 >
                   <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-5">
                     <div>

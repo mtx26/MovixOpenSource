@@ -377,7 +377,6 @@ const VipInvoicesManager: React.FC = () => {
                     </Button>
                     <Button
                       size="sm"
-                      className="bg-emerald-600 text-white hover:bg-emerald-700"
                       onClick={() => handleAdminActionWithConfirmation(invoice, 'validate')}
                       disabled={processingId === invoice.id || invoice.status === 'delivered' || invoice.status === 'cancelled'}
                     >
@@ -386,7 +385,8 @@ const VipInvoicesManager: React.FC = () => {
                     </Button>
                     <Button
                       size="sm"
-                      variant="destructive"
+                      variant="outline"
+                      className="text-red-400"
                       onClick={() => handleAdminActionWithConfirmation(invoice, 'cancel')}
                       disabled={processingId === invoice.id || invoice.status === 'delivered' || invoice.status === 'cancelled'}
                     >
@@ -418,7 +418,6 @@ const VipInvoicesManager: React.FC = () => {
                 key={pageNumber}
                 size="sm"
                 variant={pageNumber === page ? 'default' : 'outline'}
-                className={pageNumber === page ? 'bg-yellow-500 text-black hover:bg-yellow-400' : undefined}
                 disabled={isLoading}
                 onClick={() => void loadInvoices(pageNumber)}
               >
@@ -461,7 +460,6 @@ const VipInvoicesManager: React.FC = () => {
               <Button
                 onClick={handleConfirmPendingAction}
                 variant={pendingAction.action === 'cancel' ? 'destructive' : 'default'}
-                className={pendingAction.action === 'validate' ? 'bg-emerald-600 text-white hover:bg-emerald-700' : undefined}
               >
                 {getActionLabel(pendingAction.action)}
               </Button>
