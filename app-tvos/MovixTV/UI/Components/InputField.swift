@@ -12,6 +12,9 @@ struct InputField: View {
     var first = false
     /// Clé ou code : écrit en points.
     var hidden = false
+    /// Pour choisir le champ depuis l'écran ; `.focused` posé autour du clavier caché se perd.
+    var focus: FocusState<Bool>.Binding?
+    @FocusState private var ownFocus: Bool
     @State private var editing = false
     @Environment(\.rootFocus) private var rootFocus
 
@@ -24,6 +27,7 @@ struct InputField: View {
                 .lineLimit(1)
         }
         .buttonStyle(FieldStyle())
+        .focused(focus ?? $ownFocus)
         // Sur le bouton même : posée autour du clavier caché, la demande de focus se perd dans le menu.
         .prefersRootFocus(first, in: rootFocus)
         .background { Keyboard(label: label, text: $text, capitals: capitals, hidden: hidden, editing: $editing).opacity(0.01).accessibilityHidden(true) }
