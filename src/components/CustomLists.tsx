@@ -82,7 +82,7 @@ const CustomLists: React.FC = () => {
           />
           <button
             onClick={handleCreateList}
-            className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
+            className="bg-green-600 text-white px-4 py-2 rounded-[10px] hover:bg-green-700"
           >
             {t('lists.create')}
           </button>

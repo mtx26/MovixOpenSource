@@ -137,7 +137,7 @@ export function TvScreensShowcase({ calm }: TvScreensShowcaseProps) {
                   hoverTimer.current = window.setTimeout(() => setActive(index), HOVER_INTENT_MS);
                 }}
                 onPointerLeave={cancelHover}
-                className="group w-32 shrink-0 snap-start text-left focus-visible:outline-none sm:w-40 lg:flex lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:p-1.5 lg:hover:bg-white/[0.04]"
+                className="group w-32 shrink-0 snap-start rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:w-40 lg:flex lg:w-full lg:items-center lg:gap-3 lg:rounded-lg lg:p-1.5 lg:hover:bg-white/[0.04]"
               >
                 <span className="relative block lg:w-20 lg:shrink-0">
                   {selected && (

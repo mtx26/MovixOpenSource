@@ -261,7 +261,7 @@ const VipInvoicesPage: React.FC = () => {
           <div className="mt-8 sm:mt-10">
             {isLoading ? (
               <div className="py-12 text-center" role="status">
-                <Loader2 className="mx-auto h-9 w-9 animate-spin text-yellow-400" />
+                <Loader2 className="mx-auto h-9 w-9 animate-spin text-white" />
                 <p className="mt-4 text-sm text-white/55">{t('vipDonations.myDonations.loading')}</p>
               </div>
             ) : hasError ? (

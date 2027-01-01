@@ -3075,7 +3075,7 @@ const WatchMovie: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/movie/${id}`)}
-            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3100,7 +3100,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Changer de source */}
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span className="hidden sm:inline">{t('watch.sources')}</span>
@@ -3796,7 +3796,7 @@ const WatchMovie: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/movie/${id}`)}
-            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3821,7 +3821,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Changer de source */}
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span className="hidden sm:inline">{t('watch.sources')}</span>
@@ -3928,7 +3928,7 @@ const WatchMovie: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/movie/${id}`)}
-            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3953,7 +3953,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Changer de source */}
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span className="hidden sm:inline">{t('watch.sources')}</span>

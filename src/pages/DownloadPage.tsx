@@ -10,7 +10,6 @@ import { Download, Calendar, Star, Loader, AlertCircle, Copy, ExternalLink, Crow
 import AdFreePlayerAds from '../components/AdFreePlayerAds';
 import { toast } from 'sonner';
 import { getTmdbLanguage } from '../i18n';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Select } from '@/components/ui/select';
 import { findDarkiWorldTitleId } from '@/utils/darkiWorldResultMatch';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
@@ -459,7 +458,7 @@ const LinkSelector: React.FC<{
                         const linkUrl = getEmbedUrl(decodedLink!);
                         if (linkUrl) navigate(`/debrid?link=${encodeURIComponent(linkUrl)}`);
                       }}
-                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-600 hover:bg-yellow-700 rounded-lg text-white text-sm font-medium transition-colors"
+                      className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-yellow-600 hover:bg-yellow-700 rounded-[14px] text-white text-sm font-medium transition-colors"
                     >
                       <Unlock className="w-4 h-4" />
                       {t('download.debridBtn')}

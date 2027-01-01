@@ -73,7 +73,7 @@ const WatchNotFoundScreen: React.FC<WatchNotFoundScreenProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="flex h-11 items-center gap-2 rounded-xl border border-white/10 bg-black/35 px-3 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 md:pr-4"
+            className="flex h-11 items-center gap-2 rounded-[14px] border border-white/10 bg-black/35 px-3 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95 md:pr-4"
           >
             <ArrowLeft className="h-[18px] w-[18px]" aria-hidden="true" />
             <span className="hidden md:inline">{t('watch.loadingScreen.back')}</span>

@@ -431,7 +431,7 @@ const AppDownloadPage: React.FC = () => {
               </a>
               <Link
                 to="/"
-                className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-white/20 hover:border-white/40 text-white hover:bg-white/10 px-5 text-sm font-semibold transition-all duration-200 active:scale-95"
+                className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-[14px] border border-white/20 hover:border-white/40 text-white hover:bg-white/10 px-5 text-sm font-semibold transition-all duration-200 active:scale-95"
               >
                 <ArrowLeft className="w-4 h-4 flex-shrink-0" />
                 Retour à l'accueil

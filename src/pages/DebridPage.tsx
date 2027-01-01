@@ -405,7 +405,7 @@ const DebridPage: React.FC = () => {
                   <button
                     onClick={() => handleDebrid()}
                     disabled={isSubmitDisabled}
-                    className="w-full px-6 py-3 bg-yellow-600 hover:bg-yellow-700 disabled:bg-yellow-800/50 disabled:cursor-not-allowed rounded-xl text-white font-medium transition-colors flex items-center justify-center gap-2"
+                    className="w-full px-6 py-3 bg-yellow-600 hover:bg-yellow-700 disabled:bg-yellow-800/50 disabled:cursor-not-allowed rounded-[14px] text-white font-medium transition-colors flex items-center justify-center gap-2"
                   >
                     {isLoading ? <Loader className="w-5 h-5 animate-spin" /> : <CleanUnlock className="w-5 h-5" />}
                     {t('debrid.debridBtn')}

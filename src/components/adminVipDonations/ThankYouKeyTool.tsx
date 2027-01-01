@@ -285,7 +285,7 @@ const ThankYouKeyTool: React.FC<ThankYouKeyToolProps> = ({ eurosPerVipYear, hasP
               {mailtoHref ? (
                 <a
                   href={mailtoHref}
-                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-amber-400 px-4 text-sm font-semibold text-black shadow-lg transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-[10px] bg-amber-400 px-4 text-sm font-semibold text-black shadow-lg transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
                   {t('vipDonations.settings.thankYou.sendEmail')}

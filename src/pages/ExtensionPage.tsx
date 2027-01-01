@@ -451,7 +451,7 @@ const ExtensionPage: React.FC = () => {
                 href={MOVIX_OPEN_SOURCE_GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-white/20 px-6 sm:px-8 text-sm sm:text-base font-semibold text-white transition-all duration-200 hover:border-white/40 hover:bg-white/10 active:scale-95"
+                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] border border-white/20 px-6 sm:px-8 text-sm sm:text-base font-semibold text-white transition-all duration-200 hover:border-white/40 hover:bg-white/10 active:scale-95"
               >
                 <Github className="w-5 h-5 flex-shrink-0" />
                 <span className="truncate">{t('extension.viewOpenSourceGithub')}</span>

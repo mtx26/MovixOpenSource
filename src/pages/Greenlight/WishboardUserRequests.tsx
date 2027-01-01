@@ -274,7 +274,7 @@ const WishboardUserRequests: React.FC = () => {
             <motion.div
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="pt-32 relative z-10 border-b border-white/10 bg-gradient-to-b from-red-900/10 to-transparent"
+                className="pt-32 relative z-10 border-b border-white/10"
             >
                 <div className={`${DETAILS_GRID} pb-8`}>
                     <div className="relative inline-block">

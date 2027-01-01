@@ -3740,7 +3740,7 @@ const WatchTv: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/tv/${encodeId(id!)}`)}
-            className="absolute top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="absolute top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3793,7 +3793,7 @@ const WatchTv: React.FC = () => {
               {/* Episodes Button — icône seule, label exposé via title/aria-label */}
               <button
                 onClick={() => setShowEpisodesMenu(!showEpisodesMenu)}
-                className="flex items-center justify-center px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+                className="flex items-center justify-center px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
                 title={t('watch.episodes')}
                 aria-label={t('watch.episodes')}
               >
@@ -3808,7 +3808,7 @@ const WatchTv: React.FC = () => {
                 return (
                   <button
                     onClick={() => handleNextEpisodeNav(nextEpisodeData.season_number, nextEpisodeData.episode_number)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+                    className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
                     title={nextLabel}
                     aria-label={nextLabel}
                   >
@@ -4258,7 +4258,7 @@ const WatchTv: React.FC = () => {
           {/* Bouton Changer de source */}
           <button
             onClick={() => setShowEmbedQuality(true)}
-            className="flex items-center gap-1 sm:gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="flex items-center gap-1 sm:gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
             <span className="hidden sm:inline">{t('watch.sources')}</span>

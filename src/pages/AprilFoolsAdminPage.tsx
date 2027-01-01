@@ -497,7 +497,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openRickroll('invoiceValidate')}
-                        className="rounded-xl bg-yellow-400 px-4 py-2 text-sm font-semibold text-black transition hover:bg-yellow-300"
+                        className="rounded-[10px] bg-yellow-400 px-4 py-2 text-sm font-semibold text-black transition hover:bg-yellow-300"
                       >
                         {t('aprilAdmin.vipInvoices.validateButton')}
                       </button>
@@ -536,7 +536,7 @@ const AprilFoolsAdminPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openRickroll('wishboardApprove')}
-                        className="rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-400"
+                        className="rounded-[10px] bg-red-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-400"
                       >
                         {t('aprilAdmin.wishboard.approveButton')}
                       </button>

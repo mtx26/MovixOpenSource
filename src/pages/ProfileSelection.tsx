@@ -175,7 +175,7 @@ const ProfileSelection: React.FC = () => {
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => navigate('/profile-management')}
-                className="flex items-center gap-2 px-6 py-3 border border-gray-600 rounded-lg hover:border-white transition-colors mx-auto"
+                className="flex items-center gap-2 px-6 py-3 border border-gray-600 rounded-[14px] hover:border-white transition-colors mx-auto"
               >
                 <Settings className="w-5 h-5" />
                 <span>{t('profile.manageProfiles')}</span>

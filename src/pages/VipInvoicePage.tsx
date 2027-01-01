@@ -439,7 +439,7 @@ const VipInvoicePage: React.FC = () => {
     return renderShell(
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="text-center" role="status">
-          <Loader2 className="mx-auto h-10 w-10 animate-spin text-yellow-400" />
+          <Loader2 className="mx-auto h-10 w-10 animate-spin text-white" />
           <p className="mt-4 text-sm text-white/60">{t('vipDonations.track.loading')}</p>
         </div>
       </div>

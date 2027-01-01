@@ -2292,7 +2292,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                         >
                             <button
                                 onClick={onClose}
-                                className="pointer-events-auto flex items-center gap-2 rounded-lg bg-black/50 px-3 py-2 text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-black/70"
+                                className="pointer-events-auto flex items-center gap-2 rounded-[10px] bg-black/50 px-3 py-2 text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-black/70"
                             >
                                 <ArrowLeft size={18} />
                                 <span className="hidden sm:inline">{t('common.back')}</span>

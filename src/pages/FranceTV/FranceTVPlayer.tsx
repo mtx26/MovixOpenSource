@@ -792,7 +792,7 @@ const FranceTVPlayer: React.FC = () => {
               {t('common.back')}
             </button>
             <button onClick={() => navigate('/vip')}
-              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 rounded-xl text-black font-semibold transition-colors cursor-pointer">
+              className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 rounded-[14px] text-black font-semibold transition-colors cursor-pointer">
               {t('francetv.becomeVip')}
             </button>
           </div>

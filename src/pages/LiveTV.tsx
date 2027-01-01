@@ -1480,7 +1480,7 @@ const LiveTV: React.FC = () => {
                       key={catalog.id}
                       onClick={() => openCatalog(catalog.id)}
                       className={cn(
-                        'group/icon flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
+                        'group/icon flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                         active
                           ? 'bg-red-600 text-white border-red-600 font-medium'
                           : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
@@ -1501,7 +1501,7 @@ const LiveTV: React.FC = () => {
                     aria-pressed={g === genre}
                     onClick={() => setPickedGenre({ catalog: selectedCatalog, genre: g })}
                     className={cn(
-                      'px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
+                      'px-3.5 py-1.5 rounded-[10px] text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                       g === genre
                         ? 'bg-red-600 text-white border-red-600 font-medium'
                         : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'

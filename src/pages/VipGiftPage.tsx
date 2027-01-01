@@ -342,7 +342,7 @@ const VipGiftPage: React.FC = () => {
                     href={gift.supportTelegramUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#229ED9] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#229ED9]/80"
+                    className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#229ED9] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#229ED9]/80"
                   >
                     <Gift className="h-4 w-4" />
                     {t('vipDonations.gift.supportButton')}

@@ -588,7 +588,7 @@ const WishboardPage: React.FC = () => {
                     <div className="space-y-3">
                         <button
                             onClick={handleLogin}
-                            className="relative flex items-center justify-center gap-3 w-full px-4 py-3.5 bg-[#5865F2] hover:bg-[#4752C4] text-white rounded-xl transition-all shadow-lg hover:shadow-xl font-medium overflow-hidden group"
+                            className="relative flex items-center justify-center gap-3 w-full px-4 py-3.5 bg-[#5865F2] hover:bg-[#4752C4] text-white rounded-[14px] transition-all shadow-lg hover:shadow-xl font-medium overflow-hidden group"
                         >
                             <div className="absolute inset-0 bg-white/10 translate-y-full group-hover:translate-y-0 transition-transform" />
                             <img
@@ -601,7 +601,7 @@ const WishboardPage: React.FC = () => {
 
                         <button
                             onClick={handleGoogleLogin}
-                            className="relative flex items-center justify-center gap-3 w-full px-4 py-3.5 bg-white hover:bg-gray-100 text-gray-900 rounded-xl transition-all shadow-lg hover:shadow-xl font-medium overflow-hidden"
+                            className="relative flex items-center justify-center gap-3 w-full px-4 py-3.5 bg-white hover:bg-gray-100 text-gray-900 rounded-[14px] transition-all shadow-lg hover:shadow-xl font-medium overflow-hidden"
                         >
                             <img
                                 src="https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png"

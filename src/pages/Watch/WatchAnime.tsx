@@ -1164,7 +1164,7 @@ const WatchAnime: React.FC = () => {
               transition={{ duration: 0.2, ease: "easeOut" }}
               whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
               whileTap={{ scale: 0.95 }}
-              className="absolute top-4 left-4 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+              className="absolute top-4 left-4 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -1190,7 +1190,7 @@ const WatchAnime: React.FC = () => {
                   }}
                   whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
                   whileTap={{ scale: 0.95 }}
-                  className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+                  className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
@@ -1211,7 +1211,7 @@ const WatchAnime: React.FC = () => {
                 }}
                 whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
                 whileTap={{ scale: 0.95 }}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+                className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h7" />
@@ -1241,7 +1241,7 @@ const WatchAnime: React.FC = () => {
                       }}
                       whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
                       whileTap={{ scale: 0.95 }}
-                      className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+                      className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
                     >
                       <span>{t('watch.seasonEpisodeShort', { season: nextSeason, episode: nextEpisodeNum })}</span>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1352,7 +1352,7 @@ const WatchAnime: React.FC = () => {
           {!showHLSPlayer && (
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="fixed top-16 right-4 z-[10000] flex items-center gap-2 px-4 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="fixed top-16 right-4 z-[10000] flex items-center gap-2 px-4 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span>{t('watch.sources')}</span>
