@@ -335,7 +335,7 @@ const FranceTVInfo: React.FC = () => {
             >
               {/* Badges */}
               <div className="flex items-center gap-2 mb-3">
-                <span className="px-3 py-1 rounded-lg bg-emerald-600/80 text-white text-xs font-semibold">
+                <span className="px-3 py-1 rounded-lg bg-white/10 text-white text-xs font-semibold">
                   {t('francetv.series')}
                 </span>
                 {data.channel && (

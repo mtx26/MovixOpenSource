@@ -240,10 +240,8 @@ const FavoriteChannelButton: React.FC<FavoriteChannelButtonProps> = ({ active, a
         onClick={onToggle}
         whileTap={{ scale: 0.7 }}
         className={cn(
-          'absolute top-2 right-2 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-200 md:opacity-0 md:group-hover:opacity-100',
-          active
-            ? 'bg-yellow-500/20 border border-yellow-400/30'
-            : 'bg-black/40 hover:bg-black/60'
+          'absolute top-2 right-2 z-20 p-2 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-sm transition-all duration-200',
+          !active && 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'
         )}
       >
         <motion.div
@@ -1271,7 +1269,7 @@ const LiveTV: React.FC = () => {
           'media-aspect-video',
           isEventCard && !isClickableMatch
             ? 'bg-white/[0.015] border-white/[0.03] opacity-50'
-            : 'bg-white/[0.02] border-white/[0.04] group-hover:border-white/10 group-hover:bg-white/[0.04]'
+            : 'bg-white/5 border-white/10 group-hover:bg-white/10'
         )}>
           <FavoriteChannelButton
             active={isFavorite}
