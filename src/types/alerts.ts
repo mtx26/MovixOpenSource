@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 export interface EpisodeAlert {
   id: string; // Unique identifier for the alert
   showId: string; // TMDB ID of the TV show
@@ -66,8 +64,6 @@ export interface AlertMenuProps {
   airDate: string | null;
   /** Délais proposés ; sans eux, trois puis les huit. */
   delays?: NotifyBeforeDays[];
-  /** Choix de la sortie (film), au-dessus du délai. */
-  children?: ReactNode;
 }
 
 export interface AlertButtonProps {
