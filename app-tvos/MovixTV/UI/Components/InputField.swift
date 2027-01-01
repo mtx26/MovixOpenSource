@@ -81,7 +81,8 @@ private struct Keyboard: UIViewRepresentable {
 
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.parent = self
-        if field.text != text { field.text = text }
+        // Pas pendant la saisie : un écran qui se redessine effacerait ce qui vient d'être tapé.
+        if !field.isEditing, field.text != text { field.text = text }
         guard editing, !field.isFirstResponder else { return }
         // Pas pendant la mise à jour de la vue : ouvrir le clavier change le focus.
         Task { @MainActor in
