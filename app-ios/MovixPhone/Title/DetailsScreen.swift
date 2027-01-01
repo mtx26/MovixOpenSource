@@ -104,7 +104,7 @@ struct DetailsScreen: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 24) {
-            header.onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 130 } action: { scrolled = $0 }
+            header.onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 230 } action: { scrolled = $0 }
             VStack(alignment: .leading, spacing: 14) {
                 playButton
                 if let details {

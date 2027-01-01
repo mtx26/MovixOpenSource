@@ -18,7 +18,7 @@ final class TourTests: XCTestCase {
     /// Touche un bouton, en descendant dans la page s'il le faut ; absent, l'essai le dit et continue.
     private func open(_ label: String, as name: String) {
         func find() -> XCUIElement? {
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).allElementsBoundByIndex.first { $0.isHittable }
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT identifier BEGINSWITH 'tab-'", label)).allElementsBoundByIndex.first { $0.isHittable }
         }
         var button = find()
         if button == nil {
