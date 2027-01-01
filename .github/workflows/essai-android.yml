@@ -15,7 +15,7 @@ jobs:
       - run: npm ci && npm run build:userscript
         working-directory: app
       - run: node --test app/tests/*.mjs 2>&1 | grep -E "^not ok|^# (tests|pass|fail)"
-      - run: ./gradlew --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64
+      - run: sh ./gradlew --no-daemon :app:assembleDebug -PreactNativeArchitectures=x86_64
         working-directory: app/android
       - run: |
           B=$(ls -d $ANDROID_HOME/build-tools/* | tail -1); K=$(ls app/android/app/build/outputs/apk/debug/*.apk | head -1)
