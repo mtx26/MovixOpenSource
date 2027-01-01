@@ -593,8 +593,8 @@ struct MetaLine: View {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
                 if !details.genres.isEmpty {
-                    // Fiche d'un film : trois genres, comme sur le site ; deux partout ailleurs.
-                    Text(verbatim: Self.genres(details.genres, max: full && item.type == .movie ? 3 : 2))
+                    // Trois genres pour un film, deux pour une série, comme sur le site.
+                    Text(verbatim: Self.genres(details.genres, max: item.type == .movie ? 3 : 2))
                 }
                 if full, !details.makers.isEmpty {
                     Text(verbatim: details.makers.prefix(2).joined(separator: ", ")).layoutPriority(-1)

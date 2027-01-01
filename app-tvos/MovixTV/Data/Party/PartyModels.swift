@@ -79,6 +79,8 @@ nonisolated struct PartyMessage: Decodable, Equatable, Identifiable, Sendable {
     /// Le site met les messages en forme (« **gras** ») : ici, les mots sans les signes.
     static func plain(_ text: String) -> String {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        // Titres et citations : le signe est en début de ligne.
+        let text = text.replacing(#/^[ \t]*(?:\#{1,6}|>)[ \t]+/#.anchorsMatchLineEndings(), with: "")
         return (try? AttributedString(markdown: text, options: options)).map { String($0.characters) } ?? text
     }
 }

@@ -3814,7 +3814,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Movix server is not responding. Try again in a moment."
+            "value" : "The Movix server isn't responding. Try again in a moment."
           }
         }
       }

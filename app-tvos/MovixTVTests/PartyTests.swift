@@ -133,7 +133,8 @@ struct SharedPartyTests {
             let name: String, seen: Seen, now: Double, position: Double, playing: Bool, rate: Double, gesture: Expected?
         }
         struct Code: Decodable { let name: String, typed: String, code: String? }
-        let move: [Move], roomJump: [Jump], gap: [Gap], length: [Gap], left: [Left], gesture: [Gesture], code: [Code]
+        struct Plain: Decodable { let name: String, text: String, plain: String }
+        let move: [Move], roomJump: [Jump], gap: [Gap], length: [Gap], left: [Left], gesture: [Gesture], code: [Code], plain: [Plain]
     }
 
     private let cases: Cases
@@ -141,6 +142,10 @@ struct SharedPartyTests {
 
     init() throws {
         cases = try JSONDecoder().decode(Cases.self, from: Data(contentsOf: Self.fixtures.appending(path: "watchparty-tv.json")))
+    }
+
+    @Test func messagesLoseTheirMarks() {
+        for c in cases.plain { #expect(PartyMessage.plain(c.text) == c.plain, "\(c.name)") }
     }
 
     @Test func followingTheRoom() throws {

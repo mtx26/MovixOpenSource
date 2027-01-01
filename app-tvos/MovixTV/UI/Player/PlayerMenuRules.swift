@@ -83,7 +83,7 @@ nonisolated enum PlayerMenuRules {
         if case .measured(let rating) = result, let h = rating.height { measured = qualityLabel(width: 0, height: h) }
         let quality = measured ?? s.quality.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
         let base = [lang, quality, name].compactMap { $0 }.joined(separator: " · ")
-        return note.map { "\(base) — \($0)" } ?? base
+        return note.map { "\(base) · \($0)" } ?? base
     }
 
     /// Ligne « Vérifier la qualité » en tête du menu Source : titre et texte
