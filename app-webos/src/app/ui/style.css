@@ -529,7 +529,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .btn.round.cnt { padding: 0 24px; }
 .btn.round b { margin-left: 12px; font-weight: 600; }
 .btn.round:focus b { margin-left: 16px; opacity: .65; }
-.btn.down svg.i { transform: rotate(180deg); }
+.btn.flip svg.i { transform: rotate(180deg); }
 
 /* Appui long et anti-spoil */
 .seasons { position: relative; }

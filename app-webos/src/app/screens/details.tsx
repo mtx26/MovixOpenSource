@@ -169,7 +169,6 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const before = held && eps.value ? eps.value.filter((e) => e.number < held.number) : [];
   return (
     <div class="scroll" data-sy="row" data-off="216">
-      {notice && <div class="alrt">{t(notice)}</div>}
       <div class="dbg" style={bgImage(image(d.backdrop, 'w1280'))} />
       <div class="det" data-block>
         <div class="line">
@@ -211,7 +210,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           <IconButton icon="mark" full={shelves.lists().some((l) => shelves.inList(l, d))} label={t('action_lists')} onOk={() => nav.open('lists', { item: d })} />
           <CineButton center={d} />
           <IconButton icon="thumb" full={!!votes && votes.userVote === 'like'} label={t('vote_like')} count={votes ? votes.likes : undefined} onOk={() => vote('like')} />
-          <IconButton class="down" icon="thumb" full={!!votes && votes.userVote === 'dislike'} label={t('vote_dislike')} count={votes ? votes.dislikes : undefined} onOk={() => vote('dislike')} />
+          <IconButton class="flip" icon="thumb" full={!!votes && votes.userVote === 'dislike'} label={t('vote_dislike')} count={votes ? votes.dislikes : undefined} onOk={() => vote('dislike')} />
           {work && (
             <Button
               icon={mode ? 'check' : 'spark'}
@@ -290,6 +289,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           ]}
         />
       )}
+      {notice && <div class="alrt">{t(notice)}</div>}
     </div>
   );
 }
