@@ -175,7 +175,7 @@ private struct ProfileEditorScreen: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
+                SwiftUI.Section {
                     NavigationLink { AvatarPicker(current: $draft.avatar) } label: {
                         HStack(spacing: 16) {
                             ProfileAvatar(profile: draft.preview, siteHost: model.accounts.siteHost, size: 76)
@@ -183,14 +183,14 @@ private struct ProfileEditorScreen: View {
                         }
                     }
                 }
-                Section("Nom") {
+                SwiftUI.Section("Nom") {
                     TextField("Nom du profil", text: $draft.name)
                         .onChange(of: draft.name) { _, now in
                             let clipped = ProfileRules.clip(now)
                             if clipped != now { draft.name = clipped }
                         }
                 }
-                Section {
+                SwiftUI.Section {
                     Picker("Restriction d'âge", selection: $draft.limit) {
                         ForEach(draft.choices, id: \.self) { value in
                             if value == 0 { Text("Aucune restriction").tag(value) } else { Text(verbatim: "\(value)+").tag(value) }
@@ -200,7 +200,7 @@ private struct ProfileEditorScreen: View {
                 if let failure { Text(failure.text).foregroundStyle(Theme.error) }
                 if let busy { HStack(spacing: 12) { ProgressView(); Text(busy.text) } }
                 if !creating {
-                    Section {
+                    SwiftUI.Section {
                         Button("Supprimer le profil", role: .destructive) { deleting = true }.disabled(deleteBlock != nil)
                     } footer: {
                         switch deleteBlock {

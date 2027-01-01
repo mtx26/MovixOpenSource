@@ -78,6 +78,7 @@ jobs:
             -derivedDataPath build/DerivedData \
             -resultBundlePath build/tests.xcresult \
             -parallel-testing-enabled NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Check the English texts

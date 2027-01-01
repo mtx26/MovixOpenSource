@@ -184,7 +184,7 @@ private struct FilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Genres") {
+                SwiftUI.Section("Genres") {
                     ChipRow {
                         ForEach(GenreNames.sorted(filter.type)) { genre in
                             Chip(label: Text(verbatim: genre.name), selected: filter.genres.contains(genre.id)) { filter.genres.formSymmetricDifference([genre.id]) }
