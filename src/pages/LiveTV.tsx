@@ -1321,7 +1321,7 @@ const LiveTV: React.FC = () => {
                    <Tv className="w-6 h-6 mb-1 text-white opacity-10" />
                    <h3 className="text-xs font-medium text-white/60 line-clamp-2 leading-tight">{channel.name}</h3>
                    {isVavoo && channel._vavooVariants && channel._vavooVariants.length > 1 && vavooServers.length > 0 && (
-                     <div className="mt-1.5 flex max-w-full items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 text-[9px] font-medium text-white/35">
+                     <div className="mt-1.5 flex max-w-full items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-white/35">
                        <Wifi className="h-3 w-3 shrink-0 text-white opacity-35" />
                        <span className="truncate">
                          {t('liveTV.vavooServers')}: {vavooServers.join(' · ')}
@@ -1334,7 +1334,7 @@ const LiveTV: React.FC = () => {
           )}
 
           {isEventCard && <div className={cn(
-            'absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase',
+            'absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide uppercase',
             isMatchLive ? 'bg-red-600 text-white' : 'bg-white/15 text-white/80'
           )}>
             <span className={cn('w-1.5 h-1.5 rounded-full', isClickableMatch ? 'bg-white animate-pulse' : 'bg-white/30')} />
@@ -1538,7 +1538,7 @@ const LiveTV: React.FC = () => {
             className="flex flex-col items-center justify-center py-28 gap-6"
           >
             <div className="relative">
-              <div className="p-6 bg-white/[0.02] rounded-3xl border border-white/[0.06]">
+              <div className="p-6 bg-white/[0.02] rounded-xl border border-white/[0.06]">
                 <Tv className="w-14 h-14 text-white opacity-15" />
               </div>
               <div className="absolute -bottom-1 -right-1 p-1.5 bg-amber-500/20 rounded-lg border border-amber-500/20">

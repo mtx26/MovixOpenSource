@@ -195,28 +195,28 @@ const WatchPartyList: React.FC = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="bg-neutral-950/90 border border-white/10 rounded-xl p-6 md:p-8 mb-8 backdrop-blur-md"
+          className="bg-gray-950/90 border border-white/10 rounded-xl p-6 md:p-8 mb-8 backdrop-blur-md"
         >
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
             <MonitorPlay className="h-5 w-5 text-red-500" />
             {t('watchParty.howItWorksTitle')}
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-4 rounded-lg bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
               <div className="flex items-center mb-2 text-red-400">
                 <Users className="h-5 w-5 mr-2" />
                 <h3 className="font-semibold text-white">{t('watchParty.watchTogether')}</h3>
               </div>
               <p className="text-sm text-white/60">{t('watchParty.watchTogetherDesc')}</p>
             </div>
-            <div className="p-4 rounded-lg bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
               <div className="flex items-center mb-2 text-red-400">
                 <Clock className="h-5 w-5 mr-2" />
                 <h3 className="font-semibold text-white">{t('watchParty.sync')}</h3>
               </div>
               <p className="text-sm text-white/60">{t('watchParty.syncDesc')}</p>
             </div>
-            <div className="p-4 rounded-lg bg-white/5 border border-white/5">
+            <div className="p-4 rounded-xl bg-white/5 border border-white/5">
               <div className="flex items-center mb-2 text-red-400">
                 <Film className="h-5 w-5 mr-2" />
                 <h3 className="font-semibold text-white">{t('watchParty.hlsPlayersOnly')}</h3>
@@ -258,7 +258,7 @@ const WatchPartyList: React.FC = () => {
                   key={party.id}
                   variants={fadeInUp}
                   layout
-                  className="bg-neutral-950/90 backdrop-blur-md rounded-xl border border-white/10 overflow-hidden hover:border-white/20 transition-colors group"
+                  className="bg-gray-950/90 backdrop-blur-md rounded-xl border border-white/10 overflow-hidden hover:border-white/20 transition-colors group"
                 >
                   <div className="flex items-start gap-4 p-4">
                     {/* Poster */}

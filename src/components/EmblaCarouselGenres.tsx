@@ -150,7 +150,7 @@ const EmblaCarouselGenres: React.FC<EmblaCarouselGenresProps> = ({ title, items 
                         alt=""
                         aria-hidden="true"
                         className={`absolute -right-2 -bottom-2.5 w-[50px] h-[75px] md:w-[58px] md:h-[87px] rounded-md object-cover
-                                   shadow-[0_6px_16px_rgba(0,0,0,0.45)] ring-1 ring-white/15
+                                   shadow-lg ring-1 ring-white/15
                                    ${POSTER_SWAP} ${shown.length > 1 ? POSTER_SLOTS[index] : POSTER_FRONT}`}
                         loading="lazy"
                         decoding="async"

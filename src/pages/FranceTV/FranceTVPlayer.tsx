@@ -785,7 +785,7 @@ const FranceTVPlayer: React.FC = () => {
         <div className="text-center max-w-md">
           <Crown className="w-16 h-16 text-amber-400 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">{t('francetv.vipRequiredTitle')}</h2>
-          <p className="text-zinc-400 mb-6">{t('francetv.vipRequiredDesc')}</p>
+          <p className="text-gray-400 mb-6">{t('francetv.vipRequiredDesc')}</p>
           <div className="flex gap-3 justify-center">
             <button onClick={() => navigate(-1)}
               className="px-5 py-2.5 bg-white/10 hover:bg-white/20 rounded-[14px] text-white transition-colors cursor-pointer">

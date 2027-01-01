@@ -1431,7 +1431,7 @@ const WatchAnime: React.FC = () => {
 
                   <div className="p-4">
                     {/* Current info */}
-                    <div className="bg-white/5 rounded-lg p-4 mb-6">
+                    <div className="bg-white/5 rounded-xl p-4 mb-6">
                       <h4 className="text-white text-md font-medium mb-1">{showDetails?.name}</h4>
                       <p className="text-gray-400 text-sm">
                         {t('watch.seasonEpisodeShort', { season: season, episode: episode })} {episodeDetails?.name ? `- ${episodeDetails.name}` : ''}

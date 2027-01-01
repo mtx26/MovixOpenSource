@@ -160,7 +160,7 @@ const AdminHeroPromos: React.FC = () => {
 
   if (loadState === 'error' || !draft || !payload) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
         <AlertTriangle className="h-8 w-8 text-red-300" aria-hidden="true" />
         <div>
           <p className="font-semibold text-white">{t('heroPromo.admin.loadError')}</p>
@@ -228,7 +228,7 @@ const AdminHeroPromos: React.FC = () => {
   return (
     <div className="space-y-5">
       {/* Bandeau : ce qui tourne en ce moment (réglages enregistrés, pas le brouillon). */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-black/20 p-4 text-xs">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-black/20 p-4 text-xs">
         <span className="font-semibold uppercase tracking-wider text-white/40">{t('heroPromo.admin.overview.liveLabel')}</span>
         <span
           className={cn(

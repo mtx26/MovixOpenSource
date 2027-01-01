@@ -446,7 +446,7 @@ const WishboardPage: React.FC = () => {
                                     />
 
                                     {/* VIP Widget for mobile */}
-                                    <div className="p-6 rounded-2xl bg-white/5 border border-white/10 relative overflow-hidden">
+                                    <div className="p-6 rounded-xl bg-white/5 border border-white/10 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 p-4 opacity-20">
                                             <Zap className="h-24 w-24 text-red-500 -mr-6 -mt-6" />
                                         </div>
@@ -483,7 +483,7 @@ const WishboardPage: React.FC = () => {
                             />
 
                             {/* Additional Widget */}
-                            <div className="mt-6 p-6 rounded-2xl bg-white/5 border border-white/10 relative overflow-hidden">
+                            <div className="mt-6 p-6 rounded-xl bg-white/5 border border-white/10 relative overflow-hidden">
                                 <div className="absolute top-0 right-0 p-4 opacity-20">
                                     <Zap className="h-24 w-24 text-red-500 -mr-6 -mt-6" />
                                 </div>

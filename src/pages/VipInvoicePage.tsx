@@ -85,9 +85,9 @@ const CRYPTO_UNITS = 1e8;
 const COUNTDOWN_TICK_MS = 15000;
 const POLL_INTERVAL_MS = 30000;
 
-const PANEL_CLASS = 'rounded-2xl border border-white/10 bg-[#0a0a0a]/90';
-const GOLD_BUTTON_CLASS = 'bg-yellow-500 text-black shadow-yellow-500/20 hover:bg-yellow-400 focus-visible:ring-white';
-const GOLD_LINK_CLASS = 'inline-flex items-center justify-center gap-2 rounded-lg bg-yellow-500 px-5 text-sm font-semibold text-black shadow-lg shadow-yellow-500/20 transition-colors hover:bg-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+const PANEL_CLASS = 'rounded-xl border border-white/10 bg-[#0a0a0a]/90';
+const GOLD_BUTTON_CLASS = 'bg-yellow-500 text-black hover:bg-yellow-400 focus-visible:ring-white';
+const GOLD_LINK_CLASS = 'inline-flex items-center justify-center gap-2 rounded-lg bg-yellow-500 px-5 text-sm font-semibold text-black shadow-lg transition-colors hover:bg-yellow-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 const OUTLINE_LINK_CLASS = 'inline-flex items-center justify-center gap-2 rounded-lg border border-white/15 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
 
 const toCryptoUnits = (value: number | null | undefined) => (
@@ -654,7 +654,7 @@ const VipInvoicePage: React.FC = () => {
                 speed={2.5}
                 color="#fbbf24"
                 shineColor="#ffffff"
-                className="min-w-0 break-all text-2xl font-black sm:text-3xl"
+                className="min-w-0 break-all text-2xl font-bold sm:text-3xl"
               />
               <CopyIconButton
                 label={t('vipDonations.track.crypto.copyAmount')}
@@ -901,7 +901,7 @@ const VipInvoicePage: React.FC = () => {
           )}
 
           {showKeepLinkNote && (
-            <div className="flex items-start gap-3 rounded-2xl border border-yellow-500/20 bg-yellow-500/[0.06] px-4 py-3.5">
+            <div className="flex items-start gap-3 rounded-xl border border-yellow-500/20 bg-yellow-500/[0.06] px-4 py-3.5">
               <Bookmark className="mt-1 h-4 w-4 shrink-0 text-yellow-400" />
               <div className="min-w-0 text-sm leading-6 text-yellow-50/80">
                 <p>

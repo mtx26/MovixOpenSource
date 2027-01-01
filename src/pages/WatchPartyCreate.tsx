@@ -397,7 +397,7 @@ const WatchPartyCreate: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 bg-white/10 border border-white/10 rounded-lg flex gap-3 items-start">
+                <div className="p-4 bg-white/10 border border-white/10 rounded-xl flex gap-3 items-start">
                   <Info className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
                   <p className="text-red-200/80 text-sm">
                     {t('watchParty.syncInfo')}

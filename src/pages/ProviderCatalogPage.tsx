@@ -247,7 +247,7 @@ const ProviderCatalogPage: React.FC = () => {
                             </button>
                         </div>
 
-                        <div id="provider-catalog-filters" hidden={!isFilterOpen} className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+                        <div id="provider-catalog-filters" hidden={!isFilterOpen} className="rounded-xl border border-white/10 bg-white/5 p-4 sm:p-5">
                             <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                 {filterFields.map(field => <CatalogSelect key={field.key} label={field.label} value={filters[field.key]}
                                     options={field.options} onChange={value => updateFilter(field.key, value)} />)}

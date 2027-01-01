@@ -93,7 +93,7 @@ function Poster({ item }: { item: AnimeCatalogueItem }) {
       loading="lazy"
       decoding="async"
       onError={() => setAttempt((current) => current + 1)}
-      className="block aspect-[2/3] w-full rounded-[10px] bg-white/[.06] object-cover transition-[filter] duration-200 group-hover:brightness-110 motion-reduce:transition-none"
+      className="block aspect-[2/3] w-full rounded-xl bg-white/[.06] object-cover transition-[filter] duration-200 group-hover:brightness-110 motion-reduce:transition-none"
     />
   );
 }
@@ -126,7 +126,7 @@ function GridSkeleton({ count }: { count: number }) {
     <ul className={POSTER_GRID} aria-hidden="true">
       {Array.from({ length: count }, (_, index) => (
         <li key={index}>
-          <span className="block aspect-[2/3] animate-pulse-soft rounded-[10px] bg-white/[.06]" />
+          <span className="block aspect-[2/3] animate-pulse-soft rounded-xl bg-white/[.06]" />
           <span className="mt-2 block h-3.5 w-3/4 animate-pulse-soft rounded bg-white/[.06]" />
         </li>
       ))}

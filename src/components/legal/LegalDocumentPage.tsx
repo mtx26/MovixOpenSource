@@ -48,7 +48,7 @@ interface LegalDocumentPageProps {
   footerNote?: string;
 }
 
-const cardClass = 'rounded-3xl border border-white/10 bg-white/5 backdrop-blur-md';
+const cardClass = 'rounded-xl border border-white/10 bg-white/5 backdrop-blur-md';
 
 const actionClassMap: Record<LegalActionVariant, string> = {
   primary: 'bg-red-600 text-white hover:bg-red-700 shadow-lg shadow-red-600/20',
@@ -159,7 +159,7 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                   {t('legalDocument.referenceVersion')}
                 </p>
 
-                <div className="mt-4 flex items-start gap-3 rounded-2xl border border-white/10 bg-black/20 p-4">
+                <div className="mt-4 flex items-start gap-3 rounded-xl border border-white/10 bg-black/20 p-4">
                   <div className="mt-0.5 rounded-full bg-white/10 p-2 text-red-400">
                     <CalendarDays className="h-4 w-4" />
                   </div>
@@ -223,7 +223,7 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                   className={`${cardClass} p-6 sm:p-7`}
                 >
                   <div className="flex items-start gap-4">
-                    <div className="mt-1 flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-white/10 text-red-400">
+                    <div className="mt-1 flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 text-red-400">
                       {SectionIcon ? <SectionIcon className="h-5 w-5" /> : <span className="h-2.5 w-2.5 rounded-full bg-red-500" />}
                     </div>
 
@@ -250,7 +250,7 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                       )}
 
                       {section.note && (
-                        <div className="mt-5 rounded-2xl border border-white/10 bg-white/10 p-4 text-sm leading-relaxed text-red-400">
+                        <div className="mt-5 rounded-xl border border-white/10 bg-white/10 p-4 text-sm leading-relaxed text-red-400">
                           {section.note}
                         </div>
                       )}
@@ -266,7 +266,7 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-80px' }}
-              className="mt-8 rounded-3xl border border-white/10 bg-white/5 p-5 text-sm leading-relaxed text-white/55"
+              className="mt-8 rounded-xl border border-white/10 bg-white/5 p-5 text-sm leading-relaxed text-white/55"
             >
               {footerNote}
             </motion.div>

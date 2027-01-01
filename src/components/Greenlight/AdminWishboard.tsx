@@ -1094,7 +1094,7 @@ const AdminWishboard: React.FC = () => {
                     <motion.div
                         key={stat.label}
                         whileHover={{ scale: 1.02 }}
-                        className="bg-white/5 rounded-lg p-4 border border-white/10"
+                        className="bg-white/5 rounded-xl p-4 border border-white/10"
                     >
                         <div className={`text-2xl font-bold ${stat.color}`}>
                             <Counter
@@ -1483,7 +1483,7 @@ const AdminWishboard: React.FC = () => {
                                                             <img
                                                                 src={`https://image.tmdb.org/t/p/w92${request.poster_path}`}
                                                                 alt={request.title}
-                                                                className="w-10 h-14 object-cover rounded shadow-md hover:ring-2 hover:ring-white/50 transition-all"
+                                                                className="w-10 h-14 object-cover rounded shadow-lg hover:ring-2 hover:ring-white/50 transition-all"
                                                             />
                                                         </Link>
                                                     ) : (

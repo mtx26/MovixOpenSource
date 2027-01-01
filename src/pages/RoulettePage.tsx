@@ -250,7 +250,7 @@ const SpinningReel: React.FC<{
   const CONTAINER_HEIGHT = POSTER_HEIGHT + 32; // poster + padding
 
   return (
-    <div ref={containerRef} className="relative w-full overflow-hidden rounded-2xl border border-white/10 bg-black/40 backdrop-blur-sm" style={{ height: CONTAINER_HEIGHT }}>
+    <div ref={containerRef} className="relative w-full overflow-hidden rounded-xl border border-white/10 bg-black/40 backdrop-blur-sm" style={{ height: CONTAINER_HEIGHT }}>
       {/* Center marker */}
       <div className="absolute left-1/2 top-2 bottom-2 z-20 pointer-events-none border-2 border-red-500 rounded-xl shadow-[0_0_30px_rgba(239,68,68,0.3)]"
         style={{ width: CARD_WIDTH + 8, transform: 'translateX(-50%)' }} />
@@ -1018,7 +1018,7 @@ const RoulettePage: React.FC = () => {
           <AnimatePresence>
             {showFilters && (
               <motion.div
-                className="mb-8 p-5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10"
+                className="mb-8 p-5 rounded-xl bg-white/5 backdrop-blur-md border border-white/10"
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
@@ -1251,7 +1251,7 @@ const RoulettePage: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 30, scale: 0.9 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 25 }}
-                className="max-w-2xl mx-auto p-6 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10"
+                className="max-w-2xl mx-auto p-6 rounded-xl bg-white/5 backdrop-blur-md border border-white/10"
               >
                 <div className="flex gap-5">
                   {/* Poster */}

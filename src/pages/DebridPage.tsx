@@ -317,7 +317,7 @@ const DebridPage: React.FC = () => {
             className="mb-6"
           >
             <div className="flex justify-center mb-6">
-              <div className="p-4 rounded-2xl bg-yellow-500/10 border border-yellow-500/20">
+              <div className="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
                 <CleanUnlock className="w-10 h-10 text-yellow-400" />
               </div>
             </div>

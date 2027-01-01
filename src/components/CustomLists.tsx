@@ -102,7 +102,7 @@ const CustomLists: React.FC = () => {
         {lists.map(list => (
           <motion.div
             key={list.id}
-            className="bg-white/5 p-4 rounded-lg"
+            className="bg-white/5 p-4 rounded-xl"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
           >

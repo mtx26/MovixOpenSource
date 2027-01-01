@@ -99,7 +99,7 @@ const TutoFeedback: React.FC<TutoFeedbackProps> = ({ slug }) => {
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-[14px] border text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   pendingVote === 'up'
                     ? 'border-red-600 bg-red-600 text-white'
-                    : 'border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+                    : 'border-white/15 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <ThumbsUp className="w-4 h-4" aria-hidden="true" />
@@ -113,7 +113,7 @@ const TutoFeedback: React.FC<TutoFeedbackProps> = ({ slug }) => {
                 className={`inline-flex items-center gap-2 px-4 py-2 rounded-[14px] border text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                   pendingVote === 'down'
                     ? 'border-red-600 bg-red-600 text-white'
-                    : 'border-white/15 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
+                    : 'border-white/15 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <ThumbsDown className="w-4 h-4" aria-hidden="true" />

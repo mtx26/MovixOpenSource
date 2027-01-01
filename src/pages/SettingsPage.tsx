@@ -266,19 +266,19 @@ const StorageMetricsBlock: React.FC<StorageMetricsBlockProps> = ({
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="text-[11px] uppercase tracking-[0.18em] text-gray-500">{t('settings.storageLocalTotal')}</p>
           <p className="mt-2 text-2xl font-semibold text-white">{formatStorageBytes(metrics.totalBytes)}</p>
           <p className="mt-1 text-xs text-gray-500">{t('settings.storageKeys', { count: metrics.totalKeys })}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="text-[11px] uppercase tracking-[0.18em] text-gray-500">{t('settings.storageSyncable')}</p>
           <p className="mt-2 text-2xl font-semibold text-white">{formatStorageBytes(metrics.syncableBytes)}</p>
           <p className="mt-1 text-xs text-gray-500">{t('settings.storageKeys', { count: metrics.syncableKeys })}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <p className="text-[11px] uppercase tracking-[0.18em] text-gray-500">{t('settings.storageServerProfile')}</p>
           <p className="mt-2 text-2xl font-semibold text-white">
             {isLoadingServerSyncStats
@@ -296,7 +296,7 @@ const StorageMetricsBlock: React.FC<StorageMetricsBlockProps> = ({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+        <div className="rounded-xl border border-white/10 bg-white/5 p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] text-gray-500">{t('settings.storageProfileQuota')}</p>
@@ -327,7 +327,7 @@ const StorageMetricsBlock: React.FC<StorageMetricsBlockProps> = ({
       </div>
 
       {serverSyncStats && serverSyncStats.legacySyncBytes > 0 && (
-        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-100">
+        <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-4 text-sm text-amber-100">
           <p className="font-medium text-amber-200">{t('settings.storageLegacyData')}</p>
           <p className="mt-1 text-xs text-amber-100/80">
             {formatStorageBytes(serverSyncStats.legacySyncBytes)} · {t('settings.storageKeys', { count: serverSyncStats.legacySyncKeyCount })}
@@ -2552,7 +2552,7 @@ const SettingsPage: React.FC = () => {
                   <div
                     data-settings-search-title
                     data-settings-search-keywords="aperçu,preview,position"
-                    className="space-y-4 rounded-2xl border border-white/10 bg-white/5 p-5"
+                    className="space-y-4 rounded-xl border border-white/10 bg-white/5 p-5"
                   >
                     <h3 className="font-semibold text-white">{t('settings.subtitles.preview')}</h3>
                     <SubtitlePreview preferences={subtitlePreferences} onChange={patchPreferences} />
@@ -3651,7 +3651,7 @@ const SettingsPage: React.FC = () => {
 
       {/* localStorage Popup */}
       <ReusableModal isOpen={showLocalStoragePopup} onClose={() => setShowLocalStoragePopup(false)} title={t('settings.localStorageData')} className="max-w-4xl">
-        <div className="bg-white/10 border border-white/10 rounded-lg p-4 mb-4">
+        <div className="bg-white/10 border border-white/10 rounded-xl p-4 mb-4">
           <p className="text-sm text-red-300 font-medium mb-2">{t('settings.sensitiveDataWarning')}</p>
           <p className="text-sm text-red-200">{t('settings.sensitiveDataNote')}</p>
         </div>
@@ -3688,7 +3688,7 @@ const SettingsPage: React.FC = () => {
             size: formatStorageBytes(nonSyncableBytes),
           })}
         </p>
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-4 mb-4">
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 mb-4">
           <p className="text-sm text-amber-200 font-medium mb-2">{t('settings.nonSyncableKeysWhyTitle')}</p>
           <p className="text-sm leading-relaxed text-amber-100/85">{t('settings.nonSyncableKeysWhyDesc')}</p>
         </div>
@@ -3739,7 +3739,7 @@ const SettingsPage: React.FC = () => {
 
       {/* Import Popup */}
       <ReusableModal isOpen={showImportPopup} onClose={handleCloseImportPopup} title={t('settings.importDataTitle')} className="max-w-4xl">
-        <div className="bg-white/10 border border-white/20 rounded-lg p-4 mb-4">
+        <div className="bg-white/10 border border-white/20 rounded-xl p-4 mb-4">
           <p className="text-sm text-white/80 font-medium mb-2">{t('settings.importDataNote')}</p>
           <p className="text-sm text-white/80">{t('settings.importDataHint')}</p>
         </div>
@@ -3753,12 +3753,12 @@ const SettingsPage: React.FC = () => {
           />
         </div>
         {importError && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white/10 border border-white/10 rounded-lg p-4 mb-4">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-white/10 border border-white/10 rounded-xl p-4 mb-4">
             <p className="text-sm text-red-300">❌ {importError}</p>
           </motion.div>
         )}
         {importSuccess && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-900/30 border border-green-500/50 rounded-lg p-4 mb-4">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="bg-green-900/30 border border-green-500/50 rounded-xl p-4 mb-4">
             <p className="text-sm text-green-300">✅ {importSuccess}</p>
           </motion.div>
         )}

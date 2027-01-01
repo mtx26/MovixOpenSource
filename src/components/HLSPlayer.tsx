@@ -11908,7 +11908,7 @@ const [, setIsBuffering] = useState(false);
                         <ChristmasProgressBauble left="var(--slider-fill)" />
                       ) : (
                         <div
-                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50 bg-white opacity-100 shadow-md transition-opacity duration-150 group-data-[dragging]:opacity-100 sm:h-4 sm:w-4"
+                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50 bg-white opacity-100 shadow-lg transition-opacity duration-150 group-data-[dragging]:opacity-100 sm:h-4 sm:w-4"
                           style={{ left: 'var(--slider-fill)' }}
                         />
                       )}
@@ -12037,7 +12037,7 @@ const [, setIsBuffering] = useState(false);
 
           {/* Content Info */}
           <div className="flex-1 flex flex-col items-center justify-center text-center px-4">
-            <div className="bg-black/60 backdrop-blur-md rounded-2xl p-6 max-w-md w-full">
+            <div className="bg-black/60 backdrop-blur-md rounded-xl p-6 max-w-md w-full">
               <h2 className="text-white text-2xl font-bold mb-2">
                 {title || (tvShow ? tvShow.name : t('watch.content'))}
               </h2>
@@ -12119,7 +12119,7 @@ const [, setIsBuffering] = useState(false);
             data-media-gesture=""
             style={{ pointerEvents: 'none', width: '30%' }}
           >
-            <div className="absolute inset-0 m-2 rounded-2xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
+            <div className="absolute inset-0 m-2 rounded-xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
               <motion.span
                 key={leftTapCount}
                 initial={{ scale: 0.9 }}
@@ -12147,7 +12147,7 @@ const [, setIsBuffering] = useState(false);
             data-media-gesture=""
             style={{ pointerEvents: 'none', width: '30%' }}
           >
-            <div className="absolute inset-0 m-2 rounded-2xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
+            <div className="absolute inset-0 m-2 rounded-xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
               <motion.span
                 key={rightTapCount}
                 initial={{ scale: 0.9 }}
@@ -12682,7 +12682,7 @@ const [, setIsBuffering] = useState(false);
         aria-hidden={!showControls}
       >
         {poster && (
-          <div className="h-20 w-14 rounded overflow-hidden shadow-md">
+          <div className="h-20 w-14 rounded overflow-hidden shadow-lg">
             <img
               src={poster}
               alt={t('common.poster')}

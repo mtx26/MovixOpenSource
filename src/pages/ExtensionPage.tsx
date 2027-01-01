@@ -390,7 +390,7 @@ const ExtensionPage: React.FC = () => {
               transition={{ duration: 0.18, ease: 'easeOut' }}
               className="space-y-6"
             >
-              <div className="rounded-2xl border border-white/20 bg-white/10 p-4 sm:p-5">
+              <div className="rounded-xl border border-white/20 bg-white/10 p-4 sm:p-5">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/35">
                   {t('extension.installMethodLabel')}
                 </p>

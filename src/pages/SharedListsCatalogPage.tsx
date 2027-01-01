@@ -260,7 +260,7 @@ const SharedListsCatalogPage: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <p className="font-semibold text-white truncate">{list.username}</p>
                   {list.isVip && (
-                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold shrink-0">{t('lists.vipBadge')}</span>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold shrink-0">{t('lists.vipBadge')}</span>
                   )}
                 </div>
               </div>
@@ -273,7 +273,7 @@ const SharedListsCatalogPage: React.FC = () => {
 
           <div className="grid grid-cols-3 gap-2 mb-5">
             {preview.length > 0 ? preview.map((item, idx) => (
-              <div key={`${item.type}-${item.id}-${idx}`} className="aspect-[2/3] rounded-md overflow-hidden bg-white/5 border border-white/10">
+              <div key={`${item.type}-${item.id}-${idx}`} className="aspect-[2/3] rounded-xl overflow-hidden bg-white/5 border border-white/10">
                 {item.poster_path ? (
                   <img
                     src={`https://image.tmdb.org/t/p/w300${item.poster_path}`}

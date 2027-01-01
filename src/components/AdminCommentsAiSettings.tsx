@@ -143,7 +143,7 @@ const AdminCommentsAiSettings: React.FC = () => {
 
   if (loadError) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
         <AlertTriangle className="h-8 w-8 text-red-300" aria-hidden="true" />
         <div>
           <p className="font-semibold text-white">{t('comments.aiAdmin.loadError')}</p>

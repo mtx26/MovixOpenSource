@@ -139,7 +139,7 @@ const VipPage: React.FC = () => {
             transition={{ duration: 0.45, ease: EASE_OUT }}
             className="lg:col-start-1 lg:row-start-1 lg:pt-2"
           >
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-yellow-400/10 ring-1 ring-inset ring-yellow-400/25">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-400/10 ring-1 ring-inset ring-yellow-400/25">
               <Heart className="h-6 w-6 fill-yellow-400/20 text-yellow-400" aria-hidden="true" />
             </span>
             <h1 className="mt-5 text-3xl font-bold tracking-tight text-white md:text-5xl">

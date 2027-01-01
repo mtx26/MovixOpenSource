@@ -398,7 +398,7 @@ const WishboardNewRequest: React.FC = () => {
                                                 highlightColor="220 38 38"
                                                 backgroundColor="10 10 10"
                                                 animationSpeed={0.3}
-                                                className="w-full p-6 rounded-2xl text-center"
+                                                className="w-full p-6 rounded-xl text-center"
                                             >
                                                 <div className="inline-flex items-center gap-2 text-red-400 mb-2">
                                                     <AlertCircle className="w-5 h-5" />
@@ -781,7 +781,7 @@ const WishboardNewRequest: React.FC = () => {
                                                 </div>
 
                                                 {error && (
-                                                    <div className="text-red-400 text-sm bg-white/10 p-4 rounded-lg border border-white/10 flex items-center gap-3">
+                                                    <div className="text-red-400 text-sm bg-white/10 p-4 rounded-xl border border-white/10 flex items-center gap-3">
                                                         <AlertCircle className="h-5 w-5 shrink-0" />
                                                         {error}
                                                     </div>

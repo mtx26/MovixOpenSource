@@ -787,7 +787,7 @@ const Search: React.FC = () => {
                                         initial={{ opacity: 0, y: -10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -10 }}
-                                        className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 space-y-6"
+                                        className="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-6 space-y-6"
                                     >
                                         <div className="flex justify-between items-center">
                                             <h2 className="text-sm font-semibold text-white/70 uppercase tracking-wider">{t('search.searchFilters')}</h2>

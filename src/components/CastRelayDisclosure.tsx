@@ -79,7 +79,7 @@ export function CastRelayDisclosure({
             </div>
           </div>
 
-          <div className="mt-5 space-y-3 rounded-lg border border-white/10 bg-white/[0.03] p-4 text-sm leading-6 text-white/75">
+          <div className="mt-5 space-y-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-6 text-white/75">
             <p>{t('watch.castRelayDisclosureWifi')}</p>
             <p>{t('watch.castRelayDisclosureBattery')}</p>
             <p>{t('watch.castRelayDisclosurePlugIn')}</p>

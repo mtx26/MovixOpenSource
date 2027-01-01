@@ -41,7 +41,7 @@ const SettingsSkeleton: React.FC<{ label: string }> = ({ label }) => (
     <span className="sr-only" role="status">{label}</span>
     <Skeleton variant="button" height={56} />
     {[0, 1, 2].map((index) => (
-      <div key={index} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+      <div key={index} className="rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <Skeleton variant="button" width={40} height={40} />
           <div className="min-w-0 flex-1 space-y-2">
@@ -222,7 +222,7 @@ const AdminVipDonationSettings: React.FC = () => {
 
   if (loadState === 'error' || !draft || !payload) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-2xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-red-500/25 bg-red-500/[0.06] px-6 py-10 text-center">
         <AlertTriangle className="h-8 w-8 text-red-300" aria-hidden="true" />
         <div>
           <p className="font-semibold text-white">{t('vipDonations.settings.loadError')}</p>
@@ -250,7 +250,7 @@ const AdminVipDonationSettings: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/20 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-black/20 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="font-semibold uppercase tracking-wider text-white/40">{t('vipDonations.settings.overview.liveLabel')}</span>
           <span

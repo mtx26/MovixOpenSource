@@ -267,14 +267,14 @@ const VipGiftPage: React.FC = () => {
                       <p className="text-sm font-semibold text-green-400">{t('vipDonations.gift.revealedKeyTitle')}</p>
                     </div>
 
-                    <div className="mt-4 flex items-center gap-2 rounded-2xl bg-white/[0.04] px-4 py-3 ring-1 ring-inset ring-white/10">
+                    <div className="mt-4 flex items-center gap-2 rounded-xl bg-white/[0.04] px-4 py-3 ring-1 ring-inset ring-white/10">
                       <code className="min-w-0 flex-1 break-all text-sm font-semibold text-white">{gift.vipKey}</code>
                       <button
                         type="button"
                         onClick={handleCopyKey}
                         aria-label={t('vipDonations.track.thanks.copyKey')}
                         title={t('vipDonations.track.thanks.copyKey')}
-                        className="rounded-2xl border border-white/10 p-3 text-white/60 transition-colors hover:border-white/20 hover:text-white group/icon"
+                        className="rounded-xl border border-white/10 p-3 text-white/60 transition-colors hover:border-white/20 hover:text-white group/icon"
                       >
                         <Copy className="h-4 w-4 text-white opacity-60 group-hover/icon:opacity-100 transition-[color,opacity]" />
                       </button>

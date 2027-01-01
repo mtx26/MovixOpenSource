@@ -264,7 +264,7 @@ const AppDownloadPage: React.FC = () => {
               <div className="flex-shrink-0">
                 <div className="relative">
                   <div className="absolute inset-0 bg-white/10 blur-2xl rounded-full" />
-                  <div className="relative p-4 rounded-2xl bg-white/10 ring-1 ring-white/20">
+                  <div className="relative p-4 rounded-xl bg-white/10 ring-1 ring-white/20">
                     <Puzzle className="w-10 h-10 text-red-400" />
                   </div>
                 </div>

@@ -147,7 +147,7 @@ const WatchPartyJoin: React.FC = () => {
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="mb-8 p-4 bg-white/5 border border-white/10 rounded-lg"
+                className="mb-8 p-4 bg-white/5 border border-white/10 rounded-xl"
               >
                 <div className="flex items-start gap-4">
                   <div className="p-3 bg-white/10 rounded-lg shrink-0 text-red-400">

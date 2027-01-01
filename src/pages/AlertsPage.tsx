@@ -162,7 +162,7 @@ const AlertsPage: React.FC = () => {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
                     transition={{ delay: index * 0.1 }}
-                    className="bg-white/5 border border-white/10 rounded-2xl p-6 hover:border-gray-600 transition-colors"
+                    className="bg-white/5 border border-white/10 rounded-xl p-6 hover:border-gray-600 transition-colors"
                   >
                     <div className="flex items-start justify-between">
                       <div className="flex-1">

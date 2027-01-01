@@ -1075,7 +1075,7 @@ const ProviderContent: React.FC = () => {
                               }}
                             />
                           ) : (
-                            <div className="w-full aspect-[2/3] bg-gray-800 rounded-md flex items-center justify-center">
+                            <div className="w-full aspect-[2/3] bg-gray-800 rounded-xl flex items-center justify-center">
                               <span className="text-gray-400">{item.title || item.name || 'No image'}</span>
                             </div>
                           )}

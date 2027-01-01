@@ -577,7 +577,7 @@ const Top10Page: React.FC = () => {
                           <div className="flex items-center gap-4 p-4 sm:p-5">
                             {/* Rank */}
                             <div
-                              className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center font-black text-xl sm:text-2xl border"
+                              className="flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-xl flex items-center justify-center font-bold text-xl sm:text-2xl border"
                               style={{
                                 backgroundColor: rankStyle.bg,
                                 color: rankStyle.text,

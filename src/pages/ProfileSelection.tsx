@@ -126,7 +126,7 @@ const ProfileSelection: React.FC = () => {
                     </div>
                     {/* Icône profil par défaut */}
                     {profile.isDefault && (
-                      <div className="absolute -top-1 -right-1 xs:-top-1.5 xs:-right-1.5 bg-yellow-500 rounded-full p-1 xs:p-1.5 sm:p-2 shadow-lg shadow-yellow-500/30">
+                      <div className="absolute -top-1 -right-1 xs:-top-1.5 xs:-right-1.5 bg-yellow-500 rounded-full p-1 xs:p-1.5 sm:p-2 shadow-lg">
                         <Crown className="w-3.5 h-3.5 xs:w-4 xs:h-4 sm:w-5 sm:h-5 text-white" />
                       </div>
                     )}
@@ -134,7 +134,7 @@ const ProfileSelection: React.FC = () => {
                     {(profile.ageRestriction ?? 0) > 0 && (
                       <div className="absolute -bottom-1 -right-1 xs:-bottom-1.5 xs:-right-1.5 bg-red-600 rounded-full px-1.5 xs:px-2 py-0.5 z-10 flex items-center gap-0.5 shadow-lg shadow-red-600/30">
                         <ShieldCheck className="w-2.5 h-2.5 xs:w-3 xs:h-3 text-white" />
-                        <span className="text-[9px] xs:text-[11px] font-bold text-white">{profile.ageRestriction}+</span>
+                        <span className="text-[10px] xs:text-[11px] font-bold text-white">{profile.ageRestriction}+</span>
                       </div>
                     )}
                   </div>
