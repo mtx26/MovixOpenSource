@@ -80,6 +80,9 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
+      - name: Check the English texts
+        run: python3 app-tvos/scripts/check-strings.py app-ios/build/DerivedData
+
       - name: Export the screenshots
         if: always()
         working-directory: app-ios/build

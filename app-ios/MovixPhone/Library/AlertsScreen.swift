@@ -40,7 +40,7 @@ struct AlertsScreen: View {
         .background(Ink.background)
         .overlay {
             if alerts.isEmpty {
-                StateView(icon: "bell", title: "Aucune alerte", detail: "Appui long sur un épisode à venir, puis « Me prévenir » : l'iPhone t'avertit la veille de sa sortie.")
+                StateView(icon: "bell", title: "Aucune alerte", detail: "Appui long sur un épisode à venir, puis « Me prévenir de la sortie » : l'iPhone t'avertit la veille de sa sortie.")
             }
         }
         .navigationTitle(Text("Mes alertes"))
@@ -63,13 +63,13 @@ enum AlertNotifications {
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
         for alert in alerts.prefix(most) {
-            guard let moment = moment(alert.airDate) else { continue }
+            guard let due = moment(alert.airDate) else { continue }
             let content = UNMutableNotificationContent()
             content.title = alert.showName
-            content.body = String(localized: "S\(alert.season) É\(alert.episode) \(ReleaseCalendar.outOn(alert.airDate, now: moment))", bundle: L10n.bundle)
+            content.body = String(localized: "S\(alert.season) É\(alert.episode) \(ReleaseCalendar.outOn(alert.airDate, now: due))", bundle: L10n.bundle)
             content.sound = .default
             content.userInfo = ["link": DeepLink.title(.tv, alert.showId).url.absoluteString]
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour], from: moment)
+            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour], from: due)
             try? await center.add(UNNotificationRequest(identifier: prefix + alert.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
         }
     }

@@ -86,7 +86,7 @@ nonisolated extension AccountApi {
     }
 
     func delete(_ comment: Comment, account: Account) async throws {
-        _ = try await send("DELETE", Self.path(comment) + "?" + Self.profile(account).dropFirst(), body: nil, token: account.token)
+        _ = try await send("DELETE", Self.path(comment) + "?" + String(Self.profile(account).dropFirst()), body: nil, token: account.token)
     }
 
     private static func path(_ comment: Comment) -> String { "api/comments/" + (comment.kind == .reply ? "replies/" : "") + "\(comment.number)" }

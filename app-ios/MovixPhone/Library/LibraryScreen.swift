@@ -197,7 +197,7 @@ struct ListPickerScreen: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
+                SwiftUI.Section {
                     ForEach(model.customLists) { list in
                         let added = list.contains(id: item.id, type: item.type)
                         Button { model.toggle(target, inList: list.id) } label: {

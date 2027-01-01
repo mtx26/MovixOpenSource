@@ -118,6 +118,7 @@ struct RowsScreen: View {
         HStack {
             Image("MovixWordmark").resizable().scaledToFit().frame(height: 26).accessibilityLabel(Text(verbatim: "Movix"))
             Spacer()
+            RoundButton(title: "Mes alertes", icon: "bell", badge: !Library.alerts(model.store.values).isEmpty) { router.push(.alerts) }
             if let account = model.accounts.account {
                 Button { router.overlay = .profiles } label: {
                     ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar),
