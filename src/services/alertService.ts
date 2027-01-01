@@ -2,6 +2,7 @@ import { MAIN_API } from '../config/runtime';
 import { EpisodeAlert, AlertStorage, MovieAlert, MovieAlertRelease, NotificationData, AlertCheckResult, NotifyBeforeDays, ReleaseAlert } from '../types/alerts';
 import i18n from '../i18n';
 import { encodeId } from '../utils/idEncoder';
+import { isMovieAlert, readReleaseDates, type ReleaseDates, withReleaseDate } from '../utils/releaseAlerts';
 
 const STORAGE_KEY = 'episodeReleaseAlerts';
 // Clé à part : les anciennes versions des applis ne lisent que des épisodes dans la première.
@@ -14,32 +15,9 @@ const debugAlertLog = (...args: unknown[]) => {
   console.log(...args);
 };
 
-const isMovieAlert = (alert: ReleaseAlert): alert is MovieAlert => 'movieId' in alert;
-
-// Dates relues au plus une fois par heure ; le serveur accepte 50 titres par appel.
+// Dates relues au plus une fois par heure.
 const RELEASES_TTL_MS = 60 * 60 * 1000;
-const RELEASES_BATCH = 50;
 let releasesReadAt = 0;
-
-type ReleaseDates = Record<string, string | null | { cinema?: string | null; home?: string | null } | undefined>;
-
-const releaseKey = (alert: ReleaseAlert): string => (
-  isMovieAlert(alert) ? `movie:${alert.movieId}` : `tv:${alert.showId}:${alert.season}:${alert.episode}`
-);
-
-/**
- * L'alerte avec la date du serveur. Date changée : elle redevient active.
- * Titre absent de la réponse, ou épisode sans date : la date connue reste.
- * Mêmes cas que les télés : tests/fixtures/alertes-films.json.
- */
-export function withReleaseDate<T extends ReleaseAlert>(alert: T, dates: ReleaseDates): T {
-  const found = dates[releaseKey(alert)];
-  let airDate: string | null | undefined;
-  if (isMovieAlert(alert)) airDate = found && typeof found === 'object' ? found[alert.release] ?? null : undefined;
-  else airDate = typeof found === 'string' ? found : undefined;
-  if (airDate === undefined || airDate === (alert.airDate?.slice(0, 10) ?? null)) return alert;
-  return { ...alert, airDate, dismissed: false, lastNotified: undefined };
-}
 
 /** Jours du calendrier entre aujourd'hui, à l'heure de la personne, et le jour de sortie, comme sur les télés. */
 const daysUntil = (airDate: string, now: Date): number => (
@@ -120,15 +98,13 @@ export class AlertService {
   static async refreshReleaseDates(): Promise<boolean> {
     const alerts = this.listAlerts();
     if (alerts.length === 0 || Date.now() - releasesReadAt < RELEASES_TTL_MS) return true;
-    const keys = [...new Set(alerts.map(releaseKey))];
-    const dates: ReleaseDates = {};
+    let dates: ReleaseDates;
     try {
-      for (let index = 0; index < keys.length; index += RELEASES_BATCH) {
-        const items = keys.slice(index, index + RELEASES_BATCH).join(',');
-        const response = await fetch(`${MAIN_API}/api/releases?items=${encodeURIComponent(items)}`);
-        if (!response.ok) return false;
-        Object.assign(dates, (await response.json())?.dates);
-      }
+      dates = await readReleaseDates(alerts, async (path) => {
+        const response = await fetch(`${MAIN_API}/${path}`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json();
+      });
     } catch {
       return false;
     }

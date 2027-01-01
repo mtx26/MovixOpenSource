@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
+import * as releaseAlerts from '../src/utils/releaseAlerts.ts';
 
 type Module = typeof import('../src/services/alertService.ts');
 type Service = Module['AlertService'];
@@ -14,7 +15,7 @@ function loadModule(): Module {
   }).outputText;
   const exports = {} as Module;
   new Function('exports', 'require', js)(exports, () => ({
-    __esModule: true, default: { t: (key: string) => key }, MAIN_API: 'https://api.test', encodeId: String,
+    __esModule: true, default: { t: (key: string) => key }, MAIN_API: 'https://api.test', encodeId: String, ...releaseAlerts,
   }));
   return exports;
 }
@@ -24,7 +25,8 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
   getItem: (key: string) => stored.get(key) ?? null,
   setItem: (key: string, value: string) => void stored.set(key, value),
 } });
-const { AlertService: service, withReleaseDate } = loadModule();
+const { AlertService: service } = loadModule();
+const { withReleaseDate } = releaseAlerts;
 const inHours = (hours: number) => new Date(Date.now() + hours * 3600000).toISOString();
 
 test('plusieurs alertes : la première sortie passe devant', () => {
