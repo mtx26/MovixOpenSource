@@ -21,6 +21,16 @@
         }
       }
     },
+    "%@ · a les commandes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · has the controls"
+          }
+        }
+      }
+    },
     "Actuel" : {
       "localizations" : {
         "en" : {
@@ -1554,6 +1564,16 @@
         }
       }
     },
+    "Automatique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
     "Avancement" : {
       "localizations" : {
         "en" : {
@@ -2031,6 +2051,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Channels unavailable"
+          }
+        }
+      }
+    },
+    "Chercher une chaîne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find a channel"
           }
         }
       }
@@ -2655,6 +2685,16 @@
         }
       }
     },
+    "Décalage : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timing: %@"
+          }
+        }
+      }
+    },
     "Décalage du son : %@" : {
       "localizations" : {
         "en" : {
@@ -2907,6 +2947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Explore from here"
+          }
+        }
+      }
+    },
+    "Extraction des lecteurs sur la télé…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extracting players on the TV…"
           }
         }
       }
@@ -3605,6 +3655,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Live TV has no age ratings, so it's hidden for restricted profiles."
+          }
+        }
+      }
+    },
+    "Lancement de %@…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting %@…"
           }
         }
       }
@@ -5237,6 +5297,16 @@
         }
       }
     },
+    "Qualité d'image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture quality"
+          }
+        }
+      }
+    },
     "Qualité maximale" : {
       "localizations" : {
         "en" : {
@@ -6672,6 +6742,16 @@
         }
       }
     },
+    "Tirage impossible. Vérifie la connexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't pick a title. Check your connection."
+          }
+        }
+      }
+    },
     "Titres" : {
       "localizations" : {
         "en" : {
@@ -6808,6 +6888,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All"
+          }
+        }
+      }
+    },
+    "Toutes les chaînes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All channels"
           }
         }
       }
