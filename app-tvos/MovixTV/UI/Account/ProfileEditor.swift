@@ -168,6 +168,7 @@ struct ProfileEditorView: View {
                     }
                     .font(Theme.body(24))
                     .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
 
                 ProfileStatusLine(busy: busy, failure: failure)

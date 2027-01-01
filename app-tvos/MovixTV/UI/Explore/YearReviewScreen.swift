@@ -115,10 +115,11 @@ struct YearScreen: View {
         }
         HStack(alignment: .top, spacing: 28) {
             VStack(alignment: .leading, spacing: 4) {
+                // « 1 234 h 50 min » se réduit : plus large, il décalerait toute la page.
                 Text(verbatim: duration(review.stats.totalMinutes)).font(Theme.display(110, extraBold: true)).foregroundStyle(Theme.accent)
+                    .lineLimit(1).minimumScaleFactor(0.4)
                 Text("regardées en \(String(review.year))").font(Theme.body(30)).foregroundStyle(Theme.textMuted)
             }
-            .fixedSize()
             .padding(.trailing, 40)
             number(review.stats.uniqueTitles, "Titres")
             if let days = review.stats.totalActiveDays { number(days, "Jours actifs") }

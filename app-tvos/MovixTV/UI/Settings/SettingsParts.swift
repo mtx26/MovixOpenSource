@@ -52,6 +52,7 @@ struct SettingsHeading: View {
             Text(title).font(Theme.display(34)).foregroundStyle(Theme.text)
             if let detail { Text(detail).font(Theme.body(27)).foregroundStyle(Theme.textMuted) }
         }
+        .frame(maxWidth: SettingsLayout.width, alignment: .leading)
     }
 }
 
