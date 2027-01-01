@@ -35,7 +35,7 @@ export const AlertOption = ({ name, selected, onSelect, label, hint }: {
   </motion.label>
 );
 
-const AlertMenu: React.FC<AlertMenuProps> = ({
+const AlertMenu: React.FC<React.PropsWithChildren<AlertMenuProps>> = ({
   isOpen,
   onClose,
   onConfirm,
