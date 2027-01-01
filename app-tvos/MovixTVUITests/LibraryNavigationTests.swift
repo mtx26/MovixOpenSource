@@ -79,5 +79,14 @@ final class LibraryNavigationTests: XCTestCase {
         press(.down)
         snapshot("vus-affiche")
         XCTAssertTrue(focused(app).hasPrefix("Arcane"))
+        // Regarder, favoris, puis « Retirer de « Vu » ».
+        XCUIRemote.shared.press(.select, forDuration: 1.5)
+        Thread.sleep(forTimeInterval: 2)
+        press(.down, times: 2)
+        snapshot("vus-menu")
+        press(.select)
+        Thread.sleep(forTimeInterval: 3)
+        snapshot("vus-vide")
+        XCTAssertEqual(focused(app), "Vu", "le seul titre retiré, la sélection ne va pas à l'onglet")
     }
 }

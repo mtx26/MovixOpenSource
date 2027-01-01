@@ -56,12 +56,18 @@ struct LibraryScreen: View {
         return all.filter { seen.insert($0.key).inserted }.map { filled[$0.key] ?? $0 }
     }
 
+    /// Un titre retiré ne fait pas tout relire : ce qui reste est déjà vérifié.
+    private func allowedItems(_ key: LoadKey) -> [MediaItem]? {
+        guard let allowedKey, allowedKey.revision == key.revision, Set(key.keys).isSubset(of: allowedKey.keys) else { return nil }
+        return allowed?.filter { key.keys.contains($0.key) }
+    }
+
     var body: some View {
         let all = stored
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
         // Sans restriction : la liste telle quelle, sans attendre.
         let waiting = tab == .inProgress && loaded == nil
-        let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
+        let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : allowedItems(key)
         PosterGrid(items: items ?? [], sagas: items == nil ? [] : sagas,
                    started: Dictionary(started.map { ($0.mediaKey, $0) }) { first, _ in first }, tabbed: true) {
             header(hint: tab == .inProgress && items?.isEmpty == false)

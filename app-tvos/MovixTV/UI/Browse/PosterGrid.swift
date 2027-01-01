@@ -27,6 +27,8 @@ struct PosterGrid<Header: View>: View {
     private static var ahead: Int { 21 }
 
     @FocusState private var focused: String?
+    /// Dernière affiche choisie : son menu ouvert, `focused` est vide.
+    @State private var last: String?
     @Environment(Router.self) private var router
     @Environment(\.rootFocus) private var rootFocus
 
@@ -103,6 +105,19 @@ struct PosterGrid<Header: View>: View {
             .padding(.bottom, 120)
         }
         .scrollClipDisabled()
+        .onChange(of: focused) { if let focused { last = focused } }
+        .onChange(of: cells.map(\.id)) { old, new in
+            // Le titre choisi vient d'être retiré : son voisin prend la sélection, ou l'onglet s'il était seul.
+            guard tabbed, let rootFocus, rootFocus.wrappedValue == nil,
+                  let place = old.firstIndex(where: { $0 == last }), new == old.filter({ $0 != last }) else { return }
+            Task { @MainActor in
+                if new.isEmpty {
+                    await holdFocus(rootFocus, on: .content)
+                } else {
+                    await holdFocus($focused, on: new[min(place, new.count - 1)])
+                }
+            }
+        }
         .onChange(of: focused) { if let onFocus, let item = items.first(where: { $0.key == focused }) { onFocus(item) } }
     }
 }
