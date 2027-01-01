@@ -35,7 +35,7 @@ function Poster({ posterPath, image }: PosterProps) {
   const source = sources[attempt];
   if (!source) {
     return (
-      <span aria-hidden="true" className="flex aspect-[2/3] items-center justify-center rounded-[10px] bg-white/[.06]">
+      <span aria-hidden="true" className="flex aspect-[2/3] items-center justify-center rounded-xl bg-white/[.06]">
         <Film className="size-5 text-white opacity-25" />
       </span>
     );
@@ -61,11 +61,11 @@ export function PosterGridCard({ href, title, meta, dubbed, ...poster }: PosterP
 }) {
   return (
     <li>
-      <Link to={href} className={cn('group block rounded-[10px]', DETAILS_FOCUS)}>
-        <span className={cn('relative block rounded-[10px]', DETAILS_IMAGE_EDGE)}>
+      <Link to={href} className={cn('group block rounded-xl', DETAILS_FOCUS)}>
+        <span className={cn('relative block rounded-xl', DETAILS_IMAGE_EDGE)}>
           <Poster {...poster} />
           {dubbed && (
-            <span className="absolute left-1.5 top-1.5 rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white backdrop-blur-sm">
+            <span className="absolute left-1.5 top-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[11px] font-semibold leading-none text-white backdrop-blur-sm">
               VF
             </span>
           )}
