@@ -61,7 +61,11 @@ nonisolated enum PlayerMenuRules {
         case .measured(let rating):
             if !rating.playableHere {
                 let codecs = rating.unsupported.map { Codecs.displayName($0) }.joined(separator: " + ")
+                #if os(iOS)
+                return String(localized: "illisible sur cet iPhone (\(codecs))", bundle: L10n.bundle)
+                #else
                 return String(localized: "illisible sur cette télé (\(codecs))", bundle: L10n.bundle)
+                #endif
             }
             if rating.height == nil { return String(localized: "qualité non annoncée", bundle: L10n.bundle) }
             return nil

@@ -157,64 +157,51 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
         guard let vc = viewController, let controller else { return }
         var id: String?
         var actions: [UIAction] = []
-        if let party = controller.model.party, party.voting {
+        func action(_ title: String, _ run: @escaping (PlayerController) -> Void) -> UIAction {
+            UIAction(title: title) { [weak controller] _ in if let controller { run(controller) } }
+        }
+        let party = controller.model.party
+        switch controller.prompt {
+        case .vote:
             id = "vote"
             actions = [
-                UIAction(title: String(localized: "Non", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(false) },
-                UIAction(title: String(localized: "Oui", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(true) },
+                action(String(localized: "Non", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(false) },
+                action(String(localized: "Oui", bundle: L10n.bundle)) { [weak party] _ in party?.castVote(true) },
             ]
-        } else if let party = controller.model.party, party.canCancelPause {
+        case .cancelPause:
             id = "cancel-pause"
-            actions = [UIAction(title: String(localized: "Annuler la pause", bundle: L10n.bundle)) { [weak party] _ in party?.cancelPause() }]
-        } else if let party = controller.model.party, party.gap != nil {
+            actions = [action(String(localized: "Annuler la pause", bundle: L10n.bundle)) { [weak party] _ in party?.cancelPause() }]
+        case .rejoin:
             id = "rejoin"
-            actions = [UIAction(title: String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }]
-        } else if let party = controller.model.party, let member = party.skippable.first {
+            actions = [action(String(localized: "party.rejoin", defaultValue: "Rejoindre", bundle: L10n.bundle)) { [weak party] _ in party?.rejoin() }]
+        case .stopWaiting(let member):
             // tvOS limite la largeur du bouton : à plusieurs absents, `PartyOverlay` écrit le nom au-dessus.
             id = "stop-waiting-\(member.id)"
-            actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
-        } else if controller.guided, controller.model.party?.canControl != true {
-            // Rien à passer : la lecture est celle du salon.
-        } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), controller.guided || !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),
-                  controller.skipSettings.offers(s, at: controller.position) {
-            id = "skip-\(s.kind.rawValue)-\(s.start)"
-            actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
-        } else if !controller.guided, controller.next != nil,
-                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
+            actions = [action(String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
+        case .skip(let segment):
+            id = "skip-\(segment.kind.rawValue)-\(segment.start)"
+            actions = [action(segment.kind.skipLabel) { $0.skipSegment() }]
+        case .next(let counting, let credits):
             // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
-            let counting = controller.nextUp.countdown != nil
             id = counting ? "next-counting" : "next"
-            actions = [UIAction(title: String(localized: "Épisode suivant", bundle: L10n.bundle)) { [weak controller] _ in controller?.continueToNext() }]
+            actions = [action(String(localized: "Épisode suivant", bundle: L10n.bundle)) { $0.continueToNext() }]
             // Carte refusée : le générique lui-même peut encore se passer.
-            if controller.nextUp.creditsKept, let s = PlaybackRules.activeSegment(controller.segments, at: controller.position),
-               controller.skipSettings.offers(s, at: controller.position) {
+            if let credits {
                 id = "next-skip"
-                actions.insert(UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }, at: 0)
+                actions.insert(action(credits.kind.skipLabel) { $0.skipSegment() }, at: 0)
             }
             if counting {
                 // tvOS choisit d'office le dernier bouton : « Épisode suivant », comme sur les autres télés.
-                actions.insert(UIAction(title: String(localized: "Générique", bundle: L10n.bundle)) { [weak controller] _ in
-                    controller?.keepCredits()
-                }, at: 0)
+                actions.insert(action(String(localized: "Générique", bundle: L10n.bundle)) { $0.keepCredits() }, at: 0)
             }
-        } else if controller.model.partyLost != nil {
+        case .retryParty:
             id = "retry-party"
-            actions = [UIAction(title: String(localized: "Réessayer", bundle: L10n.bundle)) { [weak controller] _ in
-                if let controller { controller.model.retryParty(controller) }
-            }]
+            actions = [action(String(localized: "Réessayer", bundle: L10n.bundle)) { $0.model.retryParty($0) }]
+        case nil: break
         }
         guard id != shownAction else { return }
         shownAction = id
         vc.contextualActions = actions
-    }
-
-    private static func skipLabel(_ kind: SegmentKind) -> String {
-        switch kind {
-        case .intro: String(localized: "Passer l'intro", bundle: L10n.bundle)
-        case .recap: String(localized: "Passer le résumé", bundle: L10n.bundle)
-        case .preview: String(localized: "Passer l'aperçu", bundle: L10n.bundle)
-        case .outro, .credits: String(localized: "Passer le générique", bundle: L10n.bundle)
-        }
     }
 }
 

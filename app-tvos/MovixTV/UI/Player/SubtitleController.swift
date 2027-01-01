@@ -238,6 +238,15 @@ final class SubtitleController {
 
     private var delayTitle: String { String(localized: "Synchro des sous-titres : \(Self.delayLabel(delay, locale: L10n.locale))", bundle: L10n.bundle) }
 
+    /// Piste lue par l'appli, donc traduisible.
+    var canTranslate: Bool { selected != nil && !original.isEmpty }
+
+    /// Choix de la personne : gardé à l'épisode suivant.
+    func chooseTranslation(_ language: String?) {
+        translatesTo = language
+        translate(to: language)
+    }
+
     /// Traduit la piste affichée, en commençant par les répliques à venir ;
     /// `nil` rend le texte d'origine.
     func translate(to language: String?) {
@@ -356,15 +365,13 @@ final class SubtitleController {
         func name(_ code: String) -> String { L10n.locale.localizedString(forLanguageCode: code)?.capitalized(with: L10n.locale) ?? code }
         var rows = [UIAction(title: String(localized: "Texte d'origine", bundle: L10n.bundle), state: translation == nil ? .on : .off) {
             [weak self] _ in
-            self?.translatesTo = nil
-            self?.translate(to: nil)
+            self?.chooseTranslation(nil)
         }]
         rows += Self.translationLanguages(track: selected.lang).map { code in
             let running = translation?.language == code && translation?.running == true
             return UIAction(title: name(code), subtitle: running ? String(localized: "traduction…", bundle: L10n.bundle) : nil,
                             state: translation?.language == code ? .on : .off) { [weak self] _ in
-                self?.translatesTo = code
-                self?.translate(to: code)
+                self?.chooseTranslation(code)
             }
         }
         return UIMenu(title: String(localized: "Traduire", bundle: L10n.bundle), image: UIImage(systemName: "translate"), children: rows)

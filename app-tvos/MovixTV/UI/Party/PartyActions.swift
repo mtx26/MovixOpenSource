@@ -2,7 +2,11 @@ import SwiftUI
 
 extension AppModel {
     /// Nom d'un salon ouvert sans profil ni nom choisi.
+    #if os(iOS)
+    static let partyFallbackName = "iPhone"
+    #else
     static let partyFallbackName = "Apple TV"
+    #endif
 
     /// Nom proposé dans un salon : le dernier choisi, sinon celui du profil.
     var partyName: String {
@@ -113,6 +117,23 @@ extension PartyMode {
         case .fluid: String(localized: "N'attend personne", bundle: L10n.bundle)
         case .synchro: String(localized: "Attend les retardataires", bundle: L10n.bundle)
         case .classic: String(localized: "Suit l'hôte", bundle: L10n.bundle)
+        }
+    }
+}
+
+extension PlayerController {
+    /// Salon privé pour le titre en cours, avec son invitation à l'écran.
+    func openParty(_ mode: PartyMode) {
+        guard !openingParty else { return }
+        openingParty = true
+        Task {
+            defer { openingParty = false }
+            do {
+                try await model.createParty(self, name: model.partyName.isEmpty ? AppModel.partyFallbackName : model.partyName, mode: mode, isPublic: false)
+                model.partyPanel = true
+            } catch {
+                show(PartyProblem.text(error))
+            }
         }
     }
 }

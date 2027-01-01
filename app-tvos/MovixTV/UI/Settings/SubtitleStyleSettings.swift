@@ -21,12 +21,12 @@ struct SubtitleStyleSettingsView: View {
             }
             row("Couleur") {
                 ForEach(Self.with(style.color, SubtitleStyle.colors), id: \.self) { color in
-                    pill(Text(Self.colorName(color)), selected: style.color == color) { update { $0.color = color } }
+                    pill(Text(SubtitleStyle.colorName(color)), selected: style.color == color) { update { $0.color = color } }
                 }
             }
             row("Police") {
                 ForEach(SubtitleStyle.fonts, id: \.self) { font in
-                    pill(Text(Self.fontName(font)), selected: style.font == font) { update { $0.font = font } }
+                    pill(Text(SubtitleStyle.fontName(font)), selected: style.font == font) { update { $0.font = font } }
                 }
             }
             row("Fond") {
@@ -101,27 +101,5 @@ struct SubtitleStyleSettingsView: View {
 
     private func pill(_ label: Text, selected: Bool, action: @escaping () -> Void) -> some View {
         SettingsChoice(label: label, selected: selected, action: action)
-    }
-
-    static func colorName(_ id: String) -> LocalizedStringKey {
-        switch id {
-        case "yellow": "Jaune"
-        case "cyan": "Cyan"
-        case "green": "Vert"
-        case "white": "Blanc"
-        default: "Autre"
-        }
-    }
-
-    static func fontName(_ id: String) -> LocalizedStringKey {
-        switch id {
-        case "atkinson": "Atkinson Hyperlegible"
-        case "lexend": "Lexend"
-        case "opendyslexic": "OpenDyslexic"
-        case "system": "Système"
-        case "serif": "Serif"
-        case "monospace": "Chasse fixe"
-        default: "Standard"
-        }
     }
 }

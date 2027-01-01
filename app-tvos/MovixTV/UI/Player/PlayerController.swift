@@ -70,7 +70,7 @@ final class PlayerController {
 
     @ObservationIgnored let model: AppModel
     @ObservationIgnored private let onFinish: () -> Void
-    @ObservationIgnored private let menus = PlayerMenus()
+    @ObservationIgnored let menus = PlayerMenus()
     @ObservationIgnored private let saver: PlaybackSaver
     @ObservationIgnored private let watched: WatchedTime
     @ObservationIgnored let quality = QualityChecker()

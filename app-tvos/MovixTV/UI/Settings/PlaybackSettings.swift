@@ -27,8 +27,8 @@ struct PlaybackSettingsView: View {
                 heading("Propres à cette télé.")
             }
             block("Langue audio", "Piste choisie d'office quand la source en propose plusieurs.") {
-                ForEach(Self.languages(including: prefs.audio), id: \.self) { code in
-                    pill(Text(verbatim: Self.languageName(code)), selected: prefs.audio == code) { save(prefs.with(audio: code)) }
+                ForEach(PlaybackPrefs.languages(including: prefs.audio), id: \.self) { code in
+                    pill(Text(verbatim: PlaybackPrefs.languageName(code)), selected: prefs.audio == code) { save(prefs.with(audio: code)) }
                 }
             }
             block("Version préférée", "Pour choisir la source au lancement d'un film ou d'un épisode.") {
@@ -89,8 +89,8 @@ struct PlaybackSettingsView: View {
         return SettingsChoiceRow(label: label) {
             pill(Text("Auto"), selected: current == nil) { save(prefs.withSubtitles(version, nil)) }
             pill(Text("Désactivés"), selected: current == PlaybackPrefs.off) { save(prefs.withSubtitles(version, PlaybackPrefs.off)) }
-            ForEach(Self.languages(including: current), id: \.self) { code in
-                pill(Text(verbatim: Self.languageName(code)), selected: current == code) { save(prefs.withSubtitles(version, code)) }
+            ForEach(PlaybackPrefs.languages(including: current), id: \.self) { code in
+                pill(Text(verbatim: PlaybackPrefs.languageName(code)), selected: current == code) { save(prefs.withSubtitles(version, code)) }
             }
         }
     }
@@ -110,16 +110,5 @@ struct PlaybackSettingsView: View {
 
     private func pill(_ label: Text, selected: Bool, action: @escaping () -> Void) -> some View {
         SettingsChoice(label: label, selected: selected, action: action)
-    }
-
-    /// Français, anglais, et la langue retenue si c'en est une autre (choisie dans le lecteur).
-    static func languages(including current: String?) -> [String] {
-        var list = ["fr", "en"]
-        if let current, current != PlaybackPrefs.off, !list.contains(current) { list.append(current) }
-        return list
-    }
-
-    static func languageName(_ code: String) -> String {
-        L10n.locale.localizedString(forLanguageCode: code)?.capitalized(with: L10n.locale) ?? code.uppercased()
     }
 }

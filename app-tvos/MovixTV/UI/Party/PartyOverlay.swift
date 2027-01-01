@@ -36,23 +36,7 @@ struct PartyOverlay: View {
             // Quelqu'un est venu : l'invitation a servi.
             if new > old, new > 1 { model.partyPanel = false }
         }
-        .onChange(of: model.party?.status) { _, status in
-            guard case .ended(let ending) = status else { return }
-            controller.show(ending.text)
-            let dropped = ending == .dropped ? model.party : nil
-            model.leaveParty()
-            model.partyLost = dropped
-        }
-        .task(id: model.partyLost.map { ObjectIdentifier($0) }) {
-            guard model.partyLost != nil else { return }
-            try? await Task.sleep(for: .seconds(60))
-            if !Task.isCancelled { model.partyLost = nil }
-        }
-        // Le salon perdu passait un autre titre.
-        .onChange(of: controller.target.request) { old, new in
-            if !old.sameTitle(as: new) { model.partyLost = nil }
-        }
-        .onDisappear { model.partyLost = nil }
+        .modifier(PartyFollow(controller: controller))
         // Une invitation oubliée ne reste pas sur l'image.
         .task(id: model.partyPanel) {
             guard model.partyPanel else { return }
@@ -90,21 +74,7 @@ struct PartyOverlay: View {
     private func notices(_ party: WatchParty) -> some View {
         PlayerNotices {
             if let notice = controller.notice { PlayerNotice(Text(verbatim: notice)) }
-            if party.status == .reconnecting { PlayerNotice(Text("Connexion au salon perdue, nouvel essai…")) }
-            if party.skipped, party.room.mode == .synchro { PlayerNotice(Text("Le salon ne t'attend plus : ton lecteur se recale sur les autres.")) }
-            if party.awaiting { PlayerNotice(Text("En attente du salon")) }
-            if let gap = party.gap {
-                let text = PartySync.gapText(Double(gap))
-                PlayerNotice(gap > 0 ? Text("Tu es à \(text) du salon (en retard)") : Text("Tu es à \(text) du salon (en avance)"))
-            }
-            if let vote = party.vote, party.voteLeft > 0 {
-                PlayerNotice(Text("\(vote.nickname) demande une pause de \(PartySync.gapText(Double(vote.seconds))) · encore \(party.voteLeft) s"))
-            }
-            if party.pauseLeft > 0 { PlayerNotice(Text("Pause : reprise dans \(PartySync.gapText(Double(party.pauseLeft)))")) }
-            if party.resumeIn > 0 { PlayerNotice(Text("Reprise dans \(party.resumeIn) s")) }
-            if party.waitedFor { PlayerNotice(Text("Le salon attend que ta vidéo charge…")) } else if !party.waitingFor.isEmpty { PlayerNotice(Text("Le salon attend \(L10n.names(party.waitingFor.map(\.nickname), in: model.language.resolved))")) }
-            ForEach(party.reactions) { PlayerNotice(Text(verbatim: "\($0.emoji)  \($0.nickname)")) }
-            if party.isHost, let request = party.requests.first { PlayerNotice(Text("\(request.nickname) demande les commandes")) }
+            ForEach(Array(party.news(in: model.language.resolved).enumerated()), id: \.offset) { PlayerNotice($1) }
             ForEach(recent) { message in
                 PlayerNotice(Text(line(message)))
             }
