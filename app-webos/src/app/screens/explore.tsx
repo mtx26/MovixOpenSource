@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseDateKey, toDateKey } from '../../../../src/utils/calendarEntries';
+import { localDay } from '../../../../src/utils/tvSeasons';
 import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/utils/sagaInfo';
 import { MediaType } from '../../shared/types';
 import { limit } from '../lib/age';
 import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType, lucky } from '../lib/explore';
 import { current, focus } from '../lib/focus';
-import { duration, stars, t, tmdbLang } from '../lib/i18n';
+import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { providers, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
@@ -21,7 +22,7 @@ const TYPES: MediaType[] = ['movie', 'tv'];
 /** Par ordre alphabétique, dans la langue de l'appli. */
 const genresOf = (type: MediaType) => GENRES[type].map((id) => ({ id, name: t(`genre_${id}`) })).sort((a, b) => a.name.localeCompare(b.name));
 const nameOf = (type: MediaType) => t(type === 'movie' ? 'nav_movies' : 'nav_series');
-const Failed = ({ title, onOk }: { title: string; onOk: () => void }) => <Message title={t(title)} body={t('error_body')} action={t('action_retry')} onOk={onOk} />;
+const Failed = ({ title, onOk }: { title: string; onOk: () => void }) => <Message title={t(title)} body={failure(title === 'topten_error')} action={t('action_retry')} onOk={onOk} />;
 
 /** « Explorer » : pages du site qui ne sont pas des rangées, plateformes, genres et origines. */
 export function ExploreScreen() {
@@ -115,17 +116,17 @@ export function SagasScreen() {
   );
 }
 /** Films d'une saga dans l'ordre de sortie : cochés s'ils sont vus, et le prochain à voir. */
-const SagaFilms = ({ films, watched, next, runtimes }: { films: Item[]; watched: number[]; next: number | null; runtimes?: { [id: number]: number } | null }) => (
+const SagaFilms = ({ films, watched, next, runtimes, current: open }: { films: Item[]; watched: number[]; next: number | null; runtimes?: { [id: number]: number } | null; current?: number }) => (
   <div class="strip" data-row data-pin data-sx="168" data-block>
     {films.map((f) => (
       <div class="nc" key={f.id}>
         <TitlePoster item={f}>
-          {watched.indexOf(f.id) >= 0 && (
+          {f.id !== open && watched.indexOf(f.id) >= 0 && (
             <span class="seen">
               <Icon name="check" />
             </span>
           )}
-          {f.id === next && <span class="next">{t('saga_next')}</span>}
+          {(f.id === open || f.id === next) && <span class="next">{t(f.id === open ? 'saga_current' : 'saga_next')}</span>}
         </TitlePoster>
         <div class="ct cut">{f.title}</div>
         <div class="cs">{[f.year, runtimes && runtimes[f.id] ? duration(runtimes[f.id]) : ''].filter(Boolean).join(' · ') || '—'}</div>
@@ -192,8 +193,8 @@ export function SagaScreen({ id }: { id: number }) {
     </div>
   );
 }
-/** Rangée de la saga sur la fiche d'un film. */
-export function SagaRow({ id, name }: { id: number; name: string }) {
+/** Rangée de la saga sur la fiche du film [film]. */
+export function SagaRow({ id, name, film }: { id: number; name: string; film: number }) {
   const s = useLoad(() => saga(id), [id, limit()]).value;
   const { watched, next } = s ? sagaProgress(s.films) : { watched: [], next: null };
   return (
@@ -206,7 +207,7 @@ export function SagaRow({ id, name }: { id: number; name: string }) {
           </span>
         )}
       </div>
-      {s && s.films.length > 1 && <SagaFilms films={s.films} watched={watched} next={next} />}
+      {s && s.films.length > 1 && <SagaFilms films={s.films} watched={watched} next={next} current={film} />}
       <div class="btns" data-row>
         <Button icon="layers" label={t('saga_open')} onOk={() => nav.open('saga', { id })} />
       </div>
@@ -282,10 +283,11 @@ export function CalendarScreen() {
   );
 }
 
-const LUCKY: { [kind: string]: [string, Filter] } = {
-  movie: ['badge_movie', { type: 'movie', minRating: 6 }],
-  tv: ['badge_tv', { type: 'tv', minRating: 6 }],
-  anime: ['surprise_anime', { type: 'tv', genres: [16], minRating: 6, keyword: ANIME_KEYWORD }],
+const ANIME = { genres: [16], minRating: 6, keyword: ANIME_KEYWORD };
+const LUCKY: { [kind: string]: [string, Filter[]] } = {
+  movie: ['badge_movie', [{ type: 'movie', minRating: 6 }]],
+  tv: ['badge_tv', [{ type: 'tv', minRating: 6 }]],
+  anime: ['surprise_anime', [{ type: 'movie', ...ANIME }, { type: 'tv', ...ANIME }]],
 };
 const shuffled = <T,>(all: T[]): T[] => all.map((x) => ({ x, at: Math.random() })).sort((a, b) => a.at - b.at).map((e) => e.x);
 /** Un titre tiré parmi les populaires, à ouvrir ou à relancer. */
@@ -304,11 +306,11 @@ export function SurpriseScreen() {
     setFailed(null);
     let error: typeof failed = null;
     if (!(pool.current[from] || []).length) {
-      const spec = discover(LUCKY[kind][1]);
+      const specs = LUCKY[kind][1].map((f) => discover(f));
       const found: Array<Item[] | null> = [];
       // Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours.
       for (const page of shuffled(Array.from({ length: 19 }, (_x, n) => n + 2)).slice(0, 2).concat(1)) {
-        found.push(await list(spec, page).then((p) => p.items, () => null));
+        found.push(...(await Promise.all(specs.map((spec) => list(spec, page).then((p) => p.items, () => null)))));
         if (mine !== run.current) return;
         if (lucky(found).pool.length >= 30) break;
       }
@@ -440,6 +442,12 @@ export function AlertBanner() {
   const [shown, setShown] = useState<Alert[]>([]);
   const top = nav.top();
   const active = !!top && ['player', 'channel', 'trailer', 'profiles', 'link'].indexOf(top.name) < 0;
+  // Télé laissée allumée : relu aussi au changement de jour.
+  const [today, setToday] = useState(localDay());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(localDay()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   // Relu quand la synchro apporte les alertes posées ailleurs.
   useEffect(() => {
     if (!active || shown.length) return;
@@ -447,7 +455,7 @@ export function AlertBanner() {
     const { due, next } = dueAlerts(all);
     if (due.length || Object.keys(next).length !== Object.keys(all).length) store.setJson(ALERTS, next);
     setShown(due);
-  }, [active, store.get(ALERTS)]);
+  }, [active, store.get(ALERTS), today]);
   useEffect(() => {
     if (!shown.length) return;
     const timer = setTimeout(() => setShown([]), BANNER_MS);

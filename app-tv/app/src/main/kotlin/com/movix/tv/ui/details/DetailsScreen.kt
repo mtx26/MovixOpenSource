@@ -1,10 +1,17 @@
 package com.movix.tv.ui.details
 
+import androidx.compose.ui.zIndex
+import com.movix.tv.ui.components.failureText
+import com.movix.tv.data.local.TitleHistory
+import com.movix.tv.data.account.SessionRevokedException
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import com.movix.tv.ui.components.focusBrackets
+import com.movix.tv.ui.components.focusProgress
+import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.showStatus
 import com.movix.tv.ui.components.episodesText
 import com.movix.tv.ui.components.stars
@@ -19,7 +26,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -27,7 +33,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextAlign
@@ -167,7 +172,7 @@ fun DetailsScreen(
         if (details?.isFailure == true) {
             Message(
                 stringResource(R.string.error_title),
-                stringResource(R.string.error_body),
+                failureText(context),
                 stringResource(R.string.action_retry),
             ) { reload++ }
         } else if (shown != null) {
@@ -192,6 +197,22 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     val spoiler = remember(values[AntiSpoiler.KEY]) { AntiSpoiler.read(values) }
     // Épisode dont le menu est ouvert.
     var held by remember { mutableStateOf<Episode?>(null) }
+    // Ce que le compte sait de la série, lecteurs web du site compris ; sans réponse, la télé seule.
+    val account by container.accounts.state.collectAsStateWithLifecycle()
+    val profileId = account?.profileId
+    val history by produceState<TitleHistory?>(null, item.id, profileId) {
+        value = null
+        val who = container.accounts.current
+        if (item.type == MediaType.TV && who != null) value = try {
+            container.history.series(who.token, who.profileId, item.id, container.tmdb.language())
+        } catch (e: SessionRevokedException) {
+            container.accounts.logout(remote = false)
+            null
+        } catch (e: java.io.IOException) {
+            null
+        }
+    }
+    val movix by produceState<Double?>(null, item.key) { value = runCatching { container.members.rating(item.type, item.id) }.getOrNull() }
     val entry = item.toShelfEntry()
     val inList = Shelves.has(values, Shelf.WATCHLIST, entry)
     val liked = Shelves.has(values, Shelf.FAVORITES, entry)
@@ -225,14 +246,17 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     }
     val resume = when {
         item.type != MediaType.TV -> null
-        animeMode -> Library.resumeEpisode(values, item.id)?.let { (s, e) -> AnimeMode.resume(animeWork, s, e) }
-        else -> Library.resumeEpisode(values, item.id, d.episodeCounts, d.lastAired)
+        animeMode -> Library.resumeEpisode(values, item.id, server = history)?.let { (s, e) -> AnimeMode.resume(animeWork, s, e) }
+        else -> Library.resumeEpisode(values, item.id, d.episodeCounts, d.lastAired, history)
     }
     // L'aperçu (carte de l'accueil) n'a pas de saisons : la saison et les
     // épisodes se recalculent quand la fiche complète arrive, sinon la liste
     // restait vide.
     val hasSeasons = seasonNumbers.isNotEmpty()
     var season by rememberSaveable(item.id, hasSeasons, animeMode) { mutableStateOf(resume?.first ?: seasonNumbers.firstOrNull() ?: 1) }
+    // Réponse du compte arrivée après la fiche : sa saison s'ouvre, si personne n'a encore choisi.
+    var inSeasons by remember { mutableStateOf(false) }
+    LaunchedEffect(history) { if (history != null && !inSeasons) resume?.first?.takeIf { it in seasonNumbers }?.let { season = it } }
     val episodes by produceState<List<Episode>>(emptyList(), item.id, season, hasSeasons, animeMode, animeWork) {
         value = when {
             item.type != MediaType.TV || !hasSeasons -> emptyList()
@@ -246,9 +270,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         animeWork?.takeIf { animeMode }?.let { AnimeMode.season(it, n)?.name?.takeIf(String::isNotBlank) }
             ?: context.getString(R.string.season_n, n).let { if (!animeMode && n in d.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it }
     val playRequester = remember { FocusRequester() }
-    // Distribution sans doublon de clé (TMDB crédite parfois deux fois le même
-    // rôle) : deux clés identiques font planter la rangée.
-    val cast = remember(d.cast) { d.cast.distinctBy { it.rowKey } }
+    val cast = d.cast
     val currentCast by rememberUpdatedState(cast)
     val castState = rememberLazyListState()
     val castRequester = remember { FocusRequester() }
@@ -334,17 +356,21 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     Text(label, style = MovixType.Meta, maxLines = 1, modifier = line)
                 }
                 item.rating?.let { Text(stars(context, it), style = MovixType.MetaStrong, modifier = line) }
+                movix?.let { Text("${stars(context, it)} Movix", style = MovixType.MetaStrong, maxLines = 1, modifier = line) }
                 val counted = if (animeMode) seasonNumbers.size else (seasonNumbers - d.upcomingSeasons).size
                 lengthText(context, item.type, counted, d.runtime)?.let { Text(it, style = MovixType.Meta, modifier = line) }
                 val aired = if (animeMode) animeWork.seasons.sumOf { it.episodes.size } else d.airedEpisodes
                 episodesText(context, aired)?.let { Text(it, style = MovixType.Meta, modifier = line) }
-                if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = line.weight(1f, fill = false))
+                if (d.genres.isNotEmpty()) Text(genresText(item.type, genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = line.weight(1f, fill = false))
+                if (item.type == MediaType.MOVIE && d.makers.isNotEmpty()) Text(d.makers.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = line)
                 if (item.type == MediaType.MOVIE) EpisodeDates.unreleased(context, item.date)?.let { Text(it, style = MovixType.Meta, maxLines = 1, modifier = line) }
                 d.status?.let { Text(showStatus(context, it), style = MovixType.Meta, maxLines = 1, modifier = line) }
             }
             if (item.overview.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
-                Text(item.overview, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                // Comme le site : le résumé d'une série peut raconter ce qui n'est pas encore vu.
+                val secret = item.type == MediaType.TV && spoiler.enabled && spoiler.episodeOverviews
+                Text(if (secret) stringResource(R.string.spoiler_overview) else item.overview, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.height(16.dp))
             // Plus large que le texte : les boutons vont jusqu'au bord de l'écran.
@@ -394,7 +420,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
             val density = LocalDensity.current
             val rowSpec = remember(density) { PivotBringIntoViewSpec(with(density) { Start.toPx() }) }
             val watched = Library.watchedEpisodes(values, item.id)
-            var inSeasons by remember { mutableStateOf(false) }
+            val online = history.takeIf { !animeMode }
             Column(Modifier.padding(top = 18.dp).onFocusChanged { inSeasons = it.hasFocus }) {
                 Box(Modifier.fillMaxWidth()) {
                 LazyRow(
@@ -406,18 +432,20 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                         TabPill(seasonLabel(n), selected = n == season, onClick = { season = n }, onFocused = { season = n })
                     }
                 }
-                if (inSeasons && !animeMode) HoldHint(Modifier.align(Alignment.CenterEnd).padding(end = 48.dp))
+                if (!animeMode) HoldHint(Modifier.align(Alignment.CenterEnd).padding(end = 48.dp))
                 }
                 Spacer(Modifier.height(12.dp))
                 CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                     LazyRow(
                         Modifier.fillMaxWidth().focusRestorer(),
                         contentPadding = PaddingValues(start = Start, end = 48.dp, top = 8.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(26.dp),
+                        horizontalArrangement = Arrangement.spacedBy(18.dp),
                     ) {
                         items(episodes, key = { "$animeMode:$season:${it.number}" }, contentType = { "episode" }) { ep ->
                             val p = Library.progress(values, Library.episodeProgressKey(item.id, season, ep.number))
                             val ratio = p?.takeIf { !Library.isFinished(it) }?.let { (it.position / it.duration).toFloat() }
+                                // Commencé dans un lecteur web du site : seul le compte le sait.
+                                ?: if (p == null) online?.of(season, ep.number)?.ratio?.takeIf { it < Library.FINISHED_RATIO } else null
                             // Mode anime : le nom d'anime-sama est déjà un numéro.
                             fun hide(what: Boolean) = !animeMode && spoiler.hides(what, watched, season, ep.number)
                             val overview = ep.overview.takeIf { it.isNotBlank() }?.let { if (hide(spoiler.episodeOverviews)) context.getString(R.string.spoiler_overview) else it }
@@ -425,7 +453,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                                 .joinToString(". ")
                             LandscapeCard(
                                 imageUrl = TmdbImage.still(ep.stillPath) ?: TmdbImage.landscape(item.backdropPath),
-                                title = if (hide(spoiler.episodeNames)) context.getString(R.string.episode_n, ep.number) else ep.title.ifBlank { context.getString(R.string.episode_short, ep.number) },
+                                title = if (hide(spoiler.episodeNames) || ep.title.isBlank()) context.getString(R.string.episode_n, ep.number) else ep.title,
                                 subtitle = sub,
                                 ratio = ratio,
                                 onClick = { play(season, ep.number) },
@@ -442,7 +470,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     }
                 }
             }
-        }
+        } else Spacer(Modifier.height(8.dp))
         DetailsExtras(
             d,
             onOpen = { openedCast = null; onOpen(it) },
@@ -489,6 +517,8 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     }
                     else if (undated) null
                     else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else mark(R.string.action_watched_add, MovixIcons.Eye, true, listOf(ep)),
+                    // Marqué par erreur avant sa sortie : la marque se retire.
+                    if (done && (airs != null || undated)) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else null,
                     if (before.isEmpty() || airs != null || undated) null else mark(R.string.action_watched_upto, MovixIcons.Check, true, before + ep),
                     mark(R.string.action_season_watched, MovixIcons.Check, true, episodes),
                     mark(R.string.action_season_unwatched, MovixIcons.EyeOff, false, episodes),
@@ -539,12 +569,13 @@ private fun DetailsExtras(
     val context = LocalContext.current
     val density = LocalDensity.current
     val rowSpec = remember(density) { PivotBringIntoViewSpec(with(density) { Start.toPx() }) }
+    // 26 au-dessus d'un titre, avec les 8 de la rangée précédente.
     @Composable
-    fun Title(res: Int) = Text(stringResource(res), style = MovixType.Row, modifier = Modifier.padding(start = Start, top = 26.dp, bottom = 10.dp))
+    fun Title(res: Int) = Text(stringResource(res), style = MovixType.Row, modifier = Modifier.padding(start = Start, top = 18.dp, bottom = 10.dp))
 
     val menu = LocalTitleMenu.current
     CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
-        d.saga?.let { Column(saga) { SagaRow(it, onOpen, onSaga) } }
+        d.saga?.let { Column(saga) { SagaRow(it, d.item.id, onOpen, onSaga) } }
         if (cast.isNotEmpty()) {
             Title(R.string.details_cast)
             LazyRow(
@@ -599,21 +630,21 @@ private fun DetailsExtras(
 }
 
 /** Clé d'un acteur dans la rangée (un même acteur peut tenir deux rôles). */
-private val CastMember.rowKey: String get() = name + character
+private val CastMember.rowKey: String get() = "$id"
 
-/** Acteur : photo ronde, nom, rôle. OK ouvre sa filmographie ; anneau blanc au focus. */
+/** Acteur : photo ronde, nom, rôle. OK ouvre sa filmographie. */
 @Composable
 internal fun CastCard(c: CastMember, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val press = pressProgress(source)
+    val progress = focusProgress(focused)
     Column(
-        modifier.width(112.dp).pressScale(press).clickable(interactionSource = source, indication = null, onClick = onClick),
+        modifier.zIndex(if (focused) 1f else 0f).width(112.dp).pressScale(press).clickable(interactionSource = source, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(96.dp).clip(CircleShape).background(MovixColors.Chip)
-                .border(if (focused) 3.dp else 0.dp, if (focused) MovixColors.Text else Color.Transparent, CircleShape),
+            Modifier.focusScale(progress).focusBrackets { progress.value }.size(96.dp).clip(CircleShape).background(MovixColors.Chip),
             contentAlignment = Alignment.Center,
         ) {
             if (c.profilePath != null) {
@@ -624,7 +655,7 @@ internal fun CastCard(c: CastMember, onClick: () -> Unit, modifier: Modifier = M
         }
         Spacer(Modifier.height(8.dp))
         Text(c.name, style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) MovixColors.Text else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-        c.character?.let { Text(it, style = MovixType.Meta.copy(fontSize = 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
+        listOfNotNull(c.job?.let { stringResource(it) }, c.character).joinToString(" · ").ifEmpty { null }?.let { Text(it, style = MovixType.Meta.copy(fontSize = 11.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
     }
 }
 

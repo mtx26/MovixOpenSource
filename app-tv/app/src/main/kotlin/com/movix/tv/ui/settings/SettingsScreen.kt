@@ -60,6 +60,7 @@ import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.appLanguage
 import com.movix.tv.ui.update.UpdateSection
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -180,7 +181,7 @@ fun SettingsScreen(
                         Pane.VIP -> VipPane()
                         Pane.TMDB -> TmdbPane()
                         Pane.LANGUAGE -> Column {
-                            PaneHeader(stringResource(R.string.settings_language))
+                            PaneHeader(stringResource(R.string.settings_language), stringResource(R.string.settings_language_body))
                             LanguageRow()
                         }
                         Pane.UPDATE -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { UpdateSection() }
@@ -213,7 +214,7 @@ private fun AccountPane(
     val manageRequester = remember { FocusRequester() }
     val gate = rememberParentalGate()
     val ageLimit = rememberAgeLimit()
-    fun ifUnlocked(action: (String?) -> Unit) = gate.ask(container.accounts.parental.locks(ageLimit), action)
+    fun ifUnlocked(action: (String?) -> Unit) = gate.ask(container.accounts.parental.locks(ageLimit), action = action)
     ReturnFocus(
         when (returnTo) {
             ProfilesOpener.ACCOUNT_SWITCH -> switchRequester
@@ -247,7 +248,7 @@ private fun AccountPane(
                 ConfirmDialog(
                     stringResource(R.string.settings_logout_title), stringResource(R.string.settings_logout_body), stringResource(R.string.settings_account_logout),
                     onClose = { leaving = false },
-                ) { scope.launch { container.sync.flush(); container.accounts.logout(remote = true) } }
+                ) { scope.launch { withTimeoutOrNull(15_000) { container.sync.flush() }; container.accounts.logout(remote = true) } }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(stringResource(R.string.settings_account_switch), onSwitchProfile, Modifier.focusRequester(switchRequester))

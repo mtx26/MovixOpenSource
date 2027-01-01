@@ -1,5 +1,8 @@
 package com.movix.tv.ui.settings
 
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.focus.onFocusChanged
 import com.movix.tv.data.local.AntiSpoiler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +55,6 @@ import com.movix.tv.data.tmdb.RowRegistry
 import com.movix.tv.player.DolbyMode
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.RailHideable
-import com.movix.tv.ui.components.TabPill
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.railHiddenSections
 import com.movix.tv.ui.components.railIcon
@@ -108,7 +110,7 @@ internal fun AppearancePane() {
     var focusedColor by remember { mutableStateOf<AccentColor?>(null) }
     Column(PaneScroll.verticalScroll(rememberScrollState())) {
         PaneHeader(stringResource(R.string.settings_section_appearance), stringResource(R.string.settings_accent_body))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.onFocusChanged { if (!it.hasFocus) focusedColor = null }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AccentColor.entries.forEach { accent ->
                 ColorSwatch(
                     color = Color(accent.argb),
@@ -166,7 +168,7 @@ internal fun SubtitlesPane() {
             )
             ChoiceRow(
                 stringResource(R.string.subs_background),
-                listOf(0, 25, 45, 75).map { it to if (it == 0) stringResource(R.string.subs_bg_none) else stringResource(R.string.subs_percent, it) }
+                listOf(0, 25, 40, 75).map { it to if (it == 0) stringResource(R.string.subs_bg_none) else stringResource(R.string.subs_percent, it) }
                     .withCurrent(style.background, stringResource(R.string.subs_percent, style.background)),
                 style.background,
                 { save(style.copy(background = it)) },
@@ -223,7 +225,8 @@ private fun SubtitlePreview(style: SubtitleStyle) {
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         ) {
             if (style.outline) Text(line, style = base.copy(color = Color.Black, drawStyle = Stroke(width = 4f)))
-            Text(line, style = base.copy(color = color))
+            // Comme dans le lecteur : une ombre quand ni fond ni contour ne détache le texte.
+            Text(line, style = base.copy(color = color, shadow = if (style.outline || style.background > 0) null else Shadow(Color.Black, Offset(0f, 2f), 6f)))
         }
     }
 }
@@ -385,13 +388,13 @@ internal fun PlaybackPane() {
         fun saveSpoiler(next: AntiSpoiler) = write(AntiSpoiler.KEY, next.encoded())
         ToggleRow(stringResource(R.string.spoiler_title), spoiler.enabled, { saveSpoiler(spoiler.toggled()) }, body = stringResource(R.string.spoiler_body))
         if (spoiler.enabled) PrefBlock(stringResource(R.string.spoiler_what), null) {
-            Row(Modifier.height(40.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     Triple(R.string.spoiler_episodeNames, spoiler.episodeNames, spoiler.copy(episodeNames = !spoiler.episodeNames)),
                     Triple(R.string.spoiler_episodeImages, spoiler.episodeImages, spoiler.copy(episodeImages = !spoiler.episodeImages)),
                     Triple(R.string.spoiler_episodeOverviews, spoiler.episodeOverviews, spoiler.copy(episodeOverviews = !spoiler.episodeOverviews)),
                     Triple(R.string.spoiler_nextEpisodeInfo, spoiler.nextEpisodeInfo, spoiler.copy(nextEpisodeInfo = !spoiler.nextEpisodeInfo)),
-                ).forEach { (label, on, next) -> TabPill((if (on) "✓ " else "") + stringResource(label), on, { saveSpoiler(next) }) }
+                ).forEach { (label, on, next) -> ToggleRow(stringResource(label), on, { saveSpoiler(next) }) }
             }
         }
         PrefBlock(stringResource(R.string.playback_dolby), stringResource(R.string.playback_dolby_body)) {

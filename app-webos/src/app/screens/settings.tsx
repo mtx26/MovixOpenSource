@@ -13,7 +13,7 @@ import * as store from '../lib/store';
 import { checkKey, image, list } from '../lib/tmdb';
 import { Age, bgImage, Button, Chip, F, Field, Icon, useLoad } from '../ui/parts';
 import { homeChoices, homeRows } from './browse';
-import { retryWithCode, withCode } from './code';
+import { PROBLEMS, retryWithCode, withCode } from './code';
 import { UpdateRow } from './update';
 
 const Head = ({ title, body }: { title: string; body?: string }) => (
@@ -58,10 +58,10 @@ const Scroll = ({ top, children }: { top?: number; children: ComponentChildren }
     {children}
   </div>
 );
-const manage = () => withCode(parental.locked(), (code) => nav.open('profiles', { from: 'settings', manage: true, code }));
+const manage = () => withCode(parental.locked(), (code) => nav.open('profiles', { manage: true, code }));
 const Profiles = () => (
   <div class="btns">
-    <Button label={t('settings_account_switch')} onOk={() => nav.open('profiles', { from: 'settings' })} />
+    <Button label={t('settings_account_switch')} onOk={() => nav.open('profiles')} />
     <Button label={t('profiles_manage')} onOk={manage} />
   </div>
 );
@@ -89,7 +89,7 @@ const Account = () => {
           )}
           <p class="body">{t('settings_account_synced')}</p>
           <div class="btns" style={{ margin: '24px 0 32px' }}>
-            <Button label={t('settings_account_switch')} onOk={() => nav.open('profiles', { from: 'settings' })} />
+            <Button label={t('settings_account_switch')} onOk={() => nav.open('profiles')} />
             <Button label={t('profiles_manage')} onOk={manage} />
             <Button
               label={t('settings_account_logout')}
@@ -134,7 +134,8 @@ const Parental = () => {
   const remove = (code?: string) =>
     setTimeout(async () => {
       focus(document.querySelector<HTMLElement>('.pane .pcode'));
-      setProblem((await parental.removeCode(code!)) === 'ok' ? '' : 'profiles_network');
+      const outcome = await parental.removeCode(code!);
+      setProblem(outcome === 'ok' ? '' : PROBLEMS[outcome]);
     }, 0);
   return (
     <div style={{ margin: '40px 0 60px' }}>
@@ -195,7 +196,7 @@ const Appearance = () => {
   return (
     <Scroll>
       <Head title={t('settings_section_appearance')} body={t('settings_accent_body')} />
-      <div class="sws" data-row>
+      <div class="sws" data-row onBlurCapture={() => setAt('')}>
         {Object.keys(store.ACCENTS).map((id) => (
           <F class="sw" key={id} current={id === accent} onFocus={() => setAt(id)} onOk={() => store.setPrefs({ accent: id })}>
             <div style={{ background: store.ACCENTS[id], color: id === 'yellow' ? '#0a0a0a' : '#fff' }}>{id === accent && <Icon name="check" />}</div>
@@ -211,7 +212,7 @@ export const SUB_CHOICES = {
   size: () => [75, 100, 125, 150, 200].map((n) => [n, t('subs_percent', n)]) as Choices<number>,
   color: () => Object.keys(store.SUB_COLORS).map((c) => [c, t(`subs_color_${c}`)]) as Choices<string>,
   font: () => Object.keys(store.SUB_FONTS).map((f) => [f, t(`subs_font_${f}`)]) as Choices<string>,
-  background: () => [0, 25, 45, 75].map((n) => [n, n ? t('subs_percent', n) : t('subs_bg_none')]) as Choices<number>,
+  background: () => [0, 25, 40, 75].map((n) => [n, n ? t('subs_percent', n) : t('subs_bg_none')]) as Choices<number>,
   position: () => ['bottom', 'raised'].map((p) => [p, t(`subs_pos_${p}`)]) as Choices<string>,
   outline: () => [[true, t('subs_yes')], [false, t('subs_no')]] as Choices<boolean>,
 };
@@ -345,14 +346,9 @@ const Playback = () => {
       <Toggle title={t('spoiler_title')} body={t('spoiler_body')} on={spoiler.enabled} onOk={toggleAntiSpoiler} />
       {spoiler.enabled && (
         <Block title={t('spoiler_what')}>
-          <div class="chips multi" data-row data-sx="0">
-            {(['episodeNames', 'episodeImages', 'episodeOverviews', 'nextEpisodeInfo'] as const).map((k) => (
-              <F key={k} class={spoiler[k] ? 'chip on' : 'chip'} onOk={() => setAntiSpoiler({ [k]: !spoiler[k] })}>
-                {spoiler[k] && <Icon name="check" />}
-                {t(`spoiler_${k}`)}
-              </F>
-            ))}
-          </div>
+          {(['episodeNames', 'episodeImages', 'episodeOverviews', 'nextEpisodeInfo'] as const).map((k) => (
+            <Toggle key={k} title={t(`spoiler_${k}`)} on={spoiler[k]} onOk={() => setAntiSpoiler({ [k]: !spoiler[k] })} />
+          ))}
         </Block>
       )}
       <div style={{ height: '36px' }} />
@@ -505,7 +501,7 @@ const TmdbPane = () => {
 
 const Language = () => (
   <Scroll>
-    <Head title={t('settings_language')} />
+    <Head title={t('settings_language')} body={t('settings_language_body')} />
     <Choice
       options={[['', t('lang_auto')], ['fr', 'Français'], ['en', 'English']] as Choices<store.Prefs['lang']>}
       value={store.prefs().lang}

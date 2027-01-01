@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { SyncMode } from '../../../../src/utils/watchparty';
 import { current, focus, KEY, keepFocus, onKeys } from '../lib/focus';
 import { limit } from '../lib/age';
-import { clock, t } from '../lib/i18n';
+import { clock, failure, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
-import { create, mediaOf, Party, roomOf } from '../lib/party';
+import { create, mediaOf, pageOf, Party, roomOf } from '../lib/party';
 import { codecName, isAudio, quality } from '../lib/select';
 import { hides } from '../lib/spoiler';
 import { prefs, useStore } from '../lib/store';
 import { image } from '../lib/tmdb';
+import { qr } from '../screens/account';
 import { Blocked } from '../screens/details';
-import { partyName, Notices, PartyPanel, problem, rememberName, Seat } from '../screens/party';
+import { partyName, Notices, PartyPanel, problem, Seat } from '../screens/party';
 import { subStyle } from '../screens/settings';
 import { bgImage, Button, Dialog, F, Icon, Message, Spinner } from '../ui/parts';
 import { Player, Target } from './controller';
@@ -18,7 +19,7 @@ import { endOfVideo } from './end';
 import { Episodes, NextCard, NextInfo, Panel, parentOf } from './panels';
 import { seekStep } from './seek';
 
-const HIDE_MS = 4000;
+const HIDE_MS = 5000;
 const NEXT_SECONDS = 10;
 /** Une invitation oubliée ne reste pas sur l'image. */
 const INVITE_MS = 90000;
@@ -28,7 +29,6 @@ interface Offer {
   label: string;
   run: () => void;
 }
-const COLORS: { [k: string]: string } = { intro: '#fbbf24', recap: '#38bdf8', outro: '#a78bfa', credits: '#e879f9', preview: '#34d399' };
 const SKIP: { [k: string]: string } = { intro: 'player_skip_intro', recap: 'player_skip_recap', preview: 'player_skip_preview' };
 
 export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) {
@@ -110,7 +110,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
         }
         redraw((n) => n + 1);
       },
-      () => player.current!.say(t('party_guided')),
+      () => player.current!.say(t(made.room.coHosts && made.room.coHosts.length ? 'party_guided_cohosts' : 'party_guided')),
       stays,
     );
     party.current = made;
@@ -129,7 +129,6 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       const room = await roomOf(ticket);
       // Lecteur quitté pendant l'ouverture : le salon vide se ferme tout seul.
       if (!video.current) return;
-      rememberName(name);
       sit({ ticket, room }, true);
       setInvited(true);
       setPanel(null);
@@ -144,9 +143,11 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   /** Salon conduit par quelqu'un d'autre : épisodes, passages et suite viennent de lui. */
   const guided = !!together && together.guided;
   const company = together ? together.members.length : 0;
-  // Quelqu'un est venu : l'invitation a servi.
+  const before = useRef(0);
+  // Quelqu'un est venu : l'invitation a servi. Un départ ne la ferme pas.
   useEffect(() => {
-    if (company > 1) setInvited(false);
+    if (company > 1 && company > before.current) setInvited(false);
+    before.current = company;
   }, [company]);
   useEffect(() => {
     if (!invited) return;
@@ -237,6 +238,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   /** Vote, fin de pause, nouvel essai : jamais sur un OK donné à la vidéo, il faut aller sur le bouton. */
   const chosen = voting || canCancel || (retry && !segment);
   const offer = chosen ? undefined : offers[0];
+  /** Ce que propose le salon est choisi d'abord ; « Passer… » laisse la sélection sur Lecture, comme sur le site. */
+  const offerFirst = partyOffers.length > 0 && !optional && !chosen;
   /** Vidéo au bout : la carte reste seule ; haut ou bas ramène les commandes. */
   const cardLast = ending && p!.ended && panel === null;
   const visible = shown || !playing || ((p!.paused || voting) && !tucked && !cardLast);
@@ -292,7 +295,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       if (code === KEY.ok) p.toggle();
       else if (code !== KEY.up && code !== KEY.down) return false;
       // Ce que propose le salon est choisi d'abord.
-      setTimeout(() => focus(document.querySelector<HTMLElement>(partyOffers.length && !optional && !chosen ? '.corner .btn' : '.cb.big')), 30);
+      setTimeout(() => focus(document.querySelector<HTMLElement>(offerFirst ? '.corner .btn' : '.cb.big')), 30);
     } else {
       wake();
       if (!el || !el.classList.contains('prog') || !arrows[code]) return false;
@@ -357,7 +360,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const pct = (n: number) => `${p && p.duration ? Math.min(100, (n / p.duration) * 100) : 0}%`;
   const cur = p && p.current;
   const tv = !!p && p.target.type === 'tv';
-  const title = !p ? '' : !tv ? p.target.title : p.episodeTitle && (p.target.animeMode || !hides('episodeNames', p.target.id, p.target.season!, p.target.episode!)) ? t('player_episode_title', p.target.season!, p.target.episode!, p.episodeTitle) : t('player_episode_short', p.target.season!, p.target.episode!);
+  const title = !p ? '' : !tv ? p.target.title : p.target.animeMode && p.episodeTitle ? [p.arc(p.target.season!), p.episodeTitle].filter(Boolean).join(' · ') : p.episodeTitle && ( !hides('episodeNames', p.target.id, p.target.season!, p.target.episode!)) ? t('player_episode_title', p.target.season!, p.target.episode!, p.episodeTitle) : t('player_episode_short', p.target.season!, p.target.episode!);
   const { sub } = prefs();
   const look = subStyle(42);
   const raised = sub.position === 'raised';
@@ -367,8 +370,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     <div class="track">
       <i style={{ left: 0, width: pct(p!.buffered), background: 'rgba(255,255,255,.35)' }} />
       <i style={{ left: 0, width: pct(at), background: 'var(--red)' }} />
-      {p!.segments.map((s) => (
-        <i key={`${s.kind}${s.start}`} style={{ left: pct(s.start), width: pct(s.end - s.start), background: COLORS[s.kind], opacity: 0.8 }} />
+      {p!.skipSettings.showMarkers && p!.segments.map((s) => (
+        <i key={`${s.kind}${s.start}`} style={{ left: pct(s.start), width: pct(s.end - s.start), background: p!.skipSettings.colors[s.kind] }} />
       ))}
       <i class="knob" style={{ left: pct(at) }} />
     </div>
@@ -385,7 +388,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     return image_ && sound ? t('player_format_both', image_, sound) : image_ ? t('player_format_video', image_) : t('player_format_audio', sound);
   };
   if (p && p.phase === 'blocked') return <Blocked age={p.age} />;
-  if (p && p.phase === 'unchecked') return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={() => p.open(p.target)} />;
+  if (p && p.phase === 'unchecked') return <Message title={t('error_title')} body={failure()} action={t('action_retry')} onOk={() => p.open(p.target)} />;
 
   return (
     <div class="scroll player">
@@ -394,9 +397,15 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
         <div class="wait" style={bgImage(image(p.target.backdrop, 'w1280'))}>
           <div>
             <h1 class="tt">{p.target.title}</h1>
-            <p class="body">{t(p.phase === 'none' ? 'player_no_source' : p.loadingText)}</p>
+            <p class="body">{p.phase === 'none' ? p.reason : t(p.loadingText)}</p>
             {p.phase === 'none' ? <Button auto label={t('player_back')} onOk={() => nav.close()} /> : <div class="spin" />}
           </div>
+          {p.phase === 'none' && (
+            <div class="qrs">
+              <div class="qr" dangerouslySetInnerHTML={{ __html: qr(pageOf(p.target)) }} />
+              <div class="mt">{t('player_watch_site')}</div>
+            </div>
+          )}
         </div>
       )}
       {playing && p!.waiting && !p!.paused && <Spinner />}
@@ -424,7 +433,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
                   <Icon name="back" />
                   <b>10</b>
                 </F>
-                <F class="cb big" auto={(!offer || optional) && !ending} current onOk={() => p!.toggle()}>
+                <F class="cb big" auto={!offerFirst && !ending} current onOk={() => p!.toggle()}>
                   <Icon name={p!.paused && !(together && together.awaiting) ? 'play' : 'pause'} />
                 </F>
                 <F class="cb" onOk={() => nudge(1)}>
@@ -477,7 +486,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
       {!ending && !peek && offers.length > 0 && controls && (
         <div class="corner" data-row>
           {offers.map((o) => (
-            <Button key={o.label} auto={!optional && !chosen} label={o.label} onOk={o.run} />
+            <Button key={o.label} auto={offerFirst} label={o.label} onOk={o.run} />
           ))}
         </div>
       )}

@@ -8,7 +8,7 @@ import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
 import { langOf } from '../lib/subs';
 import { Episode, image } from '../lib/tmdb';
-import { Bar, bgImage, Chip, F, Icon, Masked } from '../ui/parts';
+import { Bar, bgImage, Brackets, Chip, F, Icon, Masked } from '../ui/parts';
 import { setSub, SUB_CHOICES } from '../screens/settings';
 import { Player } from './controller';
 
@@ -38,8 +38,8 @@ export function NextInfo({ player: p }: { player: Player }) {
         {masked && <Masked />}
       </div>
       <div>
-        <div class="kick">{t('player_next_kicker', next.season, next.episode)}</div>
-        <div class="nmb clamp">{hide('episodeNames') ? t('episode_n', next.episode) : ep && ep.title}</div>
+        <div class="kick">{p.target.animeMode ? [t('player_next_episode'), p.arc(next.season)].filter(Boolean).join(' · ') : t('player_next_kicker', next.season, next.episode)}</div>
+        <div class="nmb clamp">{hide('episodeNames') ? t('episode_n', next.episode) : (ep && ep.title) || t('player_episode_short', next.season, next.episode)}</div>
       </div>
     </div>
   );
@@ -116,17 +116,21 @@ export function Episodes({ player: p, onClose }: { player: Player; onClose: () =
                     if (!now) p.go(season, e.number);
                   }}
                 >
-                  <div class="im" style={hide('episodeImages') ? {} : bgImage(image(e.still || p.target.backdrop, 'w500'))}>
-                    {hide('episodeImages') && <Masked />}
-                    {now && <span class="now">{t('player_eps_now')}</span>}
-                    {done && (
-                      <span class="seen">
-                        <Icon name="check" />
-                      </span>
-                    )}
-                    {!done && !library.finished(seen) && !!library.ratio(seen) && <Bar ratio={library.ratio(seen)} />}
+                  <div class="fw">
+                    <div class="im" style={hide('episodeImages') ? {} : bgImage(image(e.still || p.target.backdrop, 'w500'))}>
+                      {hide('episodeImages') && <Masked />}
+                      {!p.target.animeMode && <span class="num">{t('episode_short', e.number)}</span>}
+                      {now && <span class="now">{t('player_eps_now')}</span>}
+                      {done && !now && (
+                        <span class="seen">
+                          <Icon name="check" />
+                        </span>
+                      )}
+                      {!done && !library.finished(seen) && !!library.ratio(seen) && <Bar ratio={library.ratio(seen)} />}
+                    </div>
+                    <Brackets />
                   </div>
-                  <div class="nmb cut">{hide('episodeNames') ? t('episode_n', e.number) : t('player_eps_number', e.number, e.title)}</div>
+                  <div class="nmb cut">{hide('episodeNames') || !e.title ? t('episode_n', e.number) : p.target.animeMode ? e.title : t('player_eps_number', e.number, e.title)}</div>
                   <div class="mt">{[scheduled(e.airDate), e.runtime > 0 ? t('duration_min', e.runtime) : ''].filter(Boolean).join(' · ')}</div>
                 </F>
               );
@@ -209,10 +213,13 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
   }, [page, p.device.length]);
 
   const audios = p.audios();
-  const audioName = (a: { id: number; name: string; lang: string }) => a.name || (a.lang ? langName(a.lang) : t('player_track_n', a.id + 1));
+  // Piste seule et sans langue : celle de la source.
+  const only = audios.length !== 1 || !cur ? '' : cur.language === 'VF' ? langName('fr') : cur.language === 'UNKNOWN' ? '' : t('player_audio_original');
+  const audioName = (a: { id: number; name: string; lang: string }) => a.name || (a.lang ? langName(a.lang) : only ? only : t('player_track_n', a.id + 1));
   const inside = p.streamSubs();
-  const levels = p.levels();
-  const level = levels.filter((l) => l.index === p.level)[0];
+  // Une ligne par définition : la plus riche.
+  const levels = p.levels().filter((l, i, all) => !all.some((o) => quality(o.height) === quality(l.height) && (o.index > l.index)));
+  const level = p.levels().filter((l) => l.index === p.level)[0];
 
   const values: { [root: string]: string } = {
     source: cur ? cur.label : '—',
@@ -244,7 +251,7 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
     const best = p.bestQuality();
     return {
       key: s.id, label: s.label, on, group, lost, badge: best && best.ids.indexOf(s.id) >= 0 ? t('player_quality_best') : undefined,
-      note: [device ? '' : PROVIDER[s.provider], h ? quality(h) : s.quality, version, state].filter((x, i, a) => x && a.indexOf(x) === i).join(', '),
+      note: [version, h ? quality(h) : s.quality, device ? '' : PROVIDER[s.provider], state].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '),
       onOk: () => {
         p.choose(s);
         if (ready) open(null);
@@ -271,7 +278,7 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
         p.deviceRows().map((s, i) => sourceLine(s, true, i ? undefined : t('player_group_device'))),
       );
     if (page === 'quality')
-      return [{ label: t('player_auto'), on: p.level < 0, onOk: () => p.setLevel(-1) } as Line].concat(levels.map((l) => ({ key: `q${l.index}`, label: quality(l.height), on: p.level === l.index, onOk: () => p.setLevel(l.index) })));
+      return [{ label: t('player_auto'), on: p.level < 0, onOk: () => p.setLevel(-1) } as Line].concat(levels.map((l) => ({ key: `q${l.index}`, label: quality(l.height), on: !!level && quality(level.height) === quality(l.height), onOk: () => p.setLevel(l.index) })));
     if (page === 'audio') return audios.length ? audios.map((a) => ({ key: `a${a.id}`, label: audioName(a), on: a.id === p.audio, onOk: () => p.setAudio(a.id) })) : [{ label: t('player_auto'), on: true }];
     if (page === 'subs') {
       const keep = (l: string) => !p.subLang || langOf(l) === p.subLang;
