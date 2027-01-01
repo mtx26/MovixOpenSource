@@ -17,7 +17,14 @@ final class TourTests: XCTestCase {
 
     /// Touche un bouton, en descendant dans la page s'il le faut ; absent, l'essai le dit et continue.
     private func open(_ label: String, as name: String) {
-        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).allElementsBoundByIndex.first { $0.isHittable }
+        func find() -> XCUIElement? {
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).allElementsBoundByIndex.first { $0.isHittable }
+        }
+        var button = find()
+        if button == nil {
+            app.swipeUp()
+            button = find()
+        }
         guard let button else { return XCTFail("« \(label) » introuvable") }
         button.tap()
         snapshot(name)
@@ -69,9 +76,10 @@ final class TourTests: XCTestCase {
         snapshot("t51-resultats", wait: 6)
         app.buttons.matching(identifier: "poster").firstMatch.tap()
         snapshot("t52-fiche", wait: 6)
+        app.buttons["Distribution"].firstMatch.swipeLeft()
+        open("Commentaires", as: "t53-commentaires")
         app.swipeUp()
-        snapshot("t53-fiche-bas", wait: 2)
-        open("Commentaires", as: "t54-commentaires")
+        snapshot("t54-fiche-bas", wait: 2)
     }
 
     /// Ce qui demande un compte : liaison, profils, réglages, pages des membres et TV en direct.
@@ -82,7 +90,7 @@ final class TourTests: XCTestCase {
             app.buttons["Se connecter"].firstMatch.tap()
             snapshot("u01-relier", wait: 2)
         }
-        let member = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Camille'")).firstMatch
+        let member = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Camille'")).firstMatch
         XCTAssertTrue(member.waitForExistence(timeout: 40), app.debugDescription)
         snapshot("u02-apres-liaison", wait: 3)
         // La liaison peut proposer aussitôt le choix du profil.

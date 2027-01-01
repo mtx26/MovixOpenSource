@@ -1,6 +1,18 @@
 # Movix pour iPhone
 
-Appli iPhone native (Swift, SwiftUI, AVPlayer), pour iOS 17 ou plus. Elle est en cours de construction : accueil, fiche courte et lecture. L'appli iPhone complète reste celle de [`app/`](../app/README.md).
+Appli iPhone native (Swift, SwiftUI, AVPlayer), pour iOS 17 ou plus. Elle ne passe pas par le site, contrairement à celle de [`app/`](../app/README.md) ; l'administration, l'aide, les pages légales et l'écriture des commentaires s'ouvrent dans Safari.
+
+## Où regarder
+
+| Dossier de `MovixPhone/` | Contenu |
+|---|---|
+| `App/` | Démarrage, onglets, navigation |
+| `Home/`, `Search/`, `Explore/` | Accueil, recherche, filtres, calendrier, sagas, listes partagées |
+| `Title/`, `Comments/` | Fiche, personne, commentaires |
+| `Player/`, `Party/`, `Live/` | Lecteur, WatchParty, TV en direct |
+| `Library/`, `Downloads/` | Ma liste, alertes, téléchargements |
+| `Account/`, `Settings/` | Connexion, profils, code parental, paramètres |
+| `Kit/` | Couleurs, boutons et cartes communs |
 
 ## Code commun avec l'Apple TV
 
@@ -9,7 +21,7 @@ Le projet lit directement les dossiers de [`app-tvos/`](../app-tvos/README.md) :
 | Commun | Propre à l'iPhone |
 |---|---|
 | Catalogue, compte, synchronisation, sources, extraction, relais vidéo, contrôleur du lecteur, textes, polices | Écrans (`MovixPhone/`) |
-| Tests de `app-tvos/MovixTVTests`, sauf ceux des écrans de la télé | Essai « un film se lance » (`MovixPhoneUITests/`) |
+| Tests de `app-tvos/MovixTVTests`, sauf ceux des écrans de la télé | Visite des écrans et lecture d'un film (`MovixPhoneUITests/`) |
 
 Le module s'appelle `MovixTV` comme celui de la télé, pour que ces tests servent aux deux. Un fichier ajouté dans un dossier commun entre aussi dans l'appli iPhone : s'il ne concerne que la télé, le retirer de la cible `MovixPhone`.
 

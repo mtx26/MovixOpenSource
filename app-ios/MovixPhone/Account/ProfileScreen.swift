@@ -13,7 +13,7 @@ struct ProfileScreen: View {
                 if let account = model.accounts.account {
                     Button { router.overlay = .profiles } label: {
                         HStack(spacing: 16) {
-                            ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar), siteHost: model.accounts.siteHost, size: 72)
+                            ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar), siteHost: model.accounts.siteHost, size: 72).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(verbatim: account.profileName).font(.title2.bold()).lineLimit(1)
                                 Text("Changer de profil").font(.subheadline).foregroundStyle(Ink.muted)

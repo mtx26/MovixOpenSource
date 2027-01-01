@@ -100,7 +100,8 @@ struct SurpriseScreen: View {
             Button { router.open(item) } label: { PosterCard(item: item, width: nil) }
                 .buttonStyle(PressStyle())
                 .titleMenu(item)
-                .frame(maxWidth: 290)
+                // « Relancer » reste visible sous l'affiche sans faire défiler.
+                .frame(maxWidth: 215)
                 .frame(maxWidth: .infinity)
                 .offset(x: drag)
                 .rotationEffect(.degrees(Double(drag) / 24))
