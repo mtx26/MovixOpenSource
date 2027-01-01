@@ -97,6 +97,7 @@ Les annonces des projets passent par l’espace Matrix [#groupe-ix:matrix.org](<
 | `extension/` + `userscript/` | Outils navigateur Movix | [Movix OS](README_MOVIX_OS.md) |
 | `app/` | App mobile React Native (Android OK, iOS non testé) | [App mobile](app/README.md) |
 | `app-tv/` | Appli Android TV native (Kotlin, Compose for TV, Media3), APK publiée dans `app-tv/movix-tv.apk` | [Appli TV](app-tv/README.md) |
+| `app-ios/` | Appli iPhone native (Swift, SwiftUI), en construction, sur le code de l'Apple TV | [Appli iPhone native](app-ios/README.md) |
 | `app-tvos/` | Appli Apple TV native (Swift, SwiftUI, AVPlayer), IPA non signée dans `app-tvos/movix-tvos.ipa` | [Appli Apple TV](app-tvos/README.md) |
 | `app-webos/` | Appli LG webOS native (Preact, service Node), pour télé root ou en mode développeur, paquet publié dans `app-webos/movix-webos.ipk` | [Appli LG](app-webos/README.md) |
 | `wasm/watchparty-sync/` | Moteur Rust/WASM de synchro WatchParty (Fluide, Synchro) | [WatchParty Sync WASM](wasm/watchparty-sync/README.md) |
@@ -125,6 +126,7 @@ movix-main/
 |-- userscript/                 # Variante Tampermonkey
 |-- app/                        # App mobile React Native (Android/iOS)
 |-- app-tv/                     # Appli Android TV native (Kotlin/Compose)
+|-- app-ios/                    # Appli iPhone native (Swift/SwiftUI), en construction
 |-- app-tvos/                   # Appli Apple TV native (Swift/SwiftUI)
 |-- app-webos/                  # Appli LG webOS (Preact, service Node)
 |-- wasm/watchparty-sync/       # Moteur de synchro WatchParty en Rust/WASM

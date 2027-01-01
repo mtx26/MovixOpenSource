@@ -1,0 +1,656 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		7B2D00000000000000000001 /* RemoteImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000002 /* RemoteImage.swift */; };
+		7B2D00000000000000000003 /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000004 /* Format.swift */; };
+		7B2D00000000000000000005 /* PartyActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000006 /* PartyActions.swift */; };
+		7B2D00000000000000000007 /* Section.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000008 /* Section.swift */; };
+		7B2D00000000000000000009 /* movix.user.js in Resources */ = {isa = PBXBuildFile; fileRef = 7B2D0000000000000000000A /* movix.user.js */; };
+		7B2D0000000000000000000B /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7B2D0000000000000000000C /* Images.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7B2D0000000000000000000D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7B2D0000000000000000000E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7B2D0000000000000000000F;
+			remoteInfo = MovixPhone;
+		};
+		7B2D00000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 7B2D0000000000000000000E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 7B2D0000000000000000000F;
+			remoteInfo = MovixPhone;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		7B2D00000000000000000002 /* RemoteImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RemoteImage.swift; path = "../app-tvos/MovixTV/UI/Components/RemoteImage.swift"; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000000004 /* Format.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Format.swift; path = "../app-tvos/MovixTV/UI/Components/Format.swift"; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000000006 /* PartyActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PartyActions.swift; path = "../app-tvos/MovixTV/UI/Party/PartyActions.swift"; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000000008 /* Section.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Section.swift; path = "../app-tvos/MovixTV/UI/Navigation/Section.swift"; sourceTree = SOURCE_ROOT; };
+		7B2D0000000000000000000A /* movix.user.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = movix.user.js; path = ../userscript/movix.user.js; sourceTree = SOURCE_ROOT; };
+		7B2D0000000000000000000C /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = ../app/ios/Movix/Images.xcassets; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Config/Info.plist; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000000012 /* MovixPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MovixPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B2D00000000000000000013 /* MovixPhoneTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MovixPhoneTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		7B2D00000000000000000014 /* MovixPhoneUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MovixPhoneUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7B2D00000000000000000015 /* Exceptions for "App" folder in "MovixPhone" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				MovixTVApp.swift,
+				RootView.swift,
+				TopShelf.swift,
+			);
+			target = 7B2D0000000000000000000F /* MovixPhone */;
+		};
+		7B2D00000000000000000016 /* Exceptions for "PlayerControl" folder in "MovixPhone" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				PlayerMenus.swift,
+				PlayerScreen.swift,
+			);
+			target = 7B2D0000000000000000000F /* MovixPhone */;
+		};
+		7B2D00000000000000000017 /* Exceptions for "QuickJS" folder in "MovixPhone" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			additionalCompilerFlagsByRelativePath = {
+				"quickjs-amalgam.c" = "-O2 -w";
+			};
+			membershipExceptions = (
+				LICENSE,
+				README.md,
+				module.modulemap,
+			);
+			target = 7B2D0000000000000000000F /* MovixPhone */;
+		};
+		7B2D00000000000000000018 /* Exceptions for "MovixTVTests" folder in "MovixPhoneTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				GenrePagesTests.swift,
+				KidModeTests.swift,
+				ParentalLockTests.swift,
+				ProfileManagementTests.swift,
+				RecommendationsTests.swift,
+				SharedExploreTests.swift,
+				TopShelfTests.swift,
+				YouTubeTests.swift,
+			);
+			target = 7B2D00000000000000000019 /* MovixPhoneTests */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		7B2D0000000000000000001A /* MovixPhone */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MovixPhone;
+			sourceTree = "<group>";
+		};
+		7B2D0000000000000000001B /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7B2D00000000000000000015,
+			);
+			name = App;
+			path = "../app-tvos/MovixTV/App";
+			sourceTree = "<group>";
+		};
+		7B2D0000000000000000001C /* Data */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Data;
+			path = "../app-tvos/MovixTV/Data";
+			sourceTree = "<group>";
+		};
+		7B2D0000000000000000001D /* Extract */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Extract;
+			path = "../app-tvos/MovixTV/Extract";
+			sourceTree = "<group>";
+		};
+		7B2D0000000000000000001E /* Player */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Player;
+			path = "../app-tvos/MovixTV/Player";
+			sourceTree = "<group>";
+		};
+		7B2D0000000000000000001F /* Theme */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Theme;
+			path = "../app-tvos/MovixTV/Theme";
+			sourceTree = "<group>";
+		};
+		7B2D00000000000000000020 /* Resources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = Resources;
+			path = "../app-tvos/MovixTV/Resources";
+			sourceTree = "<group>";
+		};
+		7B2D00000000000000000021 /* PlayerControl */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7B2D00000000000000000016,
+			);
+			name = PlayerControl;
+			path = "../app-tvos/MovixTV/UI/Player";
+			sourceTree = "<group>";
+		};
+		7B2D00000000000000000022 /* QuickJS */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7B2D00000000000000000017,
+			);
+			name = QuickJS;
+			path = "../app-tvos/QuickJS";
+			sourceTree = "<group>";
+		};
+		7B2D00000000000000000023 /* MovixTVTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7B2D00000000000000000018,
+			);
+			name = MovixTVTests;
+			path = "../app-tvos/MovixTVTests";
+			sourceTree = "<group>";
+		};
+		7B2D00000000000000000024 /* MovixPhoneUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MovixPhoneUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7B2D00000000000000000025 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B2D00000000000000000026 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B2D00000000000000000027 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		7B2D00000000000000000028 = {
+			isa = PBXGroup;
+			children = (
+				7B2D0000000000000000001A /* MovixPhone */,
+				7B2D00000000000000000024 /* MovixPhoneUITests */,
+				7B2D00000000000000000029 /* Shared with Apple TV */,
+				7B2D00000000000000000011 /* Info.plist */,
+				7B2D0000000000000000000C /* Images.xcassets */,
+				7B2D0000000000000000000A /* movix.user.js */,
+				7B2D0000000000000000002A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7B2D00000000000000000029 /* Shared with Apple TV */ = {
+			isa = PBXGroup;
+			children = (
+				7B2D0000000000000000001B /* App */,
+				7B2D0000000000000000001C /* Data */,
+				7B2D0000000000000000001D /* Extract */,
+				7B2D0000000000000000001E /* Player */,
+				7B2D0000000000000000001F /* Theme */,
+				7B2D00000000000000000020 /* Resources */,
+				7B2D00000000000000000021 /* PlayerControl */,
+				7B2D00000000000000000022 /* QuickJS */,
+				7B2D00000000000000000023 /* MovixTVTests */,
+				7B2D00000000000000000002 /* RemoteImage.swift */,
+				7B2D00000000000000000004 /* Format.swift */,
+				7B2D00000000000000000006 /* PartyActions.swift */,
+				7B2D00000000000000000008 /* Section.swift */,
+			);
+			name = "Shared with Apple TV";
+			sourceTree = "<group>";
+		};
+		7B2D0000000000000000002A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7B2D00000000000000000012 /* MovixPhone.app */,
+				7B2D00000000000000000013 /* MovixPhoneTests.xctest */,
+				7B2D00000000000000000014 /* MovixPhoneUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		7B2D0000000000000000000F /* MovixPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B2D0000000000000000002B /* Build configuration list for PBXNativeTarget "MovixPhone" */;
+			buildPhases = (
+				7B2D0000000000000000002C /* Sources */,
+				7B2D00000000000000000025 /* Frameworks */,
+				7B2D0000000000000000002D /* Resources */,
+				7B2D0000000000000000002E /* Embed TMDB key */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7B2D0000000000000000001A /* MovixPhone */,
+				7B2D0000000000000000001B /* App */,
+				7B2D0000000000000000001C /* Data */,
+				7B2D0000000000000000001D /* Extract */,
+				7B2D0000000000000000001E /* Player */,
+				7B2D0000000000000000001F /* Theme */,
+				7B2D00000000000000000020 /* Resources */,
+				7B2D00000000000000000021 /* PlayerControl */,
+				7B2D00000000000000000022 /* QuickJS */,
+			);
+			name = MovixPhone;
+			productName = MovixPhone;
+			productReference = 7B2D00000000000000000012 /* MovixPhone.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7B2D00000000000000000019 /* MovixPhoneTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B2D0000000000000000002F /* Build configuration list for PBXNativeTarget "MovixPhoneTests" */;
+			buildPhases = (
+				7B2D00000000000000000030 /* Sources */,
+				7B2D00000000000000000026 /* Frameworks */,
+				7B2D00000000000000000031 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7B2D00000000000000000032 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7B2D00000000000000000023 /* MovixTVTests */,
+			);
+			name = MovixPhoneTests;
+			productName = MovixPhoneTests;
+			productReference = 7B2D00000000000000000013 /* MovixPhoneTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		7B2D00000000000000000033 /* MovixPhoneUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7B2D00000000000000000034 /* Build configuration list for PBXNativeTarget "MovixPhoneUITests" */;
+			buildPhases = (
+				7B2D00000000000000000035 /* Sources */,
+				7B2D00000000000000000027 /* Frameworks */,
+				7B2D00000000000000000036 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7B2D00000000000000000037 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7B2D00000000000000000024 /* MovixPhoneUITests */,
+			);
+			name = MovixPhoneUITests;
+			productName = MovixPhoneUITests;
+			productReference = 7B2D00000000000000000014 /* MovixPhoneUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		7B2D0000000000000000000E /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					7B2D00000000000000000019 = {
+						TestTargetID = 7B2D0000000000000000000F;
+					};
+					7B2D00000000000000000033 = {
+						TestTargetID = 7B2D0000000000000000000F;
+					};
+				};
+			};
+			buildConfigurationList = 7B2D00000000000000000038 /* Build configuration list for PBXProject "MovixPhone" */;
+			developmentRegion = fr;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				fr,
+				en,
+				Base,
+			);
+			mainGroup = 7B2D00000000000000000028;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7B2D0000000000000000002A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7B2D0000000000000000000F /* MovixPhone */,
+				7B2D00000000000000000019 /* MovixPhoneTests */,
+				7B2D00000000000000000033 /* MovixPhoneUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7B2D0000000000000000002D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B2D00000000000000000009 /* movix.user.js in Resources */,
+				7B2D0000000000000000000B /* Images.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B2D00000000000000000031 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B2D00000000000000000036 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		7B2D0000000000000000002E /* Embed TMDB key */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Embed TMDB key";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/../app-tvos/scripts/embed-tmdb-key.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7B2D0000000000000000002C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7B2D00000000000000000001 /* RemoteImage.swift in Sources */,
+				7B2D00000000000000000003 /* Format.swift in Sources */,
+				7B2D00000000000000000005 /* PartyActions.swift in Sources */,
+				7B2D00000000000000000007 /* Section.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B2D00000000000000000030 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7B2D00000000000000000035 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7B2D00000000000000000032 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7B2D0000000000000000000F /* MovixPhone */;
+			targetProxy = 7B2D0000000000000000000D /* PBXContainerItemProxy */;
+		};
+		7B2D00000000000000000037 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 7B2D0000000000000000000F /* MovixPhone */;
+			targetProxy = 7B2D00000000000000000010 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		7B2D00000000000000000039 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/../app-tvos/QuickJS";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		7B2D0000000000000000003A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/../app-tvos/QuickJS";
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7B2D0000000000000000003B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Movix;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.movix.phone;
+				PRODUCT_MODULE_NAME = MovixTV;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7B2D0000000000000000003C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Config/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Movix;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.movix.phone;
+				PRODUCT_MODULE_NAME = MovixTV;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7B2D0000000000000000003D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.movix.phone.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MovixPhone.app/MovixPhone";
+			};
+			name = Debug;
+		};
+		7B2D0000000000000000003E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.movix.phone.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/MovixPhone.app/MovixPhone";
+			};
+			name = Release;
+		};
+		7B2D0000000000000000003F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.movix.phone.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MovixPhone;
+			};
+			name = Debug;
+		};
+		7B2D00000000000000000040 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.movix.phone.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = MovixPhone;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7B2D00000000000000000038 /* Build configuration list for PBXProject "MovixPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2D00000000000000000039 /* Debug */,
+				7B2D0000000000000000003A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7B2D0000000000000000002B /* Build configuration list for PBXNativeTarget "MovixPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2D0000000000000000003B /* Debug */,
+				7B2D0000000000000000003C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7B2D0000000000000000002F /* Build configuration list for PBXNativeTarget "MovixPhoneTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2D0000000000000000003D /* Debug */,
+				7B2D0000000000000000003E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7B2D00000000000000000034 /* Build configuration list for PBXNativeTarget "MovixPhoneUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7B2D0000000000000000003F /* Debug */,
+				7B2D00000000000000000040 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+	};
+	rootObject = 7B2D0000000000000000000E /* Project object */;
+}
