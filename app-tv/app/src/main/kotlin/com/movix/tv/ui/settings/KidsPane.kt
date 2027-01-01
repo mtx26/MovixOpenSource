@@ -156,7 +156,7 @@ internal fun KidsPane(
                 { codeError = null; gate.ask(hasCode) { gate.create(it) } },
                 Modifier.focusRequester(codeRequester),
             )
-            if (hasCode) PillButton(stringResource(R.string.parental_remove), { gate.ask(true, ::removeCode) })
+            if (hasCode) PillButton(stringResource(R.string.parental_remove), { gate.ask(true, action = ::removeCode) })
         }
         codeError?.let {
             Spacer(Modifier.height(10.dp))
