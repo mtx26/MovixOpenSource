@@ -722,9 +722,7 @@ const Home: React.FC = () => {
   const customRows = {
     plateformes: !streamingPlatformsHidden && (
       <div className={`home-section w-full relative z-0 ${DETAILS_GRID}`}>
-        <div className="w-full overflow-hidden">
-          <EmblaCarouselPlatforms title={rowTitle('plateformes', tmdbLanguage)} items={platformsItems} />
-        </div>
+        <EmblaCarouselPlatforms title={rowTitle('plateformes', tmdbLanguage)} items={platformsItems} />
       </div>
     ),
     'parce-que': personalizedReco?.becauseYouWatched?.map((group) =>

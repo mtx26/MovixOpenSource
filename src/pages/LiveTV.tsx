@@ -1357,7 +1357,7 @@ const LiveTV: React.FC = () => {
         >
           <div className="flex flex-col gap-5">
             {/* Title row */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <div className="p-2.5 bg-white/10 rounded-xl border border-white/10">
@@ -1374,7 +1374,7 @@ const LiveTV: React.FC = () => {
               </div>
 
               {/* Search */}
-              <div className="relative w-48 sm:w-64 md:w-80">
+              <div className="relative w-full sm:w-64 md:w-80">
                 <Input
                   type="text"
                   placeholder={t('liveTV.searchChannel')}

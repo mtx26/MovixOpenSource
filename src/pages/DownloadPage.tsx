@@ -1200,7 +1200,7 @@ const DownloadPage: React.FC = () => {
                           }))
                           : seasons.map((season) => ({
                             value: String(season.season_number),
-                            label: season.name
+                            label: season.name && season.name !== t('download.seasonNumber', { number: season.season_number })
                               ? t('download.seasonNumberWithName', { number: season.season_number, name: season.name })
                               : t('download.seasonNumber', { number: season.season_number }),
                           }))}

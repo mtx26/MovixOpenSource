@@ -783,7 +783,7 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
 
   return (
     <div className="mb-4 content-row-container -mx-3 md:-mx-4 group/carousel" style={{ position: 'relative' }}>
-        <div className="flex justify-between items-center mb-2 px-4 md:px-6 relative">
+        <div className="flex justify-between items-center mb-2 px-3 md:px-4 relative">
           <div className={`flex items-center gap-3 ${headerExtra ? 'flex-wrap gap-y-2' : ''}`}>
             <h2 className={titleClassName}>{title}</h2>
             {onViewAll && (
@@ -816,7 +816,7 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
                 glisser le carrousel. Posé plus haut, il rendait aussi le titre
                 de section et les boutons impossibles à sélectionner. */}
             <div
-              className="flex gap-4 pr-4 md:pr-6 pl-4 md:pl-6 select-none touch-pan-y touch-pinch-zoom"
+              className="flex gap-4 px-3 md:px-4 select-none touch-pan-y touch-pinch-zoom"
               style={{ overflow: 'visible' }}
             >
               {limitedItems.map((item, index) => {

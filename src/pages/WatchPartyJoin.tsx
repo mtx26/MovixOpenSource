@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -119,8 +120,8 @@ const WatchPartyJoin: React.FC = () => {
       <div className="fixed inset-0 h-52 z-0 bg-gradient-to-t from-transparent to-black/50 pointer-events-none" />
 
       {/* Back link */}
-      <div className="w-full absolute top-8 z-20">
-        <div className="container px-6 md:px-10">
+      <div className="w-full absolute top-24 z-20">
+        <div className={DETAILS_GRID}>
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white group/icon"
@@ -131,7 +132,7 @@ const WatchPartyJoin: React.FC = () => {
         </div>
       </div>
 
-      <div className="container px-4 py-20 mx-auto max-w-lg relative z-10 flex items-center justify-center min-h-[80vh]">
+      <div className="container px-4 pt-32 pb-20 mx-auto max-w-lg relative z-10 flex items-center justify-center min-h-[80vh]">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
