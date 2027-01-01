@@ -24,12 +24,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,6 +75,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private val Shelf.title: Int
@@ -145,7 +148,9 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
     held?.let { e -> ContinueMenu(e, onOpen, { listing = it }, R.string.action_retire) { held = null } }
     listing?.let { ListPicker(it) { listing = null } }
     // Un autre onglet : la carte ouverte avant n'y reprend pas le focus.
-    fun choose(tab: String) { openedKey = null; chosen = tab }
+    // Titre dont le menu a été ouvert, et son voisin.
+    var leaving by remember { mutableStateOf<Pair<String, String?>?>(null) }
+    fun choose(tab: String) { openedKey = null; leaving = null; chosen = tab }
 
     // Le menu prend 60 dp : titre, texte des onglets et affiches partent de la marge commune, 84 dp.
     Column(modifier.padding(start = 12.dp, top = 40.dp)) {
@@ -188,6 +193,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
                     items(items, key = { it.key }) { raw ->
                         val e = filled[raw.key] ?: raw
                         val now = entries[raw.key]
+                        val hold: (() -> Unit)? = if (now != null) ({ held = now.copy(posterPath = e.poster, meta = now.meta ?: WatchMeta(e.title)) }) else e.toMediaItem()?.let { { menu(it) } }
                         PosterCard(
                             imageUrl = TmdbImage.poster(e.poster),
                             onClick = {
@@ -196,7 +202,13 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
                             },
                             onFocused = {},
                             // « Retirer » est dans ce menu.
-                            onHold = if (now != null) ({ held = now.copy(posterPath = e.poster, meta = now.meta ?: WatchMeta(e.title)) }) else e.toMediaItem()?.let { { menu(it) } },
+                            onHold = hold?.let {
+                                {
+                                    val at = items.indexOf(raw)
+                                    leaving = raw.key to (items.getOrNull(at + 1) ?: items.getOrNull(at - 1))?.key
+                                    it()
+                                }
+                            },
                             corner = now?.let {
                                 {
                                     if (it.newSeason) NewSeasonMark()
@@ -218,6 +230,18 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         if (!ready) return@LaunchedEffect
         delay(32)
         if (openedKey == null || !card.tryFocus()) tab.tryFocus()
+    }
+
+    // Retiré depuis son menu : la sélection va à l'affiche voisine, pas dans le menu de gauche.
+    val window = LocalWindowInfo.current
+    LaunchedEffect(items?.map { it.key }) {
+        val (gone, next) = leaving ?: return@LaunchedEffect
+        if (items == null || items.any { it.key == gone }) return@LaunchedEffect
+        leaving = null
+        openedKey = next
+        snapshotFlow { window.isWindowFocused }.first { it }
+        delay(32)
+        if (next == null || !card.tryFocus()) tab.tryFocus()
     }
 
     if (naming) {
