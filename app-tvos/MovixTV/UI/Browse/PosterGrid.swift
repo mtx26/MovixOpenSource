@@ -10,6 +10,8 @@ struct PlacedSaga {
 struct PosterGrid<Header: View>: View {
     let items: [MediaItem]
     var sagas: [PlacedSaga] = []
+    /// Titres « En cours », par clé.
+    var started: [String: ContinueEntry] = [:]
     var onReachEnd: (() -> Void)?
     /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
@@ -59,8 +61,8 @@ struct PosterGrid<Header: View>: View {
                             Group {
                                 switch cell {
                                 case .title(let index, let item):
-                                    Button { router.open(item) } label: { PosterCard(item: item) }
-                                        .titleMenu(item)
+                                    Button { router.open(item) } label: { PosterCard(item: item, started: started[item.key]) }
+                                        .titleMenu(item, started: started[item.key])
                                         .onAppear {
                                             if index >= items.count - Self.ahead { onReachEnd?() }
                                         }
