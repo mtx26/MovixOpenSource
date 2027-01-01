@@ -16,6 +16,7 @@ import { useAppUpdate } from './hooks/useAppUpdate';
 import { AddressProvider, useAddress } from './context/AddressContext';
 import { loadNetworkJournalPreference } from './services/networkJournal';
 import { t, locale } from './i18n';
+import { COLORS } from './theme';
 
 const { DnsModule } = NativeModules;
 
@@ -172,8 +173,9 @@ export default function App() {
   }, []);
 
   return (
-    <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor="#0a0a0a" />
+    // Sans ce fond, le blanc du système se voit tant que l'appli n'est pas prête.
+    <SafeAreaProvider style={{ backgroundColor: COLORS.background }}>
+      <StatusBar barStyle="light-content" backgroundColor={COLORS.background} />
       <DialogProvider>
         {ready && (
           <AddressProvider>
