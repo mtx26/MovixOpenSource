@@ -2,6 +2,7 @@ import { Spinner } from '@/components/profile/ui';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import { CHOICE_BADGE, CHOICE_OFF, CHOICE_ON } from './playerChoice';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Select } from '@/components/ui/select';
 import { LiquidPopover } from '@/components/header/liquidMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import { getFrembedBase } from '../utils/frembedConfig';
@@ -2220,7 +2221,6 @@ const [, setIsBuffering] = useState(false);
   // `?? 1` au lieu de `|| 1` : sinon un épisode spécial (seasonNumber === 0, falsy) tombait
   // par défaut sur S1 dans le menu d'épisodes interne — cassait la sélection courante en S0.
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(seasonNumber ?? 1);
-  const [showSeasonDropdown, setShowSeasonDropdown] = useState(false);
   const [episodesBySeasons, setEpisodesBySeasons] = useState<{ [key: number]: EpisodeInfo[] }>({});
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
 
@@ -6537,7 +6537,6 @@ const [, setIsBuffering] = useState(false);
     setShowVolumeSlider(false);
     setShowCastMenu(false);
     setShowInternalEpisodesMenu(false);
-    setShowSeasonDropdown(false);
     setShowStreamInfo(false);
     setShowShortcutsHelp(false);
   }, [clearControlsTimeout]);
@@ -13653,55 +13652,21 @@ const [, setIsBuffering] = useState(false);
             {seasons && seasons.length > 1 && (
               <div className="p-4 border-b border-white/10 overflow-visible">
                 <h4 className="text-sm text-gray-400 mb-2">{t('watch.season')}</h4>
-                <div className="relative w-full overflow-visible">
-                  <button
-                    onClick={() => setShowSeasonDropdown(!showSeasonDropdown)}
-                    className="w-full flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-lg p-3 text-white transition-colors duration-200"
-                  >
-                    <span className="font-medium">{t('watch.seasonN', { n: selectedSeasonNumber })}</span>
-                    <motion.div
-                      animate={{ rotate: showSeasonDropdown ? 180 : 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </motion.div>
-                  </button>
-
-                  <AnimatePresence>
-                    {showSeasonDropdown && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-lg shadow-xl max-h-60 overflow-y-auto z-[13000]"
-                      >
-                        {seasons.map((season) => (
-                          <button
-                            key={season.id}
-                            onClick={() => {
-                              setSelectedSeasonNumber(season.season_number);
-                              setShowSeasonDropdown(false);
-                              // Fetch episodes for the selected season if not already loaded
-                              if (!episodesBySeasons[season.season_number]) {
-                                fetchEpisodesForSeason(season.season_number);
-                              }
-                            }}
-                            className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${selectedSeasonNumber === season.season_number
-                              ? 'bg-red-600 text-white font-semibold'
-                              : 'text-gray-200 hover:bg-white/10'
-                              }`}
-                          >
-                            {t('watch.seasonDropdown', { n: season.season_number })}
-                            <span className="text-xs opacity-70 ml-1">{t('watch.nEpisodes', { count: season.episode_count })}</span>
-                          </button>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <Select
+                  value={String(selectedSeasonNumber)}
+                  onChange={(value) => {
+                    const season = Number(value);
+                    setSelectedSeasonNumber(season);
+                    if (!episodesBySeasons[season]) fetchEpisodesForSeason(season);
+                  }}
+                  aria-label={t('watch.seasonLabel')}
+                  options={seasons.map((season) => ({
+                    value: String(season.season_number),
+                    label: t('watch.seasonN', { n: season.season_number }),
+                    count: season.episode_count,
+                    countLabel: t('watch.episodesCount', { count: season.episode_count }),
+                  }))}
+                />
               </div>
             )}
 

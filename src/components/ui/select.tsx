@@ -41,6 +41,10 @@ export interface SelectProps {
   searchThreshold?: number;
   /** Bouton à la largeur de son texte, liste au moins aussi large (saisons). */
   fit?: boolean;
+  /** Liste chargée par morceaux : appelé près du bas. */
+  onReachEnd?: () => void;
+  /** Ligne sous la liste (chargement de la suite). */
+  footer?: ReactNode;
   className?: string;
   triggerClassName?: string;
 }
@@ -73,6 +77,8 @@ export function Select({
   icon,
   searchThreshold = 6,
   fit = false,
+  onReachEnd,
+  footer,
   className,
   triggerClassName,
 }: SelectProps) {
@@ -299,6 +305,10 @@ export function Select({
               role="listbox"
               aria-label={placeholder}
               data-lenis-prevent
+              onScroll={onReachEnd && ((event) => {
+                const { scrollTop, clientHeight, scrollHeight } = event.currentTarget;
+                if (scrollTop + clientHeight >= scrollHeight * 0.8) onReachEnd();
+              })}
               className="relative min-h-0 overflow-y-auto overscroll-contain p-1.5 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]"
             >
               {visible.length === 0 ? (
@@ -335,6 +345,7 @@ export function Select({
                   </div>
                 );
               })}
+              {footer}
             </div>
           </motion.div>
         )}
