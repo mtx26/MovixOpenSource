@@ -85,8 +85,7 @@ private struct Keyboard: UIViewRepresentable {
 
     func updateUIView(_ field: UITextField, context: Context) {
         context.coordinator.parent = self
-        // Pas pendant la saisie : un écran qui se redessine effacerait ce qui vient d'être tapé.
-        if !field.isEditing, field.text != text { field.text = text }
+        if field.text != text { field.text = text }
         guard editing, !field.isFirstResponder else { return }
         // Pas pendant la mise à jour de la vue : ouvrir le clavier change le focus.
         Task { @MainActor in
@@ -99,10 +98,8 @@ private struct Keyboard: UIViewRepresentable {
         var parent: Keyboard
         init(_ parent: Keyboard) { self.parent = parent }
         @objc func changed(_ field: UITextField) { parent.text = field.text ?? "" }
-        @objc func ended(_ field: UITextField) {
-            parent.text = field.text ?? ""
-            parent.editing = false
-        }
+        /// Retour ferme le clavier, et tvOS remet alors l'ancien texte dans le champ : celui qui a été tapé reste, lu par `changed`.
+        @objc func ended(_ field: UITextField) { parent.editing = false }
     }
 
     private final class Hidden: UITextField {
