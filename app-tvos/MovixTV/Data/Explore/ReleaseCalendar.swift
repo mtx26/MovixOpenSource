@@ -342,6 +342,12 @@ nonisolated extension Library {
         return [alertsKey: text(map)]
     }
 
+    static func removeAlert(_ values: [String: String], _ id: String) -> [String: String?] {
+        var map = alertMap(values)
+        map[id] = nil
+        return [alertsKey: text(map)]
+    }
+
     /// Alertes à montrer maintenant, et la liste mise à jour : celles d'un
     /// épisode sorti hier ou avant partent, une alerte montrée attend 12 h.
     static func dueAlerts(_ values: [String: String], now date: Date = Date(), in zone: TimeZone = .current) -> (due: [EpisodeAlert], changes: [String: String?]) {

@@ -514,7 +514,7 @@ final class PlayerController {
 
     /// Adresse à donner à AVPlayer : le flux tel quel, ou par le relais local
     /// quand l'hôte exige des en-têtes ou un déballage (Vodix).
-    private func streamURL(for source: PlaybackSource) async -> URL? {
+    func streamURL(for source: PlaybackSource) async -> URL? {
         var raw = source.streamUrl
         if source.onDemand {
             let r = target.request
