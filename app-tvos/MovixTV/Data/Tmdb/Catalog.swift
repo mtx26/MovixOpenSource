@@ -207,7 +207,9 @@ actor Catalog {
         }
         let found = KidCatalog.interleave(pages.map(\.1)) { $0.key }
         let today = RowSpec.isoDay(Date())
-        let out = spec.path.hasPrefix("/trending/") ? found.filter { !Catalog.upcoming($0, today: today) } : found
+        let released = spec.path.hasPrefix("/trending/") ? found.filter { !Catalog.upcoming($0, today: today) } : found
+        // Filtres d'Explorer : une fiche sans résumé n'a rien à montrer, comme sur le site.
+        let out = spec.id == DiscoverFilter.rowID ? released.filter { !$0.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } : released
         let kept = await Catalog.allowed(out, limit: limit, ages: ages)
         return (kept, pages.contains { $0.2 })
     }

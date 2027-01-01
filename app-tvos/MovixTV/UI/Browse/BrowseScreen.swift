@@ -190,7 +190,8 @@ struct BrowseScreen: View {
                                 .padding(.top, Self.rowTop)
                             }
                         }
-                        .padding(.bottom, 120)
+                        // La dernière rangée monte aussi jusqu'en haut, au lieu de laisser la précédente à moitié effacée.
+                        .padding(.bottom, 240)
                     }
                     // « Reprendre », les recommandations ou une rangée d'abord en panne arrivent après les autres, parfois au-dessus :
                     // la page s'ouvre sur la plus haute si personne n'a encore bougé.

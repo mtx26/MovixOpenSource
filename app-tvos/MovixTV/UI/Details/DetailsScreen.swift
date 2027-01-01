@@ -57,6 +57,7 @@ struct DetailsScreen: View {
         .fullScreenCover(item: $trailer) { clip in
             TrailerScreen(clip: clip, title: details?.item.title ?? item.title) { trailer = nil }
                 .environment(\.locale, model.language.locale)
+                .followsReducedMotion()
         }
     }
 

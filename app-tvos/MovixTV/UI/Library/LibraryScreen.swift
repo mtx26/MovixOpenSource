@@ -120,7 +120,7 @@ struct LibraryScreen: View {
     // MARK: En-tête
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Theme.Layout.titleGap - 12) {
             ScreenTitle(text: title(tab))
                 .lineLimit(1)
             ScrollView(.horizontal) {

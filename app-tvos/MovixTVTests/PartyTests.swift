@@ -4,9 +4,16 @@ import Testing
 
 /// WatchParty : protocole du salon, horloge, et ce qu'il faut faire d'un écart.
 struct PartyTests {
+    @Test func messagesLoseTheirMarkup() {
+        #expect(PartyMessage.plain("**Gras** et _penché_, `code`") == "Gras et penché, code")
+        #expect(PartyMessage.plain("2 * 3 = 6") == "2 * 3 = 6")
+    }
+
     @Test func codesComeAloneOrInALink() {
         #expect(PartyTicket.code(in: " ab2cd3 ") == "AB2CD3")
         #expect(PartyTicket.code(in: "https://movix.example/watchparty/join/AB2CD3") == "AB2CD3")
+        #expect(PartyTicket.code(in: "https://movix.example/watchparty/join/AB2CD3?src=qr#chat") == "AB2CD3")
+        #expect(PartyTicket.code(in: "AB2CD3?x=1") == "AB2CD3")
         #expect(PartyTicket.code(in: "AB2CD") == nil && PartyTicket.code(in: "https://movix.example/") == nil)
     }
 

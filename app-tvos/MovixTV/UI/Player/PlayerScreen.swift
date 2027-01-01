@@ -242,9 +242,10 @@ private struct StillWatching: View {
                 .tracking(-80 * 0.02)
                 .foregroundStyle(Theme.text)
             Text("La lecture est en pause après plusieurs épisodes enchaînés sans toucher la télécommande.")
-                .font(Theme.body(30))
-                .foregroundStyle(Theme.textMuted)
-                .frame(maxWidth: 900, alignment: .leading)
+                .font(Theme.body(27))
+                .lineSpacing(8)
+                .foregroundStyle(Theme.textSoft)
+                .frame(maxWidth: 1040, alignment: .leading)
                 .padding(.top, 24)
             NextInfo(controller: controller).padding(.top, 44)
             HStack(spacing: Theme.Layout.buttonSpacing) {
@@ -253,10 +254,11 @@ private struct StillWatching: View {
                 Button(action: onClose) { Text("Arrêter") }
             }
             .buttonStyle(PillButtonStyle())
-            .padding(.top, 52)
+            .padding(.top, 48)
         }
-        .padding(.leading, Theme.Layout.pageLeading)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(.leading, Theme.Layout.message.x)
+        .padding(.top, Theme.Layout.message.y)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Theme.background.opacity(0.8))
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
@@ -274,12 +276,12 @@ private struct NextInfo: View {
     var body: some View {
         if let next = controller.next {
             let episode = shown(next)
-            HStack(spacing: 28) {
+            HStack(spacing: 24) {
                 // Sans image d'épisode, ou masquée : celle de la série.
                 if let image = episode?.stillPath.map(TmdbImage.still) ?? controller.target.backdropPath.map(TmdbImage.backdrop) {
                     RemoteImage(url: image, maxPixel: 512)
                         .frame(width: 256, height: 144)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     Group {

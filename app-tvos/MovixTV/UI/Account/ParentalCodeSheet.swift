@@ -49,6 +49,7 @@ private struct ParentalGate: ViewModifier {
         }) { request in
             ParentalCodeSheet(request: request) { code in approval.grant(request, code: code, open: self.request) }
                 .dialogBox()
+                .followsReducedMotion()
                 // La demande s'efface dès l'appui sur Retour, sans attendre la fin de l'animation.
                 .onExitCommand { self.request = nil }
         }

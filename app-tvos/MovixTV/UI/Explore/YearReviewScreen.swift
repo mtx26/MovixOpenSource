@@ -108,6 +108,11 @@ struct YearScreen: View {
 
     @ViewBuilder
     private func content(_ review: YearReview) -> some View {
+        // L'année n'est pas finie : le bilan s'arrête à aujourd'hui.
+        if review.year == Calendar.current.component(.year, from: Date()) {
+            Text("Bilan en cours · jusqu'au \(Date().formatted(.dateTime.day().month(.wide).year().locale(locale)))")
+                .font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+        }
         HStack(alignment: .top, spacing: 28) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: duration(review.stats.totalMinutes)).font(Theme.display(110, extraBold: true)).foregroundStyle(Theme.accent)
@@ -155,7 +160,8 @@ struct YearScreen: View {
                 }
                 if !review.topGenres.isEmpty { genres(Array(review.topGenres.prefix(5))) }
             }
-            .padding(40)
+            .padding(.horizontal, 36)
+            .padding(.vertical, 28)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius).fill(Theme.surface))
             // Comme un champ : le panneau reste, son bord dit qu'il est choisi.
@@ -255,7 +261,8 @@ struct YearScreen: View {
     }
 
     private func duration(_ minutes: Int) -> String {
+        let hours = (minutes / 60).formatted(.number.locale(locale)), rest = minutes % 60
         if minutes < 60 { return "\(minutes) min" }
-        return "\(Int((Double(minutes) / 60).rounded()).formatted(.number.locale(locale))) h"
+        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 }

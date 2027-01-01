@@ -109,6 +109,11 @@ final class PlayerController {
     @ObservationIgnored private var pausedSince: Date?
     @ObservationIgnored private var rateObserver: AnyCancellable?
     private static let speedKey = "movix_tv_playback_speed"
+    /// Dernière vitesse choisie hors d'un salon.
+    static var savedSpeed: Float {
+        let speed = UserDefaults.standard.float(forKey: speedKey)
+        return PlayerMenuRules.speeds.contains(speed) ? speed : 1
+    }
     @ObservationIgnored private var speedObserver: AnyCancellable?
     /// Une seconde d'horloge : le décompte ne suit pas la vitesse de lecture.
     @ObservationIgnored private var secondTimer: AnyCancellable?
@@ -152,12 +157,10 @@ final class PlayerController {
         subtitles = SubtitleController(session: model.session)
         saver = PlaybackSaver(store: model.store)
         watched = WatchedTime(player: player, store: model.store, accounts: model.accounts)
-        watched.watch(.of(target.request))
         menus.controller = self
         player.allowsExternalPlayback = false
         // Vitesse gardée d'une vidéo à l'autre, comme sur le site ; un salon impose la sienne.
-        let speed = UserDefaults.standard.float(forKey: Self.speedKey)
-        if model.party == nil, PlayerMenuRules.speeds.contains(speed) { player.defaultRate = speed }
+        if model.party == nil { player.defaultRate = Self.savedSpeed }
         speedObserver = player.publisher(for: \.defaultRate).dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] rate in
@@ -233,6 +236,8 @@ final class PlayerController {
             target.request.anime = anime
         }
         let request = target.request
+        // Série ou animé : su seulement maintenant, et le temps regardé ne se range pas pareil.
+        watched.watch(.of(request))
         // Nouvel épisode : les préférences décident à nouveau (un choix manuel ne vaut que pour l'épisode).
         prefs = PlaybackSettings.prefs(scope: PlaybackSettings.scope(model.accounts.account))
         audioLanguage = nil
@@ -770,7 +775,7 @@ final class PlayerController {
     private func didReachEnd() {
         saveProgress(ended: true)
         guard !guided else { return }
-        switch VideoEnd(hasNext: next != nil, autoplay: PlaybackSettings.autoplayNext()) {
+        switch VideoEnd(hasNext: next != nil, autoplay: PlaybackSettings.autoplayNext() && !inParty) {
         case .advance: autoAdvance()
         case .card: break
         case .close: if !inParty { onFinish() }
@@ -780,9 +785,10 @@ final class PlayerController {
     private func updateNextUp() {
         let hasNext = phase == .playing && !guided && next != nil
         let ending = hasNext && PlaybackRules.nearEnd(segments, at: position, duration: duration)
-        let autoplay = PlaybackSettings.autoplayNext()
-        // Suite automatique coupée : la carte seule, du générique au bout de la vidéo compris. Un salon garde ses règles.
-        let stays = hasNext && !autoplay && !inParty
+        // Dans un salon, l'hôte choisit : rien ne se lance seul pour les autres.
+        let autoplay = PlaybackSettings.autoplayNext() && !inParty
+        // Suite automatique coupée : la carte seule, du générique au bout de la vidéo compris.
+        let stays = hasNext && !autoplay
         let offered = stays && (ending || duration > 0 && duration - position <= 1)
         if offered != nextOffered {
             nextOffered = offered
@@ -938,7 +944,7 @@ final class PlayerController {
         }
         target = next
         nextUp.episodeStarted()
-        watched.watch(.of(request))
+        watched.watch(nil)
         player.replaceCurrentItem(with: nil)
         // Plus rien à enregistrer tant que le nouvel épisode n'est pas lancé.
         phase = .loading
@@ -1059,9 +1065,4 @@ final class PlayerController {
         )
     }
 
-    static func label(of source: PlaybackSource) -> String {
-        // Lecteur extrait : son hébergeur et sa version, puis le fournisseur qui l'a trouvé.
-        if source.extracted { return [source.label, source.provider.label, source.quality].compactMap { $0 }.joined(separator: " · ") }
-        return [source.provider.label, source.langLabel, source.quality].compactMap { $0 }.joined(separator: " · ")
-    }
 }

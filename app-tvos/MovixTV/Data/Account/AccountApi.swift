@@ -157,6 +157,7 @@ nonisolated struct AccountApi: Sendable {
     /// Le serveur explique ses refus au sujet du code parental.
     private static func refusal(_ data: Data, status: Int) -> AccountError {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        if status == 400, root?["message"] as? String == "This WatchParty is full." { return .partyFull }
         guard let reason = root?["code"] as? String, reason.hasPrefix("PARENTAL_CODE_") else { return .http(status) }
         return .parental(reason)
     }

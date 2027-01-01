@@ -8,6 +8,8 @@ nonisolated enum AccountError: Error, Equatable {
     /// Refus au sujet du code parental : `code` de la réponse.
     case parental(String)
     case badResponse
+    /// Salon complet : le serveur répond 400, comme pour une demande mal écrite.
+    case partyFull
 }
 
 /// Réponse de `POST /api/tv/link/start`.

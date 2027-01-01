@@ -52,6 +52,7 @@ private struct DialogCover<Box: View>: ViewModifier {
                 isPresented = false
             }
             .dialogBox()
+            .followsReducedMotion()
             .onExitCommand { if dismissible { isPresented = false } }
         }
     }

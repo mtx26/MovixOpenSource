@@ -51,7 +51,7 @@ struct PosterGrid<Header: View>: View {
         let cells = cells
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 44) {
-                header()
+                if Header.self != EmptyView.self { VStack(alignment: .leading, spacing: Theme.Layout.titleGap) { header() } }
                 // Vide, la grille garderait le focus venu du rail sans rien à qui le donner.
                 if !cells.isEmpty {
                     LazyVGrid(columns: Theme.Layout.posterColumns, alignment: .leading, spacing: Theme.Layout.gridLineSpacing) {
