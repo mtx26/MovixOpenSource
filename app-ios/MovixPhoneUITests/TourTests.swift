@@ -28,12 +28,16 @@ final class TourTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
     }
 
-    func testEveryScreenOpens() {
+    private func launch() {
         continueAfterFailure = true
         app.launchArguments = ["-AppleLanguages", "(fr)"]
-        app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1"]
+        app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1", "MOVIX_FAKE_VIDEO": ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] ?? ""]
         app.launch()
         XCTAssertTrue(app.buttons["tab-home"].waitForExistence(timeout: 30), app.debugDescription)
+    }
+
+    func testEveryScreenOpens() {
+        launch()
         snapshot("t01-accueil", wait: 10)
         app.swipeUp()
         snapshot("t02-accueil-bas")
@@ -68,5 +72,46 @@ final class TourTests: XCTestCase {
         app.swipeUp()
         snapshot("t53-fiche-bas", wait: 2)
         open("Commentaires", as: "t54-commentaires")
+    }
+
+    /// Ce qui demande un compte : liaison, profils, réglages, pages des membres et TV en direct.
+    func testMemberScreensOpen() {
+        launch()
+        tab("profile")
+        if app.buttons["Se connecter"].firstMatch.waitForExistence(timeout: 5) {
+            app.buttons["Se connecter"].firstMatch.tap()
+            snapshot("u01-relier", wait: 2)
+        }
+        let member = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Camille'")).firstMatch
+        XCTAssertTrue(member.waitForExistence(timeout: 40), app.debugDescription)
+        snapshot("u02-apres-liaison", wait: 3)
+        // La liaison peut proposer aussitôt le choix du profil.
+        if app.buttons["Gérer les profils"].exists { member.tap() } else {
+            member.tap()
+            snapshot("u03-profils")
+            app.buttons["Fermer"].firstMatch.tap()
+        }
+        snapshot("u04-profil-relie", wait: 3)
+        tab("home")
+        snapshot("u05-accueil-relie")
+
+        tab("profile")
+        app.swipeUp()
+        open("Paramètres", as: "u10-parametres")
+        for (index, page) in ["Lecture", "Sous-titres", "Apparence", "Accueil", "Anti-spoil", "Mode enfant", "Clé VIP", "Langue", "Clé TMDB", "À propos"].enumerated() {
+            open(page, as: "u1\(index + 1)-\(page)")
+            back()
+        }
+
+        tab("explore")
+        for (index, page) in ["WatchParty", "Listes partagées", "Demandes", "Mon année"].enumerated() {
+            open(page, as: "u3\(index)-\(page)")
+            back()
+        }
+        open("TV en direct", as: "u40-direct")
+        let channel = app.buttons.matching(identifier: "channel").firstMatch
+        XCTAssertTrue(channel.waitForExistence(timeout: 10), app.debugDescription)
+        channel.tap()
+        snapshot("u41-lecteur-direct", wait: 8)
     }
 }

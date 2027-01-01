@@ -19,7 +19,8 @@ struct MovixPhoneApp: App {
                 .environment(model)
                 .environment(\.locale, model.language.locale)
                 .preferredColorScheme(.dark)
-                .tint(Theme.accent)
+                // Boutons des barres en blanc, comme les boutons ronds ; les formulaires gardent le rouge.
+                .tint(.white)
         }
         .onChange(of: scenePhase) { old, phase in
             switch phase {

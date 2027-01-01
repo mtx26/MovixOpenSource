@@ -192,6 +192,19 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             guard let video = ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] else { return (404, #"{"error":"not_found"}"#) }
             let page = "https://lecteur.movix.fake/e/1"
             return (200, json(["data": ["links": [page]], "m3u8ByPlayer": [page: video]]))
+        case let path where path.hasPrefix("/api/top10/"):
+            let titles = path.hasSuffix("/movies")
+                ? [(693134, "Dune : Deuxième partie", "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg"), (872585, "Oppenheimer", "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg")]
+                : [(94997, "House of the Dragon", "/7QMsOTMUswlwxJP0rTTZfmz2tX2.jpg"), (209867, "Frieren", "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg")]
+            return (200, json(["top10": titles.map { ["contentId": String($0.0), "title": $0.1, "posterPath": $0.2, "voteAverage": 8.1] as [String: Any] }]))
+        // Direct : mêmes chaînes dans chaque liste, lues avec `MOVIX_FAKE_VIDEO`.
+        case "/api/livetv/manifest":
+            return (200, json(["catalogs": [["id": "vavoo_france", "name": "France"], ["id": "vavoo_italy", "name": "Italy"]]]))
+        case let path where path.hasPrefix("/api/livetv/catalog/"):
+            let channels = [("Chaîne Une FHD (1)", "General"), ("Chaîne Une HD (2)", "General"), ("Chaîne Sport HD", "Sport"), ("Chaîne Info", "News")]
+            return (200, json(["metas": channels.enumerated().map { ["id": "fake\($0.offset)", "name": $0.element.0, "description": $0.element.1] }]))
+        case let path where path.hasPrefix("/api/livetv/stream/"):
+            return (200, json(["streams": ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"].map { [["title": "Direct", "url": $0]] } ?? []]))
         case "/api/wishboard", "/api/wishboard/user/requests", "/api/wishboard/user/votes":
             return (200, json(["requests": requests, "has_more": false]))
         case "/api/profiles":
@@ -207,8 +220,12 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             if path.hasPrefix("/api/profiles/"), path.hasSuffix("/data") {
                 // Ma liste au format du site : une chaîne JSON par clé.
                 let watchlist = #"[{"addedAt":"2026-12-20T10:00:00.000Z","id":693134,"poster_path":"/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg","title":"Dune : Deuxième partie","type":"movie"},{"addedAt":"2026-12-18T21:30:00.000Z","id":872585,"poster_path":"/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg","title":"Oppenheimer","type":"movie"}]"#
-                let escaped = watchlist.replacingOccurrences(of: "\"", with: "\\\"")
-                return (200, #"{"success":true,"data":{"watchlist_movie":"\#(escaped)"}}"#)
+                var data = ["watchlist_movie": watchlist]
+                // Un film commencé, pour voir « Reprendre ».
+                if ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] != nil {
+                    data["progress_693134"] = #"{"position":4200,"duration":9960,"timestamp":"2026-12-28T20:00:00.000Z"}"#
+                }
+                return (200, json(["success": true, "data": data]))
             }
             if path.hasPrefix("/api/profiles/") {
                 let id = String(path.dropFirst("/api/profiles/".count))

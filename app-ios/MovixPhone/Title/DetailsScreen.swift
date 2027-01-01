@@ -29,6 +29,8 @@ struct DetailsScreen: View {
     @State private var trailer: VideoClip?
     @State private var part: Part = .overview
     @State private var unfolded = false
+    /// L'en-tête est passé sous la barre du haut : elle prend un fond et le titre.
+    @State private var scrolled = false
 
     enum Part: CaseIterable, Hashable {
         case episodes, overview, cast, videos, comments, facts
@@ -69,14 +71,17 @@ struct DetailsScreen: View {
         .ignoresSafeArea(edges: .top)
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .navigationTitle(Text(verbatim: scrolled ? shown.title : ""))
+        .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
         .toolbar {
             if blocked == nil, details != nil {
                 Button { openURL(SiteLink.page("download/\(item.type.path)/\(item.id)", host: model.accounts.siteHost)) } label: {
                     Label("Télécharger sur le site", systemImage: "arrow.down.to.line")
                 }
             }
-            if let link = shareLink { ShareLink(item: link) { Label("Partager", systemImage: "square.and.arrow.up") } }
+            if blocked == nil {
+                ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
+            }
         }
         // Autre profil pendant que la fiche est ouverte : la restriction est revérifiée.
         .task(id: model.catalogRevision) { await load() }
@@ -97,14 +102,9 @@ struct DetailsScreen: View {
         }
     }
 
-    /// Adresse de la fiche sur le site.
-    private var shareLink: URL? {
-        model.accounts.siteHost.flatMap { URL(string: "https://\($0)/\(item.type == .tv ? "tv" : "movie")/\(item.id)") }
-    }
-
     private var content: some View {
         VStack(alignment: .leading, spacing: 24) {
-            header
+            header.onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 130 } action: { scrolled = $0 }
             VStack(alignment: .leading, spacing: 14) {
                 playButton
                 if let details {
@@ -198,7 +198,8 @@ struct DetailsScreen: View {
             }
             facts += details.genres.prefix(2).map { $0 }
         }
-        return facts.compactMap(\.self).joined(separator: " · ")
+        // Insécable avant le point : il ne commence jamais une ligne.
+        return facts.compactMap(\.self).joined(separator: "\u{00A0}· ")
     }
 
     // MARK: Boutons

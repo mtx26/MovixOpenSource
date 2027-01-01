@@ -143,7 +143,7 @@ struct CommentList: View {
         .confirmationDialog("Pourquoi le signaler ?", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible, presenting: reporting) { comment in
             ForEach(CommentReport.allCases, id: \.self) { reason in Button(reason.label) { Task { await thread?.report(comment, reason) } } }
         }
-        .alert(thread?.problem?.message ?? "", isPresented: Binding(get: { thread?.problem != nil }, set: { if !$0 { thread?.problem = nil } })) { Button("OK") {} }
+        .alert(thread?.problem?.message ?? "OK", isPresented: Binding(get: { thread?.problem != nil }, set: { if !$0 { thread?.problem = nil } })) { Button("OK") {} }
     }
 
     @ViewBuilder

@@ -9847,6 +9847,26 @@
           }
         }
       }
+    },
+    "Saison" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Season"
+          }
+        }
+      }
+    },
+    "illisible sur cet iPhone (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not playable on this iPhone (%@)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

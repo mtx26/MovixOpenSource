@@ -33,7 +33,7 @@ struct PlayerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("Fermer"))
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("Fermer")).tint(.white)
                 }
             }
         }
