@@ -1,0 +1,52 @@
+name: Captures iPhone
+on: push
+permissions: { contents: read }
+jobs:
+  captures:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: '22' }
+      - run: npm ci && npm run build:userscript
+        working-directory: app
+      - run: pod install
+        working-directory: app/ios
+      - name: Compiler (après)
+        working-directory: app/ios
+        run: |
+          xcodebuild build -quiet -workspace Movix.xcworkspace -scheme Movix -configuration Release -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO \
+            COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          cp -R "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/Movix.app" "$RUNNER_TEMP/apres.app"
+      - name: Code d'avant dans la même appli
+        working-directory: app
+        run: |
+          cp -R "$RUNNER_TEMP/apres.app" "$RUNNER_TEMP/avant.app"
+          git checkout -q 2ceef29dbc72756b0582e281eb4046f682a2c770 -- src
+          npx react-native bundle --platform ios --dev false --entry-file index.js --reset-cache \
+            --bundle-output "$RUNNER_TEMP/avant.app/main.jsbundle" --assets-dest "$RUNNER_TEMP/avant.app"
+      - name: Captures
+        run: |
+          mkdir -p images
+          read -r D NOM < <(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          r=[(tuple(map(int,re.findall(r"\d+",k.split("iOS-")[1]))),d) for k,v in json.load(sys.stdin)["devices"].items() if "iOS-" in k for d in v if re.fullmatch(r"iPhone \d+( Pro)?",d["name"])]
+          v,d=max(r,key=lambda x:(x[0],x[1]["name"])); print(d["udid"],d["name"],"iOS",".".join(map(str,v)))')
+          echo "$NOM" | tee images/appareil.txt
+          xcrun simctl boot $D; xcrun simctl bootstatus $D -b >/dev/null
+          xcrun simctl status_bar $D override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 --cellularBars 4
+          ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$RUNNER_TEMP/apres.app/Info.plist")
+          for v in avant apres; do
+            xcrun simctl uninstall $D $ID || true; xcrun simctl install $D "$RUNNER_TEMP/$v.app"
+            for l in fr en; do for e in maj dns; do
+              xcrun simctl launch --terminate-running-process $D $ID -ecran $e -AppleLanguages "($l)" -AppleLocale $l
+              sleep $([ $v$l$e = avantfrmaj ] && echo 40 || echo 15)
+              xcrun simctl io $D screenshot images/$v-$e-$l.png
+            done; done
+          done
+          xcrun simctl spawn $D log show --last 5m --predicate 'process == "Movix"' --style compact 2>/dev/null | grep -iE "javascript|fatal|exception" | tail -40 > images/journal.txt || true
+      - { if: always(), uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02, with: { name: images, path: images, retention-days: 2 } }
