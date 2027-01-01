@@ -61,6 +61,7 @@ struct PlayerPage: View {
             Chip(label: controller.subtitles.version.label.map { Text(verbatim: $0) } ?? Text("Audio"), icon: "waveform") { deck.panel = .settings }
             Chip(label: Text("Sous-titres"), icon: "captions.bubble") { deck.panel = .subtitles }
             Chip(label: Text("Réglages"), icon: "gearshape") { deck.panel = .settings }
+            KeepChip(controller: controller)
             if model.party != nil || model.accounts.ageLimit == 0 {
                 Chip(label: Text(verbatim: "WatchParty"), icon: "person.2", selected: model.party != nil) { deck.panel = .party }
             }

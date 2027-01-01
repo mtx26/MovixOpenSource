@@ -45,7 +45,10 @@ struct ExploreScreen: View {
                 Tile(title: "Séries", icon: "tv") { router.push(.browse(.series)) }
                 Tile(title: "Animés", icon: "sparkles.tv") { router.push(.browse(.anime)) }
                 Tile(title: "Filtrer", icon: "slider.horizontal.3") { router.push(.explore(.discover(DiscoverFilter()))) }
-                if model.accounts.ageLimit == 0 { Tile(title: "WatchParty", icon: "person.2.wave.2") { router.push(.parties) } }
+                if model.accounts.ageLimit == 0 {
+                    Tile(title: "TV en direct", icon: "tv.and.mediabox") { router.push(.live) }
+                    Tile(title: "WatchParty", icon: "person.2.wave.2") { router.push(.parties) }
+                }
                 ForEach(Array(Self.pages.enumerated()), id: \.offset) { _, entry in
                     if entry.page.isOpen(ageLimit: model.accounts.ageLimit) {
                         Tile(title: entry.title, icon: entry.icon) { router.push(.explore(entry.page)) }

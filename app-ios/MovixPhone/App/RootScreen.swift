@@ -42,7 +42,9 @@ struct RootScreen: View {
             .preferredColorScheme(.dark)
         }
         .overlay { if let target = router.playing { PlayerScreen(target: target).id(router.launches).transition(.move(edge: .bottom)) } }
+        .overlay { if let live = router.live { LivePlayerScreen(target: live).id(live).transition(.move(edge: .bottom)) } }
         .animation(.spring(response: 0.35, dampingFraction: 0.9), value: router.playing == nil)
+        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: router.live == nil)
         .alert(router.upcoming?.target.request.isTv == false ? "Film à venir" : "Épisode à venir", isPresented: $router.askingUpcoming) {
             Button("Annuler", role: .cancel) {}
             Button("Continuer quand même") { if let upcoming = router.upcoming { router.play(upcoming.target) } }
@@ -50,6 +52,7 @@ struct RootScreen: View {
             Text("\(router.upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Tu peux quand même essayer de lancer la lecture.")
         }
         .newAddressPrompt()
+        .plansAlerts()
         .environment(router)
         .sensoryFeedback(.selection, trigger: router.tab)
         .task { await start() }
@@ -92,6 +95,9 @@ struct RootScreen: View {
         case .explore(let page): ExploreDestination(page: page)
         case .settings(let page): if let page { SettingsDestination(page: page) } else { SettingsScreen() }
         case .parties: PartiesScreen()
+        case .live: LiveScreen()
+        case .alerts: AlertsScreen()
+        case .downloads: DownloadsScreen()
         }
     }
 

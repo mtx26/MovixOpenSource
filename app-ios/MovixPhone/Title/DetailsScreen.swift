@@ -31,7 +31,7 @@ struct DetailsScreen: View {
     @State private var unfolded = false
 
     enum Part: CaseIterable, Hashable {
-        case episodes, overview, cast, videos, facts
+        case episodes, overview, cast, videos, comments, facts
 
         var title: LocalizedStringKey {
             switch self {
@@ -39,6 +39,7 @@ struct DetailsScreen: View {
             case .overview: "Aperçu"
             case .cast: "Distribution"
             case .videos: "Vidéos"
+            case .comments: "Commentaires"
             case .facts: "Détails"
             }
         }
@@ -70,6 +71,11 @@ struct DetailsScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
+            if blocked == nil, details != nil {
+                Button { openURL(SiteLink.page("download/\(item.type.path)/\(item.id)", host: model.accounts.siteHost)) } label: {
+                    Label("Télécharger sur le site", systemImage: "arrow.down.to.line")
+                }
+            }
             if let link = shareLink { ShareLink(item: link) { Label("Partager", systemImage: "square.and.arrow.up") } }
         }
         // Autre profil pendant que la fiche est ouverte : la restriction est revérifiée.
@@ -332,7 +338,7 @@ struct DetailsScreen: View {
         Part.allCases.filter { part in
             switch part {
             case .episodes: item.type == .tv && !seasonNumbers(details).isEmpty
-            case .overview, .facts: true
+            case .overview, .comments, .facts: true
             case .cast: !details.cast.isEmpty
             case .videos: !clips.isEmpty
             }
@@ -357,6 +363,7 @@ struct DetailsScreen: View {
         case .videos:
             LazyVStack(spacing: 18) { ForEach(clips) { clip in ClipButton(clip: clip) { trailer = clip } } }
                 .padding(.horizontal, Ink.side)
+        case .comments: CommentList(item: details.item)
         case .facts: factList(details)
         }
     }

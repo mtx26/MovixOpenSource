@@ -119,10 +119,10 @@ struct PlayerControls: View {
                         origin = Double(AVAudioSession.sharedInstance().outputVolume)
                     } else { mode = move.height > 0 ? .down : Mode.none }
                 }
-                let level = min(max(origin - move.height / (size.height * 0.7), 0), 1)
+                let level: Double = min(max(origin - Double(move.height / size.height) / 0.7, 0), 1)
                 switch mode {
                 // Toute la largeur : 3 minutes, pour viser juste.
-                case .seek: deck.scrub = min(max(origin + move.width / size.width * 180, 0), controller.duration)
+                case .seek: deck.scrub = min(max(origin + Double(move.width / size.width) * 180, 0), controller.duration)
                 case .down: pull = max(0, move.height)
                 case .brightness: deck.setBrightness(level)
                 case .volume: deck.setVolume(level)

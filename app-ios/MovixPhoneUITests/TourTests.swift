@@ -40,7 +40,7 @@ final class TourTests: XCTestCase {
 
         tab("explore")
         snapshot("t03-explorer")
-        for (index, page) in ["Films", "Séries", "Top 10 de Movix", "Calendrier", "Au hasard", "Sagas", "CinéGraph", "Filtrer"].enumerated() {
+        for (index, page) in ["Films", "Séries", "Top 10 de Movix", "Calendrier", "Au hasard", "Sagas", "CinéGraph", "Filtrer", "TV en direct"].enumerated() {
             open(page, as: "t1\(index)-\(page)")
             back()
         }
@@ -51,6 +51,10 @@ final class TourTests: XCTestCase {
 
         tab("profile")
         snapshot("t40-profil")
+        for (index, page) in ["Mes alertes", "Téléchargements"].enumerated() {
+            open(page, as: "t4\(index + 1)-\(page)")
+            back()
+        }
 
         tab("search")
         let field = app.textFields["search-field"]
@@ -63,5 +67,6 @@ final class TourTests: XCTestCase {
         snapshot("t52-fiche", wait: 6)
         app.swipeUp()
         snapshot("t53-fiche-bas", wait: 2)
+        open("Commentaires", as: "t54-commentaires")
     }
 }

@@ -40,6 +40,8 @@ struct ProfileScreen: View {
                     Tile(title: "Favoris", icon: "heart", count: model.entries(.favorites).count) { router.openLibrary(.shelf(.favorites)) }
                     if ExplorePage.year.isOpen(ageLimit: model.accounts.ageLimit) { Tile(title: "Mon année", icon: "chart.bar") { router.push(.explore(.year)) } }
                     Tile(title: "Calendrier", icon: "calendar") { router.push(.explore(.calendar)) }
+                    Tile(title: "Mes alertes", icon: "bell", count: Library.alerts(model.store.values).count) { router.push(.alerts) }
+                    Tile(title: "Téléchargements", icon: "arrow.down.circle") { router.push(.downloads) }
                 }
                 Button { router.push(.settings(nil)) } label: { Label("Paramètres", systemImage: "gearshape") }
                     .buttonStyle(WideButtonStyle(primary: false))

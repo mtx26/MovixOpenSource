@@ -34,6 +34,8 @@ enum Route: Hashable {
     case explore(ExplorePage)
     case settings(SettingsPage?)
     case parties
+    case live
+    case alerts, downloads
 }
 
 /// Feuilles par-dessus la page.
@@ -58,6 +60,8 @@ final class Router {
     var paths: [AppTab: [Route]] = [:]
     var overlay: Overlay?
     var playing: PlayTarget?
+    /// Chaîne ouverte en direct.
+    var live: LiveTarget?
     /// Lecteur réduit en fenêtre flottante, par-dessus les pages.
     var minimized = false
     /// Hausse à chaque lancement : le lecteur d'avant s'arrête.
@@ -113,7 +117,15 @@ final class Router {
         launches += 1
         self.joining = joining
         minimized = false
+        live = nil
         playing = target
+    }
+
+    /// Le film en cours se ferme : un seul son à la fois.
+    func watch(_ channel: LiveTarget) {
+        playing = nil
+        minimized = false
+        live = channel
     }
 
     /// Film, ou épisode à reprendre d'une série.
@@ -137,9 +149,10 @@ final class Router {
 
     /// Profil devenu limité : quitte la première page qui lui est fermée, et celles ouvertes depuis elle.
     func leaveClosedPages() {
+        live = nil
         for (tab, path) in paths {
             let closed = path.firstIndex { route in
-                if route == .parties { return true }
+                if route == .parties || route == .live { return true }
                 guard case .explore(let page) = route else { return false }
                 return page.closedUnderLimit
             }

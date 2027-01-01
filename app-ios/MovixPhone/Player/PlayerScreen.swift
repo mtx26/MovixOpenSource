@@ -141,6 +141,7 @@ struct PlayerScreen: View {
         // Remplacé par un autre lecteur : l'écran et le salon sont à lui.
         guard router.playing == nil else { return }
         model.leaveParty()
+        guard router.live == nil else { return }
         PhoneDelegate.allowTurning(false)
         // La musique d'une autre appli peut reprendre.
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

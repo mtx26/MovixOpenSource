@@ -12,8 +12,36 @@ struct LinkScreen: View {
     @State private var failed = false
     /// Chaque nouvelle valeur demande un nouveau code (expiration, échec).
     @State private var generation = 0
+    /// Code parental donné, ou pas demandé : vaut pour toute la feuille.
+    @State private var unlocked = false
+    @State private var parentalRequest: ParentalRequest?
+
+    /// Profil limité : relier un autre compte lèverait sa limite. Contrôlé ici, quel que soit le bouton qui ouvre la feuille.
+    private var closed: Bool { !unlocked && model.accounts.parental.locks(limit: model.accounts.ageLimit) }
 
     var body: some View {
+        Group {
+            if closed {
+                VStack {
+                    HStack { Spacer(); RoundButton(title: "Fermer", icon: "xmark") { dismiss() } }.padding(Ink.side)
+                    Spacer()
+                    StateView(icon: "lock", title: "Code parental", detail: "Entre le code parental pour continuer.", action: "Continuer", perform: askCode)
+                    Spacer()
+                }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .background(Ink.background)
+                .onAppear(perform: askCode)
+            } else {
+                linking.onAppear { unlocked = true }
+            }
+        }
+        .parentalGate($parentalRequest)
+    }
+
+    private func askCode() { parentalRequest = ParentalRequest(kind: .verify) { _ in unlocked = true } }
+
+    private var linking: some View {
         ScrollView {
             VStack(spacing: 24) {
                 HStack { Spacer(); RoundButton(title: "Fermer", icon: "xmark") { dismiss() } }

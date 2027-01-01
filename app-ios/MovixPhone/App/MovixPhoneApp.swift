@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UserNotifications
 
 @main
 struct MovixPhoneApp: App {
@@ -36,6 +37,18 @@ struct MovixPhoneApp: App {
 final class PhoneDelegate: NSObject, UIApplicationDelegate {
     private static var turns = false
 
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        DownloadStore.shared.start()
+        return true
+    }
+
+    /// Téléchargement fini pendant que l'appli était fermée.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
+        DownloadStore.shared.onEventsHandled[identifier] = completionHandler
+        DownloadStore.shared.start()
+    }
+
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
         Self.turns ? .allButUpsideDown : .portrait
     }
@@ -52,6 +65,17 @@ final class PhoneDelegate: NSObject, UIApplicationDelegate {
     static func turn(_ mask: UIInterfaceOrientationMask) {
         scene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
     }
+}
+
+extension PhoneDelegate: @preconcurrency UNUserNotificationCenterDelegate {
+    /// Alerte touchée : la fiche de la série s'ouvre.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+        if let link = response.notification.request.content.userInfo["link"] as? String, let url = URL(string: link) { UIApplication.shared.open(url) }
+        done()
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) { done([.banner, .sound]) }
 }
 
 extension AppModel {
