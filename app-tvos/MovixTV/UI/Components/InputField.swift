@@ -10,21 +10,25 @@ struct InputField: View {
     var capitals: UITextAutocapitalizationType = .sentences
     /// Choisi à l'ouverture de l'écran.
     var first = false
+    /// Clé ou code : écrit en points.
+    var hidden = false
     @State private var editing = false
     @Environment(\.rootFocus) private var rootFocus
 
+    private var shown: String { hidden ? String(repeating: "•", count: text.count) : text }
+
     var body: some View {
         Button { editing = true } label: {
-            Text(verbatim: text.isEmpty ? label : text)
+            Text(verbatim: text.isEmpty ? label : shown)
                 .foregroundStyle(text.isEmpty ? Theme.textMuted : Theme.text)
                 .lineLimit(1)
         }
         .buttonStyle(FieldStyle())
         // Sur le bouton même : posée autour du clavier caché, la demande de focus se perd dans le menu.
         .prefersRootFocus(first, in: rootFocus)
-        .background { Keyboard(label: label, text: $text, capitals: capitals, editing: $editing).opacity(0.01).accessibilityHidden(true) }
+        .background { Keyboard(label: label, text: $text, capitals: capitals, hidden: hidden, editing: $editing).opacity(0.01).accessibilityHidden(true) }
         .accessibilityLabel(Text(verbatim: label))
-        .accessibilityValue(Text(verbatim: text))
+        .accessibilityValue(Text(verbatim: shown))
     }
 
     private struct FieldStyle: ButtonStyle {
@@ -47,8 +51,8 @@ struct InputField: View {
                 .font(Theme.body(30, weight: .semibold))
                 .padding(.horizontal, 32)
                 .frame(height: 92)
-                .background(Color(hex: 0x151515), in: RoundedRectangle(cornerRadius: 20))
-                .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(focused ? Theme.text : Color(hex: 0x2A2A2A), lineWidth: 4) }
+                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+                .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(focused ? Theme.text : Theme.line, lineWidth: 4) }
             }
         }
     }
@@ -59,6 +63,7 @@ private struct Keyboard: UIViewRepresentable {
     let label: String
     @Binding var text: String
     let capitals: UITextAutocapitalizationType
+    let hidden: Bool
     @Binding var editing: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -68,6 +73,7 @@ private struct Keyboard: UIViewRepresentable {
         field.placeholder = label
         field.autocapitalizationType = capitals
         field.autocorrectionType = .no
+        field.isSecureTextEntry = hidden
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed), for: .editingChanged)
         field.addTarget(context.coordinator, action: #selector(Coordinator.ended), for: .editingDidEnd)
         return field

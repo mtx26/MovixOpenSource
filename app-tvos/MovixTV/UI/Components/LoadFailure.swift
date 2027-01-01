@@ -4,12 +4,15 @@ import SwiftUI
 /// Sans rien au-dessus, c'est `MessageView`.
 struct LoadFailure: View {
     let title: LocalizedStringKey
+    /// La page vient du serveur Movix, pas de TMDB.
+    let movix: Bool
     let retry: () -> Void
     @Environment(\.rootFocus) private var rootFocus
     @Environment(\.openingTab) private var openingTab
 
-    init(_ title: LocalizedStringKey, retry: @escaping () -> Void) {
+    init(_ title: LocalizedStringKey, movix: Bool = false, retry: @escaping () -> Void) {
         self.title = title
+        self.movix = movix
         self.retry = retry
     }
 
@@ -18,9 +21,9 @@ struct LoadFailure: View {
             Text(title)
                 .font(Theme.display(34))
                 .foregroundStyle(Theme.text)
-            Text("Vérifie la connexion de la télé, puis réessaie.")
+            Text(reason)
                 .font(Theme.body(27))
-                .foregroundStyle(Color(hex: 0xD2D2CE))
+                .foregroundStyle(Theme.textSoft)
             Button {
                 // Le bouton va disparaître : la sélection retourne d'abord à l'onglet choisi.
                 openingTab?.back()
@@ -32,6 +35,14 @@ struct LoadFailure: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Bas, depuis n'importe quel bouton au-dessus, atteint « Réessayer ».
         .focusSection()
+    }
+}
+
+extension LoadFailure {
+    /// La vraie cause : la télé sans réseau, ou le serveur.
+    private var reason: LocalizedStringKey {
+        if !EncryptedDns.shared.online { return "Pas de connexion internet. Vérifie la connexion de la télé, puis réessaie." }
+        return movix ? "Le serveur Movix ne répond pas. Réessaie dans un instant." : "Vérifie la connexion de la télé, puis réessaie."
     }
 }
 

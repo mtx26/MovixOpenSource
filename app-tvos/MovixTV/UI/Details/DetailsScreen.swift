@@ -35,7 +35,7 @@ struct DetailsScreen: View {
                 }
                 .padding(.leading, 120)
             } else if failed {
-                MessageView(title: "Impossible de charger le catalogue", message: "Vérifie la connexion de la télé, puis réessaie.",
+                MessageView(title: "Catalogue injoignable", message: "Vérifie la connexion de la télé, puis réessaie.",
                             action: "Réessayer") { Task { await load() } }
                     .padding(.leading, 120)
             } else if details != nil || model.accounts.ageLimit == 0 {
@@ -84,11 +84,19 @@ struct DetailsScreen: View {
     private func sections(_ details: Details) -> some View {
         buttons(details)
         if item.type == .tv, !animePending, !seasonNumbers(details).isEmpty {
-            seasonPicker(details)
+            VStack(alignment: .leading, spacing: 12) {
+                seasonPicker(details)
+                // L'appui long ne se devine pas. En mode animés, les épisodes n'ont pas de menu.
+                if !animeMode {
+                    Text("Maintenir OK pour les options")
+                        .font(Theme.body(24))
+                        .foregroundStyle(Theme.textMuted)
+                }
+            }
             episodeRow(details)
         }
         if let saga = details.saga {
-            SagaRow(saga: saga)
+            SagaRow(saga: saga, current: item.id)
         }
         if !details.cast.isEmpty {
             CastRow(cast: details.cast)
@@ -135,7 +143,8 @@ struct DetailsScreen: View {
                 .lineLimit(2)
                 .frame(maxWidth: 1300, alignment: .leading)
             MetaLine(item: shown, details: details, full: true,
-                     episodes: animeMode ? anime?.seasons.reduce(0) { $0 + $1.episodes.count } : nil)
+                     episodes: animeMode ? anime?.seasons.reduce(0) { $0 + $1.episodes.count } : nil,
+                     watched: model.isIn(.watched, item))
             if !shown.overview.isEmpty {
                 (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: shown.overview))
                     .font(Theme.body(27))
@@ -288,6 +297,8 @@ struct DetailsScreen: View {
 
     private func episodeRow(_ details: Details) -> some View {
         let watched = Library.watchedEpisodes(model.store.values, item.id)
+        let spoiler = AntiSpoiler.read(model.store.values)
+        let show = TmdbImage.landscape(details.item.backdropPath)
         return ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: 36) {
                 ForEach(episodes) { episode in
@@ -297,10 +308,10 @@ struct DetailsScreen: View {
                     let ratio = progress.map { $0.duration > 0 ? $0.position / $0.duration : 0 }
                     let button = Button { launch(details, season: s, episode: episode.number) } label: {
                         if animeMode {
-                            EpisodeCard(episode: episode, watched: seen, ratio: ratio,
-                                        animeBackdrop: TmdbImage.landscape(details.item.backdropPath), anime: true)
+                            EpisodeCard(episode: episode, watched: seen, ratio: ratio, show: show, anime: true)
                         } else {
-                            EpisodeCard(episode: AntiSpoiler.read(model.store.values).masked(episode, watched: seen), watched: seen, ratio: ratio)
+                            EpisodeCard(episode: spoiler.masked(episode, watched: seen), watched: seen, ratio: ratio, show: show,
+                                        hidesImage: spoiler.hidesImage(watched: seen), hidesOverview: spoiler.hidesOverview(watched: seen))
                         }
                     }
                     .buttonStyle(CardButtonStyle())

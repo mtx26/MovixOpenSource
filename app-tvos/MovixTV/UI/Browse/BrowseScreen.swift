@@ -52,11 +52,11 @@ struct BrowseScreen: View {
         ZStack(alignment: .topLeading) {
             switch visibleState {
             case .loading:
-                Waiting()
+                EmptyRows()
             case .missingKey:
                 MessageView(
                     title: "Ajoute ta clé TMDB",
-                    message: "Le catalogue vient de TMDB. Crée une clé gratuite sur themoviedb.org, puis saisis-la dans les paramètres.",
+                    message: "Les affiches et les fiches viennent de TMDB. Crée une clé gratuite sur themoviedb.org, puis entre-la dans les paramètres.",
                     action: "Ouvrir les paramètres"
                 ) { router.show(.settings) }
             case .failed:
@@ -74,7 +74,7 @@ struct BrowseScreen: View {
             case .emptyForProfile:
                 MessageView(
                     title: "Rien pour ce profil ici",
-                    message: "Aucun titre de cette page n'est classé pour l'âge de ce profil.",
+                    message: "Les titres de cette page dépassent la restriction d'âge du profil (\(model.accounts.ageLimit ?? 0)+).",
                     action: "Réessayer"
                 ) { Task { await load() } }
             case .loaded(let rows):
@@ -89,6 +89,7 @@ struct BrowseScreen: View {
             }
         }
         .task(id: LoadKey(revision: model.catalogRevision, homeRows: page == .home ? model.homeRows : nil, profile: tasteProfile)) { await load() }
+        .task(id: model.unverifiedNext.map(\.key)) { await model.verifyNext() }
         .task(id: ContinueFilterKey(entries: model.continueWatching, revision: model.catalogRevision)) {
             guard page == .home, model.accounts.ageLimit != 0 else { return }
             let revision = model.catalogRevision
@@ -453,6 +454,31 @@ extension ContinueEntry {
     }
 }
 
+/// Rangées à venir : des cases vides à leur place, pour que la page ne saute pas à leur arrivée.
+private struct EmptyRows: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Layout.rowGap) {
+            ForEach(0..<2, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing + 20) {
+                    RoundedRectangle(cornerRadius: 8).fill(Theme.surface).frame(width: 320, height: 36)
+                    HStack(spacing: Theme.Layout.rowSpacing) {
+                        ForEach(0..<7, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius).fill(Theme.surface)
+                                .frame(width: Theme.Layout.poster.width, height: Theme.Layout.poster.height)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.leading, Theme.Layout.contentLeading)
+        .padding(.top, 470 + 36)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .clipped()
+        .accessibilityElement()
+        .accessibilityLabel(Text("Chargement…"))
+    }
+}
+
 /// Image de fond de la bannière, fondue vers la gauche et vers le bas.
 struct HeroBackdrop: View {
     let path: String?
@@ -521,7 +547,7 @@ struct HeroInfo: View {
                     .lineSpacing(9)
                     .foregroundStyle(Theme.text.opacity(0.85))
                     .lineLimit(2, reservesSpace: true)
-                    .frame(maxWidth: 860, alignment: .leading)
+                    .frame(maxWidth: 760, alignment: .leading)
             }
             .id(item.key)
             .transition(.opacity)
@@ -537,10 +563,13 @@ struct MetaLine: View {
     var full = false
     /// Mode anime : ses propres épisodes, à la place de ceux de TMDB.
     var episodes: Int?
+    /// Titre marqué « Vu » (fiche).
+    var watched = false
     @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: 28) {
+            if watched { Text("✓ Vu").foregroundStyle(Theme.text) }
             if full {
                 year
                 certification
@@ -652,7 +681,7 @@ struct MessageView: View {
             Text(message)
                 .font(Theme.body(27))
                 .lineSpacing(8)
-                .foregroundStyle(Color(hex: 0xD2D2CE))
+                .foregroundStyle(Theme.textSoft)
             if let action {
                 Button(action: perform) { Text(action) }
                     .buttonStyle(PillButtonStyle())

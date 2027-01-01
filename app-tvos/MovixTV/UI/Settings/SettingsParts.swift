@@ -107,7 +107,7 @@ struct SettingsToggle: View {
 
         private var track: Color {
             if isOn { return Theme.accent }
-            return Color(hex: focused ? 0x6B6B6B : 0x2A2A2A)
+            return focused ? Theme.railIdle : Theme.line
         }
 
         var body: some View {
@@ -253,7 +253,7 @@ struct SettingsArrow: View {
         var body: some View {
             configuration.label
                 .font(.system(size: 26, weight: .semibold))
-                .foregroundStyle(focused ? Theme.background : (enabled ? Theme.text : Color(hex: 0x6B6B6B)))
+                .foregroundStyle(focused ? Theme.background : (enabled ? Theme.text : Theme.railIdle))
                 .frame(width: 72, height: 72)
                 .background(RoundedRectangle(cornerRadius: 20).fill(focused ? Theme.text : Theme.surface))
                 .scaleEffect(configuration.isPressed ? 0.93 : 1)
@@ -291,7 +291,7 @@ struct SwatchButtonStyle: ButtonStyle {
                 .padding(12)
                 .overlay { Circle().strokeBorder(focused ? Theme.text : .clear, lineWidth: 6) }
                 .frame(width: 104, height: 104)
-                .scaleEffect(configuration.isPressed ? 0.95 : (focused ? 1.12 : 1))
+                .scaleEffect(configuration.isPressed ? 0.93 : (focused ? 1.12 : 1))
                 .animation(.easeOut(duration: 0.15), value: focused)
                 .accessibilityAddTraits(selected ? .isSelected : [])
         }

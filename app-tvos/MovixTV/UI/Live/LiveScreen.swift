@@ -84,7 +84,7 @@ struct LiveScreen: View {
                     }
                 }
                 if failed {
-                    LoadFailure("Chaînes injoignables") { attempt += 1 }
+                    LoadFailure("Chaînes injoignables", movix: true) { attempt += 1 }
                         // Sans onglet, « Réessayer » est le seul élément de la page : il prend la sélection comme tel.
                         .transformEnvironment(\.openingTab) { if catalogs.isEmpty { $0 = nil } }
                 } else if channels == nil {

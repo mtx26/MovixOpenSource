@@ -52,7 +52,7 @@ struct SharedListsScreen: View {
     @ViewBuilder
     private var content: some View {
         if failed {
-            LoadFailure("Listes injoignables") { Task { await load() } }
+            LoadFailure("Listes injoignables", movix: true) { Task { await load() } }
         } else if lists == nil {
             Waiting()
         } else if shown.isEmpty {

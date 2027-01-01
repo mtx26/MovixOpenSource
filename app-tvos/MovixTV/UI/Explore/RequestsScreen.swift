@@ -61,7 +61,7 @@ struct RequestsScreen: View {
     @ViewBuilder
     private var content: some View {
         if feed.failed {
-            LoadFailure("Demandes injoignables") { attempt += 1 }
+            LoadFailure("Demandes injoignables", movix: true) { attempt += 1 }
         } else if let requests = feed.items {
             if requests.isEmpty {
                 Text(scope == .all && filter.status != nil ? "Aucune demande ne correspond à ce filtre." : "Aucune demande. Une demande se fait sur le site Movix.").font(Theme.body(28)).foregroundStyle(Theme.textMuted)

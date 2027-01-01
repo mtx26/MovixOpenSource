@@ -123,8 +123,10 @@ struct ProfileEditorView: View {
                     }
                 }
                 Group {
-                    if draft.limit <= 0 || draft.limit >= 18 {
+                    if draft.limit <= 0 {
                         Text("Tous les titres sont proposés.")
+                    } else if draft.limit >= 18 {
+                        Text("18+ : tout le catalogue est proposé.")
                     } else {
                         Text("Restriction d'âge : \(draft.limit)+. Seuls les titres classés pour cet âge sont proposés.")
                     }
@@ -143,7 +145,7 @@ struct ProfileEditorView: View {
                         .focused($focus, equals: .cancel)
                     if !creating && deleteBlock == nil {
                         Button(action: onDelete) {
-                            Label("Supprimer le profil", systemImage: "trash")
+                            Text("Supprimer le profil")
                         }
                         .buttonStyle(PillButtonStyle())
                         .focused($focus, equals: .delete)
@@ -197,14 +199,18 @@ private struct EditorAvatar: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            ProfileAvatar(profile: profile, siteHost: siteHost, size: 260)
+            ProfileAvatar(profile: profile, siteHost: siteHost, size: 248)
                 .overlay(alignment: .bottomTrailing) {
+                    if let limit = profile.ageRestriction, limit > 0 { ProfileAgeBadge(limit: limit).offset(x: 2, y: 2) }
+                }
+                .overlay(alignment: .topTrailing) {
                     Image(systemName: "pencil")
                         .font(.system(size: 30, weight: .bold))
                         .foregroundStyle(Theme.text)
                         .frame(width: 64, height: 64)
                         .background(Circle().fill(Theme.surface))
                         .overlay(Circle().stroke(Theme.background, lineWidth: 6))
+                        .offset(x: 6, y: -6)
                 }
                 .cardFocusEffect(state)
             Text("Changer l'avatar")
@@ -247,25 +253,33 @@ struct ProfileDeleteConfirm: View {
     private enum Choice: Hashable { case keep, delete }
 
     var body: some View {
-        VStack(spacing: 40) {
-            ProfileAvatar(profile: profile, siteHost: siteHost, size: 200)
+        // Une question comme les autres : boîte au centre, réponse sans risque d'abord.
+        VStack(alignment: .leading, spacing: 32) {
+            HStack(spacing: 28) {
+                ProfileAvatar(profile: profile, siteHost: siteHost, size: 96)
+                Text("Supprimer « \(profile.name) » ?")
+                    .font(Theme.display(44))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(2)
+            }
             Text("Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.")
-                .font(Theme.body(30))
-                .foregroundStyle(Theme.textMuted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 1100)
+                .font(Theme.body(27))
+                .lineSpacing(8)
+                .foregroundStyle(Theme.textSoft)
             HStack(spacing: Theme.Layout.buttonSpacing) {
                 Button(action: onKeep) { Text("Garder le profil") }
                     .buttonStyle(PillButtonStyle())
                     .focused($focus, equals: .keep)
-                Button(action: onConfirm) { Label("Supprimer définitivement", systemImage: "trash") }
+                Button(action: onConfirm) { Text("Supprimer définitivement") }
                     .buttonStyle(PillButtonStyle())
                     .focused($focus, equals: .delete)
             }
             .disabled(busy != nil)
-            ProfileStatusLine(busy: busy, failure: failure)
-                .multilineTextAlignment(.center)
+            if busy != nil || failure != nil { ProfileStatusLine(busy: busy, failure: failure) }
         }
+        .padding(56)
+        .frame(width: 1040, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 28).fill(Theme.surface))
         .onAppear { Task { @MainActor in focus = .keep } }
     }
 }

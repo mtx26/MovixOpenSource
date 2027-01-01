@@ -71,7 +71,7 @@ nonisolated struct AccountApi: Sendable {
         let data = try await send("GET", "api/history/continue?profileId=\(Self.segment(profileId))&language=\(language)", body: nil, token: token)
         let row = try decode(ServerContinueRow.self, data)
         guard row.complete == true else { throw AccountError.badResponse }
-        return (row.items ?? []).compactMap { $0.value?.entry }
+        return (row.items ?? []).compactMap { $0.value?.entry(language: language) }
     }
 
     /// Recommandations du profil ; le serveur les calcule au premier appel, puis les garde.
@@ -248,7 +248,7 @@ private nonisolated struct ServerContinueRow: Decodable {
         var animeMode: Bool?
 
         /// `nil` : type inconnu ou titre absent de TMDB.
-        var entry: ContinueEntry? {
+        func entry(language: String) -> ContinueEntry? {
             guard let type = MediaType(rawValue: mediaType), let title, !title.isEmpty else { return nil }
             let season = type == .tv ? season ?? 1 : nil
             let episode = type == .tv ? episode ?? 1 : nil
@@ -258,7 +258,7 @@ private nonisolated struct ServerContinueRow: Decodable {
                 progress: Progress(position: position ?? 0, duration: duration ?? 0, timestamp: lastWatchedAt ?? ""),
                 meta: WatchMeta(title: title, backdropPath: backdropPath ?? posterPath, episodeName: episodeName,
                                 overview: episodeOverview.flatMap { $0.isEmpty ? nil : $0 } ?? overview,
-                                rating: rating, year: year.map(String.init)),
+                                rating: rating, year: year.map(String.init), language: language),
                 animeMode: animeMode)
         }
     }
