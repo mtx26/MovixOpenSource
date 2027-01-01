@@ -28,6 +28,7 @@ import { isHiddenOnTv } from '../routing/registry';
 import { useAgeUnrestricted } from '../hooks/useAgeUnrestricted';
 import { WRAPPED_HOME_BANNER_KEY, wrappedHomeBannerYear } from '../utils/wrappedPromo';
 import { useHeroTitles } from '../hooks/useHeroTitles';
+import type { TitlesRequest } from '../services/catalogRows';
 import { ROWS, rowTitle } from '../utils/catalogRows';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 
@@ -302,10 +303,6 @@ interface ContinueWatching {
   };
 }
 
-type ContinueWatchingRemoval =
-  | { type: 'item'; itemId: number; mediaType: 'movie' | 'tv' }
-  | { type: 'all' };
-
 const inferHomeMediaType = (item: any): 'tv' | 'movie' =>
   item.media_type || item.mediaType || (item.first_air_date ? 'tv' : 'movie');
 
@@ -346,7 +343,7 @@ const Home: React.FC = () => {
     closedYear: readLocalStorage(WRAPPED_HOME_BANNER_KEY),
     tv: isHiddenOnTv('/wrapped'),
   }));
-  const { titles: heroTitles } = useHeroTitles(ROWS.tendances!, tmdbLanguage);
+  const { titles: heroTitles } = useHeroTitles(ROWS.tendances as TitlesRequest, tmdbLanguage);
   const [heroItems, setHeroItems] = useState<Media[] | null>(null);
   const [featuredSeries, setFeaturedSeries] = useState<any>(null);
   const featuredAllowed = useAgeRestrictedContent(FEATURED_SERIES).items.length > 0;
@@ -355,7 +352,7 @@ const Home: React.FC = () => {
   });
 
   const [continueWatching, setContinueWatching] = useState<ContinueWatching[]>([]);
-  const [continueWatchingRemoval, setContinueWatchingRemoval] = useState<ContinueWatchingRemoval | null>(null);
+  const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
   const [personalizedReco, setPersonalizedReco] = useState<PersonalizedRecommendations | null>(null);
 
   // Track page visit for Movix Wrapped
@@ -625,29 +622,22 @@ const Home: React.FC = () => {
 
   const removeFromContinueWatching = useCallback((itemId: number, mediaType: string) => {
     if (mediaType !== 'movie' && mediaType !== 'tv') return;
-    setContinueWatchingRemoval({ type: 'item', itemId, mediaType });
-  }, []);
+    deleteContinueWatchingItem(itemId, mediaType);
+  }, [deleteContinueWatchingItem]);
 
   const removeAllContinueWatching = useCallback(() => {
-    setContinueWatchingRemoval({ type: 'all' });
+    setConfirmingRemoveAll(true);
   }, []);
 
-  const confirmContinueWatchingRemoval = useCallback(() => {
-    if (!continueWatchingRemoval) return;
-
-    if (continueWatchingRemoval.type === 'all') {
-      localStorage.setItem('continueWatching', JSON.stringify({ movies: [], tv: [] }));
-      // Vidage côté serveur en une seule requête, au mieux (un échec laisse
-      // le vidage local) ; les cartes affichées restent filtrées des
-      // lectures suivantes de la session.
-      void hideAllContinueWatching(continueWatching.map((item) => ({ mediaType: item.media_type, id: item.id })));
-      setContinueWatching([]);
-    } else {
-      deleteContinueWatchingItem(continueWatchingRemoval.itemId, continueWatchingRemoval.mediaType);
-    }
-
-    setContinueWatchingRemoval(null);
-  }, [continueWatching, continueWatchingRemoval, deleteContinueWatchingItem]);
+  const confirmRemoveAll = useCallback(() => {
+    localStorage.setItem('continueWatching', JSON.stringify({ movies: [], tv: [] }));
+    // Vidage côté serveur en une seule requête, au mieux (un échec laisse
+    // le vidage local) ; les cartes affichées restent filtrées des
+    // lectures suivantes.
+    void hideAllContinueWatching(continueWatching.map((item) => ({ mediaType: item.media_type, id: item.id })));
+    setContinueWatching([]);
+    setConfirmingRemoveAll(false);
+  }, [continueWatching]);
 
   useEffect(() => {
     // Simple title for homepage
@@ -886,17 +876,13 @@ const Home: React.FC = () => {
         </div>
       </motion.div>
       <ConfirmDialog
-        isOpen={continueWatchingRemoval !== null}
+        isOpen={confirmingRemoveAll}
         title={t('common.delete')}
-        message={t(
-          continueWatchingRemoval?.type === 'all'
-            ? 'home.confirmRemoveAll'
-            : 'home.confirmRemoveItem'
-        )}
+        message={t('home.confirmRemoveAll')}
         confirmLabel={t('common.delete')}
         variant="destructive"
-        onConfirm={confirmContinueWatchingRemoval}
-        onCancel={() => setContinueWatchingRemoval(null)}
+        onConfirm={confirmRemoveAll}
+        onCancel={() => setConfirmingRemoveAll(false)}
       />
     </SquareBackground>
   );

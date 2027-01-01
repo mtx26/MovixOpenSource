@@ -138,10 +138,11 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     navigate(buildWatchMoviePath(encodeId(id), versionKey));
   };
 
+  const isUpcoming = isMovieReleaseDatePending(movieReleases.referenceDate, Date.now());
   const startWatching = (versionKey?: string) => {
     if (!id) return;
-    // Film pas encore sorti hors cinéma : la fenêtre demande confirmation.
-    if (movieReleaseWarningsEnabled && needsMovieReleaseWarning(movieReleases, Date.now())) {
+    // Film à venir, comme sur les télés ; le réglage y ajoute ceux pas encore sortis hors cinéma.
+    if (isUpcoming || (movieReleaseWarningsEnabled && needsMovieReleaseWarning(movieReleases, Date.now()))) {
       setReleaseWarning({ open: true, versionKey });
       return;
     }
@@ -410,11 +411,13 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
               />
-              <DetailsActionButton
-                icon={Network}
-                label={t('nav.cinegraph')}
-                onClick={() => navigate(`/cinegraph?type=movie&id=${id}`)}
-              />
+              {ageLimit === 0 && (
+                <DetailsActionButton
+                  icon={Network}
+                  label={t('nav.cinegraph')}
+                  onClick={() => navigate(`/cinegraph?type=movie&id=${id}`)}
+                />
+              )}
               <ShareButtons
                 title={movie.title || ''}
                 description={movie.overview || ''}
@@ -772,9 +775,11 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
         <DetailsConfirmDialog
           open={releaseWarning.open}
           onOpenChange={(open) => setReleaseWarning((previous) => ({ ...previous, open }))}
-          title={t('details.movieRelease.warningTitle')}
-          highlight={getMovieReleaseLabel(movieReleases.homeVideo, 'homeVideo', t, language, releaseNow)}
-          description={t('details.movieRelease.warningDescription')}
+          title={t(isUpcoming ? 'details.movieRelease.upcomingTitle' : 'details.movieRelease.warningTitle')}
+          highlight={isUpcoming
+            ? t('details.movieRelease.announcedDate', { date: formatMovieReleaseDate(movieReleases.referenceDate, language) })
+            : getMovieReleaseLabel(movieReleases.homeVideo, 'homeVideo', t, language, releaseNow)}
+          description={t(isUpcoming ? 'details.airing.warningDescription' : 'details.movieRelease.warningDescription')}
           cancelLabel={t('details.cancel')}
           confirmLabel={t('details.continueAnyway')}
           onConfirm={() => proceedToWatch(releaseWarning.versionKey)}

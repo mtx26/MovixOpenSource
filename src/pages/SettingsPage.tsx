@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type Lenis from 'lenis';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
+import { Button } from '@/components/ui/button';
 import {
   ArrowLeft, Settings, Shield, Monitor, Smartphone, Tablet, Tv,
   Copy, Snowflake, Activity, Trash2, Crown, Volume2,
@@ -50,7 +51,7 @@ import {
   SOUND_EFFECTS_CHANGED_EVENT
 } from '../utils/soundSettings';
 import { useTranslation } from 'react-i18next';
-import { AVAILABLE_LANGUAGES, changeLanguage, type SupportedLanguage } from '../i18n';
+import { AVAILABLE_LANGUAGES, changeLanguage, resetLanguage, type SupportedLanguage } from '../i18n';
 import { SourcePriorityPanel } from '../components/Settings/SourcePriorityPanel';
 import {
   getRememberLastPlayer,
@@ -106,8 +107,10 @@ import {
   type SessionDeviceInfo,
   type SessionDeviceType,
 } from '../utils/sessionDevice';
+import PlaybackLanguageSettings from '@/components/PlaybackLanguageSettings';
 import { useMovieReleaseWarnings } from '@/hooks/useMovieReleaseWarnings';
 import { setMovieReleaseWarningsEnabled } from '@/utils/movieReleasePreferences';
+import { parseVipExpiry } from '@/utils/vipUtils';
 import { resetAllSettings } from '@/utils/resetAllSettings';
 import ReusableModal from '@/components/ui/reusable-modal';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
@@ -607,10 +610,13 @@ const SettingsPage: React.FC = () => {
 
   const [vipStatus, setVipStatus] = useState<VipStatus>({ isVip: false, features: [] });
   const [premiumKey, setPremiumKey] = useState('');
-  const [vipKeyError, setVipKeyError] = useState<string | null>(null);
+  const [vipActivationError, setVipKeyError] = useState<string | null>(null);
+  const [vipKeyRefused, setVipKeyRefused] = useState(false);
   const [isActivatingKey, setIsActivatingKey] = useState(false);
   const [isVipKeyHovered, setIsVipKeyHovered] = useState(false);
   const { checkAccessCode, error: authError } = useAuth();
+  // Le motif du serveur arrive dans `authError` après l'essai : lu ici, pas dans le gestionnaire.
+  const vipKeyError = vipKeyRefused ? authError || t('vip.invalidKey') : vipActivationError;
 
   // ─── Sessions state ──────────────────────────────────────────────────────
 
@@ -1244,6 +1250,7 @@ const SettingsPage: React.FC = () => {
     if (!premiumKey.trim()) return;
     setIsActivatingKey(true);
     setVipKeyError(null);
+    setVipKeyRefused(false);
     try {
       const discordAuth = localStorage.getItem('discord_auth') === 'true';
       const googleAuth = localStorage.getItem('google_auth') === 'true';
@@ -1259,7 +1266,7 @@ const SettingsPage: React.FC = () => {
         window.dispatchEvent(new Event('storage'));
         window.dispatchEvent(new CustomEvent('authStateChanged'));
       } else {
-        setVipKeyError(authError || t('vip.invalidKey'));
+        setVipKeyRefused(true);
       }
     } catch {
       setVipKeyError(t('vip.activationError'));
@@ -2292,13 +2299,13 @@ const SettingsPage: React.FC = () => {
                     {renderToggle(bgHaloEnabled, handleBgHaloToggle)}
                   </div>
 
-                  {/* ─── Couleur accent du fond ─────────────────────────── */}
+                  {/* ─── Couleur du fond ─────────────────────────── */}
                   <div className="mt-4 pt-4 border-t border-gray-700/40">
                     <h5 className="font-medium text-white text-sm mb-0.5">
-                      {t('settings.bgAccentColor', 'Couleur accent')}
+                      {t('settings.bgAccentColor')}
                     </h5>
                     <p className="text-xs text-gray-500 leading-relaxed mb-3">
-                      {t('settings.bgAccentColorDesc', 'Couleur des bordures et du halo au survol du fond.')}
+                      {t('settings.bgAccentColorDesc')}
                     </p>
                     <div className="flex gap-2 flex-wrap">
                       {(Object.entries(BG_ACCENT_PRESETS) as Array<[BgAccentKey, typeof BG_ACCENT_PRESETS[BgAccentKey]]>).map(([key, preset]) => {
@@ -2620,6 +2627,7 @@ const SettingsPage: React.FC = () => {
                     );
                   })}
                 </div>
+                <Button variant="secondary" onClick={() => void resetLanguage()}>{t('settings.languageAuto')}</Button>
               </motion.div>
             </section>
 
@@ -2694,13 +2702,8 @@ const SettingsPage: React.FC = () => {
                       <div>
                         <span className="text-xs text-gray-500">{t('settings.vipExpiresOn')}</span>
                         <p className="text-sm text-white font-medium">
-                          {vipStatus.expiresAt
-                            ? (() => {
-                                const d = new Date(isNaN(Number(vipStatus.expiresAt)) ? vipStatus.expiresAt : Number(vipStatus.expiresAt));
-                                return isNaN(d.getTime()) ? t('settings.vipNoExpiration') : d.toLocaleDateString(i18n.language, { year: 'numeric', month: 'long', day: 'numeric' });
-                              })()
-                            : t('settings.vipNoExpiration')
-                          }
+                          {(vipStatus.expiresAt && parseVipExpiry(vipStatus.expiresAt)?.toLocaleDateString(i18n.language, { dateStyle: 'medium' }))
+                            || t('settings.vipNoExpiration')}
                         </p>
                       </div>
                     </div>
@@ -3169,6 +3172,8 @@ const SettingsPage: React.FC = () => {
                 </div>
                 {renderToggle(rememberLastPlayer, handleRememberLastPlayerToggle)}
               </motion.div>
+
+              <PlaybackLanguageSettings />
 
               <div className="rounded-xl border border-white/10 bg-white/5 p-5">
                 <SourcePriorityPanel />

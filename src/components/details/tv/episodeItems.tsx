@@ -1,3 +1,4 @@
+import { numberedEpisode } from '@/utils/playerText';
 import type { TFunction } from 'i18next';
 import AlertButton from '@/components/AlertButton';
 import type { useAntiSpoilerSettings } from '@/hooks/useAntiSpoilerSettings';
@@ -58,6 +59,8 @@ export type TvEpisodeWatchState = ReturnType<typeof tvEpisodeWatchState>;
 interface EpisodeItemContext {
   id: string | null;
   showName: string;
+  /** Image de la série, pour un épisode qui n'en a pas. */
+  showImage?: string | null;
   season: number;
   selectedEpisode: number | null;
   watchState: TvEpisodeWatchState;
@@ -74,10 +77,10 @@ interface EpisodeItemContext {
 
 /** Épisode TMDB (ou TVmaze) prêt pour `TvEpisodeList`, anti-spoil appliqué. */
 export function toTvEpisodeItem(episode: TvEpisode, context: EpisodeItemContext): TvEpisodeItem {
-  const { id, showName, season, selectedEpisode, watchState: state, watchStatus, airing, airingNow, antiSpoiler, sizing, thumbCssWidth, language, t } = context;
+  const { id, showName, showImage, season, selectedEpisode, watchState: state, watchStatus, airing, airingNow, antiSpoiler, sizing, thumbCssWidth, language, t } = context;
   const hideNames = antiSpoiler.shouldHide('episodeNames', state.seen);
   // `still_url` : image TVmaze complète, laissée telle quelle.
-  const still = episode.still_path || episode.still_url;
+  const still = episode.still_path || episode.still_url || showImage;
   const reminderAt = airing.timestamp ?? (airing.date ? Date.parse(`${airing.date}T00:00:00Z`) : NaN);
   // TMDB ne sert les vignettes d'épisode qu'en 92, 185 et 300 px, puis
   // l'original (souvent en 1080p). Jusqu'à une fois et demie 300 px on reste
@@ -91,7 +94,7 @@ export function toTvEpisodeItem(episode: TvEpisode, context: EpisodeItemContext)
     number: episode.episode_number,
     title: hideNames
       ? antiSpoiler.getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)
-      : `${episode.episode_number}. ${episode.name}`,
+      : numberedEpisode(episode.episode_number, episode.name, t),
     imageUrl: still && thumbCssWidth !== null
       ? getTmdbImageUrl(still, { kind: 'still', quality: sizing.quality, width: stillWidth(thumbCssWidth), role: 'card' })
       : null,

@@ -2142,7 +2142,8 @@ app.post(
       const { roomCode, nickname, token: previousToken } = req.body || {};
       const cleanCode = sanitizeString(roomCode, 6).toUpperCase();
       const cleanNickname = sanitizeNickname(nickname);
-      if (!cleanCode || !nickname) return res.status(400).json({ success: false, message: 'Missing required fields: roomCode, nickname' });
+      // Pas 400 : les applis lisent 400 comme « Ce salon est complet. ».
+      if (!cleanCode || !nickname) return res.status(422).json({ success: false, message: 'Missing required fields: roomCode, nickname' });
 
       let foundRoomId = null; let foundRoom = null;
       for (const [id, room] of watchpartyRooms.entries()) {
