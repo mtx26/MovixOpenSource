@@ -97,7 +97,7 @@ export function LinkScreen() {
         <div class={error ? 'body err' : 'mt'}>{error ? t('link_network') : link ? t('link_expires', Math.floor(left / 60), left % 60) : t('link_loading')}</div>
       </div>
       <div class="qrs">
-        {link ? <div class="qr" key="qr" dangerouslySetInnerHTML={{ __html: qr(link.verificationUrl) }} /> : <div class="qr wait" key="wait"><Spinner /></div>}
+        {link ? <div class="qr" key="qr" dangerouslySetInnerHTML={{ __html: qr(link.verificationUrl) }} /> : <div class="qr soon" key="soon"><Spinner /></div>}
         <div class="mt">{t('link_scan')}</div>
         <div class="btns" data-row>
           <Button label={t('link_use_vip')} onOk={() => nav.root('settings')} />
