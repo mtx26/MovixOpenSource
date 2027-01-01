@@ -287,7 +287,7 @@ struct AccountApiTests {
 
     @Test func inProgressReadsEveryPage() async throws {
         StubMainApi.reset { request in
-            let first = request.url.absoluteString.contains("page=1&")
+            let first = request.absoluteString.contains("page=1&")
             let id = first ? 7 : 8
             return (200, #"{"items":[{"mediaType":"tv","tmdbId":\#(id),"season":4,"episode":1,"title":"A","posterPath":"/p.jpg","newSeason":\#(first)}],"total":51}"#)
         }
