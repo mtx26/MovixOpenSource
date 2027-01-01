@@ -338,6 +338,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .pick .hh { width: 1640px; }
 .pick > .body { width: 1240px; margin-top: 16px; }
 .pick .zone { margin-top: 72px; }
+/* Le rond suit la phrase au lieu de passer dessus. */
+.pick .center.alone { position: static; }
 .tiles { display: flex; }
 .tile { width: 240px; margin: 0 28px; display: flex; flex-direction: column; align-items: center; }
 .ring { position: relative; width: 224px; height: 224px; border-radius: 50%; border: 6px solid transparent; padding: 8px; margin-bottom: 20px; transition: transform .2s cubic-bezier(.3,1.5,.6,1); }
