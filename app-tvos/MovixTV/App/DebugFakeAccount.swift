@@ -187,6 +187,11 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             let message: [String: Any] = ["id": 7, "username": "Léa", "content": "La fin m'a scotché.", "created_at": 1_771_615_839_615, "reactions": 8]
             guard path.hasSuffix("/replies") else { return (200, json(["comments": [message.merging(["repliesCount": 1]) { $1 }], "total": 1, "hasMore": false])) }
             return (200, json(["replies": [message.merging(["id": 8, "username": "Camille", "content": "Pareil !"]) { $1 }], "total": 1, "hasMore": false]))
+        // `MOVIX_FAKE_VIDEO=http://…/master.m3u8` : seule source de tous les films.
+        case let path where path.hasPrefix("/api/links/movie/"):
+            guard let video = ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] else { return (404, #"{"error":"not_found"}"#) }
+            let page = "https://lecteur.movix.fake/e/1"
+            return (200, json(["data": ["links": [page]], "m3u8ByPlayer": [page: video]]))
         case "/api/wishboard", "/api/wishboard/user/requests", "/api/wishboard/user/votes":
             return (200, json(["requests": requests, "has_more": false]))
         case "/api/profiles":

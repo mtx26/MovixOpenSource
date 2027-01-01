@@ -341,7 +341,7 @@ final class SubtitleController {
         let style = SubtitleStyle.load()
         return UIMenu(title: String(localized: "Taille", bundle: L10n.bundle), image: UIImage(systemName: "textformat.size"),
                       children: SubtitleStyle.sizes.map { size in
-                          UIAction(title: SubtitleStyleSettingsView.percent(size), state: size == style.size ? .on : .off) { [weak self] _ in
+                          UIAction(title: SubtitleStyle.percent(size), state: size == style.size ? .on : .off) { [weak self] _ in
                               var next = SubtitleStyle.load()
                               next.size = size
                               SubtitleStyle.save(next)
