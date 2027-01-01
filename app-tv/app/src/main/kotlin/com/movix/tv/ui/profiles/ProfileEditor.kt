@@ -88,6 +88,9 @@ internal class ProfileDraft(val original: LinkedProfile?, name: String, avatar: 
     val colorKey: String get() = original?.id ?: "new"
 
     companion object {
+        /** Nouveau profil : nom à remplir, et un avatar que les autres profils ([taken]) n'ont pas. */
+        fun new(taken: Collection<String?>) = ProfileDraft(null, "", ProfileRules.newProfileAvatar(taken), limit = 0)
+
         fun of(profile: LinkedProfile) =
             ProfileDraft(profile, profile.name, profile.avatar.orEmpty(), AgeRules.profileLimit(profile.ageRestriction))
     }
@@ -95,7 +98,7 @@ internal class ProfileDraft(val original: LinkedProfile?, name: String, avatar: 
 
 /** Élément de l'éditeur qui prend le focus quand il s'affiche. */
 internal enum class EditorFocus {
-    /** Ouverture : « Créer le profil » pour un nouveau profil (un appui suffit), l'avatar sinon. */
+    /** Ouverture : le nom à remplir pour un nouveau profil, l'avatar sinon. */
     ENTRY,
     /** Retour du choix de l'avatar. */
     AVATAR,
@@ -108,8 +111,7 @@ internal enum class EditorFocus {
  * cours, dernier profil), `null` si elle l'est. [status] : texte d'attente
  * pendant l'envoi ; [error] : dernier échec.
  *
- * Le focus d'entrée n'arrive jamais sur le nom : le clavier ne s'ouvre que
- * si l'on appuie sur OK dessus.
+ * Le clavier ne s'ouvre que si l'on appuie sur OK sur le nom.
  */
 @Composable
 internal fun ProfileEditor(
@@ -125,6 +127,7 @@ internal fun ProfileEditor(
     onDelete: () -> Unit,
 ) {
     val avatarRequester = remember { FocusRequester() }
+    val nameRequester = remember { FocusRequester() }
     val primaryRequester = remember { FocusRequester() }
     val creating = draft.original == null
 
@@ -140,7 +143,7 @@ internal fun ProfileEditor(
         Column(Modifier.width(440.dp)) {
             Text(stringResource(R.string.profiles_new_name), style = MovixType.Kicker)
             Spacer(Modifier.height(6.dp))
-            NameField(draft.name, { draft.name = it.take(ProfileRules.PROFILE_NAME_MAX) }, stringResource(R.string.profiles_name_placeholder))
+            NameField(draft.name, { draft.name = it.take(ProfileRules.PROFILE_NAME_MAX) }, stringResource(R.string.profiles_name_placeholder), modifier = Modifier.focusRequester(nameRequester))
             Spacer(Modifier.height(18.dp))
             Text(stringResource(R.string.profiles_new_age), style = MovixType.Kicker)
             Text(stringResource(R.string.profiles_new_age_body), style = MovixType.Body)
@@ -161,6 +164,7 @@ internal fun ProfileEditor(
                     stringResource(if (creating) R.string.profiles_new_create else R.string.profiles_save),
                     onSave,
                     Modifier.focusRequester(primaryRequester),
+                    enabled = ProfileRules.profileName(draft.name) != null,
                 )
                 PillButton(stringResource(R.string.profiles_new_cancel), onCancel)
                 if (!creating && deleteBlocked == null) {
@@ -178,7 +182,7 @@ internal fun ProfileEditor(
 
     LaunchedEffect(Unit) {
         val target = when (entryFocus) {
-            EditorFocus.ENTRY -> if (creating) primaryRequester else avatarRequester
+            EditorFocus.ENTRY -> if (creating) nameRequester else avatarRequester
             EditorFocus.AVATAR -> avatarRequester
         }
         if (!target.tryFocus()) {
@@ -241,7 +245,7 @@ private fun EditorAvatar(url: String?, name: String, colorKey: String, limit: In
  * déplacement du focus finissent la saisie, et le focus revient au cadre.
  */
 @Composable
-internal fun NameField(value: String, onChange: (String) -> Unit, placeholder: String, capitals: KeyboardCapitalization = KeyboardCapitalization.Words, hidden: Boolean = false, onDone: () -> Unit = {}) {
+internal fun NameField(value: String, onChange: (String) -> Unit, placeholder: String, capitals: KeyboardCapitalization = KeyboardCapitalization.Words, hidden: Boolean = false, onDone: () -> Unit = {}, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf(false) }
     // La saisie finie par « Terminé » ou Retour rend le focus au cadre (pas après un déplacement).
     var refocusBox by remember { mutableStateOf(false) }
@@ -263,7 +267,7 @@ internal fun NameField(value: String, onChange: (String) -> Unit, placeholder: S
     }
 
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(46.dp)
             .background(MovixColors.Panel, shape)
