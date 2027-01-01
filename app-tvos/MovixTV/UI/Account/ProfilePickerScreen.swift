@@ -415,7 +415,7 @@ struct ProfilePickerScreen: View {
         guard switchingTo == nil, busy == nil, profiles.count < ProfileRules.maxProfiles else { return }
         failure = nil
         editorEntry = .open
-        draft = .new(name: String(localized: "Enfant", bundle: L10n.bundle), others: profiles)
+        draft = .new(others: profiles)
     }
 
     /// Ferme l'éditeur sans rien enregistrer ; le focus revient sur la tuile qui l'a ouvert.

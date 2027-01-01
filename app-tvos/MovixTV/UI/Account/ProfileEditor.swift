@@ -23,16 +23,16 @@ struct ProfileDraft: Equatable {
                      limit: AgeRules.profileLimit(profile.ageRestriction))
     }
 
-    /// Nouveau profil : un avatar que les autres n'ont pas, sans limite d'âge (on peut tout changer).
-    static func new(name: String, others: [LinkedProfile]) -> ProfileDraft {
-        ProfileDraft(original: nil, name: name, avatar: ProfileRules.newProfileAvatar(taken: others.map(\.avatar)),
+    /// Nouveau profil : nom à remplir, un avatar que les autres n'ont pas, sans limite d'âge (on peut tout changer).
+    static func new(others: [LinkedProfile]) -> ProfileDraft {
+        ProfileDraft(original: nil, name: "", avatar: ProfileRules.newProfileAvatar(taken: others.map(\.avatar)),
                      limit: ProfileRules.newProfileLimit)
     }
 }
 
 /// Élément de l'éditeur qui prend le focus quand il s'affiche.
 enum EditorEntry {
-    /// Ouverture : « Créer le profil » pour un nouveau profil (un appui suffit), l'avatar sinon.
+    /// Ouverture : le nom pour un nouveau profil, puisqu'il est vide ; l'avatar sinon.
     case open
     /// Retour du choix de l'avatar.
     case avatar
@@ -70,7 +70,7 @@ enum ProfileFailure {
 
 /// Éditeur d'un profil : avatar (OK ouvre le choix), nom (clavier du
 /// système), limite d'âge, puis Créer ou Enregistrer, Annuler et, pour un
-/// profil existant, Supprimer. Le focus n'arrive jamais seul sur le nom.
+/// profil existant, Supprimer.
 struct ProfileEditorView: View {
     @Binding var draft: ProfileDraft
     let siteHost: String?
@@ -178,7 +178,7 @@ struct ProfileEditorView: View {
         }
         .onAppear {
             let target: Field = switch entry {
-            case .open: creating ? .primary : .avatar
+            case .open: creating ? .name : .avatar
             case .avatar: .avatar
             case .delete: deleteBlock == nil && !creating ? .delete : .primary
             }

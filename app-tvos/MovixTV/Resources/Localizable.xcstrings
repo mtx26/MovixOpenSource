@@ -2851,16 +2851,6 @@
         }
       }
     },
-    "Enfant" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kid"
-          }
-        }
-      }
-    },
     "English" : {
       "localizations" : {
         "en" : {
