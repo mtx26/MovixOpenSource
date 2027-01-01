@@ -181,6 +181,16 @@
         }
       }
     },
+    "Limite le contenu visible selon la classification d'âge." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restricts visible content based on age classification."
+          }
+        }
+      }
+    },
     "Chargement…" : {
       "localizations" : {
         "en" : {
@@ -3082,12 +3092,12 @@
         }
       }
     },
-    "Films, séries, animés" : {
+    "Tape un titre" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Movies, shows, anime"
+            "value" : "Type a title"
           }
         }
       }
@@ -3989,12 +3999,12 @@
         }
       }
     },
-    "Limite d'âge" : {
+    "Restriction d'âge" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Age limit"
+            "value" : "Age restriction"
           }
         }
       }
@@ -7294,12 +7304,12 @@
         }
       }
     },
-    "« %@ » sera supprimée, sur la télé comme sur le site." : {
+    "« %@ » sera supprimée partout." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“%@” will be deleted, on the TV and on the website."
+            "value" : "“%@” will be deleted everywhere."
           }
         }
       }

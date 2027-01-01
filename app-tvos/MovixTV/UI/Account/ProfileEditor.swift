@@ -110,8 +110,11 @@ struct ProfileEditorView: View {
                         if clipped != now { draft.name = clipped }
                     }
 
-                label("Limite d'âge")
+                label("Restriction d'âge")
                     .padding(.top, 12)
+                Text("Limite le contenu visible selon la classification d'âge.")
+                    .font(Theme.body(26))
+                    .foregroundStyle(Theme.textMuted)
                 HStack(spacing: Theme.Layout.choiceSpacing) {
                     ForEach(draft.choices, id: \.self) { value in
                         Button { draft.limit = value } label: {
