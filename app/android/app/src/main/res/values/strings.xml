@@ -7,7 +7,7 @@
     <string name="pip_forward_10">Forward 10 seconds</string>
     <string name="cast_title">Movix is casting to %1$s</string>
     <string name="cast_text">The phone is relaying the video</string>
-    <string name="cast_stop">Stop</string>
+    <string name="cast_relay_stop">Stop</string>
     <string name="cast_channel">Chromecast casting</string>
     <string name="diagnostic_share">Share the Movix diagnostics</string>
     <string name="update_download">Downloading the Movix update</string>

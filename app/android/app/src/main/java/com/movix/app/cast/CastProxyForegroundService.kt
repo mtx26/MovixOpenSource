@@ -283,7 +283,7 @@ class CastProxyForegroundService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     null,
-                    getString(R.string.cast_stop),
+                    getString(R.string.cast_relay_stop),
                     stopPendingIntent(this),
                 ).build(),
             )
