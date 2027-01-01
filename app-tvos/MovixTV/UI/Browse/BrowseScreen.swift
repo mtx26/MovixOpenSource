@@ -458,7 +458,7 @@ extension ContinueEntry {
 /// Rangées à venir : des cases vides à leur place, pour que la page ne saute pas à leur arrivée.
 private struct EmptyRows: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Layout.rowGap) {
+        VStack(alignment: .leading, spacing: Theme.Layout.rowGap + 20) {
             ForEach(0..<2, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: Theme.Layout.rowTitleSpacing + 20) {
                     RoundedRectangle(cornerRadius: 8).fill(Theme.surface).frame(width: 320, height: 36)

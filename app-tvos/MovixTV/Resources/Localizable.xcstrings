@@ -521,12 +521,12 @@
         }
       }
     },
-    "Personnes (%@)" : {
+    "Participants (%@)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "People (%@)"
+            "value" : "Participants (%@)"
           }
         }
       }

@@ -64,7 +64,7 @@ extension PlayerMenus {
 
     private func people(_ party: WatchParty) -> UIMenu {
         let count = party.room.maxParticipants.map { "\(party.members.count)/\($0)" } ?? "\(party.members.count)"
-        return UIMenu(title: String(localized: "Personnes (\(count))", bundle: L10n.bundle), image: UIImage(systemName: "person.2"), children: party.members.map { member -> UIMenuElement in
+        return UIMenu(title: String(localized: "Participants (\(count))", bundle: L10n.bundle), image: UIImage(systemName: "person.2"), children: party.members.map { member -> UIMenuElement in
             let inControl = party.inControl(member.id), isHost = member.id == party.room.hostId
             guard party.isHost, !party.isMe(member) else {
                 let role = isHost ? String(localized: "Hôte", bundle: L10n.bundle) : inControl ? String(localized: "Co-hôte", bundle: L10n.bundle) : nil
