@@ -87,6 +87,9 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
 
     private val serverRow = MutableStateFlow<ServerRow?>(null)
 
+    /** Épisodes devinés déjà vérifiés ; `null` : il n'y en a plus à proposer. Avant les rangées, qui s'en servent dès leur création. */
+    private val checked = HashMap<String, Pair<Int, Int>?>()
+
     private val continueSource: StateFlow<ContinueSource> =
         if (!withContinue) MutableStateFlow(ContinueSource(emptyList(), false))
         else combine(container.store.values, serverRow, container.accounts.state) { values, server, account ->
@@ -238,9 +241,6 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
             android.util.Log.w("MovixContinue", "rangée du serveur indisponible : ${e.message}")
         }
     }
-
-    /** Épisodes devinés déjà vérifiés ; `null` : il n'y en a plus à proposer. */
-    private val checked = HashMap<String, Pair<Int, Int>?>()
 
     /** Épisode suivant deviné ici (le serveur, lui, connaît la série) : celui qui existe et qui est sorti, ou rien. */
     private suspend fun existing(e: ContinueEntry): ContinueEntry? {
