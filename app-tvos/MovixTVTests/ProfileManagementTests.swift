@@ -176,6 +176,13 @@ struct AvatarCatalogTests {
 @MainActor
 @Suite(.serialized)
 struct ProfileManagementTests {
+    /// Une adresse « //api/… » n'existe pas pour le serveur.
+    @Test func ratingIsReadAtTheRightAddress() async {
+        let api = ProfileStubServer.api()
+        ProfileStubServer.reset { _, path in path == "/api/likes/movie/693134" ? (200, #"{"likes":103,"dislikes":3,"userVote":null}"#) : (404, "{}") }
+        #expect(await api.movixRating(type: .movie, id: 693134) == 9.7)
+    }
+
     static let account = Account(token: "jeton", userType: "oauth", userId: "42", profileId: "p1",
                                  profileName: "Camille", avatar: "/avatars/pixar/pixar_avatar_1.png", sessionId: "s", ageRestriction: 0)
     static let profiles = [
