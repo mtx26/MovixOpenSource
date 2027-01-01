@@ -202,3 +202,14 @@ nonisolated struct LenientString: Decodable, Sendable {
         }
     }
 }
+
+nonisolated struct MovixVotes: Decodable, Sendable {
+    var likes: Int
+    var dislikes: Int
+
+    /// Calcul du site (`calculateLikeDislikeRating`) : rien sous 50 votes d'un même côté, puis coupé à un chiffre, jamais arrondi vers le haut.
+    var rating: Double? {
+        guard max(likes, dislikes) >= 50 else { return nil }
+        return Double(likes * 100 / (likes + dislikes)) / 10
+    }
+}

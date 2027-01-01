@@ -112,6 +112,13 @@ nonisolated struct AccountApi: Sendable {
     }
 
     /// Supprime la session de la télé côté serveur (« Se déconnecter ») ; une erreur est ignorée.
+    /// Note des membres, tirée de leurs votes ; `nil` tant qu'ils sont trop peu.
+    func movixRating(type: MediaType, id: Int) async -> Double? {
+        guard let data = try? await send("GET", "/api/likes/\(type.path)/\(id)", body: nil, token: nil),
+              let votes = try? JSONDecoder().decode(MovixVotes.self, from: data) else { return nil }
+        return votes.rating
+    }
+
     func deleteSession(token: String, sessionId: String) async {
         _ = try? await send("POST", "api/sessions/delete", body: ["sessionId": sessionId], token: token)
     }

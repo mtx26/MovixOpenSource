@@ -94,7 +94,7 @@ struct PlayerScreen: View {
         case .noSource(let why):
             PlayerMessage(
                 title: "Aucune source lisible pour ce titre.",
-                message: reason(why, movie: !controller.target.request.isTv),
+                message: reason(why, controller.target.request),
                 siteURL: siteURL(controller.target.request),
                 onClose: close
             )
@@ -123,11 +123,12 @@ struct PlayerScreen: View {
         }
     }
 
-    private func reason(_ why: PlayerController.NoSource, movie: Bool) -> LocalizedStringKey {
+    private func reason(_ why: PlayerController.NoSource, _ request: PlayRequest) -> LocalizedStringKey {
         switch why {
-        case .upcoming(let day): movie ? "Ce film n'est pas encore sorti. \(day)." : "Cet épisode n'est pas encore sorti. \(day)."
-        case .season: "Cette saison est introuvable."
-        case .episode: "Cet épisode est introuvable dans cette saison."
+        case .upcoming(let day): !request.isTv ? "Ce film n'est pas encore sorti. \(day)." : "Cet épisode n'est pas encore sorti. \(day)."
+        case .season: "Saison \(request.season ?? 1) introuvable."
+        case .episode: "Épisode \(request.episode ?? 1) introuvable dans la saison \(request.season ?? 1)."
+        case .embeds where request.isAnimeMode, .none where request.isAnimeMode: "Les lecteurs de cet épisode ne répondent pas pour le moment. Réessaie dans une minute."
         case .embeds: "Aucun des lecteurs trouvés pour ce titre n'a pu être extrait sur la télé. Réessaie plus tard, ou regarde-le sur le site."
         case .none: "Aucune source n'est disponible pour ce titre pour l'instant. Réessaie plus tard, ou regarde-le sur le site."
         }

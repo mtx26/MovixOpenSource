@@ -131,12 +131,12 @@
         }
       }
     },
-    "Cet épisode est introuvable dans cette saison." : {
+    "Épisode %lld introuvable dans la saison %lld." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This episode can't be found in this season."
+            "value" : "Episode %1$lld not found in season %2$lld."
           }
         }
       }
@@ -151,12 +151,22 @@
         }
       }
     },
-    "Cette saison est introuvable." : {
+    "Saison %lld introuvable." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This season can't be found."
+            "value" : "Season %lld not found."
+          }
+        }
+      }
+    },
+    "Les lecteurs de cet épisode ne répondent pas pour le moment. Réessaie dans une minute." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This episode's players are not responding right now. Try again in a minute."
           }
         }
       }

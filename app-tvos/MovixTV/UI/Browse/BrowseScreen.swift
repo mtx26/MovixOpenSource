@@ -564,6 +564,8 @@ struct MetaLine: View {
     var full = false
     /// Mode anime : ses propres épisodes, à la place de ceux de TMDB.
     var episodes: Int?
+    /// Note des membres de Movix (fiche).
+    var movixRating: Double?
     /// Titre marqué « Vu » (fiche).
     var watched = false
     @Environment(\.locale) private var locale
@@ -575,6 +577,9 @@ struct MetaLine: View {
                 year
                 certification
                 rating
+                if let movixRating {
+                    Text(verbatim: "★ \(Format.rating(movixRating, locale: locale)) Movix").foregroundStyle(Theme.text)
+                }
             } else {
                 rating
                 year
@@ -588,7 +593,11 @@ struct MetaLine: View {
                     Text(verbatim: Format.duration(minutes: runtime))
                 }
                 if !details.genres.isEmpty {
-                    Text(verbatim: Self.genres(details.genres))
+                    // Fiche d'un film : trois genres, comme sur le site ; deux partout ailleurs.
+                    Text(verbatim: Self.genres(details.genres, max: full && item.type == .movie ? 3 : 2))
+                }
+                if full, !details.makers.isEmpty {
+                    Text(verbatim: details.makers.prefix(2).joined(separator: ", ")).layoutPriority(-1)
                 }
                 if full, let status = details.status, !status.isEmpty {
                     // Un statut inconnu s'écrit tel quel, comme partout.
@@ -645,9 +654,9 @@ struct MetaLine: View {
         }
     }
 
-    /// Deux genres au plus, « Drame, Policier », comme sur le site.
-    static func genres(_ names: [String]) -> String {
-        names.prefix(2).joined(separator: ", ")
+    /// « Drame, Policier ».
+    static func genres(_ names: [String], max: Int = 2) -> String {
+        names.prefix(max).joined(separator: ", ")
     }
 }
 
