@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { getPlaybackLanguages, PLAYBACK_LANGUAGES_KEY, setPlaybackLanguages, wantedSubtitle } from '../src/utils/playbackLanguages.ts';
-import { episodeTitle, formatSpeed } from '../src/utils/playerText.ts';
+import { numberedEpisode, formatSpeed } from '../src/utils/playerText.ts';
 
 const data = new Map<string, string>();
 Object.assign(globalThis, {
@@ -25,6 +25,6 @@ test('vitesse selon la langue ; un épisode sans titre garde son numéro', () =>
   assert.equal(formatSpeed(0.25, 'fr'), '×0,25');
   assert.equal(formatSpeed(0.25, 'en'), '×0.25');
   const t = ((_key: string, { n }: { n: number }) => `Épisode ${n}`) as never;
-  assert.equal(episodeTitle(3, 'Le titre', t), '3. Le titre');
-  assert.equal(episodeTitle(3, '', t), 'Épisode 3');
+  assert.equal(numberedEpisode(3, 'Le titre', t), '3. Le titre');
+  assert.equal(numberedEpisode(3, '', t), 'Épisode 3');
 });

@@ -224,7 +224,7 @@ import { translateSubtitleTexts } from '../services/subtitles/translate.ts';
 import { getEmbeddedSubtitleContent, getEmbeddedSubtitleTracks, type EmbeddedSubtitleTrack } from '../utils/embeddedSubtitles.ts';
 import { audioLanguageOf, pickAutoEmbeddedSubtitle } from '../utils/autoEmbeddedSubtitle.ts';
 import { type AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../utils/autoTracks.ts';
-import { episodeTitle, formatSpeed } from '../utils/playerText.ts';
+import { numberedEpisode, formatSpeed } from '../utils/playerText.ts';
 import { getPlaybackLanguages, wantedSubtitle } from '../utils/playbackLanguages.ts';
 import { isVostfrSource } from '../utils/sourceQuality.ts';
 import { displayLanguageName, resolveLanguageCode } from '../utils/languageAliases.ts';
@@ -13790,7 +13790,7 @@ const [, setIsBuffering] = useState(false);
                         <h5 className="text-sm text-white font-medium line-clamp-1">
                           {shouldHide('episodeNames', isSeen(selectedSeasonNumber, episode.episode_number))
                             ? getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)
-                            : episodeTitle(episode.episode_number, episode.name, t)}
+                            : numberedEpisode(episode.episode_number, episode.name, t)}
                         </h5>
                       </div>
                     </button>

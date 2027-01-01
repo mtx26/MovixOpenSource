@@ -4,5 +4,5 @@ import type { TFunction } from 'i18next';
 export const formatSpeed = (speed: number, language: string): string => `×${new Intl.NumberFormat(language).format(speed)}`;
 
 /** « 3. Le titre », ou « Épisode 3 » quand il n'en a pas. */
-export const episodeTitle = (number: number, name: string | null | undefined, t: TFunction): string =>
+export const numberedEpisode = (number: number, name: string | null | undefined, t: TFunction): string =>
   name ? `${number}. ${name}` : t('watch.episodeN', { n: number });
