@@ -85,7 +85,9 @@ struct ProfileEditorView: View {
 
     @FocusState private var focus: Field?
 
-    private enum Field: Hashable { case avatar, name, limit(Int), primary, cancel, delete }
+    @FocusState private var nameFocus: Bool
+
+    private enum Field: Hashable { case avatar, limit(Int), primary, cancel, delete }
 
     private var creating: Bool { draft.original == nil }
 
@@ -100,9 +102,8 @@ struct ProfileEditorView: View {
 
             VStack(alignment: .leading, spacing: 20) {
                 label("Nom")
-                InputField(label: String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name)
+                InputField(label: String(localized: "Nom du profil", bundle: L10n.bundle), text: $draft.name, focus: $nameFocus)
                     .frame(width: 720, height: 92)
-                    .focused($focus, equals: .name)
                     .disabled(busy != nil)
                     .onChange(of: draft.name) { _, now in
                         let clipped = ProfileRules.clip(now)
@@ -178,13 +179,13 @@ struct ProfileEditorView: View {
             .focusSection()
         }
         .onAppear {
-            let target: Field = switch entry {
-            case .open: creating ? .name : .avatar
+            let target: Field? = switch entry {
+            case .open: creating ? nil : .avatar
             case .avatar: .avatar
             case .delete: deleteBlock == nil && !creating ? .delete : .primary
             }
             // Un tour de boucle : l'élément visé doit déjà être dans la hiérarchie.
-            Task { @MainActor in focus = target }
+            Task { @MainActor in if target == nil { nameFocus = true } else { focus = target } }
         }
     }
 
