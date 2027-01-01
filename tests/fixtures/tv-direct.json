@@ -35,7 +35,7 @@
           "name": "Télé Une",
           "logo": "https://logos.test/une.png",
           "genre": "General",
-          "servers": [{ "id": "vavoo_2", "label": "FHD · 7" }, { "id": "vavoo_3", "label": "HD · 7" }, { "id": "vavoo_1", "label": "1" }],
+          "servers": [{ "id": "vavoo_2", "label": "FHD · Serveur 7" }, { "id": "vavoo_3", "label": "HD · Serveur 7" }, { "id": "vavoo_1", "label": "Serveur 1" }],
           "catalog": "vavoo_france",
           "event": null,
           "playable": true
@@ -45,7 +45,7 @@
           "name": "CANAL NORD+",
           "logo": null,
           "genre": null,
-          "servers": [{ "id": "vavoo_4", "label": "HD" }, { "id": "vavoo_5", "label": "SD · B" }],
+          "servers": [{ "id": "vavoo_4", "label": "HD" }, { "id": "vavoo_5", "label": "SD · Serveur B" }],
           "catalog": "vavoo_france",
           "event": null,
           "playable": true

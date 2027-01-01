@@ -6131,6 +6131,16 @@
         }
       }
     },
+    "Serveur %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server %@"
+          }
+        }
+      }
+    },
     "Serveur %lld" : {
       "localizations" : {
         "en" : {

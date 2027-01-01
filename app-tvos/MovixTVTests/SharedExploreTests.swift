@@ -346,7 +346,9 @@ struct SharedLiveTests {
                 #expect(one.playable == raw["playable"] as? Bool, "\(one.id)")
                 // Une rencontre n'a pas de serveurs à choisir.
                 if one.event == nil {
-                    #expect(text(one.variants.map { ["id": $0.id, "label": $0.label] }) == text(raw["servers"]), "\(one.id)")
+                    let server = String(localized: "Serveur \("")", bundle: L10n.bundle)
+                    let servers = (raw["servers"] as? [[String: String]])?.map { ["id": $0["id"] ?? "", "label": ($0["label"] ?? "").replacingOccurrences(of: "Serveur ", with: server)] }
+                    #expect(text(one.variants.map { ["id": $0.id, "label": $0.label] }) == text(servers), "\(one.id)")
                 }
                 let event = raw["event"] as? [String: Any]
                 #expect((one.event == nil) == (event == nil) && one.event?.live == event?["live"] as? Bool, "\(one.id)")
