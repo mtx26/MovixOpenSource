@@ -10,10 +10,15 @@ struct PlayerScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.verticalSizeClass) private var height
     @State private var controller: PlayerController?
 
     var body: some View {
-        VStack(spacing: 0) {
+        // Couché, la croix passe à gauche : la vidéo garde toute la hauteur. `AnyLayout` tourne
+        // l'écran sans recréer le lecteur.
+        let lying = height == .compact
+        let layout = lying ? AnyLayout(HStackLayout(alignment: .top, spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        layout {
             HStack(spacing: 8) {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
@@ -21,14 +26,18 @@ struct PlayerScreen: View {
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel(Text("Fermer"))
-                Text(verbatim: controller?.target.title ?? target.title)
-                    .font(Theme.body(17, weight: .semibold))
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+                if !lying {
+                    Text(verbatim: controller?.target.title ?? target.title)
+                        .font(Theme.body(17, weight: .semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
             }
             .padding(.horizontal, 8)
+            .padding(.top, lying ? 12 : 0)
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .ignoresSafeArea(edges: lying ? .vertical : [])
         .foregroundStyle(Theme.text)
         .background(Color.black.ignoresSafeArea())
         .overlay(alignment: .bottom) { notice }
