@@ -157,6 +157,9 @@ struct ProfileEditorView: View {
                     }
                 }
                 .disabled(busy != nil)
+                .focusSection()
+                // Le champ est large : sans cela, descendre viserait « Annuler », plus proche de son milieu.
+                .defaultFocus($focus, .primary, priority: .userInitiated)
                 .padding(.top, 20)
 
                 if !creating, let deleteBlock {
