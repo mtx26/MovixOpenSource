@@ -90,9 +90,9 @@ const AlertsPage: React.FC = () => {
       case 'passed':
         return 'text-gray-500';
       case 'today':
-        return 'text-green-500';
+        return 'text-green-400';
       case 'soon':
-        return 'text-yellow-500';
+        return 'text-amber-300';
       case 'upcoming':
         return 'text-white/80';
       default:
@@ -127,8 +127,8 @@ const AlertsPage: React.FC = () => {
             <ArrowLeft className="w-6 h-6" />
           </Link>
           <div className="flex items-center gap-3">
-            <div className="p-3 bg-yellow-500/20 rounded-xl">
-              <Bell className="w-8 h-8 text-yellow-500" />
+            <div className="p-3 bg-white/10 rounded-xl">
+              <Bell className="w-8 h-8 text-red-400" />
             </div>
             <div>
               <h1 className="text-3xl font-bold">{t('alerts.myAlerts')}</h1>
@@ -169,7 +169,7 @@ const AlertsPage: React.FC = () => {
                         <div className="mb-4">
                           <Link
                             to={`/tv/${alert.showId}`}
-                            className="text-xl font-bold text-white hover:text-yellow-500 transition-colors"
+                            className="text-xl font-bold text-white hover:text-red-400 transition-colors"
                           >
                             {alert.showName}
                           </Link>
@@ -190,8 +190,8 @@ const AlertsPage: React.FC = () => {
                           </div>
                           <div className={`px-2 py-1 rounded-full text-xs font-medium ${
                             dateInfo.status === 'passed' ? 'bg-gray-600/50 text-gray-400' :
-                            dateInfo.status === 'today' ? 'bg-green-600/50 text-green-400' :
-                            dateInfo.status === 'soon' ? 'bg-yellow-600/50 text-yellow-400' :
+                            dateInfo.status === 'today' ? 'bg-green-500/15 text-green-400' :
+                            dateInfo.status === 'soon' ? 'bg-amber-500/15 text-amber-300' :
                             'bg-white/10 text-white/80'
                           }`}>
                             {dateInfo.daysText}
@@ -223,7 +223,7 @@ const AlertsPage: React.FC = () => {
                               </Button>
                             </div>
                           ) : (
-                            <span className="text-yellow-500 font-medium">
+                            <span className="text-white font-medium">
                               {getNotificationText(alert.notifyBeforeDays)}
                             </span>
                           )}
@@ -235,7 +235,7 @@ const AlertsPage: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <motion.button
                             onClick={() => handleEditAlert(alert.id, alert.notifyBeforeDays)}
-                            className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-yellow-500"
+                            className="p-2 hover:bg-white/10 rounded-lg transition-colors text-gray-400 hover:text-white"
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
                             title={t('alerts.editAlert')}

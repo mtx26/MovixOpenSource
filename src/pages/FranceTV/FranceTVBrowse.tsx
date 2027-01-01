@@ -305,7 +305,7 @@ const FranceTVBrowse: React.FC = () => {
             {results.videos.length > 0 && (
               <div className="mb-12">
                 <div className="flex items-center gap-2 mb-5">
-                  <Film className="w-5 h-5 text-emerald-400" />
+                  <Film className="w-5 h-5 text-red-500" />
                   <h3 className="text-xl font-semibold text-white">{t('francetv.videos')}</h3>
                   <span className="text-zinc-500 text-sm">({results.videos.length})</span>
                 </div>

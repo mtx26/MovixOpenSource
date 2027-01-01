@@ -523,7 +523,7 @@ const SourceQualityMeta = ({ qualityLabel, isActive = false }: { qualityLabel: s
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="pointer-events-none absolute left-0 top-full z-[120] mt-2 w-64 rounded-lg border border-white/10 bg-black px-3 py-2 text-left text-[10px] leading-relaxed text-gray-100 shadow-2xl"
+            className="pointer-events-none absolute left-0 top-full z-[120] mt-2 w-64 rounded-lg border border-white/10 bg-gray-800 px-3 py-2 text-left text-xs leading-relaxed text-white shadow-xl"
           >
             {t('watch.estimatedBitrateTooltip')}
           </motion.span>

@@ -313,7 +313,7 @@ const StorageMetricsBlock: React.FC<StorageMetricsBlockProps> = ({
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-gray-800/80">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-orange-500 via-amber-400 to-lime-400 transition-colors duration-300"
+              className="h-full rounded-full bg-red-600 transition-colors duration-300"
               style={{ width: `${serverQuotaUsagePercent}%` }}
             />
           </div>
@@ -1976,7 +1976,7 @@ const SettingsPage: React.FC = () => {
                 >
                   <div className="flex-1 mr-4">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <Volume2 className="w-3.5 h-3.5 text-orange-400" />
+                      <Volume2 className="w-3.5 h-3.5 text-red-400" />
                       <h4 className="font-medium text-white text-sm">{t('settings.soundEffects')}</h4>
                     </div>
                     <p className="text-xs text-gray-500 leading-relaxed">
@@ -2151,7 +2151,7 @@ const SettingsPage: React.FC = () => {
                 >
                   <div className="flex-1 mr-4">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <Ghost className="w-3.5 h-3.5 text-orange-400" />
+                      <Ghost className="w-3.5 h-3.5 text-red-400" />
                       <h4 className="font-medium text-white text-sm">{t('settings.halloweenTheme')}</h4>
                     </div>
                     <p className="text-xs text-gray-500 leading-relaxed">
@@ -2172,7 +2172,7 @@ const SettingsPage: React.FC = () => {
                 >
                   <div className="flex-1 mr-4">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <TreePine className="w-3.5 h-3.5 text-emerald-400" />
+                      <TreePine className="w-3.5 h-3.5 text-red-400" />
                       <h4 className="font-medium text-white text-sm">{t('settings.christmasTheme')}</h4>
                     </div>
                     <p className="text-xs text-gray-500 leading-relaxed">
@@ -2538,8 +2538,8 @@ const SettingsPage: React.FC = () => {
             {/* ════════════════════════════════════════════════════════ */}
             <section id="subtitles" className="scroll-mt-36">
               <div data-settings-search-title className="mb-6 flex items-center gap-3">
-                <div className="rounded-xl border border-cyan-500/20 bg-cyan-600/15 p-2">
-                  <Captions className="h-5 w-5 text-cyan-300" />
+                <div className="p-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/20">
+                  <Captions className="h-5 w-5 text-red-400" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-white">{t('settings.subtitles.title')}</h2>
@@ -2580,8 +2580,8 @@ const SettingsPage: React.FC = () => {
             {/* ════════════════════════════════════════════════════════ */}
             <section id="language" className="scroll-mt-24">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-xl bg-gradient-to-br from-sky-600/20 to-white/5 border border-sky-500/20">
-                  <Globe className="w-5 h-5 text-sky-400" />
+                <div className="p-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/20">
+                  <Globe className="w-5 h-5 text-red-400" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-white">{t('settings.language')}</h2>
@@ -2741,8 +2741,8 @@ const SettingsPage: React.FC = () => {
             {isAuthenticated && (
             <section id="sessions" className="scroll-mt-24">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-xl bg-gradient-to-br from-green-600/20 to-emerald-600/20 border border-green-500/20">
-                  <Monitor className="w-5 h-5 text-green-400" />
+                <div className="p-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/20">
+                  <Monitor className="w-5 h-5 text-red-400" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-white">{t('settings.activeSessions')}</h2>
@@ -3180,8 +3180,8 @@ const SettingsPage: React.FC = () => {
             {/* ════════════════════════════════════════════════════════ */}
             <section id="intermission" className="scroll-mt-24">
               <div className="flex items-center gap-3 mb-6">
-                <div className="p-2 rounded-xl bg-gradient-to-br from-amber-600/20 to-orange-600/20 border border-amber-500/20">
-                  <Megaphone className="w-5 h-5 text-amber-400" />
+                <div className="p-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/20">
+                  <Megaphone className="w-5 h-5 text-red-400" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-white">{t('settings.adPopup.title')}</h2>
@@ -3212,7 +3212,7 @@ const SettingsPage: React.FC = () => {
                         onClick={() => handleAdPopupModeChange(opt.id)}
                         className={`flex-1 min-w-[140px] p-3 rounded-xl text-left transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                           active
-                            ? 'bg-amber-600/10 border-amber-500/40 text-white'
+                            ? 'bg-red-600 border-red-600 text-white'
                             : 'bg-gray-700/20 border-gray-700/40 text-gray-400 hover:bg-gray-700/40 hover:text-white'
                         }`}
                       >
@@ -3234,7 +3234,7 @@ const SettingsPage: React.FC = () => {
                 >
                   <div className="flex-1 mr-4">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                      <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
                       <h4 className="font-medium text-white text-sm">{t('settings.adPopup.adultTitle')}</h4>
                     </div>
                     <p className="text-xs text-gray-500 leading-relaxed">{t('settings.adPopup.adultDesc')}</p>
@@ -3455,7 +3455,7 @@ const SettingsPage: React.FC = () => {
             <section id="data" className="scroll-mt-24">
               <div className="flex items-center gap-3 mb-6">
                 <div className="p-2 rounded-xl bg-white/5 border border-white/10">
-                  <Database className="w-5 h-5 text-orange-400" />
+                  <Database className="w-5 h-5 text-red-400" />
                 </div>
                 <div>
                   <h2 className="text-xl font-semibold text-white">{t('settings.data')}</h2>

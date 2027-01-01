@@ -1,5 +1,4 @@
-import React, { useState, useCallback, useEffect, memo, useRef } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -18,7 +17,6 @@ import ShinyText from '../../components/ui/shiny-text';
 import AnimatedBorderCard from '../../components/ui/animated-border-card';
 import { SquareBackground } from '../../components/ui/square-background';
 import { getTmdbLanguage } from '../../i18n';
-import { getOverlayPortalRoot } from '@/utils/overlayPortal';
 
 interface TmdbResult {
     id: number;
@@ -35,121 +33,6 @@ interface TmdbResult {
 
 type ContentType = 'movie' | 'tv' | 'season';
 type Step = 1 | 2 | 3;
-
-// ========================================
-// Season Selector Modal Component
-// Based on AvatarSelector pattern with portal, fade animations, and optimizations
-// ========================================
-interface SeasonSelectorModalProps {
-    isOpen: boolean;
-    seasons: number[];
-    contentTitle: string;
-    onSelectSeason: (season: number) => void;
-    onClose: () => void;
-}
-
-const SeasonSelectorModal: React.FC<SeasonSelectorModalProps> = memo(({
-    isOpen,
-    seasons,
-    contentTitle,
-    onSelectSeason,
-    onClose
-}) => {
-    const { t } = useTranslation();
-    const [visible, setVisible] = useState(false);
-
-    // Handle visibility with simple fade
-    useEffect(() => {
-        if (isOpen) {
-            // Small delay to trigger CSS transition
-            requestAnimationFrame(() => setVisible(true));
-        } else {
-            setVisible(false);
-        }
-    }, [isOpen]);
-
-    // Disable body scroll when modal is open
-    useEffect(() => {
-        if (!isOpen) return;
-        const originalOverflow = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return () => {
-            document.body.style.overflow = originalOverflow;
-        };
-    }, [isOpen]);
-
-    // Handle ESC key to close
-    useEffect(() => {
-        if (!isOpen) return;
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') handleClose();
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen]);
-
-    const handleClose = useCallback(() => {
-        setVisible(false);
-        setTimeout(onClose, 150);
-    }, [onClose]);
-
-    const handleSeasonClick = useCallback((season: number) => {
-        setVisible(false);
-        setTimeout(() => onSelectSeason(season), 100);
-    }, [onSelectSeason]);
-
-    if (!isOpen) return null;
-
-    const modalContent = (
-        <div
-            className={`fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[100000] transition-opacity duration-150 ${visible ? 'opacity-100' : 'opacity-0'}`}
-            style={{ willChange: 'opacity' }}
-            onClick={(e) => {
-                if (e.target === e.currentTarget) handleClose();
-            }}
-        >
-            <div
-                className={`bg-[#151515] border border-white/10 rounded-2xl p-6 max-w-md w-full transition-transform duration-150 ${visible ? 'scale-100' : 'scale-95'}`}
-                style={{ willChange: 'transform' }}
-            >
-                {/* Header */}
-                <div className="text-center mb-5">
-                    <div className="inline-flex items-center gap-2 bg-white/10 border border-white/10 rounded-full px-3 py-1 mb-3">
-                        <Calendar className="w-3.5 h-3.5 text-red-400" />
-                        <span className="text-xs font-semibold text-red-400 uppercase tracking-wider">{t('greenlight.selection')}</span>
-                    </div>
-                    <h3 className="text-xl font-bold text-white mb-1">{t('greenlight.whichSeason')}</h3>
-                    <p className="text-sm text-white/50 truncate max-w-xs mx-auto">{contentTitle}</p>
-                </div>
-
-                {/* Season Grid - Pure CSS hover */}
-                <div className="grid grid-cols-5 gap-2 mb-5">
-                    {seasons.map((season) => (
-                        <button
-                            key={season}
-                            onClick={() => handleSeasonClick(season)}
-                            className="aspect-square rounded-lg bg-white/5 hover:bg-red-600 font-bold text-white border border-white/10 text-base transition-colors duration-100"
-                        >
-                            {season}
-                        </button>
-                    ))}
-                </div>
-
-                {/* Cancel Button */}
-                <button
-                    onClick={handleClose}
-                    className="w-full py-3 text-white/50 hover:text-white hover:bg-white/5 rounded-lg transition-colors duration-100 text-sm font-medium"
-                >
-                    {t('greenlight.cancelAction')}
-                </button>
-            </div>
-        </div>
-    );
-
-    return createPortal(modalContent, getOverlayPortalRoot());
-});
-
-SeasonSelectorModal.displayName = 'SeasonSelectorModal';
 
 // ========================================
 // Main Component

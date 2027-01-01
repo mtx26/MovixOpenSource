@@ -146,13 +146,13 @@ const AppDownloadPage: React.FC = () => {
         >
           <motion.div variants={itemVariants}>
             <AnimatedBorderCard
-              highlightColor="34 197 94"
+              highlightColor="220 38 38"
               backgroundColor="10 10 10"
               className="p-6 sm:p-8 h-full flex flex-col"
             >
               <div className="flex items-center gap-3 mb-5">
-                <div className="p-2.5 rounded-xl bg-green-500/10 ring-1 ring-green-500/30">
-                  <Smartphone className="w-6 h-6 text-green-400" />
+                <div className="p-2.5 rounded-xl bg-white/10 ring-1 ring-white/10">
+                  <Smartphone className="w-6 h-6 text-red-400" />
                 </div>
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/35">
@@ -170,11 +170,11 @@ const AppDownloadPage: React.FC = () => {
                   <Puzzle className="w-3.5 h-3.5" />
                   Extension intégrée
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-white/10 text-white/80 border border-white/20">
                   <CheckCircle className="w-3.5 h-3.5" />
                   Gratuit
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-white/10 text-white/80 border border-white/20">
                   <CheckCircle className="w-3.5 h-3.5" />
                   Android 7+
                 </span>
@@ -279,13 +279,13 @@ const AppDownloadPage: React.FC = () => {
                 </p>
               </div>
               <div className="flex flex-row md:flex-col gap-3 w-full md:w-auto md:min-w-[180px]">
-                <div className="flex-1 md:flex-none flex items-center gap-3 p-3 rounded-xl bg-green-500/10 border border-green-500/20">
-                  <div className="p-1.5 rounded-lg bg-green-500/20">
-                    <Plus className="w-4 h-4 text-green-400" strokeWidth={3} />
+                <div className="flex-1 md:flex-none flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10">
+                  <div className="p-1.5 rounded-lg bg-white/10">
+                    <Plus className="w-4 h-4 text-red-400" strokeWidth={3} />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-white leading-tight">de lecteurs</p>
-                    <p className="text-[11px] text-green-400/80 leading-tight">plus de sources</p>
+                    <p className="text-[11px] text-white/60 leading-tight">plus de sources</p>
                   </div>
                 </div>
                 <div className="flex-1 md:flex-none flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10">

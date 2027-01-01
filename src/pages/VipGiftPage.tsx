@@ -112,7 +112,7 @@ const VipGiftPage: React.FC = () => {
       <SquareBackground squareSize={48} borderColor="rgba(56, 189, 248, 0.14)" className="min-h-screen bg-black text-white">
         <div className="flex min-h-screen items-center justify-center px-4">
           <div className="text-center">
-            <Loader2 className="mx-auto h-12 w-12 animate-spin text-cyan-300" />
+            <Loader2 className="mx-auto h-12 w-12 animate-spin text-yellow-300" />
             <p className="mt-4 text-sm text-white/60">{t('vipDonations.common.loadingGift')}</p>
           </div>
         </div>
@@ -127,7 +127,7 @@ const VipGiftPage: React.FC = () => {
           <AnimatedBorderCard highlightColor="56 189 248" backgroundColor="10 10 10" className="max-w-lg p-8 text-center">
             <h1 className="text-2xl font-bold text-white">{t('vipDonations.common.giftNotFound')}</h1>
             <p className="mt-3 text-sm leading-6 text-white/60">{t('vipDonations.gift.notFoundDescription')}</p>
-            <Link to="/vip" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-cyan-200 hover:text-cyan-100">
+            <Link to="/vip" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-yellow-200 hover:text-yellow-100">
               <ArrowLeft className="h-4 w-4" />
               {t('vipDonations.gift.backVip')}
             </Link>
@@ -153,12 +153,12 @@ const VipGiftPage: React.FC = () => {
 
         <div className="max-w-5xl mx-auto space-y-10">
           <div className="text-center space-y-6">
-            <div className="inline-flex items-center justify-center p-3 bg-cyan-400/10 rounded-full ring-1 ring-cyan-400/40">
-              {isSealed ? <LockKeyhole className="w-8 h-8 text-cyan-300" /> : <Gift className="w-8 h-8 text-cyan-300" />}
+            <div className="inline-flex items-center justify-center p-3 bg-yellow-400/10 rounded-full ring-1 ring-yellow-400/40">
+              {isSealed ? <LockKeyhole className="w-8 h-8 text-yellow-300" /> : <Gift className="w-8 h-8 text-yellow-300" />}
             </div>
 
             <div className="space-y-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-cyan-200/70">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-yellow-200/70">
                 {t('vipDonations.gift.heroEyebrow')}
               </p>
               <BlurText
@@ -194,8 +194,8 @@ const VipGiftPage: React.FC = () => {
             >
               <div className="space-y-6">
                 <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-cyan-400/10 ring-1 ring-cyan-400/20">
-                    <Gift className="h-6 w-6 text-cyan-300" />
+                  <div className="p-3 rounded-xl bg-yellow-400/10 ring-1 ring-yellow-400/20">
+                    <Gift className="h-6 w-6 text-yellow-300" />
                   </div>
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/35">
@@ -214,7 +214,7 @@ const VipGiftPage: React.FC = () => {
                 <div className="text-sm text-white/60">
                   <div className="flex items-center justify-between">
                     <span>{t('vipDonations.gift.statusLabel')}</span>
-                    <span className={`font-semibold ${isSealed ? 'text-cyan-100' : 'text-emerald-200'}`}>
+                    <span className={`font-semibold ${isSealed ? 'text-white' : 'text-green-400'}`}>
                       {isSealed ? t('vipDonations.gift.sealedStatus') : t('vipDonations.gift.unsealedStatus')}
                     </span>
                   </div>
@@ -241,7 +241,7 @@ const VipGiftPage: React.FC = () => {
 
                 {isSealed ? (
                   <Button
-                    className="h-12 w-full bg-cyan-400 text-slate-950 hover:bg-cyan-300"
+                    className="h-12 w-full bg-yellow-500 text-black hover:bg-yellow-400"
                     onClick={handleUnseal}
                     disabled={isUnsealing || Boolean(TURNSTILE_SITE_KEY && !turnstileToken)}
                   >
@@ -260,10 +260,10 @@ const VipGiftPage: React.FC = () => {
                 ) : (
                   <div className="border-t border-white/10 pt-5">
                     <div className="flex items-center gap-3">
-                      <div className="p-2.5 rounded-xl bg-emerald-400/15">
-                        <ShieldCheck className="h-5 w-5 text-emerald-200" />
+                      <div className="p-2.5 rounded-xl bg-green-500/15">
+                        <ShieldCheck className="h-5 w-5 text-green-400" />
                       </div>
-                      <p className="text-sm font-semibold text-emerald-100">{t('vipDonations.gift.revealedKeyTitle')}</p>
+                      <p className="text-sm font-semibold text-green-400">{t('vipDonations.gift.revealedKeyTitle')}</p>
                     </div>
 
                     <div className="mt-4 flex items-center gap-2 rounded-2xl bg-white/[0.04] px-4 py-3 ring-1 ring-inset ring-white/10">
@@ -282,7 +282,7 @@ const VipGiftPage: React.FC = () => {
                     {gift.vipKey && (
                       <>
                         <Button
-                          className="mt-4 h-12 w-full bg-cyan-400 text-slate-950 shadow-cyan-500/20 hover:bg-cyan-300 focus-visible:ring-white"
+                          className="mt-4 h-12 w-full bg-yellow-500 text-black hover:bg-yellow-400"
                           onClick={handleActivateKey}
                         >
                           <KeyRound className="mr-2 h-4 w-4" />
@@ -331,8 +331,8 @@ const VipGiftPage: React.FC = () => {
                 className="p-6 backdrop-blur-sm"
               >
                 <div className="space-y-4 text-center">
-                  <div className="inline-flex items-center justify-center p-3 bg-cyan-400/10 rounded-full ring-1 ring-cyan-400/30">
-                    <Gift className="w-6 h-6 text-cyan-300" />
+                  <div className="inline-flex items-center justify-center p-3 bg-yellow-400/10 rounded-full ring-1 ring-yellow-400/30">
+                    <Gift className="w-6 h-6 text-yellow-300" />
                   </div>
                   <p className="text-sm text-white/55">
                     {t('vipDonations.gift.supportText2')}

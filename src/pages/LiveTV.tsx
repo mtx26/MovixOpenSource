@@ -402,7 +402,7 @@ const TimeRemaining = memo(({ timestamp, t }: { timestamp: number; t: TimeRemain
   // serait faux. L'appelant affiche l'horaire à la place.
   if (result.isPast) return null;
   return (
-    <p className={cn('text-[10px] font-mono font-bold mt-1', result.isImminent ? 'text-emerald-400' : 'text-amber-400/70')}>
+    <p className={cn('text-[10px] font-mono font-bold mt-1', result.isImminent ? 'text-white' : 'text-white/60')}>
       {result.text}
     </p>
   );
@@ -1201,24 +1201,22 @@ const LiveTV: React.FC = () => {
   const ChannelSkeleton = () => {
     const isEvent = selectedCatalog.startsWith('matches_') || selectedCatalog.startsWith('streamed_');
     const isNameOnly = isEvent || selectedCatalog.startsWith('northlive_');
-    const landscape = isNameOnly;
     return (
       <div className={channelGridClassName} aria-hidden="true">
         {Array.from({ length: 18 }, (_, index) => (
-          <div key={index} className={cn('relative rounded-xl overflow-hidden border border-white/[0.04] bg-white/[0.02]', landscape ? 'media-aspect-video' : 'media-aspect-poster')}>
+          <div key={index}>
+          <div className="relative rounded-xl overflow-hidden border border-white/[0.04] bg-white/[0.02] media-aspect-video">
             <div className="absolute inset-0"><Skeleton height="100%" className="!rounded-none" /></div>
-            <div className="absolute top-2 left-2"><Skeleton width={42} height={18} baseColor="#2a2a2a" /></div>
+            {isEvent && <div className="absolute top-2 left-2"><Skeleton width={42} height={18} baseColor="#2a2a2a" /></div>}
             <div className="absolute top-2 right-2"><Skeleton variant="circle" width={28} height={28} baseColor="#2a2a2a" /></div>
-            {isNameOnly ? (
+            {isNameOnly && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3">
                 <Skeleton width={28} height={28} baseColor="#2a2a2a" />
                 <Skeleton width="80%" height={16} containerClassName="w-full flex justify-center" baseColor="#2a2a2a" />
               </div>
-            ) : (
-              <div className="absolute inset-x-0 bottom-0 p-2.5 pt-8">
-                <Skeleton width="75%" height={16} baseColor="#2a2a2a" />
-              </div>
             )}
+          </div>
+          {!isNameOnly && <Skeleton width="75%" height={20} className="mt-2" />}
           </div>
         ))}
       </div>
@@ -1251,13 +1249,11 @@ const LiveTV: React.FC = () => {
     // Le libellé suit le statut réel de la rencontre, pas le fait qu'elle soit
     // cliquable : un match programmé pour demain mais pourvu d'un serveur
     // s'affichait « imminent », et « en cours » par-dessus le marché.
-    const eventStatusLabel = !isEventCard
+    const eventStatusLabel = isMatchLive
       ? t('liveTV.liveTag')
-      : isMatchLive
-        ? t('liveTV.liveTag')
-        : isImminentEventChannel(channel)
-          ? t('liveTV.imminentTag')
-          : t('liveTV.upcomingTag');
+      : isImminentEventChannel(channel)
+        ? t('liveTV.imminentTag')
+        : t('liveTV.upcomingTag');
 
 
     return (
@@ -1271,7 +1267,7 @@ const LiveTV: React.FC = () => {
       >
         <div className={cn(
           'relative rounded-xl overflow-hidden border transition-all duration-300',
-          isNoImage ? 'media-aspect-video' : 'media-aspect-poster',
+          'media-aspect-video',
           isEventCard && !isClickableMatch
             ? 'bg-white/[0.015] border-white/[0.03] opacity-50'
             : 'bg-white/[0.02] border-white/[0.04] group-hover:border-white/10 group-hover:bg-white/[0.04]'
@@ -1291,11 +1287,11 @@ const LiveTV: React.FC = () => {
             })}
           />
           {!isNoImage && channel.poster ? (
-            <img src={channel.poster} alt={channel.name} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+            <img src={channel.poster} alt={channel.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" />
           ) : (
             <div className={cn(
               'absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center',
-              isEventCard && isClickableMatch ? 'bg-gradient-to-br from-emerald-950/40 to-transparent' : ''
+              isEventCard && isClickableMatch ? 'bg-white/5' : ''
             )}>
               {isEventCard ? (
                 <>
@@ -1305,7 +1301,7 @@ const LiveTV: React.FC = () => {
                   </h3>
                   {isMatchLive ? (
                     channel._score ? (
-                      <p className="text-[10px] font-medium text-emerald-400/80">{channel._score}</p>
+                      <p className="text-[10px] font-medium text-white">{channel._score}</p>
                     ) : null
                   ) : (
                     <>
@@ -1314,7 +1310,7 @@ const LiveTV: React.FC = () => {
                           l'horaire prend le relais. */}
                       {channel._timestamp ? <TimeRemaining timestamp={channel._timestamp} t={t} /> : null}
                       {(!channel._timestamp || channel._timestamp <= Date.now()) && channel._timeText ? (
-                        <p className="text-[10px] font-medium text-amber-400/70">{channel._timeText}</p>
+                        <p className="text-[10px] font-medium text-white/60">{channel._timeText}</p>
                       ) : null}
                     </>
                   )}
@@ -1336,26 +1332,15 @@ const LiveTV: React.FC = () => {
             </div>
           )}
 
-          {!isNoImage && (
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          )}
-
-          <div className={cn(
+          {isEventCard && <div className={cn(
             'absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase',
-            isEventCard
-              ? isClickableMatch ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white/40'
-              : 'bg-red-500 text-white'
+            isMatchLive ? 'bg-red-600 text-white' : 'bg-white/15 text-white/80'
           )}>
-            <span className={cn('w-1.5 h-1.5 rounded-full', isEventCard && !isClickableMatch ? 'bg-white/30' : 'bg-white animate-pulse')} />
+            <span className={cn('w-1.5 h-1.5 rounded-full', isClickableMatch ? 'bg-white animate-pulse' : 'bg-white/30')} />
             {eventStatusLabel}
-          </div>
-
-          {!isNoImage && (
-            <div className="absolute inset-x-0 bottom-0 p-2.5 pt-8 bg-gradient-to-t from-black/80 to-transparent">
-              <h3 className="text-xs font-medium text-white truncate">{channel.name}</h3>
-            </div>
-          )}
+          </div>}
         </div>
+        {!isNoImage && channel.poster && <h3 className="mt-2 truncate text-sm font-medium text-white/80 group-hover:text-white">{channel.name}</h3>}
       </motion.div>
     );
   };
@@ -1452,19 +1437,19 @@ const LiveTV: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Link to="/vip">
-                    <Button size="sm" className="h-7 gap-1.5 border border-amber-500/20 bg-amber-500/20 px-3 text-xs text-amber-300 hover:bg-amber-500/30">
+                    <Button size="sm" className="gap-1.5 border border-amber-500/20 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">
                       <Crown className="w-3.5 h-3.5" />
                       {t('common.vip')}
                     </Button>
                   </Link>
                   <Link to="/extension">
-                    <Button size="sm" variant="outline" className="h-7 gap-1.5 border-emerald-500/20 px-3 text-xs text-emerald-400 hover:bg-emerald-500/5">
+                    <Button size="sm" variant="outline" className="gap-1.5">
                       <Puzzle className="w-3.5 h-3.5" />
                       {t('common.extension')}
                     </Button>
                   </Link>
                   <Link to="/app">
-                    <Button size="sm" variant="outline" className="h-7 gap-1.5 border-white/15 px-3 text-xs text-white/70 hover:bg-white/5">
+                    <Button size="sm" variant="outline" className="gap-1.5">
                       <Smartphone className="w-3.5 h-3.5 text-white opacity-70" />
                       {t('liveTV.mobileApp')}
                     </Button>
@@ -1496,7 +1481,7 @@ const LiveTV: React.FC = () => {
                       className={cn(
                         'group/icon flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                         active
-                          ? 'bg-white/10 text-white border-white/15 font-medium'
+                          ? 'bg-red-600 text-white border-red-600 font-medium'
                           : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
                       )}
                     >
@@ -1517,7 +1502,7 @@ const LiveTV: React.FC = () => {
                     className={cn(
                       'px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                       g === genre
-                        ? 'bg-white/10 text-white border-white/15 font-medium'
+                        ? 'bg-red-600 text-white border-red-600 font-medium'
                         : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
                     )}
                   >
@@ -1565,13 +1550,13 @@ const LiveTV: React.FC = () => {
             </div>
             <div className="flex gap-2.5">
               <Link to="/extension">
-                <Button variant="outline" size="sm" className="border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/5 gap-1.5 text-xs">
+                <Button variant="outline" size="sm" className="gap-1.5">
                   <Puzzle className="w-3.5 h-3.5" />
                   {t('common.extension')}
                 </Button>
               </Link>
               <Link to="/vip">
-                <Button size="sm" className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white border-0 gap-1.5 text-xs shadow-lg shadow-amber-900/20">
+                <Button size="sm" className="gap-1.5 bg-yellow-500 text-black hover:bg-yellow-400">
                   <Crown className="w-3.5 h-3.5" />
                   {t('common.vip')}
                 </Button>

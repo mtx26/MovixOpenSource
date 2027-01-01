@@ -1171,7 +1171,7 @@ const RoulettePage: React.FC = () => {
               whileTap={{ scale: 0.9 }}
               onClick={spin}
               disabled={spinning || loading || slotMachineRunning}
-              className="relative px-10 py-4 rounded-2xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold text-lg shadow-lg shadow-red-500/25 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-3"
+              className="relative px-10 py-4 rounded-[14px] bg-red-600 hover:bg-red-700 text-white font-bold text-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-3"
             >
               {loading ? (
                 <><motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}><Dices className="w-6 h-6" /></motion.div>{t('roulette.loading')}</>

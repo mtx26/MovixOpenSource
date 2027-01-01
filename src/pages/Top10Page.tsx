@@ -745,26 +745,26 @@ const Top10Page: React.FC = () => {
                 {/* Card: What data we use */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="p-2 rounded-lg bg-green-500/10">
-                      <BarChart3 className="w-5 h-5 text-green-500" />
+                    <div className="p-2 rounded-lg bg-white/10">
+                      <BarChart3 className="w-5 h-5 text-red-400" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{t('top10.theData')}</h3>
                   </div>
                   <div className="space-y-2 text-sm text-white/60">
                     <div className="flex items-start gap-2 p-2.5 rounded-lg bg-white/[0.03]">
-                      <Users className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <Users className="w-4 h-4 text-white/60 mt-0.5 flex-shrink-0" />
                       <span>{t('top10.uniqueViewers')}</span>
                     </div>
                     <div className="flex items-start gap-2 p-2.5 rounded-lg bg-white/[0.03]">
-                      <Clock className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <Clock className="w-4 h-4 text-white/60 mt-0.5 flex-shrink-0" />
                       <span>{t('top10.totalWatchTime')}</span>
                     </div>
                     <div className="flex items-start gap-2 p-2.5 rounded-lg bg-white/[0.03]">
-                      <Timer className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <Timer className="w-4 h-4 text-white/60 mt-0.5 flex-shrink-0" />
                       <span>{t('top10.avgDuration')}</span>
                     </div>
                     <div className="flex items-start gap-2 p-2.5 rounded-lg bg-white/[0.03]">
-                      <Activity className="w-4 h-4 text-green-400 mt-0.5 flex-shrink-0" />
+                      <Activity className="w-4 h-4 text-white/60 mt-0.5 flex-shrink-0" />
                       <span>{t('top10.totalSessions')}</span>
                     </div>
                   </div>
@@ -773,8 +773,8 @@ const Top10Page: React.FC = () => {
                 {/* Card: Who is counted */}
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 mb-3">
-                    <div className="p-2 rounded-lg bg-pink-500/10">
-                      <Flame className="w-5 h-5 text-pink-500" />
+                    <div className="p-2 rounded-lg bg-white/10">
+                      <Flame className="w-5 h-5 text-red-400" />
                     </div>
                     <h3 className="text-base font-semibold text-white">{t('top10.whoIsCounted')}</h3>
                   </div>
