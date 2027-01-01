@@ -48,10 +48,17 @@ extension LoadFailure {
 
 /// Attente : le rond, au centre de l'écran où que soit la page dans laquelle il est posé.
 struct Waiting: View {
+    /// Ce qui se charge, sous la roue.
+    var text: LocalizedStringKey?
+
     var body: some View {
         GeometryReader { place in
             let frame = place.frame(in: .global)
-            ProgressView().position(x: 960 - frame.minX, y: 540 - frame.minY)
+            VStack(spacing: 24) {
+                ProgressView()
+                if let text { Text(text).font(Theme.body(27)).foregroundStyle(Theme.textSoft) }
+            }
+            .position(x: 960 - frame.minX, y: 540 - frame.minY)
         }
         .frame(maxWidth: .infinity, minHeight: 400)
     }

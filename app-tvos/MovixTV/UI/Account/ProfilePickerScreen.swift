@@ -201,7 +201,7 @@ struct ProfilePickerScreen: View {
     @ViewBuilder
     private var list: some View {
         if profiles.isEmpty && loading {
-            Waiting()
+            Waiting(text: "Chargement des profils…")
         } else if profiles.isEmpty {
             VStack(spacing: 40) {
                 Text("Le serveur Movix ne répond pas. Vérifie la connexion.")
