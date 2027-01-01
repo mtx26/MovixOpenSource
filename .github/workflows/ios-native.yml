@@ -79,6 +79,7 @@ jobs:
             -resultBundlePath build/tests.xcresult \
             -parallel-testing-enabled NO \
             -IDEBuildingContinueBuildingAfterErrors=YES \
+            OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors' \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Check the English texts

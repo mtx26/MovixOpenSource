@@ -102,7 +102,7 @@ struct LinkScreen: View {
         failed = false
         let apiHost = await api.hosts.current()
         guard !Task.isCancelled else { return }
-        page = ApiHostResolver.verificationURL(linkStart, apiHost: apiHost).flatMap { URL(string: $0) }
+        page = URL(string: ApiHostResolver.verificationURL(linkStart, apiHost: apiHost))
         let deadline = Date.now.addingTimeInterval(TimeInterval(linkStart.expiresIn))
         (expiresAt, start) = (deadline, linkStart)
 
