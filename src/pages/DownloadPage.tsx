@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import { Spinner } from '@/components/profile/ui';
 import { LoadFailure } from '@/components/LoadFailure';
 import { formatRating } from '@/components/sagas/sagaFormat';
@@ -1422,7 +1423,7 @@ const DownloadPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-black text-white pt-20 pb-24">
-      <div className="container mx-auto px-4 md:px-6 lg:px-10">
+      <div className={DETAILS_GRID}>
 
         {tmdbDetails && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8">

@@ -188,7 +188,7 @@ const TvLoginPage = () => {
     <div className="flex min-h-screen items-center justify-center bg-black px-8 py-16 text-white">
       <div className="w-full max-w-5xl rounded-3xl border border-white/10 bg-zinc-950/80 p-10 shadow-2xl lg:p-14">
         <div className="text-center">
-          <h1 className="text-4xl font-bold tracking-tight">{t('tvLink.tv.title')}</h1>
+          <h1 className="text-3xl font-bold tracking-tight">{t('tvLink.tv.title')}</h1>
           <p className="mt-3 text-lg text-zinc-400">{t('tvLink.tv.subtitle')}</p>
         </div>
 

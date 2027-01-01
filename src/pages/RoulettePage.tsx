@@ -984,7 +984,7 @@ const RoulettePage: React.FC = () => {
 
   return (
     <SquareBackground squareSize={48} borderColor="rgba(239, 68, 68, 0.10)" mode="combined">
-      <motion.div className="min-h-screen pt-24 pb-16 px-4 md:px-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+      <motion.div className="min-h-screen pt-24 pb-16 px-3 sm:px-6 md:px-12 lg:px-20" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
         <SEO title={t('roulette.title')} description={t('roulette.description')} />
 
         <div className="max-w-screen-xl mx-auto">
@@ -992,7 +992,7 @@ const RoulettePage: React.FC = () => {
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-8">
             <div className="flex items-center justify-center gap-3 mb-2">
               <Dices className="w-8 h-8 text-red-500" />
-              <h1 className="text-3xl md:text-4xl font-bold">
+              <h1 className="text-3xl font-bold">
                 <ShinyText text={t('roulette.title')} speed={4} />
               </h1>
               <Dices className="w-8 h-8 text-red-500" />

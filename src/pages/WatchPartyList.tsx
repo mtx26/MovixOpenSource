@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import { EmptyState, Spinner } from '@/components/profile/ui';
 import { LoadFailure } from '@/components/LoadFailure';
 import React, { useState, useEffect } from 'react';
@@ -124,7 +125,7 @@ const WatchPartyList: React.FC = () => {
 
       {/* Back link */}
       <div className="w-full absolute top-28 z-20">
-        <div className="container mx-auto max-w-7xl px-6 md:px-10">
+        <div className={DETAILS_GRID}>
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-sm text-white/70 transition-colors hover:text-white group/icon"
@@ -141,10 +142,10 @@ const WatchPartyList: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         className="pt-40 relative z-10 border-b border-white/10 bg-gradient-to-b from-red-900/10 to-transparent"
       >
-        <div className="container mx-auto max-w-7xl px-6 pb-8 md:px-10">
+        <div className={`${DETAILS_GRID} pb-8`}>
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-              <h1 className="flex items-center gap-3 text-3xl font-bold text-white md:text-4xl">
+              <h1 className="flex items-center gap-3 text-3xl font-bold text-white">
                 <Users className="h-8 w-8 text-red-500" />
                 {t('watchParty.publicParties')}
               </h1>
@@ -187,7 +188,7 @@ const WatchPartyList: React.FC = () => {
         </div>
       </motion.div>
 
-      <div className="container mx-auto max-w-7xl px-6 md:px-10 py-6 relative z-10">
+      <div className={`${DETAILS_GRID} py-6 relative z-10`}>
 
         {/* Info Section */}
         <motion.div

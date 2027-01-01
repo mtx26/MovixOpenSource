@@ -158,7 +158,7 @@ const HelpHubPage: React.FC = () => {
         className="max-w-4xl mx-auto px-4 sm:px-6 py-10"
       >
         <motion.header variants={itemVariants} className="mb-8 text-center">
-          <h1 className="text-3xl sm:text-4xl font-bold mb-3">
+          <h1 className="text-3xl md:text-5xl font-bold mb-3">
             <ShinyText
               text={t('help.hub.title')}
               color="#ffffff"

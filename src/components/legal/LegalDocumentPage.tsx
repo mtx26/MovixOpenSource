@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { motion } from 'framer-motion';
@@ -116,7 +117,7 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
         ogUrl={canonical}
       />
 
-      <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className={`${DETAILS_GRID} py-8 sm:py-12`}>
         <Link to="/" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-8 group/icon">
           <ArrowLeft className="w-5 h-5 mr-2 text-white opacity-50 group-hover/icon:opacity-100 transition-[color,opacity]" />
           {t('legalDocument.backHome')}
@@ -136,7 +137,7 @@ const LegalDocumentPage: React.FC<LegalDocumentPageProps> = ({
                 <span className="font-medium">{eyebrow}</span>
               </div>
 
-              <h1 className="mt-6 text-4xl sm:text-5xl font-black tracking-tight text-white">
+              <h1 className="mt-6 text-3xl font-bold tracking-tight text-white">
                 {title}
               </h1>
 

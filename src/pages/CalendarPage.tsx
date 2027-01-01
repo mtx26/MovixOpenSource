@@ -399,9 +399,9 @@ const CalendarPage: React.FC = () => {
 
       <motion.div
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}
-        className="min-h-screen px-4 pb-20 pt-24 md:px-8"
+        className="mx-auto min-h-screen max-w-[1920px] px-3 pb-20 pt-24 sm:px-6 md:px-12 lg:px-20"
       >
-        <div className="mx-auto max-w-7xl">
+        <div>
           {/* ── En-tête ─────────────────────────────────────────────── */}
           <div className="mb-8 flex flex-wrap items-center gap-4">
             <Button variant="outline" size="icon" onClick={() => navigate(-1)} aria-label={t('common.back')}>
@@ -412,7 +412,7 @@ const CalendarPage: React.FC = () => {
                 <CalendarDays className="h-7 w-7 text-red-400" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-white md:text-3xl">{t('calendar.title')}</h1>
+                <h1 className="text-3xl font-bold text-white">{t('calendar.title')}</h1>
                 <p className="text-sm text-white/50">
                   {t('calendar.subtitle', { count: stats.month })}
                 </p>

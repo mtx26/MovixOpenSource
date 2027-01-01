@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import { EmptyState, Spinner } from '@/components/profile/ui';
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -103,7 +104,7 @@ const AlertsPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-black text-white">
-        <div className="container mx-auto px-4 py-8">
+        <div className={`${DETAILS_GRID} py-8`}>
           <Spinner className="min-h-[400px]" />
         </div>
       </div>
@@ -117,7 +118,7 @@ const AlertsPage: React.FC = () => {
         description={t('alerts.seoDescription')}
       />
       
-      <div className="container mx-auto px-4 py-8">
+      <div className={`${DETAILS_GRID} py-8`}>
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
           <Link 

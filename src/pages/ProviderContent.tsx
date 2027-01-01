@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import { EmptyState, Spinner } from '@/components/profile/ui';
 import { LoadFailure } from '@/components/LoadFailure';
 import { formatRating } from '@/components/sagas/sagaFormat';
@@ -1048,7 +1049,7 @@ const ProviderContent: React.FC = () => {
             {/* Main Content */}
             {/* Search Results */}
             {showSearch && searchQuery && (
-              <div className="container mx-auto px-4 mt-6">
+              <div className={`${DETAILS_GRID} mt-6`}>
                 <div className="mt-24 pt-4">
                   <h2 className="text-xl font-bold mb-4">{t('providerCatalog.searchResultsFor', { query: searchQuery })}</h2>
                   {isSearching ? (
@@ -1126,7 +1127,7 @@ const ProviderContent: React.FC = () => {
 
                 {/* Top 10 Section - Section prioritaire (index 0) */}
                 {topContent.length > 0 && (
-                  <div className="content-row-container px-4 md:px-8 mb-2" style={{ marginTop: '0', paddingTop: '20px' }}>
+                  <div className={`content-row-container ${DETAILS_GRID} mb-2`} style={{ marginTop: '0', paddingTop: '20px' }}>
                     <LazySection index={0} immediateLoadCount={IMMEDIATE_LOAD_COUNT}>
                       <EmblaCarousel
                         title={trendingTitle}
@@ -1139,7 +1140,7 @@ const ProviderContent: React.FC = () => {
                 )}
 
                 {/* Category Rows - Lazy loaded (index 1+) */}
-                <div className="relative pb-16 px-4 md:px-8">
+                <div className={`relative pb-16 ${DETAILS_GRID}`}>
                   {categories.length > 0 && categories.map((category, catIndex) => (
                     <ProviderCategoryRow
                       key={`row-${category.id}`}

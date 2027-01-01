@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { favoritesFirstRecent, genresByCount, LIVE_TV_FAVORITES_TAB, LIVE_TV_LAST_CATALOG_KEY, startCatalog, withoutFavorites } from '@/utils/liveTvPrefs';
 import ReactCountryFlag from 'react-country-flag';
@@ -1349,7 +1350,7 @@ const LiveTV: React.FC = () => {
     <div className="min-h-screen bg-[#0a0a0b] text-white pt-20">
 
       {/* ── HEADER ── */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={DETAILS_GRID}>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -1367,7 +1368,7 @@ const LiveTV: React.FC = () => {
                   <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
                 </div>
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                  <h1 className="text-3xl font-bold text-white tracking-tight">
                     {t('liveTV.title')}
                   </h1>
                   <p className="text-white/40 text-xs sm:text-sm mt-0.5">{t('liveTV.watchFavoriteChannels')}</p>

@@ -157,7 +157,7 @@ const ProfileManagementPage: React.FC = () => {
           >
             {/* Header */}
             <div className="text-center mb-6 xs:mb-8 sm:mb-12">
-              <h1 className="text-2xl xs:text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2 xs:mb-4">
+              <h1 className="text-3xl font-bold text-white mb-2 xs:mb-4">
                 {t('profile.manageProfiles')}
               </h1>
             </div>

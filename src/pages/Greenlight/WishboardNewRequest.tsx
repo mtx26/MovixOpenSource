@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
@@ -286,8 +287,8 @@ const WishboardNewRequest: React.FC = () => {
             <SquareBackground squareSize={48} borderColor="rgba(220, 38, 38, 0.10)" className="min-h-screen bg-black text-white selection:bg-red-500/30">
 
                 {/* Navbar - Using same grid as content to align step indicator with recap */}
-                <div className="relative w-full z-40 px-6 md:px-10 pt-24 pb-4 pointer-events-none">
-                    <div className="container mx-auto">
+                <div className="relative w-full z-40 pt-24 pb-4 pointer-events-none">
+                    <div className={DETAILS_GRID}>
                         <div className="grid grid-cols-1 lg:grid-cols-12 lg:gap-12 items-center">
                             {/* Left side - Back button */}
                             <div className="lg:col-span-7 xl:col-span-8 flex items-center justify-between lg:justify-start">
@@ -332,7 +333,7 @@ const WishboardNewRequest: React.FC = () => {
                 </div>
 
                 {/* Main Content */}
-                <div className="relative z-10 container mx-auto px-6 md:px-10 py-6 pb-24 lg:py-8 lg:pb-12">
+                <div className={`${DETAILS_GRID} relative z-10 py-6 pb-24 lg:py-8 lg:pb-12`}>
                     <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-12">
                         {/* Left Content */}
                         <div className="lg:col-span-7 xl:col-span-8 flex flex-col items-center justify-start">
@@ -355,7 +356,7 @@ const WishboardNewRequest: React.FC = () => {
                                     >
                                         <div className="text-center mb-12">
                                             <div className="h-16 mb-2 flex items-center justify-center">
-                                                <h1 className="text-4xl md:text-5xl font-black tracking-tight">
+                                                <h1 className="text-3xl font-bold tracking-tight">
                                                     <ShinyText text={t('greenlight.newProject')} speed={3} color="#ffffff" shineColor="#ef4444" className="" />
                                                 </h1>
                                             </div>

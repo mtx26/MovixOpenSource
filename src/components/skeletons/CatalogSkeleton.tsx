@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import { Skeleton } from '@/components/ui/Skeleton';
 import HeroSkeleton from './HeroSkeleton';
 import ContentRowSkeleton from './ContentRowSkeleton';
@@ -41,7 +42,7 @@ const CatalogSkeleton = ({ variant = 'movies', showPlatforms = true }: CatalogSk
   const rows = Array.from({ length: 3 }, (_, index) => (
     <div
       key={index}
-      className={`px-4 md:px-8 ${isHome ? 'home-section mt-12 max-[900px]:mt-9 max-[640px]:mt-4' : ''}`}
+      className={`${DETAILS_GRID} ${isHome ? 'home-section mt-12 max-[900px]:mt-9 max-[640px]:mt-4' : ''}`}
     >
       <div style={{ contain: 'layout style' }}>
         <ContentRowSkeleton style={rowStyle} showRanking={!isHome && index === 0} />
@@ -55,7 +56,7 @@ const CatalogSkeleton = ({ variant = 'movies', showPlatforms = true }: CatalogSk
       {isHome ? (
         <>
           {showPlatforms && (
-            <div className="home-section mt-12 max-[900px]:mt-9 max-[640px]:mt-4 w-full relative px-4 md:px-8">
+            <div className={`home-section mt-12 max-[900px]:mt-9 max-[640px]:mt-4 w-full relative ${DETAILS_GRID}`}>
               <div className="w-full overflow-hidden"><DiscoveryRowSkeleton platforms /></div>
             </div>
           )}
@@ -63,12 +64,12 @@ const CatalogSkeleton = ({ variant = 'movies', showPlatforms = true }: CatalogSk
         </>
       ) : variant === 'movies' ? (
         <div className="pb-12 mt-8 relative">
-          <div className="w-full py-6 relative px-4 md:px-8"><DiscoveryRowSkeleton /></div>
+          <div className={`w-full py-6 relative ${DETAILS_GRID}`}><DiscoveryRowSkeleton /></div>
           {rows}
         </div>
       ) : (
         <>
-          <div className="w-full py-6 relative mt-8 px-4 md:px-8"><DiscoveryRowSkeleton /></div>
+          <div className={`w-full py-6 relative mt-8 ${DETAILS_GRID}`}><DiscoveryRowSkeleton /></div>
           <div className="pb-12 -mt-4 relative">{rows}</div>
         </>
       )}

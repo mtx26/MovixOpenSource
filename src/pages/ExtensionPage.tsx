@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -138,7 +139,7 @@ const ExtensionPage: React.FC = () => {
 
   return (
     <SquareBackground squareSize={48} borderColor="rgba(255, 255, 255, 0.12)" className="min-h-screen bg-black text-white">
-      <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 h-full overflow-y-auto">
+      <div className={`${DETAILS_GRID} py-8 sm:py-12 relative z-10 h-full overflow-y-auto`}>
         {/* Back Button */}
         <Link to="/" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-8 group/icon">
           <ArrowLeft className="w-5 h-5 mr-2 text-white opacity-50 group-hover/icon:opacity-100 transition-[color,opacity]" />
@@ -155,7 +156,7 @@ const ExtensionPage: React.FC = () => {
             <div className="inline-flex items-center justify-center p-3 bg-white/10 rounded-full mb-4 ring-1 ring-white/20">
               <Puzzle className="w-8 h-8 text-red-500" />
             </div>
-            <h1 className="flex flex-col gap-2 text-4xl md:text-6xl font-black tracking-tight mb-4 pb-4">
+            <h1 className="flex flex-col gap-2 text-3xl md:text-5xl font-bold tracking-tight mb-4 pb-4">
               <ShinyText text={t('extension.heroTitle1')} speed={3} color="#ffffff" shineColor="#ef4444" className="block py-2 leading-tight" />
               <ShinyText text={t('extension.heroTitle2')} speed={2} color="#ef4444" shineColor="#ffffff" className="block py-2 leading-tight" />
             </h1>

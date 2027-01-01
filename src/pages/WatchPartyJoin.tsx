@@ -138,7 +138,7 @@ const WatchPartyJoin: React.FC = () => {
           className="bg-white/5 border border-white/10 rounded-xl overflow-hidden backdrop-blur-sm w-full shadow-2xl"
         >
           <div className="p-8">
-            <h1 className="text-2xl md:text-3xl font-bold mb-8 text-center flex items-center justify-center gap-3">
+            <h1 className="text-3xl font-bold mb-8 text-center flex items-center justify-center gap-3">
               <Users className="h-8 w-8 text-red-500" />
               {roomInfo ? t('watchParty.joinSession') : t('watchParty.joinParty')}
             </h1>

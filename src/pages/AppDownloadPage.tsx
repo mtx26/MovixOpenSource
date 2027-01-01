@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -95,7 +96,7 @@ const AppDownloadPage: React.FC = () => {
       borderColor="rgba(255, 255, 255, 0.12)"
       className="min-h-screen bg-black text-white"
     >
-      <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 h-full overflow-y-auto">
+      <div className={`${DETAILS_GRID} py-8 sm:py-12 relative z-10 h-full overflow-y-auto`}>
         <Link
           to="/"
           className="inline-flex items-center text-white opacity-50 hover:opacity-100 transition-opacity mb-8"
@@ -113,7 +114,7 @@ const AppDownloadPage: React.FC = () => {
             <div className="inline-flex items-center justify-center p-3 bg-white/10 rounded-full mb-4 ring-1 ring-white/20">
               <Smartphone className="w-8 h-8 text-red-500" />
             </div>
-            <h1 className="flex flex-col gap-2 text-4xl md:text-6xl font-black tracking-tight mb-4 pb-4">
+            <h1 className="flex flex-col gap-2 text-3xl md:text-5xl font-bold tracking-tight mb-4 pb-4">
               <ShinyText
                 text="Movix dans ta poche"
                 speed={3}

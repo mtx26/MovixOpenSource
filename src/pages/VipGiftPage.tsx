@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -145,7 +146,7 @@ const VipGiftPage: React.FC = () => {
       borderColor="rgba(56, 189, 248, 0.14)"
       className="min-h-screen bg-black text-white"
     >
-      <div className="container mx-auto px-4 py-8 sm:px-6 sm:py-12 relative z-10">
+      <div className={`${DETAILS_GRID} py-8 sm:py-12 relative z-10`}>
         <Link to="/vip" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-8 group/icon">
           <ArrowLeft className="w-5 h-5 mr-2 text-white opacity-50 group-hover/icon:opacity-100 transition-[color,opacity]" />
           {t('vipDonations.gift.backVip')}
@@ -166,7 +167,7 @@ const VipGiftPage: React.FC = () => {
                 delay={220}
                 animateBy="words"
                 direction="top"
-                className="text-4xl md:text-6xl font-bold text-white justify-center"
+                className="text-3xl md:text-5xl font-bold text-white justify-center"
               />
               <p className="text-base md:text-lg text-white/60 max-w-3xl mx-auto leading-relaxed">
                 {isSealed

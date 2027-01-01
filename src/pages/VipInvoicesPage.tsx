@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import { EmptyState } from '@/components/profile/ui';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -223,7 +224,7 @@ const VipInvoicesPage: React.FC = () => {
       borderColor="rgba(234, 179, 8, 0.12)"
       className="min-h-screen bg-black text-white"
     >
-      <div className="container relative z-10 mx-auto px-4 py-8 sm:px-6 sm:py-12">
+      <div className={`${DETAILS_GRID} relative z-10 py-8 sm:py-12`}>
         <div className="mx-auto w-full max-w-2xl">
           <Link
             to="/vip"

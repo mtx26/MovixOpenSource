@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type Lenis from 'lenis';
@@ -1670,7 +1671,7 @@ const SettingsPage: React.FC = () => {
   return (
     <div className="min-h-screen overflow-clip bg-black text-white">
       {/* Mobile Header */}
-      <div className="lg:hidden flex items-center gap-4 border-b border-gray-800/60 bg-black p-4">
+      <div className="lg:hidden flex items-center gap-4 border-b border-white/10 bg-black px-3 py-4 sm:px-6 md:px-12">
         <button
           onClick={() => navigate(-1)}
           className="p-2 rounded-lg hover:bg-white/10 transition-colors text-gray-400 hover:text-white"
@@ -1681,17 +1682,17 @@ const SettingsPage: React.FC = () => {
           <div className="p-2 rounded-xl bg-white/10">
             <Settings className="w-5 h-5 text-gray-300" />
           </div>
-          <h1 className="text-lg font-semibold text-white">{t('settings.title')}</h1>
+          <h1 className="text-3xl font-bold text-white">{t('settings.title')}</h1>
         </div>
       </div>
 
       {/* Main layout */}
-      <div className="w-full pb-8">
+      <div className={`${DETAILS_GRID} pb-8`}>
         <div className="lg:grid lg:grid-cols-[280px,minmax(0,1fr)] lg:gap-0">
 
           {/* ─── Fixed Sidebar ──────────────────────────────────────── */}
           <aside data-settings-sidebar className="hidden min-w-0 border-r border-white/[0.06] bg-black lg:block">
-          <nav className="sticky top-20 flex h-[calc(100dvh-5rem)] min-h-0 flex-col overflow-hidden bg-black px-5 py-7">
+          <nav className="sticky top-20 flex h-[calc(100dvh-5rem)] min-h-0 flex-col overflow-hidden bg-black py-7 pr-5">
             {/* Settings Header in Sidebar */}
             <div data-settings-sidebar-header className="mb-4 flex flex-none items-center gap-3 border-b border-gray-800/40 pb-5">
               <button
@@ -1704,7 +1705,7 @@ const SettingsPage: React.FC = () => {
                 <Settings className="w-5 h-5 text-red-400" />
               </div>
               <div>
-                <h1 className="text-lg font-semibold text-white">{t('settings.title')}</h1>
+                <h1 className="text-3xl font-bold text-white">{t('settings.title')}</h1>
                 <p className="text-xs text-gray-500">{t('settings.subtitle')}</p>
               </div>
             </div>
@@ -1755,7 +1756,7 @@ const SettingsPage: React.FC = () => {
           </nav>
           </aside>
 
-          <main className="min-w-0 px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8 xl:px-10">
+          <main className="min-w-0 pt-6 lg:pl-8 lg:pt-8 xl:pl-10">
           <SettingsSearchBar contentRootRef={contentRef} onNavigate={navigateToSearchTarget} />
 
           {/* ─── Mobile Section Tabs ────────────────────────────────── */}
