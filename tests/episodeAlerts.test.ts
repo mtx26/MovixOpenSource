@@ -5,7 +5,6 @@ import ts from 'typescript';
 import * as releaseAlerts from '../src/utils/releaseAlerts.ts';
 
 type Module = typeof import('../src/services/alertService.ts');
-type Service = Module['AlertService'];
 
 function loadModule(): Module {
   const source = readFileSync(new URL('../src/services/alertService.ts', import.meta.url), 'utf8')
