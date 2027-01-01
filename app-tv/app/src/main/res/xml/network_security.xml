@@ -5,7 +5,6 @@
     <!-- Services de l'appli (compte, catalogue, mises à jour, sous-titres) : https seulement. -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">movix.cash</domain>
-        <domain includeSubdomains="true">movix.college</domain>
         <domain includeSubdomains="true">movix.dog</domain>
         <domain includeSubdomains="true">movix.fun</domain>
         <domain includeSubdomains="true">movix.luxe</domain>
