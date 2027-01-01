@@ -32,6 +32,8 @@ enum Route: Hashable {
     case collection(RowSpec)
     case browse(BrowsePage)
     case explore(ExplorePage)
+    case settings(SettingsPage?)
+    case parties
 }
 
 /// Feuilles par-dessus la page.
@@ -56,6 +58,12 @@ final class Router {
     var paths: [AppTab: [Route]] = [:]
     var overlay: Overlay?
     var playing: PlayTarget?
+    /// Lecteur réduit en fenêtre flottante, par-dessus les pages.
+    var minimized = false
+    /// Hausse à chaque lancement : le lecteur d'avant s'arrête.
+    private(set) var launches = 0
+    /// Lancé en entrant dans un salon.
+    private(set) var joining = false
     /// Hausse quand on retouche l'onglet ouvert, déjà à sa première page : elle remonte en haut.
     private(set) var scrollsToTop = 0
     /// Partie de « Ma liste » à ouvrir, depuis le profil.
@@ -101,7 +109,12 @@ final class Router {
         }
     }
 
-    func play(_ target: PlayTarget) { playing = target }
+    func play(_ target: PlayTarget, joining: Bool = false) {
+        launches += 1
+        self.joining = joining
+        minimized = false
+        playing = target
+    }
 
     /// Film, ou épisode à reprendre d'une série.
     func launch(_ item: MediaItem, model: AppModel) {
@@ -126,14 +139,11 @@ final class Router {
     func leaveClosedPages() {
         for (tab, path) in paths {
             let closed = path.firstIndex { route in
+                if route == .parties { return true }
                 guard case .explore(let page) = route else { return false }
                 return page.closedUnderLimit
             }
             if let closed { paths[tab] = Array(path[..<closed]) }
         }
     }
-}
-
-extension PlayTarget: Identifiable {
-    var id: String { progressKey }
 }

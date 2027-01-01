@@ -11,6 +11,7 @@
 		7B2D00000000000000000003 /* Format.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000004 /* Format.swift */; };
 		7B2D00000000000000000005 /* PartyActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000006 /* PartyActions.swift */; };
 		7B2D00000000000000000007 /* Section.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000000008 /* Section.swift */; };
+		7B2D00000000000000007A05 /* QRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000007A06 /* QRCodeView.swift */; };
 		7B2D00000000000000007A03 /* ProfileAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000007A04 /* ProfileAvatar.swift */; };
 		7B2D00000000000000007A01 /* CardMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000007A02 /* CardMenu.swift */; };
 		7B2D00000000000000000009 /* movix.user.js in Resources */ = {isa = PBXBuildFile; fileRef = 7B2D0000000000000000000A /* movix.user.js */; };
@@ -39,6 +40,7 @@
 		7B2D00000000000000000004 /* Format.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Format.swift; path = "../app-tvos/MovixTV/UI/Components/Format.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000000006 /* PartyActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PartyActions.swift; path = "../app-tvos/MovixTV/UI/Party/PartyActions.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000000008 /* Section.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Section.swift; path = "../app-tvos/MovixTV/UI/Navigation/Section.swift"; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000007A06 /* QRCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = QRCodeView.swift; path = "../app-tvos/MovixTV/UI/Account/QRCodeView.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000007A04 /* ProfileAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProfileAvatar.swift; path = "../app-tvos/MovixTV/UI/Account/ProfileAvatar.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000007A02 /* CardMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CardMenu.swift; path = "../app-tvos/MovixTV/UI/Components/CardMenu.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D0000000000000000000A /* movix.user.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = movix.user.js; path = ../userscript/movix.user.js; sourceTree = SOURCE_ROOT; };
@@ -228,6 +230,7 @@
 				7B2D00000000000000000004 /* Format.swift */,
 				7B2D00000000000000000006 /* PartyActions.swift */,
 				7B2D00000000000000000008 /* Section.swift */,
+				7B2D00000000000000007A06 /* QRCodeView.swift */,
 				7B2D00000000000000007A04 /* ProfileAvatar.swift */,
 				7B2D00000000000000007A02 /* CardMenu.swift */,
 			);
@@ -413,6 +416,7 @@
 				7B2D00000000000000000003 /* Format.swift in Sources */,
 				7B2D00000000000000000005 /* PartyActions.swift in Sources */,
 				7B2D00000000000000000007 /* Section.swift in Sources */,
+				7B2D00000000000000007A05 /* QRCodeView.swift in Sources */,
 				7B2D00000000000000007A03 /* ProfileAvatar.swift in Sources */,
 				7B2D00000000000000007A01 /* CardMenu.swift in Sources */,
 			);

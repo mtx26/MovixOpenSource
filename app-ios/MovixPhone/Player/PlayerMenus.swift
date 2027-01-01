@@ -1,12 +1,15 @@
 import AVKit
+import Observation
 
-/// Ce que le contrôleur commun attend des menus du lecteur. Ceux de la télé passent par des API
-/// absentes de l'iPhone ; l'iPhone se sert pour l'instant des seules commandes du système.
+/// Ce que le contrôleur commun attend des menus du lecteur. Sur la télé, ils vivent dans le lecteur
+/// du système ; ici, les feuilles se relisent quand `revision` change.
+@Observable
 final class PlayerMenus {
-    weak var controller: PlayerController?
+    @ObservationIgnored weak var controller: PlayerController?
+    private(set) var revision = 0
 
     func attach(_ viewController: AVPlayerViewController) {}
-    func refresh() {}
+    func refresh() { revision += 1 }
     func refreshContextualActions() {}
     func setTransportBar(_ shown: Bool) {}
 }

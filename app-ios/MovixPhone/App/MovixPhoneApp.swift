@@ -3,6 +3,7 @@ import UIKit
 
 @main
 struct MovixPhoneApp: App {
+    @UIApplicationDelegateAdaptor(PhoneDelegate.self) private var delegate
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -28,6 +29,28 @@ struct MovixPhoneApp: App {
             default: if old == .active { model.store.flush() }
             }
         }
+    }
+}
+
+/// Seul le lecteur ouvert en grand se couche : les pages restent debout.
+final class PhoneDelegate: NSObject, UIApplicationDelegate {
+    private static var turns = false
+
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Self.turns ? .allButUpsideDown : .portrait
+    }
+
+    private static var scene: UIWindowScene? { UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first }
+
+    static func allowTurning(_ on: Bool) {
+        guard on != turns else { return }
+        turns = on
+        scene?.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+        if !on { turn(.portrait) }
+    }
+
+    static func turn(_ mask: UIInterfaceOrientationMask) {
+        scene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
     }
 }
 

@@ -41,12 +41,8 @@ struct RootScreen: View {
             .environment(\.locale, model.language.locale)
             .preferredColorScheme(.dark)
         }
-        .fullScreenCover(item: $router.playing) { target in
-            PlayerScreen(target: target)
-                .environment(model)
-                .environment(router)
-                .environment(\.locale, model.language.locale)
-        }
+        .overlay { if let target = router.playing { PlayerScreen(target: target).id(router.launches).transition(.move(edge: .bottom)) } }
+        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: router.playing == nil)
         .alert(router.upcoming?.target.request.isTv == false ? "Film à venir" : "Épisode à venir", isPresented: $router.askingUpcoming) {
             Button("Annuler", role: .cancel) {}
             Button("Continuer quand même") { if let upcoming = router.upcoming { router.play(upcoming.target) } }
@@ -94,6 +90,8 @@ struct RootScreen: View {
         case .collection(let spec): CollectionScreen(spec: spec)
         case .browse(let page): BrowseScreen(page: page)
         case .explore(let page): ExploreDestination(page: page)
+        case .settings(let page): if let page { SettingsDestination(page: page) } else { SettingsScreen() }
+        case .parties: PartiesScreen()
         }
     }
 

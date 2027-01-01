@@ -45,6 +45,28 @@ final class WatchTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         Thread.sleep(forTimeInterval: 2)
 
+        // Les commandes se cachent pendant la lecture : un toucher les ramène.
+        func reveal(_ name: String) {
+            if !app.buttons[name].firstMatch.exists { playing.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap() }
+            XCTAssertTrue(app.buttons[name].firstMatch.waitForExistence(timeout: 5), name)
+        }
+        reveal("Sources")
+        app.buttons["Sources"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        snapshot("5-sources")
+        app.buttons["Fermer"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["Réglages"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        snapshot("6-reglages")
+        app.buttons["Fermer"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+
+        reveal("Réduire")
+        app.buttons["Réduire"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 2)
+        snapshot("7-fenetre")
+        XCTAssertTrue(play.isHittable, "La page revient sous la fenêtre")
         app.buttons["Fermer"].firstMatch.tap()
         XCTAssertTrue(play.waitForExistence(timeout: 10))
     }

@@ -1,0 +1,526 @@
+import SwiftUI
+
+enum SettingsPage: Hashable, CaseIterable {
+    case playback, subtitles, appearance, home, spoiler, kids, vip, language, tmdb, about
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .playback: "Lecture"
+        case .subtitles: "Sous-titres"
+        case .appearance: "Apparence"
+        case .home: "Accueil"
+        case .spoiler: "Anti-spoil"
+        case .kids: "Mode enfant"
+        case .vip: "Clé VIP"
+        case .language: "Langue"
+        case .tmdb: "Clé TMDB"
+        case .about: "À propos"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .playback: "play.rectangle"
+        case .subtitles: "captions.bubble"
+        case .appearance: "paintpalette"
+        case .home: "rectangle.grid.1x2"
+        case .spoiler: "eye.slash"
+        case .kids: "figure.and.child.holdinghands"
+        case .vip: "crown"
+        case .language: "globe"
+        case .tmdb: "key"
+        case .about: "info.circle"
+        }
+    }
+}
+
+/// Liste des réglages ; ceux qui n'existent que sur le site s'ouvrent dans Safari.
+struct SettingsScreen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @Environment(\.openURL) private var openURL
+
+    private static let sitePages: [(title: LocalizedStringKey, icon: String, path: String)] = [
+        ("Appareils connectés et confidentialité", "lock.shield", "/settings"),
+        ("Alertes", "bell", "/alerts"),
+        ("Devenir VIP", "crown", "/vip"),
+        ("Aide", "questionmark.circle", "/help"),
+        ("Extension et autres applis", "puzzlepiece.extension", "/app"),
+        ("Conditions d'utilisation", "doc.text", "/terms-of-service"),
+    ]
+
+    var body: some View {
+        List {
+            SwiftUI.Section {
+                ForEach(SettingsPage.allCases, id: \.self) { page in
+                    Button { router.push(.settings(page)) } label: { row(page.title, page.icon, "chevron.right") }
+                }
+            }
+            if let host = model.accounts.siteHost {
+                SwiftUI.Section("Sur le site") {
+                    ForEach(Self.sitePages, id: \.path) { page in
+                        Button { if let url = URL(string: "https://\(host)\(page.path)") { openURL(url) } } label: { row(page.title, page.icon, "arrow.up.right") }
+                            .accessibilityHint(Text("Ouvre Safari"))
+                    }
+                }
+            }
+        }
+        .settingsStyle("Paramètres")
+    }
+
+    private func row(_ title: LocalizedStringKey, _ icon: String, _ end: String) -> some View {
+        HStack {
+            Label { Text(title).foregroundStyle(.white) } icon: { Image(systemName: icon).foregroundStyle(Theme.accent) }
+            Spacer()
+            Image(systemName: end).font(.footnote.weight(.semibold)).foregroundStyle(Ink.muted)
+        }
+        .frame(minHeight: 32)
+        .contentShape(.rect)
+    }
+}
+
+struct SettingsDestination: View {
+    let page: SettingsPage
+
+    var body: some View {
+        Group {
+            switch page {
+            case .playback: PlaybackForm()
+            case .subtitles: SubtitleForm()
+            case .appearance: AppearanceForm()
+            case .home: HomeRowsForm()
+            case .spoiler: SpoilerForm()
+            case .kids: KidsForm()
+            case .vip: VipForm()
+            case .language: LanguageForm()
+            case .tmdb: TmdbForm()
+            case .about: AboutForm()
+            }
+        }
+        .settingsStyle(page.title)
+    }
+}
+
+private extension View {
+    func settingsStyle(_ title: LocalizedStringKey) -> some View {
+        scrollContentBackground(.hidden)
+            .background(Ink.background)
+            .contentMargins(.bottom, Ink.tabBar + 24, for: .scrollContent)
+            .navigationTitle(Text(title))
+            .navigationBarTitleDisplayMode(.inline)
+            .tint(Theme.accent)
+    }
+}
+
+// MARK: Lecture
+
+private struct PlaybackForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var autoplay = PlaybackSettings.autoplayNext()
+    @State private var prefs = PlaybackPrefs()
+    @State private var maxQuality = PlaybackSettings.maxQuality()
+    @State private var resetting = false
+
+    private var scope: String? { PlaybackSettings.scope(model.accounts.account) }
+
+    var body: some View {
+        Form {
+            Toggle("Enchaîner l'épisode suivant", isOn: Binding(get: { autoplay }, set: {
+                autoplay = $0
+                PlaybackSettings.setAutoplayNext($0)
+                model.settings.save(FollowedSettings(autoplay: $0))
+            }))
+            SwiftUI.Section {
+                Picker("Langue audio", selection: bind(\.audio) { $0.with(audio: $1) }) { languages(including: prefs.audio) }
+                Picker("Version préférée", selection: bind(\.preferredVersion) { $0.with(version: $1) }) {
+                    ForEach([Lang.vf, .vostfr, .vo], id: \.self) { Text(verbatim: $0.rawValue).tag($0) }
+                }
+                Picker("Source au lancement", selection: bind(\.quality) { $0.with(quality: $1) }) {
+                    Text("Auto").tag(prefs.with(quality: .auto).quality)
+                    Text("Meilleure qualité").tag(prefs.with(quality: .best).quality)
+                    Text("Plus basse qualité").tag(prefs.with(quality: .lowest).quality)
+                }
+                Picker("Qualité maximale", selection: Binding(get: { maxQuality }, set: { maxQuality = $0; PlaybackSettings.setMaxQuality($0) })) {
+                    ForEach(PlaybackSettings.maxQualities, id: \.self) { $0 == 0 ? Text("Sans limite").tag($0) : Text(verbatim: "\($0)p").tag($0) }
+                }
+            } footer: { Text("« Qualité maximale » vaut pour cet iPhone. Les autres choix suivent le profil.") }
+            SwiftUI.Section {
+                subtitles(.vo, "En VO")
+                subtitles(.vostfr, "En VOSTFR")
+                subtitles(.vf, "En VF")
+            } header: { Text("Sous-titres") } footer: { Text("Auto ouvre le français pour une VOSTFR ou une VO.") }
+            Toggle("Retenir mes derniers choix", isOn: Binding(get: { prefs.remember }, set: { var next = prefs; next.remember = $0; save(next) }))
+            SwiftUI.Section {
+                Toggle("DNS chiffré 1.1.1.1", isOn: Binding(get: { EncryptedDns.shared.wanted }, set: { EncryptedDns.shared.setWanted($0) }))
+            } footer: { Text(EncryptedDns.shared.summary) }
+            Button("Rétablir les préférences par défaut") { resetting = true }
+        }
+        .confirmationDialog("Rétablir les préférences de lecture ?", isPresented: $resetting, titleVisibility: .visible) {
+            Button("Rétablir", role: .destructive) { save(PlaybackPrefs()) }
+        }
+        .onChange(of: scope, initial: true) { prefs = PlaybackSettings.prefs(scope: scope) }
+    }
+
+    private func save(_ next: PlaybackPrefs) {
+        prefs = next
+        model.settings.save(next)
+    }
+
+    private func bind<Value>(_ value: KeyPath<PlaybackPrefs, Value>, _ change: @escaping (PlaybackPrefs, Value) -> PlaybackPrefs) -> Binding<Value> {
+        Binding(get: { prefs[keyPath: value] }, set: { save(change(prefs, $0)) })
+    }
+
+    private func languages(including current: String?) -> some View {
+        ForEach(PlaybackPrefs.languages(including: current), id: \.self) { Text(verbatim: PlaybackPrefs.languageName($0)).tag($0) }
+    }
+
+    private func subtitles(_ version: Lang, _ label: LocalizedStringKey) -> some View {
+        let current = prefs.subtitles(for: version)
+        return Picker(label, selection: Binding(get: { current }, set: { save(prefs.withSubtitles(version, $0)) })) {
+            Text("Auto").tag(String?.none)
+            Text("Désactivés").tag(Optional(PlaybackPrefs.off))
+            ForEach(PlaybackPrefs.languages(including: current), id: \.self) { Text(verbatim: PlaybackPrefs.languageName($0)).tag(Optional($0)) }
+        }
+    }
+}
+
+// MARK: Sous-titres
+
+private struct SubtitleForm: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(SubtitleStyle.key) private var stored: String?
+
+    private var style: SubtitleStyle { SubtitleStyle.decode(stored) }
+
+    var body: some View {
+        Form {
+            ZStack(alignment: .bottom) {
+                LinearGradient(colors: [Color(hex: 0x3A4A5C), Color(hex: 0x1C232B), Color(hex: 0x2B2118)], startPoint: .top, endPoint: .bottom)
+                SubtitleLine(text: String(localized: "On se retrouve demain à l'aube.\nEt cette fois, ne sois pas en retard.", bundle: L10n.bundle), style: style, baseSize: 15)
+                    .padding(.horizontal, 12).padding(.bottom, style.raised ? 54 : 14)
+            }
+            .frame(height: 190)
+            .listRowInsets(EdgeInsets())
+            .animation(.easeOut(duration: 0.15), value: style)
+            picker("Taille", \.size, SubtitleStyle.sizes) { Text(verbatim: SubtitleStyle.percent($0)) }
+            picker("Couleur", \.color, SubtitleStyle.colors) { Text(SubtitleStyle.colorName($0)) }
+            picker("Police", \.font, SubtitleStyle.fonts) { Text(SubtitleStyle.fontName($0)) }
+            picker("Fond", \.background, SubtitleStyle.backgrounds) { $0 == 0 ? Text("Aucun") : Text(verbatim: SubtitleStyle.percent($0)) }
+            picker("Position", \.position, SubtitleStyle.positions) { $0 == "raised" ? Text("Plus haut") : Text("En bas") }
+            Toggle("Contour", isOn: bind(\.outline))
+            Button("Rétablir le style par défaut") { save(SubtitleStyle()) }
+        }
+    }
+
+    private func bind<Value>(_ path: WritableKeyPath<SubtitleStyle, Value>) -> Binding<Value> {
+        Binding(get: { style[keyPath: path] }, set: { var next = style; next[keyPath: path] = $0; save(next) })
+    }
+
+    /// Valeur choisie sur le site et absente de la liste : ajoutée au bout.
+    private func picker<Value: Hashable>(_ title: LocalizedStringKey, _ path: WritableKeyPath<SubtitleStyle, Value>, _ values: [Value], label: @escaping (Value) -> Text) -> some View {
+        let current = style[keyPath: path]
+        return Picker(title, selection: bind(path)) { ForEach(values.contains(current) ? values : values + [current], id: \.self) { label($0).tag($0) } }
+    }
+
+    private func save(_ next: SubtitleStyle) {
+        stored = SubtitleStyle.encode(next)
+        model.settings.save(FollowedSettings(subtitles: next))
+    }
+}
+
+// MARK: Apparence, accueil, anti-spoil, langue
+
+private struct AppearanceForm: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Form {
+            SwiftUI.Section("Couleur") {
+                ForEach(AccentColor.allCases, id: \.self) { accent in
+                    Button { model.setAccent(accent) } label: {
+                        HStack(spacing: 14) {
+                            Circle().fill(accent.color).frame(width: 26, height: 26)
+                            Text(accent.label).foregroundStyle(.white)
+                            Spacer()
+                            if model.accent == accent { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(model.accent == accent ? .isSelected : [])
+                }
+            }
+        }
+    }
+}
+
+/// Toucher affiche ou cache une rangée, la poignée change sa place.
+private struct HomeRowsForm: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let registry = model.registry
+        let order = registry.homeOrder(model.homeRows)
+        // Une rangée de Noël reste cochée le reste de l'année.
+        let visible = Set(registry.homeRows(model.homeRows, month: nil).map(\.id))
+        let titles = Dictionary(registry.homeChoices.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        List {
+            SwiftUI.Section {
+                ForEach(order, id: \.self) { id in
+                    let shown = visible.contains(id)
+                    Button {
+                        let next = visible.symmetricDifference([id])
+                        // Un accueil vide n'existe pas : la dernière rangée reste.
+                        if !next.isEmpty { save(order, next) }
+                    } label: {
+                        HStack {
+                            Image(systemName: shown ? "checkmark.circle.fill" : "circle").foregroundStyle(shown ? Theme.accent : Ink.muted)
+                            (titles[id] ?? Text(verbatim: id)).foregroundStyle(shown ? .white : Ink.muted)
+                        }
+                    }
+                    .accessibilityAddTraits(shown ? .isSelected : [])
+                }
+                .onMove { from, to in
+                    var next = order
+                    next.move(fromOffsets: from, toOffset: to)
+                    save(next, visible)
+                }
+            } footer: { Text("Touche une rangée pour l'afficher ou la cacher, glisse la poignée pour la déplacer.") }
+            Button("Rétablir l'ordre par défaut") { model.setHomeRows(nil) }
+        }
+        .environment(\.editMode, .constant(.active))
+    }
+
+    private func save(_ order: [String], _ visible: Set<String>) { model.setHomeRows(RowRegistry.customRows(order: order, visible: visible)) }
+}
+
+private struct SpoilerForm: View {
+    @Environment(AppModel.self) private var model
+
+    private static let parts: [(path: WritableKeyPath<AntiSpoiler, Bool>, label: LocalizedStringKey)] = [
+        (\.episodeNames, "Titres"), (\.episodeImages, "Images"), (\.episodeOverviews, "Résumés"), (\.nextEpisodeInfo, "Prochain épisode"),
+    ]
+
+    var body: some View {
+        let current = AntiSpoiler.read(model.store.values)
+        Form {
+            SwiftUI.Section {
+                Toggle("Anti-spoil", isOn: Binding(get: { current.enabled }, set: { if $0 != current.enabled { save(current.toggled()) } }))
+            } footer: { Text("Masque les épisodes pas encore vus. Réglage suivi sur le site.") }
+            if current.enabled {
+                SwiftUI.Section("Ce qui est masqué") {
+                    ForEach(Array(Self.parts.enumerated()), id: \.offset) { _, part in
+                        Toggle(part.label, isOn: Binding(get: { current[keyPath: part.path] }, set: { var next = current; next[keyPath: part.path] = $0; save(next) }))
+                    }
+                }
+            }
+        }
+    }
+
+    private func save(_ value: AntiSpoiler) { model.store.set(AntiSpoiler.key, value.encoded) }
+}
+
+private struct LanguageForm: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Form {
+            SwiftUI.Section {
+                Picker("Langue", selection: Binding(get: { model.language }, set: { model.setLanguage($0) })) {
+                    Text("Langue de l'iPhone").tag(AppLanguage.system)
+                    Text(verbatim: "Français").tag(AppLanguage.fr)
+                    Text(verbatim: "English").tag(AppLanguage.en)
+                }
+                .pickerStyle(.inline).labelsHidden()
+            } footer: { Text("La langue de l'appli et celle des titres et résumés.") }
+        }
+    }
+}
+
+// MARK: Mode enfant
+
+private struct KidsForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var busy = false
+    @State private var result: AccountManager.ProfileChange?
+    @State private var request: ParentalRequest?
+    /// Pourquoi le code n'a pas été retiré.
+    @State private var codeProblem: LocalizedStringKey?
+
+    var body: some View {
+        let limit = model.accounts.ageLimit, parental = model.accounts.parental
+        Form {
+            SwiftUI.Section {
+                ForEach(AgeRules.choicesFor(limit), id: \.self) { value in
+                    Button { choose(value) } label: {
+                        HStack {
+                            (value == 0 ? Text("Désactivé") : Text(verbatim: "\(value)+")).foregroundStyle(.white)
+                            Spacer()
+                            if value == limit { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
+                        }
+                        .contentShape(.rect)
+                    }
+                    .accessibilityAddTraits(value == limit ? .isSelected : [])
+                }
+                .disabled(busy)
+            } header: { Text("Limite d'âge") } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if busy { Text("Enregistrement…") } else if let problem { Text(problem).foregroundStyle(Theme.error) }
+                    if limit == nil { Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.") }
+                    if let account = model.accounts.account {
+                        Text("Ce réglage est celui du profil \(account.profileName). Il vaut aussi sur le site et sur tes autres appareils.")
+                    } else {
+                        Text("Ce réglage reste sur cet iPhone.")
+                    }
+                }
+            }
+            SwiftUI.Section {
+                Button(parental.hasCode ? "Changer le code" : "Créer un code") { if parental.hasCode { withCode(create) } else { create(nil) } }
+                if parental.hasCode { Button("Retirer le code", role: .destructive) { withCode(remove) } }
+            } header: { Text("Code parental") } footer: {
+                if let codeProblem { Text(codeProblem).foregroundStyle(Theme.error) } else if parental.hasCode {
+                    Text("Le code est demandé pour lever une limite d'âge, passer sur un profil moins limité, gérer les profils ou se déconnecter.")
+                } else {
+                    Text("Sans code, un enfant peut lever la limite ou changer de profil.")
+                }
+            }
+        }
+        .parentalGate($request)
+    }
+
+    private var problem: LocalizedStringKey? {
+        switch result {
+        case .refused: "Le serveur a refusé ce réglage. Rien n'a changé."
+        case .network: "Le serveur Movix ne répond pas. Le réglage n'a pas changé."
+        case .signedOut: "Cet iPhone n'est plus relié au compte."
+        case .ok, .code, nil: nil
+        }
+    }
+
+    private func withCode(_ action: @escaping (String) -> Void) { request = ParentalRequest(kind: .verify, action: action) }
+
+    private func create(_ current: String?) {
+        codeProblem = nil
+        request = ParentalRequest(kind: .create, current: current) { _ in }
+    }
+
+    private func remove(_ code: String) { Task { codeProblem = await model.accounts.parental.remove(code).problem } }
+
+    private func choose(_ value: Int) {
+        guard !busy, value != model.accounts.ageLimit else { return }
+        if model.accounts.parental.guards(from: model.accounts.ageLimit, to: value) { withCode { apply(value, code: $0) } } else { apply(value) }
+    }
+
+    private func apply(_ value: Int, code: String? = nil) {
+        guard !busy else { return }
+        (busy, result) = (true, nil)
+        // Tâche libre : menée au bout même si on quitte la page, sinon le serveur aurait le réglage et l'iPhone l'ancien.
+        let accounts = model.accounts
+        Task {
+            let change = await accounts.setAgeLimit(value, parentalCode: code)
+            busy = false
+            if change == .code { withCode { apply(value, code: $0) } } else { result = change }
+        }
+    }
+}
+
+// MARK: Clés
+
+private struct VipForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var input = ""
+    @State private var busy = false
+    @State private var problem: LocalizedStringKey?
+    @State private var removing = false
+
+    var body: some View {
+        let state = model.vip.state
+        Form {
+            SwiftUI.Section {
+                SecureField("Clé VIP", text: $input)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .onChange(of: input) { _, now in
+                        let clean = VipProfileRule.typed(now)
+                        if clean != now { input = clean }
+                    }
+                    // Clé du compte arrivée, changée ou retirée.
+                    .onChange(of: state.key, initial: true) { input = state.key ?? "" }
+                Button("Vérifier et enregistrer") { Task { await save() } }.disabled(input.isEmpty || busy)
+                if state.key != nil { Button("Supprimer la clé", role: .destructive) { removing = true } }
+            } header: { Text("Ta clé VIP Movix (VIP-…)") } footer: {
+                if busy { Text("Vérification…") } else if let problem { Text(problem).foregroundStyle(Theme.error) } else if state.vip, let end = state.expiry {
+                    Text("VIP actif jusqu'au \(end.formatted(.dateTime.day().month(.abbreviated).year().locale(model.language.locale))).")
+                } else if state.vip { Text("VIP actif, sans date de fin.") } else if model.vip.refused {
+                    Text("Cette clé n'est pas VIP, ou elle a expiré.").foregroundStyle(Theme.error)
+                } else { Text("Aucune clé VIP.") }
+            }
+        }
+        .confirmationDialog("Supprimer la clé VIP ?", isPresented: $removing, titleVisibility: .visible) {
+            Button("Supprimer la clé", role: .destructive) { Task { await model.removeVip() } }
+        } message: { Text("Elle est retirée de cet iPhone et de ton profil. Garde-la si tu veux la saisir de nouveau.") }
+    }
+
+    private func save() async {
+        guard !busy, !input.isEmpty else { return }
+        (busy, problem) = (true, nil)
+        problem = switch await model.submitVip(input) {
+        case .invalid: "Le serveur ne reconnaît pas cette clé."
+        case .expired: "Cette clé a expiré."
+        case .inactive: "Cette clé n'est plus active."
+        case .unavailable: "Service temporairement indisponible."
+        case .network: "Le serveur Movix ne répond pas. Vérifie la connexion."
+        case .ok: nil
+        }
+        busy = false
+    }
+}
+
+private struct TmdbForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var key = ""
+    @State private var checking = false
+    @State private var message: LocalizedStringKey?
+
+    var body: some View {
+        Form {
+            SwiftUI.Section {
+                SecureField("Clé API v3", text: $key).textInputAutocapitalization(.never).autocorrectionDisabled()
+                Button("Tester et enregistrer") { Task { await save() } }.disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || checking)
+                if model.tmdbKeySource == .user {
+                    Button(Settings.embeddedTmdbKey == nil ? "Supprimer la clé" : "Revenir à la clé de Movix", role: .destructive) {
+                        model.saveTmdbKey("")
+                        message = nil
+                    }
+                }
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let message { Text(message).foregroundStyle(.white) }
+                    Text(Settings.embeddedTmdbKey == nil ? "Crée une clé gratuite (API v3) sur themoviedb.org, dans les paramètres de ton compte, rubrique API."
+                         : "Facultatif : l'appli a déjà la clé du site. Mets ta propre clé v3 de themoviedb.org seulement si le catalogue ne charge plus.")
+                }
+            }
+        }
+    }
+
+    private func save() async {
+        checking = true
+        defer { checking = false }
+        let candidate = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            guard try await model.api.validate(key: candidate) else { return message = "TMDB refuse cette clé. Vérifie-la puis réessaie." }
+            model.saveTmdbKey(candidate)
+            key = ""
+            message = "Clé acceptée."
+        } catch { message = "TMDB ne répond pas. Vérifie la connexion." }
+    }
+}
+
+private struct AboutForm: View {
+    var body: some View {
+        Form {
+            Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
+            Text("Ce produit utilise l'API de TMDB sans être approuvé ni certifié par TMDB.")
+            Text("Code ouvert sous licence CC BY-NC 4.0.")
+        }
+        .foregroundStyle(Ink.soft)
+    }
+}

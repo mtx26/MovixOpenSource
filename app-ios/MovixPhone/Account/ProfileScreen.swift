@@ -4,8 +4,8 @@ import SwiftUI
 struct ProfileScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @Environment(\.openURL) private var openURL
     @State private var leaving = false
+    @State private var parentalRequest: ParentalRequest?
 
     var body: some View {
         Page(title: "Profil") {
@@ -41,15 +41,24 @@ struct ProfileScreen: View {
                     if ExplorePage.year.isOpen(ageLimit: model.accounts.ageLimit) { Tile(title: "Mon année", icon: "chart.bar") { router.push(.explore(.year)) } }
                     Tile(title: "Calendrier", icon: "calendar") { router.push(.explore(.calendar)) }
                 }
+                Button { router.push(.settings(nil)) } label: { Label("Paramètres", systemImage: "gearshape") }
+                    .buttonStyle(WideButtonStyle(primary: false))
                 if model.accounts.account != nil {
-                    Button { leaving = true } label: { Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right") }
+                    Button { leave() } label: { Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right") }
                         .buttonStyle(WideButtonStyle(primary: false))
                 }
             }
             .padding(.horizontal, Ink.side)
         }
         .confirmationDialog("Se déconnecter de cet appareil ?", isPresented: $leaving, titleVisibility: .visible) {
-            Button("Se déconnecter", role: .destructive) { Task { await model.accounts.logout() } }
-        } message: { Text("Tes listes restent sur ton compte.") }
+            Button("Se déconnecter", role: .destructive) { Task { await model.sync.signOut() } }
+        } message: { Text("L'historique et les listes seront effacés de cet iPhone, pas de ton compte. La clé VIP est retirée de l'iPhone.") }
+        .parentalGate($parentalRequest)
+    }
+
+    /// Profil limité : le code parental d'abord, comme sur les télés.
+    private func leave() {
+        guard model.accounts.parental.locks(limit: model.accounts.ageLimit) else { return leaving = true }
+        parentalRequest = ParentalRequest(kind: .verify) { _ in leaving = true }
     }
 }
