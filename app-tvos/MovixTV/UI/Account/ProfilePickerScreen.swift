@@ -438,10 +438,6 @@ struct ProfilePickerScreen: View {
 
     private func save() {
         guard let editing = draft, busy == nil else { return }
-        guard ProfileRules.profileName(editing.name) != nil else {
-            failure = .nameEmpty
-            return
-        }
         failure = nil
         busy = editing.original == nil ? .creating : .saving
         let accounts = model.accounts

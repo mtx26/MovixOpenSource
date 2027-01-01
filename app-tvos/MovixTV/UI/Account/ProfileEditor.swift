@@ -55,11 +55,10 @@ enum ProfileBusy {
 
 /// Dernier échec d'un réglage de profil.
 enum ProfileFailure {
-    case nameEmpty, createRefused, editRefused, deleteRefused, network
+    case createRefused, editRefused, deleteRefused, network
 
     var text: LocalizedStringKey {
         switch self {
-        case .nameEmpty: "Donne un nom au profil."
         case .createRefused: "Le serveur a refusé ce profil : nom non accepté, ou cinq profils déjà."
         case .editRefused: "Le serveur a refusé ces changements : nom non accepté, ou profil supprimé entre-temps. Rien n'a changé."
         case .deleteRefused: "Le serveur a refusé la suppression. Rien n'a changé."
@@ -143,6 +142,8 @@ struct ProfileEditorView: View {
                     }
                     .buttonStyle(PillButtonStyle())
                     .focused($focus, equals: .primary)
+                    // Sans nom, le bouton est grisé, comme sur le site.
+                    .disabled(ProfileRules.profileName(draft.name) == nil)
                     Button(action: onCancel) { Text("Annuler") }
                         .buttonStyle(PillButtonStyle())
                         .focused($focus, equals: .cancel)

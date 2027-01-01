@@ -2645,16 +2645,6 @@
         }
       }
     },
-    "Donne un nom au profil." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Give the profile a name."
-          }
-        }
-      }
-    },
     "Drame" : {
       "localizations" : {
         "en" : {
