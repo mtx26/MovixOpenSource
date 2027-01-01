@@ -86,17 +86,15 @@ struct PlayerScreen: View {
         switch controller.phase {
         case .playing where !controller.started:
             // Prête, mais encore sans image : l'attente plutôt qu'un écran noir.
-            PlayerWaiting(target: controller.target, source: controller.current, extracting: false, onClose: close)
+            PlayerWaiting(target: controller.target, extracting: false, onClose: close)
         case .playing:
             EmptyView()
         case .loading:
-            PlayerWaiting(target: controller.target, source: controller.current, extracting: controller.extracting, onClose: close)
-        case .noSource(let withEmbeds):
+            PlayerWaiting(target: controller.target, extracting: controller.extracting, onClose: close)
+        case .noSource(let why):
             PlayerMessage(
                 title: "Aucune source lisible pour ce titre.",
-                message: withEmbeds
-                    ? "Aucun des lecteurs trouvés pour ce titre n'a pu être extrait sur la télé. Réessaie plus tard, ou regarde-le sur le site."
-                    : "Aucune source n'est disponible pour ce titre pour l'instant. Réessaie plus tard, ou regarde-le sur le site.",
+                message: reason(why, movie: !controller.target.request.isTv),
                 siteURL: siteURL(controller.target.request),
                 onClose: close
             )
@@ -122,6 +120,16 @@ struct PlayerScreen: View {
                 siteURL: siteURL(controller.target.request),
                 onClose: close
             )
+        }
+    }
+
+    private func reason(_ why: PlayerController.NoSource, movie: Bool) -> LocalizedStringKey {
+        switch why {
+        case .upcoming(let day): movie ? "Ce film n'est pas encore sorti. \(day)." : "Cet épisode n'est pas encore sorti. \(day)."
+        case .season: "Cette saison est introuvable."
+        case .episode: "Cet épisode est introuvable dans cette saison."
+        case .embeds: "Aucun des lecteurs trouvés pour ce titre n'a pu être extrait sur la télé. Réessaie plus tard, ou regarde-le sur le site."
+        case .none: "Aucune source n'est disponible pour ce titre pour l'instant. Réessaie plus tard, ou regarde-le sur le site."
         }
     }
 
@@ -188,40 +196,32 @@ struct PlayerNotices<Content: View>: View {
     }
 }
 
-/// Attente des sources : image du titre, nom, source essayée.
+/// Attente des sources, à la même place et avec les mêmes mots que sur les autres télés.
 private struct PlayerWaiting: View {
     let target: PlayTarget
-    let source: PlaybackSource?
     let extracting: Bool
     let onClose: () -> Void
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            Color.black
+        ZStack(alignment: .topLeading) {
+            Theme.background
             if let path = target.backdropPath {
                 RemoteImage(url: TmdbImage.backdrop(path), maxPixel: 1920, placeholder: .clear)
-                    .opacity(0.35)
+                    .opacity(0.22)
             }
-            VStack(alignment: .leading, spacing: 20) {
-                ProgressView()
+            VStack(alignment: .leading, spacing: 28) {
                 Text(verbatim: target.title)
-                    .font(Theme.display(64))
+                    .font(Theme.display(64, extraBold: true))
                     .foregroundStyle(Theme.text)
-                if extracting {
-                    Text("Extraction des lecteurs sur la télé…")
-                        .font(Theme.body(28))
-                        .foregroundStyle(Theme.textMuted)
-                } else if let source {
-                    Text("Lancement de \(PlayerController.label(of: source))…")
-                        .font(Theme.body(28))
-                        .foregroundStyle(Theme.textMuted)
-                } else {
-                    Text("Recherche des sources…")
-                        .font(Theme.body(28))
-                        .foregroundStyle(Theme.textMuted)
-                }
+                    .lineLimit(2)
+                Text(extracting ? "Extraction du lecteur sur la télé…" : "Recherche des sources…")
+                    .font(Theme.body(27))
+                    .foregroundStyle(Theme.textSoft)
+                ProgressView().padding(.top, 8)
             }
-            .padding(120)
+            .frame(maxWidth: 1040, alignment: .leading)
+            .padding(.leading, Theme.Layout.message.x)
+            .padding(.top, Theme.Layout.message.y)
         }
         .ignoresSafeArea()
         .focusable()
@@ -275,8 +275,9 @@ private struct NextInfo: View {
         if let next = controller.next {
             let episode = shown(next)
             HStack(spacing: 28) {
-                if let still = episode?.stillPath {
-                    RemoteImage(url: TmdbImage.still(still), maxPixel: 512)
+                // Sans image d'épisode, ou masquée : celle de la série.
+                if let image = episode?.stillPath.map(TmdbImage.still) ?? controller.target.backdropPath.map(TmdbImage.backdrop) {
+                    RemoteImage(url: image, maxPixel: 512)
                         .frame(width: 256, height: 144)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
                 }
@@ -358,7 +359,7 @@ private struct NextCard: View {
     }
 }
 
-/// Aucune source ou toutes en échec : explication, QR vers le site, Fermer.
+/// Aucune source ou toutes en échec : explication, QR vers le site, Retour.
 private struct PlayerMessage: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
@@ -368,22 +369,23 @@ private struct PlayerMessage: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 120) {
+        HStack(alignment: .top, spacing: 80) {
             VStack(alignment: .leading, spacing: 28) {
                 Text(title)
-                    .font(Theme.display(64))
+                    .font(Theme.display(64, extraBold: true))
                     .foregroundStyle(Theme.text)
                 Text(message)
-                    .font(Theme.body(30))
-                    .foregroundStyle(Theme.textMuted)
-                    .frame(maxWidth: 900, alignment: .leading)
+                    .font(Theme.body(27))
+                    .lineSpacing(8)
+                    .foregroundStyle(Theme.textSoft)
+                    .frame(maxWidth: 1040, alignment: .leading)
                 HStack(spacing: Theme.Layout.buttonSpacing) {
                     if let onRetry {
                         Button(action: onRetry) { Text("Réessayer") }
                             .focused($focused)
-                        Button(action: onClose) { Text("Fermer") }
+                        Button(action: onClose) { Text("Retour") }
                     } else {
-                        Button(action: onClose) { Text("Fermer") }
+                        Button(action: onClose) { Text("Retour") }
                             .focused($focused)
                     }
                 }

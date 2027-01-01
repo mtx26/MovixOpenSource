@@ -28,6 +28,7 @@ private enum SettingsPane: CaseIterable {
         case .appearance: "Crochets du focus, progression de lecture et repères du menu."
         case .kids: "Ne propose que les films et séries classés pour l'âge choisi."
         case .rail: "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là."
+        case .vip: "Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé."
         default: nil
         }
     }
@@ -83,7 +84,7 @@ struct SettingsScreen: View {
 
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 24) {
-                    SettingsHeading(title: pane.title, detail: pane.detail)
+                    SettingsHeading(title: pane.title, detail: pane == .tmdb ? tmdbDetail : pane.detail)
                     content
                 }
                 .padding(.horizontal, 24)
@@ -151,11 +152,6 @@ struct SettingsScreen: View {
         case .playback: PlaybackSettingsView()
         case .vip: vipSection
         case .tmdb:
-            if model.tmdbKeySource == .none {
-                explanation("Aucune clé : le catalogue ne peut pas se charger.")
-            } else if Settings.embeddedTmdbKey != nil {
-                explanation("Facultatif : l'appli a déjà la clé du site. Mets ta propre clé v3 de themoviedb.org seulement si le catalogue ne charge plus.")
-            }
             if let keyMessage {
                 Text(keyMessage).font(Theme.body(27)).foregroundStyle(Theme.text)
             }
@@ -191,10 +187,15 @@ struct SettingsScreen: View {
         }
     }
 
+    private var tmdbDetail: LocalizedStringKey? {
+        if model.tmdbKeySource == .none { return "Aucune clé : le catalogue ne peut pas se charger." }
+        return Settings.embeddedTmdbKey == nil ? nil
+            : "Facultatif : l'appli a déjà la clé du site. Mets ta propre clé v3 de themoviedb.org seulement si le catalogue ne charge plus."
+    }
+
     @ViewBuilder
     private var vipSection: some View {
         let state = model.vip.state
-        explanation("Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.")
         // Dans la page, comme sur les autres télés ; écrite en points.
         InputField(label: String(localized: "Clé VIP", bundle: L10n.bundle), text: $vipInput, capitals: .none, hidden: true)
             .frame(width: 720, height: 92)
