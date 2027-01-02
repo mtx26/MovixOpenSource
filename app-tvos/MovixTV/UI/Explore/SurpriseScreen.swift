@@ -244,7 +244,11 @@ private struct SuggestionQuiz: View {
             .frame(width: 1560, alignment: .leading)
             .focusSection()
             if !given.isEmpty {
-                Button { next() } label: { Text("Suivant") }.buttonStyle(PillButtonStyle()).focusSection()
+                Button { next() } label: { Text("Suivant") }
+                    .buttonStyle(PillButtonStyle())
+                    // Sur toute la largeur : sinon Bas, depuis un genre plus à droite, ne trouve rien.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .focusSection()
             }
         }
     }

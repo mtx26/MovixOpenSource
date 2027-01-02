@@ -35,6 +35,8 @@ struct TopTenScreen: View {
                             Button { sort = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == sort, compact: true))
                         }
                     }
+                    // Sur toute la largeur : sinon Haut, depuis une affiche plus à droite, ne trouve rien.
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .focusSection()
                     .padding(.bottom, 16)
                     if failed {
