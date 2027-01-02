@@ -4,6 +4,8 @@ import Foundation
 nonisolated enum TopTen {
     enum Kind: String, CaseIterable, Sendable { case movies, tv, anime }
     enum Period: String, CaseIterable, Sendable { case day, week, month, year, all }
+    /// Ce qui fait le classement.
+    enum Ranking: String, CaseIterable, Sendable { case viewers, hours, sessions }
 
     static func parse(_ data: Data, kind: Kind) throws -> [MediaItem] {
         struct Answer: Decodable {
@@ -28,8 +30,8 @@ nonisolated enum TopTen {
 }
 
 extension MovixApi {
-    nonisolated func topTen(_ kind: TopTen.Kind, period: TopTen.Period) async throws -> [MediaItem] {
-        let (data, code) = try await request("GET", "api/top10/\(kind.rawValue)", query: ["period": period.rawValue, "algo": "viewers"])
+    nonisolated func topTen(_ kind: TopTen.Kind, period: TopTen.Period, ranking: TopTen.Ranking = .viewers) async throws -> [MediaItem] {
+        let (data, code) = try await request("GET", "api/top10/\(kind.rawValue)", query: ["period": period.rawValue, "algo": ranking.rawValue])
         guard (200..<300).contains(code) else { throw MovixApiError.http(code) }
         return try TopTen.parse(data, kind: kind)
     }

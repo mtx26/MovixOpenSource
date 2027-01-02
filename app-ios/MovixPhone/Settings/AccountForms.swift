@@ -34,60 +34,126 @@ struct PerformanceForm: View {
 // MARK: Confidentialité
 
 /// Choix du profil, lus et écrits sur le serveur : la synchro commune reçoit ces clés sans jamais les envoyer.
+@Observable
+final class ProfileChoices {
+    private(set) var values: [String: String]?
+    var busy = false
+    var problem: LocalizedStringKey?
+
+    func load(_ model: AppModel) async {
+        problem = nil
+        guard let account = model.accounts.account else { return values = model.store.values }
+        values = nil
+        do {
+            let found = try await model.accounts.api.profileData(token: account.token, profileId: account.profileId)
+            if !Task.isCancelled { values = found }
+        } catch {
+            if !Task.isCancelled { fail(error, account, model) }
+        }
+    }
+
+    func fail(_ error: any Error, _ account: Account, _ model: AppModel) {
+        model.accounts.leaveIfRevoked(error, token: account.token)
+        problem = "Le serveur Movix ne répond pas. Le réglage n'a pas changé."
+    }
+
+    /// Montré tout de suite, remis comme avant si le serveur refuse.
+    @discardableResult
+    func save(_ changes: [String: String], _ model: AppModel) async -> Bool {
+        guard !busy, let before = values else { return false }
+        (busy, problem) = (true, nil)
+        defer { busy = false }
+        values = before.merging(changes) { $1 }
+        if let account = model.accounts.account {
+            do {
+                try await model.accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId, profileId: account.profileId,
+                                                  ops: changes.sorted { $0.key < $1.key }.map { SyncOp(key: $0.key, value: $0.value) })
+            } catch {
+                values = before
+                fail(error, account, model)
+                return false
+            }
+            // Autre profil pendant l'envoi : ces choix ne sont pas les siens.
+            guard model.accounts.account?.profileId == account.profileId else { return false }
+        }
+        model.store.setAll(changes.filter { SyncMerge.isSynced($0.key) }.mapValues(Optional.some), notify: false)
+        return true
+    }
+}
+
+/// Attente ou panne d'une page de choix, et la phrase du bas.
+private struct ChoicesWaiting: View {
+    let choices: ProfileChoices
+    let retry: () async -> Void
+
+    var body: some View {
+        if let problem = choices.problem {
+            SwiftUI.Section {
+                Text(problem)
+                Button("Réessayer") { Task { await retry() } }
+            }
+        } else {
+            ProgressView().frame(maxWidth: .infinity)
+        }
+    }
+}
+
+private struct ChoicesFooter: View {
+    let choices: ProfileChoices
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let problem = choices.problem { Text(problem).foregroundStyle(Theme.error) }
+            if let account = model.accounts.account {
+                Text("Ce réglage est celui du profil \(account.profileName). Il vaut aussi sur le site et sur tes autres appareils.")
+            } else { Text("Ce réglage reste sur cet iPhone.") }
+        }
+    }
+}
+
 struct PrivacyForm: View {
     private enum Question { case history, collection }
 
     private static let finished = "settings_return_finished_series"
 
     @Environment(AppModel.self) private var model
-    @State private var values: [String: String]?
+    @State private var choices = ProfileChoices()
     @State private var inboxOff: Bool?
-    @State private var busy = false
-    @State private var problem: LocalizedStringKey?
     @State private var question: Question?
     @State private var parentalRequest: ParentalRequest?
 
     var body: some View {
         Form {
-            if let values {
+            if let values = choices.values {
                 let signedIn = model.accounts.account != nil
                 let collects = values[Library.dataCollectionKey] != "false"
                 SwiftUI.Section {
                     if signedIn {
                         toggle("Collecte de données analytiques", collects) { on in
-                            if on { Task { await save([Library.dataCollectionKey: "true"]) } } else { askCollection() }
+                            if on { Task { await choices.save([Library.dataCollectionKey: "true"], model) } } else { askCollection() }
                         }
                         toggle("Recommandations personnalisées", values[Recommendations.disabledKey] != "true") { on in
-                            Task { await save([Recommendations.disabledKey: "\(!on)"]) }
+                            Task { await choices.save([Recommendations.disabledKey: "\(!on)"], model) }
                         }
                     }
                     toggle("Désactiver l'historique de visionnage", values[Library.historyDisabledKey] == "true") { off in
-                        if off { question = .history } else { Task { await save([Library.historyDisabledKey: "false"]) } }
+                        if off { question = .history } else { Task { await choices.save([Library.historyDisabledKey: "false"], model) } }
                     }
                     if signedIn {
                         toggle("Faire revenir les séries terminées", values[Self.finished] != "false") { on in
-                            Task { await save([Self.finished: "\(on)"]) }
+                            Task { await choices.save([Self.finished: "\(on)"], model) }
                         }
                         if let inboxOff {
                             toggle("Désactiver la boîte de réception", inboxOff) { off in Task { await setInbox(off: off) } }
                         }
                     }
                 } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        if let problem { Text(problem).foregroundStyle(Theme.error) }
-                        if let account = model.accounts.account {
-                            Text("Ce réglage est celui du profil \(account.profileName). Il vaut aussi sur le site et sur tes autres appareils.")
-                        } else { Text("Ce réglage reste sur cet iPhone.") }
-                    }
+                    ChoicesFooter(choices: choices)
                 }
-                .disabled(busy)
-            } else if let problem {
-                SwiftUI.Section {
-                    Text(problem)
-                    Button("Réessayer") { Task { await load() } }
-                }
+                .disabled(choices.busy)
             } else {
-                ProgressView().frame(maxWidth: .infinity)
+                ChoicesWaiting(choices: choices, retry: load)
             }
         }
         .task(id: model.accounts.account?.profileId) { await load() }
@@ -115,73 +181,91 @@ struct PrivacyForm: View {
     }
 
     private func load() async {
-        (problem, inboxOff) = (nil, nil)
-        guard let account = model.accounts.account else { return values = model.store.values }
-        values = nil
-        do {
-            let found = try await model.accounts.api.profileData(token: account.token, profileId: account.profileId)
-            guard !Task.isCancelled else { return }
-            values = found
-        } catch {
-            guard !Task.isCancelled else { return }
-            return fail(error, account)
-        }
+        inboxOff = nil
+        await choices.load(model)
+        guard choices.values != nil, let account = model.accounts.account, !Task.isCancelled else { return }
         struct Inbox: Decodable { var notificationsDisabled: Bool }
         // Sans réponse, seul ce réglage manque.
         guard let data = try? await model.accounts.api.send("GET", "api/comments/notifications/preferences", body: nil, token: account.token) else { return }
         inboxOff = (try? JSONDecoder().decode(Inbox.self, from: data))?.notificationsDisabled
     }
 
-    private func fail(_ error: any Error, _ account: Account) {
-        model.accounts.leaveIfRevoked(error, token: account.token)
-        problem = "Le serveur Movix ne répond pas. Le réglage n'a pas changé."
-    }
-
-    /// Montré tout de suite, remis comme avant si le serveur refuse.
-    @discardableResult
-    private func save(_ changes: [String: String]) async -> Bool {
-        guard !busy, let before = values else { return false }
-        (busy, problem) = (true, nil)
-        defer { busy = false }
-        values = before.merging(changes) { $1 }
-        if let account = model.accounts.account {
-            do {
-                try await model.accounts.api.sync(token: account.token, userType: account.userType, userId: account.userId, profileId: account.profileId,
-                                                  ops: changes.sorted { $0.key < $1.key }.map { SyncOp(key: $0.key, value: $0.value) })
-            } catch {
-                values = before
-                fail(error, account)
-                return false
-            }
-            // Autre profil pendant l'envoi : ces choix ne sont pas les siens.
-            guard model.accounts.account?.profileId == account.profileId else { return false }
-        }
-        model.store.setAll(changes.filter { SyncMerge.isSynced($0.key) }.mapValues(Optional.some), notify: false)
-        return true
-    }
-
     private func stopHistory() async {
-        if await save([Library.historyDisabledKey: "true"]) { model.store.set(Library.continueKey, nil) }
+        if await choices.save([Library.historyDisabledKey: "true"], model) { model.store.set(Library.continueKey, nil) }
     }
 
     private func stopCollection() async {
-        guard await save([Library.dataCollectionKey: "false", Recommendations.disabledKey: "true"]), let account = model.accounts.account else { return }
+        guard await choices.save([Library.dataCollectionKey: "false", Recommendations.disabledKey: "true"], model), let account = model.accounts.account else { return }
         do { _ = try await model.accounts.api.send("DELETE", "api/wrapped/data", body: nil, token: account.token) } catch {
             model.accounts.leaveIfRevoked(error, token: account.token)
-            problem = "La collecte est coupée, mais ton Wrapped n'a pas pu être effacé. Réactive puis coupe de nouveau pour réessayer."
+            choices.problem = "La collecte est coupée, mais ton Wrapped n'a pas pu être effacé. Réactive puis coupe de nouveau pour réessayer."
         }
     }
 
     private func setInbox(off: Bool) async {
-        guard !busy, let account = model.accounts.account else { return }
-        (busy, problem) = (true, nil)
-        defer { busy = false }
+        guard !choices.busy, let account = model.accounts.account else { return }
+        (choices.busy, choices.problem) = (true, nil)
+        defer { choices.busy = false }
         inboxOff = off
         do { _ = try await model.accounts.api.send("PUT", "api/comments/notifications/preferences", body: ["notificationsDisabled": off], token: account.token) } catch {
             inboxOff = !off
-            fail(error, account)
+            choices.fail(error, account, model)
         }
     }
+}
+
+// MARK: Passer les séquences
+
+struct SkipForm: View {
+    @Environment(AppModel.self) private var model
+    @State private var choices = ProfileChoices()
+
+    private static let kinds: [(kind: SegmentKind, label: LocalizedStringKey)] = [
+        (.intro, "Intro"), (.recap, "Résumé"), (.outro, "Générique de fin"), (.credits, "Crédits"), (.preview, "Aperçu du prochain épisode"),
+    ]
+
+    var body: some View {
+        Form {
+            if let values = choices.values {
+                let stored = values[SkipSettings.key], settings = SkipSettings(stored)
+                SwiftUI.Section {
+                    Picker("Passer les séquences", selection: Binding(get: { settings.mode }, set: { save(SkipSettings.changing(stored, to: $0)) })) { modes }
+                        .pickerStyle(.inline).labelsHidden()
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Intro, résumé, générique de fin : ce que tu préfères ne pas revoir à chaque épisode.")
+                        ChoicesFooter(choices: choices)
+                    }
+                }
+                if settings.mode != .off {
+                    SwiftUI.Section {
+                        ForEach(Self.kinds, id: \.kind) { one in
+                            Picker(one.label, selection: Binding(get: { settings.types[one.kind] }, set: { save(SkipSettings.changing(stored, kind: one.kind, to: $0)) })) {
+                                Text("Comme au-dessus").tag(SkipMode?.none)
+                                ForEach(SkipMode.allCases, id: \.self) { Self.label($0).tag(SkipMode?.some($0)) }
+                            }
+                        }
+                    }
+                }
+            } else {
+                ChoicesWaiting(choices: choices) { await choices.load(model) }
+            }
+        }
+        .disabled(choices.busy)
+        .task(id: model.accounts.account?.profileId) { await choices.load(model) }
+    }
+
+    private var modes: some View { ForEach(SkipMode.allCases, id: \.self) { Self.label($0).tag($0) } }
+
+    private static func label(_ mode: SkipMode) -> Text {
+        switch mode {
+        case .off: Text("Ne rien faire")
+        case .button: Text("Proposer un bouton")
+        case .auto: Text("Passer tout seul")
+        }
+    }
+
+    private func save(_ value: String) { Task { await choices.save([SkipSettings.key: value], model) } }
 }
 
 // MARK: Sessions actives

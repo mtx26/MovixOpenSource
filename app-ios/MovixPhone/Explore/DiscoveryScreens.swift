@@ -6,6 +6,7 @@ struct TopTenScreen: View {
     @Environment(Router.self) private var router
     @State private var kind = TopTen.Kind.movies
     @State private var period = TopTen.Period.week
+    @State private var ranking = TopTen.Ranking.viewers
     @State private var items: [MediaItem]?
     @State private var failed = false
 
@@ -14,6 +15,14 @@ struct TopTenScreen: View {
             Picker("Type", selection: $kind) { ForEach(TopTen.Kind.allCases, id: \.self) { Text($0.label).tag($0) } }
                 .pickerStyle(.segmented).padding(.horizontal, Ink.side)
             ChipRow { ForEach(TopTen.Period.allCases, id: \.self) { value in Chip(label: Text(value.label), selected: value == period) { period = value } } }
+            Menu {
+                Picker("Classé par", selection: $ranking) {
+                    Text("Spectateurs uniques").tag(TopTen.Ranking.viewers)
+                    Text("Heures visionnées").tag(TopTen.Ranking.hours)
+                    Text("Vues (sessions)").tag(TopTen.Ranking.sessions)
+                }
+            } label: { MenuLabel(Text(rankingName)) }
+            .padding(.horizontal, Ink.side)
             if failed {
                 StateView(icon: "wifi.slash", title: "Classement injoignable", action: "Réessayer") { Task { await load() } }
             } else if let items {
@@ -26,7 +35,15 @@ struct TopTenScreen: View {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             }
         }
-        .task(id: "\(kind)|\(period)|\(model.catalogRevision)") { await load() }
+        .task(id: "\(kind)|\(period)|\(ranking)|\(model.catalogRevision)") { await load() }
+    }
+
+    private var rankingName: LocalizedStringKey {
+        switch ranking {
+        case .viewers: "Spectateurs uniques"
+        case .hours: "Heures visionnées"
+        case .sessions: "Vues (sessions)"
+        }
     }
 
     private func row(_ rank: Int, _ item: MediaItem) -> some View {
@@ -55,7 +72,7 @@ struct TopTenScreen: View {
         do {
             // Restriction illisible : une panne à dire, pas un classement vide.
             try await model.catalog.limitNow()
-            let found = try await model.movix.topTen(kind, period: period)
+            let found = try await model.movix.topTen(kind, period: period, ranking: ranking)
             let allowed = await model.catalog.allowedOnly(found) { TitleRef(type: $0.type, id: $0.id) }
             if !Task.isCancelled { items = allowed }
         } catch {

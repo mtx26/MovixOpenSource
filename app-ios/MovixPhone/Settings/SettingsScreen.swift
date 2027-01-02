@@ -1,11 +1,12 @@
 import SwiftUI
 
 enum SettingsPage: Hashable, CaseIterable {
-    case playback, subtitles, appearance, home, performance, spoiler, kids, vip, privacy, sessions, links, data, language, tmdb, about
+    case playback, skips, subtitles, appearance, home, performance, spoiler, kids, vip, privacy, sessions, links, data, language, tmdb, about
 
     var title: String {
         switch self {
         case .playback: String(localized: "Lecture", bundle: L10n.bundle)
+        case .skips: String(localized: "Passer les séquences", bundle: L10n.bundle)
         case .subtitles: String(localized: "Sous-titres", bundle: L10n.bundle)
         case .appearance: String(localized: "Apparence", bundle: L10n.bundle)
         case .home: String(localized: "Accueil", bundle: L10n.bundle)
@@ -26,6 +27,7 @@ enum SettingsPage: Hashable, CaseIterable {
     var icon: String {
         switch self {
         case .playback: "play.rectangle"
+        case .skips: "forward.end"
         case .subtitles: "captions.bubble"
         case .appearance: "paintpalette"
         case .home: "rectangle.grid.1x2"
@@ -61,6 +63,7 @@ enum SettingsPage: Hashable, CaseIterable {
                         String(localized: "Recommandations personnalisées", bundle: L10n.bundle)]
         case .data: [String(localized: "Mon identifiant", bundle: L10n.bundle), String(localized: "Exporter mes données", bundle: L10n.bundle),
                      String(localized: "Réinitialiser tous les réglages", bundle: L10n.bundle)]
+        case .skips: [String(localized: "Intro", bundle: L10n.bundle), String(localized: "Générique de fin", bundle: L10n.bundle)]
         case .home, .spoiler, .vip, .sessions, .links, .language, .tmdb, .about: []
         }
     }
@@ -133,6 +136,7 @@ struct SettingsDestination: View {
         Group {
             switch page {
             case .playback: PlaybackForm()
+            case .skips: SkipForm()
             case .subtitles: SubtitleForm()
             case .appearance: AppearanceForm()
             case .home: HomeRowsForm()

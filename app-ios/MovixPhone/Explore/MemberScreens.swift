@@ -157,17 +157,19 @@ struct RequestsScreen: View {
                 .pickerStyle(.segmented).padding(.horizontal, Ink.side)
             }
             if scope == .all {
-                HStack {
-                    Picker("Tri", selection: $filter.sort) {
-                        ForEach(RequestFilter.Sort.allCases, id: \.self) { $0 == .votes ? Text("Les plus demandées").tag($0) : Text("Les plus récentes").tag($0) }
-                    }
-                    Spacer()
-                    Picker("Statut", selection: $filter.status) {
-                        Text("Tous les statuts").tag(TitleRequest.Status?.none)
-                        ForEach(TitleRequest.Status.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
-                    }
+                ChipRow {
+                    Menu {
+                        Picker("Tri", selection: $filter.sort) {
+                            ForEach(RequestFilter.Sort.allCases, id: \.self) { $0 == .votes ? Text("Les plus demandées").tag($0) : Text("Les plus récentes").tag($0) }
+                        }
+                    } label: { MenuLabel(filter.sort == .votes ? Text("Les plus demandées") : Text("Les plus récentes")) }
+                    Menu {
+                        Picker("Statut", selection: $filter.status) {
+                            Text("Tous les statuts").tag(TitleRequest.Status?.none)
+                            ForEach(TitleRequest.Status.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                        }
+                    } label: { MenuLabel(filter.status.map { Text($0.label) } ?? Text("Tous les statuts")) }
                 }
-                .tint(.white).padding(.horizontal, 6)
             }
             if feed.failed {
                 StateView(icon: "wifi.slash", title: "Demandes injoignables", action: "Réessayer") { attempt += 1 }

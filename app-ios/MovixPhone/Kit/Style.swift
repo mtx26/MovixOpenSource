@@ -102,6 +102,27 @@ struct Chip: View {
     }
 }
 
+/// Bouton qui ouvre un menu d'Apple : le choix en cours, sur une ligne.
+struct MenuLabel: View {
+    let title: Text
+
+    init(_ title: Text) { self.title = title }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            title.lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down").font(.caption)
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 40)
+        .background(Ink.card, in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Ink.line))
+        .contentShape(.rect)
+    }
+}
+
 /// Rangée de choix qui défile jusqu'aux bords de l'écran.
 struct ChipRow<Content: View>: View {
     @ViewBuilder let content: Content

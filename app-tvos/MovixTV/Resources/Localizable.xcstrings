@@ -11,6 +11,76 @@
         }
       }
     },
+    "Classé par" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ranked by"
+          }
+        }
+      }
+    },
+    "Comme au-dessus" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same as above"
+          }
+        }
+      }
+    },
+    "Crédits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Credits"
+          }
+        }
+      }
+    },
+    "Générique de fin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End credits"
+          }
+        }
+      }
+    },
+    "Heures visionnées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours watched"
+          }
+        }
+      }
+    },
+    "Intro" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intro"
+          }
+        }
+      }
+    },
+    "Intro, résumé, générique de fin : ce que tu préfères ne pas revoir à chaque épisode." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intro, recap, end credits: whatever you would rather not watch again every episode."
+          }
+        }
+      }
+    },
     "Lié à sa fiche" : {
       "localizations" : {
         "en" : {
@@ -31,6 +101,36 @@
         }
       }
     },
+    "Ne rien faire" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do nothing"
+          }
+        }
+      }
+    },
+    "Passer les séquences" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip segments"
+          }
+        }
+      }
+    },
+    "Passer tout seul" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip on its own"
+          }
+        }
+      }
+    },
     "Performance" : {
       "localizations" : {
         "en" : {
@@ -47,6 +147,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "Proposer un bouton" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offer a button"
+          }
+        }
+      }
+    },
+    "Résumé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recap"
           }
         }
       }
@@ -77,6 +197,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data"
+          }
+        }
+      }
+    },
+    "Spectateurs uniques" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unique viewers"
           }
         }
       }
@@ -137,6 +267,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "Vues (sessions)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Views (sessions)"
           }
         }
       }
@@ -9950,6 +10090,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Overview"
+          }
+        }
+      }
+    },
+    "Aperçu du prochain épisode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next episode preview"
           }
         }
       }
