@@ -1,7 +1,9 @@
+import { formatRating } from '@/components/sagas/sagaFormat';
+import i18n from '@/i18n';
 import React, { useState, useCallback } from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { useTranslation } from 'react-i18next';
-import { Star, Calendar } from 'lucide-react';
+import { Bookmark, Star, Calendar } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
@@ -14,6 +16,7 @@ import { useMediaColorSettings } from '@/hooks/useMediaColorSettings';
 import { useImageQuality } from '@/hooks/useImageQuality';
 import { useImageSlot } from '@/hooks/useImageSlot';
 import { getTmdbImageProps } from '@/utils/tmdbImages';
+import { posterFallback } from '../utils/posterFallback';
 
 interface SearchResult {
     id: number;
@@ -27,8 +30,6 @@ interface SearchResult {
     vote_average: number;
     overview?: string;
 }
-
-const POSTER_FALLBACK = `data:image/svg+xml,${encodeURIComponent('<svg width="500" height="750" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#111"/><text x="50%" y="50%" fill="#444" font-size="36" font-family="sans-serif" text-anchor="middle" dy=".3em">MOVIX</text></svg>')}`;
 
 // Module-level watchlist id cache, keyed by media_type. Previously each
 // SearchGridCard / SearchListCard ran `JSON.parse(localStorage[...])` inside
@@ -131,7 +132,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
     const { items: allowedItems } = useAgeRestrictedContent([item]);
     const [starred, setStarred] = useState(() => getWatchlistIds(item.media_type).has(item.id));
     const { ref: cardRef, isNearViewport, isInViewport } = useNearViewport<HTMLDivElement>(false, allowedItems.length > 0);
-    const posterSrc = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : POSTER_FALLBACK;
+    const posterSrc = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : posterFallback(item.title || item.name);
     const { loadedSource, imageRef, onLoad } = useMediaImageSource(posterSrc);
     const palette = useMediaColor('cards', posterSrc, isNearViewport && allowedItems.length > 0, isInViewport, loadedSource);
     const { cardsBaseGradient } = useMediaColorSettings();
@@ -173,7 +174,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
             style={palette?.style}
         >
             {/* Badge */}
-            <span className="absolute top-2 left-2 z-10 px-2 py-1 rounded-lg bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+            <span className="absolute top-2 left-2 z-10 px-2 py-1 rounded-full bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
                 {item.media_type === 'tv' ? serieLabel : movieLabel}
             </span>
 
@@ -183,7 +184,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
                     <motion.button
                         onClick={toggle}
                         whileTap={{ scale: 0.7 }}
-                        className={`absolute top-2 right-2 z-20 p-2 rounded-full transition-all duration-200 md:opacity-0 md:group-hover:opacity-100 md:group-has-[:focus-visible]:opacity-100 ${starred ? 'bg-yellow-500/25 border border-yellow-400/30' : 'bg-black/55 hover:bg-black/70'}`}
+                        className={`absolute top-2 right-2 z-20 p-2 rounded-full transition-all duration-200 md:opacity-0 md:group-hover:opacity-100 md:group-has-[:focus-visible]:opacity-100 ${starred ? 'bg-black/65' : 'bg-black/55 hover:bg-black/70'}`}
                     >
                         <motion.div
                             key={starred ? 'on' : 'off'}
@@ -191,8 +192,8 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
                             animate={{ scale: 1, rotate: 0 }}
                             transition={{ type: 'spring', stiffness: 500, damping: 15 }}
                         >
-                            <Star
-                                className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-yellow-400' : 'text-white'}`}
+                            <Bookmark
+                                className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-red-500' : 'text-white'}`}
                                 fill={starred ? 'currentColor' : 'none'}
                             />
                         </motion.div>
@@ -213,7 +214,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
                 loading="lazy"
                 decoding="async"
                 className="w-full aspect-[2/3] object-cover"
-                onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.onerror = null; e.currentTarget.src = POSTER_FALLBACK; }}
+                onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.onerror = null; e.currentTarget.src = posterFallback(item.title || item.name); }}
             />
 
             {/* Voile sombre de survol (lisibilité) */}
@@ -236,7 +237,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
                     <div className="flex items-center gap-1">
                         <Star className="w-3 h-3 text-yellow-400" />
                         <span className="text-xs text-white/80">
-                            {item.vote_average ? item.vote_average.toFixed(1) : 'N/A'}
+                            {item.vote_average ? formatRating(item.vote_average, i18n.language) : 'N/A'}
                         </span>
                     </div>
                     <span className="media-card-muted text-xs text-white/60">
@@ -276,7 +277,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
     const { items: allowedItems } = useAgeRestrictedContent([item]);
     const [starred, setStarred] = useState(() => getWatchlistIds(item.media_type).has(item.id));
     const { ref: cardRef, isNearViewport, isInViewport } = useNearViewport<HTMLDivElement>(false, allowedItems.length > 0);
-    const posterSrc = item.poster_path ? `https://image.tmdb.org/t/p/w185${item.poster_path}` : POSTER_FALLBACK;
+    const posterSrc = item.poster_path ? `https://image.tmdb.org/t/p/w185${item.poster_path}` : posterFallback(item.title || item.name);
     const { loadedSource, imageRef, onLoad } = useMediaImageSource(posterSrc);
     const palette = useMediaColor('cards', posterSrc, isNearViewport && allowedItems.length > 0, isInViewport, loadedSource);
     const { effectiveImageQuality } = useImageQuality();
@@ -314,7 +315,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                 style={palette?.style}
             >
                 <div className="relative flex-shrink-0">
-                    <span className="absolute top-1 left-1 z-10 px-2 py-1 rounded-lg bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+                    <span className="absolute top-1 left-1 z-10 px-2 py-1 rounded-full bg-black/75 text-[10px] font-semibold uppercase tracking-wider text-white/80">
                         {item.media_type === 'tv' ? serieLabel : movieLabel}
                     </span>
                     <img
@@ -325,7 +326,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                         alt={item.title || item.name}
                         loading="lazy"
                         decoding="async"
-                        onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.onerror = null; e.currentTarget.src = POSTER_FALLBACK; }}
+                        onError={(e) => { e.currentTarget.removeAttribute('srcset'); e.currentTarget.onerror = null; e.currentTarget.src = posterFallback(item.title || item.name); }}
                     />
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
@@ -336,7 +337,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                         <div className="media-card-muted flex items-center gap-3 text-sm text-white/50 mt-1">
                             <div className="flex items-center gap-1">
                                 <Star className="w-4 h-4 text-yellow-400" fill="currentColor" />
-                                <span>{item.vote_average?.toFixed(1) || 'N/A'}</span>
+                                <span>{item.vote_average ? formatRating(item.vote_average, i18n.language) : 'N/A'}</span>
                             </div>
                             <div className="flex items-center gap-1">
                                 <Calendar className="w-4 h-4 text-white opacity-30" />
@@ -353,7 +354,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                                 <motion.button
                                     onClick={toggle}
                                     whileTap={{ scale: 0.85 }}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all duration-200 relative z-10 ${starred ? 'bg-yellow-500/10 border border-yellow-400/20' : 'bg-white/5 hover:bg-white/10'}`}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] transition-all duration-200 relative z-10 ${starred ? 'bg-white/10' : 'bg-white/5 hover:bg-white/10'}`}
                                 >
                                     <motion.div
                                         key={starred ? 'on' : 'off'}
@@ -361,12 +362,12 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                                         animate={{ scale: 1, rotate: 0 }}
                                         transition={{ type: 'spring', stiffness: 500, damping: 15 }}
                                     >
-                                        <Star
-                                            className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-yellow-400' : 'text-white opacity-60'}`}
+                                        <Bookmark
+                                            className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-red-500' : 'text-white opacity-60'}`}
                                             fill={starred ? 'currentColor' : 'none'}
                                         />
                                     </motion.div>
-                                    <span className={`text-xs hidden md:inline transition-colors duration-150 ${starred ? 'text-yellow-400/80' : 'text-white/60'}`}>
+                                    <span className={`text-xs hidden md:inline transition-colors duration-150 ${starred ? 'text-white/80' : 'text-white/60'}`}>
                                         {starred ? removeLabel : watchlistLabel}
                                     </span>
                                 </motion.button>

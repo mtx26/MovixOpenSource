@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, EyeOff } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { DETAILS_FOCUS } from './layout';
 
@@ -70,6 +71,26 @@ export function DetailsSynopsis({ text, tagline, moreLabel, lessLabel, className
           {expanded ? <ChevronUp className="size-4" aria-hidden="true" /> : <ChevronDown className="size-4" aria-hidden="true" />}
         </button>
       )}
+    </div>
+  );
+}
+
+/** Résumé masqué par l'anti-spoil : il se montre sur demande, pour cette fiche seulement. */
+export function DetailsHiddenSynopsis({ onShow, className }: { onShow: () => void; className?: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className={className}>
+      <p className="flex items-center gap-2 text-[15px] leading-[1.6] text-white/60 md:text-[17px]">
+        <EyeOff className="size-4 flex-none" aria-hidden="true" />
+        {t('antiSpoiler.overviewHidden')}
+      </p>
+      <button
+        type="button"
+        onClick={onShow}
+        className={cn('inline-flex min-h-11 items-center rounded-md text-sm font-semibold text-white transition-opacity duration-200 hover:opacity-80 motion-reduce:transition-none', DETAILS_FOCUS)}
+      >
+        {t('antiSpoiler.showOverview')}
+      </button>
     </div>
   );
 }

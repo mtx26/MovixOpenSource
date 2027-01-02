@@ -1,0 +1,267 @@
+{
+ "watchlist_movie": [
+  {
+   "id": 157336,
+   "type": "movie",
+   "title": "Interstellar",
+   "poster_path": "/1pnigkWWy8W032o9TKDneBa3eVK.jpg",
+   "addedAt": "2026-12-28T19:00:00.000Z"
+  },
+  {
+   "id": 1084736,
+   "type": "movie",
+   "title": "Le Comte de Monte-Cristo",
+   "poster_path": "/g7kiprYdXxaYCZABWQwTWAgRYjl.jpg",
+   "addedAt": "2026-12-27T19:00:00.000Z"
+  },
+  {
+   "id": 872585,
+   "type": "movie",
+   "title": "Oppenheimer",
+   "poster_path": "/boAUuJBeID7VNp4L7LNMQs8mfQS.jpg",
+   "addedAt": "2026-12-26T19:00:00.000Z"
+  },
+  {
+   "id": 823219,
+   "type": "movie",
+   "title": "Flow, le chat qui n'avait plus peur de l'eau",
+   "poster_path": "/zeinX0xt78GgtpCQjx7d2S6Gh7g.jpg",
+   "addedAt": "2026-12-25T19:00:00.000Z"
+  },
+  {
+   "id": 496243,
+   "type": "movie",
+   "title": "Parasite",
+   "poster_path": "/7hLSzZX2jROmEXz2aEoh6JKUFy2.jpg",
+   "addedAt": "2026-12-24T19:00:00.000Z"
+  },
+  {
+   "id": 346648,
+   "type": "movie",
+   "title": "Paddington 2",
+   "poster_path": "/ezRJ5yumJEK3l5EcyGfb0ZZJlzX.jpg",
+   "addedAt": "2026-12-23T19:00:00.000Z"
+  }
+ ],
+ "watchlist_tv": [
+  {
+   "id": 126308,
+   "type": "tv",
+   "title": "Shōgun",
+   "poster_path": "/7O4iVfOMQmdCSxhOg1WnzG1AgYT.jpg",
+   "addedAt": "2026-12-28T19:00:00.000Z"
+  },
+  {
+   "id": 94605,
+   "type": "tv",
+   "title": "Arcane",
+   "poster_path": "/ypS7R36Vjcn51zZsXsta5onnaCo.jpg",
+   "addedAt": "2026-12-27T19:00:00.000Z"
+  },
+  {
+   "id": 136315,
+   "type": "tv",
+   "title": "The Bear",
+   "poster_path": "/iaJfffjCqXATU5msr4PAgOWLMl4.jpg",
+   "addedAt": "2026-12-26T19:00:00.000Z"
+  }
+ ],
+ "favorite_movie": [
+  {
+   "id": 129,
+   "type": "movie",
+   "title": "Le Voyage de Chihiro",
+   "poster_path": "/12TAqK0AUgdcYE9ZYZ9r7ASbH5Q.jpg",
+   "addedAt": "2026-12-28T19:00:00.000Z"
+  },
+  {
+   "id": 194,
+   "type": "movie",
+   "title": "Le Fabuleux Destin d'Amélie Poulain",
+   "poster_path": "/tdXtLG6L1QMwrv0MNdW6B9IwC8B.jpg",
+   "addedAt": "2026-12-27T19:00:00.000Z"
+  },
+  {
+   "id": 77338,
+   "type": "movie",
+   "title": "Intouchables",
+   "poster_path": "/usYMMeRiLZ2I5363w1XG25nXqvU.jpg",
+   "addedAt": "2026-12-26T19:00:00.000Z"
+  },
+  {
+   "id": 2062,
+   "type": "movie",
+   "title": "Ratatouille",
+   "poster_path": "/iFcWBdTPeHQDS3OQxBcH3QaYXYv.jpg",
+   "addedAt": "2026-12-25T19:00:00.000Z"
+  }
+ ],
+ "favorites_tv": [
+  {
+   "id": 95396,
+   "type": "tv",
+   "title": "Severance",
+   "poster_path": "/xmjW474DJ27bqTYNvS4MvraJgiQ.jpg",
+   "addedAt": "2026-12-28T19:00:00.000Z"
+  },
+  {
+   "id": 96677,
+   "type": "tv",
+   "title": "Lupin",
+   "poster_path": "/sOUWRai0215iUSMackrZx3Y1j05.jpg",
+   "addedAt": "2026-12-27T19:00:00.000Z"
+  }
+ ],
+ "watched_movie": [
+  {
+   "id": 438631,
+   "type": "movie",
+   "title": "Dune",
+   "poster_path": "/qpyaW4xUPeIiYA5ckg5zAZFHvsb.jpg",
+   "addedAt": "2026-12-28T19:00:00.000Z"
+  },
+  {
+   "id": 27205,
+   "type": "movie",
+   "title": "Inception",
+   "poster_path": "/aej3LRUga5rhgkmRP6XMFw3ejbl.jpg",
+   "addedAt": "2026-12-27T19:00:00.000Z"
+  },
+  {
+   "id": 105,
+   "type": "movie",
+   "title": "Retour vers le futur",
+   "poster_path": "/iCgFtDUZxN8iUzNBCisjUrBmg2q.jpg",
+   "addedAt": "2026-12-26T19:00:00.000Z"
+  },
+  {
+   "id": 324857,
+   "type": "movie",
+   "title": "Spider-Man : New Generation",
+   "poster_path": "/7uPGS5CgvIjDcFUhw9HB9qYeDXf.jpg",
+   "addedAt": "2026-12-25T19:00:00.000Z"
+  }
+ ],
+ "watched_tv": [],
+ "watched_episodes_tv_95396": {
+  "S1E1": true,
+  "S1E2": true,
+  "S1E3": true,
+  "S1E4": true,
+  "S1E5": true,
+  "S1E6": true,
+  "S1E7": true,
+  "S1E8": true,
+  "S1E9": true,
+  "S2E1": true,
+  "S2E2": true,
+  "S2E3": true
+ },
+ "custom_lists": [
+  {
+   "id": "1766900000000",
+   "name": "Soirée film",
+   "items": [
+    {
+     "id": 157336,
+     "type": "movie",
+     "title": "Interstellar",
+     "poster_path": "/1pnigkWWy8W032o9TKDneBa3eVK.jpg",
+     "addedAt": "2026-12-28T19:00:00.000Z"
+    },
+    {
+     "id": 27205,
+     "type": "movie",
+     "title": "Inception",
+     "poster_path": "/aej3LRUga5rhgkmRP6XMFw3ejbl.jpg",
+     "addedAt": "2026-12-27T19:00:00.000Z"
+    },
+    {
+     "id": 496243,
+     "type": "movie",
+     "title": "Parasite",
+     "poster_path": "/7hLSzZX2jROmEXz2aEoh6JKUFy2.jpg",
+     "addedAt": "2026-12-26T19:00:00.000Z"
+    },
+    {
+     "id": 475557,
+     "type": "movie",
+     "title": "Joker",
+     "poster_path": "/tWjJ3ILjsbTwKgXxEv48QAbYZ19.jpg",
+     "addedAt": "2026-12-25T19:00:00.000Z"
+    },
+    {
+     "id": 1084736,
+     "type": "movie",
+     "title": "Le Comte de Monte-Cristo",
+     "poster_path": "/g7kiprYdXxaYCZABWQwTWAgRYjl.jpg",
+     "addedAt": "2026-12-24T19:00:00.000Z"
+    }
+   ],
+   "createdAt": "2026-12-20T19:00:00.000Z"
+  },
+  {
+   "id": "1766900000001",
+   "name": "Avec les enfants",
+   "items": [
+    {
+     "id": 2062,
+     "type": "movie",
+     "title": "Ratatouille",
+     "poster_path": "/iFcWBdTPeHQDS3OQxBcH3QaYXYv.jpg",
+     "addedAt": "2026-12-28T19:00:00.000Z"
+    },
+    {
+     "id": 346648,
+     "type": "movie",
+     "title": "Paddington 2",
+     "poster_path": "/ezRJ5yumJEK3l5EcyGfb0ZZJlzX.jpg",
+     "addedAt": "2026-12-27T19:00:00.000Z"
+    },
+    {
+     "id": 1022789,
+     "type": "movie",
+     "title": "Vice-versa 2",
+     "poster_path": "/9Jic8z9NEeCEmSJFgFHZF1lWMFo.jpg",
+     "addedAt": "2026-12-26T19:00:00.000Z"
+    },
+    {
+     "id": 129,
+     "type": "movie",
+     "title": "Le Voyage de Chihiro",
+     "poster_path": "/12TAqK0AUgdcYE9ZYZ9r7ASbH5Q.jpg",
+     "addedAt": "2026-12-25T19:00:00.000Z"
+    }
+   ],
+   "createdAt": "2026-12-21T19:00:00.000Z"
+  }
+ ],
+ "continueWatching": {
+  "movies": [
+   {
+    "id": 693134,
+    "lastAccessed": "2026-12-29T20:30:00.000Z"
+   }
+  ],
+  "tv": [
+   {
+    "id": 95396,
+    "currentEpisode": {
+     "season": 2,
+     "episode": 4
+    },
+    "lastAccessed": "2026-12-28T20:30:00.000Z"
+   }
+  ]
+ },
+ "progress_693134": {
+  "position": 3960,
+  "duration": 9900,
+  "timestamp": "2026-12-29T20:30:00.000Z"
+ },
+ "progress_tv_95396_s2_e4": {
+  "position": 900,
+  "duration": 2880,
+  "timestamp": "2026-12-28T20:30:00.000Z"
+ }
+}

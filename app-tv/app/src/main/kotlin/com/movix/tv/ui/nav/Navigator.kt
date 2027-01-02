@@ -2,15 +2,25 @@ package com.movix.tv.ui.nav
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableStateListOf
+import com.movix.tv.data.cinegraph.CineKind
+import com.movix.tv.data.explore.DiscoverFilter
+import com.movix.tv.data.explore.TitleRequest
+import com.movix.tv.data.explore.SharedList
+import com.movix.tv.data.live.LiveChannel
+import com.movix.tv.data.party.PartySeat
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.ui.player.PlayTarget
 
 /** Sections du rail. */
-enum class Section { SEARCH, HOME, MOVIES, SERIES, ANIME, WATCHLIST, SETTINGS }
+enum class Section { SEARCH, HOME, MOVIES, SERIES, ANIME, EXPLORE, LIVE, PARTY, WATCHLIST, SETTINGS }
+
+/** Pages d'« Explorer » ouvertes par ses tuiles (la grille filtrée a sa propre route). */
+enum class ExplorePage { TOPTEN, UHD, SAGAS, CALENDAR, SURPRISE, CINEGRAPH, SHARED, YEAR, REQUESTS }
 
 sealed interface Route {
-    data class Main(val section: Section) : Route
+    /** [vip] : réglages ouverts sur leur partie VIP, et à quel moment. */
+    data class Main(val section: Section, val vip: Long? = null) : Route
     /** `preview` : ce qu'on sait déjà du titre, affiché tout de suite pendant le chargement de la fiche. */
     data class Details(val type: MediaType, val id: Int, val preview: MediaItem? = null) : Route
     /** Acteur ouvert depuis une fiche : nom et photo déjà connus, montrés pendant le chargement. */
@@ -20,7 +30,26 @@ sealed interface Route {
      * ouvertures : chacune repart du début, le retour d'une fiche garde la même.
      */
     data class Collection(val rowId: String, val openedAt: Long = System.nanoTime()) : Route
-    data class Player(val target: PlayTarget) : Route
+    /** Chaque ouverture repart du début ; le retour d'une fiche garde la même. */
+    data class Explore(val page: ExplorePage, val openedAt: Long = System.nanoTime()) : Route
+    data class Saga(val id: Int) : Route
+    /** Une demande, ouverte depuis « Demandes ». */
+    data class Request(val request: TitleRequest) : Route
+    /** Carte CinéGraph autour d'un titre ou d'un artiste. */
+    data class CineMap(val kind: CineKind, val id: Int, val title: String, val openedAt: Long = System.nanoTime()) : Route
+    /** « Pourquoi c'est là ? », pour l'élément [start] de [map]. */
+    data class CineWhy(val map: com.movix.tv.data.cinegraph.CineMap, val start: String, val openedAt: Long = System.nanoTime()) : Route
+    /** Liste d'un membre, ouverte depuis « Listes partagées ». */
+    data class Shared(val list: SharedList) : Route
+    /** Page d'une plateforme. */
+    data class Provider(val id: Int, val name: String, val openedAt: Long = System.nanoTime()) : Route
+    /** « Distribution et équipe » d'un titre. */
+    data class Crew(val type: MediaType, val id: Int) : Route
+    data class Discover(val filter: DiscoverFilter, val openedAt: Long = System.nanoTime()) : Route
+    /** Chaîne de TV en direct ; [channels] : la liste d'où elle vient, pour zapper. */
+    data class Channel(val channels: List<LiveChannel>, val channel: LiveChannel) : Route
+    /** [seat] : place prise dans un salon WatchParty, que le lecteur va suivre. */
+    data class Player(val target: PlayTarget, val seat: PartySeat? = null) : Route
     /** Liaison au compte (code à 5 caractères). */
     data object Link : Route
 }
@@ -38,14 +67,32 @@ class Navigator {
     /** Écran juste sous l'écran courant (`null` à la racine). */
     val previous: Route? get() = stack.getOrNull(stack.lastIndex - 1)
 
+    /** Les quatre dernières cartes CinéGraph enchaînées jusqu'à l'écran courant ; revenir sur une étape coupe la suite, comme sur le site. */
+    fun cineTrail(): List<String> {
+        val steps = mutableListOf<Route.CineMap>()
+        stack.takeLastWhile { it is Route.CineMap || it is Route.CineWhy }.filterIsInstance<Route.CineMap>().forEach { map ->
+            val at = steps.indexOfFirst { it.kind == map.kind && it.id == map.id }
+            if (at >= 0) steps.subList(at, steps.size).clear()
+            steps += map
+        }
+        return steps.takeLast(4).map { it.title }
+    }
+
     fun push(route: Route) {
         if (stack.last() != route) stack.add(route)
     }
 
+    /** Carte CinéGraph ; déjà sur le chemin parcouru, on y revient, et Retour ne repasse pas par la suite. */
+    fun openMap(map: Route.CineMap) {
+        val start = stack.indexOfLast { it !is Route.CineMap && it !is Route.CineWhy } + 1
+        val at = stack.indexOfLast { it is Route.CineMap && it.kind == map.kind && it.id == map.id }
+        if (at < start) push(map) else while (stack.lastIndex > at) stack.removeAt(stack.lastIndex)
+    }
+
     /** Change de section sans empiler : le rail remplace l'écran principal. */
-    fun select(section: Section) {
+    fun select(section: Section, vip: Boolean = false) {
         stack.clear()
-        stack.add(Route.Main(section))
+        stack.add(Route.Main(section, if (vip) System.nanoTime() else null))
     }
 
     /** `false` s'il n'y a plus rien à dépiler (l'appelant décide de quitter). */

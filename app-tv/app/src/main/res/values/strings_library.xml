@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page « À voir » : favoris, déjà vus et listes perso. -->
+    <string name="library_favorites">Favoris</string>
+    <string name="library_watched">Vu</string>
+    <string name="library_in_progress">En cours</string>
+    <string name="library_empty_in_progress">Rien en cours. Lance un film ou un épisode : il apparaîtra ici tant que tu ne l\'as pas fini.</string>
+    <string name="library_history_off">Historique désactivé. Tu as coupé l\'historique dans les paramètres : rien n\'est enregistré pour ce profil.</string>
+    <string name="library_new_season">Nouvelle saison</string>
+    <string name="action_retire">Retirer</string>
+    <string name="library_empty_favorites">Tu n\'as pas encore de favoris. Ajoute un favori depuis une fiche, avec le cœur.</string>
+    <string name="library_empty_watched">Aucun titre vu. Les films que tu finis et les séries dont tu as vu tous les épisodes sortis arrivent ici.</string>
+    <string name="library_empty_list">Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes ».</string>
+    <string name="action_favorite_remove">Retirer des favoris</string>
+    <string name="action_lists">Listes</string>
+    <string name="vote_like">J\'aime</string>
+    <string name="vote_dislike">Je n\'aime pas</string>
+    <string name="vote_account">Connecte-toi pour voter.</string>
+    <string name="vote_failed">Ton vote n\'est pas passé. Réessaie.</string>
+
+    <string name="list_new">Nouvelle liste</string>
+    <string name="list_rename">Renommer</string>
+    <string name="list_rename_title">Renommer la liste</string>
+    <string name="list_name">Nom de la liste</string>
+    <string name="list_save">Enregistrer</string>
+    <string name="list_cancel">Annuler</string>
+    <string name="list_delete">Supprimer</string>
+    <string name="list_delete_title">Supprimer cette liste ?</string>
+    <string name="list_delete_body">« %1$s » sera supprimée partout.</string>
+    <string name="list_add_title">Ajouter à une liste</string>
+    <string name="list_done">Terminé</string>
+    <string name="list_remove_title">Retirer de la liste</string>
+    <string name="library_channels">Chaînes TV</string>
+</resources>

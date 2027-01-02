@@ -1,0 +1,19 @@
+{
+  "liste": [
+    {"nom": "liste complète : qualités connues, copie et meilleure qualité gardées", "reponse": {"quality": "all", "qualities": ["all", "4k", "1080p", "other"], "available": [{"kind": "movie", "tmdb": 1, "title": "Titre 1", "best": "4k"}, {"kind": "tv", "tmdb": 2, "title": "Titre 2", "best": "sd"}], "upcoming": [{"kind": "movie", "tmdb": 3, "title": "Titre 3", "best": "1080p", "download": 100, "transfer": 40, "encoding": 0, "eta": null}]}, "attendu": {"quality": "all", "qualities": ["all", "4k", "1080p", "other"], "available": [["movie:1", "4k"], ["tv:2", "sd"]], "upcoming": [["movie:3", 100, 40, 0, null]]}},
+    {"nom": "serveur pas encore à jour : il rend la 4K, et la copie suit le téléchargement", "reponse": {"available": [{"kind": "movie", "tmdb": 1, "title": "Titre 1"}], "upcoming": [{"kind": "movie", "tmdb": 2, "title": "Titre 2", "download": 100, "encoding": 12, "eta": null}, {"kind": "movie", "tmdb": 3, "title": "Titre 3", "download": 30, "encoding": 0, "eta": 600}]}, "attendu": {"quality": "4k", "qualities": ["4k"], "available": [["movie:1", null]], "upcoming": [["movie:2", 100, 100, 12, null], ["movie:3", 30, 0, 0, 600]]}},
+    {"nom": "valeurs inconnues laissées de côté", "reponse": {"quality": "8k", "qualities": ["8k", "1080p"], "available": [{"kind": "movie", "tmdb": 1, "title": "Titre 1", "best": "8k"}], "upcoming": null}, "attendu": {"quality": "4k", "qualities": ["1080p"], "available": [["movie:1", null]], "upcoming": []}}
+  ],
+  "bientot": [
+    {"nom": "pas commencé : en attente", "avant": null, "secondes": 60, "maintenant": [0, 0, 0, null], "etat": "waiting", "nombre": 0},
+    {"nom": "le téléchargement a un temps restant : en préparation, la fin n'est pas connue", "avant": null, "secondes": 60, "maintenant": [0, 0, 0, 600], "etat": "working", "nombre": 0},
+    {"nom": "téléchargé, la copie n'a pas commencé : en attente", "avant": null, "secondes": 60, "maintenant": [100, 0, 0, null], "etat": "waiting", "nombre": 0},
+    {"nom": "copie en cours : en préparation, même avec une vitesse", "avant": [100, 20, 0, null], "secondes": 60, "maintenant": [100, 50, 0, null], "etat": "working", "nombre": 0},
+    {"nom": "encodage à sa première lecture : pas encore de vitesse", "avant": null, "secondes": 60, "maintenant": [100, 100, 40, null], "etat": "working", "nombre": 0},
+    {"nom": "encodage : 2 points par minute, il en reste 50", "avant": [100, 100, 48, null], "secondes": 60, "maintenant": [100, 100, 50, null], "etat": "time", "nombre": 25},
+    {"nom": "encodage : moins d'une minute", "avant": [100, 100, 95, null], "secondes": 60, "maintenant": [100, 100, 99, null], "etat": "minute", "nombre": 1},
+    {"nom": "encodage : plus de deux jours se compte en jours", "avant": [100, 100, 0, null], "secondes": 2700, "maintenant": [100, 100, 1, null], "etat": "days", "nombre": 3},
+    {"nom": "encodage arrêté : en préparation", "avant": [100, 100, 40, null], "secondes": 60, "maintenant": [100, 100, 40, null], "etat": "working", "nombre": 0},
+    {"nom": "tout est fini : prêt", "avant": [100, 100, 90, null], "secondes": 60, "maintenant": [100, 100, 100, null], "etat": "ready", "nombre": 0}
+  ]
+}

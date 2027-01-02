@@ -27,18 +27,25 @@
     <string name="player_st_green">Green</string>
 
     <!-- "Check quality" (Source panel) -->
-    <string name="player_quality_check">Check quality</string>
-    <string name="player_quality_check_body">Measures the real picture quality of every source</string>
-    <string name="player_quality_checking">Checking… %1$d/%2$d</string>
-    <string name="player_quality_checking_body">Quality shows up on each source</string>
-    <string name="player_quality_best_so_far">Best so far: %1$s</string>
-    <string name="player_quality_again">Check again</string>
-    <string name="player_quality_best_is">Best quality found: %1$s</string>
-    <string name="player_quality_none">No source reported its quality</string>
-    <string name="player_quality_nothing">No source to check</string>
     <string name="player_quality_best">Best quality</string>
-    <string name="player_quality_pending">checking…</string>
-    <string name="player_quality_down">not responding</string>
-    <string name="player_quality_unknown">quality not reported</string>
+    <string name="player_quality_down">Not responding</string>
     <string name="player_quality_unreadable">can\'t play on this TV (%1$s)</string>
+
+    <!-- Aucune source ne se lance : la vraie raison, et la page du site en QR. -->
+    <string name="player_watch_site">Watch on the website</string>
+    <string name="player_season_missing">Season %1$d not found.</string>
+    <string name="player_episode_missing">Episode %1$d not found in season %2$d.</string>
+    <string name="player_players_down">This episode\'s players are not responding right now. Try again in a minute.</string>
+    <string name="player_loop">Loop playback</string>
+    <string name="player_loop_on">On</string>
+    <string name="player_loop_off">Off</string>
+    <string name="player_reset">Reset progress</string>
+    <string name="player_reset_episode">This episode</string>
+    <string name="player_reset_episode_note">The episode starts over</string>
+    <string name="player_reset_show">Whole series</string>
+    <string name="player_reset_show_note">You’ll be asked to confirm</string>
+    <string name="player_reset_ask">Reset the whole series?</string>
+    <string name="player_reset_do">Reset</string>
+    <string name="player_reset_do_note">The progress of every episode is erased.</string>
+    <string name="player_reset_done">Progress erased</string>
 </resources>

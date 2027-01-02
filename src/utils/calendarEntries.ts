@@ -82,7 +82,7 @@ const readRaw = (): unknown => {
 };
 
 /** Ne garde que ce qui a la forme attendue : le stockage est réécrit par la synchro. */
-const sanitize = (value: unknown): UserCalendarEntry[] => {
+export const sanitizeCalendarEntries = (value: unknown): UserCalendarEntry[] => {
   if (!Array.isArray(value)) return [];
   const entries: UserCalendarEntry[] = [];
 
@@ -139,7 +139,7 @@ const sanitize = (value: unknown): UserCalendarEntry[] => {
   return entries;
 };
 
-export const readCalendarEntries = (): UserCalendarEntry[] => sanitize(readRaw());
+export const readCalendarEntries = (): UserCalendarEntry[] => sanitizeCalendarEntries(readRaw());
 
 const writeCalendarEntries = (entries: UserCalendarEntry[]): void => {
   try {

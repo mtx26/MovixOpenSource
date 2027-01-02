@@ -1,0 +1,47 @@
+{
+  "own": [
+    {
+      "name": "Date personnelle : une seule fois, heure et catégorie",
+      "entries": [{"id": "a", "title": " Soirée ciné ", "date": "2026-03-10", "time": "20:30", "category": "movie", "recurrence": "none"}, {"id": "b", "title": "Passée", "date": "2026-02-10", "category": "movie"}],
+      "from": "2026-03-01", "to": "2026-03-31",
+      "events": [{"day": "2026-03-10", "title": "Soirée ciné", "time": "20:30", "category": "movie", "custom": null, "type": "movie", "id": 0, "poster": null}]
+    },
+    {
+      "name": "Date personnelle : chaque semaine, jusqu'à sa fin",
+      "entries": [{"id": "a", "title": "Club", "date": "2026-02-24", "time": "25:00", "category": "other", "customCategory": " Concert ", "recurrence": "weekly", "recurrenceUntil": "2026-03-12"}],
+      "from": "2026-03-01", "to": "2026-03-31",
+      "events": [{"day": "2026-03-03", "title": "Club", "time": null, "category": "other", "custom": "Concert", "type": "movie", "id": 0, "poster": null}, {"day": "2026-03-10", "title": "Club", "time": null, "category": "other", "custom": "Concert", "type": "movie", "id": 0, "poster": null}]
+    },
+    {
+      "name": "Date personnelle : un 31 saute les mois courts, un anniversaire revient, la fiche liée s'ouvre",
+      "entries": [
+        {"id": "a", "title": "Fin du mois", "date": "2026-01-31", "category": "documentary", "recurrence": "monthly"},
+        {"id": "b", "title": "Série", "date": "2024-04-02", "category": "tv", "customCategory": "ignoré", "recurrence": "yearly", "link": {"mediaType": "tv", "tmdbId": 1396, "posterPath": "/p.jpg"}}
+      ],
+      "from": "2026-04-01", "to": "2026-04-30",
+      "events": [{"day": "2026-04-02", "title": "Série", "time": null, "category": "tv", "custom": null, "type": "tv", "id": 1396, "poster": "/p.jpg"}]
+    },
+    {
+      "name": "Date personnelle : une entrée illisible n'efface pas les autres",
+      "entries": [null, 4, {"id": "", "title": "x", "date": "2026-03-02"}, {"id": "c", "title": " ", "date": "2026-03-02"}, {"id": "d", "title": "x", "date": "2026-02-31"}, {"id": "e", "title": "Ancienne", "date": "2026-03-02", "category": "event", "recurrence": "daily"}],
+      "from": "2026-03-01", "to": "2026-03-31",
+      "events": [{"day": "2026-03-02", "title": "Ancienne", "time": null, "category": "other", "custom": null, "type": "movie", "id": 0, "poster": null}]
+    }
+  ],
+  "estimate": [
+    {"name": "Estimé : un film vu sur un lecteur web", "type": "movie", "server": {"estimated": true, "position": 2400, "duration": 6000}, "at": null, "local": false, "percent": 40},
+    {"name": "Estimé : une position exacte n'en est pas une", "type": "movie", "server": {"estimated": false, "position": 2400, "duration": 6000}, "at": null, "local": false, "percent": null},
+    {"name": "Estimé : la position de la télé gagne", "type": "movie", "server": {"estimated": true, "position": 2400, "duration": 6000}, "at": null, "local": true, "percent": null},
+    {"name": "Estimé : à peine commencé ou fini, rien", "type": "movie", "server": {"estimated": true, "position": 5800, "duration": 6000}, "at": null, "local": false, "percent": null},
+    {"name": "Estimé : trente secondes ne comptent pas", "type": "movie", "server": {"estimated": true, "position": 30, "duration": 6000}, "at": null, "local": false, "percent": null},
+    {"name": "Estimé : durée inconnue, rien", "type": "movie", "server": {"estimated": true, "position": 2400, "duration": null}, "at": null, "local": false, "percent": null},
+    {"name": "Estimé : l'épisode à reprendre", "type": "tv", "server": {"estimated": true, "position": 600, "duration": 2400, "season": 2, "episode": 3}, "at": [2, 3], "local": false, "percent": 25},
+    {"name": "Estimé : l'épisode suivant n'est pas commencé", "type": "tv", "server": {"estimated": true, "position": 600, "duration": 2400, "season": 2, "episode": 3}, "at": [2, 4], "local": false, "percent": null}
+  ],
+  "roomPoster": [
+    {"name": "Affiche d'un salon : chemin de TMDB", "raw": "/abc-D1.jpg", "path": "/abc-D1.jpg"},
+    {"name": "Affiche d'un salon : adresse de TMDB", "raw": "https://image.tmdb.org/t/p/w1280/abc.png", "path": "/abc.png"},
+    {"name": "Affiche d'un salon : autre site, jamais chargé", "raw": "https://exemple.org/t/p/w1280/abc.png", "path": null},
+    {"name": "Affiche d'un salon : absente", "raw": null, "path": null}
+  ]
+}

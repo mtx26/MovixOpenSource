@@ -1,5 +1,6 @@
 package com.movix.tv.data.movix
 
+import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
@@ -56,6 +57,17 @@ class SourceRepositoryTest {
 
     @After
     fun tearDown() = server.close()
+
+    /** « Encore » : les liens de la version cinéma ne doivent pas s'y mêler. */
+    @Test
+    fun anotherVersionReadsOnlyItsOwnLinks() = runTest {
+        val version = MovieVersion.of(MediaItem(299534, MediaType.MOVIE, "Endgame", null, null, "", null, null)).single()
+        var others = 0
+        val extras = SourceRepository(MovixApi(OkHttpClient(), json, server.url("/")), json, anime = { others++; emptyList() }, vodix = { others++; emptyList() })
+        withContext(Dispatchers.Default) { extras.load(PlayRequest(MediaType.MOVIE, 299534, linksId = version.linksId), vipKey = null) }
+        assertEquals(listOf("/api/links/movie/1825463"), requests.map { it.url.encodedPath })
+        assertEquals(0, others)
+    }
 
     @Test
     fun movieCallsEveryRouteWithoutResolveAndSendsTheKeyOnlyWhereItIsUsed() = runTest {

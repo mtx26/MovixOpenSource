@@ -103,6 +103,8 @@ export async function resolveVoltaflux(req: SourceRequest, deviceId: string): Pr
 export function routes(req: SourceRequest): Route[] {
   const id = req.tmdbId;
   const swiftflow = (e: number | null) => async (r: any) => P.vfVostfr('SWIFTFLOW', r, e).concat(await swiftflux(req, r));
+  // Les catalogues cherchent par film TMDB : ils rendraient la version cinéma.
+  if (req.linksId) return [{ path: `api/links/movie/${req.linksId}`, parse: P.links }];
   if (req.type === 'movie') {
     const out: Route[] = [
       { path: `api/links/movie/${id}`, parse: P.links },
@@ -151,7 +153,7 @@ export async function loadSources(req: SourceRequest, found: (list: Source[]) =>
   const vipKey = req.vipKey || null;
   const jobs: Array<[string, () => Promise<Source[]>]> = [['anime', () => animeSources(req)]];
   if (!req.animeMode) {
-    jobs.push(['vodix', () => loadVodix(req, (path) => get({ path, parse: () => [] }, null).then((r) => (r === 'pending' ? null : r)))]);
+    if (!req.linksId) jobs.push(['vodix', () => loadVodix(req, (path) => get({ path, parse: () => [] }, null).then((r) => (r === 'pending' ? null : r)))]);
     for (const r of routes(req)) jobs.push([r.path, () => load(r, vipKey)]);
   }
   await Promise.all(

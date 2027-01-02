@@ -1,0 +1,14 @@
+#EXTM3U
+#EXT-X-VERSION:6
+#EXT-X-INDEPENDENT-SEGMENTS
+# Tiré de ../big-buck-bunny-360p-2min.mp4 (licence dans tools/mock/README.md) :
+# ffmpeg -i big-buck-bunny-360p-2min.mp4 -filter_complex "[0:v]split=2[a][b];[a]scale=640:360[v1];[b]scale=426:240[v2]"
+#   -map "[v1]" -map "[v2]" -c:v libx264 -profile:v main -pix_fmt yuv420p -r 30 -g 60 -keyint_min 60 -sc_threshold 0
+#   -b:v:0 140k -maxrate:v:0 170k -bufsize:v:0 340k -b:v:1 40k -maxrate:v:1 50k -bufsize:v:1 100k
+#   -f hls -hls_time 4 -hls_playlist_type vod -hls_flags independent_segments -hls_segment_filename "%v/seg_%03d.ts"
+#   -var_stream_map "v:0,name:360p v:1,name:240p" "%v/index.m3u8"
+# Débits ci-dessous : ceux des segments TS mesurés (pointe et moyenne), pas ceux annoncés par ffmpeg.
+#EXT-X-STREAM-INF:BANDWIDTH=190000,AVERAGE-BANDWIDTH=176000,RESOLUTION=640x360,FRAME-RATE=30.000,CODECS="avc1.4d401e"
+360p/index.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=85000,AVERAGE-BANDWIDTH=76000,RESOLUTION=426x240,FRAME-RATE=30.000,CODECS="avc1.4d4015"
+240p/index.m3u8

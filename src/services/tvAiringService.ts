@@ -1,4 +1,6 @@
-import type { TvAiringSchedule, TvExternalIds, TvmazeEpisode } from '@/types/tvAiring';
+// Module commun au site et à l'appli LG (`app-webos`), qui fournit sa propre lecture du réseau.
+import { exactAirTime } from '../utils/episodeDates';
+import type { TvAiringSchedule, TvExternalIds, TvmazeEpisode } from '../types/tvAiring';
 
 const API_URL = 'https://api.tvmaze.com';
 const CACHE_TTL_MS = 15 * 60_000;
@@ -10,7 +12,10 @@ const pending = new Map<string, Promise<TvAiringSchedule | null>>();
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
-const getJson = async (path: string): Promise<unknown> => {
+/** Réponse JSON d'une adresse de TVmaze ; `null` si elle n'existe pas (404). */
+export type ReadTvmaze = (path: string) => Promise<unknown>;
+
+const getJson: ReadTvmaze = async (path) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5_000);
   try {
@@ -53,16 +58,16 @@ const parseEpisode = (
  * Netflix, 4 saisons à la diffusion espagnole). Une erreur ici n'empêche
  * pas d'utiliser la liste normale.
  */
-const fetchNetflixList = async (showId: number): Promise<TvmazeEpisode[] | undefined> => {
+const fetchNetflixList = async (showId: number, read: ReadTvmaze): Promise<TvmazeEpisode[] | undefined> => {
   try {
-    const lists = await getJson(`/shows/${showId}/alternatelists`);
+    const lists = await read(`/shows/${showId}/alternatelists`);
     if (!Array.isArray(lists)) return undefined;
     const netflix = lists.filter((list): list is Record<string, unknown> => record(list)
       && Number.isSafeInteger(list.id) && record(list.webChannel) && list.webChannel.name === 'Netflix');
     // La liste de mise en ligne d'abord, sinon une autre liste Netflix (ex. version anglaise).
     const list = netflix.find((item) => item.streaming_premiere === true) ?? netflix[0];
     if (!list) return undefined;
-    const data = await getJson(`/alternatelists/${list.id}/alternateepisodes?embed=episodes`);
+    const data = await read(`/alternatelists/${list.id}/alternateepisodes?embed=episodes`);
     if (!Array.isArray(data)) return undefined;
     const episodes: TvmazeEpisode[] = [];
     for (const item of data) {
@@ -80,16 +85,16 @@ const fetchNetflixList = async (showId: number): Promise<TvmazeEpisode[] | undef
   }
 };
 
-const fetchSchedule = async (lookups: Array<[string, string]>): Promise<TvAiringSchedule | null> => {
+const fetchSchedule = async (lookups: Array<[string, string]>, read: ReadTvmaze): Promise<TvAiringSchedule | null> => {
   for (const [kind, id] of lookups) {
-    const show = await getJson(`/lookup/shows?${kind}=${encodeURIComponent(id)}`);
+    const show = await read(`/lookup/shows?${kind}=${encodeURIComponent(id)}`);
     if (show === null) continue;
     if (!record(show) || !Number.isSafeInteger(show.id) || Number(show.id) <= 0
       || !record(show.externals) || String(show.externals[kind]) !== id) return null;
 
     const [data, netflixEpisodeList] = await Promise.all([
-      getJson(`/shows/${show.id}/episodes`),
-      fetchNetflixList(Number(show.id)),
+      read(`/shows/${show.id}/episodes`),
+      fetchNetflixList(Number(show.id), read),
     ]);
     if (!Array.isArray(data)) return null;
     const episodes: TvAiringSchedule['episodes'] = {};
@@ -97,14 +102,9 @@ const fetchSchedule = async (lookups: Array<[string, string]>): Promise<TvAiring
     for (const episode of data) {
       if (!record(episode) || !Number.isSafeInteger(episode.season) || Number(episode.season) < 1
         || !Number.isSafeInteger(episode.number) || Number(episode.number) < 1) continue;
-      // TVmaze peut fournir un airstamp par défaut même lorsque airtime est vide.
-      const hasTime = typeof episode.airtime === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(episode.airtime);
-      const stamp = hasTime && typeof episode.airstamp === 'string'
-        && /T\d{2}:\d{2}.*(?:Z|[+-]\d{2}:\d{2})$/.test(episode.airstamp)
-        && Number.isFinite(Date.parse(episode.airstamp)) ? episode.airstamp : null;
       episodes[`${episode.season}:${episode.number}`] = {
         date: typeof episode.airdate === 'string' ? episode.airdate : null,
-        timestamp: stamp,
+        timestamp: exactAirTime(episode) === null ? null : String(episode.airstamp),
       };
       episodeList.push(parseEpisode(episode, Number(episode.season), Number(episode.number), episode.airdate));
     }
@@ -121,7 +121,7 @@ const fetchSchedule = async (lookups: Array<[string, string]>): Promise<TvAiring
 };
 
 /** Données publiques uniquement. Une panne TVmaze laisse la fiche TMDB utilisable. */
-export const getTvAiringSchedule = async (ids?: TvExternalIds): Promise<TvAiringSchedule | null> => {
+export const getTvAiringSchedule = async (ids?: TvExternalIds, read: ReadTvmaze = getJson): Promise<TvAiringSchedule | null> => {
   const lookups: Array<[string, string]> = [];
   if (typeof ids?.imdb_id === 'string' && /^tt\d+$/.test(ids.imdb_id)) lookups.push(['imdb', ids.imdb_id]);
   if (Number.isSafeInteger(ids?.tvdb_id) && Number(ids?.tvdb_id) > 0) lookups.push(['thetvdb', String(ids!.tvdb_id)]);
@@ -132,7 +132,7 @@ export const getTvAiringSchedule = async (ids?: TvExternalIds): Promise<TvAiring
   const existing = pending.get(key);
   if (existing) return existing;
 
-  const request = fetchSchedule(lookups).catch(() => null).then((value) => {
+  const request = fetchSchedule(lookups, read).catch(() => null).then((value) => {
     cache.delete(key);
     cache.set(key, { value, expires: Date.now() + (value ? CACHE_TTL_MS : FAILURE_TTL_MS) });
     if (cache.size > MAX_CACHE_ENTRIES) cache.delete(cache.keys().next().value!);

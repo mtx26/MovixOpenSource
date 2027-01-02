@@ -1,0 +1,21 @@
+{
+  "age": [
+    {"nom": "moins d'une minute", "at": "2027-01-10T11:59:30.000Z", "now": "2027-01-10T12:00:00.000Z", "unit": "now", "count": 0},
+    {"nom": "heure de l'appareil en retard sur le serveur", "at": "2027-01-10T12:00:30.000Z", "now": "2027-01-10T12:00:00.000Z", "unit": "now", "count": 0},
+    {"nom": "minutes", "at": "2027-01-10T11:20:00.000Z", "now": "2027-01-10T12:00:00.000Z", "unit": "minutes", "count": 40},
+    {"nom": "heures entières", "at": "2027-01-10T09:01:00.000Z", "now": "2027-01-10T12:00:00.000Z", "unit": "hours", "count": 2},
+    {"nom": "sept jours", "at": "2027-01-03T11:00:00.000Z", "now": "2027-01-10T12:00:00.000Z", "unit": "days", "count": 7},
+    {"nom": "huit jours : la date", "at": "2027-01-02T12:00:00.000Z", "now": "2027-01-10T12:00:00.000Z", "unit": "date", "count": 0}
+  ],
+  "lecture": [
+    {"nom": "commentaire du serveur", "raw": {"id": 4, "content_type": "movie", "content_id": "1", "username": "Nora", "avatar": "/avatars/disney/a.png", "content": " Bien. ", "is_spoiler": 1, "is_vip": 1, "is_admin": 0, "created_at": 1767225600000, "repliesCount": 3, "reactions": 24}, "comment": {"id": 4, "author": "Nora", "avatar": "/avatars/disney/a.png", "vip": true, "admin": false, "spoiler": true, "text": "Bien.", "likes": 24, "replies": 3, "at": 1767225600000}},
+    {"nom": "réponse, avatar venu d'ailleurs : jamais chargé", "raw": {"id": 5, "comment_id": 4, "username": "Hugo", "avatar": "https://exemple.invalid/a.png", "content": "Oui", "is_spoiler": 0, "is_vip": 0, "is_admin": 1, "created_at": 1767225600000, "reactions": 0}, "comment": {"id": 5, "author": "Hugo", "avatar": null, "vip": false, "admin": true, "spoiler": false, "text": "Oui", "likes": 0, "replies": 0, "at": 1767225600000}},
+    {"nom": "texte vide : rien à montrer", "raw": {"id": 6, "username": "Sami", "avatar": null, "content": "  ", "created_at": 1767225600000}, "comment": null}
+  ],
+  "montres": [
+    {"nom": "profil sans limite", "age": 0, "values": {}, "shown": true},
+    {"nom": "profil limité en âge", "age": 12, "values": {}, "shown": false},
+    {"nom": "masqués dans les réglages du site", "age": 0, "values": {"settings_hide_comments_section": "true"}, "shown": false},
+    {"nom": "réglage remis", "age": 0, "values": {"settings_hide_comments_section": "false"}, "shown": true}
+  ]
+}

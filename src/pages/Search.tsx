@@ -1,28 +1,34 @@
+import { DETAILS_GRID } from '@/components/details/layout';
+import { formatRating } from '@/components/sagas/sagaFormat';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Search as SearchIcon, Loader, Filter, Star, Calendar, User, Film, Award, X, LayoutGrid, List, ExternalLink, Globe, Tag, Sparkles, Tv, ArrowUpDown, ChevronDown, ChevronUp } from 'lucide-react';
+import { Search as SearchIcon, Loader, Filter, Star, Calendar, User, Film, Award, X, LayoutGrid, List, ExternalLink, Globe, Tag, Sparkles, Tv, ArrowUpDown, ChevronDown, ChevronUp, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearch, SortByOption, MIN_VOTE_COUNT_WHEN_RATING_MATTERS } from '../context/SearchContext';
 import { hasUsefulContent, isReleased } from '../utils/searchResultFilters';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
-import CustomDropdown from '../components/CustomDropdown';
-import CustomCheckbox from '../components/CustomCheckbox';
+import { Select } from '@/components/ui/select';
+import { Checkbox } from '../components/ui/checkbox';
 import SearchResultsSkeleton from '../components/skeletons/SearchResultsSkeleton';
 import GenreSkeleton from '../components/skeletons/GenreSkeleton';
-import { SearchResult } from '../context/SearchContext';
-import { encodeId } from '../utils/idEncoder';
 import { getLanguages } from '../data/languages';
 import { getCountries } from '../data/countries';
-import CustomSlider from '../components/CustomSlider';
+import { SmoothRange } from '../components/ui/SmoothRange';
 import { SearchGridCard, SearchListCard } from '../components/SearchCard';
 import ReactCountryFlag from 'react-country-flag';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
+import { RecentSearches } from '../components/search/RecentSearches';
+import { SearchExtras } from '../components/search/SearchExtras';
+import { useSearchExtras } from '../hooks/useSearchExtras';
+import { rememberSearch } from '../utils/recentSearches';
+import { EmptyState } from '../components/profile/ui';
+import { Input } from '@/components/ui/input';
 
 type ViewType = 'grid' | 'list';
 
-const POSTER_FALLBACK = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="90" height="135" viewBox="0 0 90 135"><rect width="90" height="135" fill="%231a1a1a"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23ffffff66" font-family="Arial, sans-serif" font-size="10">No Image</text></svg>';
 
 // `isReleased` / `hasUsefulContent` vivent dans utils/searchResultFilters :
 // le contexte applique les mêmes critères à la requête TMDB, cette page ne
@@ -64,7 +70,6 @@ const Search: React.FC = () => {
     const [viewType, setViewType] = useState<ViewType>('grid');
     const [showDirectorSuggestions, setShowDirectorSuggestions] = useState<boolean>(false);
     const [showActorSuggestions, setShowActorSuggestions] = useState<boolean>(false);
-    const [showAutocomplete, setShowAutocomplete] = useState<boolean>(false);
     const [showKeywordSuggestions, setShowKeywordSuggestions] = useState<boolean>(false);
     const [keywordQuery, setKeywordQuery] = useState('');
     const directorInputRef = useRef<HTMLInputElement>(null);
@@ -74,15 +79,11 @@ const Search: React.FC = () => {
     const actorSuggestionsRef = useRef<HTMLDivElement>(null);
     const keywordSuggestionsRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const autocompleteRef = useRef<HTMLDivElement>(null);
     const searchPerformedRef = useRef<boolean>(false);
     const resultsTopRef = useRef<HTMLDivElement>(null);
     const pendingScrollRef = useRef<boolean>(false);
-    // Debounce timers for the typing-driven autocomplete fetches. Previously
-    // `fetchAutocompleteSuggestions(value)` ran synchronously inside
-    // `onChange`, so typing "interstellar" fired 11 TMDB requests + 11 full
-    // Search re-renders. — perf
-    const autocompleteDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // Vrai tant qu'une frappe attend sa recherche.
+    const typedRef = useRef(false);
     const keywordDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const peopleDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const searchUrlTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -112,6 +113,14 @@ const Search: React.FC = () => {
         cancelSearchUrlUpdate();
     }, [location.key]);
 
+    // La saisie change l'adresse sans passer par le routeur : `location` peut être en retard.
+    const searchPageUrl = (pageNumber: number) => {
+        const params = new URLSearchParams(window.location.search);
+        if (query) params.set('q', query);
+        params.set('page', String(pageNumber));
+        return `/search?${params.toString()}`;
+    };
+
     const {
         query,
         setQuery,
@@ -125,6 +134,7 @@ const Search: React.FC = () => {
         results,
         loading,
         performSearch,
+        error,
         showFilters,
         setShowFilters,
         loadingGenres,
@@ -140,10 +150,6 @@ const Search: React.FC = () => {
         actorSuggestions,
         loadingSuggestions,
         fetchPeopleSuggestions,
-        autocompleteSuggestions,
-        loadingAutocomplete,
-        fetchAutocompleteSuggestions,
-        clearAutocompleteSuggestions,
         selectedKeywords,
         addKeyword,
         removeKeyword,
@@ -243,9 +249,7 @@ const Search: React.FC = () => {
         if (filterTogglesRef.current === filterTogglesKey) return;
         filterTogglesRef.current = filterTogglesKey;
         if (totalPages === 0 && results.length === 0) return;
-        const currentParams = new URLSearchParams(location.search);
-        currentParams.set('page', '1');
-        navigate(`/search?${currentParams.toString()}`);
+        navigate(searchPageUrl(1));
         performSearch(1, true);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [filterTogglesKey]);
@@ -265,23 +269,8 @@ const Search: React.FC = () => {
         return filtered;
     }, [results, filterUnreleased, filterNoContent, minRating]);
 
-    // Memoized filtered autocomplete suggestions
-    const filteredAutocompleteSuggestions = useMemo(() => {
-        let filtered = autocompleteSuggestions;
-        if (filterUnreleased) {
-            filtered = filtered.filter(isReleased);
-        }
-        if (filterNoContent) {
-            filtered = filtered.filter(hasUsefulContent);
-        }
-        if (minRating > 0) {
-            filtered = filtered.filter(item => typeof item.vote_average === 'number' && !isNaN(item.vote_average) && item.vote_average >= minRating);
-        }
-        return filtered;
-    }, [autocompleteSuggestions, filterUnreleased, filterNoContent, minRating]);
-
+    const ageLimit = useAgeLimit();
     const { items: ageFilteredResults, isFiltering: isFilteringResultsByAge } = useAgeRestrictedContent(filteredResults);
-    const { items: ageFilteredAutocomplete } = useAgeRestrictedContent(filteredAutocompleteSuggestions);
 
     // Handle clicks outside suggestion dropdowns
     useEffect(() => {
@@ -298,13 +287,6 @@ const Search: React.FC = () => {
                 actorInputRef.current &&
                 !actorInputRef.current.contains(event.target as Node)) {
                 setShowActorSuggestions(false);
-            }
-
-            if (autocompleteRef.current &&
-                !autocompleteRef.current.contains(event.target as Node) &&
-                searchInputRef.current &&
-                !searchInputRef.current.contains(event.target as Node)) {
-                setShowAutocomplete(false);
             }
 
             if (keywordSuggestionsRef.current &&
@@ -369,7 +351,6 @@ const Search: React.FC = () => {
         }
     };
 
-    // Handle main search input changes for autocomplete
     const handleQueryChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setQuery(value);
@@ -385,23 +366,7 @@ const Search: React.FC = () => {
         const newUrl = value ? `/search?q=${encoded}&page=1` : '/search';
         scheduleSearchUrlUpdate(newUrl);
 
-        if (autocompleteDebounceRef.current) clearTimeout(autocompleteDebounceRef.current);
-        if (value.length >= 2) {
-            setShowAutocomplete(true);
-            autocompleteDebounceRef.current = setTimeout(() => {
-                fetchAutocompleteSuggestions(value);
-            }, 300);
-        } else {
-            clearAutocompleteSuggestions();
-            setShowAutocomplete(false);
-        }
-    };
-
-    // Handle selecting an item from autocomplete
-    const handleSelectAutocomplete = (item: SearchResult) => {
-        clearAutocompleteSuggestions();
-        setShowAutocomplete(false);
-        navigate(`/${item.media_type}/${encodeId(item.id)}`);
+        typedRef.current = true;
     };
 
     // Select a director from suggestions
@@ -423,8 +388,20 @@ const Search: React.FC = () => {
         setShowKeywordSuggestions(false);
     };
 
+    // Les résultats suivent la saisie (même délai que les applis).
+    useEffect(() => {
+        if (!typedRef.current) return undefined;
+        const timer = setTimeout(() => {
+            typedRef.current = false;
+            performSearch(1, true);
+        }, 350);
+        return () => clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query]);
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
+        typedRef.current = false;
         cancelSearchUrlUpdate();
         if (query || selectedGenres.length > 0 || selectedType !== 'all' || minRating > 0 || director || actor || year || selectedKeywords.length > 0 || selectedLanguage || selectedCountry || selectedProviders.length > 0) {
             if (query) {
@@ -484,13 +461,14 @@ const Search: React.FC = () => {
     const handlePageSelect = (selectedPage: number) => {
         if (selectedPage > 0 && selectedPage <= maxPages) {
             cancelSearchUrlUpdate();
-            const currentParams = new URLSearchParams(location.search);
-            currentParams.set('page', selectedPage.toString());
-            navigate(`/search?${currentParams.toString()}`);
+            navigate(searchPageUrl(selectedPage));
             pendingScrollRef.current = true;
             performSearch(selectedPage, true);
         }
     };
+
+    // Relance la page demandée, celle de l'adresse.
+    const retrySearch = () => performSearch(parseInt(new URLSearchParams(window.location.search).get('page') || '1', 10), true);
 
     // Clear all filters
     const clearAllFilters = () => {
@@ -526,8 +504,8 @@ const Search: React.FC = () => {
         { id: 'jdrama', label: 'J-Drama', flagCode: 'JP', type: 'tv' as const, country: 'JP', language: 'ja', genres: [18] },
         { id: 'thaï', label: 'Thaï-Drama', flagCode: 'TH', type: 'tv' as const, country: 'TH', language: 'th', genres: [18] },
         { id: 'tdrama', label: 'T-Drama', flagCode: 'TR', type: 'tv' as const, country: 'TR', language: 'tr', genres: [18] },
-        { id: 'anime', label: 'Anime', emoji: '🎌', type: 'tv' as const, country: 'JP', language: 'ja', genres: [16] },
-        { id: 'anime_film', label: 'Film Anime', emoji: '🎬', type: 'movie' as const, country: 'JP', language: 'ja', genres: [16] },
+        { id: 'anime', label: 'Animés', emoji: '🎌', type: 'tv' as const, country: 'JP', language: 'ja', genres: [16] },
+        { id: 'anime_film', label: 'Film animé', emoji: '🎬', type: 'movie' as const, country: 'JP', language: 'ja', genres: [16] },
         { id: 'bollywood', label: 'Bollywood', flagCode: 'IN', type: 'movie' as const, country: 'IN', language: 'hi', genres: [] },
         { id: 'telenovela', label: 'Telenovela', flagCode: 'MX', type: 'tv' as const, country: '', language: 'es', genres: [18] },
         { id: 'british', label: 'Séries UK', flagCode: 'GB', type: 'tv' as const, country: 'GB', language: 'en', genres: [] },
@@ -581,12 +559,12 @@ const Search: React.FC = () => {
     const pendingGenreSearchRef = useRef<string | null>(null);
     useEffect(() => {
         const params = new URLSearchParams(location.search);
-        const genreParam = params.get('genre');
-        if (!genreParam || params.get('q')) return;
-        const ids = genreParam.split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0);
-        if (ids.length === 0) return;
+        if (params.get('q')) return;
+        const ids = (params.get('genre') ?? '').split(',').map(Number).filter((id) => Number.isInteger(id) && id > 0);
         const typeParam = params.get('type');
         const type = typeParam === 'movie' || typeParam === 'tv' ? typeParam : 'all';
+        // « Filtres » des pages Films et Séries : un type, sans genre.
+        if (ids.length === 0 && type === 'all') return;
         cancelSearchUrlUpdate();
         setActivePreset(null);
         setKeywordQuery('');
@@ -641,7 +619,11 @@ const Search: React.FC = () => {
         document.title = `${t('search.title')} - Movix`;
     }, []);
 
-    const filtersActive = showFilters || selectedGenres.length > 0 || director || actor || year || selectedKeywords.length > 0 || selectedLanguage || selectedCountry || selectedProviders.length > 0;
+    const extras = useSearchExtras(query);
+    const hasCriteria = Boolean(selectedGenres.length > 0 || director || actor || year || selectedKeywords.length > 0 || selectedLanguage || selectedCountry || selectedProviders.length > 0);
+    // La grille s'ouvre sur la première page : `page` vaut déjà 2 une fois celle-ci chargée.
+    const showExtras = page <= 2 && !hasCriteria && (extras.sagas.length > 0 || extras.people.length > 0);
+    const filtersActive = showFilters || hasCriteria;
 
     return (
         <SquareBackground squareSize={48} borderColor="rgba(239, 68, 68, 0.10)" className="w-full min-h-screen bg-black text-white">
@@ -668,7 +650,7 @@ const Search: React.FC = () => {
                             initial={{ y: 20, opacity: 0 }}
                             animate={{ y: 0, opacity: 1 }}
                             transition={{ delay: 0.5 }}
-                            className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 text-center transition-all px-4"
+                            className="text-3xl font-bold mb-4 text-center transition-all px-4"
                         >
                             <ShinyText text={t('search.searchMoviesAndShows')} speed={3} color="#ffffff" shineColor="#ef4444" className="inline" />
                         </motion.h1>
@@ -683,24 +665,19 @@ const Search: React.FC = () => {
                         >
                             <form onSubmit={handleSubmit} className="space-y-4">
                                 <div className="relative">
-                                    <div className="flex bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl overflow-hidden">
+                                    <div className="flex bg-white/5 backdrop-blur-md border border-white/10 rounded-lg overflow-hidden has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-white [&_button]:-outline-offset-2">
                         <SearchIcon size={20} className="self-center ml-4 text-white opacity-40 shrink-0" />
                                         <input
                                             ref={searchInputRef}
                                             type="text"
                                             value={query}
                                             onChange={handleQueryChange}
-                                            onFocus={() => query.length >= 2 && setShowAutocomplete(true)}
                                             placeholder={t('search.searchPlaceholder')}
                                             className="flex-grow min-w-0 bg-transparent text-white placeholder:text-white/30 focus:outline-none text-lg pl-3 pr-5 py-4"
                                             autoComplete="off"
                                         />
                                         <button
                                             type="submit"
-                                            onClick={() => {
-                                                clearAutocompleteSuggestions();
-                                                setShowAutocomplete(false);
-                                            }}
                                             className="px-4 text-white/60 hover:text-white transition-colors md:hidden border-l border-white/10 shrink-0 group/icon"
                                             aria-label={t('search.searchPlaceholder')}
                                         >
@@ -711,57 +688,13 @@ const Search: React.FC = () => {
                                             onClick={() => setShowFilters(!showFilters)}
                                             aria-label="Filters"
                                             className={`group/icon px-4 transition-all border-l shrink-0 ${filtersActive
-                                                ? 'bg-red-600 border-red-500 text-white hover:bg-red-500'
+                                                ? 'bg-red-600 border-red-500 text-white hover:bg-red-700'
                                                 : 'border-white/10 text-white/70 hover:text-white hover:bg-white/5'
                                                 }`}
                                         >
                                             <Filter className={(filtersActive ? "text-white opacity-100" : "text-white opacity-70 group-hover/icon:opacity-100")} size={22} />
                                         </button>
                                     </div>
-
-                                    {/* Autocomplete Dropdown */}
-                                    <AnimatePresence>
-                                        {showAutocomplete && ageFilteredAutocomplete.length > 0 && (
-                                            <motion.div
-                                                ref={autocompleteRef}
-                                                initial={{ opacity: 0, y: -10 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                exit={{ opacity: 0, y: -10 }}
-                                                className="absolute z-50 left-0 right-0 top-full bg-black/90 backdrop-blur-md border border-white/10 rounded-2xl shadow-2xl overflow-hidden mt-2 overflow-y-auto min-h-[200px] max-h-[400px] custom-scrollbar"
-                                                style={{ width: searchInputRef.current?.offsetWidth }}
-                                            >
-                                                {loadingAutocomplete ? (
-                                                    <div className="flex items-center justify-center p-4">
-                                    <Loader className="w-5 h-5 text-white opacity-40 animate-spin" />
-                                                        <span className="ml-2 text-sm text-white/40">{t('search.searching')}</span>
-                                                    </div>
-                                                ) : (
-                                                    <div>
-                                                        {ageFilteredAutocomplete.map((item) => (
-                                                            <div
-                                                                key={`${item.id}-${item.media_type}`}
-                                                                onClick={() => handleSelectAutocomplete(item)}
-                                                                className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer transition-colors"
-                                                            >
-                                                                <img
-                                                                    src={`https://image.tmdb.org/t/p/w45${item.poster_path}`}
-                                                                    alt={item.title || item.name}
-                                                                    className="w-10 h-14 rounded-lg object-cover"
-                                                                    onError={(e) => { (e.target as HTMLImageElement).src = POSTER_FALLBACK; }}
-                                                                />
-                                                                <div>
-                                                                    <div className="text-sm font-medium line-clamp-1">{item.title || item.name}</div>
-                                                                    <div className="text-xs text-white/40">
-                                                                        {item.media_type === 'movie' ? t('search.movieLabel') : t('search.serieLabel')} - {new Date(item.release_date || item.first_air_date || '').getFullYear()}
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </motion.div>
-                                        )}
-                                    </AnimatePresence>
                                 </div>
 
                                 {/* Filter Panel */}
@@ -770,7 +703,7 @@ const Search: React.FC = () => {
                                         initial={{ opacity: 0, y: -10 }}
                                         animate={{ opacity: 1, y: 0 }}
                                         exit={{ opacity: 0, y: -10 }}
-                                        className="bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-6 space-y-6"
+                                        className="bg-white/5 backdrop-blur-md border border-white/10 rounded-xl p-6 space-y-6"
                                     >
                                         <div className="flex justify-between items-center">
                                             <h2 className="text-sm font-semibold text-white/70 uppercase tracking-wider">{t('search.searchFilters')}</h2>
@@ -790,12 +723,12 @@ const Search: React.FC = () => {
                                                     <Film className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.type')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={typeOptions}
                                                     value={selectedType}
                                                     onChange={(value) => setSelectedType(value as 'all' | 'movie' | 'tv')}
                                                     placeholder={t('search.selectType')}
-                                                    searchable={false}
+                                                   
                                                 />
                                             </motion.div>
 
@@ -805,20 +738,18 @@ const Search: React.FC = () => {
                                                     {t('search.minRating')}
                                                 </h3>
                                                 <div className="flex items-center gap-4">
-                                                    <CustomSlider
+                                                    <SmoothRange
+                                                        className="flex-grow"
+                                                        label={t('search.minRating')}
                                                         min={0}
                                                         max={10}
                                                         step={0.5}
                                                         value={localMinRating}
-                                                        onChange={setLocalMinRating}
-                                                        onCommit={(val) => {
-                                                            setLocalMinRating(val);
-                                                            setMinRating(val);
-                                                        }}
-                                                        className="flex-grow"
+                                                        onPreview={setLocalMinRating}
+                                                        onCommit={setMinRating}
                                                     />
                                                     <div className="min-w-[3rem] px-2 py-1 bg-white/5 border border-white/10 rounded-xl text-center font-mono text-sm">
-                                                        {localMinRating.toFixed(1)}
+                                                        {formatRating(localMinRating, i18n.language)}
                                                     </div>
                                                 </div>
                                             </motion.div>
@@ -828,7 +759,7 @@ const Search: React.FC = () => {
                                                     <Globe className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.language')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={languageOptions}
                                                     value={selectedLanguage}
                                                     onChange={(value) => setSelectedLanguage(value)}
@@ -841,7 +772,7 @@ const Search: React.FC = () => {
                                                     <Globe className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.country')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={countryOptions}
                                                     value={selectedCountry}
                                                     onChange={(value) => setSelectedCountry(value)}
@@ -854,42 +785,34 @@ const Search: React.FC = () => {
                                                     <ArrowUpDown className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.sortBy')}
                                                 </h3>
-                                                <CustomDropdown
+                                                <Select
                                                     options={sortOptions.map(o => ({ value: o.value, label: o.label }))}
                                                     value={sortBy}
                                                     onChange={(value) => setSortBy(value as SortByOption)}
                                                     placeholder={t('search.sortBy')}
-                                                    searchable={false}
+                                                   
                                                 />
                                             </motion.div>
                                         </div>
 
                                         {/* Checkboxes */}
                                         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="flex flex-col md:flex-row gap-4">
-                                            <CustomCheckbox
-                                                checked={filterUnreleased}
-                                                onChange={setFilterUnreleased}
-                                                icon={<Calendar className="w-4 h-4 text-red-400" />}
-                                                label={t('search.hideUnreleased')}
-                                                className="w-full md:w-auto"
-                                            />
-                                            <CustomCheckbox
-                                                checked={filterNoContent}
-                                                onChange={setFilterNoContent}
-                                                icon={<Star className="w-4 h-4 text-yellow-400" />}
-                                                label={t('search.hideNoContent')}
-                                                className="w-full md:w-auto"
-                                            />
-                                            {/* N'a d'effet que si la note entre en jeu (filtre ou tri). */}
-                                            {(minRating > 0 || sortBy.startsWith('vote_average')) && (
-                                                <CustomCheckbox
-                                                    checked={filterLowVotes}
-                                                    onChange={setFilterLowVotes}
-                                                    icon={<Award className="w-4 h-4 text-blue-400" />}
-                                                    label={t('search.hideLowVotes', { min: MIN_VOTE_COUNT_WHEN_RATING_MATTERS })}
-                                                    className="w-full md:w-auto"
-                                                />
-                                            )}
+                                            {[
+                                                { checked: filterUnreleased, onChange: setFilterUnreleased, icon: <Calendar className="w-4 h-4 text-red-400" />, label: t('search.hideUnreleased') },
+                                                { checked: filterNoContent, onChange: setFilterNoContent, icon: <Star className="w-4 h-4 text-yellow-400" />, label: t('search.hideNoContent') },
+                                                // N'a d'effet que si la note entre en jeu (filtre ou tri).
+                                                ...(minRating > 0 || sortBy.startsWith('vote_average')
+                                                    ? [{ checked: filterLowVotes, onChange: setFilterLowVotes, icon: <Award className="w-4 h-4 text-red-400" />, label: t('search.hideLowVotes', { min: MIN_VOTE_COUNT_WHEN_RATING_MATTERS }) }]
+                                                    : []),
+                                            ].map(({ checked, onChange, icon, label }) => (
+                                                <label
+                                                    key={label}
+                                                    className="flex w-full cursor-pointer select-none items-center gap-3 rounded-lg border border-white/10 bg-white/5 p-3 transition-colors hover:border-white/20 hover:bg-white/10 md:w-auto"
+                                                >
+                                                    <Checkbox checked={checked} onCheckedChange={onChange} />
+                                                    <span className="flex items-center gap-2 text-sm text-gray-200">{icon}{label}</span>
+                                                </label>
+                                            ))}
                                         </motion.div>
 
                                         {/* Category Presets */}
@@ -994,14 +917,14 @@ const Search: React.FC = () => {
                                                 {t('search.keywords')}
                                             </h3>
                                             <div className="relative">
-                                                <input
+                                                <Input
                                                     type="text"
                                                     ref={keywordInputRef}
                                                     value={keywordQuery}
                                                     onChange={handleKeywordChange}
                                                     onFocus={() => keywordQuery.length >= 2 && setShowKeywordSuggestions(true)}
                                                     placeholder={t('search.keywordPlaceholder')}
-                                                    className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                    className="h-12 px-4 pr-10"
                                                 />
                                                 {keywordQuery && (
                                                     <button
@@ -1024,7 +947,7 @@ const Search: React.FC = () => {
                                                             initial={{ opacity: 0, y: -10 }}
                                                             animate={{ opacity: 1, y: 0 }}
                                                             exit={{ opacity: 0, y: -10 }}
-                                                            className="absolute z-50 left-0 right-0 mt-1 bg-black/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
+                                                            className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
                                                         >
                                                             {loadingKeywordSuggestions ? (
                                                                 <div className="flex items-center justify-center p-4">
@@ -1062,7 +985,7 @@ const Search: React.FC = () => {
                                                             key={keyword.id}
                                                             type="button"
                                                             onClick={() => removeKeyword(keyword.id)}
-                                                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-600/15 border border-red-500/30 text-sm text-white hover:bg-red-600/25 transition-colors"
+                                                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-600 border border-red-600 text-sm text-white hover:bg-red-700 transition-colors"
                                                         >
                                                             <span>{keyword.name}</span>
                                                             <X size={14} />
@@ -1084,14 +1007,14 @@ const Search: React.FC = () => {
                                                     {t('search.director')}
                                                 </h3>
                                                 <div className="relative">
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         ref={directorInputRef}
                                                         value={director}
                                                         onChange={handleDirectorChange}
                                                         onFocus={() => director.length >= 2 && setShowDirectorSuggestions(true)}
                                                         placeholder={t('search.directorPlaceholder')}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                        className="h-12 px-4 pr-10"
                                                     />
                                                     {director && (
                                                         <button
@@ -1112,7 +1035,7 @@ const Search: React.FC = () => {
                                                                 initial={{ opacity: 0, y: -10 }}
                                                                 animate={{ opacity: 1, y: 0 }}
                                                                 exit={{ opacity: 0, y: -10 }}
-                                                                className="absolute z-50 left-0 right-0 mt-1 bg-black/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
+                                                                className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
                                                             >
                                                                 {loadingSuggestions ? (
                                                                     <div className="flex items-center justify-center p-4">
@@ -1162,14 +1085,14 @@ const Search: React.FC = () => {
                                                     {t('search.actor')}
                                                 </h3>
                                                 <div className="relative">
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         ref={actorInputRef}
                                                         value={actor}
                                                         onChange={handleActorChange}
                                                         onFocus={() => actor.length >= 2 && setShowActorSuggestions(true)}
                                                         placeholder={t('search.actorPlaceholder')}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                        className="h-12 px-4 pr-10"
                                                     />
                                                     {actor && (
                                                         <button
@@ -1190,7 +1113,7 @@ const Search: React.FC = () => {
                                                                 initial={{ opacity: 0, y: -10 }}
                                                                 animate={{ opacity: 1, y: 0 }}
                                                                 exit={{ opacity: 0, y: -10 }}
-                                                                className="absolute z-50 left-0 right-0 mt-1 bg-black/90 backdrop-blur-md border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
+                                                                className="absolute z-50 left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-xl shadow-2xl overflow-y-auto max-h-80 custom-scrollbar"
                                                             >
                                                                 {loadingSuggestions ? (
                                                                     <div className="flex items-center justify-center p-4">
@@ -1240,13 +1163,13 @@ const Search: React.FC = () => {
                                                     {t('search.year')}
                                                 </h3>
                                                 <div className="relative">
-                                                    <input
+                                                    <Input
                                                         type="text"
                                                         value={year}
                                                         onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ''))}
                                                         placeholder={t('search.yearPlaceholder')}
                                                         maxLength={4}
-                                                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-white/30 focus:outline-none focus:border-red-500/50 transition-colors pr-10"
+                                                        className="h-12 px-4 pr-10"
                                                     />
                                                     {year && (
                                                         <button
@@ -1303,7 +1226,7 @@ const Search: React.FC = () => {
                                                 type="submit"
                                                 whileHover={{ scale: 1.02 }}
                                                 whileTap={{ scale: 0.98 }}
-                                                className="w-full max-w-sm mx-auto py-3 rounded-2xl bg-red-600 hover:bg-red-500 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
+                                                className="w-full max-w-sm mx-auto py-3 rounded-[14px] bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center justify-center gap-2 transition-colors"
                                             >
                                                 <SearchIcon size={20} />
                                                 <span>{t('search.applyCriteria')}</span>
@@ -1321,7 +1244,9 @@ const Search: React.FC = () => {
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ delay: 0.7 }}
-                    className="px-4 md:px-6"
+                    onClickCapture={(event) => {
+                        if ((event.target as Element).closest('a[href]')) rememberSearch(query);
+                    }}
                 >
                     {loading || isFilteringResultsByAge ? (
                         <motion.div
@@ -1329,17 +1254,28 @@ const Search: React.FC = () => {
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.3 }}
-                            className="container mx-auto px-4 py-8"
+                            className={`${DETAILS_GRID} py-8`}
                         >
                             <SearchResultsSkeleton gridClassName={getGridClasses()} viewType={viewType} count={results.length || 20} />
                         </motion.div>
-                    ) : ageFilteredResults.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-20">
-                            <Film className="w-16 h-16 text-white opacity-10 mb-4" />
-                            <p className="text-white/40">{t('search.noResults')}</p>
-                            <p className="text-white/40 text-sm mt-2">
-                                {maxPages > 1 ? t('search.emptyPageHint') : t('search.modifyCriteria')}
-                            </p>
+                    ) : error && results.length === 0 ? (
+                        <div className={`${DETAILS_GRID} py-8`} role="alert">
+                            <EmptyState
+                                icon={<WifiOff />}
+                                title={error}
+                                description={t('common.checkConnection')}
+                                action={{ label: t('common.retry'), onClick: retrySearch }}
+                            />
+                        </div>
+                    ) : !query && !hasCriteria && results.length === 0 ? (
+                        <RecentSearches onSelect={(text) => navigate(`/search?q=${encodeURIComponent(text)}`)} />
+                    ) : ageFilteredResults.length === 0 && !showExtras ? (
+                        <div className="py-10">
+                            <EmptyState
+                                icon={<SearchIcon />}
+                                title={ageLimit > 0 ? (query ? t('search.noResultsForProfile', { query }) : t('collections.emptyForProfile')) : t('search.noResults')}
+                                description={maxPages > 1 ? t('search.emptyPageHint') : t('search.modifyCriteria')}
+                            />
                             {/* Une page peut être vide après filtrage client (sans affiche,
                                 sans synopsis, non sorti) : on garde la pagination pour ne
                                 pas forcer l'utilisateur à recommencer sa recherche. */}
@@ -1357,14 +1293,24 @@ const Search: React.FC = () => {
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
-                            className="container mx-auto px-4 py-8"
+                            className={`${DETAILS_GRID} py-8`}
                         >
+                            {error && (
+                                <div className="mb-6" role="alert">
+                                    <EmptyState
+                                        icon={<WifiOff />}
+                                        title={t('search.moreError')}
+                                        description={t('common.checkConnection')}
+                                        action={{ label: t('common.retry'), onClick: retrySearch }}
+                                    />
+                                </div>
+                            )}
                             {maxPages > 0 && (
                                 <>
                                     {/* Results controls bar */}
                                     <div className="flex items-center justify-between flex-wrap gap-4 mb-6">
                                         <p className="text-sm text-white/40">
-                                            {t('search.pageXOfY', { current: Math.max(page > 1 ? page - 1 : 1, 1), total: maxPages })} ({ageFilteredResults.length} {t('search.results')})
+                                            {t('search.pageXOfY', { current: Math.max(page > 1 ? page - 1 : 1, 1), total: maxPages })} ({t('search.resultsCount', { count: ageFilteredResults.length })})
                                             {totalPages > 500 && <span className="text-xs ml-2">({t('search.limitedToPages')})</span>}
                                         </p>
 
@@ -1373,13 +1319,13 @@ const Search: React.FC = () => {
                                             <div className="flex items-center gap-1">
                                                 <button
                                                     onClick={() => setViewType('grid')}
-                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'grid' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'grid' ? 'bg-red-600 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                                                 >
                                                     <LayoutGrid className={(viewType === 'grid' ? "text-white opacity-100" : "text-white opacity-40 group-hover/icon:opacity-100")} size={18} />
                                                 </button>
                                                 <button
                                                     onClick={() => setViewType('list')}
-                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'list' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
+                                                    className={`group/icon p-2 rounded-xl transition-all ${viewType === 'list' ? 'bg-red-600 text-white' : 'text-white/40 hover:text-white hover:bg-white/5'}`}
                                                 >
                                                     <List className={(viewType === 'list' ? "text-white opacity-100" : "text-white opacity-40 group-hover/icon:opacity-100")} size={18} />
                                                 </button>
@@ -1387,11 +1333,11 @@ const Search: React.FC = () => {
 
                                             {/* Grid size select */}
                                             {viewType === 'grid' && (
-                                                <CustomDropdown
+                                                <Select
                                                     options={gridOptions.map(o => ({ value: String(o.value), label: o.label }))}
-                                                    value={String(resultsPerRow)}
+                                                    value={String(effectivePerRow)}
                                                     onChange={(v) => setResultsPerRow(Number(v))}
-                                                    searchable={false}
+                                                   
                                                     className="w-[140px]"
                                                 />
                                             )}
@@ -1403,6 +1349,8 @@ const Search: React.FC = () => {
                                     <PaginationBar currentPage={page} maxPages={maxPages} onSelect={handlePageSelect} />
                                 </>
                             )}
+
+                            {showExtras && <SearchExtras {...extras} />}
 
                             {/* Grid View */}
                             {viewType === 'grid' && (

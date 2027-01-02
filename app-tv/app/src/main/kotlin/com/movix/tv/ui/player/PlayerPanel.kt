@@ -1,5 +1,9 @@
 package com.movix.tv.ui.player
 
+import com.movix.tv.data.movix.SourceSelector
+import java.text.DecimalFormatSymbols
+import java.text.DecimalFormat
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,7 +14,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,12 +42,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,6 +65,7 @@ import com.movix.tv.data.movix.QualityResult
 import com.movix.tv.player.Codecs
 import com.movix.tv.player.qualityLabel
 import com.movix.tv.ui.components.MovixIcons
+import com.movix.tv.ui.settings.Switch
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.subtitleFontLabel
@@ -87,13 +93,17 @@ enum class PanelPage(val title: Int) {
     STYLE_FONT(R.string.subs_font),
     STYLE_BACKGROUND(R.string.player_st_background),
     STYLE_POSITION(R.string.player_st_position),
-    STYLE_OUTLINE(R.string.player_st_outline);
+    STYLE_OUTLINE(R.string.player_st_outline),
+    LOOP(R.string.player_loop),
+    RESET(R.string.player_reset),
+    RESET_SHOW(R.string.player_reset_ask);
 
     val parent: PanelPage?
         get() = when (this) {
             MAIN -> null
             SUBTITLE_LANG, SUBTITLE_TRANSLATE -> SUBTITLES
             STYLE_SIZE, STYLE_COLOR, STYLE_FONT, STYLE_BACKGROUND, STYLE_POSITION, STYLE_OUTLINE -> SUBTITLE_STYLE
+            RESET_SHOW -> RESET
             else -> MAIN
         }
 
@@ -107,15 +117,18 @@ private fun Modifier.stopAtEnds(first: Boolean, last: Boolean): Modifier =
         e.type == KeyEventType.KeyDown && ((last && e.key == Key.DirectionDown) || (first && e.key == Key.DirectionUp))
     }
 
-private val SPEEDS = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
-private val OFFSETS = (-10..10).map { it * 500L }
+/** Mêmes vitesses que le lecteur du site. */
+private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+/** Pas ajoutés au décalage en cours, comme sur le site. */
+private val OFFSET_STEPS = listOf(-3_000L, -500L, 500L, 3_000L)
 
 /**
  * Une ligne d'un sous-panneau. [key] : identité stable dans la liste (une
  * ligne qui change de texte ou de place garde son focus) ; [badge] : pastille
- * devant le sous-titre (« Meilleure qualité »).
+ * devant le sous-titre (« Meilleure qualité ») ; [more] : ouvre un détail,
+ * montré à gauche quand la ligne est [opened] ; [switch] : interrupteur.
  */
-private class Option(
+internal class Option(
     val title: String,
     val subtitle: String? = null,
     val selected: Boolean = false,
@@ -123,6 +136,12 @@ private class Option(
     val group: String? = null,
     val key: String? = null,
     val badge: String? = null,
+    val icon: ImageVector? = null,
+    val switch: Boolean? = null,
+    val more: Boolean = false,
+    val opened: Boolean = false,
+    val danger: Boolean = false,
+    val large: Boolean = false,
     val onClick: () -> Unit = {},
 )
 
@@ -144,7 +163,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
             if (page != PanelPage.MAIN) {
                 SubPanel(
                     context.getString(page.title), options(c, page, context, onClose, onPage, style),
-                    Modifier.width(320.dp).background(Color(0xF70E0E0E))
+                    Modifier.width(320.dp).background(MovixColors.Panel)
                         .onPreviewKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (e.key) {
@@ -157,8 +176,8 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
                 )
             }
             MainPanel(
-                c, page, onPage, requesters, style,
-                Modifier.width(300.dp).background(Color(0xF7121212))
+                c, page, onPage, onClose, requesters, style,
+                Modifier.width(300.dp).background(MovixColors.Panel)
                     .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && page == PanelPage.MAIN) { onClose(); true } else false },
             )
         }
@@ -166,7 +185,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
 }
 
 @Composable
-private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Unit, requesters: Map<PanelPage, FocusRequester>, style: SubtitleStyle, modifier: Modifier) {
+private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Unit, onClose: () -> Unit, requesters: Map<PanelPage, FocusRequester>, style: SubtitleStyle, modifier: Modifier) {
     val context = LocalContext.current
     // De retour sur la liste principale, le focus revient sur la ligne qu'on vient de quitter.
     var lastRoot by remember { mutableStateOf(PanelPage.SOURCE) }
@@ -177,20 +196,30 @@ private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) 
         PanelPage.AUDIO to (c.selectedAudio?.display(context, audioFallback(c)) ?: context.getString(R.string.player_auto)),
         PanelPage.SUBTITLES to subtitleLabel(c, context),
         PanelPage.SUBTITLE_STYLE to "${percentLabel(style.size, context)}, ${colorLabel(style.color, context)}",
-        PanelPage.OFFSET to offsetLabel(c.subtitleOffsetMs),
+        PanelPage.OFFSET to offsetLabel(c.subtitleOffsetMs, context),
         PanelPage.SPEED to speedLabel(c.speed, context),
         PanelPage.FORMAT to context.getString(formatLabel(c.format)),
+    ) + if (c.party != null) emptyList() else listOf(
+        PanelPage.LOOP to context.getString(if (c.loops) R.string.player_loop_on else R.string.player_loop_off),
+        PanelPage.RESET to "",
     )
     Column(modifier.fillMaxHeight().padding(horizontal = 22.dp, vertical = 28.dp)) {
         Text(stringResource(R.string.player_settings), style = MovixType.Panel, modifier = Modifier.padding(bottom = 16.dp))
         rows.forEachIndexed { i, (p, value) ->
+            // Ligne qui agit tout de suite, avec OK seulement ; sinon, elle ouvre sa page.
+            val act: (() -> Unit)? = when {
+                p == PanelPage.LOOP -> ({ c.loops = !c.loops })
+                p == PanelPage.RESET && !c.target.request.isTv -> ({ c.resetProgress(); onClose() })
+                else -> null
+            }
             OptRow(
                 context.getString(p.title), value, selected = p == page.root && page != PanelPage.MAIN,
-                onClick = { onPage(p) },
+                onClick = act ?: { onPage(p) },
+                more = p != PanelPage.LOOP && p != PanelPage.RESET,
                 modifier = Modifier.focusRequester(requesters.getValue(p))
                     .stopAtEnds(first = i == 0, last = i == rows.lastIndex)
                     // Droite ouvre le réglage, comme OK.
-                    .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { onPage(p); true } else false },
+                    .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { if (act == null) onPage(p); true } else false },
             )
         }
     }
@@ -198,12 +227,12 @@ private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) 
 }
 
 @Composable
-private fun OptRow(title: String, value: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun OptRow(title: String, value: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, more: Boolean = true) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val bg = when {
         focused -> MovixColors.Text
-        selected -> Color.White.copy(alpha = 0.1f)
+        selected -> MovixColors.Chip
         else -> Color.Transparent
     }
     Row(
@@ -212,28 +241,42 @@ private fun OptRow(title: String, value: String, selected: Boolean, onClick: () 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MovixType.Button.copy(color = if (focused) MovixColors.Ink else MovixColors.Text))
-        Spacer(Modifier.weight(1f))
         Text(
-            value, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) Color(0xFF444444) else MovixColors.Muted),
-            modifier = Modifier.padding(start = 12.dp).weight(1f, fill = false),
+            value, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+            style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted),
+            modifier = Modifier.padding(start = 12.dp).weight(1f),
         )
-        Icon(MovixIcons.Chevron, if (focused) Color(0xFF444444) else MovixColors.Muted, 14)
+        if (more) Icon(MovixIcons.Chevron, if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted, 14)
     }
 }
 
+/**
+ * [startKey] : ligne qui prend le focus, sinon la ligne choisie, sinon la première.
+ * [keepFocus] : le focus revient ici s'il se perd (ligne disparue, détail fermé).
+ */
 @Composable
-private fun SubPanel(title: String, options: List<Option>, modifier: Modifier) {
-    val selectedIndex = options.indexOfFirst { it.selected && it.enabled }.takeIf { it >= 0 } ?: options.indexOfFirst { it.enabled }.coerceAtLeast(0)
-    val requester = remember(title) { FocusRequester() }
+internal fun SubPanel(
+    title: String,
+    options: List<Option>,
+    modifier: Modifier,
+    requester: FocusRequester = remember(title) { FocusRequester() },
+    startKey: String? = null,
+    keepFocus: Boolean = false,
+    /** Phrase sous le titre. */
+    note: String? = null,
+) {
+    val selectedIndex = options.indexOfFirst { startKey != null && it.key == startKey }.takeIf { it >= 0 }
+        ?: options.indexOfFirst { it.selected && it.enabled }.takeIf { it >= 0 } ?: options.indexOfFirst { it.enabled }.coerceAtLeast(0)
+    var hasFocus by remember { mutableStateOf(false) }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0))
     // Clés stables (sources : leur identifiant) : quand les résultats de
-    // « Vérifier la qualité » arrivent, la ligne sous le focus reste la même.
+    // la mesure de qualité arrivent, la ligne sous le focus reste la même.
     // Clés en double (ne devrait pas arriver) : la position, comme avant.
     val keys = options.mapIndexed { i, o -> o.key ?: "$i:${o.title}" }
         .let { k -> if (k.toSet().size == k.size) k else options.indices.map { "$it:${options[it].title}" } }
-    Column(modifier.fillMaxHeight().padding(top = 28.dp)) {
-        Text(title, style = MovixType.Panel, modifier = Modifier.padding(start = 22.dp, bottom = 10.dp))
+    Column(modifier.fillMaxHeight().onFocusChanged { hasFocus = it.hasFocus }.padding(top = 28.dp)) {
+        Text(title, style = MovixType.Panel, modifier = Modifier.padding(start = 22.dp, bottom = if (note == null) 16.dp else 8.dp))
+        note?.let { Text(it, style = MovixType.Meta.copy(lineHeight = 17.sp), modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp)) }
         LazyColumn(state = state, contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 28.dp)) {
             itemsIndexed(options, key = { i, _ -> keys[i] }) { i, o ->
                 Column {
@@ -248,6 +291,7 @@ private fun SubPanel(title: String, options: List<Option>, modifier: Modifier) {
         }
     }
     LaunchedEffect(title) { delay(48); runCatching { requester.requestFocus() } }
+    LaunchedEffect(keepFocus, hasFocus) { if (keepFocus && !hasFocus) { delay(48); runCatching { requester.requestFocus() } } }
 }
 
 @Composable
@@ -256,25 +300,31 @@ private fun SourceRow(o: Option, modifier: Modifier) {
     val focused by source.collectIsFocusedAsState()
     val bg = when {
         focused -> MovixColors.Text
-        o.selected -> Color.White.copy(alpha = 0.08f)
+        o.selected || o.opened -> MovixColors.Chip
         else -> Color.Transparent
     }
     val fg = when {
         focused -> MovixColors.Ink
+        o.danger -> MovixColors.Error
         o.enabled -> MovixColors.Text
         else -> MovixColors.Dim
     }
     Column(
         modifier.fillMaxWidth().padding(bottom = 4.dp).clip(RoundedCornerShape(10.dp)).background(bg)
+            // Droite ouvre le détail, comme OK.
+            .onPreviewKeyEvent { e -> if (o.more && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { o.onClick(); true } else false }
             .clickable(interactionSource = source, indication = null, enabled = true, onClick = { if (o.enabled) o.onClick() })
             .padding(horizontal = 12.dp, vertical = 9.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(o.title, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            o.icon?.let { Icon(it, fg, 16) }
+            Text(o.title, style = MovixType.Button.copy(color = fg, lineHeight = 17.sp, lineHeightStyle = MovixType.FullLine).let { if (o.large) it.copy(fontSize = 20.sp, lineHeight = TextUnit.Unspecified) else it }, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (o.selected) Icon(MovixIcons.Check, MovixColors.Red, 16)
+            if (o.more) Icon(MovixIcons.Chevron, if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted, 14)
+            o.switch?.let { Switch(it, focused) }
         }
         if (o.subtitle != null || o.badge != null) {
-            Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.padding(top = 3.dp, start = if (o.icon != null) 24.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 o.badge?.let {
                     Text(
                         it, maxLines = 1,
@@ -283,7 +333,7 @@ private fun SourceRow(o: Option, modifier: Modifier) {
                     )
                 }
                 o.subtitle?.let {
-                    Text(it, style = MovixType.CardSub.copy(fontSize = 11.5.sp, color = if (focused) Color(0xFF555555) else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = MovixType.CardSub.copy(fontSize = 11.5.sp, color = if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -315,45 +365,45 @@ private fun options(
     onPage: (PanelPage) -> Unit,
     style: SubtitleStyle,
 ): List<Option> = when (page) {
-    PanelPage.MAIN -> emptyList()
+    PanelPage.MAIN, PanelPage.LOOP -> emptyList()
+    PanelPage.RESET -> listOf(
+        Option(context.getString(R.string.player_reset_episode), context.getString(R.string.player_reset_episode_note), onClick = { c.resetProgress(); onClose() }),
+        Option(context.getString(R.string.player_reset_show), context.getString(R.string.player_reset_show_note), onClick = { onPage(PanelPage.RESET_SHOW) }),
+    )
+    PanelPage.RESET_SHOW -> listOf(
+        Option(context.getString(R.string.list_cancel), onClick = { onPage(PanelPage.RESET) }),
+        Option(context.getString(R.string.player_reset_do), context.getString(R.string.player_reset_do_note), onClick = { c.resetProgress(show = true); onClose() }),
+    )
     PanelPage.SOURCE -> {
-        val server = context.getString(R.string.player_group_server)
-        val device = context.getString(R.string.player_group_device)
-        // Résultats de « Vérifier la qualité » : qualité mesurée sur chaque
+        // Qualité mesurée toute seule pendant la lecture, sur chaque
         // ligne, badge sur la ou les meilleures lisibles ici. L'ordre des
         // lignes ne change pas quand ils arrivent (le focus ne saute pas).
         val results = c.quality
         val best = QualityCheck.best(results)
         val bestBadge = context.getString(R.string.player_quality_best)
-        // Serveur Movix : sources lisibles telles quelles. Extraction sur la
-        // télé : lecteurs dans l'ordre où ils ont été trouvés, un lecteur
-        // extrait gardant sa place ([PlayerController.deviceRows]).
-        val serverSources = c.sources.filter { !it.extracted }
-        val deviceList = c.deviceRows()
-        listOf(qualityCheckOption(c, results, context)) + serverSources.mapIndexed { i, s ->
-            Option(
-                s.label, sourceSubtitle(s, context.getString(R.string.player_native), results[s.id], context), selected = s.id == c.current?.id,
-                group = if (i == 0) server else null,
-                key = "server:${s.id}",
-                badge = bestBadge.takeIf { s.id in best },
-                onClick = { c.selectSource(s); onClose() },
-            )
-        } + deviceList.mapIndexed { i, s ->
-            val extracting = c.extractingId == s.id
-            // Extraction ratée : la ligne reste, OK dessus refait un essai.
-            val note = context.getString(
-                when {
-                    extracting -> R.string.player_extracting_short
-                    !s.playable && s.id in c.extractFailed -> R.string.player_quality_down
-                    else -> R.string.player_device_soon
-                },
-            )
-            Option(
-                s.label, sourceSubtitle(s, note, results[s.id].takeUnless { extracting }, context), selected = s.id == c.current?.id, group = if (i == 0) device else null,
-                key = "device:${s.id}",
-                badge = bestBadge.takeIf { s.id in best },
-                onClick = { c.selectSource(s); if (s.playable) onClose() },
-            )
+        // Un lecteur extrait sur la télé garde sa place ([PlayerController.deviceRows]).
+        val device = c.deviceRows()
+        SourceSelector.groups(c.sources.filter { !it.extracted } + device, c.maxQuality).flatMap { (provider, sources) ->
+            sources.mapIndexed { i, s ->
+                val extract = s in device
+                val extracting = extract && c.extractingId == s.id
+                val note = context.getString(
+                    when {
+                        extracting -> R.string.player_extracting_short
+                        extract -> R.string.player_device
+                        else -> R.string.player_server
+                    },
+                )
+                // Extraction ratée : la ligne reste, OK dessus refait un essai.
+                val result = if (s.id in c.extractFailed) QualityResult.Unavailable else results[s.id]
+                Option(
+                    s.label, sourceSubtitle(s, note, result.takeUnless { extracting }, context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
+                    group = if (i == 0) context.getString(if (provider.players) R.string.player_group_players else R.string.player_group_provider, provider.label, sources.size) else null,
+                    key = "source:${s.id}",
+                    badge = bestBadge.takeIf { s.id in best },
+                    onClick = { c.selectSource(s); if (s.playable) onClose() },
+                )
+            }
         } + c.webSources.take(20).mapIndexed { i, s ->
             Option(
                 s.label, sourceSubtitle(s, context.getString(R.string.player_web_note)),
@@ -377,7 +427,7 @@ private fun options(
             onClick = { onPage(PanelPage.SUBTITLE_LANG) },
         ))
         add(Option(
-            context.getString(R.string.player_translate), c.translateTo?.let { langName(it, context) } ?: context.getString(R.string.player_off),
+            context.getString(R.string.player_translate), c.translateTo?.let { langName(it, context) } ?: context.getString(R.string.player_translate_none),
             onClick = { onPage(PanelPage.SUBTITLE_TRANSLATE) },
         ))
         c.current?.subtitles?.filter { keep(it.lang) }?.forEach { t ->
@@ -408,11 +458,12 @@ private fun options(
             }
     }
     PanelPage.SUBTITLE_TRANSLATE ->
-        listOf(Option(context.getString(R.string.player_off), selected = c.translateTo == null, onClick = { c.setTranslation(null); onPage(PanelPage.SUBTITLES) })) +
+        listOf(Option(context.getString(R.string.player_translate_none), selected = c.translateTo == null, onClick = { c.setTranslation(null); onPage(PanelPage.SUBTITLES) })) +
             com.movix.tv.data.subs.SubtitleTranslator.TARGETS.map { code ->
                 Option(langName(code, context), selected = c.translateTo == code, onClick = { c.setTranslation(code); onPage(PanelPage.SUBTITLES) })
             }
-    PanelPage.OFFSET -> OFFSETS.map { v -> Option(offsetLabel(v), selected = c.subtitleOffsetMs == v, onClick = { c.changeOffset(v - c.subtitleOffsetMs) }) }
+    PanelPage.OFFSET -> OFFSET_STEPS.map { v -> Option(offsetLabel(v, context), selected = false, onClick = { c.changeOffset(v) }) } +
+        Option(context.getString(R.string.player_offset_reset), selected = false, onClick = { c.changeOffset(-c.subtitleOffsetMs) })
     PanelPage.SPEED -> SPEEDS.map { v -> Option(speedLabel(v, context), selected = c.speed == v, onClick = { c.changeSpeed(v) }) }
     PanelPage.FORMAT -> VideoFormat.entries.map { f -> Option(context.getString(formatLabel(f)), selected = c.format == f, onClick = { c.changeFormat(f) }) }
     // Style : chaque choix s'applique tout de suite aux sous-titres affichés derrière le panneau.
@@ -433,7 +484,7 @@ private fun options(
 }
 
 private val STYLE_SIZES = listOf(75, 100, 125, 150, 200)
-private val STYLE_BACKGROUNDS = listOf(0, 25, 45, 75)
+private val STYLE_BACKGROUNDS = listOf(0, 25, 40, 75)
 
 private fun percentLabel(v: Int, context: android.content.Context): String = context.getString(R.string.player_st_percent, v)
 
@@ -442,7 +493,8 @@ private fun colorLabel(id: String, context: android.content.Context): String = c
         "yellow" -> R.string.player_st_yellow
         "cyan" -> R.string.player_st_cyan
         "green" -> R.string.player_st_green
-        else -> R.string.player_st_white
+        "white" -> R.string.player_st_white
+        else -> R.string.subs_color_other
     },
 )
 
@@ -456,42 +508,24 @@ private fun outlineLabel(on: Boolean, context: android.content.Context): String 
     context.getString(if (on) R.string.player_st_outline_on else R.string.player_st_outline_off)
 
 /**
- * « Multi, HD, VF, lecture native » : le groupe du site d'abord (le site range
- * ses lecteurs par groupe). Après « Vérifier la qualité » ([result]), la
- * qualité mesurée (« 1080p », même étiquette que le lecteur) remplace celle
- * annoncée par le serveur, et l'état de la sonde remplace [tail].
+ * « VF · HD · Multi · lecture native », même ordre sur les trois télés. La
+ * qualité mesurée ([result]) remplace celle annoncée par le serveur : « … »
+ * pendant la mesure, rien sur un lien qui ne répond pas. [playing] : celle
+ * affichée par le lecteur, pour la source en cours.
  */
-private fun sourceSubtitle(s: PlaybackSource, tail: String, result: QualityResult? = null, context: android.content.Context? = null): String {
-    val rating = (result as? QualityResult.Measured)?.rating
-    val quality = rating?.height?.let { qualityLabel(0, it) } ?: s.quality?.takeIf { it.isNotBlank() }
+private fun sourceSubtitle(s: PlaybackSource, tail: String, result: QualityResult? = null, context: android.content.Context? = null, playing: String? = null): String {
+    val rating = result?.rating
+    val announced = (rating?.height ?: SourceSelector.declaredHeight(s))?.let { qualityLabel(0, it) } ?: s.quality?.takeIf { it.isNotBlank() }
+    val down = playing == null && result == QualityResult.Unavailable
+    // La qualité mesurée d'abord : celle à l'écran varie avec le réseau, et contredirait « Meilleure qualité ».
+    val quality = playing?.takeIf { rating?.height == null } ?: if (result == QualityResult.Checking) "…" else announced.takeUnless { down }
     val note = if (context == null) null else when {
-        result == QualityResult.Checking -> context.getString(R.string.player_quality_pending)
-        result == QualityResult.Unavailable -> context.getString(R.string.player_quality_down)
+        down -> context.getString(R.string.player_quality_down)
         rating != null && !rating.playableHere ->
             context.getString(R.string.player_quality_unreadable, rating.unsupported.joinToString(" + ") { Codecs.displayName(it) })
-        result == QualityResult.Unknown || (rating != null && rating.height == null) -> context.getString(R.string.player_quality_unknown)
         else -> null
     }
-    return listOfNotNull(s.provider.label.takeUnless { s.extracted }, quality, s.langLabel, note ?: tail).distinct().joinToString(", ")
-}
-
-/**
- * Ligne « Vérifier la qualité » en tête de la page Source : OK lance la
- * mesure, la ligne montre l'avancement (« Vérification… 4/12 ») puis la
- * meilleure qualité trouvée. OK pendant la mesure ne fait rien.
- */
-private fun qualityCheckOption(c: PlayerController, results: Map<String, QualityResult>, context: android.content.Context): Option {
-    val progress = c.qualityCheck
-    val best = QualityCheck.bestHeight(results)?.let { qualityLabel(0, it) }
-    val (title, subtitle) = when {
-        progress == null -> context.getString(R.string.player_quality_check) to context.getString(R.string.player_quality_check_body)
-        progress.total == 0 -> context.getString(R.string.player_quality_check) to context.getString(R.string.player_quality_nothing)
-        progress.running -> context.getString(R.string.player_quality_checking, progress.done, progress.total) to
-            (best?.let { context.getString(R.string.player_quality_best_so_far, it) } ?: context.getString(R.string.player_quality_checking_body))
-        else -> context.getString(R.string.player_quality_again) to
-            (best?.let { context.getString(R.string.player_quality_best_is, it) } ?: context.getString(R.string.player_quality_none))
-    }
-    return Option(title, subtitle, key = "quality-check", onClick = { c.checkQuality() })
+    return listOfNotNull(s.langLabel, quality, note ?: tail).distinct().joinToString(" · ")
 }
 
 private fun subtitleLabel(c: PlayerController, context: android.content.Context): String = when (val s = c.subtitle) {
@@ -519,14 +553,14 @@ private fun TrackOption.display(context: android.content.Context, fallback: Lang
 /** Langue de la source pour nommer une piste audio sans langue, seulement si elle est seule. */
 private fun audioFallback(c: PlayerController): Lang? = c.current?.language?.takeIf { c.audioTracks.size == 1 }
 
-/** 1 500 → « +1,5 s » ; 0 → « 0,0 s » (virgule française). */
-internal fun offsetLabel(ms: Long): String {
-    val v = String.format(Locale.FRANCE, "%.1f s", ms / 1000.0)
+/** 1 500 → « +1,5 s » ; 0 → « 0,0 s » ; un point en anglais. */
+private fun offsetLabel(ms: Long, context: android.content.Context): String {
+    val v = String.format(context.resources.configuration.locales[0], "%.1f s", ms / 1000.0)
     return if (ms > 0) "+$v" else v
 }
 
 private fun speedLabel(v: Float, context: android.content.Context): String =
-    if (v == 1f) context.getString(R.string.player_normal) else String.format(Locale.FRANCE, "×%s", if (v % 1f == 0f) v.toInt().toString() else v.toString().replace('.', ','))
+    if (v == 1f) context.getString(R.string.player_normal) else "×" + DecimalFormat("0.##", DecimalFormatSymbols(context.resources.configuration.locales[0])).format(v)
 
 private fun formatLabel(f: VideoFormat): Int = when (f) {
     VideoFormat.FIT -> R.string.player_format_fit

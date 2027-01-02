@@ -42,8 +42,6 @@ class StreamProbeTest {
                 }
                 "/slow" -> MockResponse.Builder().body("#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080\n/v.m3u8\n")
                     .headersDelay(3, java.util.concurrent.TimeUnit.SECONDS).build()
-                "/slowish" -> MockResponse.Builder().body("#EXTM3U\n#EXT-X-STREAM-INF:RESOLUTION=1920x1080\n/v.m3u8\n")
-                    .headersDelay(1, java.util.concurrent.TimeUnit.SECONDS).build()
                 // Lien du relais sans extension : un MP4 servi à qui le prend pour du HLS (Range ou pas).
                 "/relay" -> {
                     val range = request.headers["Range"]
@@ -69,7 +67,6 @@ class StreamProbeTest {
         // Même si une URL s'y trouvait par erreur : aucune requête avant le lecteur.
         val s = PlaybackSource(Provider.VOLTAFLUX, "MiamMiam", Lang.VF, streamUrl = server.url("/hd").toString(), onDemand = true)
         val probe = StreamProbe(OkHttpClient())
-        assertTrue(withContext(Dispatchers.IO) { probe.variants(listOf(s)) }.isEmpty())
         assertEquals(ProbeOutcome.Unknown, probe.probe(s, 2_000))
         assertEquals(0, server.requestCount)
     }
@@ -79,30 +76,26 @@ class StreamProbeTest {
 
     @Test
     fun readsPlaylistsAndMp4Headers() = runBlocking {
-        val low = source("/low"); val hd = source("/hd"); val media = source("/media"); val denied = source("/denied")
-        val file = source("/film.mp4", StreamKind.FILE)
-        val found = withContext(Dispatchers.Default) { StreamProbe(OkHttpClient()).variants(listOf(low, hd, media, denied, file)) }
-        assertEquals(
-            mapOf(
-                low.id to listOf(Variant(486)),
-                hd.id to listOf(Variant(1080, listOf("hvc1.1.6.L120.90", "ec-3"))),
-                file.id to listOf(Variant(720, listOf("avc1", "mp4a"))),
-            ),
-            found,
-        )
+        val probe = StreamProbe(OkHttpClient())
+        withContext(Dispatchers.Default) {
+            assertEquals(ProbeOutcome.Found(listOf(Variant(1080, listOf("hvc1.1.6.L120.90", "ec-3")))), probe.probe(source("/hd"), 5_000))
+            assertEquals(ProbeOutcome.Found(listOf(Variant(720, listOf("avc1", "mp4a")))), probe.probe(source("/film.mp4", StreamKind.FILE), 5_000))
+        }
     }
 
     @Test
-    fun givesUpOnSlowStreamsWithinTheBudget() = runBlocking {
-        val slow = source("/slow"); val hd = source("/hd")
-        val started = System.nanoTime()
-        val found = withContext(Dispatchers.Default) { StreamProbe(OkHttpClient()).variants(listOf(slow, hd), totalMs = 1_000) }
-        val tookMs = (System.nanoTime() - started) / 1_000_000
-        assertEquals(setOf(hd.id), found.keys)
-        assertTrue("attente trop longue : $tookMs ms", tookMs < 3_000)
+    fun unusableAddressIsSkippedNotFatal() = runBlocking {
+        val hd = source("/hd")
+        val bad = hd.copy(provider = Provider.LINKS, label = "adresse incomplète", streamUrl = "/film.mp4", kind = StreamKind.FILE)
+        val header = hd.copy(provider = Provider.LINKS, label = "en-tête invalide", headers = mapOf("Referer" to "https://é.test/\n"))
+        val probe = StreamProbe(OkHttpClient())
+        withContext(Dispatchers.Default) {
+            assertEquals(ProbeOutcome.Unreachable, probe.probe(header, 2_000))
+            assertEquals(ProbeOutcome.Unreachable, probe.probe(bad, 2_000))
+        }
     }
 
-    // ---------- sonde d'une source seule (« Vérifier la qualité ») ----------
+    // ---------- réponses de la sonde ----------
 
     @Test
     fun probeTellsDeadLinksFromUnannouncedQuality() = runBlocking {
@@ -135,17 +128,5 @@ class StreamProbeTest {
         val tookMs = (System.nanoTime() - started) / 1_000_000
         assertEquals(ProbeOutcome.Unreachable, outcome)
         assertTrue("attente trop longue : $tookMs ms", tookMs < 3_000)
-    }
-
-    @Test
-    fun qualityCheckIsMorePatientThanTheLaunchProbe() = runBlocking {
-        // Réponse en 1 s : trop lente pour la sonde du lancement (ici 300 ms par
-        // requête), assez rapide pour « Vérifier la qualité », que rien n'attend.
-        val probe = StreamProbe(OkHttpClient(), launchCallMs = 300, checkCallMs = 4_000)
-        val slowish = source("/slowish")
-        withContext(Dispatchers.Default) {
-            assertTrue(probe.variants(listOf(slowish), totalMs = 3_000).isEmpty())
-            assertEquals(ProbeOutcome.Found(listOf(Variant(1080))), probe.probe(slowish, 5_000))
-        }
     }
 }

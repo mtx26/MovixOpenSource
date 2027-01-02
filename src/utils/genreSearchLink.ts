@@ -1,5 +1,8 @@
 export type GenreSearchMediaType = 'movie' | 'tv' | 'anime';
 
+/** Lien « Filtres » d'une page du catalogue : la recherche, filtres ouverts sur son type. */
+export const filtersSearchHref = (mediaType: GenreSearchMediaType): string => genreSearchHref(mediaType, 0);
+
 /** Genre « Animation » de TMDB : socle de tout lien anime. */
 const ANIMATION_GENRE_ID = 16;
 

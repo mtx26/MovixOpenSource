@@ -65,6 +65,33 @@ struct PersonPageTests {
         #expect(page.placeOfBirth == "New York City, New York, USA")
     }
 
+    @Test func lifeAndProfessionUseTheWordsOfTheSite() throws {
+        let fr = Locale(identifier: "fr_FR")
+        var page = try page()
+        let day = "27 décembre 1995", end = "3 mars 2020"
+        #expect(page.life(locale: fr)?.hasPrefix(String(localized: "Naissance : \(day)", bundle: L10n.bundle)) == true)
+        (page.gender, page.deathday, page.age) = (1, "2020-03-03", nil)
+        #expect(page.life(locale: fr) == String(localized: "Née le \(day)", bundle: L10n.bundle) + " · " + String(localized: "Morte le \(end)", bundle: L10n.bundle))
+        (page.birthday, page.deathday) = (nil, nil)
+        #expect(page.life(locale: fr) == nil)
+        page.department = "Directing"
+        #expect(page.profession() == String(localized: "Réalisatrice", bundle: L10n.bundle))
+        page.department = "Puppets"
+        #expect(page.profession() == "Puppets")
+    }
+
+    @Test func crewIsGroupedByPersonMainJobsFirst() {
+        let crew = [
+            TmdbCrew(id: 1, name: "Hans Zimmer", job: "Original Music Composer"), TmdbCrew(id: 2, name: "Inconnu", job: "Gaffer"),
+            TmdbCrew(id: 3, name: "Denis Villeneuve", job: "Producer"), TmdbCrew(id: 3, name: "Denis Villeneuve", job: "Director"),
+            TmdbCrew(id: 3, name: "Denis Villeneuve", job: "Director"), TmdbCrew(id: 4, name: "", job: "Writer"),
+        ]
+        let people = CrewJobs.people(crew)
+        #expect(people.map(\.id) == [3, 1, 2])
+        #expect(people.first?.character == [String(localized: "Production", bundle: L10n.bundle), String(localized: "Réalisation", bundle: L10n.bundle)].joined(separator: ", "))
+        #expect(people.last?.character == "Gaffer")
+    }
+
     @Test func selfNarratorAndArchiveAreNotRoles() {
         #expect(PersonRules.isNotARole(character: "Himself", personName: "Tom", order: 0))
         #expect(PersonRules.isNotARole(character: "Lui-même - Invité", personName: "Tom", order: 0))
@@ -171,5 +198,25 @@ struct ImdbSuggestionsTests {
         #expect(merged.items.map(\.id) == [2, 1])
         // 38 votes suffisent pour un titre d'IMDb, pas 20 pour un titre de TMDB.
         #expect(merged.known.map(\.id) == [2])
+    }
+
+    /// Cas communs : `tests/fixtures/filmographie.json`.
+    @Test func sharedFilmography() throws {
+        let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let all = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: root.appending(path: "tests/fixtures/filmographie.json"))) as? [String: [[String: Any]]])
+        for c in try #require(all["cases"]) {
+            let page = try JSONDecoder().decode(TmdbPerson.self, from: JSONSerialization.data(withJSONObject: try #require(c["person"]))).toPersonPage()
+            #expect(Set((page.movies + page.series).map(\.item.key)) == Set(c["played"] as? [String] ?? []), "\(c["name"] ?? "")")
+            #expect(page.made.map(\.item.key) == c["made"] as? [String], "\(c["name"] ?? "")")
+            #expect(page.knownForMaking == c["madeFirst"] as? Bool, "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func directedAndWrittenTitlesAreKept() throws {
+        let json = #"{"id":1,"name":"A","birthday":"1980-06-15","combined_credits":{"cast":[],"crew":[{"id":5,"media_type":"movie","title":"F","poster_path":"/p","vote_count":9,"release_date":"2020-01-01","genre_ids":[18],"department":"Directing","job":"Director"},{"id":6,"media_type":"movie","title":"G","poster_path":"/p","vote_count":9,"release_date":"2021-01-01","genre_ids":[18],"department":"Writing"},{"id":7,"media_type":"movie","title":"H","poster_path":"/p","vote_count":9,"release_date":"2021-01-01","genre_ids":[18],"department":"Sound"}]}}"#
+        let page = try JSONDecoder().decode(TmdbPerson.self, from: Data(json.utf8)).toPersonPage()
+        #expect(page.made.map(\.item.id) == [5, 6] && page.madeFirst && page.movies.isEmpty)
+        #expect(TmdbPerson.age(born: "1980-06-15", today: "2026-06-14") == 45)
+        #expect(TmdbPerson.age(born: "1980-06-15", today: "2026-06-15") == 46)
     }
 }
