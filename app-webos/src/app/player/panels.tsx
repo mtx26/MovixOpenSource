@@ -418,7 +418,8 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
       )}
       <div class="side m" data-col ref={main}>
         <div class="pt">{t('player_settings')}</div>
-        {ROOTS.map((name) => (
+        {/* Dans un salon, la lecture est commune : ni boucle ni remise à zéro. */}
+        {ROOTS.filter((name) => !p.together || (name !== 'loop' && name !== 'reset')).map((name) => (
           <F class={`orow ${name === root ? 'on' : ''} ${acts[name] ? 'act' : ''}`} key={name} onOk={acts[name] || (() => open(name))}>
             <span class="nmb">{t(TITLES[name])}</span>
             <span class="v cut">{values[name]}</span>
