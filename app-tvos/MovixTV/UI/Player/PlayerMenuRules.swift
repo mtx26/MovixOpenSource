@@ -40,6 +40,31 @@ nonisolated enum PlayerMenuRules {
         }
     }
 
+    /// Ordre des fournisseurs dans la liste, celui du site (`TOP_LEVEL_SOURCE_IDS`).
+    private static let providers: [Provider] = [
+        .vodix, .links, .swiftflux, .voltaflux, .purstream, .fstream, .wiflix, .j1f,
+        .swiftflow, .omega, .coflix, .viper, .vox, .kisskh, .anime,
+    ]
+
+    /// Sources rangées par fournisseur. Chaque groupe garde l'ordre de lancement, sauf Vodix :
+    /// la meilleure image d'abord, et après les autres celles au-dessus de la qualité maximale.
+    static func groups(_ sources: [PlaybackSource], limit: Int) -> [(provider: Provider, sources: [PlaybackSource])] {
+        let listed = Dictionary(grouping: sources, by: \.provider)
+        func keys(_ s: PlaybackSource) -> [Int] {
+            let versions: [Lang: Int] = [.vf: 0, .vostfr: 1, .vo: 2]
+            return [SourceSelector.overLimit(s, ratings: [:], limit: limit) ? 1 : 0, -(SourceSelector.declaredHeight(s) ?? 0),
+                    s.shownLang == nil ? 1 : 0, versions[s.language] ?? 3, s.langTag == nil ? 0 : 1]
+        }
+        return providers.compactMap { provider in
+            guard let list = listed[provider] else { return nil }
+            guard provider == .vodix else { return (provider, list) }
+            return (provider, list.enumerated().sorted { a, b in
+                let (ka, kb) = (keys(a.element), keys(b.element))
+                return ka == kb ? a.offset < b.offset : ka.lexicographicallyPrecedes(kb)
+            }.map(\.element))
+        }
+    }
+
     /// Sources à mesurer : celles du serveur puis les lignes d'extraction, chacune une fois.
     static func qualityTargets(sources: [PlaybackSource], deviceRows: [PlaybackSource]) -> [PlaybackSource] {
         var seen = Set<String>()
@@ -79,14 +104,17 @@ nonisolated enum PlayerMenuRules {
     /// Titre d'une ligne du menu Source : langue, qualité (mesurée, sinon
     /// annoncée), fournisseur, puis la note. Une source du serveur se nomme par
     /// sa route, un lecteur à extraire par son hébergeur.
-    static func title(_ s: PlaybackSource, device: Bool, result: QualityResult?, note: String?) -> String {
+    /// `grouped` : le fournisseur est déjà le titre du groupe, seul le nom d'un lecteur reste utile.
+    static func title(_ s: PlaybackSource, device: Bool, result: QualityResult?, note: String?, grouped: Bool = false) -> String {
         let lang = s.langLabel
         // « Voe VF » : la langue est déjà dite.
-        let name = device || s.extracted ? lang.map { s.label.hasSuffix(" \($0)") ? String(s.label.dropLast($0.count + 1)) : s.label } ?? s.label : s.provider.label
+        let player = device || s.extracted || (grouped && s.host != nil && s.provider != .vodix)
+        let name = player ? lang.map { s.label.hasSuffix(" \($0)") ? String(s.label.dropLast($0.count + 1)) : s.label } ?? s.label : s.provider.label
         var measured: String?
         if case .measured(let rating) = result, let h = rating.height { measured = qualityLabel(width: 0, height: h) }
         let quality = measured ?? s.quality.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-        let base = [lang, quality, name].compactMap { $0 }.joined(separator: " · ")
+        let known = [lang, quality].compactMap { $0 }
+        let base = (known + (grouped && !player && !known.isEmpty ? [] : [name])).joined(separator: " · ")
         return note.map { "\(base) · \($0)" } ?? base
     }
 

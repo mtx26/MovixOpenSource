@@ -79,16 +79,20 @@ private struct SourceList: View {
         let _ = controller.menus.revision
         let quality = controller.quality.results
         let check = PlayerMenuRules.checkRow(progress: controller.quality.progress, results: quality)
-        let server = controller.sources.filter { !$0.extracted }, device = controller.deviceRows()
+        let device = controller.deviceRows(), onDevice = Set(device.map(\.id))
+        let groups = PlayerMenuRules.groups(controller.sources.filter { !$0.extracted } + device, limit: PlaybackSettings.maxQuality())
         let best = QualityCheck.best(quality)
         List {
             SwiftUI.Section {
                 PickRow(title: Text(verbatim: check.title), detail: Text(verbatim: check.subtitle), icon: "sparkle.magnifyingglass", action: controller.checkQuality)
             }
-            if !server.isEmpty { SwiftUI.Section("Serveur Movix") { ForEach(server) { row($0, false, quality, best) } } }
-            if !device.isEmpty { SwiftUI.Section("Extraction sur l'iPhone") { ForEach(device) { row($0, true, quality, best) } } }
+            ForEach(groups, id: \.provider) { group in
+                SwiftUI.Section {
+                    ForEach(group.sources) { row($0, onDevice.contains($0.id), quality, best) }
+                } header: { Text(verbatim: "\(group.provider.label) (\(group.sources.count))") }
+            }
         }
-        .overlay { if server.isEmpty, device.isEmpty { StateView(icon: "server.rack", title: "Aucune source pour l'instant") } }
+        .overlay { if groups.isEmpty { StateView(icon: "server.rack", title: "Aucune source pour l'instant") } }
     }
 
     private func row(_ source: PlaybackSource, _ device: Bool, _ quality: [String: QualityResult], _ best: Set<String>) -> some View {
@@ -97,9 +101,9 @@ private struct SourceList: View {
         let result = extraction == .running && !source.playable ? nil : quality[source.id]
         let note = PlayerMenuRules.note(result: result, extraction: extraction, playable: source.playable, failed: controller.failedIds.contains(source.id))
         let isBest = best.contains(source.id)
-        let detail = [device ? source.provider.label : nil, isBest ? String(localized: "Meilleure qualité", bundle: L10n.bundle) : nil].compactMap(\.self).joined(separator: ", ")
-        return PickRow(title: Text(verbatim: PlayerMenuRules.title(source, device: device, result: result, note: note)),
-                       detail: detail.isEmpty ? nil : Text(verbatim: detail), icon: isBest ? "star.fill" : nil, chosen: source.id == controller.current?.id) {
+        let detail = [device ? String(localized: "Extraction sur l'iPhone", bundle: L10n.bundle) : String(localized: "Serveur Movix", bundle: L10n.bundle), isBest ? String(localized: "Meilleure qualité", bundle: L10n.bundle) : nil].compactMap(\.self).joined(separator: " · ")
+        return PickRow(title: Text(verbatim: PlayerMenuRules.title(source, device: device, result: result, note: note, grouped: true)),
+                       detail: Text(verbatim: detail), icon: isBest ? "star.fill" : nil, chosen: source.id == controller.current?.id) {
             controller.select(source)
             onPick()
         }
