@@ -28,7 +28,8 @@ struct DetailsScreen: View {
     @State private var clips: [VideoClip] = []
     @State private var votes = TitleVotes()
     @State private var trailer: VideoClip?
-    @State private var showsPictures = false
+    /// Gardées : revenir sur l'onglet ne les recharge pas.
+    @State private var pictures: TitlePictures?
     @State private var part: Part?
     @State private var unfolded = false
     /// Résumé caché par l'anti-spoil, montré à la demande sur cette fiche.
@@ -41,7 +42,7 @@ struct DetailsScreen: View {
     @State private var comments: CommentThread?
 
     enum Part: CaseIterable, Hashable {
-        case episodes, cast, videos, overview, facts, comments
+        case episodes, cast, videos, images, overview, facts, comments
 
         var title: LocalizedStringKey {
             switch self {
@@ -49,6 +50,7 @@ struct DetailsScreen: View {
             case .overview: "Similaires"
             case .cast: "Distribution"
             case .videos: "Vidéos"
+            case .images: "Images"
             case .comments: "Commentaires"
             case .facts: "Détails"
             }
@@ -81,7 +83,7 @@ struct DetailsScreen: View {
                         ProgressView().padding(.top, 240)
                     }
                 }
-                .toolbar { if blocked == nil { bar(scroll) } }
+                .toolbar { if blocked == nil { bar } }
                 .safeAreaInset(edge: .bottom) {
                     if blocked == nil, let details, current(details) == .comments, let comments { CommentComposer(thread: comments) }
                 }
@@ -119,30 +121,21 @@ struct DetailsScreen: View {
             Button("Voter sur le site") { openURL(SiteLink.title(item, host: model.accounts.siteHost)) }
         } message: { Text("Movix vérifie les votes sur son site. Tu peux voter là-bas, le résultat s'affichera ici.") }
         .sensoryFeedback(.success, trigger: votes.votes?.mine) { _, new in new != nil }
-        .sheet(isPresented: $showsPictures) { PictureGallery(item: shown) }
         .fullScreenCover(item: $trailer) { clip in
             TrailerScreen(clip: clip, title: shown.title).environment(\.locale, model.language.locale)
         }
     }
 
     @ToolbarContentBuilder
-    private func bar(_ scroll: ScrollViewProxy) -> some ToolbarContent {
+    private var bar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             if scrolled, let details {
                 Button { playMain(details) } label: { Label { playLabel } icon: { Image(systemName: "play.fill") } }
                     .tint(Theme.accent)
             } else {
-                if details != nil, !hideComments {
-                    Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") }
-                }
                 ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
             }
         }
-    }
-
-    private func openComments(_ scroll: ScrollViewProxy) {
-        part = .comments
-        withAnimation { scroll.scrollTo(Self.tabsId, anchor: .top) }
     }
 
     private static let tabsId = "tabs"
@@ -175,7 +168,7 @@ struct DetailsScreen: View {
                             .buttonStyle(WideButtonStyle(primary: false))
                             .accessibilityAddTraits(animeMode ? .isSelected : [])
                         }
-                        actions(details, scroll)
+                        actions(details)
                         summary
                         voteRow(details.item)
                     }
@@ -357,10 +350,11 @@ struct DetailsScreen: View {
         return progress == nil ? Text("Regarder") : Text("Reprendre")
     }
 
-    private func actions(_ details: Details, _ scroll: ScrollViewProxy) -> some View {
+    private func actions(_ details: Details) -> some View {
         let item = details.item
         let wanted = model.isIn(.watchlist, item), favorite = model.isIn(.favorites, item), watched = model.isIn(.watched, item)
         let listed = model.customLists.contains { $0.contains(id: item.id, type: item.type.path) }
+        let graph = ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit)
         return HStack(alignment: .top, spacing: 0) {
             // En cours ou vu : le titre ne va plus dans « À voir ».
             action("À voir", icon: wanted ? "bookmark.fill" : "bookmark", on: wanted) { model.toggle(.watchlist, item) }
@@ -368,19 +362,27 @@ struct DetailsScreen: View {
             action("Favoris", icon: favorite ? "heart.fill" : "heart", on: favorite) { model.toggle(.favorites, item) }
             action("Vu", icon: "checkmark", on: watched) { model.toggle(.watched, item) }
             action("Listes", icon: "text.badge.plus", on: listed) { router.overlay = .lists(item.listItem) }
-            Menu {
-                MovieAlertMenu(item: item, releases: details.releases)
-                ShowAlertMenu(details: details)
-                if !hideComments { Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") } }
-                Button { showsPictures = true } label: { Label("Images", systemImage: "photo.on.rectangle") }
-                if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
-                    Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
-                }
-                ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
-            } label: { actionLabel("Plus", icon: "ellipsis", on: false) }
+            // Rien à montrer, pas de bouton : un menu vide ne s'ouvre pas.
+            if graph || offersAlert(details) {
+                Menu {
+                    MovieAlertMenu(item: item, releases: details.releases)
+                    ShowAlertMenu(details: details)
+                    if graph {
+                        Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
+                    }
+                } label: { actionLabel("Plus", icon: "ellipsis", on: false) }
+            }
         }
         .padding(.vertical, 4)
         .sensoryFeedback(.impact(weight: .light), trigger: [wanted, favorite, watched])
+    }
+
+    /// Mêmes conditions que `MovieAlertMenu` et `ShowAlertMenu`.
+    private func offersAlert(_ details: Details) -> Bool {
+        let id = details.item.id
+        return details.item.type == .tv
+            ? ReleaseAlerts.hasShow(model.store[ReleaseAlerts.showsKey], id) || (details.status != nil && !details.ended)
+            : ReleaseAlerts.has(model.store[ReleaseAlerts.moviesKey], id) || !ReleaseAlerts.awaited(details.releases).isEmpty
     }
 
     private func action(_ title: LocalizedStringKey, icon: String, on: Bool, perform: @escaping () -> Void) -> some View {
@@ -462,7 +464,7 @@ struct DetailsScreen: View {
             switch part {
             case .episodes: item.type == .tv && !seasonNumbers(details).isEmpty
             case .overview: details.saga != nil || !details.similar.isEmpty
-            case .facts: true
+            case .facts, .images: true
             case .comments: !hideComments
             case .cast: !details.cast.isEmpty || !details.crew.isEmpty
             case .videos: !clips.isEmpty
@@ -492,6 +494,7 @@ struct DetailsScreen: View {
         case .videos:
             LazyVStack(spacing: 18) { ForEach(clips) { clip in ClipButton(clip: clip) { trailer = clip } } }
                 .padding(.horizontal, Ink.side)
+        case .images: PictureGallery(item: details.item, pictures: $pictures)
         case .comments: CommentList(item: details.item, thread: $comments)
         case .facts: factList(details)
         }

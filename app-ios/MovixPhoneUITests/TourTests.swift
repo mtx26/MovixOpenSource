@@ -22,6 +22,22 @@ final class TourTests: XCTestCase {
         button.tap()
     }
 
+    /// Ouvre un onglet de la fiche : descend jusqu'à la rangée, puis la fait glisser si l'onglet dépasse.
+    private func detailsTab(_ label: String, as name: String, wait: TimeInterval) {
+        let button = app.buttons[label].firstMatch
+        for _ in 0..<10 {
+            let height = app.frame.height
+            let inRow = button.exists && button.frame.minY > 60 && button.frame.maxY < height - 120
+            if inRow, button.frame.minX >= 0, button.frame.maxX <= app.frame.width, button.isHittable { break }
+            let from = CGVector(dx: 0.8, dy: inRow ? button.frame.midY / height : 0.7)
+            let to = inRow ? CGVector(dx: 0.3, dy: from.dy) : CGVector(dx: 0.8, dy: 0.35)
+            app.coordinate(withNormalizedOffset: from)
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        button.tap()
+        snapshot(name, wait: wait)
+    }
+
     /// Touche un bouton, en descendant dans la page s'il le faut ; absent, l'essai le dit et continue.
     @discardableResult
     private func open(_ label: String, as name: String, wait: TimeInterval = 4) -> Bool {
@@ -299,11 +315,11 @@ final class TourTests: XCTestCase {
         poster.tap()
         Thread.sleep(forTimeInterval: 6)
         open("Plus", as: "u49a-plus", wait: 2)
-        open("Images", as: "u49b-images", wait: 6)
-        app.buttons["Fermer"].firstMatch.tap()
+        // Referme le menu sans rien choisir.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
         Thread.sleep(forTimeInterval: 1)
-        app.navigationBars.buttons["Commentaires"].firstMatch.tap()
-        snapshot("u50-commentaires", wait: 3)
+        detailsTab("Images", as: "u49b-images", wait: 6)
+        detailsTab("Commentaires", as: "u50-commentaires", wait: 3)
         let comment = app.descendants(matching: .any)["comment-field"].firstMatch
         XCTAssertTrue(comment.waitForExistence(timeout: 5), app.debugDescription)
         comment.tap()

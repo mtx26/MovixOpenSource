@@ -66,46 +66,36 @@ private nonisolated struct PictureFile: Transferable {
 /// Arrière-plans, affiches et logos d'un titre, par langue.
 struct PictureGallery: View {
     let item: MediaItem
+    @Binding var pictures: TitlePictures?
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var pictures: TitlePictures?
     @State private var failed = false
     @State private var kind = TitlePictures.Kind.backdrops
     /// `nil` : toutes ; vide : sans texte.
     @State private var language: String?
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let pictures {
-                        let all = pictures.sorted(kind)
-                        Picker("Images", selection: $kind) {
-                            Text("Arrière-plans").tag(TitlePictures.Kind.backdrops)
-                            Text("Affiches").tag(TitlePictures.Kind.posters)
-                            Text("Logos").tag(TitlePictures.Kind.logos)
-                        }
-                        .pickerStyle(.segmented)
-                        if !all.isEmpty { languages(all) }
-                        let shown = all.filter { language == nil || ($0.language ?? "") == language }
-                        if shown.isEmpty { StateView(icon: "photo", title: "Aucune image") }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) { ForEach(shown) { cell($0) } }
-                    } else if failed {
-                        StateView(icon: "wifi.slash", title: "Images injoignables", action: "Réessayer") { Task { await load() } }
-                    } else {
-                        ProgressView().frame(maxWidth: .infinity).padding(60)
-                    }
+        VStack(alignment: .leading, spacing: 16) {
+            if let pictures {
+                let all = pictures.sorted(kind)
+                Picker("Images", selection: $kind) {
+                    Text("Arrière-plans").tag(TitlePictures.Kind.backdrops)
+                    Text("Affiches").tag(TitlePictures.Kind.posters)
+                    Text("Logos").tag(TitlePictures.Kind.logos)
                 }
-                .padding(Ink.side)
+                .pickerStyle(.segmented)
+                if !all.isEmpty { languages(all) }
+                let shown = all.filter { language == nil || ($0.language ?? "") == language }
+                if shown.isEmpty { StateView(icon: "photo", title: "Aucune image") }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) { ForEach(shown) { cell($0) } }
+            } else if failed {
+                StateView(icon: "wifi.slash", title: "Images injoignables", action: "Réessayer") { Task { await load() } }
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(60)
             }
-            .background(Ink.background)
-            .navigationTitle(Text("Images"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button { dismiss() } label: { Label("Fermer", systemImage: "xmark") }.tint(.white) }
         }
-        .preferredColorScheme(.dark)
+        .padding(.horizontal, Ink.side)
         .onChange(of: kind) { language = nil }
-        .task { await load() }
+        .task { if pictures == nil { await load() } }
     }
 
     private func languages(_ all: [TitlePictures.Picture]) -> some View {

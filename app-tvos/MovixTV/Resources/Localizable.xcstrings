@@ -2591,12 +2591,22 @@
         }
       }
     },
-    "Aucun épisode n'a été marqué." : {
+    "Une saison n'a pas pu être chargée." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No episode was marked."
+            "value" : "A season couldn't be loaded."
+          }
+        }
+      }
+    },
+    "Rien n'a été marqué." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing was marked."
           }
         }
       }

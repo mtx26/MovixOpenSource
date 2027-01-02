@@ -151,7 +151,7 @@ private struct EpisodeMenu: ViewModifier {
             Button { set(true, aired) } label: { Label("Marquer la saison comme vue", systemImage: "checkmark.circle.fill") }
             Button { set(false, episodes) } label: { Label("Marquer la saison comme non vue", systemImage: "circle") }
         }
-        .alert("Épisodes injoignables", isPresented: $unreadable) {} message: { Text("Aucun épisode n'a été marqué.") }
+        .alert("Une saison n'a pas pu être chargée.", isPresented: $unreadable) {} message: { Text("Rien n'a été marqué.") }
     }
 
     /// Un épisode à venir ne peut pas être vu.
