@@ -212,6 +212,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   const soonFilm = tv ? '' : unreleased(d.date);
   const film = tv ? null : library.progress(library.progressKey('movie', id));
   const saved = film && !library.finished(film);
+  const started = at ? library.progress(library.progressKey('tv', id, at.season, at.episode)) : saved ? film : null;
   const from = at || { season: seasons[0] ? seasons[0].number : 1, episode: 1 };
   const listed = shelves.has('watchlist', d);
   const liked = shelves.has('favorites', d);
@@ -267,6 +268,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             auto
             icon="play"
             label={at ? t('resume_episode', at.season, at.episode) : t(saved ? 'action_resume' : 'action_play')}
+            progress={started && started.position > 0 && started.duration > 0 && !library.finished(started) ? started : null}
             onOk={() => (tv ? play(from.season, from.episode) : play())}
           />
           {!tv && getMovieVersions(String(id)).map((v) => (

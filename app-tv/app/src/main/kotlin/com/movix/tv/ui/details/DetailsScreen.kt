@@ -470,7 +470,16 @@ private fun DetailsContent(raw: Details, onPlay: (PlayTarget) -> Unit, onOpen: (
                     item.type == MediaType.MOVIE && Library.progress(values, Library.movieProgressKey(item.id))?.let { !Library.isFinished(it) } == true -> stringResource(R.string.action_resume)
                     else -> stringResource(R.string.action_play)
                 }
-                PillButton(playLabel, playMain, Modifier.focusRequester(playRequester), icon = MovixIcons.Play)
+                val started = when {
+                    resume != null -> Library.progress(values, Library.episodeProgressKey(item.id, resume.first, resume.second))
+                    item.type == MediaType.MOVIE -> Library.progress(values, Library.movieProgressKey(item.id))
+                    else -> null
+                }?.takeIf { it.position > 0 && it.duration > 0 && !Library.isFinished(it) }
+                val left = started?.let {
+                    val minutes = ((it.duration - it.position) / 60).toInt().coerceAtLeast(1)
+                    context.getString(R.string.time_left, lengthText(context, MediaType.MOVIE, 0, minutes)) to (it.position / it.duration).toFloat()
+                }
+                PillButton(playLabel, playMain, Modifier.focusRequester(playRequester), icon = MovixIcons.Play, left = left)
                 MovieVersion.of(item).forEach { version ->
                     val label = listOfNotNull(stringResource(R.string.action_version, stringResource(version.name)), lengthText(context, item.type, 0, version.runtime)).joinToString(" · ")
                     PillButton(label, { play(null, null, version.linksId) }, icon = MovixIcons.Play)

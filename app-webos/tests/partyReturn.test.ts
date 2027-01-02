@@ -96,6 +96,23 @@ test('Retour après une coupure : le départ, reçu avec l’historique, s’aff
   party.leave();
 });
 
+test('Messages masqués : plus rien de cette personne, à l’écran comme dans la liste, jusqu’à ce qu’on les affiche de nouveau', () => {
+  const room = { hostId: 'hote', isPublic: false, syncMode: 'pro', chatEnabled: true, controlMode: 'host-only', coHosts: [], media: {} };
+  const party: any = new Party({ roomId: 'r', roomCode: 'ABCDEF', token: 't', nickname: 'Paul' }, room as any, false, () => {}, () => {});
+  const dit = (id: string, senderId: string) => party.onMessage('room:chat', { id, senderId, senderNickname: senderId, text: id, timestamp: Date.now(), type: 'user' });
+  const ids = (l: any[]) => l.map((m) => m.id).join();
+  party.members = [{ id: 'hote' }, { id: 'nora' }];
+  dit('a', 'nora');
+  party.toggleMute('nora');
+  dit('b', 'nora');
+  dit('c', 'hote');
+  eq(ids(party.recent), 'c');
+  eq(ids(party.heard), 'c');
+  party.toggleMute('nora');
+  eq(ids(party.heard), 'a,b,c');
+  party.leave();
+});
+
 test('Synchro : la télé donne son écart à l’hôte, toutes les 2 s', () =>
   salon(({ dit, passe, envois }) => {
     dit(0);

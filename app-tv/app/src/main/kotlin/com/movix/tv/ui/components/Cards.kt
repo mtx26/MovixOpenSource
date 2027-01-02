@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -88,8 +89,8 @@ fun TmdbImage(url: String?, width: Dp, height: Dp, modifier: Modifier = Modifier
 }
 
 @Composable
-fun ProgressLine(ratio: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(3.dp).background(MovixColors.Track)) {
+fun ProgressLine(ratio: Float, modifier: Modifier = Modifier, track: Color = MovixColors.Track) {
+    Box(modifier.fillMaxWidth().height(3.dp).background(track)) {
         Box(Modifier.fillMaxHeight().fillMaxWidth(ratio.coerceIn(0f, 1f)).background(MovixColors.Red))
     }
 }
@@ -255,6 +256,8 @@ fun PillButton(
     enabled: Boolean = true,
     /** L'action est en route. */
     busy: Boolean = false,
+    /** Lecture à reprendre : temps restant, et part déjà vue pour la barre. */
+    left: Pair<String, Float>? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -280,7 +283,14 @@ fun PillButton(
         else if (icon != null) {
             Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (selected) MovixColors.Red else fg))
         }
-        Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (left == null) Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        else Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1)
+                Text(left.first, style = MovixType.Button.copy(color = fg.copy(alpha = 0.62f), fontWeight = FontWeight.Medium), maxLines = 1)
+            }
+            ProgressLine(left.second, Modifier.clip(RoundedCornerShape(2.dp)), Color.Gray.copy(alpha = 0.4f))
+        }
         if (trailing != null) Image(rememberVectorPainter(trailing), null, Modifier.size(12.dp), colorFilter = ColorFilter.tint(fg))
     }
 }

@@ -99,10 +99,21 @@ export const F = ({ onOk, onFocus, onHold, auto, current, children, ...rest }: F
   </div>
 );
 /** `PillButton` ; [on] : choix actif ; [lit] : icône rouge ; [busy] : l'action est en route. */
-export const Button = ({ icon, label, full, lit, on, busy, class: extra, ...p }: FocusProps & { icon?: string; label: string; full?: boolean; lit?: boolean; on?: boolean; busy?: boolean }) => (
+/** « il reste 42 min ». */
+export const timeLeft = (p: library.Progress) => t('time_left', duration(Math.max(1, Math.floor((p.duration - p.position) / 60))));
+/** [progress] : lecture à reprendre, avec le temps restant et sa barre. */
+export const Button = ({ icon, label, full, lit, on, busy, progress, class: extra, ...p }: FocusProps & { icon?: string; label: string; full?: boolean; lit?: boolean; on?: boolean; busy?: boolean; progress?: library.Progress | null }) => (
   <F {...p} class={`btn ${on ? 'on' : ''} ${extra || ''}`}>
     {busy ? <div class="spin mini" /> : icon && <Icon name={icon} full={full} lit={lit} />}
-    <span class="cut">{label}</span>
+    {progress ? (
+      <div class="left">
+        {label}
+        <small>{timeLeft(progress)}</small>
+        <Bar ratio={library.ratio(progress)} />
+      </div>
+    ) : (
+      <span class="cut">{label}</span>
+    )}
   </F>
 );
 /** Pastille ronde : son texte se montre quand elle a le focus ; [full] : icône pleine ; [lit] : rouge ; [count] : nombre toujours affiché. */
@@ -247,9 +258,8 @@ export const Landscape = ({ src, title, sub, ratio, kind, badge, watched, masked
 );
 
 export const ContinueCard = ({ entry, item, far, ...p }: FocusProps & { entry: library.Continue; item: Item | null; /** Loin du focus : pas d'image, pour ménager la mémoire. */ far?: boolean }) => {
-  const left = Math.max(1, Math.floor((entry.progress.duration - entry.progress.position) / 60));
   const known = entry.progress.duration > 0;
-  const rest = t('time_left', duration(left));
+  const rest = timeLeft(entry.progress);
   const ep = entry.type === 'tv' ? `S${entry.season} ${t('episode_short', entry.episode!)}` : '';
   const name = ep && !hides('episodeNames', entry.id, entry.season!, entry.episode!) && entry.meta ? entry.meta.episodeName : '';
   const sub = ep ? (known ? `${ep}, ${rest}` : [ep, placeholder(name) ? '' : name].filter(Boolean).join(' · ')) : known ? rest.charAt(0).toUpperCase() + rest.slice(1) : '';

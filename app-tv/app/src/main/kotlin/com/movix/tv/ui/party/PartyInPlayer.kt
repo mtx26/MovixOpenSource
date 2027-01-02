@@ -54,6 +54,7 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.data.party.PartyApi
 import com.movix.tv.data.party.PartyStatus
+import com.movix.tv.data.party.PartyMember
 import com.movix.tv.data.party.PartySync
 import com.movix.tv.data.party.SyncMode
 import com.movix.tv.data.party.WatchParty
@@ -71,8 +72,12 @@ import kotlinx.coroutines.delay
 /** Pages de « Regarder ensemble » ; Retour ramène à [parent], ou ferme. */
 enum class PartyPage(val title: Int, val parent: PartyPage?) {
     MAIN(R.string.party_together, null), REACT(R.string.party_react, MAIN), WRITE(R.string.party_write, MAIN),
-    PEOPLE(R.string.party_people, MAIN), PAUSE(R.string.party_pause, MAIN), REMOVE(R.string.party_remove_ask, PEOPLE), SETTINGS(R.string.party_settings, MAIN),
-    SEATS(R.string.party_max, SETTINGS)
+    PEOPLE(R.string.party_people, MAIN), PAUSE(R.string.party_pause, MAIN), 
+    PERSON(R.string.party_people, PEOPLE), REMOVE(R.string.party_remove_ask, PERSON), SETTINGS(R.string.party_settings, MAIN),
+    SEATS(R.string.party_max, SETTINGS);
+
+    /** Ligne de la liste principale qui mène ici. */
+    val root: PartyPage get() = parent?.takeIf { it != MAIN }?.root ?: this
 }
 
 private val SyncMode.label get() = when (this) {
@@ -165,9 +170,9 @@ fun PartyPanel(
 ) {
     val context = LocalContext.current
     var draft by remember { mutableStateOf("") }
-    /** Personne à retirer, après confirmation. */
-    var removing by remember { mutableStateOf<String?>(null) }
-    val leaving = party?.others?.firstOrNull { it.id == removing }
+    /** Personne choisie : ses options, et son retrait après confirmation. */
+    var chosen by remember { mutableStateOf<String?>(null) }
+    val person = party?.others?.firstOrNull { it.id == chosen }
     // L'hôte peut fermer le chat, ou le salon disparaître, pendant que son détail est ouvert.
     val sub = page.takeIf {
         party != null && when (it) {
@@ -175,13 +180,15 @@ fun PartyPanel(
             PartyPage.REACT, PartyPage.PEOPLE, PartyPage.SETTINGS -> true
             PartyPage.WRITE -> party.canChat
             PartyPage.PAUSE -> party.canPause || party.vote == null
-            PartyPage.REMOVE -> party.isHost && leaving != null
+            PartyPage.PERSON -> person != null
+            PartyPage.REMOVE -> party.isHost && person != null
             PartyPage.SEATS -> party.isHost
         }
     }
     var last by remember { mutableStateOf<PartyPage?>(null) }
-    if (sub != null) last = if (sub == PartyPage.REMOVE) PartyPage.PEOPLE else if (sub == PartyPage.SEATS) PartyPage.SETTINGS else sub
-    LaunchedEffect(sub) { if (sub == null && page != PartyPage.MAIN) onPage(PartyPage.MAIN) }
+    if (sub != null) last = sub.root
+    // La personne est partie : retour à la liste.
+    LaunchedEffect(sub) { if (sub == null && page != PartyPage.MAIN) onPage(if (page.root == PartyPage.PEOPLE && page != PartyPage.PEOPLE && party != null) PartyPage.PEOPLE else PartyPage.MAIN) }
     val opened = remember { FocusRequester() }
     var inside by remember { mutableStateOf(true) }
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f))) {
@@ -203,20 +210,22 @@ fun PartyPanel(
                     }
                 } else SubPanel(
                     when (sub) {
-                        PartyPage.REMOVE -> stringResource(sub.title, leaving!!.nickname)
+                        PartyPage.REMOVE -> stringResource(sub.title, person!!.nickname)
+                        PartyPage.PERSON -> listOfNotNull(person!!.nickname, role(party, person, context)).joinToString(" · ")
                         PartyPage.PEOPLE -> stringResource(R.string.party_people_count, party.members.size, party.room.maxParticipants)
                         PartyPage.PAUSE -> stringResource(if (party.canPause) R.string.party_pause else R.string.party_pause_ask)
                         else -> stringResource(sub.title)
                     },
                     when (sub) {
                         PartyPage.REACT -> reactions(party)
-                        PartyPage.PEOPLE -> people(party, context) { removing = it; onPage(PartyPage.REMOVE) }
+                        PartyPage.PEOPLE -> people(party, context) { chosen = it; onPage(PartyPage.PERSON) }
+                        PartyPage.PERSON -> choices(party, person!!, context) { onPage(PartyPage.REMOVE) }
                         PartyPage.PAUSE -> WatchParty.PAUSES.map { s ->
                             Option(context.length(s), onClick = { party.pause(s); onPage(null) })
                         }
                         PartyPage.REMOVE -> listOf(
-                            Option(context.getString(R.string.party_cancel), onClick = { onPage(PartyPage.PEOPLE) }),
-                            Option(context.getString(R.string.party_remove), danger = true, onClick = { party.remove(leaving!!.id); onPage(PartyPage.PEOPLE) }),
+                            Option(context.getString(R.string.party_cancel), onClick = { onPage(PartyPage.PERSON) }),
+                            Option(context.getString(R.string.party_remove), danger = true, onClick = { party.remove(person!!.id); onPage(PartyPage.PEOPLE) }),
                         )
                         PartyPage.SEATS -> WatchParty.SEATS.map { n ->
                             Option("$n", selected = n == party.room.maxParticipants, enabled = n >= party.members.size, onClick = { party.setSeats(n); onPage(PartyPage.SETTINGS) })
@@ -224,6 +233,8 @@ fun PartyPanel(
                         else -> settings(party, context) { onPage(PartyPage.SEATS) }
                     },
                     side,
+                    // De retour à la liste, le focus revient sur la personne quittée.
+                    startKey = chosen.takeIf { sub == PartyPage.PEOPLE },
                     // « Reprendre les commandes » disparaît sous le focus.
                     keepFocus = !inside,
                     note = if (sub == PartyPage.PAUSE) stringResource(if (party.canPause) R.string.party_pause_body else R.string.party_pause_ask_body) else null,
@@ -249,7 +260,7 @@ private fun Write(party: WatchParty, draft: String, onChange: (String) -> Unit, 
         Box(Modifier.fillMaxWidth().focusRequester(field).focusGroup()) { NameField(draft, { onChange(it.take(WatchParty.MAX_MESSAGE)) }, stringResource(R.string.party_message), KeyboardCapitalization.Sentences) }
         PillButton(stringResource(R.string.party_send), onSend)
         // Le plus récent en haut, contre le champ : à l'écran, un message s'efface après 8 s.
-        val last = party.messages.filter { !it.isSystem }.takeLast(4).asReversed()
+        val last = party.heard.takeLast(4).asReversed()
         if (last.isNotEmpty()) Text(stringResource(R.string.party_last), style = MovixType.Kicker.copy(fontSize = 11.5.sp, color = MovixColors.Dim), modifier = Modifier.padding(start = 12.dp, top = 14.dp))
         last.forEach { m ->
             val mine = party.isMine(m)
@@ -272,15 +283,23 @@ private fun openings(context: Context, onCreate: (SyncMode) -> Unit) = listOf(Sy
 
 private fun reactions(party: WatchParty) = WatchParty.EMOJIS.map { e -> Option(e, large = true, onClick = { party.react(e) }) }
 
-private fun people(party: WatchParty, context: Context, onRemove: (String) -> Unit) = party.members.flatMap { m ->
-    val inControl = party.inControl(m.id)
-    val role = (if (m.id == party.room.hostId) R.string.party_host else if (inControl) R.string.party_cohost else null)?.let(context::getString)
-    val name = listOfNotNull(m.nickname, role).joinToString(" · ")
-    if (!party.isHost || party.isMe(m)) listOf(Option(m.nickname, role, key = m.id)) else listOfNotNull(
-        if (inControl) Option(context.getString(R.string.party_take_back), key = "back:${m.id}", group = name, onClick = { party.takeBack(m.id) }) else null,
-        Option(context.getString(R.string.party_remove), key = "out:${m.id}", danger = true, group = name.takeUnless { inControl }, onClick = { onRemove(m.id) }),
-    )
+/** Hôte ou co-hôte ; `null` pour les autres. */
+private fun role(party: WatchParty, m: PartyMember, context: Context) =
+    (if (m.id == party.room.hostId) R.string.party_host else if (party.inControl(m.id)) R.string.party_cohost else null)?.let(context::getString)
+
+private fun people(party: WatchParty, context: Context, onPerson: (String) -> Unit) = party.members.map { m ->
+    val mine = party.isMe(m)
+    val note = listOfNotNull(
+        context.getString(R.string.party_you).takeIf { mine }, role(party, m, context), context.getString(R.string.party_muted).takeIf { m.id in party.muted },
+    ).joinToString(" · ")
+    Option(m.nickname, note.ifEmpty { null }, key = m.id, more = !mine, onClick = { if (!mine) onPerson(m.id) })
 }
+
+private fun choices(party: WatchParty, m: PartyMember, context: Context, onRemove: () -> Unit) = listOfNotNull(
+    Option(context.getString(if (m.id in party.muted) R.string.party_unmute else R.string.party_mute), key = "mute", onClick = { party.toggleMute(m.id) }),
+    Option(context.getString(R.string.party_take_back), key = "back", onClick = { party.takeBack(m.id) }).takeIf { party.isHost && party.inControl(m.id) },
+    Option(context.getString(R.string.party_remove), key = "out", danger = true, onClick = onRemove).takeIf { party.isHost },
+)
 
 private fun settings(party: WatchParty, context: Context, onSeats: () -> Unit): List<Option> {
     val shared = party.room.controlMode == "democratic"
@@ -307,7 +326,7 @@ private fun actions(
     onInvite: () -> Unit, onLeave: () -> Unit, onPage: (PartyPage?) -> Unit,
 ): List<Option> = buildList {
     fun more(page: PartyPage, icon: ImageVector, group: String? = null, title: Int = page.title) =
-        add(Option(context.getString(title), key = page.name, icon = icon, group = group, opened = page == sub || page == sub?.parent, more = true, onClick = { onPage(page) }))
+        add(Option(context.getString(title), key = page.name, icon = icon, group = group, opened = page == sub?.root, more = true, onClick = { onPage(page) }))
     add(Option(context.getString(R.string.party_invite), context.getString(R.string.party_room, party.ticket.roomCode), selected = invited, key = "invite", icon = MovixIcons.Qr, onClick = onInvite))
     val requests = if (party.isHost) party.requests else emptyList()
     requests.forEach { r ->

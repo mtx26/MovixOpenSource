@@ -106,6 +106,10 @@ class WatchParty(
     var ending by mutableStateOf<PartyEnding?>(null); private set
     var members by mutableStateOf<List<PartyMember>>(emptyList()); private set
     var messages by mutableStateOf<List<PartyMessage>>(emptyList()); private set
+    /** Personnes dont les messages sont masqués ici seulement. */
+    var muted by mutableStateOf<Set<String>>(emptySet()); private set
+    /** Messages des gens, sans ceux des personnes masquées. */
+    val heard: List<PartyMessage> get() = messages.filter { !it.isSystem && it.senderId !in muted }
     /** Ce que les autres viennent de dire, à montrer un instant. */
     var recent by mutableStateOf<List<PartyMessage>>(emptyList()); private set
     /** Demandes de prendre les commandes, pour l'hôte. */
@@ -377,12 +381,17 @@ class WatchParty(
 
     /** Seul dans le salon, il n'y a que sa propre arrivée à lire ; l'historique, lui, est déjà vieux. */
     private fun show(m: PartyMessage) {
-        if (members.size < 2 || isMine(m) || serverNow - m.timestamp > FRESH_MS) return
+        if (members.size < 2 || isMine(m) || m.senderId in muted || serverNow - m.timestamp > FRESH_MS) return
         recent = (recent + m).sortedBy { it.timestamp }.takeLast(4)
         scope.launch { delay(SHOWN_MS); recent = recent - m }
     }
 
     // ---------- actions ----------
+
+    fun toggleMute(id: String) {
+        muted = if (id in muted) muted - id else muted + id
+        recent = recent.filter { it.senderId !in muted }
+    }
 
     fun say(text: String) = text.trim().take(MAX_MESSAGE).let { if (it.isNotEmpty()) emit("chat:message", buildJsonObject { put("text", it) }) }
     fun react(emoji: String) {

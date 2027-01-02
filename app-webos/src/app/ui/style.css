@@ -180,6 +180,9 @@ svg.fill { fill: currentColor; stroke: none; }
 .btn svg.i { width: 32px; height: 32px; margin-right: 16px; }
 .btn:focus { background: var(--text); color: var(--ink); }
 /* Sans effet pour l'instant : grisé, mais la télécommande passe toujours dessus. */
+.btn .left { position: relative; top: -5px; }
+.btn .left small { margin-left: 16px; font-size: 27px; font-weight: 500; opacity: .62; }
+.btn .left .bar { bottom: -12px; border-radius: 3px; overflow: hidden; background: rgba(128,128,128,.4); }
 .btn.no { color: var(--dim); }
 .msg { position: absolute; left: 168px; top: 300px; width: 1040px; z-index: 2; }
 .msg .tt { font-size: 64px; line-height: 68px; }

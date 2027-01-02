@@ -172,14 +172,19 @@ interface RowProps {
   bad?: boolean;
   /** Grisée et sans effet. */
   off?: boolean;
+  /** Ouvre un détail. */
+  more?: boolean;
+  /** Repère pour y ramener le focus. */
+  id?: string;
   onOk?: () => void;
 }
-const Row = ({ label, note, icon, on, bad, off, onOk }: RowProps) => (
-  <F class={`opt ${on ? 'on' : ''} ${bad ? 'bad' : ''} ${off ? 'off' : ''} ${icon ? 'ico' : ''}`} onOk={onOk}>
+const Row = ({ label, note, icon, on, bad, off, more, id, onOk }: RowProps) => (
+  <F class={`opt ${on ? 'on' : ''} ${bad ? 'bad' : ''} ${off ? 'off' : ''} ${icon ? 'ico' : ''}`} data-id={id} onOk={onOk}>
     <div class="l1">
       {icon && <Icon name={icon} />}
       <span class="nmb cut">{label}</span>
       {on && <Icon name="check" />}
+      {more && <Icon name="chevron" />}
     </div>
     {note && (
       <div class="l2">
@@ -211,7 +216,7 @@ const roleOf = (r: Party, m: Member) => (m.id === r.room.hostId ? t('party_host'
 
 /** Quatre derniers messages, le plus récent en haut, contre le champ : à l'écran, un message s'efface après 8 s. */
 const LastMessages = ({ party: r }: { party: Party }) => {
-  const last = r.messages.filter((m) => m.type !== 'system').slice(-4).reverse();
+  const last = r.heard.slice(-4).reverse();
   return last.length ? (
     <div class="last">
       <Group>{t('party_last')}</Group>
@@ -241,20 +246,25 @@ interface PanelProps {
 /** « Regarder ensemble » : ouvrir un salon, puis inviter, réagir, écrire, et pour l'hôte le régler. */
 export function PartyPanel({ party: r, page, open, invited, invite, create, leave }: PanelProps) {
   const [draft, setDraft] = useState('');
-  const [, asked, who] = page.split('/');
+  const [, asked, who, act] = page.split('/');
   // L'hôte peut fermer le chat, ou le salon disparaître, pendant que son détail est ouvert.
   const sub = r && (asked === 'write' ? r.canChat : asked && TITLES[asked]) ? asked : '';
+  /** Personne choisie : ses options. */
+  const person = r && sub === 'people' ? r.others.filter((m) => m.id === who)[0] : undefined;
   /** Personne à retirer, après confirmation. */
-  const leaving = r && r.isHost && sub === 'people' ? r.others.filter((m) => m.id === who)[0] : undefined;
+  const leaving = r && r.isHost && act === 'remove' ? person : undefined;
   const seats = r && r.isHost && sub === 'settings' && who === 'seats';
   const rowOf = (name: string) => main.current && main.current.querySelector<HTMLElement>(`[data-page="${name}"]`);
   const { main, side } = useSides(sub ? page : 'party', open, () => rowOf(sub));
-  const from = useState({ name: '' })[0];
-  const detail = leaving ? `${sub}/${leaving.id}` : seats ? 'seats' : sub;
+  const from = useState({ name: '', who: '' })[0];
+  const detail = person ? `${sub}/${person.id}/${leaving ? act : ''}` : seats ? 'seats' : sub;
   useEffect(() => {
-    if (sub) focusDefault(side.current!);
+    // De retour à la liste, le focus revient sur la personne quittée.
+    const left = sub === 'people' && !person && from.who ? side.current!.querySelector<HTMLElement>(`[data-id="${from.who}"]`) : null;
+    if (sub) focus(left) || focusDefault(side.current!);
     else focus(rowOf(from.name)) || focusDefault(main.current!);
     from.name = sub;
+    from.who = person ? person.id : '';
   }, [detail]);
   // « Reprendre les commandes » disparaît sous le focus.
   useEffect(() => {
@@ -272,7 +282,7 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
       <div class="pv" />
       {r && sub && (
         <div class="side s" data-col ref={side} key={detail}>
-          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : seats ? t('party_max') : sub === 'people' ? t('party_people_count', r.members.length, r.room.maxParticipants) : t(sub === 'pause' && !r.canPause ? 'party_pause_ask' : TITLES[sub])}</div>
+          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : person ? [person.nickname].concat(roleOf(r, person) || []).join(' · ') : seats ? t('party_max') : sub === 'people' ? t('party_people_count', r.members.length, r.room.maxParticipants) : t(sub === 'pause' && !r.canPause ? 'party_pause_ask' : TITLES[sub])}</div>
           <div class="list" data-sy>
             {sub === 'react' &&
               EMOJIS.map((e) => (
@@ -288,18 +298,17 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
               PAUSES.map((s) => (
                 <Row key={s} label={s < 60 ? t('party_pause_seconds', s) : s === 60 ? t('party_pause_minute') : t('party_pause_minutes', s / 60)} onOk={() => (r.pause(s), open(null))} />
               ))}
-            {leaving && <Row label={t('party_cancel')} onOk={() => open('party/people')} />}
+            {leaving && <Row label={t('party_cancel')} onOk={() => open(`party/people/${leaving.id}`)} />}
             {leaving && <Row bad label={t('party_remove')} onOk={() => (r.remove(leaving.id), open('party/people'))} />}
-            {sub === 'people' && !leaving &&
-              r.members.map((m) => (!r.isHost || m.id === r.me ? (
-                <Row key={m.id} label={m.nickname} note={roleOf(r, m)} />
-              ) : (
-                <div key={m.id}>
-                  <Group>{[m.nickname].concat(roleOf(r, m) || []).join(' · ')}</Group>
-                  {r.inControl(m.id) && <Row label={t('party_take_back')} onOk={() => r.takeBack(m.id)} />}
-                  <Row bad label={t('party_remove')} onOk={() => open(`party/people/${m.id}`)} />
-                </div>
-              )))}
+            {person && !leaving && <Row label={t(r.muted.indexOf(person.id) < 0 ? 'party_mute' : 'party_unmute')} onOk={() => r.toggleMute(person.id)} />}
+            {person && !leaving && r.isHost && r.inControl(person.id) && <Row label={t('party_take_back')} onOk={() => r.takeBack(person.id)} />}
+            {person && !leaving && r.isHost && <Row bad label={t('party_remove')} onOk={() => open(`party/people/${person.id}/remove`)} />}
+            {sub === 'people' && !person &&
+              r.members.map((m) => {
+                const mine = m.id === r.me;
+                const note = [mine ? t('party_you') : '', roleOf(r, m), r.muted.indexOf(m.id) < 0 ? '' : t('party_muted')].filter(Boolean).join(' · ');
+                return <Row key={m.id} id={m.id} label={m.nickname} note={note} more={!mine} onOk={mine ? undefined : () => open(`party/people/${m.id}`)} />;
+              })}
             {seats && SEATS.map((n) => <Row key={n} label={String(n)} on={n === r.room.maxParticipants} off={n < r.members.length} onOk={() => n >= r.members.length && (r.setSeats(n), open('party/settings'))} />)}
             {sub === 'settings' && !seats && (
               <div>

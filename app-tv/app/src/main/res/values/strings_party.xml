@@ -91,6 +91,9 @@
     <string name="party_cohost">Co-hôte</string>
     <string name="party_host">Hôte</string>
     <string name="party_take_back">Reprendre les commandes</string>
+    <string name="party_mute">Masquer ses messages</string>
+    <string name="party_unmute">Afficher ses messages</string>
+    <string name="party_muted">Messages masqués</string>
     <string name="party_remove">Retirer du salon</string>
     <string name="party_remove_ask">Retirer %1$s du salon ?</string>
     <string name="party_cancel">Annuler</string>

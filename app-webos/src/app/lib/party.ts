@@ -145,6 +145,8 @@ export class Party {
   ending: Ending | null = null;
   members: Member[] = [];
   messages: Message[] = [];
+  /** Personnes dont les messages sont masqués ici seulement. */
+  muted: string[] = [];
   /** Ce que les autres viennent de dire, à montrer un instant. */
   recent: Message[] = [];
   /** Demandes de prendre les commandes, pour l'hôte. */
@@ -263,6 +265,15 @@ export class Party {
   }
   isMine(m: Message): boolean {
     return m.senderId === this.me;
+  }
+  /** Messages des gens, sans ceux des personnes masquées. */
+  get heard(): Message[] {
+    return this.messages.filter((m) => m.type !== 'system' && this.muted.indexOf(m.senderId) < 0);
+  }
+  toggleMute(id: string): void {
+    this.muted = this.muted.indexOf(id) < 0 ? this.muted.concat(id) : this.muted.filter((x) => x !== id);
+    this.recent = this.recent.filter((m) => this.muted.indexOf(m.senderId) < 0);
+    this.changed();
   }
   /** Les autres personnes du salon. */
   get others(): Member[] {
@@ -471,7 +482,7 @@ export class Party {
 
   /** Seul dans le salon, il n'y a que sa propre arrivée à lire ; l'historique, lui, est déjà vieux. */
   private show(m: Message): void {
-    if (this.members.length < 2 || this.isMine(m) || this.serverNow - m.timestamp > FRESH_MS) return;
+    if (this.members.length < 2 || this.isMine(m) || this.muted.indexOf(m.senderId) >= 0 || this.serverNow - m.timestamp > FRESH_MS) return;
     this.recent = this.recent.concat(m).sort((a, b) => a.timestamp - b.timestamp).slice(-4);
     setTimeout(() => {
       this.recent = this.recent.filter((x) => x !== m);

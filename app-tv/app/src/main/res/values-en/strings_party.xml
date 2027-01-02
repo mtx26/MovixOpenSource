@@ -90,6 +90,9 @@
     <string name="party_cohost">Co-host</string>
     <string name="party_host">Host</string>
     <string name="party_take_back">Take back the controls</string>
+    <string name="party_mute">Hide their messages</string>
+    <string name="party_unmute">Show their messages</string>
+    <string name="party_muted">Messages hidden</string>
     <string name="party_remove">Remove from the room</string>
     <string name="party_remove_ask">Remove %1$s from the room?</string>
     <string name="party_cancel">Cancel</string>
