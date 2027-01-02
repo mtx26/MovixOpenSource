@@ -134,7 +134,7 @@ nonisolated enum ReleaseCalendar {
         return date(day)?.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
     }
 
-    private static func date(_ day: String) -> Date? {
+    static func date(_ day: String) -> Date? {
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.dateFormat = "yyyy-MM-dd"

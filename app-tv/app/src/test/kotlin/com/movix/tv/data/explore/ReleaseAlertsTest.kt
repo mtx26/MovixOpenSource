@@ -7,6 +7,8 @@ import com.movix.tv.list
 import com.movix.tv.raw
 import com.movix.tv.str
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -15,6 +17,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import java.io.File
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 /** Règles communes à toutes les plateformes : `tests/fixtures/alertes-films.json`. */
@@ -48,6 +51,22 @@ class ReleaseAlertsTest {
         val (due, kept) = Explore.dueAlerts(c.raw("alerts"), Instant.parse(c.str("now")), ZoneOffset.UTC, fresh = c.str("fresh") == "true", episodes = c.getValue("alerts").jsonObject.keys)
         assertEquals(c.str("nom"), c.list("due").map { it.jsonPrimitive.content }, due.map { it.id })
         assertEquals(c.str("nom"), c.list("kept").map { it.jsonPrimitive.content }, Json.parseToJsonElement(kept).jsonObject.keys.toList())
+    }
+
+    @Test
+    fun `mes alertes`() = cases("liste").forEach { c ->
+        val stored = c.getValue("alerts").jsonObject.entries.groupBy { ReleaseAlerts.keyOf(it.key) }
+            .mapValues { (_, some) -> JsonObject(some.associate { it.key to it.value }).toString() }
+        val all = ReleaseAlerts.list(stored)
+        assertEquals(c.str("nom"), c.list("ids").map { it.jsonPrimitive.content }, all.map { it.id })
+        assertEquals(c.str("nom"), c.list("days").map { it.jsonPrimitive.intOrNull }, all.map { it.daysUntil(LocalDate.parse(c.str("today"))) })
+        // Rappel changé, puis supprimée : le reste de l'alerte ne bouge pas.
+        all.forEach { a ->
+            val key = ReleaseAlerts.keyOf(a.id)
+            val changed = stored + (key to ReleaseAlerts.edit(stored[key], a.id, 7))
+            assertEquals(all.map { if (it.id == a.id) it.copy(daysBefore = 7) else it }, ReleaseAlerts.list(changed))
+            assertEquals(all - a, ReleaseAlerts.list(stored + (key to ReleaseAlerts.edit(stored[key], a.id, null))))
+        }
     }
 
     @Test

@@ -40,6 +40,7 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.age.TitleRef
+import com.movix.tv.data.explore.ReleaseAlerts
 import com.movix.tv.data.inProgress
 import com.movix.tv.data.local.ContinueEntry
 import com.movix.tv.data.local.ContinueHidden
@@ -96,7 +97,9 @@ internal fun ShelfEntry.toMediaItem() = mediaType?.let { MediaItem(id, it, title
 /** Les trois états d'un titre, puis les favoris. « En cours » n'est pas une étagère : le serveur le calcule. */
 private const val IN_PROGRESS = "IN_PROGRESS"
 private val TABS = Shelf.entries.map { it.name }.let { it.take(1) + IN_PROGRESS + it.drop(1) }
-private fun tabTitle(tab: String) = if (tab == IN_PROGRESS) R.string.library_in_progress else Shelf.valueOf(tab).title
+/** Alertes posées : pas une étagère non plus, à la fin des onglets. */
+private const val ALERTS = "ALERTS"
+private fun tabTitle(tab: String) = if (tab == IN_PROGRESS) R.string.library_in_progress else if (tab == ALERTS) R.string.alerts_title else Shelf.valueOf(tab).title
 
 /** « Ma liste » : étagères et listes perso, un onglet chacune ; seulement ce que le profil peut voir. */
 @Composable
@@ -108,7 +111,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
     val lists = remember(values[Shelves.LISTS]) { Shelves.lists(values[Shelves.LISTS]) }
     val own = lists.firstOrNull { it.id == chosen }
     // Liste supprimée sur le site pendant qu'elle est ouverte : Ma liste.
-    val shown = if (own != null) null else TABS.firstOrNull { it == chosen } ?: Shelf.WATCHLIST.name
+    val shown = if (own != null) null else (TABS + ALERTS).firstOrNull { it == chosen } ?: Shelf.WATCHLIST.name
     val profileId = container.accounts.state.collectAsStateWithLifecycle().value?.profileId
     LaunchedEffect(Unit) { container.tidyWatchlist() }
     // « En cours » et ce que la télé savait alors : marqué « Vu » ou retiré depuis, un titre en sort tout de suite.
@@ -125,10 +128,12 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         }
     }
     val entries = remember(started) { started.orEmpty().associateBy { "${it.type.path}:${it.id}" } }
+    val alerts = remember(values, shown) { if (shown == ALERTS) ReleaseAlerts.list(values) else emptyList() }
     val all = remember(values, chosen, started) {
         when (shown) {
             null -> own!!.items
             IN_PROGRESS -> started.orEmpty().map { ShelfEntry(it.id, it.type.path, it.meta?.title.orEmpty(), it.posterPath) }
+            ALERTS -> alerts.map { ShelfEntry(it.titleId, it.type.path, it.title, null) }
             else -> Shelves.entries(values, Shelf.valueOf(shown))
         }.distinctBy { it.key }
     }
@@ -165,6 +170,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
             items(lists, key = { it.id }) { l ->
                 TabPill(l.name, l == own, { choose(l.id) }, modifier = if (l == own) Modifier.focusRequester(tab) else Modifier)
             }
+            item(key = ALERTS) { TabPill(stringResource(R.string.alerts_title), shown == ALERTS, { choose(ALERTS) }, modifier = if (shown == ALERTS) Modifier.focusRequester(tab) else Modifier) }
             item(key = "new") { TabPill(stringResource(R.string.list_new), false, { naming = true }, icon = MovixIcons.Plus) }
         }
         if (own != null) {
@@ -176,9 +182,10 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         when {
             items == null -> Loading()
             items.isEmpty() -> Text(
-                stringResource(if (all.isNotEmpty()) R.string.age_watchlist_hidden else if (shown == IN_PROGRESS) R.string.library_empty_in_progress else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
+                stringResource(if (all.isNotEmpty()) R.string.age_watchlist_hidden else if (shown == IN_PROGRESS) R.string.library_empty_in_progress else if (shown == ALERTS) R.string.alerts_empty else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
                 style = MovixType.Body, modifier = Modifier.padding(start = 12.dp, top = 22.dp),
             )
+            shown == ALERTS -> AlertGrid(alerts.filter { a -> items.any { it.key == a.titleKey } }, filled, onOpen) { leaving = it.titleKey to null }
             // Chaque onglet a sa position de défilement.
             else -> key(chosen) {
                 val target = items.firstOrNull { it.key == openedKey } ?: items.first()

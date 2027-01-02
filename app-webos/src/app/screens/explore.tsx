@@ -225,6 +225,8 @@ export function SagaRow({ id, name, film }: { id: number; name: string; film: nu
 
 /** « mercredi 30 décembre ». */
 const dayName = (day: string, weekday?: 'long') => parseDateKey(day)!.toLocaleDateString(tmdbLang(), { weekday, day: 'numeric', month: 'long' });
+/** « sort le lun. 11 janv. » : tient sous une affiche. */
+export const outOnShort = (day: string) => t('alert_on', parseDateKey(day.slice(0, 10))!.toLocaleDateString(tmdbLang(), { weekday: 'short', day: 'numeric', month: 'short' }));
 /** « sort aujourd’hui », « sort demain », « sort le 12 janvier ». */
 export const outOn = (day: string) => {
   const inDays = (n: number) => toDateKey(new Date(Date.now() + n * 86400000));

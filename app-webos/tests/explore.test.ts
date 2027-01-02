@@ -77,3 +77,17 @@ test('« M’alerter » : posée avec la sortie et le délai choisis, au calendr
   explore.removeMovieAlert(5);
   same(explore.movieAlerts(), {});
 });
+for (const c of series.liste)
+  test(c.nom, () => {
+    const some = (kept: (id: string) => boolean) => JSON.stringify(Object.fromEntries(Object.entries(c.alerts).filter(([id]) => kept(id))));
+    fill({ [explore.MOVIE_ALERTS]: some((id) => /^movie_/.test(id)), [explore.SHOW_ALERTS]: some((id) => /^show_/.test(id)), [explore.ALERTS]: some((id) => /^\d/.test(id)) });
+    const all = explore.alertList();
+    same([all.map((a) => a.id), all.map((a) => a.airDate && explore.daysUntil(a.airDate, new Date(c.today + 'T23:30:00')))], [c.ids, c.days]);
+    // Rappel changé, puis supprimée : les autres ne bougent pas.
+    all.forEach((a) => {
+      explore.editAlert(a, 7);
+      same(explore.alertList().filter((x) => x.id === a.id)[0], { ...a, notifyBeforeDays: 7 });
+      explore.editAlert(a);
+    });
+    same(explore.alertList(), []);
+  });

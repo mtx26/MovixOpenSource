@@ -3,6 +3,7 @@ import SwiftUI
 /// Réponse proposée par une question.
 struct DialogAction {
     let label: LocalizedStringKey
+    var icon: String?
     var action: () -> Void = {}
 }
 
@@ -78,7 +79,9 @@ private struct DialogQuestion: View {
                 .padding(.top, 32)
             (stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Layout.buttonSpacing)) : AnyLayout(HStackLayout(spacing: Theme.Layout.buttonSpacing))) {
                 ForEach(actions.indices, id: \.self) { index in
-                    Button { onChoose(actions[index].action) } label: { Text(actions[index].label) }
+                    Button { onChoose(actions[index].action) } label: {
+                        if let icon = actions[index].icon { Label(actions[index].label, systemImage: icon) } else { Text(actions[index].label) }
+                    }
                         .buttonStyle(PillButtonStyle())
                         .focused($focused, equals: index)
                 }

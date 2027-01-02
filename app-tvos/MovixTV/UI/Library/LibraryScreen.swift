@@ -7,6 +7,7 @@ struct LibraryScreen: View {
         /// Pas une étagère : le serveur le calcule.
         case inProgress
         case list(String)
+        case alerts
     }
 
     @Environment(AppModel.self) private var model
@@ -19,6 +20,8 @@ struct LibraryScreen: View {
     @State private var allowedKey: LoadKey?
     /// « En cours » ; `nil` : pas encore lu.
     @State private var loaded: AppModel.InProgress?
+    /// Alerte dont le menu est ouvert.
+    @State private var asked: PendingAlert?
     @State private var creating = false
     @State private var renaming = false
     @State private var deleting = false
@@ -51,6 +54,7 @@ struct LibraryScreen: View {
         let all = switch tab {
         case .shelf(let shelf): model.entries(shelf).compactMap { item($0.id, $0.type, $0.title, $0.poster_path) }
         case .inProgress: started.compactMap { item($0.id, $0.type.path, $0.meta?.title ?? "", $0.posterPath) }
+        case .alerts: ReleaseAlerts.list(model.store.values).map(\.item)
         case .list: (list?.items ?? []).compactMap { item($0.id, $0.type, $0.title, $0.posterPath) }
         }
         return all.filter { seen.insert($0.key).inserted }.map { filled[$0.key] ?? $0 }
@@ -69,7 +73,8 @@ struct LibraryScreen: View {
         let waiting = tab == .inProgress && loaded == nil
         let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : allowedItems(key)
         PosterGrid(items: items ?? [], sagas: items == nil ? [] : sagas,
-                   started: Dictionary(started.map { ($0.mediaKey, $0) }) { first, _ in first }, tabbed: true) {
+                   started: Dictionary(started.map { ($0.mediaKey, $0) }) { first, _ in first },
+                   alerts: tab == .alerts ? ReleaseAlerts.list(model.store.values) : nil, onAlert: { asked = $0 }, tabbed: true) {
             header(hint: tab == .inProgress && items?.isEmpty == false)
             if items == nil {
                 Waiting()
@@ -80,6 +85,7 @@ struct LibraryScreen: View {
                     .padding(.top, 40)
             }
         }
+        .alertMenu($asked, title: asked.map { filled[$0.item.key]?.title ?? $0.title } ?? "")
         .claimRootFocus(on: 0)
         .task { model.tidyWatchlist() }
         .task(id: StartedKey(open: tab == .inProgress, profileId: model.accounts.account?.profileId)) {
@@ -123,7 +129,7 @@ struct LibraryScreen: View {
     private var sagas: [PlacedSaga] {
         guard model.accounts.ageLimit == 0 else { return [] }
         switch tab {
-        case .shelf(.watched), .inProgress:
+        case .shelf(.watched), .inProgress, .alerts:
             return []
         case .shelf(let shelf):
             let dates = model.entries(shelf).filter { MediaType(rawValue: $0.type) != nil }.map(\.addedAt)
@@ -167,6 +173,7 @@ struct LibraryScreen: View {
                         if shelf == .watchlist { pill(.inProgress) }
                     }
                     ForEach(model.customLists) { pill(.list($0.id)) }
+                    pill(.alerts)
                     Button { creating = true } label: { Label("Nouvelle liste", systemImage: "plus") }
                         .buttonStyle(PillButtonStyle(selected: false, compact: true))
                 }
@@ -197,6 +204,7 @@ struct LibraryScreen: View {
         case .shelf(.favorites): Text("Favoris")
         case .shelf(.watched): Text("Vu")
         case .inProgress: Text("En cours")
+        case .alerts: Text("Mes alertes")
         case .list(let id): Text(verbatim: model.customLists.first { $0.id == id }?.name ?? "")
         }
     }
@@ -207,6 +215,7 @@ struct LibraryScreen: View {
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
         case .inProgress: "Les films et les séries commencés arrivent ici."
+        case .alerts: "Visite la fiche d'une série ou d'un film à venir et active son alerte."
         case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."
         }
     }

@@ -57,6 +57,28 @@ struct ReleaseAlertsTests {
         }
     }
 
+    @Test func myAlerts() throws {
+        for c in try #require(rules["liste"]) {
+            let alerts = try #require(c["alerts"] as? [String: Any])
+            let values = Dictionary(grouping: alerts) { ReleaseAlerts.key(of: $0.key) }
+                .mapValues { Library.text(Dictionary(uniqueKeysWithValues: $0.map { ($0.key, $0.value) })) }
+            let all = ReleaseAlerts.list(values)
+            #expect(all.map(\.id) == c["ids"] as? [String], "\(name(c))")
+            #expect(all.map { $0.daysUntil(c["today"] as? String ?? "") } == (c["days"] as? [Any])?.map(Library.int), "\(name(c))")
+            // Rappel changé, puis supprimée : le reste ne bouge pas.
+            for alert in all {
+                let key = ReleaseAlerts.key(of: alert.id)
+                var changed = values, left = values
+                changed[key] = ReleaseAlerts.edit(values[key], alert.id, daysBefore: 7)
+                left[key] = ReleaseAlerts.edit(values[key], alert.id, daysBefore: nil)
+                var moved = alert
+                moved.daysBefore = 7
+                #expect(ReleaseAlerts.list(changed) == all.map { $0.id == alert.id ? moved : $0 }, "\(name(c))")
+                #expect(ReleaseAlerts.list(left) == all.filter { $0.id != alert.id }, "\(name(c))")
+            }
+        }
+    }
+
     @Test func releaseDaysFromTmdb() throws {
         let json = #"[{"iso_3166_1":"FR","release_dates":[{"type":3,"release_date":"2027-03-05T00:00:00.000Z"}]},{"iso_3166_1":"US","release_dates":[{"type":3,"release_date":"2027-03-01T00:00:00.000Z"},{"type":4,"release_date":"2027-06-01T00:00:00.000Z"}]}]"#
         let countries = try JSONDecoder().decode([TmdbReleaseCountry].self, from: Data(json.utf8))
