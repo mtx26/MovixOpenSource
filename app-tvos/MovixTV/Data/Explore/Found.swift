@@ -76,4 +76,9 @@ extension Catalog {
         let answer: TmdbResults<TmdbPersonHit> = try await client.get("/search/person", ["query": query, "include_adult": "false"])
         return Found.people(query, answer.results ?? [])
     }
+
+    func searchKeywords(_ query: String) async throws -> [Genre] {
+        let answer: TmdbResults<Genre> = try await client.get("/search/keyword", ["query": query])
+        return answer.results ?? []
+    }
 }

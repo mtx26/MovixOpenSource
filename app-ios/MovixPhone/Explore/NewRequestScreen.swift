@@ -123,25 +123,25 @@ struct NewRequestScreen: View {
         if kind == .season, let chosen {
             seasonChoice(chosen)
         } else {
-            TextField(text: $query) { Text(kind == .movie ? "Rechercher un film" : "Rechercher une série") }
-                .autocorrectionDisabled().submitLabel(.search)
-                .fieldBox()
-                .padding(.horizontal, Ink.side)
-                .task(id: Search(text: text, kind: kind, attempt: attempt, revision: model.catalogRevision)) { await find() }
-            if searchFailed {
-                StateView(icon: "wifi.slash", title: "La recherche n'a pas abouti.", action: "Réessayer") { attempt += 1 }
-            } else if let results {
-                if results.isEmpty { StateView(icon: "magnifyingglass", title: "Aucun résultat pour « \(text) ».") }
-                LazyVStack(spacing: 4) {
-                    ForEach(results, id: \.key) { item in
-                        Button { choose(item) } label: { row(item, arrow: true) }.buttonStyle(PressStyle())
+            VStack(alignment: .leading, spacing: 20) {
+                if searchFailed {
+                    StateView(icon: "wifi.slash", title: "La recherche n'a pas abouti.", action: "Réessayer") { attempt += 1 }
+                } else if let results {
+                    if results.isEmpty { StateView(icon: "magnifyingglass", title: "Aucun résultat pour « \(text) ».") }
+                    LazyVStack(spacing: 4) {
+                        ForEach(results, id: \.key) { item in
+                            Button { choose(item) } label: { row(item, arrow: true) }.buttonStyle(PressStyle())
+                        }
                     }
+                    .padding(.horizontal, Ink.side)
+                } else if !text.isEmpty {
+                    ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
-                .padding(.horizontal, Ink.side)
-            } else if !text.isEmpty {
-                ProgressView().frame(maxWidth: .infinity).padding(40)
+                previous
             }
-            previous
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(kind == .movie ? "Rechercher un film" : "Rechercher une série"))
+            .autocorrectionDisabled()
+            .task(id: Search(text: text, kind: kind, attempt: attempt, revision: model.catalogRevision)) { await find() }
         }
     }
 

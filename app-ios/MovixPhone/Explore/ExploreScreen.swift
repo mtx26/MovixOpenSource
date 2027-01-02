@@ -108,6 +108,8 @@ struct DiscoverScreen: View {
         if let language = filter.language { all.append((Text(verbatim: FilterNames.language(language)), { $0.language = nil })) }
         if let country = filter.country { all.append((Text(verbatim: FilterNames.country(country)), { $0.country = nil })) }
         if let person = filter.person { all.append((Text(verbatim: person.name), { $0.person = nil })) }
+        for keyword in filter.keywords { all.append((Text(verbatim: keyword.name), { $0.keywords.removeAll { $0.id == keyword.id } })) }
+        if let offer = filter.offer { all.append((FilterNames.offer(offer), { $0.offer = nil })) }
         if let votes = filter.votes { all.append((Text("\(votes) votes et plus"), { $0.votes = nil })) }
         if let runtime = filter.runtime { all.append((FilterNames.runtime(runtime), { $0.runtime = nil })) }
         return all
@@ -152,6 +154,16 @@ enum FilterNames {
 
     static func language(_ code: String) -> String { (L10n.locale.localizedString(forLanguageCode: code) ?? code).capitalizedFirst }
     static func country(_ code: String) -> String { L10n.locale.localizedString(forRegionCode: code) ?? code }
+
+    static func offer(_ id: String) -> Text {
+        switch id {
+        case "flatrate": Text("Abonnement")
+        case "free": Text("Gratuit")
+        case "ads": Text("Avec publicité")
+        case "rent": Text("Location")
+        default: Text("Achat")
+        }
+    }
 
     static func runtime(_ range: ClosedRange<Int>) -> Text {
         if range.lowerBound <= 1 { return Text("Jusqu'à \(Format.duration(minutes: range.upperBound))") }
@@ -198,8 +210,8 @@ private struct FilterSheetPresenter: ViewModifier {
 extension DiscoverFilter {
     /// Filtres posés.
     var count: Int {
-        let single: [Bool] = [sort != .popular, years != nil, minRating > 0, provider != nil, origin != nil, language != nil, country != nil, person != nil, votes != nil, runtime != nil]
-        return genres.count + single.count { $0 }
+        let single: [Bool] = [sort != .popular, years != nil, minRating > 0, provider != nil, origin != nil, language != nil, country != nil, person != nil, votes != nil, runtime != nil, offer != nil]
+        return genres.count + keywords.count + single.count { $0 }
     }
 }
 
@@ -213,10 +225,8 @@ private struct FilterSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var opened: Row?
     @State private var total: Int?
-    @State private var name = ""
-    @State private var people: [TmdbPersonHit] = []
 
-    private enum Row: CaseIterable { case genre, rating, sort, year, language, country, provider, person, more }
+    private enum Row: CaseIterable { case genre, origin, rating, sort, year, language, country, provider, person, keyword, more }
 
     private var rows: [Row] { Row.allCases.filter { $0 != .person || filter.type == .movie } }
 
@@ -224,7 +234,13 @@ private struct FilterSheet: View {
         NavigationStack {
             List {
                 ForEach(rows, id: \.self) { row in
-                    line(row).listRowSeparator(opened == row ? .hidden : .automatic, edges: .bottom)
+                    if row == .person || row == .keyword {
+                        NavigationLink { search(row) } label: {
+                            LabeledContent { value(row).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(1) } label: { title(row) }
+                        }
+                    } else {
+                        line(row).listRowSeparator(opened == row ? .hidden : .automatic, edges: .bottom)
+                    }
                     if opened == row {
                         choices(row).listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 12, trailing: 0))
                     }
@@ -254,7 +270,6 @@ private struct FilterSheet: View {
         .presentationBackground(Ink.card)
         .sensoryFeedback(.selection, trigger: filter)
         .task(id: filter) { await countTitles() }
-        .task(id: name) { await findPeople() }
     }
 
     /// Le total de TMDB ne tient pas compte d'une restriction d'âge.
@@ -282,6 +297,7 @@ private struct FilterSheet: View {
     private func title(_ row: Row) -> Text {
         switch row {
         case .genre: Text("Genre")
+        case .origin: Text("Origine")
         case .rating: Text("Note minimum")
         case .sort: Text("Trier par")
         case .year: Text("Année")
@@ -289,6 +305,7 @@ private struct FilterSheet: View {
         case .country: Text("Pays")
         case .provider: Text("Plateforme")
         case .person: Text("Acteur, réalisateur")
+        case .keyword: Text("Mots-clés")
         case .more: Text("Plus d'options")
         }
     }
@@ -298,6 +315,7 @@ private struct FilterSheet: View {
         case .genre:
             let names = GenreNames.sorted(filter.type).filter { filter.genres.contains($0.id) }.map(\.name)
             return names.isEmpty ? Text("Tous") : Text(verbatim: names.joined(separator: ", "))
+        case .origin: return filter.origin.map { Text($0.label) } ?? Text("Toutes")
         case .rating: return filter.minRating > 0 ? Text("\(filter.minRating) et plus") : Text("Toutes")
         case .sort: return Text(filter.sort.label)
         case .year: return filter.years.map(DiscoverScreen.years) ?? Text("Toutes")
@@ -305,8 +323,9 @@ private struct FilterSheet: View {
         case .country: return filter.country.map { Text(verbatim: FilterNames.country($0)) } ?? Text("Tous")
         case .provider: return providers.first { $0.id == filter.provider }.map { Text(verbatim: $0.name) } ?? Text("Toutes")
         case .person: return filter.person.map { Text(verbatim: $0.name) } ?? Text("Aucun")
+        case .keyword: return filter.keywords.isEmpty ? Text("Aucun") : Text(verbatim: filter.keywords.map(\.name).joined(separator: ", "))
         case .more:
-            let chosen = [filter.votes, filter.runtime?.lowerBound].compactMap(\.self).count
+            let chosen = [filter.votes != nil, filter.runtime != nil, filter.offer != nil].count { $0 }
             return chosen == 0 ? Text(verbatim: "") : Text(verbatim: "\(chosen)")
         }
     }
@@ -316,6 +335,7 @@ private struct FilterSheet: View {
         switch row {
         case .genre:
             chips(GenreNames.sorted(filter.type).map(\.id), { Text(verbatim: GenreNames.name($0)) }, on: { filter.genres.contains($0) }) { filter.genres.formSymmetricDifference([$0]) }
+        case .origin: pick(\.origin, [nil] + DiscoverOrigin.allCases.map(Optional.some)) { $0.map { Text($0.label) } ?? Text("Toutes") }
         case .rating: pick(\.minRating, [0, 5, 6, 7, 8]) { $0 == 0 ? Text("Toutes") : Text("\($0) et plus") }
         case .sort: pick(\.sort, DiscoverSort.allCases) { Text($0.label) }
         case .year: pick(\.years, [nil] + DiscoverFilter.yearChoices.map(Optional.some)) { $0.map(DiscoverScreen.years) ?? Text("Toutes") }
@@ -325,13 +345,15 @@ private struct FilterSheet: View {
             pick(\.provider, [nil] + providers.map { Optional($0.id) }) { id in
                 providers.first { $0.id == id }.map { Text(verbatim: $0.name) } ?? Text("Toutes")
             }
-        case .person: person
+        case .person, .keyword: EmptyView()
         case .more:
             VStack(alignment: .leading, spacing: 10) {
                 Text("Nombre minimum de votes").font(.subheadline.weight(.semibold)).padding(.horizontal, 16)
-                pick(\.votes, [nil, 50, 100, 500, 1000]) { $0.map { Text(verbatim: "\($0)") } ?? Text("Sans minimum") }
+                pick(\.votes, [nil, 5, 50, 100, 500, 1000]) { $0.map { Text(verbatim: "\($0)") } ?? Text("Sans minimum") }
                 Text("Durée").font(.subheadline.weight(.semibold)).padding(.horizontal, 16)
                 pick(\.runtime, [nil] + FilterNames.runtimes.map(Optional.some)) { $0.map(FilterNames.runtime) ?? Text("Toutes") }
+                Text("Type d'offre").font(.subheadline.weight(.semibold)).padding(.horizontal, 16)
+                pick(\.offer, [nil] + DiscoverFilter.offers.map(Optional.some)) { $0.map(FilterNames.offer) ?? Text("Toutes les offres") }
             }
         }
     }
@@ -345,31 +367,20 @@ private struct FilterSheet: View {
         ChipRow { ForEach(values, id: \.self) { value in Chip(label: label(value), selected: on(value)) { action(value) } } }
     }
 
-    private var person: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField(text: $name) { Text("Nom de la personne") }
-                .autocorrectionDisabled()
-                .fieldBox()
-                .padding(.horizontal, 16)
-            if let person = filter.person {
-                ChipRow { Chip(label: Text(verbatim: person.name), icon: "xmark", selected: true) { filter.person = nil } }
-            } else if !people.isEmpty {
-                ChipRow {
-                    ForEach(people, id: \.id) { found in
-                        Chip(label: Text(verbatim: found.name ?? "")) { filter.person = .init(id: found.id, name: found.name ?? "") }
-                    }
-                }
+    /// Une personne à la fois, plusieurs mots-clés.
+    @ViewBuilder
+    private func search(_ row: Row) -> some View {
+        let catalog = model.catalog
+        if row == .person {
+            NameSearch(title: "Acteur, réalisateur", prompt: "Nom de la personne", single: true,
+                       chosen: Binding(get: { filter.person.map { [$0] } ?? [] }, set: { filter.person = $0.last })) {
+                try await catalog.searchPeople($0).map { .init(id: $0.id, name: $0.name ?? "") }
+            }
+        } else {
+            NameSearch(title: "Mots-clés", prompt: "Chercher un mot-clé", chosen: $filter.keywords) {
+                try await catalog.searchKeywords($0).map { .init(id: $0.id, name: $0.name) }
             }
         }
-    }
-
-    private func findPeople() async {
-        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard text.count >= 2 else { return people = [] }
-        try? await Task.sleep(for: .milliseconds(350))
-        guard !Task.isCancelled else { return }
-        let found = (try? await model.catalog.searchPeople(text)) ?? []
-        if !Task.isCancelled { people = Array(found.prefix(10)) }
     }
 
     private func countTitles() async {
@@ -379,5 +390,53 @@ private struct FilterSheet: View {
         let spec = filter.spec
         let found = try? await model.api.list(path: spec.path, params: spec.resolvedParams()).totalResults
         if !Task.isCancelled { total = found }
+    }
+}
+
+/// Recherche d'une personne ou d'un mot-clé de TMDB pour les filtres ; les choix restent en haut, cochés.
+private struct NameSearch: View {
+    let title: LocalizedStringKey
+    let prompt: LocalizedStringKey
+    var single = false
+    @Binding var chosen: [DiscoverFilter.Person]
+    let find: (String) async throws -> [DiscoverFilter.Person]
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var found: [DiscoverFilter.Person]?
+
+    var body: some View {
+        List {
+            ForEach(chosen + (found ?? []).filter { !chosen.contains($0) }, id: \.id) { one in
+                let on = chosen.contains(one)
+                Button { toggle(one, on) } label: {
+                    LabeledContent { if on { Image(systemName: "checkmark").foregroundStyle(Theme.accent) } } label: { Text(verbatim: one.name) }
+                        .contentShape(.rect)
+                }
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            .listRowBackground(Color(hex: 0x2C2C2E))
+            if found?.isEmpty == true { Text("Aucun résultat.").foregroundStyle(Ink.muted).listRowBackground(Color.clear) }
+        }
+        .foregroundStyle(.white)
+        .scrollContentBackground(.hidden)
+        .background(Ink.card)
+        .navigationTitle(Text(title))
+        .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(prompt))
+        .autocorrectionDisabled()
+        .task(id: query) {
+            let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard text.count >= 2 else { return found = nil }
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            let names = (try? await find(text)) ?? []
+            if !Task.isCancelled { found = Array(names.prefix(20)) }
+        }
+    }
+
+    private func toggle(_ one: DiscoverFilter.Person, _ on: Bool) {
+        if on { return chosen.removeAll { $0.id == one.id } }
+        chosen = single ? [one] : chosen + [one]
+        if single { dismiss() }
     }
 }

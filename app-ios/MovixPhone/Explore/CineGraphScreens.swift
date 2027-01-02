@@ -14,10 +14,6 @@ struct CineStartScreen: View {
 
     var body: some View {
         Page(title: "CinéGraph", subtitle: Text("Choisis un film, une série ou un artiste : la carte montre ce qui y est lié, et pourquoi.")) {
-            TextField(text: $query) { Text("Film, série, artiste") }
-                .autocorrectionDisabled()
-                .fieldBox()
-                .padding(.horizontal, Ink.side)
             if typed.count < 2 { BlockTitle("Tendances").padding(.horizontal, Ink.side) }
             if failed {
                 StateView(icon: "wifi.slash", title: "Catalogue injoignable", action: "Réessayer") { attempt += 1 }
@@ -34,6 +30,8 @@ struct CineStartScreen: View {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             }
         }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Film, série, artiste"))
+        .autocorrectionDisabled()
         .task(id: "\(typed)|\(attempt)|\(model.catalogRevision)") { await load() }
     }
 

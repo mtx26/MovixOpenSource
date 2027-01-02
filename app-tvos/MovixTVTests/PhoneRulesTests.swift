@@ -179,6 +179,22 @@ struct PhoneRulesTests {
         #expect(SurpriseKind.filters(DiscoverFilter(), for: .anime).allSatisfy { $0.anime && $0.genres == [16] })
     }
 
+    @Test func keywordsAndOffers() {
+        let params = DiscoverFilter(keywords: [.init(id: 7, name: "a"), .init(id: 9, name: "b")], offer: "rent", anime: true).spec.params
+        #expect(params["with_keywords"] == "210024,7,9")
+        #expect(params["with_watch_monetization_types"] == "rent" && params["watch_region"] == "FR")
+    }
+
+    /// Les styles du site gardent la taille et la police ; une couleur choisie s'écrit comme sur le site.
+    @Test func subtitlePresets() {
+        var style = SubtitleStyle()
+        style.size = 150
+        style.font = "lexend"
+        let yellow = style.wearing(SubtitleStyle.presets[3])
+        #expect(yellow.size == 150 && yellow.font == "lexend" && yellow.color == "#fcd34d" && yellow.outline && yellow.background == 0)
+        #expect(SubtitleStyle.hex(of: Color(red: 1, green: 0, blue: 0.5)) == "#ff0080")
+    }
+
     /// Changer le délai garde le reste de l'alerte, et la réactive.
     @Test func alertDelay() throws {
         let raw = ReleaseAlerts.add(nil, movie: MediaItem(id: 9, type: .movie, title: "Film", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil),

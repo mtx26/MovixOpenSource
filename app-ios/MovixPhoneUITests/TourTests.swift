@@ -87,6 +87,10 @@ final class TourTests: XCTestCase {
         app.buttons["Filtres"].firstMatch.tap()
         snapshot("t21-filtres", wait: 2)
         open("Genre", as: "t22-filtre-genre", wait: 1)
+        open("Mots-clés", as: "t22b-mots-cles", wait: 1)
+        XCTAssertTrue(app.searchFields["Chercher un mot-clé"].firstMatch.exists, "Les mots-clés se cherchent")
+        app.navigationBars["Mots-clés"].buttons.firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
         app.buttons["Fermer"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
         back()
@@ -192,7 +196,7 @@ final class TourTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         open("Demander un titre", as: "u35-demande-type", wait: 2)
         open("Film", as: "u36-demande-titre", wait: 1)
-        let wanted = app.textFields["Rechercher un film"].firstMatch
+        let wanted = app.searchFields.firstMatch
         XCTAssertTrue(wanted.waitForExistence(timeout: 5))
         wanted.tap()
         wanted.typeText("Dune")

@@ -259,14 +259,31 @@ private struct SubtitleForm: View {
             .frame(height: 190)
             .listRowInsets(EdgeInsets())
             .animation(.easeOut(duration: 0.15), value: style)
+            SwiftUI.Section("Styles tout faits") {
+                ForEach(SubtitleStyle.presets.indices, id: \.self) { index in
+                    let preset = SubtitleStyle.presets[index]
+                    let chosen = style.wearing(preset) == style
+                    Button { save(style.wearing(preset)) } label: {
+                        LabeledContent { if chosen { Image(systemName: "checkmark").foregroundStyle(Theme.accent) } } label: { Text(preset.name).foregroundStyle(.white) }
+                    }
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
             picker("Taille", \.size, SubtitleStyle.sizes) { Text(verbatim: SubtitleStyle.percent($0)) }
-            picker("Couleur", \.color, SubtitleStyle.colors) { Text(SubtitleStyle.colorName($0)) }
+            picker("Couleur", \.color, SubtitleStyle.colors + SubtitleStyle.siteColors.map(\.hex)) { color in
+                Text(SubtitleStyle.siteColors.first { $0.hex == color }?.name ?? SubtitleStyle.colorName(color))
+            }
+            ColorPicker("Autre couleur", selection: customColor, supportsOpacity: false)
             picker("Police", \.font, SubtitleStyle.fonts) { Text(SubtitleStyle.fontName($0)) }
             picker("Fond", \.background, SubtitleStyle.backgrounds) { $0 == 0 ? Text("Aucun") : Text(verbatim: SubtitleStyle.percent($0)) }
             picker("Position", \.position, SubtitleStyle.positions) { $0 == "raised" ? Text("Plus haut") : Text("En bas") }
             Toggle("Contour", isOn: bind(\.outline))
             Button("Rétablir le style par défaut") { save(SubtitleStyle()) }
         }
+    }
+
+    private var customColor: Binding<Color> {
+        Binding(get: { Color(hex: style.colorHex) }, set: { var next = style; next.color = SubtitleStyle.hex(of: $0); save(next) })
     }
 
     private func bind<Value>(_ path: WritableKeyPath<SubtitleStyle, Value>) -> Binding<Value> {
@@ -282,6 +299,32 @@ private struct SubtitleForm: View {
     private func save(_ next: SubtitleStyle) {
         stored = SubtitleStyle.encode(next)
         model.settings.save(FollowedSettings(subtitles: next))
+    }
+}
+
+extension SubtitleStyle {
+    /// Couleurs et styles du site (`SubtitleStyleControls.tsx`, `SUBTITLE_STYLE_PRESETS`).
+    static let siteColors: [(hex: String, name: LocalizedStringKey)] = [
+        ("#3b82f6", "Bleu"), ("#ef4444", "Rouge"), ("#d946ef", "Magenta"), ("#000000", "Noir"),
+    ]
+
+    typealias Preset = (name: LocalizedStringKey, color: String, background: Int, outline: Bool)
+    static let presets: [Preset] = [
+        ("Classique", "white", 40, false), ("Contour", "white", 0, true), ("Ombre", "white", 0, false), ("Jaune", "#fcd34d", 0, true),
+    ]
+
+    /// Taille, police et position restent celles de la personne.
+    func wearing(_ preset: Preset) -> SubtitleStyle {
+        var next = self
+        (next.color, next.background, next.outline) = (preset.color, preset.background, preset.outline)
+        return next
+    }
+
+    /// Une couleur large (P3) est ramenée dans les limites de « #rrggbb ».
+    static func hex(of color: Color) -> String {
+        var (red, green, blue): (CGFloat, CGFloat, CGFloat) = (0, 0, 0)
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: nil)
+        return "#" + [red, green, blue].map { String(format: "%02x", Int((min(max($0, 0), 1) * 255).rounded())) }.joined()
     }
 }
 

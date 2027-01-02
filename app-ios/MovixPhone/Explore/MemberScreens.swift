@@ -16,10 +16,6 @@ struct SharedListsScreen: View {
 
     var body: some View {
         Page(title: "Listes partagées") {
-            TextField(text: $query) { Text("Chercher, ou entrer un code") }
-                .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .fieldBox()
-                .padding(.horizontal, Ink.side)
             if let code = SharedList.code(in: query), shown.isEmpty {
                 Button { Task { await open(code) } } label: { if opening { ProgressView() } else { Text("Ouvrir la liste") } }
                     .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
@@ -39,6 +35,8 @@ struct SharedListsScreen: View {
             }
             LazyVStack(spacing: 22) { ForEach(shown) { card($0) } }.padding(.horizontal, Ink.side)
         }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Chercher, ou entrer un code"))
+        .textInputAutocapitalization(.never).autocorrectionDisabled()
         .onChange(of: query) { (unknown, unreachable) = (false, false) }
         .refreshable { await load() }
         .task { if lists == nil { await load() } }
@@ -161,10 +159,6 @@ struct RequestsScreen: View {
                 .pickerStyle(.segmented).padding(.horizontal, Ink.side)
             }
             if scope == .all {
-                TextField(text: $filter.search) { Text("Rechercher une demande") }
-                    .autocorrectionDisabled().submitLabel(.search)
-                    .fieldBox()
-                    .padding(.horizontal, Ink.side)
                 Picker("Type", selection: $filter.type) {
                     Text("Tous").tag(MediaType?.none)
                     Text("Films").tag(Optional(MediaType.movie))
@@ -203,6 +197,11 @@ struct RequestsScreen: View {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             }
         }
+        .searchable(text: $filter.search, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Rechercher une demande"))
+        .autocorrectionDisabled()
+        // La recherche ne porte que sur toutes les demandes.
+        .onChange(of: filter.search) { if !filter.search.isEmpty { scope = .all } }
+        .onChange(of: scope) { if scope != .all { filter.search = "" } }
         .toolbar { Button { showsGuide = true } label: { Label("Lexique des demandes", systemImage: "info.circle") } }
         .sheet(isPresented: $showsGuide) { RequestGuide() }
         .onChange(of: model.accounts.account == nil) { scope = .all }

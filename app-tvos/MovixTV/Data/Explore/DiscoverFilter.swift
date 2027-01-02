@@ -52,6 +52,10 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     var country: String?
     /// Acteur ou réalisateur : TMDB ne cherche ainsi que les films.
     var person: Person?
+    /// Mots-clés TMDB : le titre doit tous les avoir.
+    var keywords: [Keyword] = []
+    /// Type d'offre en France (`flatrate`, `free`, `ads`, `rent`, `buy`).
+    var offer: String?
     var votes: Int?
     /// Durée en minutes, bornes comprises.
     var runtime: ClosedRange<Int>?
@@ -62,6 +66,10 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
         var id: Int
         var name: String
     }
+
+    typealias Keyword = Person
+
+    static let offers = ["flatrate", "free", "ads", "rent", "buy"]
 
     static let rowID = "discover"
 
@@ -91,7 +99,8 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
             // Un tri par date commence sinon par des fiches vides.
             p["vote_count.gte"] = "5"
         }
-        if anime { p["with_keywords"] = Self.animeKeyword }
+        let keywords = (anime ? [Self.animeKeyword] : []) + keywords.map { String($0.id) }
+        if !keywords.isEmpty { p["with_keywords"] = keywords.joined(separator: ",") }
         if let origin { p.merge(origin.params) { $1 } }
         if let language { p["with_original_language"] = language }
         if let country { p["with_origin_country"] = country }
@@ -103,6 +112,10 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
         }
         if let provider {
             p["with_watch_providers"] = String(provider)
+            p["watch_region"] = "FR"
+        }
+        if let offer {
+            p["with_watch_monetization_types"] = offer
             p["watch_region"] = "FR"
         }
         return RowSpec(id: Self.rowID, title: "", path: "/discover/\(type.path)", type: type, params: p)
