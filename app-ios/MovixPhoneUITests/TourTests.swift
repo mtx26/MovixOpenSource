@@ -67,6 +67,7 @@ final class TourTests: XCTestCase {
         snapshot("t01-accueil", wait: 10)
         app.swipeUp()
         snapshot("t02-accueil-bas")
+        if open("Netflix", as: "t02b-plateforme", wait: 6) { back() }
 
         tab("Explorer")
         snapshot("t03-explorer")

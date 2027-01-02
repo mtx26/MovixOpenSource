@@ -252,6 +252,22 @@ struct PhoneRulesTests {
         #expect(WrappedCard.year(date("2027-01-02T00:00:00Z"), closed: 0, calendar: utc) == nil)
     }
 
+    /// Page d'une plateforme : un titre dans une seule rangée, et rien sans affiche, sans résumé ou resté en chinois.
+    @Test func providerPage() {
+        func title(_ id: Int, _ type: MediaType, name: String = "Titre", poster: String? = "/a.jpg", overview: String = "Résumé", genre: Int = 18) -> ProviderPage.Title {
+            ProviderPage.Title(item: MediaItem(id: id, type: type, title: name, posterPath: poster, backdropPath: "/b.jpg", overview: overview, rating: Double(id % 10),
+                                               year: nil, releasedOn: String(format: "2026-01-%02d", id)), genres: [genre], popularity: Double(id))
+        }
+        let page = ProviderPage((1...20).map { title($0, .movie, genre: $0 <= 5 ? 27 : 18) } + (21...27).map { title($0, .tv, genre: 35) }
+            + [title(28, .movie, name: "无间道"), title(29, .movie, poster: nil), title(30, .movie, overview: ""), title(20, .movie)])
+        #expect(page.hero.count == 5 && page.hero.allSatisfy { ($0.rating ?? 0) >= 7 })
+        #expect(page.rows.map(\.kind) == [.trending, .recent(.tv), .recent(.movie), .genre(27)])
+        #expect(page.rows[0].items.map(\.id) == Array((18...27).reversed()))
+        #expect(page.rows[1].items.map(\.id) == Array((21...27).reversed()) && page.rows[2].items.count == 15)
+        #expect(page.rows[3].items.map(\.id) == [5, 4, 3, 2, 1])
+        #expect(ProviderPage([]).rows.isEmpty)
+    }
+
     /// Demander un titre : sans saison pour un film, aucune saison pour toute la série.
     @Test func requestBody() {
         #expect(RequestKind.movie.body(id: 7, seasons: [2])["season_numbers"] == nil)

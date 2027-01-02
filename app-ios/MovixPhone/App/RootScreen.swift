@@ -109,6 +109,7 @@ struct RootScreen: View {
         case .collection(let spec): CollectionScreen(spec: spec)
         case .browse(let page): BrowseScreen(page: page)
         case .explore(let page): ExploreDestination(page: page)
+        case .provider(let provider): ProviderScreen(provider: provider)
         case .settings(let page): if let page { SettingsDestination(page: page) } else { SettingsScreen() }
         case .parties: PartiesScreen()
         case .live: LiveScreen()

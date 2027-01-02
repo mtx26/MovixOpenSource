@@ -32,6 +32,7 @@ enum Route: Hashable {
     case collection(RowSpec)
     case browse(BrowsePage)
     case explore(ExplorePage)
+    case provider(StreamingProvider)
     case settings(SettingsPage?)
     case parties
     case live

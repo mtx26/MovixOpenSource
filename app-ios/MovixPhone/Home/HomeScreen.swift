@@ -240,7 +240,7 @@ struct RowsScreen: View {
 }
 
 /// Titres à la une : glisser pour changer, ils avancent seuls sauf « Réduire les animations ».
-private struct HeroCarousel: View {
+struct HeroCarousel: View {
     let items: [MediaItem]
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
@@ -411,11 +411,7 @@ private struct CatalogStrip: View {
         case .providers:
             Strip(title: row.spec.name, icon: icon) {
                 ForEach(row.providers) { provider in
-                    Button {
-                        var filter = DiscoverFilter()
-                        filter.provider = provider.id
-                        router.push(.explore(.discover(filter)))
-                    } label: {
+                    Button { router.push(.provider(provider)) } label: {
                         RemoteImage(url: URL(string: "https://image.tmdb.org/t/p/w154\(provider.logoPath ?? "")"), maxPixel: 300, placeholder: Ink.waiting)
                             .frame(width: 84, height: 84)
                             .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
