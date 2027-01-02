@@ -40,6 +40,10 @@ sealed interface Route {
     data class CineWhy(val map: com.movix.tv.data.cinegraph.CineMap, val start: String, val openedAt: Long = System.nanoTime()) : Route
     /** Liste d'un membre, ouverte depuis « Listes partagées ». */
     data class Shared(val list: SharedList) : Route
+    /** Page d'une plateforme. */
+    data class Provider(val id: Int, val name: String, val openedAt: Long = System.nanoTime()) : Route
+    /** « Distribution et équipe » d'un titre. */
+    data class Crew(val type: MediaType, val id: Int) : Route
     data class Discover(val filter: DiscoverFilter, val openedAt: Long = System.nanoTime()) : Route
     /** Chaîne de TV en direct ; [channels] : la liste d'où elle vient, pour zapper. */
     data class Channel(val channels: List<LiveChannel>, val channel: LiveChannel) : Route

@@ -4,6 +4,7 @@ import com.movix.tv.data.local.AntiSpoiler
 import com.movix.tv.data.local.NextContent
 import com.movix.tv.data.local.FollowedSettings
 import com.movix.tv.data.local.Library
+import com.movix.tv.data.tmdb.EpisodeLists
 import com.movix.tv.ui.player.SkipSettings
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -39,10 +40,11 @@ object SyncMerge {
         Regex("^custom_lists$"),
         Regex("^live_tv_favorite_channels$"),
         Regex("^(episode|movie|show)ReleaseAlerts$"),
+        Regex("^${EpisodeLists.KEY}_tv_\\d+$"),
     )
 
     /** Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas. */
-    private val RECEIVED = setOf(Library.HISTORY_DISABLED_KEY, Library.RECOMMENDATIONS_DISABLED_KEY, Library.COMMENTS_HIDDEN_KEY, SkipSettings.KEY)
+    private val RECEIVED = setOf(Library.HISTORY_DISABLED_KEY, Library.RECOMMENDATIONS_DISABLED_KEY, Library.COMMENTS_HIDDEN_KEY, SkipSettings.KEY, EpisodeLists.KEY)
 
     fun isSynced(key: String): Boolean = key in RECEIVED || key in FollowedSettings.KEYS || SYNCED.any { it.matches(key) }
 

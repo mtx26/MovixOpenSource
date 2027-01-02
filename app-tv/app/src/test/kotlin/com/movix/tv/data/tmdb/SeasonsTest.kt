@@ -30,6 +30,7 @@ class SeasonsTest {
         val shown = Seasons.shown(show)
         assertEquals(name, numbers("tabs"), shown.map { it.seasonNumber })
         assertEquals(name, numbers("counted"), shown.filter { Seasons.started(it, show, today) }.map { it.seasonNumber })
+        assertEquals(name, c["specials"]?.jsonPrimitive?.content == "true", show.toDetails(MediaType.TV).specials)
     }
 
     @Test

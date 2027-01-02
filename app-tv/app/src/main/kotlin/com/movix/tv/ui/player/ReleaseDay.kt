@@ -25,7 +25,7 @@ internal suspend fun AppContainer.releaseLabel(context: Context, target: PlayTar
     var day = target.day
     val instant = withTimeoutOrNull(WAIT_MS) {
         attempt {
-            if (day == null) day = if (movie) catalog.info(r.type, r.tmdbId).item.date else catalog.episodes(r.tmdbId, season).firstOrNull { it.number == episode }?.airDate
+            if (day == null) day = if (movie) catalog.info(r.type, r.tmdbId).item.date else catalog.listedEpisodes(r.tmdbId, season).firstOrNull { it.number == episode }?.airDate
             day?.takeIf { !movie && !asksNothing && AirTimes.needed(it) }?.let { airTimes.of(r.tmdbId, season, episode, it) }
         }
     }

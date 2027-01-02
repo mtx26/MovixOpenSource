@@ -55,7 +55,9 @@ import com.movix.tv.ui.components.railHiddenSections
 import com.movix.tv.ui.profiles.ProfilePickerScreen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import com.movix.tv.ui.details.CrewScreen
 import com.movix.tv.ui.details.DetailsScreen
+import com.movix.tv.ui.explore.ProviderScreen
 import com.movix.tv.ui.person.PersonScreen
 import com.movix.tv.ui.home.BrowseScreen
 import com.movix.tv.ui.home.CollectionScreen
@@ -224,6 +226,8 @@ fun MovixRoot(onExit: () -> Unit) {
                 is Route.Shared -> "shared:${r.list.code}"
                 is Route.Request -> "request:${r.request.id}"
                 is Route.Discover -> "discover:${r.openedAt}"
+                is Route.Provider -> "provider:${r.openedAt}"
+                is Route.Crew -> "crew:${r.type}:${r.id}"
                 Route.Link -> "link"
             }
         },
@@ -307,6 +311,7 @@ fun MovixRoot(onExit: () -> Unit) {
                         onCineGraph = { title ->
                             if (nav.current == route) nav.push(Route.CineMap(if (route.type == MediaType.TV) CineKind.TV else CineKind.MOVIE, route.id, title))
                         },
+                        onCrew = { if (nav.current == route) nav.push(Route.Crew(route.type, route.id)) },
                     )
                 }
             }
@@ -382,6 +387,17 @@ fun MovixRoot(onExit: () -> Unit) {
             }
             is Route.Request -> saveable.SaveableStateProvider("request:${route.request.id}|$age") {
                 RequestScreen(route.request, onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, modifier = Modifier.fillMaxSize())
+            }
+            is Route.Provider -> saveable.SaveableStateProvider("provider:${route.openedAt}|$age") {
+                ProviderScreen(
+                    route.id, route.name, route.openedAt,
+                    onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) },
+                    onDiscover = { if (nav.current == route) nav.push(Route.Discover(it)) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            is Route.Crew -> saveable.SaveableStateProvider("crew:${route.type}:${route.id}|$age") {
+                CrewScreen(route.type, route.id, onPerson = { if (nav.current == route) nav.push(Route.Person(it.id, it.name, it.profilePath)) }, modifier = Modifier.fillMaxSize())
             }
             is Route.Discover -> saveable.SaveableStateProvider("discover:${route.openedAt}|$age") {
                 DiscoverScreen(route.filter, "${route.openedAt}|$age", onOpen = { if (nav.current == route) nav.push(Route.Details(it.type, it.id, it)) }, modifier = Modifier.fillMaxSize())

@@ -134,7 +134,9 @@ class WatchParty(
     /** Le salon attend la vidéo de ce lecteur. */
     val waitedFor: Boolean get() = waitingFor.any { it.id == me }
     /** Le serveur ne laisse annuler une pause qu'à l'hôte et aux co-hôtes. */
-    val canCancelPause: Boolean get() = pauseLeft > 0 && (isHost || inControl(me))
+    val canCancelPause: Boolean get() = pauseLeft > 0 && canPause
+    /** Lancer une pause minutée ; les autres la demandent par un vote. */
+    val canPause: Boolean get() = isHost || inControl(me)
     fun isMine(m: PartyMessage) = m.senderId == me
     fun isMe(m: PartyMember) = m.id == me
     /** Les autres personnes du salon. */
@@ -406,6 +408,7 @@ class WatchParty(
         emit("vote:cast", buildJsonObject { put("vote", yes) })
         vote = open.copy(voted = true)
     }
+    fun pause(seconds: Int) = emit(if (canPause) "pause:start" else "vote:request", buildJsonObject { put("duration", seconds) })
     fun cancelPause() = emit("pause:cancel")
     fun takeBack(participantId: String) = emit("control:revoke", buildJsonObject { put("participantId", participantId) })
     fun remove(participantId: String) = emit("participant:kick", buildJsonObject { put("participantId", participantId) })
@@ -747,6 +750,8 @@ class WatchParty(
     }
 
     companion object {
+        /** Durées d'une pause minutée, en secondes. */
+        val PAUSES = listOf(30, 60, 120, 180, 300, 600)
         val EMOJIS = listOf("😂", "❤️", "🔥", "👏", "😍", "🥳")
         private const val TICK_MS = 250L
         private const val DRIFT_REPORT_MS = 2000L

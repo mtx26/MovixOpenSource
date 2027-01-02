@@ -54,6 +54,9 @@ class CatalogRepository(
     private val ages: ContentAges? = null,
     private val limits: AgeLimits? = null,
     private val anime: com.movix.tv.data.anime.AnimeApi? = null,
+    private val airTimes: AirTimes? = null,
+    /** Réglages du profil : la liste d'épisodes choisie. */
+    private val values: () -> Map<String, String> = { emptyMap() },
 ) {
     private val noLimit = MutableStateFlow<Int?>(0)
 
@@ -238,15 +241,54 @@ class CatalogRepository(
         return if (AgeRules.allows(limit, age)) Access.Allowed else Access.Blocked(age, limit)
     }
 
+    /** Épisodes de TMDB, quelle que soit la liste choisie. */
     suspend fun episodes(tvId: Int, season: Int): List<Episode> =
         api.season(tvId, season).episodes.map { it.toEpisode() }
 
+    private class KeptLists(val lists: EpisodeLists?, val until: Long)
+    private val listsCache = LinkedHashMap<Int, KeptLists>()
+
+    /** Autres listes d'épisodes d'une série ; `null` : TVmaze en panne ou trop lent, TMDB reste la seule. */
+    suspend fun episodeLists(tvId: Int): EpisodeLists? {
+        val source = airTimes ?: return null
+        val show = rawDetails(MediaType.TV, tvId)
+        val now = System.currentTimeMillis()
+        synchronized(listsCache) { listsCache[tvId]?.takeIf { it.until > now } }?.let { return it.lists }
+        val found = try {
+            withTimeoutOrNull(LISTS_TIMEOUT_MS) { source.lists(show) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("MovixCatalog", "listes d'épisodes de $tvId : $e")
+            null
+        }
+        synchronized(listsCache) {
+            if (listsCache.size >= 40) listsCache.clear()
+            listsCache[tvId] = KeptLists(found, now + if (found == null) 60_000 else 15 * 60_000)
+        }
+        return found
+    }
+
+    private suspend fun usedLists(tvId: Int) = if (EpisodeLists.needed(tvId, values())) episodeLists(tvId) else null
+
+    private fun applied(show: Details, lists: EpisodeLists?) = lists?.let { it.apply(it.kind(show.item.id, values()), show) } ?: show
+
+    private suspend fun listed(tvId: Int, season: Int, lists: EpisodeLists?): List<Episode> =
+        lists?.let { it.episodes(it.kind(tvId, values()), season) }.orEmpty().ifEmpty { episodes(tvId, season) }
+
+    /** Comme [info], avec les saisons de la liste d'épisodes choisie. */
+    suspend fun series(tvId: Int): Details = applied(info(MediaType.TV, tvId), usedLists(tvId))
+
+    /** Épisodes d'une saison dans la liste choisie. */
+    suspend fun listedEpisodes(tvId: Int, season: Int): List<Episode> = listed(tvId, season, usedLists(tvId))
+
     /** Épisodes déjà diffusés d'une série, pour « Vu ». @throws Exception TMDB ne les donne pas tous : ne rien marquer. */
     suspend fun airedEpisodes(tvId: Int): List<AiredEpisode> = coroutineScope {
-        val show = rawDetails(MediaType.TV, tvId)
+        val lists = usedLists(tvId)
+        val show = applied(rawDetails(MediaType.TV, tvId), lists)
         val today = Instant.now().toString().take(10)
         show.seasonNumbers.filter { show.episodeCounts[it] != 0 }
-            .map { n -> async { WatchMarks.aired(n, api.season(tvId, n).episodes.map { it.episodeNumber to it.airDate }, show.ended, today) } }
+            .map { n -> async { WatchMarks.aired(n, listed(tvId, n, lists).map { it.number to it.airDate }, show.ended, today) } }
             .awaitAll().flatten()
     }
 
@@ -355,6 +397,8 @@ class CatalogRepository(
     }
 
     companion object {
+        /** TVmaze lent : ni la fiche ni la lecture ne l'attendent plus. */
+        private const val LISTS_TIMEOUT_MS = 4_000L
         const val MIN_ROW_ITEMS = 8
         const val HIDE_BELOW = 6
         /** Un classement, ou un groupe recommandé : le serveur en donne trois titres au moins. */

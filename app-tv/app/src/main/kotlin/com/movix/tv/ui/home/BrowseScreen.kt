@@ -59,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -78,7 +79,6 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.local.ContinueEntry
-import com.movix.tv.data.explore.DiscoverFilter
 import com.movix.tv.data.tmdb.CatalogRow
 import com.movix.tv.data.tmdb.Details
 import com.movix.tv.data.tmdb.Genres
@@ -88,6 +88,7 @@ import com.movix.tv.data.tmdb.RowLayout
 import com.movix.tv.data.tmdb.RowRegistry
 import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.components.Badge
+import com.movix.tv.ui.components.HeaderBringIntoViewSpec
 import com.movix.tv.ui.components.LandscapeCard
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
@@ -102,11 +103,13 @@ import com.movix.tv.ui.explore.SagaCard
 import com.movix.tv.ui.explore.Strip
 import com.movix.tv.ui.explore.Tile
 import com.movix.tv.ui.explore.restoreOrFirst
+import com.movix.tv.ui.nav.ExplorePage
 import com.movix.tv.ui.nav.Route
 import com.movix.tv.ui.nav.Section
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.update.UpdateBanner
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -248,6 +251,8 @@ fun BrowseScreen(
         if (hero == null) hero = state.rows.firstTitle()?.hero()
     }
 
+    val account by context.container.accounts.state.collectAsStateWithLifecycle()
+    val year = if (section == Section.HOME) announcedYear(LocalDate.now(), values, account != null, ageLimit) else null
     val firstCard = remember { FocusRequester() }
     // Sauvegardés : au retour d'une fiche, le focus revient sur la carte ouverte.
     var focusedOnce by rememberSaveable { mutableStateOf(false) }
@@ -261,7 +266,7 @@ fun BrowseScreen(
         }
     }
     // Carte « Reprendre » disparue (film fini, titre retiré) : la première de la rangée, sinon la première affiche.
-    val gone = lastKey?.startsWith(CONTINUE_PREFIX) == true && continueRow.none { it.card == lastKey }
+    val gone = (lastKey?.startsWith(CONTINUE_PREFIX) == true && continueRow.none { it.card == lastKey }) || (lastKey?.startsWith(YEAR_PREFIX) == true && year == null)
     val restoreKey = if (!gone) lastKey else continueRow.firstOrNull()?.card
         ?: state.rows.firstOrNull { it.items.isNotEmpty() }?.let { r -> "${r.spec.id}|${r.items.first().key}" }
     val restore = remember { FocusRequester() }
@@ -280,7 +285,7 @@ fun BrowseScreen(
     // sa place, elles naîtraient au-dessus de l'écran. Rien touché depuis l'ouverture : la page s'ouvre quand même sur
     // la plus haute, comme sur LG. Compté depuis l'arrivée des rangées : « Réessayer » est aussi une touche.
     val openedAt = remember(state.status) { if (focusedOnce) null else SystemClock.uptimeMillis() }
-    val topRow = if (continueRow.isNotEmpty()) "continue" else state.rows.firstOrNull()?.spec?.id
+    val topRow = if (year != null && state.rows.isNotEmpty()) "year" else if (continueRow.isNotEmpty()) "continue" else state.rows.firstOrNull()?.spec?.id
     LaunchedEffect(topRow) {
         if (openedAt == null || topRow == null || showGrid || !Screensaver.untouched(openedAt)) return@LaunchedEffect
         focusedOnce = false
@@ -344,7 +349,16 @@ fun BrowseScreen(
                 Hero(hero, heroDetails, trailer)
                 val density = LocalDensity.current
                 // La carte sélectionnée se cale sous le titre de sa rangée (≈ 36 dp), jamais dessus.
-                val columnSpec = remember(density) { PivotBringIntoViewSpec(with(density) { 36.dp.toPx() }) }
+                // La carte « Mon année », elle, se montre entière : la page remonte tout en haut.
+                val columnSpec = remember(density, year != null) {
+                    val rows = PivotBringIntoViewSpec(with(density) { 36.dp.toPx() })
+                    val card = with(density) { YearCardHeight.roundToPx() }
+                    if (year == null) rows else HeaderBringIntoViewSpec(
+                        rows,
+                        scroll = { Snapshot.withoutReadObservation { if (listState.firstVisibleItemIndex == 0) listState.firstVisibleItemScrollOffset else Int.MAX_VALUE / 2 } },
+                        headerBottom = { card },
+                    )
+                }
                 val rowSpec = remember(density) { PivotBringIntoViewSpec(with(density) { RowInset.toPx() }) }
                 CompositionLocalProvider(LocalBringIntoViewSpec provides columnSpec) {
                     LazyColumn(
@@ -375,12 +389,26 @@ fun BrowseScreen(
                                 genreVm?.retry()
                             },
                         )
+                        if (year != null && !showGrid) item(key = "year", contentType = "year") {
+                            YearCard(
+                                year,
+                                // Ce que la personne regarde, sinon la première rangée.
+                                posters = (continueRow.map { it.posterPath } + state.rows.firstOrNull()?.items.orEmpty().map { it.posterPath }).filterNotNull().distinct().take(3),
+                                at = { key ->
+                                    Modifier.then(if (key == "${YEAR_PREFIX}open" && !focusedOnce) Modifier.focusRequester(firstCard) else Modifier)
+                                        .then(if (key == restoreKey) Modifier.focusRequester(restore) else Modifier)
+                                },
+                                onFocus = { heroPaused = true; lastKey = it },
+                                onOpen = { onRoute(Route.Explore(ExplorePage.YEAR)) },
+                                onHide = { context.container.appScope.launch { context.container.store.set(YEAR_CARD_KEY, "$year") } },
+                            )
+                        }
                         if (continueRow.isNotEmpty() && !showGrid) {
                             item(key = "continue", contentType = "continue") {
                                 CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                                     ContinueRow(
                                         entries = continueRow,
-                                        firstRequester = if (!focusedOnce) firstCard else null,
+                                        firstRequester = if (!focusedOnce && year == null) firstCard else null,
                                         restoreKey = restoreKey,
                                         restoreRequester = restore,
                                         onFocus = { e, h -> focusedHero = h; heroPaused = false; lastKey = e.card },
@@ -393,7 +421,7 @@ fun BrowseScreen(
                         }
                         if (!showGrid) itemsIndexed(state.rows, key = { _, r -> r.spec.id }, contentType = { _, r -> r.spec.kind?.takeIf { r.items.isEmpty() } ?: r.spec.layout }) { index, row ->
                             CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
-                                val first = if (index == 0 && continueRow.isEmpty() && !focusedOnce) firstCard else null
+                                val first = if (index == 0 && year == null && continueRow.isEmpty() && !focusedOnce) firstCard else null
                                 val restored = restoreKey?.takeIf { it.startsWith("${row.spec.id}|") }?.removePrefix("${row.spec.id}|")
                                 if (row.sagas.isNotEmpty() || row.providers.isNotEmpty()) LinksRow(
                                     title = row.spec.titleIn(language),
@@ -592,7 +620,7 @@ private fun LinksRow(
         Text(title, style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, bottom = 10.dp))
         Strip(18.dp, RailWidth, first = first) {
             itemsIndexed(row.providers, key = { _, p -> p.id }) { i, p ->
-                Tile(70.dp, 70.dp, 6.dp, { onRoute(Route.Discover(DiscoverFilter(provider = p.id))) }, card(i, p.id)) {
+                Tile(70.dp, 70.dp, 6.dp, { onRoute(Route.Provider(p.id, p.name)) }, card(i, p.id)) {
                     TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
                 }
             }

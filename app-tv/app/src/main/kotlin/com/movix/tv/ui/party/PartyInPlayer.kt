@@ -72,7 +72,7 @@ import kotlinx.coroutines.delay
 /** Pages de « Regarder ensemble » ; Retour ramène à [parent], ou ferme. */
 enum class PartyPage(val title: Int, val parent: PartyPage?) {
     MAIN(R.string.party_together, null), REACT(R.string.party_react, MAIN), WRITE(R.string.party_write, MAIN),
-    PEOPLE(R.string.party_people, MAIN), REMOVE(R.string.party_remove_ask, PEOPLE), SETTINGS(R.string.party_settings, MAIN)
+    PEOPLE(R.string.party_people, MAIN), PAUSE(R.string.party_pause, MAIN), REMOVE(R.string.party_remove_ask, PEOPLE), SETTINGS(R.string.party_settings, MAIN)
 }
 
 private val SyncMode.label get() = when (this) {
@@ -84,6 +84,13 @@ private val SyncMode.hint get() = when (this) {
     SyncMode.FLUID -> R.string.party_mode_pro_hint
     SyncMode.SYNCHRO -> R.string.party_mode_lossless_hint
     SyncMode.CLASSIC -> R.string.party_mode_classic_hint
+}
+
+/** « 30 secondes », « 1 minute », « 5 minutes ». */
+private fun Context.length(seconds: Int) = when {
+    seconds < 60 -> getString(R.string.party_pause_seconds, seconds)
+    seconds == 60 -> getString(R.string.party_pause_minute)
+    else -> getString(R.string.party_pause_minutes, seconds / 60)
 }
 
 private fun Context.names(list: List<String>) =
@@ -167,6 +174,7 @@ fun PartyPanel(
             PartyPage.MAIN -> false
             PartyPage.REACT, PartyPage.PEOPLE, PartyPage.SETTINGS -> true
             PartyPage.WRITE -> party.canChat
+            PartyPage.PAUSE -> party.canPause || party.vote == null
             PartyPage.REMOVE -> party.isHost && leaving != null
         }
     }
@@ -196,11 +204,15 @@ fun PartyPanel(
                     when (sub) {
                         PartyPage.REMOVE -> stringResource(sub.title, leaving!!.nickname)
                         PartyPage.PEOPLE -> stringResource(R.string.party_people_count, party.members.size, party.room.maxParticipants)
+                        PartyPage.PAUSE -> stringResource(if (party.canPause) R.string.party_pause else R.string.party_pause_ask)
                         else -> stringResource(sub.title)
                     },
                     when (sub) {
                         PartyPage.REACT -> reactions(party)
                         PartyPage.PEOPLE -> people(party, context) { removing = it; onPage(PartyPage.REMOVE) }
+                        PartyPage.PAUSE -> WatchParty.PAUSES.map { s ->
+                            Option(context.length(s), onClick = { party.pause(s); onPage(null) })
+                        }
                         PartyPage.REMOVE -> listOf(
                             Option(context.getString(R.string.party_cancel), onClick = { onPage(PartyPage.PEOPLE) }),
                             Option(context.getString(R.string.party_remove), danger = true, onClick = { party.remove(leaving!!.id); onPage(PartyPage.PEOPLE) }),
@@ -210,6 +222,7 @@ fun PartyPanel(
                     side,
                     // « Reprendre les commandes » disparaît sous le focus.
                     keepFocus = !inside,
+                    note = if (sub == PartyPage.PAUSE) stringResource(if (party.canPause) R.string.party_pause_body else R.string.party_pause_ask_body) else null,
                 )
             }
             SubPanel(
@@ -291,8 +304,8 @@ private fun actions(
     party: WatchParty, context: Context, sub: PartyPage?, invited: Boolean,
     onInvite: () -> Unit, onLeave: () -> Unit, onPage: (PartyPage?) -> Unit,
 ): List<Option> = buildList {
-    fun more(page: PartyPage, icon: ImageVector, group: String? = null) =
-        add(Option(context.getString(page.title), key = page.name, icon = icon, group = group, opened = page == sub || page == sub?.parent, more = true, onClick = { onPage(page) }))
+    fun more(page: PartyPage, icon: ImageVector, group: String? = null, title: Int = page.title) =
+        add(Option(context.getString(title), key = page.name, icon = icon, group = group, opened = page == sub || page == sub?.parent, more = true, onClick = { onPage(page) }))
     add(Option(context.getString(R.string.party_invite), context.getString(R.string.party_room, party.ticket.roomCode), selected = invited, key = "invite", icon = MovixIcons.Qr, onClick = onInvite))
     val requests = if (party.isHost) party.requests else emptyList()
     requests.forEach { r ->
@@ -303,6 +316,9 @@ private fun actions(
     if (party.canChat) more(PartyPage.WRITE, MovixIcons.Bubble)
     else add(Option(context.getString(R.string.party_chat_off), enabled = false, key = "chat", icon = MovixIcons.Bubble))
     more(PartyPage.PEOPLE, MovixIcons.People)
+    // Un vote à la fois.
+    if (party.canPause || party.vote == null) more(PartyPage.PAUSE, MovixIcons.Clock, title = if (party.canPause) R.string.party_pause else R.string.party_pause_vote)
+    else add(Option(context.getString(R.string.party_pause_vote), enabled = false, key = PartyPage.PAUSE.name, icon = MovixIcons.Clock))
     more(PartyPage.SETTINGS, MovixIcons.Sliders)
     if (!party.canControl) {
         add(Option(context.getString(if (party.asked) R.string.party_asked else R.string.party_ask), key = "ask", icon = MovixIcons.Hand, onClick = { if (!party.asked) party.askControl() }))

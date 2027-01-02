@@ -146,7 +146,7 @@ fun EpisodesPanel(c: PlayerController, onClose: () -> Unit) {
             ) {
                 itemsIndexed(seasons, key = { _, n -> n }) { i, n ->
                     SeasonPill(
-                        c.seasonLabels[n] ?: context.getString(R.string.season_n, n).let { if (n in c.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it },
+                        c.seasonLabels[n] ?: if (n == 0) context.getString(R.string.season_specials) else context.getString(R.string.season_n, n).let { if (n in c.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it },
                         selected = n == season,
                         onFocused = { season = n },
                         modifier = Modifier.focusRequester(seasonRequesters.getValue(n))

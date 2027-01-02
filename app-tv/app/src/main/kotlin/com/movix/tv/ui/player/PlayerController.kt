@@ -675,7 +675,7 @@ class PlayerController(
         val episodes = episodesOf(s)
         episodeTitle = episodes.firstOrNull { it.number == e }?.title?.takeIf { it.isNotBlank() }
         val hasNextHere = episodes.any { it.number == e + 1 }
-        val show = if (req.isAnimeMode) null else runCatching { container.catalog.info(MediaType.TV, req.tmdbId) }.getOrNull()
+        val show = if (req.isAnimeMode) null else runCatching { container.catalog.series(req.tmdbId) }.getOrNull()
         if (seasonNumbers.isEmpty()) {
             seasonNumbers = if (req.isAnimeMode) {
                 val seasons = animeWork()?.seasons.orEmpty()
@@ -683,11 +683,12 @@ class PlayerController(
                 seasons.indices.map { it + 1 }
             } else {
                 upcomingSeasons = show?.upcomingSeasons.orEmpty()
-                show?.seasonNumbers.orEmpty()
+                show?.let { it.seasonNumbers + listOfNotNull(0.takeIf { _ -> it.specials }) }.orEmpty()
             }
         }
         next = when {
-            show != null -> Library.nextEpisode(show.episodeCounts, show.lastAired, s, e)
+            // Après un épisode spécial, le suivant des épisodes spéciaux ; jamais la saison 1.
+            show != null && s > 0 -> Library.nextEpisode(show.episodeCounts, show.lastAired, s, e)
             !req.isAnimeMode -> Library.nextUnread(episodes.associate { it.number to it.airDate }, s, e)
             hasNextHere -> s to e + 1
             else -> seasonNumbers.firstOrNull { it > s }?.let { it to 1 }
@@ -704,7 +705,7 @@ class PlayerController(
         val list = if (isAnimeMode) {
             animeWork()?.let { w -> AnimeMode.season(w, season)?.let(AnimeMode::episodes) } ?: return emptyList()
         } else {
-            runCatching { container.catalog.episodes(target.request.tmdbId, season) }.getOrNull() ?: return emptyList()
+            runCatching { container.catalog.listedEpisodes(target.request.tmdbId, season) }.getOrNull() ?: return emptyList()
         }
         seasonEpisodes[season] = list
         return list
@@ -824,14 +825,14 @@ class PlayerController(
     private suspend fun whyNone(): (Context) -> String {
         val req = target.request
         fun say(res: Int, vararg args: Any): (Context) -> String = { it.getString(res, *args) }
-        val show = attempt { container.catalog.info(req.type, req.tmdbId) }
+        val show = attempt { if (req.isTv && !req.isAnimeMode) container.catalog.series(req.tmdbId) else container.catalog.info(req.type, req.tmdbId) }
             ?: return { "${it.getString(com.movix.tv.R.string.error_title)}. ${com.movix.tv.ui.components.failureText(it)}" }
         if (!req.isTv) return show.item.date.let { day -> if (EpisodeDates.upcoming(day) != null) ({ EpisodeDates.releasing(it, day).orEmpty() }) else say(com.movix.tv.R.string.player_no_source) }
         val season = req.season ?: 1
         val episode = req.episode ?: 1
         val episodes = episodesOf(season)
         val mine = episodes.firstOrNull { it.number == episode }
-        val seasons = if (req.isAnimeMode) animeWork()?.seasons?.indices?.map { it + 1 }.orEmpty() else show.seasonNumbers
+        val seasons = if (req.isAnimeMode) animeWork()?.seasons?.indices?.map { it + 1 }.orEmpty() else show.seasonNumbers + 0
         return when {
             mine == null && season !in seasons -> say(com.movix.tv.R.string.player_season_missing, season)
             mine == null && episodes.isNotEmpty() -> say(com.movix.tv.R.string.player_episode_missing, episode, season)

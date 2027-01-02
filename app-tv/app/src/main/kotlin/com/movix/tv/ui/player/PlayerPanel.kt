@@ -248,6 +248,8 @@ internal fun SubPanel(
     requester: FocusRequester = remember(title) { FocusRequester() },
     startKey: String? = null,
     keepFocus: Boolean = false,
+    /** Phrase sous le titre. */
+    note: String? = null,
 ) {
     val selectedIndex = options.indexOfFirst { startKey != null && it.key == startKey }.takeIf { it >= 0 }
         ?: options.indexOfFirst { it.selected && it.enabled }.takeIf { it >= 0 } ?: options.indexOfFirst { it.enabled }.coerceAtLeast(0)
@@ -259,7 +261,8 @@ internal fun SubPanel(
     val keys = options.mapIndexed { i, o -> o.key ?: "$i:${o.title}" }
         .let { k -> if (k.toSet().size == k.size) k else options.indices.map { "$it:${options[it].title}" } }
     Column(modifier.fillMaxHeight().onFocusChanged { hasFocus = it.hasFocus }.padding(top = 28.dp)) {
-        Text(title, style = MovixType.Panel, modifier = Modifier.padding(start = 22.dp, bottom = 16.dp))
+        Text(title, style = MovixType.Panel, modifier = Modifier.padding(start = 22.dp, bottom = if (note == null) 16.dp else 8.dp))
+        note?.let { Text(it, style = MovixType.Meta.copy(lineHeight = 17.sp), modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 14.dp)) }
         LazyColumn(state = state, contentPadding = PaddingValues(start = 22.dp, end = 22.dp, bottom = 28.dp)) {
             itemsIndexed(options, key = { i, _ -> keys[i] }) { i, o ->
                 Column {

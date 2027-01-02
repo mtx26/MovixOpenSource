@@ -131,6 +131,20 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         return RowRegistry.providers.mapNotNull { found[it] }
     }
 
+    /** Trois premières pages de films et de séries, permises au profil ; une page en panne est laissée de côté. */
+    suspend fun providerPage(provider: Int): List<ProviderRow> = coroutineScope {
+        val pages = MediaType.entries.flatMap { type ->
+            val spec = DiscoverFilter(type, provider = provider).spec()
+            (1..ProviderPage.PAGES).map { page ->
+                async { extra { api.list(spec.path, spec.params(), page).results.mapNotNull { r -> r.toMediaItem(type)?.let { ProviderPage.Title(it, r.genreIds, r.popularity) } } } }
+            }
+        }.awaitAll()
+        if (pages.all { it == null }) throw IOException("plateforme $provider illisible")
+        val titles = pages.filterNotNull().flatten()
+        val ok = allowed(titles.map { it.item }).mapTo(HashSet()) { it.key }
+        ProviderPage.rows(titles.filter { it.item.key in ok })
+    }
+
     /** Ce que regardent les membres de Movix. */
     suspend fun topTen(kind: TopKind, period: TopPeriod, sort: TopSort): List<MediaItem> {
         val body = movix.getSource("api/top10/${kind.path}", mapOf("period" to period.path, "algo" to sort.path))?.body ?: throw IOException("Top 10 absent")
@@ -197,7 +211,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        android.util.Log.w("MovixExplore", "calendrier : $e")
+        android.util.Log.w("MovixExplore", "partie en panne : $e")
         null
     }
 

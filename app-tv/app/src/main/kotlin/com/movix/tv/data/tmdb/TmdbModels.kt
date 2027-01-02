@@ -263,12 +263,16 @@ data class Details(
     val trailerKey: String?,
     /** Identifiant IMDb : la route Omega (`/api/imdb`) en a besoin. */
     val imdbId: String? = null,
+    val tvdbId: Int? = null,
     /** Rangées du bas de la fiche : titres similaires, distribution, vidéos YouTube. */
     val similar: List<MediaItem> = emptyList(),
     /** [similar] vient des recommandations de TMDB, pas de ses titres « similaires ». */
     val recommended: Boolean = false,
     /** Réalisateurs d'un film, créateurs d'une série, puis les acteurs dans l'ordre de TMDB ; chaque personne une fois. */
     val cast: List<CastMember> = emptyList(),
+    /** Tous les acteurs, puis toute l'équipe : la page « Distribution et équipe ». */
+    val actors: List<CastMember> = emptyList(),
+    val crew: List<CastMember> = emptyList(),
     /** Noms des réalisateurs ou des créateurs. */
     val makers: List<String> = emptyList(),
     val videos: List<VideoClip> = emptyList(),
@@ -298,6 +302,9 @@ data class Details(
     /** Prochain épisode daté d'une série, pour son alerte. */
     val next: NextEpisode? = null,
 ) {
+    /** La série a des épisodes spéciaux (saison 0). */
+    val specials: Boolean get() = (episodeCounts[0] ?: 0) > 0
+
     /** « Tu pourrais aimer », à la fin d'un film : les trois premières recommandations de TMDB, comme sur le site. */
     val ideas: List<MediaItem> get() = if (recommended && item.type == MediaType.MOVIE) similar.take(3) else emptyList()
 }
@@ -310,7 +317,19 @@ data class CastMember(
     val id: Int = 0,
     /** Son métier (texte), s'il a fait le titre. */
     val job: Int? = null,
+    /** Ses métiers dans l'équipe, mots de TMDB. */
+    val jobs: List<String> = emptyList(),
 )
+
+/** Métiers attendus en premier ; les autres gardent l'ordre de TMDB. */
+private val JOBS_FIRST = listOf("Director", "Screenplay", "Writer", "Director of Photography", "Original Music Composer", "Music", "Editor")
+
+/** Toute l'équipe, chaque personne une fois avec ses métiers. Cas communs : `tests/fixtures/equipe.json`. */
+internal fun crewOf(crew: List<TmdbCast>): List<CastMember> = crew
+    .filter { it.id > 0 && it.name.isNotBlank() && !it.job.isNullOrBlank() }
+    .groupBy { it.id }.values
+    .map { lines -> lines.first().let { CastMember(it.name, null, it.profilePath, it.id, jobs = lines.mapNotNull { l -> l.job }.distinct()) } }
+    .sortedBy { c -> c.jobs.minOf { j -> JOBS_FIRST.indexOf(j).let { if (it < 0) JOBS_FIRST.size else it } } }
 
 /** Vidéo YouTube de la fiche (bande-annonce, teaser, extrait…), lue dans l'appli. */
 @Immutable
@@ -356,6 +375,7 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         certification = certification,
         trailerKey = (first("Trailer") ?: first("Teaser"))?.key,
         imdbId = externalIds?.imdbId?.takeIf { it.startsWith("tt") },
+        tvdbId = externalIds?.tvdbId,
         animation = genres.any { it.id == ANIMATION_GENRE },
         episodeCounts = seasons.associate { it.seasonNumber to it.episodeCount },
         lastAired = lastEpisode?.takeIf { it.seasonNumber > 0 }?.let { it.seasonNumber to it.episodeNumber },
@@ -369,6 +389,8 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         recommended = !recommendations?.results.isNullOrEmpty(),
         cast = made.map { it.member(if (type == MediaType.TV) R.string.cast_created else R.string.search_job_directing) } +
             played.filter { p -> made.none { it.id == p.id } }.take(20).map { it.member() },
+        actors = played.map { it.member() },
+        crew = crewOf(credits?.crew.orEmpty()),
         makers = made.map { it.name },
         videos = clips.map { VideoClip(it.key, it.name, it.type) },
         releases = if (type == MediaType.MOVIE) ReleaseAlerts.days(releaseDates?.results.orEmpty(), releaseDate) else emptyMap(),
@@ -401,5 +423,6 @@ object TmdbImage {
     fun poster(path: String?) = path?.let { "${BASE}w342$it" }
     fun landscape(path: String?) = path?.let { "${BASE}w500$it" }
     fun backdrop(path: String?) = path?.let { "${BASE}w1280$it" }
-    fun still(path: String?) = path?.let { "${BASE}w300$it" }
+    /** Une image de TVmaze a déjà son adresse entière. */
+    fun still(path: String?) = path?.let { if (it.startsWith("https://")) it else "${BASE}w300$it" }
 }

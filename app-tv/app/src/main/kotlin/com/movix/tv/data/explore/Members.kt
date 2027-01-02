@@ -216,9 +216,21 @@ data class TitleRequest(
     }
 }
 
-data class RequestPage(val items: List<TitleRequest>, val more: Boolean) {
+/** Chiffres de toutes les demandes. */
+data class RequestStats(val total: Int, val pending: Int, val added: Int, val movies: Int, val shows: Int) {
     companion object {
-        fun of(answer: JsonObject) = RequestPage(answer.objects("requests").mapNotNull(TitleRequest::of), (answer["has_more"] as? JsonPrimitive)?.booleanOrNull == true)
+        /** `null` : le serveur ne les a pas donnés, ou rien à compter. */
+        fun of(answer: JsonObject): RequestStats? {
+            // MySQL rend ses sommes en texte.
+            fun n(name: String) = ((answer["stats"] as? JsonObject)?.get(name) as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+            return if (n("total") == 0) null else RequestStats(n("total"), n("pending"), n("added_this_month"), n("movies"), n("tv"))
+        }
+    }
+}
+
+data class RequestPage(val items: List<TitleRequest>, val more: Boolean, val stats: RequestStats? = null) {
+    companion object {
+        fun of(answer: JsonObject) = RequestPage(answer.objects("requests").mapNotNull(TitleRequest::of), (answer["has_more"] as? JsonPrimitive)?.booleanOrNull == true, RequestStats.of(answer))
     }
 }
 

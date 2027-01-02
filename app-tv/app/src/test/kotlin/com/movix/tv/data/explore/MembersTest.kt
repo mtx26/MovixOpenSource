@@ -40,6 +40,12 @@ class MembersTest {
     }
 
     @Test
+    fun `chiffres des demandes`() = cases.each("stats") { c ->
+        val want = c["stats"].takeIf { it !is JsonNull }?.jsonObject?.let { s -> RequestStats(s.int("total")!!, s.int("pending")!!, s.int("added")!!, s.int("movies")!!, s.int("shows")!!) }
+        assertEquals(want, RequestStats.of(c.getValue("answer").jsonObject))
+    }
+
+    @Test
     fun `vote d'un titre`() = Fixtures("votes").each("tap") { c ->
         val vote = Vote.of(c.str("vote"))!!
         assertEquals(Votes.of(c.getValue("to").jsonObject), Votes.of(c.getValue("from").jsonObject).tap(vote))

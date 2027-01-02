@@ -88,6 +88,7 @@ object MovixIcons {
     val Dice = stroke("dice", "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01")
     val Graph = stroke("graph", "M17 16h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM3 16h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM10 2h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8")
     val Chart = stroke("chart", "M6 20v-4M12 20V10M18 20V4")
+    val List = stroke("list", "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01")
     val ListPlus = stroke("listPlus", "M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6")
     val Swap = stroke("swap", "M8 4 4 8l4 4M4 8h16M16 12l4 4-4 4M20 16H4")
     val Close = stroke("close", "M6 6l12 12M18 6 6 18")

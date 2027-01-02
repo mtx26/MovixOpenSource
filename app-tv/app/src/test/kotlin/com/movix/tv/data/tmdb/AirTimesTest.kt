@@ -67,4 +67,33 @@ class AirTimesTest {
         assertNull(times.of(7, 2, 5, "2027-01-20"))
         server.close()
     }
+
+    /** Épisodes sans numéro écartés ; titre et image de l'épisode d'origine, numéro et date de la liste de Netflix. */
+    @Test
+    fun `listes d'épisodes de TVmaze et de Netflix`() = runTest {
+        val server = MockWebServer()
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val body = when (request.url.encodedPath) {
+                    "/lookup/shows" -> if (request.url.queryParameter("thetvdb") == "70") """{"id":12,"externals":{"imdb":null,"thetvdb":70},"webChannel":{"name":"Netflix"}}""" else null
+                    "/shows/12/episodes" -> """[{"season":1,"number":1,"name":"Un","airdate":"2026-01-05","runtime":50,"summary":"<p>Début.</p>"},{"season":1,"number":null,"name":"Spécial"}]"""
+                    "/shows/12/alternatelists" -> """[{"id":3,"webChannel":{"name":"Netflix"}},{"id":4,"webChannel":{"name":"Netflix"},"streaming_premiere":true}]"""
+                    "/alternatelists/4/alternateepisodes" -> """[{"season":2,"number":1,"name":"Alt","airdate":"2026-02-01","_embedded":{"episodes":[{"name":"Vrai titre","image":{"original":"https://i/1.jpg"}}]}}]"""
+                    else -> null
+                }
+                return if (body == null) MockResponse.Builder().code(404).build() else MockResponse.Builder().body(body).build()
+            }
+        }
+        server.start()
+        val json = Json { ignoreUnknownKeys = true }
+        val client = OkHttpClient()
+        val times = AirTimes(client, json, TmdbApi(client, json, { "cle" }, server.url("/")), server.url("/"))
+        val show = TmdbDetails(id = 7, name = "S", externalIds = TmdbExternalIds("tt0000007", 70)).toDetails(MediaType.TV)
+        val lists = times.lists(show)
+        assertEquals(EpisodeLists.Kind.NETFLIX, lists.kind(7, emptyMap()))
+        assertEquals(listOf(Episode(1, "Un", "Début.", null, 50, "2026-01-05")), lists.episodes(EpisodeLists.Kind.TVMAZE, 1))
+        assertEquals(listOf(Episode(1, "Vrai titre", "", "https://i/1.jpg", null, "2026-02-01")), lists.episodes(EpisodeLists.Kind.NETFLIX, 2))
+        assertEquals(listOf(EpisodeLists.Kind.TMDB), times.lists(show.copy(imdbId = null, tvdbId = 71)).options)
+        server.close()
+    }
 }

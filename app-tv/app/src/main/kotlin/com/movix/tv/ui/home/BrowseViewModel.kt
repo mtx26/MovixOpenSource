@@ -248,13 +248,13 @@ class BrowseViewModel(private val container: AppContainer, private var specs: Li
         val n = e.episode ?: return e
         if (e.progress.duration > 0 || serverRow.value?.entries.orEmpty().any { it.key == e.key }) return e
         if (e.key !in checked) {
-            val list = runCatching { container.catalog.episodes(e.id, s) }.getOrNull().orEmpty()
+            val list = runCatching { container.catalog.listedEpisodes(e.id, s) }.getOrNull().orEmpty()
             if (list.isEmpty()) return e
             val here = list.firstOrNull { it.number == n }
             val later = here?.airDate?.let { it > com.movix.tv.data.explore.Explore.day(java.time.Instant.now()) } == true
             if (here != null && !later) checked[e.key] = s to n
             else {
-                val show = runCatching { container.catalog.info(e.type, e.id) }.getOrNull() ?: return e
+                val show = runCatching { container.catalog.series(e.id) }.getOrNull() ?: return e
                 checked[e.key] = Library.nextEpisode(show.episodeCounts, show.lastAired, s, n - 1)
             }
         }

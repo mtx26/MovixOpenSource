@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,6 +59,7 @@ import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.explore.RequestPage
+import com.movix.tv.data.explore.RequestStats
 import com.movix.tv.data.explore.TitleRequest
 import com.movix.tv.data.explore.TitleRequest.Sort
 import com.movix.tv.data.explore.TitleRequest.Status
@@ -138,6 +140,7 @@ private fun rememberTitle(r: TitleRequest): MediaItem {
 
 /** Demandes déjà reçues ; la suite arrive quand le focus approche de la fin. */
 private class RequestFeed(first: RequestPage, private val load: suspend (Int) -> RequestPage) {
+    val stats = first.stats
     var items by mutableStateOf(first.items)
         private set
     private var more = first.more
@@ -189,8 +192,12 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
     val retry = rememberRetryFocus(load.failed, load.value != null, focus, if (member == null) "$sort" else "$scope")
     val columns = rememberGridColumns()
     val tasks = rememberCoroutineScope()
+    // Gardés pendant qu'un filtre charge : la page ne saute pas.
+    var stats by remember { mutableStateOf(load.value?.stats) }
+    LaunchedEffect(load.value) { load.value?.stats?.let { stats = it } }
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = 48.dp)) {
         item(key = "title") { PageTitle(stringResource(R.string.requests_title)) }
+        stats?.let { item(key = "stats") { Stats(it) } }
         item(key = "scope") {
             Strip(6.dp, inset = ContentStart - 12.dp, modifier = Modifier.padding(top = 8.dp), vertical = 0.dp) {
                 if (member != null) {
@@ -230,6 +237,19 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
             }
         }
     }
+}
+
+/** « 1 284 demandes au total · 312 en attente · … ». */
+@Composable
+private fun Stats(s: RequestStats) {
+    val context = LocalContext.current
+    Text(
+        listOf(
+            stringResource(R.string.requests_stats_total, context.count(s.total)), stringResource(R.string.requests_stats_pending, context.count(s.pending)),
+            stringResource(R.string.requests_stats_added, context.count(s.added)), stringResource(R.string.requests_stats_types, context.count(s.movies), context.count(s.shows)),
+        ).joinToString(" · "),
+        style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = ContentStart, end = 48.dp, bottom = 6.dp),
+    )
 }
 
 @Composable

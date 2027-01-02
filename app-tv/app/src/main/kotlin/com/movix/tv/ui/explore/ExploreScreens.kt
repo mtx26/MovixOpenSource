@@ -140,7 +140,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
                 Section(R.string.explore_providers)
                 Strip(18.dp, RailWidth) {
                     items(providers, key = { it.id }) { p ->
-                        Tile(70.dp, 70.dp, 6.dp, { open(DiscoverFilter(provider = p.id)) }, focus.at("provider:${p.id}")) {
+                        Tile(70.dp, 70.dp, 6.dp, { onOpen(Route.Provider(p.id, p.name)) }, focus.at("provider:${p.id}")) {
                             TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
                         }
                     }

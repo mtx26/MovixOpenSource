@@ -45,14 +45,15 @@ import com.movix.tv.R
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 
-/** [selected] : déjà fait, icône rouge. */
-class HoldAction(val icon: ImageVector, val label: String, val selected: Boolean = false, val onClick: () -> Unit)
+/** [selected] : déjà fait, icône rouge ; [note] : deuxième ligne, pour un choix dans une liste, coché s'il est [selected]. */
+class HoldAction(val icon: ImageVector?, val label: String, val selected: Boolean = false, val note: String? = null, val onClick: () -> Unit)
 
-/** Menu de l'appui long sur une carte ; [imageUrl] `null` : image cachée par l'anti-spoil. Retour le ferme. */
+/** Menu de l'appui long sur une carte ; [imageUrl] `null` : image cachée par l'anti-spoil ; [picture] faux : pas d'image, et la phrase entière. Retour le ferme. */
 @Composable
-fun HoldMenu(title: String, subtitle: String, imageUrl: String?, actions: List<HoldAction>, onClose: () -> Unit) {
+fun HoldMenu(title: String, subtitle: String, imageUrl: String?, actions: List<HoldAction>, onClose: () -> Unit, picture: Boolean = true) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
         val first = remember { FocusRequester() }
+        val start = actions.indexOfFirst { it.note != null && it.selected }.coerceAtLeast(0)
         // OK encore appuyé à l'ouverture : ses répétitions et son relâchement ne choisissent rien.
         var ready by remember { mutableStateOf(false) }
         Box(
@@ -64,17 +65,17 @@ fun HoldMenu(title: String, subtitle: String, imageUrl: String?, actions: List<H
         ) {
             Column(Modifier.width(400.dp).background(MovixColors.Panel, RoundedCornerShape(14.dp)).padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Box(Modifier.size(107.dp, 60.dp).clip(RoundedCornerShape(6.dp))) {
+                    if (picture) Box(Modifier.size(107.dp, 60.dp).clip(RoundedCornerShape(6.dp))) {
                         if (imageUrl == null) MaskedImage(small = true) else TmdbImage(imageUrl, 107.dp, 60.dp, Modifier.fillMaxSize())
                     }
                     Column(Modifier.weight(1f)) {
                         Text(title, style = MovixType.Panel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(subtitle, style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(subtitle, style = if (picture) MovixType.Meta else MovixType.Meta.copy(lineHeight = 17.sp), maxLines = if (picture) 1 else 4, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
                 actions.forEachIndexed { i, a ->
-                    ActionRow(a, if (i == 0) Modifier.focusRequester(first) else Modifier) { onClose(); a.onClick() }
+                    ActionRow(a, if (i == start) Modifier.focusRequester(first) else Modifier) { onClose(); a.onClick() }
                 }
             }
         }
@@ -92,12 +93,18 @@ private fun ActionRow(action: HoldAction, modifier: Modifier, onClick: () -> Uni
             .clip(RoundedCornerShape(10.dp))
             .background(if (focused) MovixColors.Text else MovixColors.Panel)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
-            .height(40.dp).padding(horizontal = 14.dp),
+            .height(if (action.note == null) 40.dp else 54.dp).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        Image(rememberVectorPainter(action.icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (action.selected) MovixColors.Red else fg))
-        Text(action.label, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        @Composable
+        fun Icon(icon: ImageVector) = Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (action.selected) MovixColors.Red else fg))
+        action.icon?.let { Icon(it) }
+        Column(Modifier.weight(1f)) {
+            Text(action.label, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            action.note?.let { Text(it, style = MovixType.Meta.copy(fontSize = 11.5.sp, color = if (focused) MovixColors.Ink else MovixColors.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+        if (action.note != null && action.selected) Icon(MovixIcons.Check)
     }
 }
 
