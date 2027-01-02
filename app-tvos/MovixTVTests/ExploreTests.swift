@@ -17,7 +17,7 @@ struct ExploreTests {
     // MARK: Filtres
 
     @Test func filtersBecomeADiscoverQuery() {
-        var filter = DiscoverFilter(type: .tv, genres: [18, 16], sort: .rating, years: 1990...1999, minRating: 7, origin: .korean, provider: 8)
+        var filter = DiscoverFilter(type: .tv, genres: [18, 16], sort: .rating, years: 1990...1999, minRating: 7, origin: .korean, providers: [8])
         let p = filter.spec.params
         #expect(filter.spec.path == "/discover/tv")
         #expect(p["with_genres"] == "16,18")
@@ -31,6 +31,19 @@ struct ExploreTests {
         filter = DiscoverFilter(sort: .newest)
         #expect(filter.spec.params["primary_release_date.lte"] == "-0")
         #expect(DiscoverFilter().spec.params["vote_count.gte"] == nil)
+    }
+
+    /// Les options du site que seul l'iPhone montre.
+    @Test func everySiteOption() {
+        #expect(DiscoverFilter(providers: [337, 8]).spec.params["with_watch_providers"] == "8|337")
+        #expect(DiscoverFilter(providers: [337, 8]).provider == nil && DiscoverFilter(provider: 8).provider == 8)
+        #expect(DiscoverFilter(sort: .worstRated).spec.params["vote_count.gte"] == "100")
+        #expect(DiscoverFilter(sort: .rating, showsFewVotes: true).spec.params["vote_count.gte"] == nil)
+        #expect(DiscoverFilter(showsUpcoming: true).spec.params["primary_release_date.lte"] == nil)
+        #expect(DiscoverFilter(years: 2999...2999, showsUpcoming: true).spec.params["primary_release_date.lte"] == "2999-12-31")
+        #expect(DiscoverFilter(showsEmpty: true).spec.id != DiscoverFilter.rowID)
+        #expect(DiscoverFilter(sort: .revenue).with(type: .tv).sort == .popular)
+        #expect(DiscoverSort.allCases.count == 5 && !DiscoverSort.site(.tv).contains(.revenue))
     }
 
     @Test func genresFollowTheType() {

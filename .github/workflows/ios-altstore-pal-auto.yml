@@ -1,0 +1,159 @@
+name: iOS AltStore PAL auto-update
+
+# Amène chaque nouvelle version iOS du créateur (tags ios-v* de
+# movixstream/MovixOpenSource) jusqu'à la source AltStore PAL, sans
+# intervention : build envoyé à Apple, soumission en notarisation, puis
+# publication de l'ADP notarisé. Chaque heure, asc-pal-auto.mjs lit l'état
+# chez GitHub, Apple et AltStore et fait l'étape suivante.
+#
+# Une question d'Apple ouvre une issue : seul un humain peut y répondre dans
+# App Store Connect. Un échec ouvre l'issue de pause ; la fermer relance
+# l'automatisation au passage suivant.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Essai : lire l'état et annoncer l'étape suivante sans rien modifier"
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  PAUSE_ISSUE_TITLE: 'iOS PAL : mise à jour automatique en pause'
+
+jobs:
+  check:
+    name: Find the next step
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    outputs:
+      action: ${{ steps.next.outputs.action }}
+      repository: ${{ steps.next.outputs.repository }}
+      tag: ${{ steps.next.outputs.tag }}
+      version: ${{ steps.next.outputs.version }}
+      build_number: ${{ steps.next.outputs.build_number }}
+      adp_id: ${{ steps.next.outputs.adp_id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            app/scripts
+            app/movix-ios-pal-source.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      # GitHub coupe les workflows planifiés d'un dépôt public sans activité
+      # depuis 60 jours ; le réactiver remet ce délai à zéro.
+      - name: Keep the schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow enable ios-altstore-pal-auto.yml
+
+      - name: Do the next step
+        id: next
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_DEMO_ACCOUNT_PASSWORD: ${{ secrets.ASC_DEMO_ACCOUNT_PASSWORD }}
+          ASC_APP_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
+          GH_TOKEN: ${{ github.token }}
+          PAL_SOURCE_PATH: app/movix-ios-pal-source.json
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: node app/scripts/asc-pal-auto.mjs
+
+  upload:
+    name: Build the new version
+    needs: check
+    if: needs.check.outputs.action == 'upload'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios-app-store-connect.yml
+    with:
+      repository: ${{ needs.check.outputs.repository }}
+      ref: ${{ needs.check.outputs.tag }}
+    secrets: inherit
+
+  # Sans attendre l'heure suivante : le build est soumis dès qu'Apple l'a
+  # traité, et le passage suivant ne le renvoie pas faute de le voir encore.
+  submit:
+    name: Submit the uploaded build
+    needs: [check, upload]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            app/scripts
+            app/movix-ios-pal-source.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Wait for Apple and submit
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_DEMO_ACCOUNT_PASSWORD: ${{ secrets.ASC_DEMO_ACCOUNT_PASSWORD }}
+          ASC_APP_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
+          PAL_SOURCE_PATH: app/movix-ios-pal-source.json
+          MODE: after-upload
+          TARGET_VERSION: ${{ needs.check.outputs.version }}
+          TARGET_BUILD: ${{ needs.check.outputs.build_number }}
+        run: node app/scripts/asc-pal-auto.mjs
+
+  publish:
+    name: Publish on AltStore PAL
+    needs: check
+    if: needs.check.outputs.action == 'publish'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/ios-altstore-pal.yml
+    with:
+      adp_id: ${{ needs.check.outputs.adp_id }}
+      source_repository: ${{ needs.check.outputs.repository }}
+    secrets: inherit
+
+  report:
+    name: Pause after a failure
+    needs: [check, upload, submit, publish]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open the pause issue
+        run: |
+          OPEN="$(gh issue list --state open --author 'app/github-actions' --json title \
+            --jq 'map(select(.title == env.PAUSE_ISSUE_TITLE)) | length')"
+          if [ "$OPEN" != "0" ]; then
+            exit 0
+          fi
+          gh issue create --title "$PAUSE_ISSUE_TITLE" --body "$(cat <<EOF
+          La mise à jour automatique de Movix sur AltStore PAL a échoué : $RUN_URL
+
+          Elle reste en pause tant que cette issue est ouverte. Une fois la cause corrigée, fermer l'issue : l'automatisation reprend au passage suivant (chaque heure).
+          EOF
+          )"

@@ -1,10 +1,10 @@
 import Foundation
 
 /// Que faire d'un passage : rien, un bouton « Passer », ou le sauter tout seul.
-nonisolated enum SkipMode: String, Sendable { case off, button, auto }
+nonisolated enum SkipMode: String, CaseIterable, Sendable { case off, button, auto }
 
-/// Choix faits sur le site (« Passer l'intro ») et reçus du compte. Lus
-/// seulement : la télé ne les modifie pas. Même règle que `skipSegmentPrefs.ts`
+/// Choix faits sur le site (« Passer les séquences ») et reçus du compte. La télé
+/// les lit ; l'iPhone peut aussi changer les modes. Même règle que `skipSegmentPrefs.ts`
 /// et `segmentConsensus.ts` du site, avec les mêmes cas (`tests/fixtures/passer.json`).
 nonisolated struct SkipSettings: Sendable, Equatable {
     static let key = "playerSkipSegments"
@@ -49,6 +49,21 @@ nonisolated struct SkipSettings: Sendable, Equatable {
         promptDelay = number("promptDelay", 0...10, promptDelay)
         endOffset = number("endOffset", -10...10, endOffset)
         trustPending = root["trustPendingProposals"] as? Bool ?? false
+    }
+
+    /// Réglage du site avec un autre mode général, ou celui d'un type (`nil` : comme le général).
+    /// Les choix que les applis ne montrent pas (couleurs, bases, délais) restent tels quels.
+    static func changing(_ stored: String?, kind: SegmentKind? = nil, to mode: SkipMode?) -> String {
+        var root = stored.flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) as? [String: Any] } ?? [:]
+        if let kind {
+            var types = root["types"] as? [String: Any] ?? [:]
+            types[kind.rawValue] = ["enabled": true, "mode": mode?.rawValue ?? "inherit"] as [String: Any]
+            root["types"] = types
+        } else {
+            root["mode"] = (mode ?? .button).rawValue
+        }
+        let data = (try? JSONSerialization.data(withJSONObject: root, options: [.sortedKeys, .withoutEscapingSlashes])) ?? Data("{}".utf8)
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// Un mode général « rien » l'emporte sur le choix de chaque type.

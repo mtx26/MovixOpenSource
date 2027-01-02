@@ -156,7 +156,7 @@ nonisolated struct SourceRepository: Sendable {
                     let fetched = await Self.withTimeout(perRoute) { await fetch(route, vipKey: vipKey) } ?? []
                     let result = await Self.resolveMp4(fetched, swiftflux: swiftflux)
                     log.info("\(route.provider.label, privacy: .public) : \(result.count) source(s), \(result.filter(\.playable).count) jouable(s), \(Self.millis(since: started)) ms")
-                    onPart(Part(order: index, sources: result))
+                    onPart(Part(order: index, sources: result, provider: route.provider))
                 }
             }
             for (offset, extra) in [(Provider.anime, anime), (Provider.vodix, vodix)].enumerated() {
@@ -166,7 +166,7 @@ nonisolated struct SourceRepository: Sendable {
                     let started = ContinuousClock.now
                     let result = await Self.withTimeout(perRoute) { await load(req) } ?? []
                     log.info("\(provider.label, privacy: .public) : \(result.count) source(s), \(Self.millis(since: started)) ms")
-                    onPart(Part(order: routes.count + offset, sources: result))
+                    onPart(Part(order: routes.count + offset, sources: result, provider: provider))
                 }
             }
         }

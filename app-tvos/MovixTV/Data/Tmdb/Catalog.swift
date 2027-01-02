@@ -46,6 +46,9 @@ actor Catalog {
     private let language: @Sendable () -> String
     /// Restriction du profil (0 : aucune ; `nil` : illisible, même après l'avoir demandée).
     private let ageLimit: @Sendable () async -> Int?
+    /// Réglages du profil, où est gardé le choix de la liste d'épisodes ; sans eux, TMDB seul.
+    private let episodeChoices: (@Sendable () async -> [String: String])?
+    private var listsCache: [Int: (until: Date, lists: EpisodeLists?)] = [:]
     private var detailsCache: [String: Details] = [:]
     private var detailsOrder: [String] = []
     /// Rangées déjà reçues, par langue et restriction : la deuxième vague de
@@ -65,13 +68,15 @@ actor Catalog {
 
     init(api: TmdbClient, ages: ContentAges? = nil, anime: AnimeCatalogue? = nil, imdb: ImdbSuggestions? = nil,
          language: @escaping @Sendable () -> String = { "fr-FR" },
-         ageLimit: @escaping @Sendable () async -> Int? = { 0 }) {
+         ageLimit: @escaping @Sendable () async -> Int? = { 0 },
+         episodeChoices: (@Sendable () async -> [String: String])? = nil) {
         self.api = api
         self.ages = ages
         self.anime = anime
         self.imdb = imdb
         self.language = language
         self.ageLimit = ageLimit
+        self.episodeChoices = episodeChoices
     }
 
     /// Restriction à appliquer. Sans moyen de vérifier les âges, une restriction
@@ -265,13 +270,43 @@ actor Catalog {
         }
     }
 
+    /// Fiche d'une série, avec les saisons de la liste d'épisodes choisie.
+    func series(_ id: Int) async throws -> Details { await listed(try await details(type: .tv, id: id)) }
+
+    /// Épisodes d'une saison dans la liste choisie.
+    func listedEpisodes(tvId: Int, season: Int) async throws -> [Episode] {
+        if episodeChoices != nil, let details = try? await listed(rawDetails(type: .tv, id: tvId)),
+           let found = details.lists?.episodes(details.listKind, season: season), !found.isEmpty { return found }
+        return try await episodes(tvId: tvId, season: season)
+    }
+
+    private func listed(_ details: Details) async -> Details {
+        guard let episodeChoices, details.item.type == .tv else { return details }
+        let id = details.item.id, now = Date()
+        var lists = listsCache[id].flatMap { $0.until > now ? $0 : nil }?.lists
+        if listsCache[id].map({ $0.until <= now }) ?? true {
+            // TVmaze lent : la fiche et la lecture ne l'attendent pas.
+            lists = await SourceRepository.withTimeout(.seconds(4)) {
+                await EpisodeLists.load(imdb: details.imdbId, tvdb: details.tvdbId, tmdb: details.episodeCounts)
+            } ?? nil
+            if listsCache.count > 40 { listsCache = [:] }
+            listsCache[id] = (now.addingTimeInterval(lists == nil ? 60 : 15 * 60), lists)
+        }
+        guard let lists else { return details }
+        var details = details
+        details.lists = lists
+        details.listKind = lists.kind(id, await episodeChoices())
+        lists.apply(details.listKind, to: &details)
+        return details
+    }
+
     /// Épisodes déjà diffusés, sans la saison 0. Une saison illisible fait échouer la liste.
     func airedEpisodes(tvId: Int, today: String = RowSpec.isoDay(Date())) async throws -> [AiredEpisode] {
-        let details = try await rawDetails(type: .tv, id: tvId)
+        let details = await listed(try await rawDetails(type: .tv, id: tvId))
         return try await withThrowingTaskGroup(of: [AiredEpisode].self) { group in
             for season in details.seasonNumbers {
                 group.addTask {
-                    try await self.episodes(tvId: tvId, season: season).map {
+                    try await self.listedEpisodes(tvId: tvId, season: season).map {
                         AiredEpisode(season: season, episode: $0.number, airedOn: $0.airDate)
                     }
                 }

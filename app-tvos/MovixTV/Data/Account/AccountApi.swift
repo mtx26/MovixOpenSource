@@ -89,10 +89,10 @@ nonisolated struct AccountApi: Sendable {
         }
     }
 
-    /// « En cours » ou non d'après le compte ; `nil` : il ne connaît pas ce titre.
-    func isInProgress(token: String, profileId: String, type: MediaType, id: Int) async throws -> Bool? {
+    /// Ce que le compte sait d'un titre ; `nil` : il ne le connaît pas.
+    func titleHistory(token: String, profileId: String, type: MediaType, id: Int) async throws -> TitleHistory? {
         let data = try await send("GET", "api/history/title?profileId=\(Self.segment(profileId))&type=\(type.path)&id=\(id)", body: nil, token: token)
-        return try decode(TitleAnswer.self, data).title.map { $0.status == "in_progress" && $0.retired != true }
+        return try decode(TitleAnswer.self, data).title
     }
 
     /// Recommandations du profil ; le serveur les calcule au premier appel, puis les garde.
@@ -163,16 +163,16 @@ nonisolated struct AccountApi: Sendable {
     // MARK: Transport
 
     /// `service` : autre service du site, sur son propre sous-domaine.
-    func send(_ method: String, _ path: String, body: [String: Any]?, token: String?, service: String? = nil) async throws -> Data {
+    func send(_ method: String, _ path: String, body: [String: Any]?, token: String?, service: String? = nil, headers: [String: String] = [:]) async throws -> Data {
         let payload = try body.map { try JSONSerialization.data(withJSONObject: $0) }
         let host = await hosts.current()
         do {
-            return try await perform(method, path, payload: payload, token: token, host: Self.sibling(of: host, service: service))
+            return try await perform(method, path, payload: payload, token: token, headers: headers, host: Self.sibling(of: host, service: service))
         } catch let error as URLError where Self.isUnreachable(error) {
             // Domaine bloqué ou disparu : un autre domaine, un seul essai de plus.
             let next = await hosts.refresh(failed: host)
             guard next != host else { throw error }
-            return try await perform(method, path, payload: payload, token: token, host: Self.sibling(of: next, service: service))
+            return try await perform(method, path, payload: payload, token: token, headers: headers, host: Self.sibling(of: next, service: service))
         }
     }
 
@@ -182,7 +182,7 @@ nonisolated struct AccountApi: Sendable {
         return service + host.dropFirst("api".count)
     }
 
-    private func perform(_ method: String, _ path: String, payload: Data?, token: String?, host: String) async throws -> Data {
+    private func perform(_ method: String, _ path: String, payload: Data?, token: String?, headers: [String: String], host: String) async throws -> Data {
         guard let url = URL(string: "https://\(host)/\(path)") else { throw URLError(.badURL) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = method
@@ -191,17 +191,19 @@ nonisolated struct AccountApi: Sendable {
             request.httpBody = payload
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
         }
+        headers.forEach { request.setValue($1, forHTTPHeaderField: $0) }
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let (data, code) = try await SameHostRedirects.data(for: request, session: session)
         if code == 401 && token != nil { throw AccountError.sessionRevoked }
-        guard (200..<300).contains(code) else { throw Self.refusal(data, status: code) }
+        guard (200..<300).contains(code) else { throw Self.refusal(data, path: path, status: code) }
         return data
     }
 
     /// Le serveur explique ses refus au sujet du code parental.
-    private static func refusal(_ data: Data, status: Int) -> AccountError {
+    private static func refusal(_ data: Data, path: String, status: Int) -> AccountError {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         if status == 400, root?["message"] as? String == "This WatchParty is full." { return .partyFull }
+        if path.hasPrefix("api/referral/"), let reason = root?["code"] as? String { return .refused(reason) }
         guard let reason = root?["code"] as? String, reason.hasPrefix("PARENTAL_CODE_") else { return .http(status) }
         return .parental(reason)
     }
@@ -274,10 +276,7 @@ private nonisolated struct SyncAnswer: Decodable {
     var leftWatchlist: [Title]?
 }
 
-private nonisolated struct TitleAnswer: Decodable {
-    struct Title: Decodable { var status: String?; var retired: Bool? }
-    var title: Title?
-}
+private nonisolated struct TitleAnswer: Decodable { var title: TitleHistory? }
 
 /// Réponse de `GET /api/history/continue` et `/list`, fiche TMDB comprise (`HistoryApi.kt`).
 private nonisolated struct ServerContinueRow: Decodable {

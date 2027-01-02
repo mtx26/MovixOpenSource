@@ -2,30 +2,9 @@ import SwiftUI
 
 /// « Au hasard » : un titre tiré parmi les populaires, à lire tout de suite ou à relancer ; ou choisi par le questionnaire.
 struct SurpriseScreen: View {
-    private enum Kind: CaseIterable, Hashable {
-        case movie, series, anime
-
-        var label: LocalizedStringKey {
-            switch self {
-            case .movie: "Film"
-            case .series: "Série"
-            case .anime: "Animé"
-            }
-        }
-
-        var filters: [DiscoverFilter] {
-            switch self {
-            case .movie: [DiscoverFilter(type: .movie, minRating: 6)]
-            case .series: [DiscoverFilter(type: .tv, minRating: 6)]
-            // Films et séries, la définition du site.
-            case .anime: [MediaType.movie, .tv].map { DiscoverFilter(type: $0, genres: [16], minRating: 6, anime: true) }
-            }
-        }
-    }
-
     @Environment(AppModel.self) private var model
-    @State private var kind = Kind.movie
-    @State private var pool: [Kind: [MediaItem]] = [:]
+    @State private var kind = SurpriseKind.movie
+    @State private var pool: [SurpriseKind: [MediaItem]] = [:]
     @State private var pick: MediaItem?
     @State private var failure: Lucky.Failure?
     @State private var quiz = false
@@ -66,7 +45,7 @@ struct SurpriseScreen: View {
                 LaterButton(item: pick)
             }
             HStack(spacing: Theme.Layout.choiceSpacing) {
-                ForEach(Kind.allCases, id: \.self) { value in
+                ForEach(SurpriseKind.allCases, id: \.self) { value in
                     Button {
                         guard value != kind else { return }
                         (kind, pick) = (value, nil)
@@ -81,25 +60,13 @@ struct SurpriseScreen: View {
     private func draw() async {
         failure = nil
         if pool[kind, default: []].isEmpty {
-            let drawn = await model.catalog.popular(kind.filters)
+            let drawn = await kind.draw(model.catalog)
             guard !Task.isCancelled else { return }
-            pool[kind] = drawn.titles
+            pool[kind] = drawn.titles.shuffled()
             if let failure = drawn.failure { return self.failure = failure }
         }
         guard let next = pool[kind]?.popLast() else { return }
         withAnimation(.easeOut(duration: 0.25)) { pick = next }
-    }
-}
-
-extension Catalog {
-    /// Trois pages au hasard parmi les vingt premières ; un profil limité en a moins.
-    func popular(_ filters: [DiscoverFilter]) async -> (titles: [MediaItem], failure: Lucky.Failure?) {
-        var found: [[MediaItem]?] = []
-        for number in (Array((2...20).shuffled().prefix(2)) + [1]) where Lucky.pool(found).titles.count < 30 {
-            for filter in filters { found.append(try? await page(filter.spec, page: number).items) }
-        }
-        let drawn = Lucky.pool(found)
-        return (drawn.titles.shuffled(), drawn.failure)
     }
 }
 
@@ -300,8 +267,8 @@ private struct SuggestionQuiz: View {
             }
             var down: Lucky.Failure?
             if found == nil {
-                let drawn = await model.catalog.popular([DiscoverFilter(type: searches[0].type, minRating: 6)])
-                (found, down) = (drawn.titles.first { !seen.contains($0.key) } ?? drawn.titles.first, drawn.failure)
+                let drawn = await SurpriseKind.draw(model.catalog, [DiscoverFilter(type: searches[0].type, minRating: 6)])
+                (found, down) = (drawn.titles.filter { !seen.contains($0.key) }.randomElement() ?? drawn.titles.randomElement(), drawn.failure)
             }
             guard !Task.isCancelled else { return }
             let first = seen.isEmpty

@@ -48,12 +48,63 @@ nonisolated struct YearReview: Decodable, Sendable, Equatable {
         let minutes: Int
     }
 
+    struct Hour: Decodable, Sendable, Equatable {
+        let hour: Int
+        let minutes: Double
+    }
+
+    /// `dow` : 1 pour dimanche, comme `Calendar`.
+    struct Weekday: Decodable, Sendable, Equatable {
+        let dow: Int
+        let minutes: Double
+    }
+
+    struct Record: Decodable, Sendable, Equatable {
+        let date: String
+        let minutes: Int
+    }
+
+    struct Community: Decodable, Sendable, Equatable {
+        var commentsPosted: Int?
+        var repliesPosted: Int?
+        var count: Int { (commentsPosted ?? 0) + (repliesPosted ?? 0) }
+    }
+
+    /// Minutes de chaque titre, mois par mois.
+    struct Race: Decodable, Sendable, Equatable {
+        struct Month: Decodable, Sendable, Equatable {
+            let month: Int
+            let minutes: [Double]
+        }
+
+        let items: [Title]
+        let months: [Month]
+    }
+
+    /// Mois d'affilée où un genre ou un format domine.
+    struct Era: Decodable, Sendable, Equatable {
+        let fromMonth: Int
+        let toMonth: Int
+        /// « genre » ou « format ».
+        let kind: String
+        let label: String
+        let share: Double
+        let coverage: Double
+        var title: Title?
+    }
+
     let year: Int
     let stats: Stats
     var persona: Persona?
     var topContent: [Title]
     var topGenres: [Genre]
     var monthlyGraph: [Month]
+    var clock: [Hour]
+    var weekdays: [Weekday]
+    var record: Record?
+    var community: Community?
+    var race: Race?
+    var eras: [Era]
 
     /// Titres de l'année qui ont une fiche, le premier d'abord.
     var top: [Title] { Array(topContent.filter { $0.item != nil }.prefix(5)) }
@@ -67,7 +118,11 @@ nonisolated struct YearReview: Decodable, Sendable, Equatable {
         return (0..<3).map { ($0 + shift) % 3 }
     }
 
-    private enum CodingKeys: String, CodingKey { case year, stats, persona, topContent, topGenres, monthlyGraph }
+    private enum CodingKeys: String, CodingKey {
+        case year, stats, persona, topContent, topGenres, monthlyGraph, community, story
+        case clock = "listeningClock", weekdays = "weekday", record = "recordDay"
+    }
+    private enum StoryKeys: String, CodingKey { case race, eras }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -77,6 +132,13 @@ nonisolated struct YearReview: Decodable, Sendable, Equatable {
         topContent = ((try? c.decode([Lenient<Title>].self, forKey: .topContent)) ?? []).compactMap(\.value)
         topGenres = ((try? c.decode([Lenient<Genre>].self, forKey: .topGenres)) ?? []).compactMap(\.value)
         monthlyGraph = ((try? c.decode([Lenient<Month>].self, forKey: .monthlyGraph)) ?? []).compactMap(\.value)
+        clock = ((try? c.decode([Lenient<Hour>].self, forKey: .clock)) ?? []).compactMap(\.value)
+        weekdays = ((try? c.decode([Lenient<Weekday>].self, forKey: .weekdays)) ?? []).compactMap(\.value)
+        record = try? c.decode(Record.self, forKey: .record)
+        community = try? c.decode(Community.self, forKey: .community)
+        let story = try? c.nestedContainer(keyedBy: StoryKeys.self, forKey: .story)
+        race = try? story?.decode(Race.self, forKey: .race)
+        eras = ((try? story?.decode([Lenient<Era>].self, forKey: .eras)) ?? []).compactMap(\.value)
     }
 }
 

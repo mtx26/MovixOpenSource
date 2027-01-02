@@ -37,8 +37,10 @@ nonisolated enum SyncMerge {
             /favorites_tv/,
             /watchlist_collections/,
             /custom_lists/,
+            /shared_list_favorites/,
             /(?:episode|movie|show)ReleaseAlerts/,
             /live_tv_favorite_channels/,
+            /movixCalendarEntries/,
             /anti_spoiler/,
             /playerNextContent/,
             /settings_disable_history/,
@@ -183,6 +185,12 @@ nonisolated enum SyncMerge {
         let base = baseRaw.flatMap(parse)
         if let list = new as? [Any] {
             let (added, removed) = changes(list, base: base as? [Any] ?? [])
+            // Le serveur range à la fin ce qui a changé : une liste perso déplacée part entière. Elle vient d'être réunie à la sienne.
+            if key == Library.customListsKey, base != nil {
+                let moved = Set((added + removed).map(identity))
+                let after = (base as? [Any] ?? []).map(identity).filter { !moved.contains($0) } + added.map(identity)
+                if after != list.map(identity) { return [SyncOp(key: key, value: value)] }
+            }
             // `arrayAdd` ne remplace pas un élément déjà là : il est d'abord retiré.
             return (removed.compactMap(serialize).map { SyncOp(key: key, change: .arrayRemove($0)) })
                 + (added.compactMap(serialize).map { SyncOp(key: key, change: .arrayAdd($0)) })

@@ -27,7 +27,7 @@ struct DetailsScreen: View {
     @State private var votes = TitleVotes()
     @State private var trailer: VideoClip?
     /// « En cours » d'après le compte ; `nil` : inconnu, la télé décide.
-    @State private var inProgress: Bool?
+    @State private var history: TitleHistory?
     @FocusState private var focusedPlay: Bool
 
     var body: some View {
@@ -59,8 +59,14 @@ struct DetailsScreen: View {
             clips = (try? await model.api.videos(type: item.type, id: item.id, language: Settings.language.tmdbCode)) ?? []
         }
         .task(id: model.accounts.account?.profileId) {
-            inProgress = nil
-            inProgress = await model.isInProgress(item)
+            history = nil
+            let found = await model.titleHistory(item)
+            guard !Task.isCancelled else { return }
+            // La saison proposée suit, sauf si une autre a été choisie entre-temps.
+            let follows = !animePending && season == details.flatMap(firstSeason)
+            history = found
+            model.keep(found, for: item)
+            if follows, item.type == .tv, let details { season = firstSeason(details) }
         }
         // Autre compte : son propre vote.
         .task(id: model.accounts.account?.token) { await votes.load(item, accounts: model.accounts) }
@@ -182,10 +188,10 @@ struct DetailsScreen: View {
     private var resume: (season: Int, episode: Int)? {
         guard item.type == .tv else { return nil }
         if animeMode, let anime {
-            return Library.resumeEpisode(model.store.values, tvId: item.id)
+            return Library.resumeEpisode(model.store.values, tvId: item.id, server: history)
                 .flatMap { AnimeMode.resume(anime, season: $0.season, episode: $0.episode) }
         }
-        return Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired)
+        return Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired, server: history)
     }
 
     private var movieProgress: Progress? {

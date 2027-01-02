@@ -6,7 +6,7 @@ struct TopTenScreen: View {
     @Environment(Router.self) private var router
     @State private var kind = TopTen.Kind.movies
     @State private var period = TopTen.Period.week
-    @State private var sort = TopTen.Sort.viewers
+    @State private var sort = TopTen.Ranking.viewers
     @State private var items: [MediaItem]?
     @State private var failed = false
     @FocusState private var tab: TopTen.Kind?
@@ -31,7 +31,7 @@ struct TopTenScreen: View {
                     }
                     .focusSection()
                     HStack(spacing: Theme.Layout.choiceSpacing) {
-                        ForEach(TopTen.Sort.allCases, id: \.self) { value in
+                        ForEach(TopTen.Ranking.allCases, id: \.self) { value in
                             Button { sort = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == sort, compact: true))
                         }
                     }
@@ -78,44 +78,12 @@ struct TopTenScreen: View {
         do {
             // Restriction illisible : une panne à dire, pas un classement vide.
             try await model.catalog.limitNow()
-            let found = try await model.movix.topTen(kind, period: period, sort: sort)
+            let found = try await model.movix.topTen(kind, period: period, ranking: sort)
             let allowed = await model.catalog.allowedOnly(found) { TitleRef(type: $0.type, id: $0.id) }
             guard !Task.isCancelled else { return }
             items = allowed
         } catch {
             if !Task.isCancelled { failed = true }
-        }
-    }
-}
-
-extension TopTen.Kind {
-    var label: LocalizedStringKey {
-        switch self {
-        case .movies: "Films"
-        case .tv: "Séries"
-        case .anime: "Animés"
-        }
-    }
-}
-
-extension TopTen.Sort {
-    var label: LocalizedStringKey {
-        switch self {
-        case .viewers: "Spectateurs uniques"
-        case .hours: "Heures visionnées"
-        case .sessions: "Vues (sessions)"
-        }
-    }
-}
-
-extension TopTen.Period {
-    var label: LocalizedStringKey {
-        switch self {
-        case .day: "Jour"
-        case .week: "Semaine"
-        case .month: "Mois"
-        case .year: "Année"
-        case .all: "Depuis toujours"
         }
     }
 }

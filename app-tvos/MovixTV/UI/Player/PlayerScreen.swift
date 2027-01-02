@@ -288,7 +288,7 @@ private struct NextInfo: View {
 
     var body: some View {
         if let next = controller.next {
-            let episode = shown(next)
+            let episode = controller.nextEpisode
             HStack(spacing: 24) {
                 // Sans image d'épisode, ou masquée : celle de la série.
                 if let image = episode?.stillPath.map(TmdbImage.still) ?? controller.target.backdropPath.map(TmdbImage.backdrop) {
@@ -314,16 +314,6 @@ private struct NextInfo: View {
                     }
                 }
             }
-        }
-    }
-
-    /// Épisode suivant, sans ce que l'anti-spoil masque.
-    private func shown(_ next: (season: Int, episode: Int)) -> Episode? {
-        let request = controller.target.request
-        let watched = Library.watchedEpisodes(controller.libraryValues, request.tmdbId)
-        return controller.seasonEpisodes[next.season]?.first { $0.number == next.episode }.map {
-            // Le nom d'anime-sama (« Episode 62 ») ne dévoile rien.
-            request.isAnimeMode ? $0 : AntiSpoiler.read(controller.libraryValues).maskedNext($0, watched: watched.contains("S\(next.season)E\(next.episode)"))
         }
     }
 }

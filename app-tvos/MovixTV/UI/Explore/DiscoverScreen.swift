@@ -102,7 +102,7 @@ struct DiscoverScreen: View {
             return DiscoverSort.allCases.map { sort in Choice(label: Text(sort.label), selected: filter.sort == sort) { $0.sort = sort } }
         case .years:
             return [Choice(label: all, selected: filter.years == nil) { $0.years = nil }]
-                + Self.yearChoices.map { years in Choice(label: Self.years(years), selected: filter.years == years) { $0.years = years } }
+                + DiscoverFilter.yearChoices.map { years in Choice(label: Self.years(years), selected: filter.years == years) { $0.years = years } }
         case .rating:
             return [Choice(label: all, selected: filter.minRating == 0) { $0.minRating = 0 }]
                 + [5, 6, 7, 8].map { note in Choice(label: Text(verbatim: "★ \(note)+"), selected: filter.minRating == note) { $0.minRating = note } }
@@ -136,29 +136,7 @@ struct DiscoverScreen: View {
         return names.isEmpty ? nil : Text(verbatim: names.count > 2 ? "\(names[0]) +\(names.count - 1)" : names.joined(separator: ", "))
     }
 
-    /// Les cinq dernières années, puis les décennies.
-    static var yearChoices: [ClosedRange<Int>] {
-        let now = Calendar.current.component(.year, from: Date())
-        return (0..<5).map { (now - $0)...(now - $0) } + stride(from: now / 10 * 10, through: 1950, by: -10).map { $0...($0 + 9) }
-    }
-
     static func years(_ range: ClosedRange<Int>) -> Text {
         range.count == 1 ? Text(verbatim: String(range.lowerBound)) : Text("Années \(String(range.lowerBound))")
-    }
-}
-
-/// Parties du filtre, chacune avec sa rangée de choix.
-enum DiscoverPart: CaseIterable, Hashable {
-    case genres, sort, years, rating, provider, origin
-
-    var label: LocalizedStringKey {
-        switch self {
-        case .genres: "Genres"
-        case .sort: "Tri"
-        case .years: "Année"
-        case .rating: "Note"
-        case .provider: "Plateforme"
-        case .origin: "Origine"
-        }
     }
 }

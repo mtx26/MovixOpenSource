@@ -32,6 +32,25 @@ struct PlayerMenuRulesTests {
         #expect(result.last?.host == "h39")
     }
 
+    /// L'ordre des fournisseurs est celui du site ; dans Vodix, la meilleure image d'abord.
+    @Test func sourcesAreGroupedByProvider() {
+        func vodix(_ quality: String, _ lang: Lang, tag: String? = nil, shown: String? = nil) -> PlaybackSource {
+            PlaybackSource(provider: .vodix, label: "Vodix", language: lang, quality: quality, host: "vodix",
+                           streamUrl: "https://v/\(quality)\(lang)\(tag ?? "")\(shown ?? "")", langTag: tag, shownLang: shown)
+        }
+        let list = [vodix("1080p", .vf, tag: "VFQ"), vodix("1080p", .vf), device("voe"), server(.purstream), server(.kisskh),
+                    vodix("1080p", .vf, shown: "MULTI"), vodix("4K", .vf, shown: "MULTI"), vodix("1080p", .vostfr), server(.links)]
+        func titles(_ limit: Int) -> [String] {
+            PlayerMenuRules.groups(list, limit: limit)[0].sources.map { PlayerMenuRules.title($0, device: false, result: nil, note: nil, grouped: true) }
+        }
+        #expect(PlayerMenuRules.groups(list, limit: 0).map(\.provider) == [.vodix, .links, .purstream, .fstream, .kisskh])
+        #expect(titles(0) == ["MULTI · 4K", "MULTI · 1080p", "VF · 1080p", "VFQ · 1080p", "VOSTFR · 1080p"])
+        #expect(titles(1080) == ["MULTI · 1080p", "VF · 1080p", "VFQ · 1080p", "VOSTFR · 1080p", "MULTI · 4K"])
+        #expect(PlayerMenuRules.title(device("voe"), device: false, result: nil, note: nil, grouped: true) == "VF · voe")
+        // Chaque fournisseur a sa place : aucune source ne disparaît de la liste.
+        #expect(PlayerMenuRules.groups(Provider.allCases.map { server($0) }, limit: 0).count == Provider.allCases.count)
+    }
+
     @Test func qualityTargetsListEachSourceOnce() {
         let done = device("uqload", extracted: true)
         let targets = PlayerMenuRules.qualityTargets(sources: [server(.vodix), done],

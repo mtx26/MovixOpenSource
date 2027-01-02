@@ -23,7 +23,7 @@ test('profil pas encore lu : dernière limite connue de ce profil, sinon inconnu
 });
 
 test('limite inconnue : seules les pages sans titres restent ouvertes', () => {
-  for (const path of ['/settings', '/auth', '/auth/google', '/login-bip39', '/profile-selection', '/profile-management', '/tv', '/tv-login', '/help/x', '/vip']) {
+  for (const path of ['/settings', '/auth', '/auth/google', '/login-bip39', '/profile-selection', '/profile-management', '/tv', '/tv-login', '/help/x', '/vip', '/app-check']) {
     assert.equal(isAgeFreePath(path), true, path);
   }
   for (const path of ['/', '/movies', '/tv/12', '/tv-shows', '/movie/1', '/watch/movie/1', '/profile', '/search', '/live-tv', '/vip-x']) {

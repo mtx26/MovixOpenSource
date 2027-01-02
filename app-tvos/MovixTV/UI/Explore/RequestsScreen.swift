@@ -122,20 +122,6 @@ private struct RequestCard: View {
     }
 }
 
-private extension TitleRequest {
-    func card(_ title: String = "") -> MediaItem {
-        MediaItem(id: tmdbId, type: type, title: title, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)
-    }
-}
-
-private extension AppModel {
-    /// Fiche du titre demandé ; « Inconnu » si elle ne se lit pas.
-    func title(of request: TitleRequest) async -> MediaItem? {
-        if let item = try? await catalog.details(type: request.type, id: request.tmdbId).item { return item }
-        return Task.isCancelled ? nil : request.card(String(localized: "Inconnu", bundle: L10n.bundle))
-    }
-}
-
 /// Une demande : son état, ce qu'en dit l'équipe, son historique.
 struct RequestScreen: View {
     let request: TitleRequest

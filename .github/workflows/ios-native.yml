@@ -1,0 +1,190 @@
+name: Native iPhone app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'app-ios/**'
+      - 'app-tvos/**'
+      - 'src/data/rows.json'
+      - '.github/workflows/ios-native.yml'
+      - '.github/actions/apple-tv/**'
+  push:
+    branches:
+      - 'feat/app-ios-*'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Les Mac sont rares : ce qui se vérifie sans eux passe d'abord.
+  linux:
+    name: Check what does not need a Mac
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tv: ${{ steps.changes.outputs.tv }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check the Swift syntax
+        run: |
+          find app-ios app-tvos -name '*.swift' -not -path '*/scripts/*' -print0 |
+            xargs -0 -P 4 -n 20 swiftc -frontend -parse -enable-bare-slash-regex
+
+      - name: Check the texts, the help pages and the keyword list
+        run: |
+          # Un texte écrit deux fois reste un JSON valide : la deuxième version gagne sans rien dire.
+          python3 - <<'PY'
+          import collections, json
+          def once(pairs):
+              twice = [key for key, count in collections.Counter(key for key, _ in pairs).items() if count > 1]
+              assert not twice, f"Textes en double : {twice}"
+              return dict(pairs)
+          json.load(open("app-tvos/MovixTV/Resources/Localizable.xcstrings", encoding="utf-8"), object_pairs_hook=once)
+          PY
+          python3 app-ios/scripts/build-help.py --check
+          python3 app-tvos/scripts/export-keywords.py
+          git diff --exit-code -- app-tvos/MovixTV/Resources/keywords.json
+
+      # Comparé au dernier essai réussi, pas à l'envoi d'avant : un essai annulé n'a rien vérifié.
+      - name: See whether the code shared with the Apple TV changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TV=true
+          for SHA in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios-native.yml/runs?status=success&per_page=50" --jq '.workflow_runs[].head_sha'); do
+            git merge-base --is-ancestor "$SHA" HEAD 2> /dev/null || continue
+            # Un essai d'avant cette action n'a pas essayé l'Apple TV.
+            git cat-file -e "$SHA:.github/actions/apple-tv/action.yml" 2> /dev/null || continue
+            if git diff --quiet "$SHA" HEAD -- app-tvos src/data/rows.json src/services/cineGraph/keywords.ts .github/actions/apple-tv .github/workflows; then TV=false; fi
+            echo "Dernier essai réussi : $SHA"
+            break
+          done
+          echo "tv=$TV" | tee -a "$GITHUB_OUTPUT"
+
+  test:
+    name: Build and test on the simulators
+    needs: linux
+    # Un essai que GitHub n'a pas démarré se relance ; à la quatrième tentative, un Mac Intel, plus lent mais plus libre.
+    runs-on: ${{ github.run_attempt > 3 && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: ${{ github.run_attempt > 3 && 150 || 75 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Vidéo libre (Big Buck Bunny) des essais, gardée hors de cette branche pour ne pas la copier.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: mtx26/MovixOpenSource
+          ref: 51dd21cfe246484dcdb979c088b75ccb59a0cf69
+          path: app-ios/build/mock
+          sparse-checkout: tools/mock/media/hls
+
+      # Même choix que tvos.yml : l'image garde Xcode 16 par défaut.
+      - name: Select the newest Xcode
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$XCODE" ]; then
+            echo "Xcode 26 ou plus introuvable sur ce runner" >&2
+            exit 1
+          fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Pick an iPhone simulator
+        run: |
+          if ! xcrun simctl list runtimes available | grep -q iOS; then
+            xcodebuild -downloadPlatform iOS
+          fi
+          DEVICE="$(xcrun simctl list devices available | grep -E '^\s+iPhone [0-9]+ Pro \(' | tail -n 1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+          test -n "$DEVICE"
+          xcrun simctl list devices available | grep "$DEVICE"
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+
+      # La clé TMDB est celle du site, déjà publique dans PreMid/.
+      - name: Read the public TMDB key
+        run: |
+          KEY="$(sed -nE "s/^export const TMDB_API_KEY = '([0-9a-f]{32})'.*/\1/p" PreMid/core/constants.ts)"
+          test -n "$KEY"
+          echo "::add-mask::$KEY"
+          echo "MOVIX_TMDB_KEY=$KEY" >> "$GITHUB_ENV"
+
+      - name: Run the shared tests, then watch a movie
+        working-directory: app-ios
+        env:
+          TEST_RUNNER_MOVIX_FAKE_VIDEO: http://127.0.0.1:8123/master.m3u8
+        run: |
+          set -o pipefail
+          python3 -m http.server 8123 --bind 127.0.0.1 --directory build/mock/tools/mock/media/hls > build/video.log 2>&1 &
+          xcodebuild test \
+            -project MovixPhone.xcodeproj \
+            -scheme MovixPhone \
+            -destination "platform=iOS Simulator,id=$DEVICE" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/tests.xcresult \
+            -parallel-testing-enabled NO \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
+            OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Check the English texts and the help pages
+        run: |
+          python3 app-tvos/scripts/check-strings.py app-ios/build/DerivedData
+          python3 app-ios/scripts/build-help.py --check
+
+      - name: Export the screenshots
+        if: always()
+        working-directory: app-ios/build
+        run: |
+          xcrun xcresulttool export attachments --path tests.xcresult --output-path screenshots
+          tail -n 5 video.log
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: movix-iphone-screenshots-${{ github.run_number }}
+          path: app-ios/build/screenshots
+          if-no-files-found: ignore
+
+      - name: Build the release configuration for a device
+        working-directory: app-ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project MovixPhone.xcodeproj \
+            -scheme MovixPhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package the unsigned IPA
+        working-directory: app-ios/build
+        run: |
+          mkdir -p ipa/Payload
+          ditto DerivedData/Build/Products/Release-iphoneos/MovixPhone.app ipa/Payload/MovixPhone.app
+          cd ipa
+          zip -X -q -y -r movix-iphone.ipa Payload
+          unzip -tq movix-iphone.ipa
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: movix-iphone-${{ github.run_number }}
+          path: app-ios/build/ipa/movix-iphone.ipa
+          if-no-files-found: error
+
+      # Sur le même Mac, même si l'iPhone a échoué : les deux résultats d'un seul essai.
+      - name: Test the Apple TV app
+        if: ${{ !cancelled() && needs.linux.outputs.tv == 'true' }}
+        uses: ./.github/actions/apple-tv

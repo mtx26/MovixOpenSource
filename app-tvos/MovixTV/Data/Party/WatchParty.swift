@@ -27,6 +27,9 @@ final class WatchParty {
     private(set) var room: PartyRoom
     private(set) var members: [PartyMember] = []
     private(set) var messages: [PartyMessage] = []
+    /// Personnes dont les messages sont masqués ici seulement.
+    var muted: Set<String> = []
+    var heard: [PartyMessage] { muted.isEmpty ? messages : messages.filter { $0.isSystem || !muted.contains($0.senderId) } }
     /// Demandes de prendre les commandes, pour l'hôte.
     private(set) var requests: [PartyControl.Request] = []
     /// Synchro : qui le salon attend.
@@ -135,7 +138,9 @@ final class WatchParty {
     /// Vote ouvert, auquel cette personne n'a pas répondu.
     var voting: Bool { vote?.voted == false && voteLeft > 0 }
     /// Le serveur ne laisse annuler une pause qu'à l'hôte et aux co-hôtes.
-    var canCancelPause: Bool { pauseLeft > 0 && (isHost || inControl(me)) }
+    var canCancelPause: Bool { pauseLeft > 0 && canPause }
+    /// Arrêter la vidéo de tous ; les autres demandent un vote.
+    var canPause: Bool { isHost || inControl(me) }
     var canChat: Bool { room.chatEnabled != false || isHost }
     func isMine(_ message: PartyMessage) -> Bool { message.senderId == me }
     func isMe(_ member: PartyMember) -> Bool { member.id == me }
@@ -359,6 +364,10 @@ final class WatchParty {
         vote?.voted = true
     }
     func cancelPause() { socket?.emit("pause:cancel") }
+    /// Pause minutée, ou le vote qui la demande.
+    func pause(seconds: Int) { socket?.emit(canPause ? "pause:start" : "vote:request", ["duration": seconds]) }
+    /// Réservé à l'hôte par le serveur.
+    func delete(_ message: PartyMessage) { socket?.emit("message:delete", ["messageId": message.id]) }
     func takeBack(from member: PartyMember) { socket?.emit("control:revoke", ["participantId": member.id]) }
     func askControl() { socket?.emit("control:request") }
     func answer(_ request: PartyControl.Request, yes: Bool) {

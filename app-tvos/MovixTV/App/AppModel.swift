@@ -132,13 +132,20 @@ final class AppModel {
         let tmdb = api
         let movix = MovixApi(session: session, hosts: accounts.api.hosts)
         self.movix = movix
+        // shortcut: les télés gardent TMDB seul, tant que le choix de la liste n'est pas dans leur fiche.
+        #if os(iOS)
+        let episodeChoices: (@Sendable () async -> [String: String])? = { [store] in await store.values }
+        #else
+        let episodeChoices: (@Sendable () async -> [String: String])? = nil
+        #endif
         let catalog = Catalog(
             api: api,
             ages: ContentAges.onDisk { type, id in try await tmdb.age(type: type, id: id) },
             anime: AnimeCatalogue(api: movix),
             imdb: ImdbSuggestions(session: session),
             language: { Settings.language.tmdbCode },
-            ageLimit: { await accounts.resolveAgeLimit() }
+            ageLimit: { await accounts.resolveAgeLimit() },
+            episodeChoices: episodeChoices
         )
         self.catalog = catalog
         sync = SyncManager(store: store, accounts: accounts)
@@ -194,16 +201,23 @@ final class AppModel {
 
     // MARK: Lecture
 
-    /// Épisode que la fiche d'une série proposerait : celui à reprendre d'après l'historique, sinon le premier.
-    func episodeToPlay(_ tvId: Int) async -> PlayRequest {
-        let details = try? await catalog.details(type: .tv, id: tvId)
+    /// Ce que la fiche proposerait : le film, ou l'épisode à reprendre d'après l'historique, sinon le premier.
+    func requestToPlay(_ item: MediaItem) async -> PlayRequest {
+        // Le compte ne doit jamais retenir la lecture longtemps.
+        let account = accounts.account
+        let found = await SourceRepository.withTimeout(.seconds(4)) { await self.titleHistory(item) } ?? nil
+        let history = isCurrent(account) ? found : nil
+        keep(history, for: item)
+        guard item.type == .tv else { return PlayRequest(type: .movie, tmdbId: item.id) }
+        let tvId = item.id
+        let details = try? await catalog.series(tvId)
         if let details, details.animation, AnimeMode.onByDefault(tvId), let work = await anime.series(tvId) {
-            let at = Library.resumeEpisode(store.values, tvId: tvId).flatMap { AnimeMode.resume(work, season: $0.season, episode: $0.episode) }
+            let at = Library.resumeEpisode(store.values, tvId: tvId, server: history).flatMap { AnimeMode.resume(work, season: $0.season, episode: $0.episode) }
             let season = at?.season ?? AnimeMode.ranks(work).first ?? 1
             return PlayRequest(type: .tv, tmdbId: tvId, season: season,
                                episode: at?.episode ?? AnimeMode.episodes(work, season: season).first?.number ?? 1, anime: true)
         }
-        let at = Library.resumeEpisode(store.values, tvId: tvId, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired)
+        let at = Library.resumeEpisode(store.values, tvId: tvId, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired, server: history)
         return PlayRequest(type: .tv, tmdbId: tvId, season: at?.season ?? details?.seasonNumbers.first ?? 1, episode: at?.episode ?? 1)
     }
 
@@ -232,7 +246,7 @@ final class AppModel {
             // Numéros d'anime-sama : les dates de TMDB seraient celles d'autres épisodes.
             if request.isAnimeMode { return nil }
             if request.anime == nil, await anime.startsInAnimeMode(request) { return nil }
-            let list = try? await catalog.episodes(tvId: request.tmdbId, season: request.season ?? 1)
+            let list = try? await catalog.listedEpisodes(tvId: request.tmdbId, season: request.season ?? 1)
             let day = list?.first { $0.number == request.episode ?? 1 }?.airDate
             if let day, Airing.matters(day), let imdb = try? await catalog.details(type: .tv, id: request.tmdbId).imdbId,
                let instant = await SourceRepository.withTimeout(.milliseconds(1_500), {
@@ -490,14 +504,25 @@ final class AppModel {
     }
 
     /// Ce que le compte dit d'un titre ; `nil` : sans compte, inconnu ou pas de réponse.
-    func isInProgress(_ item: MediaItem) async -> Bool? {
+    func titleHistory(_ item: MediaItem) async -> TitleHistory? {
         guard let account = accounts.account else { return nil }
         do {
-            return try await accounts.api.isInProgress(token: account.token, profileId: account.profileId, type: item.type, id: item.id)
+            let found = try await accounts.api.titleHistory(token: account.token, profileId: account.profileId, type: item.type, id: item.id)
+            // Profil changé pendant la lecture : l'historique de l'ancien ne passe pas dans le nouveau.
+            return isCurrent(account) ? found : nil
         } catch {
             accounts.leaveIfRevoked(error, token: account.token)
             return nil
         }
+    }
+
+    private func isCurrent(_ account: Account?) -> Bool {
+        accounts.account?.token == account?.token && accounts.account?.profileId == account?.profileId
+    }
+
+    /// Position exacte d'un autre appareil : gardée ici sans la renvoyer au compte, qui l'a déjà.
+    func keep(_ history: TitleHistory?, for item: MediaItem) {
+        if let history { store.setAll(history.seed(store.values, type: item.type, id: item.id), notify: false) }
     }
 
     func canWatchlist(_ item: MediaItem, inProgress: Bool? = nil) -> Bool {
@@ -533,7 +558,7 @@ final class AppModel {
     func verifyNext() async {
         for entry in unverifiedNext {
             guard let season = entry.season, let episode = entry.episode,
-                  let details = try? await catalog.details(type: .tv, id: entry.id) else { continue }
+                  let details = try? await catalog.series(entry.id) else { continue }
             guard !Task.isCancelled else { return }
             // Numéros d'anime-sama : la fiche TMDB ne les connaît pas.
             if details.animation, AnimeMode.onByDefault(entry.id) || details.episodeCounts.isEmpty {

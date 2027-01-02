@@ -115,6 +115,11 @@ nonisolated extension Library {
         return [key: text(map)]
     }
 
+    /// Épisodes sortis des saisons d'avant, puis de la saison jusqu'à cet épisode compris.
+    static func upTo(_ aired: [AiredEpisode], season: Int, episode: Int) -> [String] {
+        aired.filter { $0.season > 0 && ($0.season, $0.episode) <= (season, episode) }.map(\.name)
+    }
+
     /// Épisodes plus vus : la série n'est plus vue en entier non plus.
     static func unmarkEpisodes(_ values: [String: String], tvId: Int, _ names: [String]) -> [String: String?] {
         let key = watchedEpisodesKey(tvId)
@@ -260,6 +265,31 @@ nonisolated extension Library {
 
     static func deleteList(_ values: [String: String], _ id: String) -> [String: String?] {
         [customListsKey: text(array(values[customListsKey]).filter { ($0 as? [String: Any]).flatMap(listId) != id })]
+    }
+
+    /// Nouvel ordre des listes, donné par leurs identifiants.
+    static func orderLists(_ values: [String: String], _ ids: [String]) -> [String: String?] {
+        [customListsKey: text(reordered(array(values[customListsKey]), ids) { ($0 as? [String: Any]).flatMap(listId) })]
+    }
+
+    /// Nouvel ordre des titres d'une liste, donné par leurs clés (`movie:42`).
+    static func orderItems(_ values: [String: String], list id: String, _ keys: [String]) -> [String: String?] {
+        editList(values, id) { list in
+            list["items"] = reordered(list["items"] as? [Any] ?? [], keys) { raw in
+                idOf(raw).flatMap { id in ((raw as? [String: Any])?["type"] as? String).map { "\($0):\(id)" } }
+            }
+        }
+    }
+
+    /// Les éléments nommés prennent le nouvel ordre ; les autres (sagas, titres filtrés) ne bougent pas.
+    private static func reordered(_ elements: [Any], _ keys: [String], by key: (Any) -> String?) -> [Any] {
+        let named = Dictionary(elements.compactMap { element in key(element).map { ($0, element) } }) { first, _ in first }
+        let slots = elements.indices.filter { key(elements[$0]).map(keys.contains) ?? false }
+        let wanted = keys.compactMap { named[$0] }
+        guard slots.count == wanted.count else { return elements }
+        var out = elements
+        for (slot, element) in zip(slots, wanted) { out[slot] = element }
+        return out
     }
 
     private static func editList(_ values: [String: String], _ id: String, _ edit: (inout [String: Any]) -> Void) -> [String: String?] {

@@ -158,6 +158,35 @@ struct LibraryTests {
         #expect(resume() == [2, 3])
     }
 
+    /// Mêmes cas que `accountEpisodeWinsWhenNewer` d'Android TV.
+    @Test func theAccountEpisodeWinsWhenNewer() throws {
+        func server(_ s: Int, _ e: Int, _ at: String, watched: Bool = false, anime: Bool = false) throws -> TitleHistory {
+            try JSONDecoder().decode(TitleHistory.self, from: Data(#"{"animeMode":\#(anime),"estimated":true,"position":60,"duration":1000,"season":\#(s),"episode":\#(e),"lastWatchedAt":"\#(at)","episodes":[{"season":\#(s),"episode":\#(e),"watched":\#(watched)},{"episode":null}]}"#.utf8))
+        }
+        func resume(_ values: [String: String], _ history: TitleHistory) -> [Int]? {
+            Library.resumeEpisode(values, tvId: 72, counts: [1: 8, 2: 6], lastAired: (2, 6), server: history).map { [$0.season, $0.episode] }
+        }
+        #expect(try resume([:], server(1, 4, "2026-01-01T00:00:00.000Z")) == [1, 4])
+        #expect(try resume([:], server(1, 8, "2026-01-01T00:00:00.000Z", watched: true)) == [2, 1])
+        let local = ["progress_tv_72_s1_e2": progress(300, 1000, "2026-06-01T00:00:00Z")]
+        #expect(try resume(local, server(1, 4, "2020-01-01T00:00:00.000Z")) == [1, 2])
+        #expect(try resume(local, server(1, 4, "2999-01-01T00:00:00.000Z")) == [1, 4])
+        #expect(try resume(local, server(1, 4, "2999-01-01T00:00:00.000Z", anime: true)) == [1, 2])
+    }
+
+    @Test func onlyAnExactPositionOfTheAccountIsKept() throws {
+        func seed(_ json: String, _ values: [String: String] = [:], _ type: MediaType = .movie) throws -> [String: String] {
+            try JSONDecoder().decode(TitleHistory.self, from: Data(json.utf8)).seed(values, type: type, id: 5).compactMapValues(\.self)
+        }
+        let film = #"{"position":600,"duration":6000,"lastWatchedAt":"2026-06-01T00:00:00.000Z"}"#
+        #expect(try Library.progress(seed(film), "progress_5") == Progress(position: 600, duration: 6000, timestamp: "2026-06-01T00:00:00.000Z"))
+        #expect(try seed(film, ["progress_5": progress(10, 6000, "2020-01-01T00:00:00Z")]).isEmpty)
+        #expect(try seed(#"{"position":600,"duration":6000,"estimated":true}"#).isEmpty)
+        let episode = #"{"position":600,"duration":6000,"season":1,"episode":2,"lastWatchedAt":"2026-06-01T00:00:00.000Z"}"#
+        #expect(try seed(episode, ["progress_tv_5_s1_e2": progress(10, 6000, "2020-01-01T00:00:00Z")], .tv).keys.sorted() == ["progress_tv_5_s1_e2"])
+        #expect(try seed(episode, ["progress_tv_5_s1_e2": progress(10, 6000, "2026-07-01T00:00:00Z")], .tv).isEmpty)
+    }
+
     @Test func watchedEpisodesKeepSiteShape() {
         var values: [String: String] = [:]
         values["watched_episodes_tv_9"] = Library.markWatched(values, tvId: 9, season: 1, episode: 2)

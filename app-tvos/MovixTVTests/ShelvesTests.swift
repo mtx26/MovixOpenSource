@@ -50,6 +50,14 @@ struct ShelvesTests {
         #expect(Library.ids(values["watched_tv"]).isEmpty)
     }
 
+    /// « Marquer vu jusqu'ici » : S3 É2 marque les saisons 1 et 2, puis S3 É1 et É2.
+    @Test func watchedUpToHereTakesTheSeasonsBefore() {
+        let aired = [(0, 1), (1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (3, 2), (3, 3), (4, 1)].map { AiredEpisode(season: $0.0, episode: $0.1, airedOn: "2026-01-01") }
+        #expect(Library.upTo(aired, season: 3, episode: 2) == ["S1E1", "S1E2", "S2E1", "S2E2", "S3E1", "S3E2"])
+        #expect(Library.upTo(aired, season: 2, episode: 1) == ["S1E1", "S1E2", "S2E1"])
+        #expect(Library.upTo(aired, season: 1, episode: 1) == ["S1E1"])
+    }
+
     @Test func aShowAndItsEpisodesAgree() {
         let aired = [AiredEpisode(season: 1, episode: 1, airedOn: "2026-01-01"), AiredEpisode(season: 1, episode: 2, airedOn: "2026-02-01")]
         // Tout est vu : la série aussi.
@@ -91,6 +99,17 @@ struct ShelvesTests {
         #expect(Library.customLists(values).first?.name == "Vite")
         apply(Library.deleteList(values, "5000"), to: &values)
         #expect(Library.customLists(values).isEmpty)
+    }
+
+    /// Nouvel ordre : ce qui n'est pas montré (saga, liste abîmée) garde sa place.
+    @Test func customListsAndTheirTitlesAreReordered() throws {
+        var values = ["custom_lists": #"[{"id":"1","name":"A","items":[{"id":1,"type":"movie"},{"id":9,"type":"collection"},{"id":1,"type":"tv"},{"id":2,"type":"movie"}]},{"name":"abîmée"},{"id":"2","name":"B","items":[]}]"#]
+        apply(Library.orderItems(values, list: "1", ["movie:2", "movie:1", "tv:1"]), to: &values)
+        #expect(Library.customLists(values).first?.items.map { "\($0.type):\($0.id)" } == ["movie:2", "collection:9", "movie:1", "tv:1"])
+        apply(Library.orderLists(values, ["2", "1"]), to: &values)
+        #expect(Library.customLists(values).map(\.id) == ["2", "1"])
+        let raw = try #require(try JSONSerialization.jsonObject(with: Data(values["custom_lists"]!.utf8)) as? [[String: Any]])
+        #expect(raw.map { $0["name"] as? String } == ["B", "abîmée", "A"])
     }
 
     /// Même liste changée sur la télé et sur le site : les titres sont réunis.

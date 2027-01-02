@@ -98,7 +98,7 @@ final class AccountManager {
     /// Nom montré sur le site (« Connecter Apple TV salon ? »), 40 caractères au plus.
     var deviceName: String {
         let name = UIDevice.current.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return String((name.isEmpty ? "Apple TV" : name).prefix(40))
+        return String((name.isEmpty ? UIDevice.current.model : name).prefix(40))
     }
 
     /// L'écran de liaison n'est proposé seul qu'une fois, au premier lancement.
