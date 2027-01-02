@@ -211,6 +211,7 @@ private struct LiveControls: View {
                     deck.controls = false
                 }
                 if deck.canPip { button("Image dans l'image", "pip.enter", action: deck.togglePip) }
+                RouteButton().frame(width: 44, height: 44).accessibilityLabel(Text(verbatim: "AirPlay"))
             }
             button("Fermer", "xmark", action: onClose)
         }
