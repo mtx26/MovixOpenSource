@@ -206,8 +206,8 @@ export interface Details extends Item {
   /** Vidéo du bouton « Bande-annonce » et du bandeau. */
   trailer: { key: string; name: string } | null;
   similar: Item[];
-  /** Proposé à la fin d'un film : la première recommandation de TMDB, comme sur le site. */
-  suggestion: Item | null;
+  /** « Tu pourrais aimer », à la fin d'un film : les trois premières recommandations de TMDB, comme sur le site. */
+  ideas: Item[];
   age: number | null;
   studio: string;
   /** Jours de sortie d'un film, pour son alerte ; absent d'une série. */
@@ -267,7 +267,7 @@ export async function details(type: MediaType, id: number, related = true): Prom
     trailer: pickTrailer<any>(spoken(tmdbLang().slice(0, 2)), spoken('en')) || null,
     videos: sortDetailsVideos<any>(videos),
     similar,
-    suggestion: (type === 'movie' && results(d.recommendations).length > 0 && similar[0]) || null,
+    ideas: type === 'movie' && results(d.recommendations).length > 0 ? similar.slice(0, 3) : [],
     age: a,
     releases: type === 'movie' ? movieReleaseDays(parseMovieReleases(d.release_dates, d.release_date)) : undefined,
     next: nextEpisodeOf(d),

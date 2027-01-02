@@ -169,7 +169,10 @@
     <string name="player_skip_recap">Skip recap</string>
     <string name="player_skip_credits">Skip credits</string>
     <string name="player_skip_preview">Skip preview</string>
-    <string name="player_next_film">Next movie</string>
+    <string name="player_saga_next">Next in the saga</string>
+    <string name="player_saga_play">Play movie</string>
+    <string name="player_ideas_title">You might like</string>
+    <string name="player_ideas_keys">OK: see details · Back: exit</string>
     <string name="player_next_in">Next episode in %d s</string>
     <string name="player_next_keys">OK: play · Back: watch credits</string>
     <string name="player_next_keys_end">OK: play · Back: exit</string>

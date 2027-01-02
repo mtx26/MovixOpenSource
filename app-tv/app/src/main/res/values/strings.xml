@@ -171,7 +171,10 @@
     <string name="player_skip_recap">Passer le résumé</string>
     <string name="player_skip_credits">Passer le générique</string>
     <string name="player_skip_preview">Passer l\'aperçu</string>
-    <string name="player_next_film">Film suivant</string>
+    <string name="player_saga_next">La suite de la saga</string>
+    <string name="player_saga_play">Lancer le film</string>
+    <string name="player_ideas_title">Tu pourrais aimer</string>
+    <string name="player_ideas_keys">OK : voir la fiche · Retour : quitter</string>
     <string name="player_next_in">Épisode suivant dans %d s</string>
     <string name="player_next_keys">OK : lancer · Retour : regarder le générique</string>
     <string name="player_next_keys_end">OK : lancer · Retour : quitter</string>

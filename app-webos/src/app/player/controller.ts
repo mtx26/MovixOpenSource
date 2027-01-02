@@ -8,6 +8,7 @@ import { allows, limit } from '../lib/age';
 import { langName, releasing, scheduled, seasonName, t } from '../lib/i18n';
 import { creditsStartOf } from '../../../../src/utils/watchProgress';
 import * as library from '../lib/library';
+import { nextVolume } from '../lib/releases';
 import * as select from '../lib/select';
 import * as service from '../lib/service';
 import { deviceId, get, json, playback, prefs, setJson, setPlayback } from '../lib/store';
@@ -242,7 +243,7 @@ export class Player {
     this.stop();
     Object.assign(this, {
       target, phase: 'loading', loadingText: 'player_loading', sources: [], device: [], ratings: {}, failed: new Set(), gone: new Set(), checking: new Set(), current: null, position: 0, duration: 0, buffered: 0,
-      subtitle: '', sub: { kind: 'off' }, subOffset: this.keptOffset(target), searched: [], segments: [], next: null, episodeTitle: '', ended: false, asked: false, subManual: false, subKept: null, cues: [], height: 0, extracting: null,
+      subtitle: '', sub: { kind: 'off' }, subOffset: this.keptOffset(target), searched: [], segments: [], next: null, volume: null, episodeTitle: '', ended: false, asked: false, subManual: false, subKept: null, cues: [], height: 0, extracting: null,
       reason: '', picked: null, unsupported: [], qualities: {}, qualityCheck: null,
     });
     this.extractions.clear();
@@ -257,6 +258,9 @@ export class Player {
     if (refused) {
       this.phase = refused;
       return this.changed();
+    }
+    if (!tv && this.info && this.info.saga) {
+      nextVolume(this.info.saga.id, target.id).then((film) => alive() && (this.volume = film), () => {});
     }
     const isAnime = !!this.info && this.info.animation;
     this.work = tv && isAnime ? await Promise.race([anime.series(target.id), pause(15000).then(() => null)]) : null;
@@ -1004,9 +1008,14 @@ export class Player {
   private get passage(): Segment | null {
     return this.segments.filter((s) => this.position >= s.start && this.position < s.end - 1)[0] || null;
   }
-  /** Film à proposer à la fin de celui-ci ; jamais dans un salon, qui choisit ensemble. */
+  private volume: tmdb.Item | null = null;
+  /** La suite de la saga, à la fin d'un film ; jamais dans un salon, qui choisit ensemble. */
   get film(): tmdb.Item | null {
-    return this.target.type === 'movie' && !this.together && this.info ? this.info.suggestion : null;
+    return this.together ? null : this.volume;
+  }
+  /** « Tu pourrais aimer », à la fin d'un film sans suite ; jamais dans un salon. */
+  get ideas(): tmdb.Item[] {
+    return this.together || this.volume || !this.info ? [] : this.info.ideas;
   }
   /** Passage en cours à proposer de sauter. */
   get segment(): Segment | null {
@@ -1028,9 +1037,9 @@ export class Player {
     else this.seek(s.end);
     return true;
   }
-  /** Fin de la vidéo, s'il y a une suite à proposer : générique annoncé, sinon les 25 dernières secondes. */
+  /** Fin de l'épisode, s'il y en a un autre : générique annoncé, sinon les 25 dernières secondes. */
   get nearEnd(): boolean {
-    if ((!this.next && !this.film) || !this.started || this.duration < 60) return false;
+    if (!this.next || !this.started || this.duration < 60) return false;
     const credits = this.creditsStart;
     return this.position >= (credits === null ? this.duration - 25 : credits);
   }
