@@ -75,7 +75,7 @@
     <string name="calendar_error">Calendrier injoignable</string>
     <string name="calendar_partial">Certaines sorties n\'ont pas pu être chargées.</string>
     <string name="alert_add">M’alerter</string>
-    <string name="alert_remove">Ne plus me prévenir</string>
+    <string name="alert_active">Alerte activée</string>
     <string name="alert_tomorrow">sort demain</string>
     <string name="alert_on">sort le %s</string>
     <string name="alert_today">sort aujourd’hui</string>
