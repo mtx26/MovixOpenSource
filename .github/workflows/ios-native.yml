@@ -8,6 +8,7 @@ on:
       - 'app-tvos/**'
       - 'src/data/rows.json'
       - '.github/workflows/ios-native.yml'
+      - '.github/actions/apple-tv/**'
   push:
     branches:
       - 'feat/app-ios-*'
@@ -20,10 +21,57 @@ permissions:
   contents: read
 
 jobs:
+  # Les Mac sont rares : ce qui se vérifie sans eux passe d'abord.
+  linux:
+    name: Check what does not need a Mac
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tv: ${{ steps.changes.outputs.tv }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Check the Swift syntax
+        run: |
+          find app-ios app-tvos -name '*.swift' -not -path '*/scripts/*' -print0 |
+            xargs -0 -P 4 -n 20 swiftc -frontend -parse -enable-bare-slash-regex
+
+      - name: Check the texts, the help pages and the keyword list
+        run: |
+          python3 -m json.tool app-tvos/MovixTV/Resources/Localizable.xcstrings > /dev/null
+          python3 app-ios/scripts/build-help.py --check
+          python3 app-tvos/scripts/export-keywords.py
+          git diff --exit-code -- app-tvos/MovixTV/Resources/keywords.json
+
+      # Comparé au dernier essai réussi, pas à l'envoi d'avant : un essai annulé n'a rien vérifié.
+      - name: See whether the code shared with the Apple TV changed
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TV=true
+          for SHA in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ios-native.yml/runs?status=success&per_page=50" --jq '.workflow_runs[].head_sha'); do
+            git merge-base --is-ancestor "$SHA" HEAD 2> /dev/null || continue
+            # Un essai d'avant cette action n'a pas essayé l'Apple TV.
+            git cat-file -e "$SHA:.github/actions/apple-tv/action.yml" 2> /dev/null || continue
+            if git diff --quiet "$SHA" HEAD -- app-tvos src/data/rows.json src/services/cineGraph/keywords.ts .github/actions/apple-tv .github/workflows; then TV=false; fi
+            echo "Dernier essai réussi : $SHA"
+            break
+          done
+          echo "tv=$TV" | tee -a "$GITHUB_OUTPUT"
+
   test:
-    name: Build and test on the iPhone simulator
-    runs-on: macos-15
-    timeout-minutes: 45
+    name: Build and test on the simulators
+    needs: linux
+    # Un essai que GitHub n'a pas démarré se relance ; à la quatrième tentative, un Mac Intel, plus lent mais plus libre.
+    runs-on: ${{ github.run_attempt > 3 && 'macos-15-intel' || 'macos-15' }}
+    timeout-minutes: ${{ github.run_attempt > 3 && 150 || 75 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -127,3 +175,8 @@ jobs:
           name: movix-iphone-${{ github.run_number }}
           path: app-ios/build/ipa/movix-iphone.ipa
           if-no-files-found: error
+
+      # Sur le même Mac, même si l'iPhone a échoué : les deux résultats d'un seul essai.
+      - name: Test the Apple TV app
+        if: ${{ !cancelled() && needs.linux.outputs.tv == 'true' }}
+        uses: ./.github/actions/apple-tv
