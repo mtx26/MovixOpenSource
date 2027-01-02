@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// Connexion : le compte reste sur le site. L'appli montre un code, la page du site l'accepte.
-/// Même échange que sur les télés ; ici la page s'ouvre sur le même appareil.
+/// Connexion : la page du site s'ouvre dans l'appli, et accepte le code de cet iPhone.
+/// Même échange que sur les télés ; le code sert aussi depuis un autre appareil.
 struct LinkScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
     @State private var start: LinkStart?
     @State private var page: URL?
     @State private var expiresAt: Date?
     @State private var failed = false
+    @State private var login = WebLogin()
+    /// La page s'ouvre seule une fois ; fermée par la personne, elle attend le bouton.
+    @State private var opened = false
     /// Chaque nouvelle valeur demande un nouveau code (expiration, échec).
     @State private var generation = 0
     /// Code parental donné, ou pas demandé : vaut pour toute la feuille.
@@ -48,22 +50,26 @@ struct LinkScreen: View {
                 Image("MovixWordmark").resizable().scaledToFit().frame(height: 34).accessibilityLabel(Text(verbatim: "Movix"))
                 VStack(spacing: 10) {
                     Text("Relie ton compte").font(.title.bold())
-                    Text("Ouvre la page Movix, connecte-toi, puis accepte ce code. Reviens ensuite ici : l'appli se connecte toute seule.")
+                    Text("Connecte-toi avec Google, Discord ou ta phrase secrète, puis accepte la liaison.")
                         .font(.subheadline).foregroundStyle(Ink.muted)
                 }
-                Text(verbatim: start?.userCode ?? "·····")
-                    .font(.system(size: 44, weight: .heavy, design: .monospaced)).tracking(8)
-                    .frame(maxWidth: .infinity, minHeight: 92)
-                    .background(Ink.card, in: RoundedRectangle(cornerRadius: 16))
-                    .textSelection(.enabled)
-                    .accessibilityLabel(Text(verbatim: start?.userCode.map(String.init).joined(separator: " ") ?? ""))
-                Button { if let page { openURL(page) } } label: { Label("Ouvrir la page Movix", systemImage: "safari") }
+                Button { if let page { login.open(page) } } label: { Label("Se connecter", systemImage: "person.crop.circle") }
                     .buttonStyle(WideButtonStyle())
                     .disabled(page == nil)
-                status.font(.footnote).foregroundStyle(failed ? Theme.error : Ink.muted)
-                if let page, let host = page.host() {
-                    Text("Sur un autre appareil : \(host + page.path())").font(.footnote).foregroundStyle(Ink.muted)
+                    .accessibilityIdentifier("web-login")
+                VStack(spacing: 12) {
+                    if let page, let host = page.host() {
+                        Text("Sur un autre appareil : \(host + page.path())").font(.footnote).foregroundStyle(Ink.muted)
+                    }
+                    Text(verbatim: start?.userCode ?? "·····")
+                        .font(.system(size: 28, weight: .heavy, design: .monospaced)).tracking(6)
+                        .textSelection(.enabled)
+                        .accessibilityLabel(Text(verbatim: start?.userCode.map(String.init).joined(separator: " ") ?? ""))
+                    status.font(.footnote).foregroundStyle(failed ? Theme.error : Ink.muted)
                 }
+                .padding(16)
+                .frame(maxWidth: .infinity)
+                .background(Ink.card, in: RoundedRectangle(cornerRadius: 16))
             }
             .multilineTextAlignment(.center)
             .foregroundStyle(.white)
@@ -71,6 +77,7 @@ struct LinkScreen: View {
         }
         .background(Ink.background)
         .task(id: generation) { await requestAndPoll() }
+        .onDisappear { login.close() }
     }
 
     @ViewBuilder
@@ -89,6 +96,8 @@ struct LinkScreen: View {
 
     private func requestAndPoll() async {
         (start, page, expiresAt) = (nil, nil, nil)
+        // Code remplacé : la page ouverte porte l'ancien.
+        login.close()
         let accounts = model.accounts, api = accounts.api
         let linkStart: LinkStart
         do {
@@ -105,6 +114,10 @@ struct LinkScreen: View {
         page = URL(string: ApiHostResolver.verificationURL(linkStart, apiHost: apiHost))
         let deadline = Date.now.addingTimeInterval(TimeInterval(linkStart.expiresIn))
         (expiresAt, start) = (deadline, linkStart)
+        if !opened, let page {
+            opened = true
+            login.open(page)
+        }
 
         var interval = max(linkStart.interval, 3)
         polling: while Date.now < deadline {

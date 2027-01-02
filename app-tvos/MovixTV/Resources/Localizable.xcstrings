@@ -9538,26 +9538,6 @@
         }
       }
     },
-    "Ouvre la page Movix, connecte-toi, puis accepte ce code. Reviens ensuite ici : l'appli se connecte toute seule." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Movix page, sign in, then accept this code. Then come back here: the app signs in by itself."
-          }
-        }
-      }
-    },
-    "Ouvrir la page Movix" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Movix page"
-          }
-        }
-      }
-    },
     "Sur un autre appareil : %@" : {
       "localizations" : {
         "en" : {
@@ -9864,6 +9844,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "not playable on this iPhone (%@)"
+          }
+        }
+      }
+    },
+    "Connecte-toi avec Google, Discord ou ta phrase secrète, puis accepte la liaison." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with Google, Discord or your secret phrase, then accept the link."
           }
         }
       }

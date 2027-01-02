@@ -88,7 +88,13 @@ final class TourTests: XCTestCase {
         tab("profile")
         if app.buttons["Se connecter"].firstMatch.waitForExistence(timeout: 5) {
             app.buttons["Se connecter"].firstMatch.tap()
-            snapshot("u01-relier", wait: 2)
+            snapshot("u00-autorisation", wait: 2)
+            // Question du système, posée hors de l'appli, dans la langue du simulateur.
+            let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let allow = system.buttons.matching(NSPredicate(format: "label IN {'Continuer', 'Continue'}")).firstMatch
+            XCTAssertTrue(allow.waitForExistence(timeout: 10), "La page de connexion ne s'ouvre pas dans l'appli")
+            allow.tap()
+            snapshot("u01-relier", wait: 1)
         }
         let member = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Camille'")).firstMatch
         XCTAssertTrue(member.waitForExistence(timeout: 40), app.debugDescription)
