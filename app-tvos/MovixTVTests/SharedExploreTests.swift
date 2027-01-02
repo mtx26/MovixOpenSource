@@ -62,6 +62,12 @@ struct SharedExploreTests {
             let json = try JSONSerialization.data(withJSONObject: ["id": 1, "parts": parts])
             #expect(try JSONDecoder().decode(TmdbSaga.self, from: json).saga.films.map(\.id) == c["ids"] as? [Int], "\(c["name"] ?? "")")
         }
+        for c in try #require(rules["sagaNext"]) {
+            let parts = try #require(c["parts"] as? [[String: Any]]).map { $0.merging(["title": "F"]) { $1 } }
+            let json = try JSONSerialization.data(withJSONObject: ["id": 1, "parts": parts])
+            let next = try JSONDecoder().decode(TmdbSaga.self, from: json).saga.next(after: try #require(c["id"] as? Int), today: try #require(c["today"] as? String))
+            #expect(next?.id == c["next"] as? Int, "\(c["name"] ?? "")")
+        }
         for c in try #require(rules["sagaName"]) {
             #expect(Saga(id: 1, name: c["full"] as? String ?? "").title == c["shown"] as? String, "\(c["name"] ?? "")")
         }

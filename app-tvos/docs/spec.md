@@ -186,8 +186,9 @@ la liste commune à toutes les applis.
   choisie dans le lecteur l'emporte.
 - Épisode suivant automatique coupé : sa carte reste à l'écran jusqu'au choix.
   Sans épisode suivant, la vidéo se ferme.
-- Fin d'un film : une carte propose le premier film recommandé par TMDB, comme
-  sur les autres télés. Son bouton est dans la carte, pas celui du système.
+- Fin d'un film, comme sur les autres télés et le site : rien au générique, puis
+  la suite de sa saga, ou « Tu pourrais aimer » avec trois films recommandés par
+  TMDB. Les boutons sont dans la proposition, pas ceux du système.
 - Son et sous-titres d'office : règle commune (`src/utils/autoTracks.ts`). Les
   sous-titres intégrés au flux restent au menu du système et n'y entrent pas.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
