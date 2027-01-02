@@ -32,7 +32,7 @@ class CineTextTest {
         val cast = item(CineZoneKind.CAST, CineReason.SharedCast(listOf("A", "B", "C", "D", "E").mapIndexed { n, name -> person(n, name) }), CineReason.Themes(listOf("robot"), listOf(TmdbNamed(18, "Drame"))))
         assertEquals("avec A +4", t.chip(cast))
         assertEquals(listOf("Casting en commun avec « Un » : A, B, C, D et 1 autre", "Thèmes en commun : robot", "Genres en commun : Drame"), t.why(cast))
-        assertEquals("A, B, C, D", t.link(cast))
+        assertEquals("A, B, C et D", t.link(cast))
         assertEquals("Joue Zoé dans « Un »", t.why(item(CineZoneKind.TEAM, CineReason.Plays("Zoé"))).single())
         assertEquals("à l'affiche", t.chip(item(CineZoneKind.TEAM, CineReason.Plays(null))))
         assertEquals("Volet 2 sur 3 de la saga Trio", t.why(item(CineZoneKind.SAGA, CineReason.Saga("Trio", 2, 3))).single())
