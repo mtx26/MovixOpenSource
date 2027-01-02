@@ -137,10 +137,12 @@ struct CommentList: View {
             Button("Annuler", role: .cancel) {}
             Button("Enregistrer") { Task { await thread?.edit(comment, String(draft.prefix(500))) } }
         }
-        .confirmationDialog("Supprimer ce commentaire ?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { comment in
+        .alert("Supprimer ce commentaire ?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { comment in
+            Button("Annuler", role: .cancel) {}
             Button("Supprimer", role: .destructive) { Task { await thread?.delete(comment) } }
         }
-        .confirmationDialog("Pourquoi le signaler ?", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), titleVisibility: .visible, presenting: reporting) { comment in
+        .alert("Pourquoi le signaler ?", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), presenting: reporting) { comment in
+            Button("Annuler", role: .cancel) {}
             ForEach(CommentReport.allCases, id: \.self) { reason in Button(reason.label) { Task { await thread?.report(comment, reason) } } }
         }
         .alert(thread?.problem?.message ?? "OK", isPresented: Binding(get: { thread?.problem != nil }, set: { if !$0 { thread?.problem = nil } })) { Button("OK") {} }

@@ -224,7 +224,8 @@ private struct ProfileEditorScreen: View {
         }
         .interactiveDismissDisabled(busy != nil)
         .parentalGate($parentalRequest)
-        .confirmationDialog("Supprimer ce profil ?", isPresented: $deleting, titleVisibility: .visible) {
+        .alert("Supprimer ce profil ?", isPresented: $deleting) {
+            Button("Annuler", role: .cancel) {}
             Button("Supprimer", role: .destructive, action: delete)
         } message: { Text("« \(draft.original?.name ?? "") », son historique et ses listes seront effacés partout.") }
     }

@@ -101,6 +101,15 @@ final class Router {
         tab = .library
     }
 
+    /// Après un lancement, à la place de la page « Télécharger » ; le film en cours continue en petit.
+    func openDownloads() {
+        var pages = path
+        if case .download = pages.last { pages.removeLast() }
+        if pages.last != .downloads { pages.append(.downloads) }
+        path = pages
+        if playing != nil { minimized = true }
+    }
+
     /// Titre pas encore sorti, le temps de la question.
     struct Upcoming { var day: String; var target: PlayTarget }
     private(set) var upcoming: Upcoming?

@@ -118,6 +118,12 @@ final class TourTests: XCTestCase {
         app.swipeDown()
         app.swipeDown()
         open("Télécharger", as: "t55-telecharger")
+        open("Garder sur l'iPhone", as: "t56-telechargement-lance")
+        XCTAssertTrue(app.navigationBars["Téléchargements"].exists, "Lancer un téléchargement ouvre « Téléchargements »")
+        let cancel = app.buttons["cancel-download"].firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), "Un téléchargement s'annule")
+        cancel.tap()
+        XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Le téléchargement annulé disparaît")
     }
 
     /// Ce qui demande un compte : liaison, profils, réglages, pages des membres et TV en direct.
@@ -157,6 +163,11 @@ final class TourTests: XCTestCase {
             open(page, as: "u1\(String(UnicodeScalar(UInt8(97 + index))))-\(page)")
             back()
         }
+
+        back()
+        open("Se déconnecter", as: "u20-deconnexion", wait: 2)
+        XCTAssertTrue(app.alerts.buttons["Annuler"].exists, "Se déconnecter peut s'annuler")
+        app.alerts.buttons["Annuler"].tap()
 
         tab("Explorer")
         for (index, page) in ["Wrapped", "WatchParty", "Listes partagées", "Greenlight"].enumerated() {

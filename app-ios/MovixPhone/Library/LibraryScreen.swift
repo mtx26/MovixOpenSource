@@ -153,7 +153,8 @@ struct LibraryScreen: View {
             Button("Annuler", role: .cancel) {}
             Button("Enregistrer") { save(naming) }
         }
-        .confirmationDialog("Supprimer cette liste ?", isPresented: $deleting, titleVisibility: .visible) {
+        .alert("Supprimer cette liste ?", isPresented: $deleting) {
+            Button("Annuler", role: .cancel) {}
             Button("Supprimer", role: .destructive) {
                 guard let list else { return }
                 router.libraryPart = .lists

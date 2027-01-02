@@ -2137,6 +2137,46 @@
         }
       }
     },
+    "%lld %% · Voir les téléchargements" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld%% · View downloads"
+          }
+        }
+      }
+    },
+    "Voir les téléchargements" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View downloads"
+          }
+        }
+      }
+    },
+    "Annuler le téléchargement" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel download"
+          }
+        }
+      }
+    },
+    "Le téléchargement a échoué. Touche pour réessayer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The download failed. Tap to try again."
+          }
+        }
+      }
+    },
     "Annuler la pause" : {
       "localizations" : {
         "en" : {
@@ -10510,16 +10550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld%%"
-          }
-        }
-      }
-    },
-    "Le téléchargement a échoué." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The download failed."
           }
         }
       }

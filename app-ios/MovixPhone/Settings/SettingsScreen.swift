@@ -212,7 +212,8 @@ private struct PlaybackForm: View {
             } footer: { Text(EncryptedDns.shared.summary) }
             Button("Rétablir les préférences par défaut") { resetting = true }
         }
-        .confirmationDialog("Rétablir les préférences de lecture ?", isPresented: $resetting, titleVisibility: .visible) {
+        .alert("Rétablir les préférences de lecture ?", isPresented: $resetting) {
+            Button("Annuler", role: .cancel) {}
             Button("Rétablir", role: .destructive) { save(PlaybackPrefs()) }
         }
         .onChange(of: scope, initial: true) { prefs = PlaybackSettings.prefs(scope: scope) }
@@ -513,7 +514,8 @@ private struct VipForm: View {
                 } else { Text("Aucune clé VIP.") }
             }
         }
-        .confirmationDialog("Supprimer la clé VIP ?", isPresented: $removing, titleVisibility: .visible) {
+        .alert("Supprimer la clé VIP ?", isPresented: $removing) {
+            Button("Annuler", role: .cancel) {}
             Button("Supprimer la clé", role: .destructive) { Task { await model.removeVip() } }
         } message: { Text("Elle est retirée de cet iPhone et de ton profil. Garde-la si tu veux la saisir de nouveau.") }
     }

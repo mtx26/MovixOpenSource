@@ -4,6 +4,7 @@ import SwiftUI
 struct DownloadScreen: View {
     @State var target: PlayTarget
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @State private var found: [PlaybackSource] = []
     @State private var searching = true
     @State private var episodes: [Episode] = []
@@ -151,16 +152,19 @@ struct DownloadScreen: View {
     @ViewBuilder
     private var keepButton: some View {
         let item = DownloadStore.shared.item(target, profile: model.downloadProfile)
-        Button { Task { await keep() } } label: {
-            switch item?.state {
-            case .ready: Label("Sur l'iPhone", systemImage: "checkmark")
-            case .loading: Text("\(Int((item?.ratio ?? 0) * 100)) %")
-            case .failed: Label("Réessayer", systemImage: "arrow.down.to.line")
-            case nil: Label("Garder sur l'iPhone", systemImage: "arrow.down.to.line")
+        let kept = item?.state == .ready || item?.state == .loading
+        Button { if kept { router.openDownloads() } else { Task { await keep() } } } label: {
+            if starting { ProgressView().tint(.white) } else {
+                switch item?.state {
+                case .ready: Label("Voir les téléchargements", systemImage: "checkmark")
+                case .loading: Text("\(Int((item?.ratio ?? 0) * 100)) % · Voir les téléchargements")
+                case .failed: Label("Réessayer", systemImage: "arrow.down.to.line")
+                case nil: Label("Garder sur l'iPhone", systemImage: "arrow.down.to.line")
+                }
             }
         }
         .buttonStyle(WideButtonStyle())
-        .disabled(starting || source == nil || item?.state == .ready || item?.state == .loading)
+        .disabled(starting || source == nil && !kept)
     }
 
     private var free: String? {
@@ -217,5 +221,7 @@ struct DownloadScreen: View {
         await DownloadStore.shared.keep(controller, source: source)
         controller.stop()
         starting = false
+        // Page quittée entre-temps, ou titre refusé : on reste où on est.
+        if case .download = router.path.last, DownloadStore.shared.item(target, profile: model.downloadProfile) != nil { router.openDownloads() }
     }
 }

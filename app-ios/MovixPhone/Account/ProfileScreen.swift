@@ -70,7 +70,8 @@ struct ProfileScreen: View {
             .padding(.horizontal, Ink.side)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .confirmationDialog("Se déconnecter de cet appareil ?", isPresented: $leaving, titleVisibility: .visible) {
+        .alert("Se déconnecter de cet appareil ?", isPresented: $leaving) {
+            Button("Annuler", role: .cancel) {}
             Button("Se déconnecter", role: .destructive) { Task { await model.sync.signOut() } }
         } message: { Text("L'historique et les listes seront effacés de cet iPhone, pas de ton compte. La clé VIP est retirée de l'iPhone.") }
         .parentalGate($parentalRequest)

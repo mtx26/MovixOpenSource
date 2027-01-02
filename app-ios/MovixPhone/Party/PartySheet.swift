@@ -87,7 +87,8 @@ private struct RoomForm: View {
             }
             Button("Quitter le salon", role: .destructive) { model.leaveParty() }
         }
-        .confirmationDialog("Retirer \(removing?.nickname ?? "") du salon ?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+        .alert("Retirer \(removing?.nickname ?? "") du salon ?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button("Annuler", role: .cancel) {}
             Button("Retirer du salon", role: .destructive) { if let removing { party.remove(removing) } }
         }
     }

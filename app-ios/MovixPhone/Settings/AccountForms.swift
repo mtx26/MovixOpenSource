@@ -157,8 +157,9 @@ struct PrivacyForm: View {
             }
         }
         .task(id: model.accounts.account?.profileId) { await load() }
-        .confirmationDialog(question == .history ? "Désactiver l'historique ?" : "Désactiver la collecte de données ?",
-                            isPresented: Binding { question != nil } set: { if !$0 { question = nil } }, titleVisibility: .visible, presenting: question) { asked in
+        .alert(question == .history ? "Désactiver l'historique ?" : "Désactiver la collecte de données ?",
+                            isPresented: Binding { question != nil } set: { if !$0 { question = nil } }, presenting: question) { asked in
+            Button("Annuler", role: .cancel) {}
             switch asked {
             case .history: Button("Effacer et désactiver", role: .destructive) { Task { await stopHistory() } }
             case .collection: Button("Supprimer et désactiver", role: .destructive) { Task { await stopCollection() } }
@@ -312,8 +313,9 @@ struct SessionsForm: View {
         .overlay { if model.accounts.account == nil { StateView(icon: "person.crop.circle", title: "Connecte-toi pour voir tes sessions.") } }
         .task(id: model.accounts.account?.userId) { await load() }
         .refreshable { await load() }
-        .confirmationDialog("Déconnecter cette session ?", isPresented: Binding { closing != nil } set: { if !$0 { closing = nil } },
-                            titleVisibility: .visible, presenting: closing) { session in
+        .alert("Déconnecter cette session ?", isPresented: Binding { closing != nil } set: { if !$0 { closing = nil } },
+                            presenting: closing) { session in
+            Button("Annuler", role: .cancel) {}
             Button("Déconnecter", role: .destructive) { Task { await close(session) } }
         } message: { Text(verbatim: name($0)) }
         .parentalGate($parentalRequest)
@@ -487,7 +489,8 @@ struct DataForm: View {
             } footer: { Text("Tes listes, ta progression, tes clés et la limite d'âge ne changent pas.") }
         }
         .task { file = Self.export(model.store.values) }
-        .confirmationDialog("Réinitialiser tous les réglages ?", isPresented: $resetting, titleVisibility: .visible) {
+        .alert("Réinitialiser tous les réglages ?", isPresented: $resetting) {
+            Button("Annuler", role: .cancel) {}
             Button("Réinitialiser", role: .destructive) { reset() }
         } message: { Text("Lecture, sous-titres, apparence, accueil, anti-spoil et performance reviennent comme au début.") }
     }

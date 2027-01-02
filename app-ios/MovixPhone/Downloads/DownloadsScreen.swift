@@ -5,6 +5,7 @@ import SwiftUI
 /// Titres gardés sur l'iPhone par le profil en cours.
 struct DownloadsScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @State private var playing: Download?
 
     private var items: [Download] {
@@ -14,8 +15,19 @@ struct DownloadsScreen: View {
     var body: some View {
         List {
             ForEach(items) { item in
-                Button { playing = item } label: { DownloadRow(item: item) }
-                    .disabled(item.state != .ready)
+                HStack(spacing: 4) {
+                    Button { if item.state == .ready { playing = item } else { router.push(.download(item.target)) } } label: { DownloadRow(item: item) }
+                        .buttonStyle(PressStyle())
+                        .allowsHitTesting(item.state != .loading)
+                    if item.state != .ready {
+                        Button { DownloadStore.shared.remove(item.id) } label: {
+                            Image(systemName: "xmark.circle.fill").font(.title2).foregroundStyle(Ink.muted).frame(width: 44, height: 44).contentShape(.rect)
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(item.state == .loading ? Text("Annuler le téléchargement") : Text("Supprimer"))
+                        .accessibilityIdentifier("cancel-download")
+                    }
+                }
                     .listRowBackground(Color.clear)
                     .swipeActions { Button("Supprimer", role: .destructive) { DownloadStore.shared.remove(item.id) } }
             }
@@ -54,7 +66,7 @@ private struct DownloadRow: View {
                     switch item.state {
                     case .ready: Text(verbatim: item.source)
                     case .loading: item.needsApp ? Text("\(Int(item.ratio * 100)) % · garde Movix ouvert") : Text("\(Int(item.ratio * 100)) %")
-                    case .failed: Text("Le téléchargement a échoué.").foregroundStyle(Theme.error)
+                    case .failed: Text("Le téléchargement a échoué. Touche pour réessayer.").foregroundStyle(Theme.error)
                     }
                 }
                 .font(.footnote).foregroundStyle(Ink.muted).lineLimit(2)
@@ -71,17 +83,24 @@ private struct DownloadRow: View {
 struct KeepChip: View {
     let controller: PlayerController
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
 
     var body: some View {
         // Limite inconnue : rien ne se garde, comme rien ne s'affiche.
         if model.accounts.ageLimit != nil, controller.current != nil {
             let item = DownloadStore.shared.item(controller.target, profile: model.downloadProfile)
             switch item?.state {
-            case .ready: Chip(label: Text("Sur l'iPhone"), icon: "checkmark.circle.fill") {}.disabled(true)
-            case .loading: Chip(label: Text("\(Int((item?.ratio ?? 0) * 100)) %"), icon: "arrow.down.circle") {}.disabled(true)
+            case .ready: Chip(label: Text("Sur l'iPhone"), icon: "checkmark.circle.fill") { router.openDownloads() }
+            case .loading: Chip(label: Text("\(Int((item?.ratio ?? 0) * 100)) %"), icon: "arrow.down.circle") { router.openDownloads() }
             case .failed, nil:
                 Chip(label: item == nil ? Text("Garder") : Text("Réessayer"), icon: "arrow.down.circle") {
-                    Task { await DownloadStore.shared.keep(controller) }
+                    Task {
+                        let target = controller.target
+                        await DownloadStore.shared.keep(controller)
+                        // Film réduit, fermé ou changé entre-temps : on reste où on est.
+                        if router.playing != nil, !router.minimized, controller.target == target,
+                           DownloadStore.shared.item(target, profile: model.downloadProfile) != nil { router.openDownloads() }
+                    }
                 }
             }
         }
