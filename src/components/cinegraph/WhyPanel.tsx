@@ -193,7 +193,7 @@ export default function WhyPanel({ map, itemKey, docked, onClose, onSelect, onEx
           )}
           <h2 className="cg-why-title">{entity.title}</h2>
           <div className="cg-why-meta">
-            <span className={`cinegraph-type-badge ${entity.type}`}>
+            <span className="cinegraph-type-badge">
               {t(entity.type === 'movie' ? 'cinegraph.filmLabel' : entity.type === 'tv' ? 'cinegraph.seriesLabel' : 'cinegraph.artistLabel')}
             </span>
             {entity.year && <span>{entity.year}</span>}
