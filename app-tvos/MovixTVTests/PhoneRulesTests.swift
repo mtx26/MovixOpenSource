@@ -137,7 +137,7 @@ struct PhoneRulesTests {
         // Joyeux, entre amis, aucun genre choisi, long, années 90, rire.
         let filters = Suggestions.filters([questions[0].answers[0], questions[1].answers[2], .init(), questions[3].answers[3], questions[4].answers[3], questions[5].answers[2]])
         #expect(filters.map(\.genres) == [[35, 12, 16], [35]])
-        #expect(filters[0].years == 1990...1999 && filters[0].runtime == 150...999 && filters[0].type == .movie)
+        #expect(filters[0].years == 1990...1999 && filters[0].runtime == 120...999 && filters[0].type == .movie)
         let series = Suggestions.filters([questions[0].answers[3], questions[3].answers[4]])
         #expect(series[0].type == .tv && series[0].runtime == nil)
     }

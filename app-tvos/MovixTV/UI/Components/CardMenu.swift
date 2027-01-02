@@ -85,16 +85,16 @@ private struct ShelfButtons: View {
         let listed = model.isIn(.watchlist, item), favorite = model.isIn(.favorites, item), watched = model.isIn(.watched, item)
         if listed || (!started && model.canWatchlist(item)) {
             Button { toggle(.watchlist) } label: {
-                Label(listed ? "Retirer de « À voir »" : "Ajouter à « À voir »", systemImage: listed ? "minus" : "plus")
+                Label(listed ? "Retirer de « À voir »" : "Ajouter à « À voir »", systemImage: listed ? "bookmark.fill" : "bookmark")
             }
         }
         Button { toggle(.favorites) } label: {
-            Label(favorite ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: favorite ? "heart.slash" : "heart")
+            Label(favorite ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: favorite ? "heart.fill" : "heart")
         }
         Button { toggle(.watched) } label: {
-            Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: watched ? "eye.slash" : "eye")
+            Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: "checkmark")
         }
-        Button { router.overlay = .lists(item.listItem) } label: { Label("Ajouter à une liste", systemImage: "bookmark") }
+        Button { router.overlay = .lists(item.listItem) } label: { Label("Ajouter à une liste", systemImage: "text.badge.plus") }
     }
 
     /// Sans affiche connue, la fiche est lue d'abord : le titre a son image dans la liste.
@@ -140,7 +140,7 @@ private struct EpisodeMenu: ViewModifier {
             }
             if isAired || watched {
                 Button { set(!watched, [episode]) } label: {
-                    Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: watched ? "eye.slash" : "eye")
+                    Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: "checkmark")
                 }
             }
             if isAired, season > 1 || aired.contains(where: { $0.number < episode.number }) {

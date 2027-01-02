@@ -144,11 +144,11 @@ struct SagaScreen: View {
         let listed = Library.sagas(model.store.values, .watchlist).contains { $0.id == saga.id }
         let favorite = Library.sagas(model.store.values, .favorites).contains { $0.id == saga.id }
         return HStack(spacing: 10) {
-            Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: { Label("À voir", systemImage: listed ? "checkmark" : "plus") }
+            Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: { Label("À voir", systemImage: listed ? "bookmark.fill" : "bookmark") }
                 .accessibilityAddTraits(listed ? .isSelected : [])
             Button { model.store.setAll(Library.toggleSaga(model.store.values, .favorites, saga)) } label: { Label("Favoris", systemImage: favorite ? "heart.fill" : "heart") }
                 .accessibilityAddTraits(favorite ? .isSelected : [])
-            Button { router.overlay = .lists(saga.listItem) } label: { Label("Listes", systemImage: "bookmark") }
+            Button { router.overlay = .lists(saga.listItem) } label: { Label("Listes", systemImage: "text.badge.plus") }
         }
         .buttonStyle(WideButtonStyle(primary: false))
     }

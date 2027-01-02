@@ -43,8 +43,13 @@ final class TourTests: XCTestCase {
     private func open(_ label: String, as name: String, wait: TimeInterval = 4) -> Bool {
         func find() -> XCUIElement? {
             let tabs = app.tabBars.firstMatch, bar = tabs.exists ? tabs.frame : .zero
+            let pages = app.navigationBars.firstMatch, top = pages.exists ? pages.frame : .zero
             return app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).allElementsBoundByIndex
-                .first { $0.isHittable && !bar.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
+                .first { button in
+                    let frame = button.frame
+                    // Une tuile passée sous la barre du haut ne reçoit pas le toucher ; un bouton de la barre, si.
+                    return button.isHittable && !bar.contains(CGPoint(x: frame.midX, y: frame.midY)) && (frame.minY >= top.maxY || top.insetBy(dx: 0, dy: -2).contains(frame))
+                }
         }
         // Sans élan d'abord : un balayage rapide saute par-dessus des lignes.
         func step() {
