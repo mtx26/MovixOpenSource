@@ -453,7 +453,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     enabled = listable,
                 )
                 if (filmAlert || awaited.isNotEmpty()) PillButton(
-                    stringResource(if (filmAlert) R.string.alert_remove else R.string.alert_add),
+                    stringResource(if (filmAlert) R.string.alert_active else R.string.alert_add),
                     onClick = {
                         if (filmAlert) container.appScope.launch { container.store.update(ReleaseAlerts.MOVIES) { ReleaseAlerts.remove(it, item.id) } }
                         else { release = awaited.singleOrNull(); asking = true }
