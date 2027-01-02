@@ -117,6 +117,11 @@ struct PosterGrid<Header: View>: View {
         }
         .scrollClipDisabled()
         .onChange(of: focused) { if let focused { last = focused } }
+        .onChange(of: router.path.isEmpty) { _, home in
+            // Retour d'une fiche : la page redonne sinon la sélection à son onglet (`claimRootFocus`).
+            guard tabbed, home, let last, cells.contains(where: { $0.id == last }) else { return }
+            Task { @MainActor in await holdFocus($focused, on: last) }
+        }
         .onChange(of: cells.map(\.id)) { old, new in
             // Le titre choisi vient d'être retiré : son voisin prend la sélection, ou l'onglet s'il était seul.
             guard tabbed, let rootFocus, rootFocus.wrappedValue == nil,
