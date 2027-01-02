@@ -22,14 +22,15 @@ export function ProviderScreen({ provider }: { provider: Provider }) {
   return (
     <div class="scroll sub" data-sy="row" data-off="324">
       <h1 class="tt cut">{provider.name}</h1>
-      <div class="chips" data-row data-sx="24" data-block>
+      {/* Des boutons, pas des onglets : leur fond part de la marge du titre. */}
+      <div class="chips" data-row data-sx="48" data-block style={{ paddingLeft: '48px' }}>
         <Button icon="film" label={t('nav_movies')} onOk={() => open('movie')} />
         <Button icon="tv" label={t('nav_series')} onOk={() => open('tv')} />
       </div>
       {!l.value && <Spinner />}
       {l.value && !l.value.length && <p class="body nope">{t(limit() ? 'age_grid_empty' : 'grid_empty')}</p>}
       {(l.value || []).map((r, n) => (
-        <Strip key={r.id} title={NAMES[r.id] ? titleOf(ROWS[NAMES[r.id]]) : t(`genre_${r.id}`)} kind="day">
+        <Strip key={r.id} title={NAMES[r.id] ? titleOf(ROWS[NAMES[r.id]]) : t(`genre_${r.id}`)} kind="day" pad={168}>
           {r.items.map((i, k) => (
             <TitlePoster key={keyOf(i)} item={i} auto={!n && !k} />
           ))}
