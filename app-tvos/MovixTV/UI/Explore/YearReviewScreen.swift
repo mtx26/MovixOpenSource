@@ -125,6 +125,8 @@ struct YearScreen: View {
             }
             .buttonStyle(PillButtonStyle())
             .focused($quizButton)
+            // Sur toute la largeur : sinon Bas, depuis la dernière affiche, ne trouve rien.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .focusSection()
         }
     }
