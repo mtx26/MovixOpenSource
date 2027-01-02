@@ -50,7 +50,7 @@ export interface NextContentPrefs {
   autoplaySeconds: number;
 }
 
-const STORAGE_KEY = 'playerNextContent';
+export const NEXT_CONTENT_KEY = 'playerNextContent';
 
 export const NEXT_CONTENT_PREFS_CHANGE_EVENT = 'movix-next-content-prefs-changed';
 
@@ -93,7 +93,7 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
  * (ou par une autre plateforme via la synchro) ne doit jamais casser le
  * lecteur. Toute valeur inconnue retombe sur le défaut.
  */
-function sanitize(raw: unknown): NextContentPrefs {
+export function parseNextContentPrefs(raw: unknown): NextContentPrefs {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<NextContentPrefs>;
 
   const autoplay = clamp(input.autoplaySeconds, 0, AUTOPLAY_SECONDS_MAX, DEFAULT_NEXT_CONTENT_PREFS.autoplaySeconds);
@@ -138,7 +138,7 @@ function readLegacy(): Partial<NextContentPrefs> {
 /** L'utilisateur a-t-il déjà des réglages à lui ? */
 export function hasStoredNextContentPrefs(): boolean {
   try {
-    return localStorage.getItem(STORAGE_KEY) !== null
+    return localStorage.getItem(NEXT_CONTENT_KEY) !== null
       || localStorage.getItem(LEGACY_MODE_KEY) !== null;
   } catch {
     return false;
@@ -147,19 +147,19 @@ export function hasStoredNextContentPrefs(): boolean {
 
 export function getNextContentPrefs(): NextContentPrefs {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return sanitize(JSON.parse(raw));
-    return sanitize(readLegacy());
+    const raw = localStorage.getItem(NEXT_CONTENT_KEY);
+    if (raw) return parseNextContentPrefs(JSON.parse(raw));
+    return parseNextContentPrefs(readLegacy());
   } catch {
-    return sanitize(null);
+    return parseNextContentPrefs(null);
   }
 }
 
 /** Applique un patch partiel et renvoie l'état complet résultant. */
 export function setNextContentPrefs(patch: Partial<NextContentPrefs>): NextContentPrefs {
-  const next = sanitize({ ...getNextContentPrefs(), ...patch });
+  const next = parseNextContentPrefs({ ...getNextContentPrefs(), ...patch });
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(NEXT_CONTENT_KEY, JSON.stringify(next));
   } catch {
     /* noop */
   }
@@ -193,4 +193,18 @@ export function isThresholdReached(
     return (currentTime / duration) * 100 >= prefs.percentage;
   }
   return duration - currentTime <= prefs.timeBeforeEnd;
+}
+
+/**
+ * Faut-il proposer la suite ? Sur `trigger === 'segment'`, le début du
+ * générique commande ; inconnu (`null`), le seuil réglé reprend la main.
+ */
+export function isNextContentDue(
+  prefs: NextContentPrefs,
+  creditsStart: number | null,
+  currentTime: number,
+  duration: number,
+): boolean {
+  if (prefs.trigger === 'segment' && creditsStart !== null) return currentTime >= creditsStart;
+  return isThresholdReached(prefs, currentTime, duration);
 }

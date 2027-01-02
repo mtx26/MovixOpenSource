@@ -338,7 +338,7 @@ private struct NextCard: View {
     }
 
     private func countdown(_ seconds: Int) -> some View {
-        let filled = 1 - CGFloat(seconds) / CGFloat(NextUp.countdownSeconds)
+        let filled = 1 - CGFloat(seconds) / CGFloat(controller.nextContent.autoplaySeconds)
         return ZStack(alignment: .leading) {
             Color.white.opacity(0.25)
             label(seconds).foregroundStyle(Theme.text)

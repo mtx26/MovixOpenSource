@@ -24,7 +24,7 @@ import {
   NEXT_CONTENT_PREFS_CHANGE_EVENT,
   getNextContentPrefs,
   hasStoredNextContentPrefs,
-  isThresholdReached,
+  isNextContentDue,
   setNextContentPrefs,
   type NextContentPrefs,
 } from '../utils/nextContentPrefs';
@@ -8059,16 +8059,13 @@ const [, setIsBuffering] = useState(false);
   const shouldShowNextContent = (currentTime: number, duration: number): boolean => {
     if (!duration || duration === 0) return false;
 
-    if (nextPrefs.trigger === 'segment') {
-      const { starts, loading } = outroTriggerRef.current;
-      const start = creditsStartOf(starts, duration);
-      if (start !== null) return currentTime >= start;
-      // Tant que les bases répondent, on ne déclenche pas le repli : sinon le
-      // seuil passerait devant un générique qui arrive une seconde plus tard.
-      if (loading) return false;
-    }
+    const { starts, loading } = outroTriggerRef.current;
+    const start = creditsStartOf(starts, duration);
+    // Tant que les bases répondent, on ne déclenche pas le repli : sinon le
+    // seuil passerait devant un générique qui arrive une seconde plus tard.
+    if (nextPrefs.trigger === 'segment' && start === null && loading) return false;
 
-    return isThresholdReached(nextPrefs, currentTime, duration);
+    return isNextContentDue(nextPrefs, start, currentTime, duration);
   };
 
   const handleTimeUpdate = (e: any) => {

@@ -1,6 +1,7 @@
 package com.movix.tv.data.account
 
 import com.movix.tv.data.local.AntiSpoiler
+import com.movix.tv.data.local.NextContent
 import com.movix.tv.data.local.FollowedSettings
 import com.movix.tv.data.local.Library
 import com.movix.tv.ui.player.SkipSettings
@@ -31,6 +32,7 @@ object SyncMerge {
         Regex("^watched_(movie|tv)$"),
         Regex("^watched_episodes_tv_\\d+$"),
         Regex("^${AntiSpoiler.KEY}$"),
+        Regex("^${NextContent.KEY}$"),
         Regex("^favorite_(movie|collections)$"),
         Regex("^favorites_tv$"),
         Regex("^watchlist_collections$"),

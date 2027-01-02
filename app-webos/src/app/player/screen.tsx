@@ -4,6 +4,7 @@ import { current, focus, KEY, keepFocus, onKeys } from '../lib/focus';
 import { limit } from '../lib/age';
 import { clock, failure, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
+import { nextContent } from '../lib/nextContent';
 import { create, mediaOf, pageOf, Party, roomOf } from '../lib/party';
 import { codecName, isAudio, quality } from '../lib/select';
 import { hides } from '../lib/spoiler';
@@ -20,7 +21,6 @@ import { Episodes, NextCard, NextInfo, Panel, parentOf } from './panels';
 import { seekStep } from './seek';
 
 const HIDE_MS = 5000;
-const NEXT_SECONDS = 10;
 /** Une invitation oubliée ne reste pas sur l'image. */
 const INVITE_MS = 90000;
 /** Salon perdu : « Réessayer » reste proposé ce temps-là. */
@@ -332,10 +332,12 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   };
   // Compte à rebours de l'épisode suivant, arrêté pendant une pause ; on choisit un autre épisode : rien ne part.
   const choosing = panel === 'episodes';
+  // 0 : la carte attend OK ou la fin de la vidéo.
+  const after = nextContent().autoplaySeconds;
   useEffect(() => {
     // Première seconde entamée tout de suite : le bouton se remplit sans attendre.
-    if (!ending || choosing || still || !p!.next || !prefs().autoplay) return setCount(null);
-    setCount(NEXT_SECONDS);
+    if (!ending || choosing || still || !p!.next || !prefs().autoplay || !after) return setCount(null);
+    setCount(after);
     const timer = setInterval(() => (!p!.paused || p!.ended) && setCount((n) => (n === null ? null : n - 1)), 1000);
     return () => clearInterval(timer);
   }, [ending, choosing, still, id]);
@@ -480,7 +482,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
           {times()}
         </div>
       )}
-      {ending && <NextCard player={p!} count={count} total={NEXT_SECONDS} onOk={() => p!.playNext(true)} />}
+      {ending && <NextCard player={p!} count={count} total={after} onOk={() => p!.playNext(true)} />}
       {!ending && !guided && peek && controls && p!.next && (
         <div class="corner nx">
           <NextInfo player={p!} />

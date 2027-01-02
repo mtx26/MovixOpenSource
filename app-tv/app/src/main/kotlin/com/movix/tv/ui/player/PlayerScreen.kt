@@ -240,15 +240,17 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
     val nextCard = !c.guided && ((c.nearEnd && !creditsKept) || (c.ended && (c.next != null || c.film != null))) && !c.stillWatching
     val autoplay = UiPrefs.autoplayNext(values)
-    var countdown by remember { mutableIntStateOf(NEXT_COUNTDOWN_S) }
+    // 0 : la carte attend OK ou la fin de la vidéo.
+    val after = c.nextContent.autoplaySeconds
+    var countdown by remember { mutableIntStateOf(after) }
     LaunchedEffect(episodesOpen) { c.choosingEpisode = episodesOpen }
     // Vidéo finie : les commandes ne se cachent plus seules et masqueraient le compte à rebours.
     LaunchedEffect(c.ended, episodesOpen) { if (c.ended && !episodesOpen && nextCard) controls = false }
     // Dernier épisode, ou film sans proposition, au bout : rien à proposer, la vidéo se ferme, sauf dans un salon, qu'on quitterait.
     val finished = c.party == null && c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay, c.film != null) == EndOfVideo.FERME
     LaunchedEffect(finished, episodesOpen) { if (finished && !episodesOpen) onExit() }
-    LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen) {
-        if (!nextCard || c.next == null || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
+    LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen, after) {
+        if (!nextCard || c.next == null || !autoplay || episodesOpen || (after == 0 && !c.ended)) { countdown = after; return@LaunchedEffect }
         if (!c.isPlaying && !c.ended) return@LaunchedEffect
         while (countdown > 0) { delay(1_000); countdown-- }
         c.autoAdvance()
@@ -415,7 +417,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
                 onParty = { partyPage = PartyPage.MAIN }.takeUnless { limited },
                 cornerLabel = cornerLabel,
                 onCorner = ::corner,
-                nextCard = if (!nextCard) null else { m -> NextCard(c, countdown.takeIf { autoplay && c.next != null }, m, onOk = c::playNext) },
+                nextCard = if (!nextCard) null else { m -> NextCard(c, countdown.takeIf { autoplay && after > 0 && c.next != null }, m, onOk = c::playNext) },
                 onSeek = ::seek,
                 onYes = voting?.let { { it.castVote(true) } },
             )
@@ -431,7 +433,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             }
             when {
                 overlay -> Unit
-                nextCard -> NextCard(c, countdown.takeIf { autoplay && c.next != null }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
+                nextCard -> NextCard(c, countdown.takeIf { autoplay && after > 0 && c.next != null }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
                 cornerLabel != null && !chosen -> OkHint(cornerLabel, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
             }
         }
@@ -762,9 +764,6 @@ private fun skipLabel(kind: SegmentKind): Int = when (kind) {
     SegmentKind.PREVIEW -> R.string.player_skip_preview
 }
 
-/** Seconde avant de lancer l'épisode suivant depuis le générique. */
-private const val NEXT_COUNTDOWN_S = 10
-
 /** Largeur de la carte « Épisode suivant » et de l'aperçu du bouton. */
 private val NEXT_CARD_WIDTH = 360.dp
 
@@ -832,7 +831,7 @@ private fun NextCard(c: PlayerController, seconds: Int?, modifier: Modifier, onO
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val fill by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (seconds == null) 1f else 1f - seconds / NEXT_COUNTDOWN_S.toFloat(),
+        targetValue = if (seconds == null) 1f else 1f - seconds / c.nextContent.autoplaySeconds.toFloat(),
         animationSpec = tween(1_000, easing = androidx.compose.animation.core.LinearEasing),
         label = "countdown",
     )

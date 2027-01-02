@@ -6,7 +6,9 @@ import * as account from '../lib/account';
 import * as anime from '../lib/anime';
 import { allows, limit } from '../lib/age';
 import { langName, releasing, scheduled, seasonName, t } from '../lib/i18n';
+import { isNextContentDue } from '../../../../src/utils/nextContentPrefs';
 import { creditsStartOf } from '../../../../src/utils/watchProgress';
+import { nextContent } from '../lib/nextContent';
 import * as library from '../lib/library';
 import * as select from '../lib/select';
 import * as service from '../lib/service';
@@ -1028,10 +1030,9 @@ export class Player {
     else this.seek(s.end);
     return true;
   }
-  /** Fin de la vidéo, s'il y a une suite à proposer : générique annoncé, sinon les 25 dernières secondes. */
+  /** Fin de la vidéo, s'il y a une suite à proposer : générique annoncé, sinon le temps réglé. */
   get nearEnd(): boolean {
     if ((!this.next && !this.film) || !this.started || this.duration < 60) return false;
-    const credits = this.creditsStart;
-    return this.position >= (credits === null ? this.duration - 25 : credits);
+    return isNextContentDue(nextContent(), this.creditsStart, this.position, this.duration);
   }
 }

@@ -75,6 +75,12 @@
     <!-- Lecture -->
     <string name="playback_autoplay">Enchaîner l\'épisode suivant</string>
     <string name="playback_autoplay_body">À la fin d\'un épisode, le suivant démarre tout seul.</string>
+    <string name="playback_next">Proposer l\'épisode suivant</string>
+    <string name="playback_next_body">Sans générique connu, la télé utilise le temps choisi.</string>
+    <string name="playback_next_credits">Au générique</string>
+    <string name="playback_next_before">Avant la fin</string>
+    <string name="playback_next_after">Lancer après</string>
+    <string name="playback_next_never">Jamais</string>
     <string name="spoiler_title">Anti-spoil</string>
     <string name="spoiler_body">Masque les épisodes pas encore vus. Réglage suivi sur le site.</string>
     <string name="spoiler_what">Ce qui est masqué</string>

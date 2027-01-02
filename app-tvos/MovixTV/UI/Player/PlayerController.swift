@@ -91,6 +91,7 @@ final class PlayerController {
     @ObservationIgnored private var segmentsRequested = false
     /// Choix du compte pour les passages, lus au lancement de chaque titre.
     private(set) var skipSettings = SkipSettings()
+    private(set) var nextContent = NextContent()
     /// Début des passages déjà sautés tout seuls : revenir en arrière permet de les revoir.
     @ObservationIgnored private var autoSkipped: Set<Double> = []
     @ObservationIgnored private var pendingStart: Double = 0
@@ -224,6 +225,7 @@ final class PlayerController {
         segments = []
         segmentsRequested = false
         skipSettings = SkipSettings(libraryValues[SkipSettings.key])
+        nextContent = NextContent(libraryValues[NextContent.key])
         autoSkipped = []
         saver.titleStarted()
         next = nil
@@ -802,7 +804,7 @@ final class PlayerController {
 
     /// Film proposé au générique, puis au bout de la vidéo. Commandes à l'écran : il attend qu'elles partent.
     private func updateFilm() {
-        let ending = PlaybackRules.nearEnd(segments, at: position, duration: duration) && !nextUp.creditsKept
+        let ending = PlaybackRules.nearEnd(segments, at: position, duration: duration, settings: nextContent) && !nextUp.creditsKept
         let shown = phase == .playing && film != nil && (filmOver || ending && (filmShown || !barVisible))
         guard shown != filmShown else { return }
         filmShown = shown
@@ -813,11 +815,11 @@ final class PlayerController {
     private func updateNextUp() {
         updateFilm()
         let hasNext = phase == .playing && !guided && next != nil
-        let ending = hasNext && PlaybackRules.nearEnd(segments, at: position, duration: duration)
+        let ending = hasNext && PlaybackRules.nearEnd(segments, at: position, duration: duration, settings: nextContent)
         // Dans un salon, l'hôte choisit : rien ne se lance seul pour les autres.
         let autoplay = PlaybackSettings.autoplayNext() && !inParty
-        // Suite automatique coupée : la carte seule, du générique au bout de la vidéo compris.
-        let stays = hasNext && !autoplay
+        // Suite automatique ou décompte coupés : la carte seule, du générique au bout de la vidéo compris.
+        let stays = hasNext && (!autoplay || nextContent.autoplaySeconds == 0)
         let offered = stays && (ending || duration > 0 && duration - position <= 1)
         if offered != nextOffered {
             nextOffered = offered
@@ -828,7 +830,7 @@ final class PlayerController {
         menus.setTransportBar(!filmShown && !nextUp.stillWatching && !(stays && duration > 0 && duration - position <= 3))
         var state = nextUp
         let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: autoplay,
-                                choosing: barVisible)
+                                choosing: barVisible, after: nextContent.autoplaySeconds)
         // Écrit seulement s'il change : l'écran l'observe.
         guard state != nextUp else { return }
         nextUp = state

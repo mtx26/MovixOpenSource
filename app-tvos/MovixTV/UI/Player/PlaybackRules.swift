@@ -34,11 +34,10 @@ nonisolated enum PlaybackRules {
         segments.first { $0.contains(t) && $0.end - t > 1 }
     }
 
-    /// Fin d'épisode : générique de fin annoncé, ou à défaut les 25 dernières secondes.
-    static func nearEnd(_ segments: [MediaSegment], at t: Double, duration: Double) -> Bool {
+    /// Fin d'épisode : générique de fin annoncé, ou à défaut le temps réglé.
+    static func nearEnd(_ segments: [MediaSegment], at t: Double, duration: Double, settings: NextContent) -> Bool {
         guard duration > 0, duration - t > 1 else { return false }
-        if let start = creditsStart(segments, duration: duration) { return t >= start }
-        return duration - t <= 25
+        return settings.due(creditsStart: creditsStart(segments, duration: duration), at: t, duration: duration)
     }
 }
 
@@ -59,7 +58,6 @@ nonisolated enum VideoEnd: String, Sendable {
 /// Suite automatique : décompte au générique, puis « Tu regardes toujours ? »
 /// après plusieurs épisodes sans toucher la télécommande.
 nonisolated struct NextUp: Equatable, Sendable {
-    static let countdownSeconds = 10
     static let stillWatchingAfter = 3
 
     /// Secondes avant l'épisode suivant ; nil : pas de décompte.
@@ -72,13 +70,14 @@ nonisolated struct NextUp: Equatable, Sendable {
 
     /// Appelé chaque seconde. Vrai quand le décompte est fini.
     /// `choosing` : commandes ou menu des épisodes à l'écran, le décompte attend.
-    mutating func second(ending: Bool, playing: Bool, autoplay: Bool, choosing: Bool = false) -> Bool {
-        guard ending, autoplay, !creditsKept, !stillWatching else {
+    /// `after` : durée du décompte ; 0 : aucun, la suite attend un choix ou la fin de la vidéo.
+    mutating func second(ending: Bool, playing: Bool, autoplay: Bool, choosing: Bool = false, after: Int = 10) -> Bool {
+        guard ending, autoplay, after > 0, !creditsKept, !stillWatching else {
             countdown = nil
             return false
         }
         guard let left = countdown else {
-            countdown = Self.countdownSeconds
+            countdown = after
             return false
         }
         if playing, !choosing { countdown = max(0, left - 1) }

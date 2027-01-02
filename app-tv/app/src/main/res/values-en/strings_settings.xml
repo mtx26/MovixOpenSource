@@ -75,6 +75,12 @@
     <!-- Playback -->
     <string name="playback_autoplay">Play next episode automatically</string>
     <string name="playback_autoplay_body">When an episode ends, the next one starts on its own.</string>
+    <string name="playback_next">Suggest the next episode</string>
+    <string name="playback_next_body">If the credits are unknown, the TV uses the time you chose.</string>
+    <string name="playback_next_credits">At the credits</string>
+    <string name="playback_next_before">Before the end</string>
+    <string name="playback_next_after">Start after</string>
+    <string name="playback_next_never">Never</string>
     <string name="spoiler_title">Anti-spoiler</string>
     <string name="spoiler_body">Hides episodes you haven\'t watched yet. Synced with the website.</string>
     <string name="spoiler_what">What\'s hidden</string>

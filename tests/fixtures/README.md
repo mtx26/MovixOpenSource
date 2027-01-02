@@ -207,6 +207,14 @@ Cas partagés : `watchparty-tv.json` (télés) et `watchpartySyncPolicy.json` (s
 - Un salon réunit des inconnus : les télés masquent la WatchParty pour un profil limité, et quittent le salon si la limite arrive en cours de route.
 - Lancer un minuteur ou un vote de pause se fait sur le site. Les télés votent et peuvent annuler la pause.
 
+## Proposer l'épisode suivant
+
+Cas partagés : `episode-suivant.json`. Code du site et de LG : `src/utils/nextContentPrefs.ts`.
+
+- Au début du générique, s'il est connu ; sinon, ou si la personne préfère, au temps choisi avant la fin.
+- L'épisode part après le décompte choisi. « Jamais » : la carte reste, et la suite automatique attend la fin de la vidéo.
+- Même réglage sur le site et les télés. Le pourcentage et l'affichage de la proposition se choisissent sur le site ; une télé suit le premier et garde les deux.
+
 ## Passer l'intro
 
 Cas partagés : `passer.json`. Code du site et de LG : `src/utils/segmentConsensus.ts` et `src/utils/skipSegmentPrefs.ts`.

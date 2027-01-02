@@ -182,7 +182,7 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
         } else if !controller.guided, controller.next != nil,
-                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
+                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration, settings: controller.nextContent) {
             // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
             let counting = controller.nextUp.countdown != nil
             id = counting ? "next-counting" : "next"

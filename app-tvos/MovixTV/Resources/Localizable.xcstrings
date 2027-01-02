@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "Proposer l'épisode suivant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest the next episode"
+          }
+        }
+      }
+    },
+    "Sans générique connu, la télé utilise le temps choisi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the credits are unknown, the TV uses the time you chose."
+          }
+        }
+      }
+    },
+    "Au générique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the credits"
+          }
+        }
+      }
+    },
+    "Avant la fin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before the end"
+          }
+        }
+      }
+    },
+    "Lancer après" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start after"
+          }
+        }
+      }
+    },
+    "Jamais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        }
+      }
+    },
     "4K" : {
       "localizations" : {
         "en" : {

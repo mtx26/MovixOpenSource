@@ -25,6 +25,7 @@ import com.movix.tv.data.account.WrappedTracker
 import com.movix.tv.data.account.WrappedView
 import com.movix.tv.data.local.Library
 import com.movix.tv.data.local.FollowedSettings
+import com.movix.tv.data.local.NextContent
 import com.movix.tv.data.local.PlaybackPrefs
 import com.movix.tv.data.local.SubtitleStyle
 import com.movix.tv.data.local.TvKeys
@@ -313,6 +314,7 @@ class PlayerController(
 
     /** Choix du compte pour les passages, lus au lancement de chaque titre. */
     var skipSettings = SkipSettings.of(null); private set
+    var nextContent by mutableStateOf(NextContent.of(null)); private set
 
     /** Début des passages déjà sautés tout seuls : revenir en arrière permet de les revoir. */
     private val autoSkipped = HashSet<Long>()
@@ -445,6 +447,7 @@ class PlayerController(
         searchedSubtitles = emptyList()
         failed.clear(); ratings = emptyMap(); segments = emptyList(); next = null; nextEpisode = null; suggestion = null; episodeTitle = null
         skipSettings = SkipSettings.of(container.store.values.value[SkipSettings.KEY]); autoSkipped.clear()
+        nextContent = NextContent.read(container.store.values.value)
         segmentsRequested = false; metaWritten = false; formatIssue = null; stillWatching = false
         // Nouvel épisode : les préférences décident à nouveau (un choix manuel ne vaut que pour l'épisode).
         subsManual = false; subsAutoDone = false; subsLang = null
@@ -1001,7 +1004,7 @@ class PlayerController(
         get() {
             if ((next == null && film == null) || durationMs <= 0 || durationMs - positionMs <= 1_000) return false
             val outro = segments.firstOrNull { isClosing(it) }?.range?.first
-            return if (outro != null) positionMs >= outro else durationMs - positionMs <= 25_000
+            return nextContent.due(outro?.let { it / 1000.0 }, positionMs / 1000.0, durationMs / 1000.0)
         }
 
     /** Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite, montre le film proposé ou ferme. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
