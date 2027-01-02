@@ -42,7 +42,10 @@ struct NextContentTests {
 
     @Test func neverCountsDown() {
         var up = NextUp()
-        for _ in 0..<40 { #expect(!up.second(ending: true, playing: true, autoplay: true, after: 0)) }
+        for _ in 0..<40 {
+            let over = up.second(ending: true, playing: true, autoplay: true, after: 0)
+            #expect(!over)
+        }
         #expect(up.countdown == nil)
     }
 }
