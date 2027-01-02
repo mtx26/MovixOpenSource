@@ -1,7 +1,7 @@
 // src/components/UpNextPanel.tsx
 //
-// Proposition « À suivre » du lecteur : épisode suivant, film suivant, ou
-// relance à la fin d'un film. Remplace les trois composants quasi identiques
+// Proposition « À suivre » du lecteur : épisode suivant, ou suite de la saga à
+// la fin d'un film (sans suite : `FilmIdeasPanel`). Remplace les trois composants quasi identiques
 // qui vivaient dans `HLSPlayer.tsx` (`NextEpisodePrompt`, `NextUpPrompt`,
 // `NextMovieOverlay`) — ils ne différaient que par le libellé des boutons et
 // la source de l'image, mais chacun portait sa propre copie du placement
@@ -30,8 +30,8 @@ import { Play, X, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button';
 import { useLightMode } from '../context/LightModeContext';
-import { readViewportShape, resolveUpNextShape } from '../utils/playerPromptOffset';
-import type { ViewportShape } from '../utils/playerPromptOffset';
+import { useViewportShape } from '../hooks/useViewportShape';
+import { resolveUpNextShape } from '../utils/playerPromptOffset';
 import type { NextContentDisplay } from '../utils/nextContentPrefs';
 
 /**
@@ -57,6 +57,8 @@ export interface UpNextSpoiler {
 interface UpNextPanelProps {
   visible: boolean;
   display: NextContentDisplay;
+  /** « À suivre » par défaut. */
+  heading?: string;
   /** Surtitre : « S1 E2 » pour un épisode, l'année pour un film. */
   eyebrow?: string | null;
   title: string;
@@ -97,30 +99,6 @@ function upscaleLogo(url: string | null | undefined): string | null {
   return url.replace('/t/p/w300/', '/t/p/w500/');
 }
 
-/**
- * Forme du lecteur, relue sur événement seulement.
- *
- * La lire à chaque rendu forcerait un recalcul de style plusieurs fois par
- * seconde pendant la lecture.
- */
-function useViewportShape(): ViewportShape {
-  const [shape, setShape] = useState<ViewportShape>(readViewportShape);
-
-  useEffect(() => {
-    const update = () => setShape(readViewportShape());
-    window.addEventListener('resize', update);
-    window.addEventListener('orientationchange', update);
-    document.addEventListener('fullscreenchange', update);
-    return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('orientationchange', update);
-      document.removeEventListener('fullscreenchange', update);
-    };
-  }, []);
-
-  return shape;
-}
-
 const CountdownRing: React.FC<{ remaining: number; total: number; animated: boolean }> = ({
   remaining, total, animated,
 }) => {
@@ -152,6 +130,7 @@ const CountdownRing: React.FC<{ remaining: number; total: number; animated: bool
 const UpNextPanel: React.FC<UpNextPanelProps> = ({
   visible,
   display,
+  heading: headingLabel,
   eyebrow,
   title,
   overview,
@@ -338,7 +317,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   const heading = (
     <div className="flex items-start justify-between gap-2">
       <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-gray-400">
-        {t('watch.upNextTitle')}
+        {headingLabel ?? t('watch.upNextTitle')}
       </span>
       <button
         type="button"

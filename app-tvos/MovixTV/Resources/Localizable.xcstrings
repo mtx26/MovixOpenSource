@@ -31,6 +31,26 @@
         }
       }
     },
+    "OK : lancer · Retour : quitter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK: play · Back: exit"
+          }
+        }
+      }
+    },
+    "OK : voir la fiche · Retour : quitter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK: see details · Back: exit"
+          }
+        }
+      }
+    },
     "Retirer" : {
       "localizations" : {
         "en" : {
@@ -3161,6 +3181,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upcoming movie"
+          }
+        }
+      }
+    },
+    "Lancer le film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play movie"
+          }
+        }
+      }
+    },
+    "La suite de la saga" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next in the saga"
+          }
+        }
+      }
+    },
+    "Tu pourrais aimer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You might like"
           }
         }
       }

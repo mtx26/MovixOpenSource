@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Source } from '../../shared/types';
 import { current, focus, focusDefault, KEY, onKeys } from '../lib/focus';
-import { comma, LANGUAGE_CODES, langName, scheduled, t, uiLang } from '../lib/i18n';
+import { comma, genresText, LANGUAGE_CODES, langName, lengthText, scheduled, stars, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
 import { codecName, declaredHeight, quality } from '../lib/select';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
 import { langOf } from '../lib/subs';
-import { Episode, image } from '../lib/tmdb';
-import { Bar, bgImage, Brackets, Chip, F, Icon, Masked } from '../ui/parts';
+import { details, Details, Episode, image, Item } from '../lib/tmdb';
+import { Bar, bgImage, Brackets, Chip, F, Icon, Masked, Poster } from '../ui/parts';
+import { certification } from '../screens/details';
 import { setSub, SUB_CHOICES } from '../screens/settings';
 import { Player } from './controller';
 
@@ -44,23 +45,75 @@ export function NextInfo({ player: p }: { player: Player }) {
     </div>
   );
 }
-/** Carte de fin d'épisode : le bouton se remplit pendant le compte à rebours. */
+/** La suite de la saga : image, année et titre. */
+function FilmInfo({ film }: { film: Item }) {
+  return (
+    <div class="inf">
+      <div class="im" style={bgImage(image(film.backdrop || film.poster, 'w300'))} />
+      <div>
+        <div class="kick">{[t('player_saga_next'), film.year].filter(Boolean).join(' · ')}</div>
+        <div class="nmb clamp">{film.title}</div>
+      </div>
+    </div>
+  );
+}
+/** Carte de fin : l'épisode suivant, dont le bouton se remplit pendant le compte à rebours, ou la suite de la saga, sans compte à rebours. */
 export function NextCard({ player: p, count, total, onOk }: { player: Player; count: number | null; total: number; onOk: () => void }) {
   const label = (
     <span>
       <Icon name="next" />
-      {count === null ? t('player_next_episode') : t('player_next_in', Math.max(0, count))}
+      {p.film ? t('player_saga_play') : count === null ? t('player_next_episode') : t('player_next_in', Math.max(0, count))}
     </span>
   );
   return (
     <F class="corner nx" auto onOk={onOk}>
-      <NextInfo player={p} />
+      {p.film ? <FilmInfo film={p.film} /> : <NextInfo player={p} />}
       <div class="go2">
         {label}
         <b style={{ width: count === null ? '100%' : `${((total - count) / total) * 100}%` }}>{label}</b>
       </div>
       <div class="keysh mt">{t(p.ended ? 'player_next_keys_end' : 'player_next_keys')}</div>
     </F>
+  );
+}
+
+/** « Tu pourrais aimer » : trois films à la fin d'un film. Le film choisi montre ses infos ; OK ouvre sa fiche. */
+export function Ideas({ films, onOpen }: { films: Item[]; onOpen: (film: Item) => void }) {
+  const [at, setAt] = useState(0);
+  // Durée, âge et genres ne sont que dans la fiche ; le reste s'affiche sans l'attendre.
+  const [full, setFull] = useState<{ [id: number]: Details }>({});
+  useEffect(() => {
+    let alive = true;
+    films.forEach((f) => details('movie', f.id, false).then((d) => alive && setFull((all) => ({ ...all, [f.id]: d })), () => {}));
+    return () => {
+      alive = false;
+    };
+  }, [films]);
+  const film = films[at];
+  const d = full[film.id];
+  return (
+    <div class="ideas" data-layer>
+      <h1 class="tt">{t('player_ideas_title')}</h1>
+      <div class="line">
+        <div class="line" data-row>
+          {films.map((f, i) => (
+            <Poster key={f.id} item={f} auto={i === 0} onFocus={() => setAt(i)} onOk={() => onOpen(f)} />
+          ))}
+        </div>
+        <div class="about">
+          <div class="nm cut">{film.title}</div>
+          <div class="meta">
+            {film.year && <span class="mt">{film.year}</span>}
+            {d && d.rated && <span class="mt">{certification(d.rated)}</span>}
+            {film.rating > 0 && <span class="mts rate">{stars(film.rating)}</span>}
+            {d && d.runtime > 0 && <span class="mt">{lengthText('movie', 0, d.runtime)}</span>}
+            {d && d.genres.length > 0 && <span class="mt cut">{genresText('movie', d.genres)}</span>}
+          </div>
+          <p class="body clamp three">{film.overview}</p>
+          <div class="mt">{t('player_ideas_keys')}</div>
+        </div>
+      </div>
+    </div>
   );
 }
 

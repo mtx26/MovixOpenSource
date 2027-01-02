@@ -5,7 +5,7 @@ import cases from '../../tests/fixtures/explorer.json';
 import films from '../../tests/fixtures/alertes-films.json';
 import series from '../../tests/fixtures/alertes-series.json';
 import * as explore from '../src/app/lib/explore';
-import { getSagaRating, getSagaYears, sagaOrder, stripSagaSuffix } from '../../src/utils/sagaInfo';
+import { getSagaRating, getSagaYears, nextInSaga, sagaOrder, stripSagaSuffix } from '../../src/utils/sagaInfo';
 import { airingShows, hasLatinTitle, releaseRegion } from '../../src/utils/calendarRules';
 import * as store from '../src/app/lib/store';
 
@@ -20,6 +20,7 @@ const checks: { [rule: string]: (c: any) => void } = {
   },
   withType: (c) => same(explore.withType(c.filter, c.type).genres, c.genres),
   sagaOrder: (c) => same(sagaOrder<any>(c.parts).map((x) => x.id), c.ids),
+  sagaNext: (c) => same((nextInSaga<any>(c.parts, c.id, c.today) || { id: null }).id, c.next),
   sagaName: (c) => same(stripSagaSuffix(c.full), c.shown),
   sagaFacts: (c) => {
     const parts = c.films.map((f: any) => ({ release_date: f.date, vote_average: f.rating }));

@@ -110,7 +110,7 @@ test('« Reprendre » : retiré à la main, caché dans la rangée du serveur, d
   store.set('progress_901', null);
 });
 test('fin de vidéo : cas communs', () => {
-  for (const c of fin) eq(endOfVideo(c.next, c.autoplay), c.expected, c.name);
+  for (const c of fin) eq(endOfVideo(c.next, c.autoplay, c.film), c.expected, c.name);
 });
 // Règles communes à toutes les plateformes : tests/fixtures/vu.json, à la racine du dépôt.
 test('vu et reprise : cas communs', () => {

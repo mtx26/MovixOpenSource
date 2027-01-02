@@ -115,6 +115,18 @@ class TmdbApiTest {
         assertEquals(listOf(Triple(1, R.string.search_job_directing, "Walt"), Triple(2, null, "Thao")), d.cast.map { Triple(it.id, it.job, it.character) })
     }
 
+    /** Comme sur le site : les trois premières recommandations ; les titres « similaires », montrés sur la fiche, ne sont pas proposés à la fin. */
+    @Test
+    fun ideasAreTheFirstRecommendations() = runTest {
+        fun list(vararg ids: Int) = ids.joinToString(",", """{"results":[""", "]}") { """{"id":$it,"title":"F$it","poster_path":"/$it.jpg"}""" }
+        server.enqueue(MockResponse.Builder().body("""{"id":7,"title":"F","recommendations":${list(8, 9, 11, 12)},"similar":${list(10)}}""").build())
+        server.enqueue(MockResponse.Builder().body("""{"id":7,"title":"F","recommendations":${list()},"similar":${list(10)}}""").build())
+        assertEquals(listOf(8, 9, 11), api.details(MediaType.MOVIE, 7).toDetails(MediaType.MOVIE).ideas.map { it.id })
+        val without = api.details(MediaType.MOVIE, 7).toDetails(MediaType.MOVIE)
+        assertEquals(listOf(10), without.similar.map { it.id })
+        assertEquals(emptyList<MediaItem>(), without.ideas)
+    }
+
     @Test
     fun trailerInTheAppLanguageComesFirst() = runTest {
         val body = """{"id":7,"title":"F","videos":{"results":[""" +

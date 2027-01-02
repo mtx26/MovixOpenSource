@@ -1,6 +1,6 @@
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
-import { sagaOrder } from '../../../../src/utils/sagaInfo';
+import { nextInSaga, sagaOrder } from '../../../../src/utils/sagaInfo';
 import { AIRING_GENRES_EXCLUDED, airingShows, hasLatinTitle, NEW_SHOW_GENRES_EXCLUDED, releaseRegion } from '../../../../src/utils/calendarRules';
 import { readReleaseDates, withReleaseDate } from '../../../../src/utils/releaseAlerts';
 import * as store from './store';
@@ -29,6 +29,9 @@ export async function saga(id: number): Promise<Saga> {
   const films = sagaOrder((c.parts || []) as any[]).map((x) => toItem(x, 'movie')).filter(Boolean) as Item[];
   return { id, name: c.name || '', overview: c.overview || '', poster: c.poster_path || null, backdrop: c.backdrop_path || null, films: await allowed(films) };
 }
+/** Volet permis qui suit le film [film] dans la saga [id]. */
+export const nextVolume = async (id: number, film: number): Promise<Item | null> =>
+  nextInSaga((await saga(id)).films.map((f) => ({ ...f, release_date: f.date })), film, toDateKey(new Date()));
 /** [work] sur chaque élément, [size] à la fois ; `null` à la place d'un échec. */
 async function each<A, B>(all: A[], size: number, work: (a: A) => Promise<B>): Promise<Array<B | null>> {
   let out: Array<B | null> = [];

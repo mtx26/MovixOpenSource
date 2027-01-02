@@ -175,6 +175,8 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
             actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
         } else if controller.guided, controller.model.party?.canControl != true {
             // Rien à passer : la lecture est celle du salon.
+        } else if controller.filmShown {
+            // Ses boutons sont dans la proposition.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), controller.guided || !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),
                   controller.skipSettings.offers(s, at: controller.position) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"

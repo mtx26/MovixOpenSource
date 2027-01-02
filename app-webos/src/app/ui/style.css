@@ -472,6 +472,15 @@ svg.fill { fill: currentColor; stroke: none; }
 .nx .go2 b { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; background: var(--text); color: var(--ink); transition: width 1s linear; }
 .nx .go2 span { position: absolute; top: 0; left: 0; width: 680px; height: 80px; display: flex; align-items: center; justify-content: center; font: 600 27px/34px Instrument, sans-serif; }
 .nx .go2 span svg.i { width: 32px; height: 32px; margin-right: 16px; }
+.ideas { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 96px 96px 168px; background: linear-gradient(to top, #000 8%, rgba(0,0,0,.88) 48%, rgba(0,0,0,.35)); }
+.ideas .tt { margin: 0 0 40px; font-size: 64px; line-height: 68px; }
+.ideas .post { margin: 0 44px 0 0; }
+.ideas .line > * + * { margin-left: 0; }
+.ideas .about { position: relative; flex: 1; min-width: 0; height: 276px; margin-left: 36px; }
+.ideas .nm { font: 700 44px/50px Bricolage, sans-serif; }
+.ideas .meta { margin: 12px 0 14px; }
+.ideas .body { max-width: 860px; margin: 0; }
+.ideas .about > .mt { position: absolute; left: 0; bottom: -44px; }
 .nx .keysh { margin-top: 12px; text-align: right; font-size: 22px; line-height: 28px; }
 .pv { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); z-index: 10; }
 .side { position: absolute; top: 0; bottom: 0; z-index: 11; }

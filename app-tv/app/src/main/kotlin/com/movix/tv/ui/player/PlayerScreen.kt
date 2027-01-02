@@ -92,6 +92,7 @@ import com.movix.tv.data.party.PartySeat
 import com.movix.tv.data.party.PartyStatus
 import com.movix.tv.data.party.SyncMode
 import com.movix.tv.data.party.WatchParty
+import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.account.Qr
 import com.movix.tv.ui.components.Spinner
@@ -128,7 +129,7 @@ private const val RETRY_MS = 60_000L
  * après 5 s sans touche pendant la lecture.
  */
 @Composable
-fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null) {
+fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, onOpen: (MediaItem) -> Unit, seat: PartySeat? = null) {
     val container = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val c = remember { PlayerController(container, scope, target) }
@@ -237,17 +238,19 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
     val segment = c.offeredSegment?.takeUnless { (c.guided && c.party?.canControl != true) || (!c.guided && c.isClosing(it) && c.next != null && !creditsKept) || it == dismissedSegment }
     // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
-    val nextCard = !c.guided && ((c.nearEnd && !creditsKept) || (c.ended && c.next != null)) && !c.stillWatching
+    val nextCard = !c.guided && ((c.nearEnd && !creditsKept) || (c.ended && (c.next != null || c.film != null))) && !c.stillWatching
+    /** « Tu pourrais aimer » : seulement une fois le film fini, à la place des commandes. */
+    val ideas = if (c.ended && c.phase == PlayerPhase.PLAYING && panel == null && partyPage == null && c.formatIssue == null) c.ideas else emptyList()
     val autoplay = UiPrefs.autoplayNext(values)
     var countdown by remember { mutableIntStateOf(NEXT_COUNTDOWN_S) }
     LaunchedEffect(episodesOpen) { c.choosingEpisode = episodesOpen }
     // Vidéo finie : les commandes ne se cachent plus seules et masqueraient le compte à rebours.
     LaunchedEffect(c.ended, episodesOpen) { if (c.ended && !episodesOpen && nextCard) controls = false }
-    // Film ou dernier épisode au bout : rien à proposer, la vidéo se ferme, sauf dans un salon, qu'on quitterait.
-    val finished = c.party == null && c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay) == EndOfVideo.FERME
+    // Dernier épisode, ou film sans proposition, au bout : rien à proposer, la vidéo se ferme, sauf dans un salon, qu'on quitterait.
+    val finished = c.party == null && c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay, c.film != null || c.ideas.isNotEmpty()) == EndOfVideo.FERME
     LaunchedEffect(finished, episodesOpen) { if (finished && !episodesOpen) onExit() }
     LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen) {
-        if (!nextCard || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
+        if (!nextCard || c.next == null || !autoplay || episodesOpen) { countdown = NEXT_COUNTDOWN_S; return@LaunchedEffect }
         if (!c.isPlaying && !c.ended) return@LaunchedEffect
         while (countdown > 0) { delay(1_000); countdown-- }
         c.autoAdvance()
@@ -276,7 +279,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     fun back() {
         when {
             c.webSource != null -> c.closeWeb()
-            c.stillWatching -> onExit()
+            c.stillWatching || ideas.isNotEmpty() -> onExit()
             episodesOpen -> episodesOpen = false
             panel != null -> panel = panel?.parent
             partyPage != null -> partyPage = partyPage?.parent
@@ -312,7 +315,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             controls = false
         }
     }
-    val overlay = episodesOpen || c.stillWatching
+    val overlay = episodesOpen || c.stillWatching || ideas.isNotEmpty()
     LaunchedEffect(controls, panel, partyPage, c.phase, c.formatIssue, overlay, nextCard) {
         delay(16)
         // La fenêtre « format non pris en charge », le panneau Épisodes et
@@ -357,7 +360,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
                     Key.MediaStop -> { onExit(); return@onPreviewKeyEvent true }
                     Key.MediaFastForward -> { seek(1); return@onPreviewKeyEvent true }
                     Key.MediaRewind -> { seek(-1); return@onPreviewKeyEvent true }
-                    Key.MediaNext -> { c.playNext(); return@onPreviewKeyEvent true }
+                    Key.MediaNext -> { if (c.next != null || nextCard) c.playNext(); return@onPreviewKeyEvent true }
                 }
                 if (panel != null || partyPage != null || controls || overlay || c.formatIssue != null || c.phase != PlayerPhase.PLAYING) return@onPreviewKeyEvent false
                 when (e.key) {
@@ -414,7 +417,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
                 onParty = { partyPage = PartyPage.MAIN }.takeUnless { limited },
                 cornerLabel = cornerLabel,
                 onCorner = ::corner,
-                nextCard = if (!nextCard) null else { m -> NextEpisodeCard(c, countdown.takeIf { autoplay }, m, onOk = c::playNext) },
+                nextCard = if (!nextCard) null else { m -> NextCard(c, countdown.takeIf { autoplay && c.next != null }, m, onOk = c::playNext) },
                 onSeek = ::seek,
                 onYes = voting?.let { { it.castVote(true) } },
             )
@@ -430,7 +433,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             }
             when {
                 overlay -> Unit
-                nextCard -> NextEpisodeCard(c, countdown.takeIf { autoplay }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
+                nextCard -> NextCard(c, countdown.takeIf { autoplay && c.next != null }, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
                 cornerLabel != null && !chosen -> OkHint(cornerLabel, Modifier.align(Alignment.BottomEnd).padding(end = 48.dp, bottom = SKIP_BOTTOM))
             }
         }
@@ -438,6 +441,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
         if (episodesOpen && c.phase == PlayerPhase.PLAYING) {
             EpisodesPanel(c, onClose = { episodesOpen = false })
         }
+
+        if (ideas.isNotEmpty()) Ideas(ideas, onOpen)
 
         if (c.stillWatching) {
             StillWatching(c, onContinue = c::continueWatching, onStop = onExit)
@@ -804,16 +809,30 @@ private fun NextEpisodeInfo(c: PlayerController, modifier: Modifier = Modifier) 
     }
 }
 
+/** La suite de la saga : image, année et titre. */
+@Composable
+private fun FilmInfo(film: MediaItem) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TmdbImage(TmdbImage.landscape(film.backdropPath ?: film.posterPath), 128.dp, 72.dp, Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(6.dp)))
+        Column(Modifier.weight(1f)) {
+            Text(listOfNotNull(stringResource(R.string.player_saga_next), film.year?.toString()?.ifBlank { null }).joinToString(" · "), style = MovixType.Kicker, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(3.dp))
+            Text(film.title, style = MovixType.Panel.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
 /**
- * Carte de fin d'épisode : l'épisode suivant (image, S/É, titre), compte à
+ * Carte de fin : la suite de la saga, ou l'épisode suivant (image, S/É, titre), compte à
  * rebours qui se remplit ([seconds], `null` quand l'enchaînement est coupé :
  * bouton plein, OK lance), et rappel des touches. [onOk] : commandes ouvertes,
  * la carte se choisit comme un bouton.
  */
 @Composable
-private fun NextEpisodeCard(c: PlayerController, seconds: Int?, modifier: Modifier, onOk: (() -> Unit)? = null) {
+private fun NextCard(c: PlayerController, seconds: Int?, modifier: Modifier, onOk: (() -> Unit)? = null) {
     val context = LocalContext.current
-    if (c.next == null) return
+    val film = c.film
+    if (c.next == null && film == null) return
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val fill by androidx.compose.animation.core.animateFloatAsState(
@@ -826,7 +845,7 @@ private fun NextEpisodeCard(c: PlayerController, seconds: Int?, modifier: Modifi
             .then(if (onOk == null) Modifier else Modifier.border(2.dp, if (focused) MovixColors.Text else Color.Transparent, RoundedCornerShape(12.dp)).clickable(source, indication = null, onClick = onOk))
             .padding(10.dp),
     ) {
-        NextEpisodeInfo(c)
+        if (film != null) FilmInfo(film) else NextEpisodeInfo(c)
         Spacer(Modifier.height(10.dp))
         Box(
             Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.25f)),
@@ -835,7 +854,7 @@ private fun NextEpisodeCard(c: PlayerController, seconds: Int?, modifier: Modifi
             Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Image(rememberVectorPainter(MovixIcons.Next), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(MovixColors.Ink))
                 Text(
-                    if (seconds != null) context.getString(R.string.player_next_in, seconds) else context.getString(R.string.player_next_episode),
+                    if (seconds != null) context.getString(R.string.player_next_in, seconds) else context.getString(if (film != null) R.string.player_saga_play else R.string.player_next_episode),
                     style = MovixType.Button.copy(color = MovixColors.Ink),
                 )
             }
