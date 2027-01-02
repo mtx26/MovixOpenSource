@@ -1,7 +1,5 @@
 package com.movix.tv.ui.explore
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -42,34 +39,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.tv.material3.Text
 import com.movix.tv.R
-import com.movix.tv.container
 import com.movix.tv.data.explore.DiscoverFilter
 import com.movix.tv.data.explore.Explore
-import com.movix.tv.data.local.Shelf
-import com.movix.tv.data.local.Shelves
-import com.movix.tv.data.local.WatchMarks
-import com.movix.tv.data.local.toShelfEntry
 import com.movix.tv.data.explore.DiscoverOrigin
 import com.movix.tv.data.explore.TopKind
 import com.movix.tv.data.explore.TopPeriod
 import com.movix.tv.data.explore.TopSort
-import com.movix.tv.data.tmdb.CatalogRepository
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
-import com.movix.tv.ui.components.Badge
 import com.movix.tv.ui.components.Loading
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PosterCard
-import com.movix.tv.ui.components.Spinner
 import com.movix.tv.ui.components.TabPill
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.focusBrackets
@@ -78,17 +63,12 @@ import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.components.rememberAgeLimit
-import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.home.RailWidth
 import com.movix.tv.ui.nav.ExplorePage
 import com.movix.tv.ui.nav.Route
-import com.movix.tv.ui.theme.LocalLowRam
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 /** Carte qui n'est pas une affiche : mêmes crochets et même zoom au focus. */
 @Composable
@@ -250,121 +230,3 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
     }
 }
 
-private enum class Lucky(val label: Int, vararg val filters: DiscoverFilter) {
-    MOVIE(R.string.badge_movie, DiscoverFilter(minRating = 6)),
-    TV(R.string.badge_tv, DiscoverFilter(MediaType.TV, minRating = 6)),
-    ANIME(R.string.surprise_anime, anime(MediaType.MOVIE), anime(MediaType.TV)),
-}
-
-/** Un animé, comme sur le site : film ou série d'animation avec le mot-clé « anime ». */
-private fun anime(type: MediaType) = DiscoverFilter(type, setOf(16), minRating = 6, keyword = DiscoverFilter.ANIME_KEYWORD)
-
-/** Tirage d'« Au hasard » : gardé pendant qu'une fiche est ouverte par-dessus. */
-private class SurpriseViewModel(private val catalog: CatalogRepository) : ViewModel() {
-    var kind by mutableStateOf(Lucky.MOVIE)
-        private set
-    var pick by mutableStateOf<MediaItem?>(null)
-        private set
-    var failed by mutableStateOf<Explore.LuckyError?>(null)
-        private set
-    private val pools = HashMap<Lucky, List<MediaItem>>()
-    private var session: String? = null
-    private var job: Job? = null
-
-    fun open(session: String) {
-        if (session == this.session) return
-        this.session = session
-        pools.clear()
-        select(Lucky.MOVIE)
-    }
-
-    fun select(kind: Lucky) {
-        this.kind = kind
-        pick = null
-        draw()
-    }
-
-    fun draw() {
-        job?.cancel()
-        failed = null
-        job = viewModelScope.launch {
-            val (pool, error) = pools[kind]?.takeIf { it.isNotEmpty() }?.let { it to null } ?: fill(kind.filters)
-            pools[kind] = pool.drop(1)
-            if (pool.isEmpty()) failed = error else pick = pool.first()
-        }
-    }
-
-    /** Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours. */
-    private suspend fun fill(filters: Array<out DiscoverFilter>): Pair<List<MediaItem>, Explore.LuckyError?> {
-        val found = ArrayList<List<MediaItem>?>()
-        for (page in (2..20).shuffled().take(2) + 1) {
-            for (filter in filters) try {
-                found.add(catalog.page(filter.spec(), page).items)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                android.util.Log.w("MovixExplore", "tirage, page $page : $e")
-                found.add(null)
-            }
-            if (Explore.lucky(found).first.size >= 30) break
-        }
-        return Explore.lucky(found).let { (pool, error) -> pool.shuffled() to error }
-    }
-}
-
-/** Un titre tiré parmi les populaires, à ouvrir ou à relancer. */
-@Composable
-fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modifier = Modifier) {
-    val container = LocalContext.current.container
-    val catalog = container.catalog
-    val values by container.store.values.collectAsStateWithLifecycle()
-    val vm: SurpriseViewModel = viewModel(key = "surprise") { SurpriseViewModel(catalog) }
-    remember(session) { vm.open(session) }
-    val focus = rememberReturnFocus()
-    val pick = vm.pick
-    Box(modifier) {
-        Crossfade(pick, animationSpec = tween(if (LocalLowRam.current) 0 else 220), label = "surprise") { m ->
-            if (m != null) Box(Modifier.fillMaxSize()) {
-                if (m.backdropPath != null) TmdbImage(TmdbImage.backdrop(m.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.04f to MovixColors.Ink, 0.30f to MovixColors.Ink.copy(alpha = 0.85f), 0.66f to MovixColors.Ink.copy(alpha = 0.10f))))
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to MovixColors.Ink.copy(alpha = 0f), 1f to MovixColors.Ink)))
-                if (m.backdropPath == null) TmdbImage(TmdbImage.poster(m.posterPath), 240.dp, 360.dp, Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 84.dp).size(240.dp, 360.dp).clip(RoundedCornerShape(7.dp)))
-            }
-        }
-        if (pick == null && vm.failed == null) Spinner(Modifier.align(Alignment.Center))
-        Column(Modifier.align(Alignment.BottomStart).padding(start = ContentStart, bottom = 68.dp)) {
-            if (pick != null) {
-                Badge(stringResource(if (pick.type == MediaType.TV) R.string.badge_tv else R.string.badge_movie))
-                Text(pick.title, style = MovixType.Hero, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp).width(560.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    pick.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.MetaStrong) }
-                    pick.year?.let { Text(it, style = MovixType.Meta) }
-                }
-                Text(pick.overview, style = MovixType.Body, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(380.dp))
-            }
-            vm.failed?.let { Text(stringResource(if (it == Explore.LuckyError.DOWN) R.string.surprise_error else R.string.age_grid_empty), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp)) }
-            Spacer(Modifier.height(26.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                PillButton(stringResource(R.string.surprise_again), vm::draw, focus.at("again", default = true), icon = MovixIcons.Dice)
-                Spacer(Modifier.width(10.dp))
-                if (pick != null) PillButton(stringResource(R.string.action_open), { onOpen(pick) }, focus.at("open"), icon = MovixIcons.Info)
-                if (pick != null && WatchMarks.canWatchlist(values, pick.toShelfEntry())) {
-                    val entry = pick.toShelfEntry()
-                    val listed = Shelves.has(values, Shelf.WATCHLIST, entry)
-                    Spacer(Modifier.width(10.dp))
-                    PillButton(
-                        stringResource(if (listed) R.string.action_watchlist_remove else R.string.action_watchlist_add),
-                        { container.appScope.launch { container.store.update(Shelf.WATCHLIST.key(entry.type)!!) { Shelves.toggle(it, entry) } } },
-                        focus.at("list"),
-                        icon = if (listed) MovixIcons.Check else MovixIcons.Plus,
-                    )
-                }
-                Spacer(Modifier.width(28.dp))
-                Lucky.entries.forEach { k ->
-                    TabPill(stringResource(k.label), k == vm.kind, { vm.select(k) }, modifier = focus.at("$k"))
-                    Spacer(Modifier.width(6.dp))
-                }
-            }
-        }
-    }
-}

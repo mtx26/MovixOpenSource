@@ -1,22 +1,21 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { parseDateKey, toDateKey } from '../../../../src/utils/calendarEntries';
 import { localDay } from '../../../../src/utils/tvSeasons';
 import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/utils/sagaInfo';
 import type { MovieAlert, ShowAlert } from '../../../../src/types/alerts';
 import { MediaType } from '../../shared/types';
 import { limit } from '../lib/age';
-import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, SHOW_ALERTS, showAlerts, shows, SORTS, withType, lucky } from '../lib/explore';
+import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, SHOW_ALERTS, showAlerts, shows, SORTS, withType } from '../lib/explore';
 import { current, focus } from '../lib/focus';
 import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
-import { canWatchlist } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, TOP_SORTS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import * as store from '../lib/store';
-import { image, Item, keyOf, list } from '../lib/tmdb';
+import { image, Item, keyOf } from '../lib/tmdb';
 import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useFirstCard, useLoad } from '../ui/parts';
-import { Badge, openItem, PosterGrid, ProviderCard, SagaCard, TitlePoster, usePages, Watched } from './browse';
+import { PosterGrid, ProviderCard, SagaCard, TitlePoster, usePages, Watched } from './browse';
 
 const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
   ['cinegraph', 'graph'], ['shared', 'people'], ['year', 'chart'], ['requests', 'listplus']];
@@ -289,89 +288,6 @@ export function CalendarScreen() {
         );
       })}
       <div style={{ height: '96px' }} />
-    </div>
-  );
-}
-
-const ANIME = { genres: [16], minRating: 6, keyword: ANIME_KEYWORD };
-const LUCKY: { [kind: string]: [string, Filter[]] } = {
-  movie: ['badge_movie', [{ type: 'movie', minRating: 6 }]],
-  tv: ['badge_tv', [{ type: 'tv', minRating: 6 }]],
-  anime: ['surprise_anime', [{ type: 'movie', ...ANIME }, { type: 'tv', ...ANIME }]],
-};
-const shuffled = <T,>(all: T[]): T[] => all.map((x) => ({ x, at: Math.random() })).sort((a, b) => a.at - b.at).map((e) => e.x);
-/** Un titre tiré parmi les populaires, à ouvrir ou à relancer. */
-export function SurpriseScreen() {
-  const [kind, setKind] = useState('movie');
-  const [pick, setPick] = useState<Item | null>(null);
-  const [failed, setFailed] = useState<'down' | 'none' | null>(null);
-  const pool = useRef<{ [from: string]: Item[] }>({});
-  const run = useRef(0);
-  // Une réserve par limite d'âge : la changer efface le titre affiché et en tire un autre.
-  const from = `${kind}:${limit()}`;
-  store.useStore();
-  const listed = !!pick && shelves.has('watchlist', pick);
-  const draw = async () => {
-    const mine = ++run.current;
-    setFailed(null);
-    let error: typeof failed = null;
-    if (!(pool.current[from] || []).length) {
-      const specs = LUCKY[kind][1].map((f) => discover(f));
-      const found: Array<Item[] | null> = [];
-      // Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours.
-      for (const page of shuffled(Array.from({ length: 19 }, (_x, n) => n + 2)).slice(0, 2).concat(1)) {
-        found.push(...(await Promise.all(specs.map((spec) => list(spec, page).then((p) => p.items, () => null)))));
-        if (mine !== run.current) return;
-        if (lucky(found).pool.length >= 30) break;
-      }
-      const got = lucky(found);
-      error = got.error;
-      pool.current[from] = shuffled(got.pool);
-    }
-    const next = pool.current[from].pop();
-    if (next) setPick(next);
-    else setFailed(error);
-  };
-  useEffect(() => {
-    setPick(null);
-    draw();
-    return () => {
-      run.current++;
-    };
-  }, [from]);
-  return (
-    <div class="surp">
-      {pick && (
-        <div class="bg">
-          {pick.backdrop ? <div class="pic fade" key={pick.id} style={bgImage(image(pick.backdrop, 'w1280'))} /> : <div class="pst fade" key={pick.id} style={bgImage(image(pick.poster, 'w500'))} />}
-        </div>
-      )}
-      {!pick && !failed && <Spinner />}
-      <div class="sin">
-        {pick && (
-          <div>
-            <div class="line">
-              <Badge type={pick.type} />
-            </div>
-            <h1 class="hh cut">{pick.title}</h1>
-            <div class="meta">
-              {pick.rating > 0 && <span class="mts">{stars(pick.rating)}</span>}
-              {pick.year && <span class="mt">{pick.year}</span>}
-            </div>
-            <p class="body clamp two">{pick.overview}</p>
-          </div>
-        )}
-        {failed && <p class="body">{t(failed === 'down' ? 'surprise_error' : 'age_grid_empty')}</p>}
-      </div>
-      <div class="btns" data-row>
-        <Button auto icon="dice" label={t('surprise_again')} onOk={draw} />
-        {pick && <Button icon="info" label={t('action_open')} onOk={() => openItem(pick)} />}
-        {pick && canWatchlist(pick) && <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', pick)} />}
-        <i class="sep" />
-        {Object.keys(LUCKY).map((k) => (
-          <Chip key={k} label={t(LUCKY[k][0])} on={k === kind} onOk={() => setKind(k)} />
-        ))}
-      </div>
     </div>
   );
 }

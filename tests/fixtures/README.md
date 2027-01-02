@@ -72,6 +72,14 @@ Cas partagés : `dates-de-sortie.json` (serveur), `alertes-films.json` et `alert
 - Les dates sont relues avant de montrer une alerte. Si une date change, l'alerte la suit et redevient active. Sans réponse, la date connue reste.
 - « Mes alertes », dans « À voir », réunit les trois clés, la sortie la plus proche d'abord, celles sans date à la fin. Un profil limité en âge n'y voit que les titres permis.
 
+## Questionnaire de Suggestions
+
+Cas partagés : `suggestions.json`. Code du site et de LG : `src/utils/suggestionQuiz.ts`.
+
+- Les mêmes six questions partout. Les trois genres les plus cités comptent, avec la durée et l'époque choisies.
+- Une série se cherche avec les genres de séries de TMDB. Un genre qui n'y existe pas est laissé de côté.
+- Rien ne convient : le genre le plus cité seul, puis un titre au hasard du même type. Un titre déjà proposé ne revient pas tant qu'il en reste d'autres.
+
 ## Commentaires d'une fiche
 
 Cas partagés : `commentaires.json`. Code du site et de LG : `src/utils/timeAgo.ts`.
