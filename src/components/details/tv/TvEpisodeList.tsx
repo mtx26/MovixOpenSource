@@ -16,7 +16,6 @@ export interface TvEpisodeListProps {
   onExpandedChange: (key: string, expanded: boolean) => void;
   onPlay: (episode: TvEpisodeItem) => void;
   onToggleWatched: (episode: TvEpisodeItem) => void;
-  onToggleWatchlist: (episode: TvEpisodeItem) => void;
   onMarkUpTo: (episode: TvEpisodeItem) => void;
   /** Épisodes pas encore affichés : une longue saison se rend par tranches. */
   remaining?: number;
@@ -37,7 +36,7 @@ export interface TvEpisodeListProps {
  * deux variables CSS ; une image presque grise garde le blanc.
  */
 export function TvEpisodeList({
-  view, episodes, expanded, onExpandedChange, onPlay, onToggleWatched, onToggleWatchlist, onMarkUpTo, remaining = 0, onShowMore, backdropUrl, className,
+  view, episodes, expanded, onExpandedChange, onPlay, onToggleWatched, onMarkUpTo, remaining = 0, onShowMore, backdropUrl, className,
 }: TvEpisodeListProps) {
   const { t } = useTranslation();
   const Entry = view === 'grid' ? TvEpisodeCard : TvEpisodeRow;
@@ -70,7 +69,6 @@ export function TvEpisodeList({
             onExpandedChange={(next) => onExpandedChange(episode.key, next)}
             onPlay={() => onPlay(episode)}
             onToggleWatched={() => onToggleWatched(episode)}
-            onToggleWatchlist={() => onToggleWatchlist(episode)}
             onMarkUpTo={() => onMarkUpTo(episode)}
           />
         ))}

@@ -7,6 +7,7 @@ import { EmptyState } from '../components/profile/ui';
 import HeroSlider from '../components/HeroSlider';
 import CatalogRows from '../components/CatalogRows';
 import CatalogSkeleton from '../components/skeletons/CatalogSkeleton';
+import CatalogFiltersButton from '../components/CatalogFiltersButton';
 import EmblaCarouselGenres from '../components/EmblaCarouselGenres';
 import TelegramPromotion from '../components/TelegramPromotion';
 import { useWrappedTracker } from '../hooks/useWrappedTracker';
@@ -400,6 +401,7 @@ const Anime: React.FC = () => {
       </div>
 
       <div className={`w-full bg-black py-6 relative mt-8 z-[20] ${DETAILS_GRID}`}>
+        <CatalogFiltersButton mediaType="anime" />
         <EmblaCarouselGenres
           title={<span><span className="text-white mr-2">🧭</span><span>{t('genres.findByGenre')}</span></span>}
           items={genreItems}

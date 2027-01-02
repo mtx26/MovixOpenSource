@@ -7,13 +7,11 @@ export interface TvWatchStatus {
   watchlist: boolean;
   favorite: boolean;
   watched: boolean;
-  /** Épisodes marqués, par clé `s1e1`. */
-  episodeWatchlist: Record<string, boolean>;
+  /** Épisodes vus, par clé `s1e1`. */
   episodeWatched: Record<string, boolean>;
 }
 
 type SeriesStatus = 'watchlist' | 'favorite' | 'watched';
-type EpisodeStatus = 'episodeWatchlist' | 'episodeWatched';
 
 /** Listes locales de la série (les favoris s'écrivent `favorites_tv`). */
 const SERIES_KEYS: Record<SeriesStatus, string> = {
@@ -22,7 +20,7 @@ const SERIES_KEYS: Record<SeriesStatus, string> = {
   watched: 'watched_tv',
 };
 
-const EMPTY_STATUS: TvWatchStatus = { watchlist: false, favorite: false, watched: false, episodeWatchlist: {}, episodeWatched: {} };
+const EMPTY_STATUS: TvWatchStatus = { watchlist: false, favorite: false, watched: false, episodeWatched: {} };
 
 const readLocal = (key: string) => localStorage.getItem(key);
 
@@ -41,7 +39,6 @@ function readTvWatchStatus(id: string): TvWatchStatus {
     status.watchlist = has(SERIES_KEYS.watchlist);
     status.favorite = has(SERIES_KEYS.favorite);
     status.watched = has(SERIES_KEYS.watched);
-    status.episodeWatchlist = lowerCaseKeys(JSON.parse(localStorage.getItem(`watchlist_episodes_tv_${id}`) || '{}'));
     status.episodeWatched = lowerCaseKeys(Object.fromEntries([...seenEpisodes(readLocal, Number(id))].map((name) => [name, true])));
   } catch (error) {
     console.error('Error loading watch status from localStorage:', error);
@@ -50,22 +47,21 @@ function readTvWatchStatus(id: string): TvWatchStatus {
 }
 
 /** Marque ou démarque un épisode (`s1e1`) dans le stockage local. */
-function persistEpisode(id: string, type: EpisodeStatus, episodeKey: string, value: boolean): boolean {
+function persistEpisode(id: string, episodeKey: string, value: boolean): boolean {
   const [season, episode] = episodeKey.replace('s', '').split('e');
   const storageEpisodeKey = `S${parseInt(season, 10)}E${parseInt(episode, 10)}`;
-  const storageKey = `${type === 'episodeWatchlist' ? 'watchlist' : 'watched'}_episodes_tv_${id}`;
+  const storageKey = `watched_episodes_tv_${id}`;
   try {
-    if (type === 'episodeWatched' && !value) {
+    if (!value) {
       applyValues(localStorage, unmarkEpisode(readLocal, Number(id), { season: parseInt(season, 10), episode: parseInt(episode, 10) }));
       return true;
     }
     const episodes = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    if (value) episodes[storageEpisodeKey] = true;
-    else delete episodes[storageEpisodeKey];
+    episodes[storageEpisodeKey] = true;
     localStorage.setItem(storageKey, JSON.stringify(episodes));
     return true;
   } catch (error) {
-    console.error(`Error updating ${type} in localStorage:`, error);
+    console.error('Error updating watched episode in localStorage:', error);
     return false;
   }
 }
@@ -73,7 +69,7 @@ function persistEpisode(id: string, type: EpisodeStatus, episodeKey: string, val
 /** Une série vue ou commencée quitte « À voir » tout de suite, sans attendre la réponse du serveur. */
 function dropFromWatchlist(id: string): Partial<TvWatchStatus> {
   applyValues(localStorage, leaveWatchlist(readLocal, 'tv', Number(id)));
-  return { watchlist: false, episodeWatchlist: {} };
+  return { watchlist: false };
 }
 
 /** Ajoute ou retire la série d'une liste locale. */
@@ -132,18 +128,17 @@ export function useTvWatchStatus(id: string | null, tvShow: { name: string; post
     if (type === 'watched') void settle();
   };
 
-  const toggleEpisode = (type: EpisodeStatus, episodeKey: string) => {
-    const value = !watchStatus[type][episodeKey];
-    if (id && !persistEpisode(id, type, episodeKey, value)) return;
-    const unmarked = type === 'episodeWatched' && !value;
-    const left = id && type === 'episodeWatched' && value ? dropFromWatchlist(id) : {};
+  const toggleEpisode = (episodeKey: string) => {
+    const value = !watchStatus.episodeWatched[episodeKey];
+    if (id && !persistEpisode(id, episodeKey, value)) return;
+    const left = id && value ? dropFromWatchlist(id) : {};
     setWatchStatus((previous) => ({
       ...previous,
       ...left,
-      watched: previous.watched && !unmarked,
-      [type]: { ...previous[type], [episodeKey]: value },
+      watched: previous.watched && value,
+      episodeWatched: { ...previous.episodeWatched, [episodeKey]: value },
     }));
-    if (type === 'episodeWatched') void settle();
+    void settle();
   };
 
   /** Marque ou démarque plusieurs épisodes d'un coup. */

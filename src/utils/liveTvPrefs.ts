@@ -10,10 +10,11 @@ export function startCatalog<T extends { id: string }>(
   catalogs: readonly T[],
   last: string | null,
   isAccessible: (id: string) => boolean,
-  isFree: (id: string) => boolean,
+  home: string,
 ): T | undefined {
   return catalogs.find((catalog) => catalog.id === last && isAccessible(catalog.id))
-    ?? catalogs.find((catalog) => isFree(catalog.id))
+    ?? catalogs.find((catalog) => catalog.id === home)
+    ?? catalogs.find((catalog) => isAccessible(catalog.id))
     ?? catalogs[0];
 }
 

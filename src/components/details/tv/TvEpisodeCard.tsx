@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Bookmark, Check, CheckCheck, ChevronDown, EyeOff, Play, Tv } from 'lucide-react';
+import { Check, CheckCheck, ChevronDown, EyeOff, Play, Tv } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { DetailsButton } from '../DetailsButton';
@@ -15,7 +15,6 @@ export interface TvEpisodeEntryProps {
   onExpandedChange: (expanded: boolean) => void;
   onPlay: () => void;
   onToggleWatched: () => void;
-  onToggleWatchlist: () => void;
   onMarkUpTo: () => void;
 }
 
@@ -243,32 +242,6 @@ function MarkUpToButton({ episode, onMarkUpTo }: { episode: TvEpisodeItem; onMar
   );
 }
 
-/** Actions secondaires : à voir, cloche d'alerte. */
-function ExtraActions({ episode, onToggleWatchlist }: { episode: TvEpisodeItem; onToggleWatchlist: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <button
-        type="button"
-        aria-pressed={Boolean(episode.inWatchlist)}
-        aria-label={t('details.addToWatchlistTitle')}
-        title={t('details.addToWatchlistTitle')}
-        onClick={onToggleWatchlist}
-        className={cn('group/act hover:bg-white/10', TV_EPISODE_ACTION_CLASS, DETAILS_PRESS)}
-      >
-        <Bookmark
-          aria-hidden="true"
-          className={cn(
-            'size-5 transition-[color,opacity] duration-200 motion-reduce:transition-none md:size-[17px]',
-            episode.inWatchlist ? 'fill-current text-red-500 opacity-100' : 'text-white opacity-60 group-hover/act:opacity-100 md:opacity-70',
-          )}
-        />
-      </button>
-      {episode.alert}
-    </>
-  );
-}
-
 /** Durée du dépliage du résumé : celle d'un menu déroulant. */
 const OVERVIEW_DURATION = 250;
 
@@ -433,7 +406,7 @@ const Tags = ({ tags, className }: { tags?: string[]; className?: string }) => (
 ) : null);
 
 /** Carte d'épisode de la vue en grille : vignette, titre, infos, actions et résumé replié. */
-export function TvEpisodeCard({ episode, expanded, onExpandedChange, onPlay, onToggleWatched, onToggleWatchlist, onMarkUpTo }: TvEpisodeEntryProps) {
+export function TvEpisodeCard({ episode, expanded, onExpandedChange, onPlay, onToggleWatched, onMarkUpTo }: TvEpisodeEntryProps) {
   if (episode.compact) {
     return (
       <li className="min-w-0">
@@ -464,7 +437,7 @@ export function TvEpisodeCard({ episode, expanded, onExpandedChange, onPlay, onT
         <div className="-mr-2 flex flex-none items-center">
           <WatchedButton episode={episode} onToggle={onToggleWatched} />
           <MarkUpToButton episode={episode} onMarkUpTo={onMarkUpTo} />
-          <ExtraActions episode={episode} onToggleWatchlist={onToggleWatchlist} />
+          {episode.alert}
         </div>
       </div>
       <Tags tags={episode.tags} className="mt-1" />
@@ -479,9 +452,8 @@ export function TvEpisodeCard({ episode, expanded, onExpandedChange, onPlay, onT
  * Ligne d'épisode de la vue en liste (la seule sous 768 px). Sous 768 px elle
  * reste compacte : coche et chevron s'empilent à droite, le chevron révèle le
  * résumé et les actions secondaires (déjà ouverts pour l'épisode en cours).
- * Sans résumé, le marque-page prend la place du chevron.
  */
-export function TvEpisodeRow({ episode, expanded, onExpandedChange, onPlay, onToggleWatched, onToggleWatchlist, onMarkUpTo }: TvEpisodeEntryProps) {
+export function TvEpisodeRow({ episode, expanded, onExpandedChange, onPlay, onToggleWatched, onMarkUpTo }: TvEpisodeEntryProps) {
   const { t } = useTranslation();
   const panelId = useId();
 
@@ -508,9 +480,6 @@ export function TvEpisodeRow({ episode, expanded, onExpandedChange, onPlay, onTo
     );
   }
 
-  // Sous 768 px, le chevron ne sert que s'il y a plus qu'un marque-page à
-  // montrer : sans résumé, alerte ni pastille « vu ailleurs », le marque-page
-  // se range directement sous la coche.
   const phoneCollapsible = Boolean(episode.overview || episode.alert || episode.canMarkUpTo);
   const phoneExpanded = phoneCollapsible && (expanded ?? episode.status === 'current');
   return (
@@ -531,10 +500,10 @@ export function TvEpisodeRow({ episode, expanded, onExpandedChange, onPlay, onTo
           />
         )}
       </div>
-      {/* Sous 768 px, les actions s'empilent dans la colonne de droite : coche, puis chevron ou marque-page. */}
+      {/* Sous 768 px, les actions s'empilent dans la colonne de droite : coche, puis chevron. */}
       <div className="-my-1.5 flex flex-col items-center justify-center md:my-0 md:flex-row md:justify-end">
         <WatchedButton episode={episode} onToggle={onToggleWatched} />
-        {phoneCollapsible ? (
+        {phoneCollapsible && (
           <button
             type="button"
             aria-expanded={phoneExpanded}
@@ -553,14 +522,10 @@ export function TvEpisodeRow({ episode, expanded, onExpandedChange, onPlay, onTo
               className={cn('size-5 text-white opacity-60 transition-transform duration-200 motion-reduce:transition-none', phoneExpanded && 'rotate-180')}
             />
           </button>
-        ) : (
-          <div className="flex md:hidden">
-            <ExtraActions episode={episode} onToggleWatchlist={onToggleWatchlist} />
-          </div>
         )}
         <div className="hidden items-center md:flex">
           <MarkUpToButton episode={episode} onMarkUpTo={onMarkUpTo} />
-          <ExtraActions episode={episode} onToggleWatchlist={onToggleWatchlist} />
+          {episode.alert}
         </div>
       </div>
       {/* Le retrait passe par du padding : une marge ne suivrait pas la hauteur animée. */}
@@ -574,7 +539,7 @@ export function TvEpisodeRow({ episode, expanded, onExpandedChange, onPlay, onTo
                   {t('details.markSeenUpTo')}
                 </DetailsButton>
               )}
-              <ExtraActions episode={episode} onToggleWatchlist={onToggleWatchlist} />
+              {episode.alert}
             </div>
           </div>
         </DetailsCollapse>

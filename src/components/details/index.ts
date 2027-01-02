@@ -35,7 +35,7 @@ export { DetailsHero, type DetailsHeroProps } from './DetailsHero';
 export { DetailsPill, type DetailsPillProps } from './DetailsPill';
 export { DetailsTitle, type DetailsTitleProps } from './DetailsTitle';
 export { DetailsMetaLine, type DetailsMetaItem, type DetailsMetaLineProps } from './DetailsMetaLine';
-export { DetailsSynopsis, type DetailsSynopsisProps } from './DetailsSynopsis';
+export { DetailsHiddenSynopsis, DetailsSynopsis, type DetailsSynopsisProps } from './DetailsSynopsis';
 export { DetailsButton, DetailsLinkButton, type DetailsButtonProps, type DetailsLinkButtonProps } from './DetailsButton';
 export {
   DetailsActionButton, DetailsActionLink, DetailsActionNote, DetailsActionRow, DetailsBarIconButton,

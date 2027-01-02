@@ -49,8 +49,6 @@ export interface TvEpisodeItem {
   watched?: boolean;
   /** Épisode sorti, avec d'autres avant lui, saisons d'avant comprises : « Marquer vu jusqu'ici » est proposé. */
   canMarkUpTo?: boolean;
-  /** Dans la liste « à voir » des épisodes. */
-  inWatchlist?: boolean;
   /** Cloche d'alerte d'un épisode à venir (`AlertButton`). */
   alert?: ReactNode;
 }

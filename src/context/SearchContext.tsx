@@ -279,6 +279,8 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   // Pool d'une recherche texte filtrée côté client (voir performSearch) :
   // conservé tant que la signature de la recherche ne change pas.
   const queryPoolRef = useRef<{ signature: string; items: SearchResult[] } | null>(null);
+  // Recherche en cours : une nouvelle la remplace, et les réponses de l'ancienne sont ignorées.
+  const runningSearchRef = useRef<string | null>(null);
 
   const toggleProvider = (providerId: number) => {
     setSelectedProviders(prev =>
@@ -553,9 +555,26 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const hasFilters = selectedGenres.length > 0 || selectedType !== 'all' || minRating > 0 || director || actor || year || selectedKeywords.length > 0 || selectedLanguage || selectedCountry || selectedProviders.length > 0;
     const isGenreSearch = hasFilters;
 
-    if ((!hasMore && !isNewSearch && !isGenreSearch) || isLoading) return;
+    if ((!hasMore && !isNewSearch && !isGenreSearch) || (isLoading && !isNewSearch)) return;
 
-    if (!query && selectedGenres.length === 0 && selectedType === 'all' && minRating === 0 && !director && !actor && !year && selectedKeywords.length === 0 && !selectedLanguage && !selectedCountry && selectedProviders.length === 0) return;
+    if (!query && selectedGenres.length === 0 && selectedType === 'all' && minRating === 0 && !director && !actor && !year && selectedKeywords.length === 0 && !selectedLanguage && !selectedCountry && selectedProviders.length === 0) {
+      // Champ vidé, sans filtre : retour aux recherches récentes.
+      runningSearchRef.current = null;
+      setResults([]);
+      setTotalPages(0);
+      setError(null);
+      setLoading(false);
+      setIsLoading(false);
+      return;
+    }
+
+    const searchKey = JSON.stringify([
+      pageNum, query, selectedType, selectedGenres, minRating, director, actor, year, selectedKeywords, selectedLanguage,
+      selectedCountry, selectedProviders, sortBy, filterUnreleased, filterNoContent, filterLowVotes, getTmdbLanguage(),
+    ]);
+    if (runningSearchRef.current === searchKey) return;
+    runningSearchRef.current = searchKey;
+    const isStale = () => runningSearchRef.current !== searchKey;
 
     const loadingMore = !isNewSearch && isGenreSearch;
 
@@ -625,6 +644,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           queryPoolRef.current = { signature: poolSignature, items: pool };
         }
         currentTotalPages = Math.ceil(pool.length / RESULTS_PER_PAGE);
+        if (isStale()) return;
         setTotalPages(currentTotalPages);
         tmdbInitialResults = pool.slice((pageNum - 1) * RESULTS_PER_PAGE, pageNum * RESULTS_PER_PAGE);
       } else if (query) {
@@ -767,6 +787,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
 
           // Mettre à jour le total de pages
+          if (isStale()) return;
           setTotalPages(currentTotalPages);
 
           // Combine results based on selected type
@@ -882,6 +903,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
                 .map((result: any) => ({ ...result, media_type: 'tv' }));
               const combinedResults = [...movieResults, ...tvResults].sort((a, b) => b.popularity - a.popularity);
               currentTotalPages = Math.max(movieResponse.data.total_pages || 0, tvResponse.data.total_pages || 0);
+              if (isStale()) return;
               setTotalPages(currentTotalPages);
               searchResults = combinedResults.filter((result: any) => {
                 if (!result.poster_path) return false;
@@ -915,6 +937,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             axios.get(`https://api.themoviedb.org/3/${endpoint}`, { params }),
             fetchAltLanguageResults(`https://api.themoviedb.org/3/${endpoint}`, params)
           ]);
+          if (isStale()) return;
           if (response.data.total_pages && (!currentTotalPages || isGenreSearch)) {
             currentTotalPages = response.data.total_pages;
             setTotalPages(currentTotalPages);
@@ -949,6 +972,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         searchResults = [...searchResults, ...fromIndex];
       }
 
+      if (isStale()) return;
       // Le catalogue local peut répondre quand TMDB est en panne : on montre ce qu'il a.
       if (tmdbFailure) {
         if (searchResults.length === 0) throw tmdbFailure;
@@ -963,6 +987,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setPage(pageNum + 1);
       setHasMore(searchResults.length >= 20 || (pageNum < currentTotalPages));
     } catch (error) {
+      if (isStale()) return;
       console.error('Error searching:', error);
       setError(i18n.t('search.searchError'));
       // Page suivante en panne : les titres déjà affichés restent.
@@ -971,9 +996,12 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setTotalPages(0);
       }
     } finally {
-      setLoading(false);
-      setIsLoading(false);
-      setIsLoadingMore(false);
+      if (!isStale()) {
+        runningSearchRef.current = null;
+        setLoading(false);
+        setIsLoading(false);
+        setIsLoadingMore(false);
+      }
     }
   };
 

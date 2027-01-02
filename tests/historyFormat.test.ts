@@ -25,16 +25,6 @@ test('formatHoursMinutes en anglais : « 12h 27m », « 1h », « 45 min »', ()
   assert.equal(format.formatHoursMinutes(44820, 'es'), '12 h 27');
 });
 
-test('watchedFigures : temps réel du lecteur en grand, temps d’après les positions en petit', () => {
-  assert.deepEqual(format.watchedFigures({ watchedSeconds: 339720, trackedSeconds: 44820 }), { main: '12 h 27', fromPositions: '94 h 22' });
-  assert.deepEqual(format.watchedFigures({ watchedSeconds: 339720, trackedSeconds: 44820 }, 'en-US'), { main: '12h 27m', fromPositions: '94h 22m' });
-  assert.deepEqual(format.watchedFigures({ watchedSeconds: 0, trackedSeconds: 0 }), { main: '0 min', fromPositions: '0 min' });
-});
-
-test('watchedFigures : ancien serveur sans trackedSeconds → temps d’après les positions en grand, pas de ligne en plus', () => {
-  assert.deepEqual(format.watchedFigures({ watchedSeconds: 44820, trackedSeconds: null }), { main: '12 h 27', fromPositions: null });
-});
-
 test('formatClock : « 27:52 » sous une heure, « 1:02:05 » au-delà', () => {
   assert.equal(format.formatClock(1672), '27:52');
   assert.equal(format.formatClock(5), '0:05');

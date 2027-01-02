@@ -481,11 +481,11 @@ const LiveTVLaunchRequest = ({ onLaunch }: { onLaunch: (target: LiveTVLaunchTarg
 };
 
 const LiveTV: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [catalogs, setCatalogs] = useState<Catalog[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [selectedCatalog, setSelectedCatalog] = useState<string>('');
-  const [selectedSource, setSelectedSource] = useState<string>('northlive'); // Default: free source (no extension/VIP)
+  const [selectedSource, setSelectedSource] = useState<string>('vavoo');
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
   const [loadingChannels, setLoadingChannels] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -521,7 +521,7 @@ const LiveTV: React.FC = () => {
     }
   };
 
-  // Get unique sources from catalogs
+  // Une seule rangée : les pays (listes Vavoo) côte à côte avec les autres sources.
   const availableSources = [...new Set(catalogs.map(c => getSourceKey(c.id)))]
     .filter(s => s !== 'other')
     .filter(s => isLiveTvSourceEnabled(s as LiveTvSourceKey));
@@ -730,8 +730,7 @@ const LiveTV: React.FC = () => {
 
         setCatalogs(filteredCatalogs);
 
-        // Auto-select source and catalog. northlive (free) wins for everyone so
-        // the page works with no extension/VIP; else the first available catalog.
+        // Dernière liste ouverte, sinon celle du pays de la langue, comme dans les applis.
         if (localStorage.getItem(LIVE_TV_LAST_CATALOG_KEY) === LIVE_TV_FAVORITES_TAB && favoriteChannels.length > 0) {
           setSelectedCatalog(LIVE_TV_FAVORITES_TAB);
           setSelectedSource(LIVE_TV_FAVORITES_TAB);
@@ -740,7 +739,7 @@ const LiveTV: React.FC = () => {
             filteredCatalogs,
             localStorage.getItem(LIVE_TV_LAST_CATALOG_KEY),
             (id) => isSourceAccessible(getSourceKey(id)) && isLiveTvSourceEnabled(getSourceKey(id) as LiveTvSourceKey),
-            (id) => getSourceKey(id) === 'northlive',
+            i18n.language.startsWith('en') ? 'vavoo_united-kingdom' : 'vavoo_france',
           )!;
           setSelectedCatalog(preferred.id);
           setSelectedSource(getSourceKey(preferred.id));
@@ -1070,44 +1069,27 @@ const LiveTV: React.FC = () => {
     return <span className="text-base">{getCatalogEmoji(catalog)}</span>;
   };
 
-  // Source icons mapping
-  // L'icône Radio reçoit sa propre couleur pleine + opacity au lieu d'hériter
-  // du texte translucide de la pastille (croisements des tracés plus clairs).
-  const getSourceIcon = (source: string, isActive: boolean, isLocked: boolean): React.ReactNode => {
-    if (source === 'vavoo') {
-      return (
-        <Radio
-          className={cn(
-            'w-3.5 h-3.5 transition-[color,opacity] duration-200',
-            isActive
-              ? 'text-white'
-              : isLocked
-                ? 'text-white opacity-25'
-                : 'text-white opacity-60 group-hover/icon:opacity-90',
-          )}
-        />
-      );
-    }
-    return sourceIcons[source];
-  };
-
   const sourceIcons: Record<string, React.ReactNode> = {
     [LIVE_TV_FAVORITES_TAB]: <Star className="w-3.5 h-3.5" />,
     'fctv': <span className="text-sm leading-none">⚽</span>,
     'streamed': <span className="text-sm leading-none">🏟️</span>,
   };
 
-  const handleSourceChange = (newSource: string) => {
-    if (!isSourceAccessible(newSource)) return;
-
-    setSelectedSource(newSource);
-    if (newSource === LIVE_TV_FAVORITES_TAB) {
-      openCatalog(LIVE_TV_FAVORITES_TAB);
-      return;
+  const tabs: { id: string; source: string; label: string; icon: (active: boolean) => React.ReactNode }[] = [
+    ...(showFavoritesTab ? [LIVE_TV_FAVORITES_TAB] : []),
+    ...availableSources,
+  ].flatMap((source) => {
+    const lists = catalogs.filter((catalog) => getSourceKey(catalog.id) === source);
+    if (source === 'vavoo') {
+      return lists.map((catalog) => ({ id: catalog.id, source, label: formatCatalogName(catalog), icon: (active: boolean) => getCatalogIcon(catalog, active) }));
     }
-    const firstCatalog = catalogs.find(c => getSourceKey(c.id) === newSource);
-    if (firstCatalog) openCatalog(firstCatalog.id);
-  };
+    return [{
+      id: source === LIVE_TV_FAVORITES_TAB ? source : lists[0].id,
+      source,
+      label: source === LIVE_TV_FAVORITES_TAB ? t('liveTV.favorites') : sourceDisplayNames[source] || source,
+      icon: () => sourceIcons[source],
+    }];
+  });
 
   // Skeleton loader component
   const ChannelSkeleton = () => {
@@ -1295,18 +1277,22 @@ const LiveTV: React.FC = () => {
             </div>
 
             {/* ── SOURCE PILL TABS ── */}
-            {!loadingCatalogs && availableSources.length > 0 && (
+            {!loadingCatalogs && tabs.length > 0 && (
               <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
-                {(showFavoritesTab ? [LIVE_TV_FAVORITES_TAB, ...availableSources] : availableSources).map((source) => {
+                {tabs.map(({ id, source, label, icon }) => {
                   const isLocked = !isSourceAccessible(source);
-                  const isActive = selectedSource === source;
-                  const label = source === LIVE_TV_FAVORITES_TAB ? t('liveTV.favorites') : sourceDisplayNames[source] || source;
+                  const isActive = source === 'vavoo' ? selectedCatalog === id : selectedSource === source;
 
                   return (
                     <motion.button
-                      key={source}
+                      key={id}
                       whileTap={{ scale: 0.96 }}
-                      onClick={() => !isLocked && handleSourceChange(source)}
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        if (isLocked) return;
+                        setSelectedSource(source);
+                        openCatalog(id);
+                      }}
                       className={cn(
                         'group/icon relative flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all duration-200 border shrink-0',
                         isActive
@@ -1316,7 +1302,7 @@ const LiveTV: React.FC = () => {
                             : 'bg-white/[0.03] text-white/60 border-white/[0.06] hover:bg-white/[0.06] hover:text-white/90 hover:border-white/10'
                       )}
                     >
-                      {getSourceIcon(source, isActive, isLocked)}
+                      {icon(isActive)}
                       {label}
                       {isLocked && <Lock className="w-3 h-3 ml-0.5 text-white opacity-20" />}
                     </motion.button>
@@ -1370,8 +1356,8 @@ const LiveTV: React.FC = () => {
             transition={{ delay: 0.15 }}
             className="mb-6"
           >
-            {filteredCatalogs.length > 1 ? (
-              /* Regular category chips */
+            {selectedSource !== 'vavoo' && filteredCatalogs.length > 1 ? (
+              /* Sports et thèmes de la source ; les pays sont déjà dans la rangée du haut. */
               <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                 {filteredCatalogs.map((catalog) => {
                   const active = selectedCatalog === catalog.id;

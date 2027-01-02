@@ -4335,7 +4335,7 @@
     "noServersFound": "Aucun serveur disponible pour le moment.",
     "upcomingServersNote": "Les serveurs de diffusion seront disponibles quelques minutes avant le début de la rencontre.",
     "freeSource": "🆓 northlive (Gratuit)",
-    "freeModeOtherSources": "Northlive, Vavoo et le lecteur intégré Streamed sont accessibles gratuitement. Les autres lecteurs nécessitent le VIP, l'extension ou l'application mobile.",
+    "freeModeOtherSources": "Les chaînes par pays, Northlive et le lecteur intégré Streamed sont accessibles gratuitement. Les autres lecteurs nécessitent le VIP, l'extension ou l'application mobile.",
     "mobileApp": "Application",
     "matchesCatalogSource": "👑 Catalogue matchs",
     "loadChannelsError": "Chaînes injoignables",
@@ -6948,6 +6948,7 @@
     "fullSeasonBadge": "Saison entière"
   },
   "antiSpoiler": {
+    "showOverview": "Montrer le résumé",
     "title": "Paramètres Anti-Spoil",
     "enable": "Activer l'anti-spoiler",
     "description": "Masque les informations sur les épisodes non regardés",
@@ -7220,19 +7221,10 @@
     },
     "history": {
       "stats": {
-        "inProgress": "En cours",
-        "finished": "Vus",
-        "watched": "Visionné",
-        "movies": "Films vus",
-        "episodes": "Épisodes vus",
-        "fromPositions": "{{time}} d’après tes positions"
-      },
-      "watchedInfo": {
-        "open": "Comment ce temps est compté",
-        "title": "Deux façons de compter",
-        "tracked": "Le grand chiffre est le temps réellement passé dans le lecteur.",
-        "positions": "Le petit additionne l’endroit où tu t’es arrêté dans chaque film et épisode : il grimpe quand tu avances dans la vidéo ou reprends ailleurs, et ne compte pas les revisionnages.",
-        "ok": "Compris"
+        "moviesSeen": "films vus",
+        "series": "séries",
+        "hours": "{{hours}} h",
+        "inYear": "en {{year}}"
       },
       "untitled": "Titre inconnu",
       "watchedMark": "Vu",

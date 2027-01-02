@@ -46,7 +46,7 @@ import {
   DetailsFacts, DetailsHero, DetailsImagesGallery, DetailsInlineLinks, DetailsKeyFigures, DetailsMediaPreview,
   DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
-  DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
+  DetailsHiddenSynopsis, DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
   DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCount,
   formatDetailsLongDate, formatDetailsRating, scrollToDetailsSection, toDetailsPeople,
@@ -139,6 +139,8 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const [showMovixRatingInfo, setShowMovixRatingInfo] = useState(false);
   const [showAntiSpoilerModal, setShowAntiSpoilerModal] = useState(false);
   const [showAddToList, setShowAddToList] = useState(false);
+  /** Série dont le résumé masqué a été demandé. */
+  const [shownSynopsisId, setShownSynopsisId] = useState<string | null>(null);
   const [financialStatsMode, setFinancialStatsMode] = useState<'simple' | 'advanced'>('simple');
   const trailerModal = useDetailsModal();
   const videoModal = useDetailsModal<DetailsVideo>();
@@ -366,9 +368,10 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     tvShow.in_production === false && tvShow.status !== 'Ended' && tvShow.status !== 'Canceled' && t('details.productionEndedNote'),
   ].filter(Boolean).join(' ');
   const firstAirDateLong = formatDetailsLongDate(tvShow.first_air_date, language);
-  const synopsisText = shouldHide('episodeOverviews')
-    ? getMaskedContent(tvShow.overview || t('details.noSynopsis'), 'episodeOverviews')
-    : (tvShow.overview || t('details.noSynopsis'));
+  const synopsisText = tvShow.overview || t('details.noSynopsis');
+  const hiddenSynopsis = tvShow.overview && shouldHide('episodeOverviews') && shownSynopsisId !== id
+    ? <DetailsHiddenSynopsis onShow={() => setShownSynopsisId(id)} />
+    : undefined;
 
   // Bouton principal : « Regarder », puis « Reprendre », même pour l'épisode suivant.
   const resumeNames = { episode: resumeData.episodeNumber, season: getSeasonDisplayName(resumeData.seasonNumber, t) };
@@ -489,7 +492,6 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
         season: selectedSeason ?? 0,
         selectedEpisode,
         watchState: watchStates.get(episode.episode_number)!,
-        watchStatus,
         airing: getEpisodeAiring(selectedSeason ?? 0, episode.episode_number),
         airingNow,
         antiSpoiler,
@@ -679,14 +681,14 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               </a>
             </p>
           ) : null}
-          synopsis={tvShow.overview ? (
+          synopsis={hiddenSynopsis ?? (tvShow.overview ? (
             <DetailsSynopsis
               text={synopsisText}
               tagline={tvShow.tagline}
               moreLabel={t('details.readMore')}
               lessLabel={t('details.collapse')}
             />
-          ) : null}
+          ) : null)}
           actions={(
             <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-3">
               <DetailsButton
@@ -910,8 +912,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   expanded={expandedCards}
                   onExpandedChange={(key, open) => setExpandedCards((previous) => ({ ...previous, [key]: open }))}
                   onPlay={(episode) => playEpisode(episode.number)}
-                  onToggleWatched={(episode) => toggleEpisode('episodeWatched', episode.key)}
-                  onToggleWatchlist={(episode) => toggleEpisode('episodeWatchlist', episode.key)}
+                  onToggleWatched={(episode) => toggleEpisode(episode.key)}
                   onMarkUpTo={(episode) => markUpTo(episode.number)}
                   remaining={Math.max(0, episodeCount - episodeLimit)}
                   onShowMore={() => setEpisodeLimit((limit) => limit + EPISODE_PAGE_SIZE)}
@@ -934,7 +935,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
           {/* Aperçu */}
           <DetailsSection id={SECTION.overview}>
             <div className="grid gap-9 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-[72px]">
-              <DetailsSynopsisBlock mediaType="tv" id={id} tagline={tvShow.tagline} text={synopsisText} />
+              <DetailsSynopsisBlock mediaType="tv" id={id} tagline={tvShow.tagline} text={synopsisText} hidden={hiddenSynopsis} />
               <div>
                 <DetailsSectionHeader title={t('details.overviewTab')} className="md:hidden" />
                 <DetailsFacts

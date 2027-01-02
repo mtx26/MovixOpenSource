@@ -827,7 +827,11 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
             >
               {limitedItems.map((item, index) => {
                 const itemId = `carousel-${item.id}-${item.media_type}`;
-                const detailPath = item.media_type === 'collection' ? `/collection/${item.id}` : `/${item.media_type}/${encodeId(item.id)}`;
+                const episode = isHistory && 'currentEpisode' in item ? item.currentEpisode : undefined;
+                // « Reprendre » relance la lecture ; une série sans épisode connu ouvre sa fiche.
+                const cardPath = isHistory && item.media_type === 'movie' ? `/watch/movie/${encodeId(item.id)}`
+                  : isHistory && episode ? `/watch/tv/${encodeId(item.id)}/s/${episode.season}/e/${episode.episode}`
+                  : item.media_type === 'collection' ? `/collection/${item.id}` : `/${item.media_type}/${encodeId(item.id)}`;
                 const initialStarred = starredItems.has(`${item.media_type}-${item.id}`);
 
                 // Lookup mémoïsé : progressMap pré-calculée 1× par changement
@@ -841,7 +845,7 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
                     key={itemId}
                     item={item}
                     index={index}
-                    detailPath={detailPath}
+                    detailPath={cardPath}
                     priority={index < priorityCount}
                     initialStarred={initialStarred}
                     progressData={progressData}

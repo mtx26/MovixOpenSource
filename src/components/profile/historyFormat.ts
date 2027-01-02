@@ -12,23 +12,6 @@ export const formatHoursMinutes = (seconds: number, language = 'fr'): string => 
   formatDuration(safeSeconds(seconds) / 60, language)
 );
 
-/**
- * Chiffre « Visionné » : en grand le temps réel passé dans le lecteur
- * (trackedSeconds, comme Wrapped), en petit la somme des positions
- * (watchedSeconds). Ancien serveur sans trackedSeconds : la somme des
- * positions en grand et pas de ligne en plus.
- */
-export function watchedFigures(
-  stats: { watchedSeconds: number; trackedSeconds: number | null },
-  language = 'fr',
-): { main: string; fromPositions: string | null } {
-  if (stats.trackedSeconds === null) return { main: formatHoursMinutes(stats.watchedSeconds, language), fromPositions: null };
-  return {
-    main: formatHoursMinutes(stats.trackedSeconds, language),
-    fromPositions: formatHoursMinutes(stats.watchedSeconds, language),
-  };
-}
-
 /** Position dans la vidéo : « 27:52 », « 1:02:05 ». */
 export function formatClock(seconds: number): string {
   const total = safeSeconds(seconds);

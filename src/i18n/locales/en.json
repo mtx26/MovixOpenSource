@@ -4326,7 +4326,7 @@
     "noServersFound": "No servers available at the moment.",
     "upcomingServersNote": "Streaming servers will be available a few minutes before the match starts.",
     "freeSource": "🆓 northlive (Free)",
-    "freeModeOtherSources": "Northlive, Vavoo and the embedded Streamed player are free. Other players require VIP, the extension or the mobile app.",
+    "freeModeOtherSources": "Channels by country, Northlive and the embedded Streamed player are free. Other players require VIP, the extension or the mobile app.",
     "mobileApp": "App",
     "matchesCatalogSource": "👑 Matches catalog",
     "loadChannelsError": "Channels unavailable",
@@ -6939,6 +6939,7 @@
     "fullSeasonBadge": "Full season"
   },
   "antiSpoiler": {
+    "showOverview": "Show overview",
     "title": "Anti-Spoiler Settings",
     "enable": "Enable anti-spoiler",
     "description": "Hides information about unwatched episodes",
@@ -7211,19 +7212,10 @@
     },
     "history": {
       "stats": {
-        "inProgress": "In progress",
-        "finished": "Watched",
-        "watched": "Watch time",
-        "movies": "Movies seen",
-        "episodes": "Episodes seen",
-        "fromPositions": "{{time}} based on where you stopped"
-      },
-      "watchedInfo": {
-        "open": "How this time is counted",
-        "title": "Two ways to count",
-        "tracked": "The big number is the real time spent in the player.",
-        "positions": "The small one adds up where you stopped in each movie and episode: it grows when you skip ahead or resume somewhere else, and doesn't count rewatches.",
-        "ok": "Got it"
+        "moviesSeen": "movies watched",
+        "series": "series",
+        "hours": "{{hours}} h",
+        "inYear": "in {{year}}"
       },
       "untitled": "Unknown title",
       "watchedMark": "Watched",
