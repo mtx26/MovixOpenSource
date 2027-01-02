@@ -310,7 +310,7 @@ private struct CommentRow: View {
     }
 }
 
-private extension CommentReport {
+extension CommentReport {
     var label: LocalizedStringKey {
         switch self {
         case .spam: "Spam"

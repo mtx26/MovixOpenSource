@@ -11,10 +11,11 @@ nonisolated struct SharedList: Sendable, Hashable, Identifiable {
     var likes = 0
     /// Date de partage, en millisecondes.
     var sharedAt = 0.0
+    var updatedAt = 0.0
 }
 
 nonisolated extension SharedList: Decodable {
-    private enum CodingKeys: String, CodingKey { case shareCode, listName, username, avatar, items, likesCount, sharedAt }
+    private enum CodingKeys: String, CodingKey { case shareCode, listName, username, avatar, items, likesCount, sharedAt, updatedAt }
 
     private struct Entry: Decodable, Sendable {
         let id: Int
@@ -45,6 +46,7 @@ nonisolated extension SharedList: Decodable {
         }
         likes = (try? c.decode(Int.self, forKey: .likesCount)) ?? 0
         sharedAt = (try? c.decode(Double.self, forKey: .sharedAt)) ?? 0
+        updatedAt = (try? c.decode(Double.self, forKey: .updatedAt)) ?? 0
     }
 
     /// Un caractère coupé en deux, écrit par un membre, rendrait toute la réponse illisible.

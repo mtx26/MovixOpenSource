@@ -243,6 +243,8 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
         // Oppenheimer est déjà demandé : le refus se voit aussi.
         case "/api/wishboard" where method == "POST":
             return body["tmdb_id"] as? Int == 872585 ? (409, #"{"error":"Cette demande existe déjà"}"#) : (201, #"{"id":2}"#)
+        case "/api/wishboard/1/vote", "/api/comments/report":
+            return (200, #"{"success":true}"#)
         case "/api/wishboard/limits":
             return (200, #"{"count":0,"limit":1,"remaining":1,"isVip":false}"#)
         case "/api/wishboard", "/api/wishboard/user/requests", "/api/wishboard/user/votes":

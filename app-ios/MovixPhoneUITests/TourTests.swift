@@ -194,6 +194,10 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Statistiques"].firstMatch.exists, "Les chiffres des demandes s'affichent")
         app.buttons["Fermer"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
+        app.buttons.matching(identifier: "request").firstMatch.tap()
+        snapshot("u34c-demande", wait: 3)
+        XCTAssertTrue(app.buttons["Retirer mon vote"].firstMatch.exists, "On peut retirer son vote")
+        back()
         open("Demander un titre", as: "u35-demande-type", wait: 2)
         open("Film", as: "u36-demande-titre", wait: 1)
         let wanted = app.searchFields.firstMatch
@@ -205,6 +209,15 @@ final class TourTests: XCTestCase {
         open("Envoyer la demande", as: "u39-demande-fin", wait: 2)
         XCTAssertTrue(app.buttons["Terminé"].firstMatch.exists, "La demande part")
         back()
+        back()
+
+        open("Listes partagées", as: "u39a-listes", wait: 1)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soirée ciné'")).firstMatch.tap()
+        Thread.sleep(forTimeInterval: 3)
+        app.buttons["Ajouter aux favoris"].firstMatch.tap()
+        snapshot("u39b-liste", wait: 1)
+        back()
+        open("Favoris", as: "u39c-listes-favorites", wait: 1)
         back()
 
         open("TV en direct", as: "u40-direct")

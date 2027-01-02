@@ -179,6 +179,27 @@ struct PhoneRulesTests {
         #expect(SurpriseKind.filters(DiscoverFilter(), for: .anime).allSatisfy { $0.anime && $0.genres == [16] })
     }
 
+    /// Un favori du site reste tel quel quand l'appli en ajoute ou en retire un autre.
+    @Test func sharedListFavorites() throws {
+        let site = #"[{"addedAt":"2026-12-01T10:00:00.000Z","isVip":true,"itemCount":4,"listName":"Noël","shareCode":"AAAA1111","username":"Léa"}]"#
+        let list = SharedList(code: "BBBB2222", name: "Été", author: "Camille", avatar: nil, items: [])
+        let added = SharedListFavorite.toggled(site, list)
+        #expect(SharedListFavorite.read(added).map(\.code) == ["AAAA1111", "BBBB2222"])
+        #expect(added?.contains(#""isVip":true"#) == true)
+        #expect(SharedListFavorite.toggled(added, list) == site)
+        #expect(SharedListFavorite.read("abc").isEmpty)
+    }
+
+    @Test func sharedListSorts() {
+        func list(_ code: String, _ likes: Int, _ updated: Double) -> SharedList {
+            SharedList(code: code, name: code, author: "", avatar: nil, items: [], likes: likes, sharedAt: 0, updatedAt: updated)
+        }
+        let all = [list("b", 1, 5), list("a", 3, 1), list("c", 1, 9)]
+        #expect(SharedListSort.likes.apply(all).map(\.code) == ["a", "c", "b"])
+        #expect(SharedListSort.leastLikes.apply(all).map(\.code) == ["c", "b", "a"])
+        #expect(SharedListSort.name.apply(all).map(\.code) == ["a", "b", "c"])
+    }
+
     @Test func keywordsAndOffers() {
         let params = DiscoverFilter(keywords: [.init(id: 7, name: "a"), .init(id: 9, name: "b")], offer: "rent", anime: true).spec.params
         #expect(params["with_keywords"] == "210024,7,9")

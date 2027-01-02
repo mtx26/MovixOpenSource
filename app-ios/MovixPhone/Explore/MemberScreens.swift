@@ -8,14 +8,25 @@ struct SharedListsScreen: View {
     @State private var lists: [SharedList]?
     @State private var failed = false
     @State private var query = ""
+    @State private var sort = SharedListSort.recent
+    @State private var favoritesOnly = false
     @State private var opening = false
     @State private var unknown = false
     @State private var unreachable = false
 
-    private var shown: [SharedList] { SharedList.search(lists ?? [], query) }
+    private var shown: [SharedList] { sort.apply(SharedList.search(lists ?? [], query)) }
+    private var favorites: [SharedListFavorite] { SharedListFavorite.read(model.store[SharedListFavorite.key]) }
 
     var body: some View {
         Page(title: "Listes partagées") {
+            ChipRow {
+                if !favorites.isEmpty || favoritesOnly { Chip(label: Text("Favoris"), icon: "heart", selected: favoritesOnly) { favoritesOnly.toggle() } }
+                if !favoritesOnly {
+                    Menu {
+                        Picker("Tri", selection: $sort) { ForEach(SharedListSort.allCases, id: \.self) { Text($0.label).tag($0) } }
+                    } label: { MenuLabel(Text(sort.label)) }
+                }
+            }
             if let code = SharedList.code(in: query), shown.isEmpty {
                 Button { Task { await open(code) } } label: { if opening { ProgressView() } else { Text("Ouvrir la liste") } }
                     .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
@@ -26,20 +37,48 @@ struct SharedListsScreen: View {
             if unreachable {
                 Text("Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.").font(.subheadline).foregroundStyle(Theme.error).padding(.horizontal, Ink.side)
             }
-            if failed {
+            if favoritesOnly {
+                // Une liste par code privé n'est pas au catalogue : chaque favori s'ouvre par son code.
+                let kept = favorites.filter { query.isEmpty || $0.name.localizedStandardContains(query) || $0.author.localizedStandardContains(query) }
+                if kept.isEmpty { StateView(icon: "heart", title: "Aucune liste") }
+                LazyVStack(spacing: 10) { ForEach(kept) { favoriteRow($0) } }.padding(.horizontal, Ink.side)
+            } else if failed {
                 StateView(icon: "wifi.slash", title: "Listes injoignables", action: "Réessayer") { Task { await load() } }
             } else if lists == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             } else if shown.isEmpty, !unknown, !unreachable {
                 StateView(icon: "person.2", title: "Aucune liste")
             }
-            LazyVStack(spacing: 22) { ForEach(shown) { card($0) } }.padding(.horizontal, Ink.side)
+            if !favoritesOnly { LazyVStack(spacing: 22) { ForEach(shown) { card($0) } }.padding(.horizontal, Ink.side) }
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Chercher, ou entrer un code"))
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .onChange(of: query) { (unknown, unreachable) = (false, false) }
         .refreshable { await load() }
         .task { if lists == nil { await load() } }
+    }
+
+    private func favoriteRow(_ one: SharedListFavorite) -> some View {
+        Button { Task { await open(one.code) } } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: one.name).font(.headline).lineLimit(1)
+                    HStack(spacing: 8) {
+                        Text("Par \(one.author)").lineLimit(1)
+                        Text("^[\(one.count) titre](inflect: true)").layoutPriority(1)
+                    }
+                    .font(.caption).foregroundStyle(Ink.muted)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(Ink.muted).accessibilityHidden(true)
+            }
+            .foregroundStyle(.white)
+            .padding(14)
+            .frame(minHeight: 64)
+            .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+        }
+        .buttonStyle(PressStyle())
+        .disabled(opening)
     }
 
     private func card(_ list: SharedList) -> some View {
@@ -92,6 +131,9 @@ struct SharedListScreen: View {
     /// `nil` tant que la restriction d'âge n'est pas vérifiée.
     @State private var titles: [MediaItem]?
     @State private var copied: Bool?
+    @State private var reporting = false
+    @State private var reported = false
+    @State private var reportFailed = false
 
     var body: some View {
         ScrollView {
@@ -125,9 +167,28 @@ struct SharedListScreen: View {
         }
         .background(Ink.background)
         .navigationTitle(Text(verbatim: list.name))
+        .toolbar { SharedListActions(list: list, reporting: $reporting, reported: reported) }
+        .alert("Pourquoi la signaler ?", isPresented: $reporting) {
+            Button("Annuler", role: .cancel) {}
+            ForEach(CommentReport.allCases.filter { $0 != .spoiler }, id: \.self) { reason in Button(reason.label) { Task { await report(reason) } } }
+        }
+        .alert("Le signalement n'est pas parti. Réessaie.", isPresented: $reportFailed) { Button("OK") {} }
         .task(id: model.catalogRevision) {
             let all = list.titles
             titles = model.accounts.ageLimit == 0 ? all : await model.catalog.allowedOnly(all) { TitleRef(type: $0.type, id: $0.id) }
+        }
+    }
+
+    private func report(_ reason: CommentReport) async {
+        guard let account = model.accounts.account else { return }
+        do {
+            try await model.accounts.api.report(list, reason, account: account)
+            reported = true
+        } catch AccountError.http(409) {
+            reported = true
+        } catch {
+            model.accounts.leaveIfRevoked(error, token: account.token)
+            reportFailed = true
         }
     }
 }
@@ -231,6 +292,7 @@ private struct RequestCard: View {
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("request")
         .task(id: request.tmdbId) { item = await model.title(of: request) }
     }
 }
@@ -240,7 +302,15 @@ struct RequestScreen: View {
     let request: TitleRequest
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @Environment(\.openURL) private var openURL
     @State private var item: MediaItem?
+    /// Son vote et le compte, une fois changés ici.
+    @State private var changed: (voted: Bool, votes: Int)?
+    @State private var checking = false
+    @State private var voteFailed = false
+
+    private var voted: Bool { changed?.voted ?? request.voted }
+    private var votes: Int { changed?.votes ?? request.votes }
 
     var body: some View {
         ScrollView {
@@ -253,10 +323,14 @@ struct RequestScreen: View {
                         StatusBadge(status: request.status, size: 14)
                         (request.season.map { Text("Saison \($0)") } ?? (request.type == .movie ? Text("Film") : Text("Toute la série")))
                             .font(.subheadline).foregroundStyle(Ink.muted)
-                        Text("Votes : \(request.votes)").font(.subheadline).foregroundStyle(Ink.muted)
+                        Text("Votes : \(votes)").font(.subheadline).foregroundStyle(Ink.muted)
                     }
                 }
-                Button { router.open(item ?? request.card()) } label: { Label("Voir la fiche", systemImage: "info.circle") }.buttonStyle(WideButtonStyle())
+                Button { if model.accounts.account == nil { router.overlay = .link } else { checking = true } } label: {
+                    Label(voted ? "Retirer mon vote" : "Voter", systemImage: voted ? "hand.thumbsup.fill" : "hand.thumbsup")
+                }
+                .buttonStyle(WideButtonStyle(primary: !voted))
+                Button { router.open(item ?? request.card()) } label: { Label("Voir la fiche", systemImage: "info.circle") }.buttonStyle(WideButtonStyle(primary: false))
                 if request.status == .rejected, let reason = request.history.last(where: { $0.status == .rejected })?.reason {
                     section("Raison du refus") { Text(verbatim: reason) }
                 }
@@ -286,7 +360,28 @@ struct RequestScreen: View {
         .background(Ink.background)
         .navigationTitle(Text("Demande"))
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $checking) {
+            RobotCheck(detail: "On vérifie que tu n'es pas un robot. Ton vote est envoyé juste après.") {
+                openURL(SiteLink.page("wishboard", host: model.accounts.siteHost))
+            } onToken: { token in Task { await vote(!voted, token) } }
+                .environment(\.locale, model.language.locale)
+        }
+        .alert("Ton vote n'est pas passé. Réessaie.", isPresented: $voteFailed) { Button("OK") {} }
         .task(id: model.catalogRevision) { item = await model.title(of: request) }
+    }
+
+    private func vote(_ on: Bool, _ token: String) async {
+        guard let account = model.accounts.account else { return }
+        do {
+            try await model.accounts.api.vote(on, request: request.id, token: token, origin: SiteLink.origin(host: model.accounts.siteHost), account: account)
+            changed = (on, max(0, votes + (on ? 1 : -1)))
+        } catch AccountError.http(409) {
+            // Déjà compté, depuis un autre appareil.
+            changed = (true, votes)
+        } catch {
+            model.accounts.leaveIfRevoked(error, token: account.token)
+            voteFailed = true
+        }
     }
 
     private func section<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
