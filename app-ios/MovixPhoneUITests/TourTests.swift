@@ -96,6 +96,8 @@ final class TourTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         app.buttons["Filtres"].firstMatch.tap()
         snapshot("t21-filtres", wait: 2)
+        open("Plus d'options", as: "t21b-options", wait: 1)
+        XCTAssertTrue(app.switches["Masquer les titres non sortis"].firstMatch.exists, "Les cases du site sont là")
         open("Genre", as: "t22-filtre-genre", wait: 1)
         open("Mots-clés", as: "t22b-mots-cles", wait: 1)
         XCTAssertTrue(app.searchFields["Chercher un mot-clé"].firstMatch.exists, "Les mots-clés se cherchent")
@@ -194,6 +196,8 @@ final class TourTests: XCTestCase {
 
         tab("Explorer")
         open("Wrapped", as: "u30a-recit")
+        let advice = app.staticTexts["Balaie ou touche pour avancer"].firstMatch
+        XCTAssertTrue(advice.exists && app.frame.contains(advice.frame), "Le texte du Wrapped tient dans l'écran")
         for _ in 0..<4 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).tap(); Thread.sleep(forTimeInterval: 1) }
         snapshot("u30b-recit-milieu", wait: 1)
         // La page d'après est déjà prête, hors de l'écran : seule sa place dit laquelle est montrée.

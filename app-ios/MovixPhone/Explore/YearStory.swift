@@ -171,7 +171,9 @@ struct YearStoryView: View {
     private func sheet(_ scene: YearStory.Scene, _ index: Int) -> some View {
         ZStack(alignment: .bottomLeading) {
             if let picture = picture(scene, index) {
-                RemoteImage(url: TmdbImage.landscape(picture), maxPixel: 1400, placeholder: Ink.background).opacity(0.55).accessibilityHidden(true)
+                // En surimpression : une image large n'élargit pas la page, le texte resterait hors de l'écran.
+                Color.clear.overlay { RemoteImage(url: TmdbImage.landscape(picture), maxPixel: 1400, placeholder: Ink.background) }
+                    .clipped().opacity(0.55).accessibilityHidden(true)
             }
             LinearGradient(stops: [.init(color: .black.opacity(0.6), location: 0), .init(color: .clear, location: 0.4), .init(color: .black, location: 0.9)], startPoint: .top, endPoint: .bottom)
             VStack(alignment: .leading, spacing: 6) { content(scene) }
