@@ -149,13 +149,19 @@ struct ReferralForm: View {
     }
 
     private func read(_ account: Account) async throws -> Referral {
-        try JSONDecoder().decode(Referral.self, from: await model.accounts.api.send("GET", "api/referral/me", body: nil, token: account.token))
+        try JSONDecoder().decode(Referral.self, from: await send("GET", "me", account: account))
+    }
+
+    /// L'appareil accompagne chaque appel, lecture comprise : le serveur s'en sert pour refuser de se parrainer soi-même.
+    private func send(_ method: String, _ path: String, body: [String: Any]? = nil, account: Account, headers: [String: String] = [:]) async throws -> Data {
+        try await model.accounts.api.send(method, "api/referral/\(path)", body: body, token: account.token,
+                                          headers: headers.merging(["X-Movix-Client-Id": model.accounts.clientId()]) { $1 })
     }
 
     private func redeem(_ reward: Referral.Reward, _ account: Account) async -> Bool {
         struct Answer: Decodable { var accessKey: String }
         let headers = model.vip.activeKey.map { ["x-access-key": $0] } ?? [:]
-        guard let data = try? await model.accounts.api.send("POST", "api/referral/rewards/\(reward.id)/redeem", body: [:], token: account.token, headers: headers),
+        guard let data = try? await send("POST", "rewards/\(reward.id)/redeem", body: [:], account: account, headers: headers),
               let key = try? JSONDecoder().decode(Answer.self, from: data).accessKey, model.accounts.account?.profileId == account.profileId else { return false }
         return await model.submitVip(key) == .ok
     }
@@ -166,8 +172,7 @@ struct ReferralForm: View {
         (busy, problem) = (true, nil)
         defer { busy = false }
         do {
-            // Le serveur refuse un deuxième filleul sur le même appareil.
-            _ = try await model.accounts.api.send("POST", "api/referral/claim", body: ["code": code], token: account.token, headers: ["X-Movix-Client-Id": model.accounts.clientId()])
+            _ = try await send("POST", "claim", body: ["code": code], account: account)
             input = ""
             await load()
         } catch {

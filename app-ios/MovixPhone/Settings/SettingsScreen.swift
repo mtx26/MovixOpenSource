@@ -52,11 +52,10 @@ enum SettingsPage: Hashable, CaseIterable {
         switch self {
         case .playback: [String(localized: "Enchaîner l'épisode suivant", bundle: L10n.bundle), String(localized: "Langue audio", bundle: L10n.bundle),
                          String(localized: "Version préférée", bundle: L10n.bundle), String(localized: "Source au lancement", bundle: L10n.bundle),
-                         String(localized: "Qualité maximale", bundle: L10n.bundle), String(localized: "Retenir mes derniers choix", bundle: L10n.bundle),
-                         String(localized: "DNS chiffré 1.1.1.1", bundle: L10n.bundle)]
+                         String(localized: "Qualité maximale", bundle: L10n.bundle), String(localized: "Retenir mes derniers choix", bundle: L10n.bundle)]
         case .subtitles: [String(localized: "Taille", bundle: L10n.bundle), String(localized: "Police", bundle: L10n.bundle),
                           String(localized: "Position", bundle: L10n.bundle), String(localized: "Contour", bundle: L10n.bundle)]
-        case .appearance: [String(localized: "Couleur", bundle: L10n.bundle), String(localized: "Masquer la section commentaires", bundle: L10n.bundle)]
+        case .appearance: [String(localized: "Masquer la section commentaires", bundle: L10n.bundle)]
         case .performance: [String(localized: "Qualité des images", bundle: L10n.bundle), String(localized: "Carrousels automatiques", bundle: L10n.bundle),
                             String(localized: "Masquer le bandeau d'accueil", bundle: L10n.bundle)]
         case .kids: [String(localized: "Restriction d'âge", bundle: L10n.bundle), String(localized: "Code parental", bundle: L10n.bundle)]
@@ -210,9 +209,6 @@ private struct PlaybackForm: View {
                 subtitles(.vf, "En VF")
             } header: { Text("Sous-titres") } footer: { Text("Auto ouvre le français pour une VOSTFR ou une VO.") }
             Toggle("Retenir mes derniers choix", isOn: Binding(get: { prefs.remember }, set: { var next = prefs; next.remember = $0; save(next) }))
-            SwiftUI.Section {
-                Toggle("DNS chiffré 1.1.1.1", isOn: Binding(get: { EncryptedDns.shared.wanted }, set: { EncryptedDns.shared.setWanted($0) }))
-            } footer: { Text(EncryptedDns.shared.summary) }
             Button("Rétablir les préférences par défaut") { resetting = true }
         }
         .alert("Rétablir les préférences de lecture ?", isPresented: $resetting) {
@@ -292,25 +288,10 @@ private struct SubtitleForm: View {
 // MARK: Apparence, accueil, anti-spoil, langue
 
 private struct AppearanceForm: View {
-    @Environment(AppModel.self) private var model
     @AppStorage(PhoneSettings.hideComments) private var hideComments = false
 
     var body: some View {
         Form {
-            SwiftUI.Section("Couleur") {
-                ForEach(AccentColor.allCases, id: \.self) { accent in
-                    Button { model.setAccent(accent) } label: {
-                        HStack(spacing: 14) {
-                            Circle().fill(accent.color).frame(width: 26, height: 26)
-                            Text(accent.label).foregroundStyle(.white)
-                            Spacer()
-                            if model.accent == accent { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
-                        }
-                        .contentShape(.rect)
-                    }
-                    .accessibilityAddTraits(model.accent == accent ? .isSelected : [])
-                }
-            }
             Toggle("Masquer la section commentaires", isOn: $hideComments)
         }
     }

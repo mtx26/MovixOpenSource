@@ -511,7 +511,6 @@ struct DataForm: View {
         PlaybackSettings.setMaxQuality(0)
         SubtitleStyle.save(SubtitleStyle())
         model.settings.save(FollowedSettings(autoplay: true, subtitles: SubtitleStyle()))
-        model.setAccent(.red)
         model.setHomeRows(nil)
         model.store.set(AntiSpoiler.key, AntiSpoiler().encoded)
         for key in [TmdbImage.qualityKey, PhoneSettings.hideComments, PhoneSettings.steadyHero, PhoneSettings.hideHero] { UserDefaults.standard.removeObject(forKey: key) }
