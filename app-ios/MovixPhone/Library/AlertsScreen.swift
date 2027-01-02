@@ -13,6 +13,8 @@ struct TitleAlert: Identifiable, Hashable {
     var episode: Int?
     var airDate: String?
     var daysBefore: Int
+    /// Sortie attendue d'un film.
+    var release: MovieRelease?
 
     var wholeShow: Bool { key == ReleaseAlerts.showsKey }
 
@@ -23,7 +25,8 @@ struct TitleAlert: Identifiable, Hashable {
                 guard let title = movie ?? Library.int(alert["showId"]) else { return nil }
                 return TitleAlert(key: key, id: id, type: movie == nil ? .tv : .movie, titleId: title, name: (alert["showName"] ?? alert["title"]) as? String ?? "",
                                   season: Library.int(alert["season"]), episode: Library.int(alert["episode"]),
-                                  airDate: (alert["airDate"] as? String).map { String($0.prefix(10)) }, daysBefore: Library.int(alert["notifyBeforeDays"]) ?? 0)
+                                  airDate: (alert["airDate"] as? String).map { String($0.prefix(10)) }, daysBefore: Library.int(alert["notifyBeforeDays"]) ?? 0,
+                                  release: movie == nil ? nil : MovieRelease(rawValue: alert["release"] as? String ?? "") ?? .home)
             }
         }.sorted { ($0.airDate ?? "9", $0.id) < ($1.airDate ?? "9", $1.id) }
     }
@@ -53,6 +56,18 @@ struct TitleAlert: Identifiable, Hashable {
         return all.filter { alert in
             guard alert.wholeShow, let season = alert.season, let episode = alert.episode else { return true }
             return !episodes.contains(Library.alertId(alert.titleId, season, episode))
+        }
+    }
+
+    /// « Déjà sorti », « Aujourd'hui », « Demain », « Dans 5 jours » ; rien sans date.
+    func wait(now: Date = .now) -> Text? {
+        let days = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+        guard let airDate, let out = try? Date(airDate, strategy: days), let left = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: now), to: out).day else { return nil }
+        return switch left {
+        case ..<0: Text("Déjà sorti")
+        case 0: Text("Aujourd'hui")
+        case 1: Text("Demain")
+        default: Text("Dans \(left) jours")
         }
     }
 
@@ -127,6 +142,8 @@ struct AlertsScreen: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: alert.name).font(.headline)
                     Text(verbatim: alert.out()).font(.subheadline).foregroundStyle(Ink.muted)
+                    if let release = alert.release { Text(release == .home ? "Sortie à la maison" : "Sortie au cinéma").font(.caption).foregroundStyle(Ink.muted) }
+                    if let wait = alert.wait() { Tag(text: wait) }
                     if alert.wholeShow { Text("Tous les nouveaux épisodes").font(.caption).foregroundStyle(Ink.muted) }
                 }
                 Spacer()

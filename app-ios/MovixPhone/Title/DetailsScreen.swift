@@ -294,6 +294,8 @@ struct DetailsScreen: View {
             if item.type == .tv {
                 let count = animeMode ? anime?.seasons.count ?? 0 : details.startedSeasons.count
                 if count > 0 { facts.append(String(localized: "^[\(count) saison](inflect: true)", bundle: L10n.bundle)) }
+                let aired = animeMode ? 0 : details.airedCount
+                if aired > 0 { facts.append(String(localized: "^[\(aired) épisode](inflect: true)", bundle: L10n.bundle)) }
             } else {
                 facts.append(details.runtime.map(Format.duration(minutes:)))
             }
@@ -557,7 +559,12 @@ struct DetailsScreen: View {
     private func seasonLabel(_ number: Int, _ details: Details) -> Text {
         if animeMode, !AntiSpoiler.read(model.store.values).hidesSeasonNames,
            let name = anime.flatMap({ AnimeMode.season($0, number)?.name }), !name.isEmpty { return Text(verbatim: name) }
-        return !animeMode && details.upcomingSeasons.contains(number) ? Text("Saison \(number) · À venir") : Text("Saison \(number)")
+        let upcoming = !animeMode && details.upcomingSeasons.contains(number)
+        // Les noms viennent de TMDB : une autre liste découpe ses saisons autrement.
+        if !animeMode, details.listKind == .tmdb, !AntiSpoiler.read(model.store.values).hidesSeasonNames, let name = details.seasonNames[number] {
+            return upcoming ? Text("\(name) · À venir") : Text(verbatim: name)
+        }
+        return upcoming ? Text("Saison \(number) · À venir") : Text("Saison \(number)")
     }
 
     private func switchAnimeMode(_ details: Details) {
@@ -599,6 +606,12 @@ struct DetailsScreen: View {
                         }
                     }
                 }
+            }
+            if !episodes.isEmpty {
+                let seen = episodes.count { watched.contains("S\(number)E\($0.number)") }
+                // Numéros d'anime-sama : les marques « Vu » suivent ceux de TMDB.
+                (Text("^[\(episodes.count) épisode](inflect: true)") + (animeMode || seen == 0 ? Text(verbatim: "") : Text(verbatim: " · ") + (seen == 1 ? Text("1 vu") : Text("\(seen) vus"))))
+                    .font(.footnote).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side)
             }
             if episodesFailed {
                 StateView(title: "Épisodes injoignables", action: "Réessayer") { Task { await loadEpisodes() } }
@@ -698,9 +711,8 @@ private struct EpisodeRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            RemoteImage(url: hidesImage ? show : TmdbImage.still(episode.stillPath) ?? show, maxPixel: 500, placeholder: Ink.waiting)
+            picture
                 .frame(width: 132, height: 74)
-                .overlay { Image(systemName: "play.fill").font(.system(size: 15)).padding(10).background(.black.opacity(0.5), in: Circle()) }
                 .overlay(alignment: .bottom) { if let ratio, ratio > 0 { WatchBar(ratio: ratio) } }
                 .overlay(alignment: .topTrailing) {
                     if watched {
@@ -727,6 +739,16 @@ private struct EpisodeRow: View {
 }
 
 private extension EpisodeRow {
+    @ViewBuilder
+    var picture: some View {
+        if hidesImage {
+            Ink.waiting.overlay { Label("Image masquée", systemImage: "eye.slash").labelStyle(TightLabel()).font(.caption2.weight(.semibold)).foregroundStyle(Ink.soft) }
+        } else {
+            RemoteImage(url: TmdbImage.still(episode.stillPath) ?? show, maxPixel: 500, placeholder: Ink.waiting)
+                .overlay { Image(systemName: "play.fill").font(.system(size: 15)).padding(10).background(.black.opacity(0.5), in: Circle()) }
+        }
+    }
+
     func state(_ title: LocalizedStringKey, _ icon: String) -> some View {
         Label(title, systemImage: icon).labelStyle(TightLabel()).font(.caption2.weight(.semibold)).foregroundStyle(Ink.soft)
     }
@@ -819,10 +841,15 @@ private struct SagaFilmsStrip: View {
 
     var body: some View {
         let films = loaded?.films ?? []
-        Strip(title: Text(verbatim: saga.title), icon: "square.stack.3d.up", more: { router.push(.explore(.saga(loaded ?? saga))) }) {
+        let seen = SagaProgress(films, values: model.store.values).watched.count
+        Strip(title: films.isEmpty ? Text(verbatim: saga.title) : Text(verbatim: saga.title + " · ") + Text("\(seen) / \(films.count) vus"), icon: "square.stack.3d.up", more: { router.push(.explore(.saga(loaded ?? saga))) }) {
             if films.isEmpty { SagaButton(saga: saga) }
             ForEach(films, id: \.key) { film in
-                PosterButton(item: film).opacity(film.id == current ? 0.5 : 1).disabled(film.id == current)
+                if film.id == current {
+                    PosterCard(item: film, badge: Text("Actuel")).overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Theme.accent, lineWidth: 2))
+                } else {
+                    PosterButton(item: film)
+                }
             }
         }
         .task(id: "\(saga.id)|\(model.catalogRevision)") { loaded = try? await model.catalog.saga(saga.id) }

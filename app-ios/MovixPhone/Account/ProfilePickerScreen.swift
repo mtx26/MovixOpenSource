@@ -106,6 +106,7 @@ struct ProfilePickerScreen: View {
                     }
                 }
             Text(verbatim: profile.name.isEmpty ? "—" : profile.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+            if profile.id == currentId { Text("Profil actuel").font(.caption).foregroundStyle(Ink.muted) }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(profile.id == currentId ? .isSelected : [])

@@ -107,8 +107,10 @@ nonisolated struct TmdbSeasonSummary: Decodable, Sendable {
     var seasonNumber: Int
     var episodeCount: Int?
     var airDate: String?
+    var name: String? = nil
 
     enum CodingKeys: String, CodingKey {
+        case name
         case seasonNumber = "season_number"
         case episodeCount = "episode_count"
         case airDate = "air_date"
@@ -303,6 +305,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             imdbId: [imdbId, externalIds?.imdbId].compactMap { $0 }.first { !$0.isEmpty },
             animation: (genres ?? []).contains { $0.id == 16 },
             episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
+            seasonNames: Dictionary((seasons ?? []).compactMap { season in season.name.flatMap { $0.isEmpty ? nil : (season.seasonNumber, $0) } }, uniquingKeysWith: { first, _ in first }),
             lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
             airedCount: airedCount(started.map(\.seasonNumber), shown: shown, today: today),
             ended: ended,
@@ -500,6 +503,8 @@ nonisolated struct Details: Sendable {
     var animation = false
     /// Épisodes de chaque saison TMDB, pour retrouver l'épisode d'anime-sama.
     var episodeCounts: [Int: Int] = [:]
+    /// Noms donnés par TMDB, « Saison N » compris.
+    var seasonNames: [Int: String] = [:]
     /// Dernier épisode diffusé, hors épisodes spéciaux ; `nil` : inconnu.
     var lastAired: (season: Int, episode: Int)?
     /// Épisodes déjà sortis, hors épisodes spéciaux.
