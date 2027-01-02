@@ -13,8 +13,12 @@ struct AlertCard: View {
                 Text(verbatim: item.title).foregroundStyle(Theme.text)
                 Group {
                     Text(verbatim: alert.awaited)
-                    Text(verbatim: alert.outOn.capitalizedFirst)
-                    Label { Text(PendingAlert.reminder(alert.daysBefore)) } icon: { Image(systemName: "bell") }
+                    Text(verbatim: alert.outOn.capitalizedFirst).minimumScaleFactor(0.85)
+                    // Pas de `Label` : sa marge couperait « Le jour même ».
+                    HStack(spacing: 8) {
+                        Image(systemName: "bell")
+                        Text(PendingAlert.reminder(alert.daysBefore))
+                    }
                 }
                 .foregroundStyle(Theme.textMuted)
             }
