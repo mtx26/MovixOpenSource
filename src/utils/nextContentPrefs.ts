@@ -43,20 +43,20 @@ export interface NextContentPrefs {
   display: NextContentDisplay;
   /**
    * Secondes avant l'enchaînement automatique une fois la proposition
-   * affichée. `0` = jamais : on attend un clic, ce qui reste le comportement
-   * par défaut (l'enchaînement à la toute fin de la vidéo, lui, dépend du
-   * réglage « épisode suivant automatique » et n'est pas touché ici).
+   * affichée. `0` = jamais : on attend un clic (l'enchaînement à la toute fin
+   * de la vidéo, lui, dépend du réglage « épisode suivant automatique »).
+   * 10 s par défaut, comme sur les télés.
    */
   autoplaySeconds: number;
 }
 
-const STORAGE_KEY = 'playerNextContent';
+export const NEXT_CONTENT_KEY = 'playerNextContent';
 
 export const NEXT_CONTENT_PREFS_CHANGE_EVENT = 'movix-next-content-prefs-changed';
 
 export const PERCENTAGE_MIN = 50;
 export const PERCENTAGE_MAX = 99;
-export const TIME_BEFORE_END_MIN = 30;
+export const TIME_BEFORE_END_MIN = 25;
 export const TIME_BEFORE_END_MAX = 300;
 export const AUTOPLAY_SECONDS_MAX = 30;
 /** En dessous, le compte à rebours se termine avant qu'on ait lu la carte. */
@@ -66,13 +66,13 @@ export const DEFAULT_NEXT_CONTENT_PREFS: NextContentPrefs = {
   // Le générique par défaut : c'est le moment juste, et le repli sur le seuil
   // rend le choix sans risque même quand aucune base ne connaît le contenu.
   trigger: 'segment',
-  thresholdMode: 'percentage',
-  // 99 % : sans générique relevé, mieux vaut proposer la suite au tout dernier
-  // moment que couper une fin de scène cinq minutes trop tôt.
+  // Sans générique relevé : les 25 dernières secondes, comme sur les télés. Un
+  // pourcentage laisse trop peu de temps au décompte sur une vidéo courte.
+  thresholdMode: 'timeBeforeEnd',
   percentage: 99,
-  timeBeforeEnd: 60,
+  timeBeforeEnd: 25,
   display: 'panel',
-  autoplaySeconds: 0,
+  autoplaySeconds: 10,
 };
 
 // Clés de l'ancien format, lues une seule fois pour ne pas réinitialiser les
@@ -93,7 +93,7 @@ function clamp(value: unknown, min: number, max: number, fallback: number): numb
  * (ou par une autre plateforme via la synchro) ne doit jamais casser le
  * lecteur. Toute valeur inconnue retombe sur le défaut.
  */
-function sanitize(raw: unknown): NextContentPrefs {
+export function parseNextContentPrefs(raw: unknown): NextContentPrefs {
   const input = (raw && typeof raw === 'object' ? raw : {}) as Partial<NextContentPrefs>;
 
   const autoplay = clamp(input.autoplaySeconds, 0, AUTOPLAY_SECONDS_MAX, DEFAULT_NEXT_CONTENT_PREFS.autoplaySeconds);
@@ -126,45 +126,30 @@ function readLegacy(): Partial<NextContentPrefs> {
     const mode = localStorage.getItem(LEGACY_MODE_KEY);
     const value = Number(localStorage.getItem(LEGACY_VALUE_KEY));
     if (mode !== 'percentage' && mode !== 'timeBeforeEnd') return {};
-    if (!Number.isFinite(value)) return { thresholdMode: mode };
-    return mode === 'percentage'
-      ? { thresholdMode: mode, percentage: value }
-      : { thresholdMode: mode, timeBeforeEnd: value };
+    // Seuil choisi avant le décompte : le lancer tout seul couperait l'épisode.
+    const kept = { thresholdMode: mode, autoplaySeconds: 0 } as const;
+    if (!Number.isFinite(value)) return kept;
+    return mode === 'percentage' ? { ...kept, percentage: value } : { ...kept, timeBeforeEnd: value };
   } catch {
     return {};
   }
 }
 
-/**
- * L'utilisateur a-t-il déjà des réglages à lui ?
- *
- * Sert au lecteur pour savoir s'il peut encore appliquer la valeur initiale
- * passée en prop (`nextContentThreshold`) sans écraser un choix explicite.
- */
-export function hasStoredNextContentPrefs(): boolean {
-  try {
-    return localStorage.getItem(STORAGE_KEY) !== null
-      || localStorage.getItem(LEGACY_MODE_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
 export function getNextContentPrefs(): NextContentPrefs {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return sanitize(JSON.parse(raw));
-    return sanitize(readLegacy());
+    const raw = localStorage.getItem(NEXT_CONTENT_KEY);
+    if (raw) return parseNextContentPrefs(JSON.parse(raw));
+    return parseNextContentPrefs(readLegacy());
   } catch {
-    return sanitize(null);
+    return parseNextContentPrefs(null);
   }
 }
 
 /** Applique un patch partiel et renvoie l'état complet résultant. */
 export function setNextContentPrefs(patch: Partial<NextContentPrefs>): NextContentPrefs {
-  const next = sanitize({ ...getNextContentPrefs(), ...patch });
+  const next = parseNextContentPrefs({ ...getNextContentPrefs(), ...patch });
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(NEXT_CONTENT_KEY, JSON.stringify(next));
   } catch {
     /* noop */
   }
@@ -198,4 +183,18 @@ export function isThresholdReached(
     return (currentTime / duration) * 100 >= prefs.percentage;
   }
   return duration - currentTime <= prefs.timeBeforeEnd;
+}
+
+/**
+ * Faut-il proposer la suite ? Sur `trigger === 'segment'`, le début du
+ * générique commande ; inconnu (`null`), le seuil réglé reprend la main.
+ */
+export function isNextContentDue(
+  prefs: NextContentPrefs,
+  creditsStart: number | null,
+  currentTime: number,
+  duration: number,
+): boolean {
+  if (prefs.trigger === 'segment' && creditsStart !== null) return currentTime >= creditsStart;
+  return isThresholdReached(prefs, currentTime, duration);
 }

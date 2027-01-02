@@ -26,7 +26,7 @@ Hors périmètre : Tizen, webOS, Roku, Apple TV, consoles, Fire TV sous Vega OS.
   compte, de la saisie utilisateur, ou de `local.properties` en développement.
 - Perf mesurée en **release** avec Baseline Profile. Objectif : démarrage à
   froid < 1,5 s et défilement des rangées sans saccade sur Fire TV Stick Lite.
-- Identité visuelle : la maquette. Fond `#0A0A0A`, texte `#F4F4F0`, rouge
+- Identité visuelle : la maquette. Fond `#000000`, texte `#FFFFFF`, rouge
   `#DC2626` (barres de progression, crochets du focus), polices Bricolage
   Grotesque (titres) et Instrument Sans (texte), logo [M] de `brand/`.
   Le focus d'une carte = les crochets rouges du logo + léger zoom ; le focus
@@ -114,7 +114,7 @@ répond plus, passe au miroir suivant (site et API changent ensemble).
   (`raw.githubusercontent.com`, lien GitHub lu dans `address.json`), même
   forme que celui de l'appli Android : `version`, `buildNumber`, `apkUrl`,
   `apkSizeBytes`, `apkSha256`, `mandatory`, `releasedAt`,
-  `releaseNotes {fr, en}`. Vérifié au démarrage puis toutes les 12 h.
+  `releaseNotes {fr, en}`. Vérifié au démarrage puis une fois par jour.
 - `buildNumber` plus grand que `versionCode` → fenêtre « Nouvelle version »
   (Plus tard / Installer ; `mandatory` = pas de « Plus tard »).
 - Téléchargement en tâche de fond dans le cache de l'appli, reprise si coupé,
@@ -151,8 +151,8 @@ Synchronisation à double sens de la reprise, de l'historique, de Ma liste et
 des épisodes vus, avec les mêmes clés que le site (`progress_*`,
 `continueWatching`, `watchlist_*`, `watched_episodes_tv_*`) via `/api/sync` ;
 seuls les ajouts et les retraits partent ; fusion par horodatage, le plus
-récent gagne. Après une déconnexion la bibliothèque reste sur la télé ; un
-autre compte ou profil relié ensuite la remplace par la sienne.
+récent gagne. Une déconnexion efface la bibliothèque de la télé, jamais celle
+du compte.
 
 ### Phase 5 : SwiftFlux sur la télé, sans captcha
 Route dédiée aux télés liées : authentifiée par `deviceToken`, requête signée
