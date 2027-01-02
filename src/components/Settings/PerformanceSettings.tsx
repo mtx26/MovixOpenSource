@@ -62,17 +62,15 @@ export function PerformanceSettings() {
   const { lightModeSetting, setLightModeSetting, isLightMode, autoReason, systemReducedMotion, storageUnavailable, prefs, effectivePrefs, setPref, resetPrefs } = useLightMode();
   const { imageQuality } = useImageQuality();
   const [heroHidden, setHeroHidden] = useState(() => readHidden('settings_hide_hero'));
-  const [platformsHidden, setPlatformsHidden] = useState(() => readHidden('settings_hide_streaming_platforms'));
   const [lowLatency, setLowLatency] = useState(() => ({ movies: isLowLatencyEnabled('movies'), livetv: isLowLatencyEnabled('livetv') }));
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
     const sync = () => {
       setHeroHidden(readHidden('settings_hide_hero'));
-      setPlatformsHidden(readHidden('settings_hide_streaming_platforms'));
       setLowLatency({ movies: isLowLatencyEnabled('movies'), livetv: isLowLatencyEnabled('livetv') });
     };
-    const events = ['storage', 'sync_storage_updated', 'hero_visibility_changed', 'streaming_platforms_visibility_changed', LOW_LATENCY_CHANGED_EVENT];
+    const events = ['storage', 'sync_storage_updated', 'hero_visibility_changed', LOW_LATENCY_CHANGED_EVENT];
     events.forEach((event) => window.addEventListener(event, sync));
     return () => events.forEach((event) => window.removeEventListener(event, sync));
   }, []);
@@ -183,7 +181,6 @@ export function PerformanceSettings() {
         <h3 className="text-base font-semibold text-white">{t('settings.performanceHomeTitle')}</h3>
         <div className="mt-2 divide-y divide-gray-700/50">
           <PerformanceToggle id="performance-hero" title={t('settings.hideHero')} description={t('settings.hideHeroDesc')} checked={heroHidden} onChange={() => toggleVisibility('settings_hide_hero', 'hero_visibility_changed', heroHidden)} />
-          <PerformanceToggle id="performance-platforms" title={t('settings.hideStreamingPlatforms')} description={t('settings.hideStreamingPlatformsDesc')} checked={platformsHidden} onChange={() => toggleVisibility('settings_hide_streaming_platforms', 'streaming_platforms_visibility_changed', platformsHidden)} />
         </div>
       </div>
 

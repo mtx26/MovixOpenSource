@@ -14,6 +14,7 @@ import { LoadFailure } from '@/components/LoadFailure';
 import { Button } from '../components/ui/button';
 import { SquareBackground } from '../components/ui/square-background';
 import CalendarEntryDialog from '../components/calendar/CalendarEntryDialog';
+import { CalendarAlertBell } from '../components/calendar/CalendarAlertBell';
 import CalendarPoster from '../components/calendar/CalendarPoster';
 import { CALENDAR_CATEGORIES, CATEGORY_ACCENT } from '../components/calendar/categoryAccent';
 import {
@@ -372,6 +373,14 @@ const CalendarPage: React.FC = () => {
       return;
     }
     if (occurrence.href) navigate(occurrence.href);
+  };
+
+  /** Cloche d'un titre à venir ; rien pour une entrée personnelle sans fiche ou un jour passé. */
+  const alertBell = (item: CalendarOccurrence) => {
+    const [, type, encoded] = /^\/(movie|tv)\/([^/?]+)/.exec(item.href ?? '') ?? [];
+    const id = Number(encoded && getTmdbId(encoded));
+    if (!id || item.date < today) return null;
+    return <CalendarAlertBell type={type as 'movie' | 'tv'} id={id} title={item.title} />;
   };
 
   const dayLabel = (key: string) => {
@@ -773,28 +782,31 @@ const CalendarPage: React.FC = () => {
                   </div>
                   {/* Trois cartes par rangée sur grand écran : une sortie par
                       ligne faisait défiler des kilomètres pour un jour chargé. */}
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {items.map((item) => (
-                      <button
-                        key={item.key}
-                        onClick={() => openOccurrence(item)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-3 text-left transition-colors hover:border-white/20 hover:bg-white/[0.06]"
-                      >
-                        <span className={`h-10 w-1 shrink-0 rounded-full ${CATEGORY_ACCENT[item.category].dot}`} />
-                        <CalendarPoster path={item.posterPath} className="h-16 w-11" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate font-medium text-white">{item.title}</span>
-                          {secondaryLabel(item) && (
-                            <span className="block truncate text-sm text-white/50">{secondaryLabel(item)}</span>
-                          )}
-                          {item.note && <span className="block truncate text-xs text-white/35">{item.note}</span>}
-                        </span>
-                        {item.time && (
-                          <span className="flex shrink-0 items-center gap-1 text-xs text-white/50">
-                            <Clock className="h-3 w-3 text-white opacity-50" />{item.time}
+                      <div key={item.key} className="flex min-w-0 items-center rounded-xl border border-white/10 bg-black/40 transition-colors hover:border-white/20 hover:bg-white/[0.06]">
+                        <button
+                          type="button"
+                          onClick={() => openOccurrence(item)}
+                          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-3 text-left"
+                        >
+                          <span className={`h-10 w-1 shrink-0 rounded-full ${CATEGORY_ACCENT[item.category].dot}`} />
+                          <CalendarPoster path={item.posterPath} className="h-16 w-11" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-white">{item.title}</span>
+                            {secondaryLabel(item) && (
+                              <span className="block truncate text-sm text-white/50">{secondaryLabel(item)}</span>
+                            )}
+                            {item.note && <span className="block truncate text-xs text-white/35">{item.note}</span>}
                           </span>
-                        )}
-                      </button>
+                          {item.time && (
+                            <span className="flex shrink-0 items-center gap-1 text-xs text-white/50">
+                              <Clock className="h-3 w-3 text-white opacity-50" />{item.time}
+                            </span>
+                          )}
+                        </button>
+                        {alertBell(item)}
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -826,23 +838,26 @@ const CalendarPage: React.FC = () => {
                     {hiddenFilterCount > 0 ? t('calendar.emptyDayFiltered') : t('calendar.emptyDay')}
                   </p>
                 ) : (
-                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {selectedList.map((item) => (
-                      <button
-                        key={item.key}
-                        onClick={() => openOccurrence(item)}
-                        className="flex w-full items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5 text-left transition-colors hover:bg-white/[0.07]"
-                      >
-                        <span className={`h-9 w-1 shrink-0 rounded-full ${CATEGORY_ACCENT[item.category].dot}`} />
-                        <CalendarPoster path={item.posterPath} className="h-12 w-8" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-white">{item.title}</span>
-                          {secondaryLabel(item) && (
-                            <span className="block truncate text-xs text-white/50">{secondaryLabel(item)}</span>
-                          )}
-                        </span>
-                        {item.time && <span className="shrink-0 text-xs text-white/50">{item.time}</span>}
-                      </button>
+                      <div key={item.key} className="flex min-w-0 items-center rounded-xl border border-white/[0.08] bg-white/[0.03] transition-colors hover:bg-white/[0.07]">
+                        <button
+                          type="button"
+                          onClick={() => openOccurrence(item)}
+                          className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-2.5 text-left"
+                        >
+                          <span className={`h-9 w-1 shrink-0 rounded-full ${CATEGORY_ACCENT[item.category].dot}`} />
+                          <CalendarPoster path={item.posterPath} className="h-12 w-8" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-medium text-white">{item.title}</span>
+                            {secondaryLabel(item) && (
+                              <span className="block truncate text-xs text-white/50">{secondaryLabel(item)}</span>
+                            )}
+                          </span>
+                          {item.time && <span className="shrink-0 text-xs text-white/50">{item.time}</span>}
+                        </button>
+                        {alertBell(item)}
+                      </div>
                     ))}
                   </div>
                 )}

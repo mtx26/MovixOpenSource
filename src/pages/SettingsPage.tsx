@@ -81,6 +81,7 @@ import {
   subscribeToAdultAdsChanges,
 } from '../utils/adAdultMode';
 import { PerformanceSettings } from '@/components/Settings/PerformanceSettings';
+import { HomeRowsSettings } from '@/components/Settings/HomeRowsSettings';
 import { HeroSliderSettings } from '@/components/Settings/HeroSliderSettings';
 import { MediaColorSettings } from '@/components/Settings/MediaColorSettings';
 import { Switch } from '@/components/ui/switch';
@@ -1829,6 +1830,7 @@ const SettingsPage: React.FC = () => {
               </div>
 
               <div className="space-y-3">
+                <HomeRowsSettings />
                 <HeroSliderSettings />
                 <MediaColorSettings />
 

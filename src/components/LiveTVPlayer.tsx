@@ -33,7 +33,7 @@ const loadMpegts = async (): Promise<typeof MpegtsType> => {
   return MpegtsLib;
 };
 import { motion, AnimatePresence } from 'framer-motion';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, X, Loader2, Volume1, Cast, Airplay, Settings, ArrowLeft, ExternalLink, ChevronDown, ChevronUp, List } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, X, Loader2, Volume1, Cast, Airplay, Settings, ArrowLeft, ExternalLink, ChevronDown, ChevronUp, List, Star } from 'lucide-react';
 import { SmoothRange } from '@/components/ui/SmoothRange';
 import { formatVolumePercent } from '@/utils/playerVolume';
 import { Button } from './ui/button';
@@ -62,6 +62,7 @@ import { toast } from 'sonner';
 import { getVipHeaders, isUserVip } from '../utils/vipUtils';
 import { releaseTvSpatialNav, suppressTvSpatialNav } from '@/utils/tvSpatialNav';
 import { followPlayback } from '@/utils/playerActivity';
+import { videoQualityLabel } from '@/utils/videoQuality';
 import {
     initializeCastApi,
     requestCastSession,
@@ -344,6 +345,10 @@ interface LiveTVPlayerProps<T extends PlaylistChannel = PlaylistChannel> {
     channels: T[];
     onPick: (channel: T) => void;
     onClose: () => void;
+    /** « France · Sport », au-dessus du nom. */
+    origin?: string;
+    /** Absent pour une rencontre : elle ne se met pas en favori. */
+    favorite?: { active: boolean; toggle: () => void };
 }
 
 
@@ -412,8 +417,12 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
     channels,
     onPick,
     onClose,
+    origin,
+    favorite,
 }: LiveTVPlayerProps<T>) => {
     const { t } = useTranslation();
+    const [quality, setQuality] = useState<string | null>(null);
+    const readQuality = ({ currentTarget: video }: React.SyntheticEvent<HTMLVideoElement>) => setQuality(videoQualityLabel(video.videoWidth, video.videoHeight));
     // ... (refs and state)
     const videoRef = useRef<HTMLVideoElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
@@ -2119,7 +2128,12 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
 
     if (playerLoadError) throw playerLoadError;
 
-    const channelButtons = (className: string, size: number) => channels.length > 1 && ([
+    const favoriteLabel = t(favorite?.active ? 'liveTV.removeFromFavorites' : 'liveTV.addToFavorites');
+    const channelButtons = (className: string, size: number) => <>{favorite && (
+        <button type="button" title={favoriteLabel} aria-label={favoriteLabel} aria-pressed={favorite.active} className={className} onClick={(e) => { e.stopPropagation(); favorite.toggle(); }}>
+            <Star size={size} className={favorite.active ? 'text-yellow-400' : undefined} fill={favorite.active ? 'currentColor' : 'none'} />
+        </button>
+    )}{channels.length > 1 && [
         { label: t('liveTV.previousChannel'), icon: <ChevronDown size={size} />, act: () => zap(-1) },
         { label: t('liveTV.nextChannel'), icon: <ChevronUp size={size} />, act: () => zap(1) },
         { label: t('liveTV.channels'), icon: <List size={size} />, act: () => { setShowSettings(false); setShowChannels(true); } },
@@ -2127,7 +2141,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
         <button key={label} type="button" title={label} aria-label={label} className={className} onClick={(e) => { e.stopPropagation(); act(); }}>
             {icon}
         </button>
-    )));
+    ))}</>;
 
     return (
         <motion.div
@@ -2177,8 +2191,12 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                         exit={{ opacity: 0, y: -20 }}
                         className="absolute top-4 inset-x-0 z-50 flex justify-center pointer-events-none"
                     >
-                        <div className="px-4 py-2 bg-black/50 rounded-lg pointer-events-auto">
-                            <h2 className="text-lg font-bold text-white whitespace-nowrap">{channelName}</h2>
+                        <div className="max-w-[calc(100%-8rem)] px-4 py-2 bg-black/50 rounded-lg pointer-events-auto">
+                            {origin && <p className="truncate text-center text-xs text-white/60">{origin}</p>}
+                            <div className="flex items-center justify-center gap-2">
+                                <h2 className="truncate text-lg font-bold text-white">{channelName}</h2>
+                                {quality && <span className="shrink-0 rounded-md bg-white/15 px-1.5 py-0.5 text-xs font-semibold text-white">{quality}</span>}
+                            </div>
                         </div>
                     </motion.div>
                 )}
@@ -2253,6 +2271,9 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                     poster={channelPoster}
                     playsInline
                     onClick={handleVideoClick}
+                    onLoadedMetadata={readQuality}
+                    onResize={readQuality}
+                    onEmptied={() => setQuality(null)}
                 />
             )}
 
@@ -2399,7 +2420,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                     }}
                     transition={{ duration: 0.2, ease: "easeOut" }}
                 >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-y-1">
                         {/* Left controls */}
                         <div className="flex items-center gap-2">
                             {/* Play/Pause */}
@@ -2438,7 +2459,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                             }
                                         }
                                     }}
-                                    className={`flex items-center gap-1.5 px-2 py-1 rounded-[10px] text-xs font-bold transition-colors cursor-pointer text-white ${isBehindLive ? 'bg-white/15 hover:bg-white/25' : 'bg-red-600 hover:bg-red-700'}`}
+                                    className={`flex items-center gap-1.5 px-2 py-1 rounded-[10px] text-xs font-bold whitespace-nowrap transition-colors cursor-pointer text-white ${isBehindLive ? 'bg-white/15 hover:bg-white/25' : 'bg-red-600 hover:bg-red-700'}`}
                                     title={t('liveTV.backToLive')}
                                 >
                                     {!isBehindLive && <span className="w-2 h-2 bg-white rounded-full animate-pulse" />}
@@ -2467,8 +2488,8 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                             )}
                         </div>
 
-                        {/* Right controls */}
-                        <div className="flex items-center gap-2">
+                        {/* Right controls : sous les autres quand le téléphone est trop étroit */}
+                        <div className="ml-auto flex items-center gap-2">
                             {channelButtons('p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer text-white', 24)}
                             {/* Settings gear (server selector) — only if >1 server */}
                             {streams.length > 1 && (

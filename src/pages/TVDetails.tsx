@@ -1,6 +1,6 @@
 import { Spinner } from '@/components/profile/ui';
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Network, Play, Share, Star, Video } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -93,6 +93,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { id: encodedId } = useParams<{ id: string }>();
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const ageLimit = useAgeLimit();
   const { resetVipStatus } = useAdFreePopup();
@@ -123,7 +124,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     alternativeTitles: details.tmdbAlternativeTitles,
   });
   const { animeMode, animeData } = anime;
-  const { resumeData, serverEpisodes, inProgress } = useTvResume(id, { animeMode, availableSeasons, availableEpisodes, defaultStartSeason });
+  const { resumeData, serverEpisodes, inProgress, historyReady } = useTvResume(id, { animeMode, availableSeasons, availableEpisodes, defaultStartSeason });
   // Un seul état à la fois : « À voir » ne se propose pas pour une série en cours ou vue.
   const canWatchlist = watchStatus.watchlist || !(watchStatus.watched || inProgress);
   const media = useTvImagesAndTrailer(id);
@@ -280,6 +281,18 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
       handleEpisodeChange(episodeToWatch, seasonToWatch);
     }
   };
+
+  // « Regarder » du bandeau d'accueil : lancer dès que l'épisode à reprendre est connu.
+  const playAsked = Boolean((location.state as { play?: boolean } | null)?.play);
+  const playReady = playAsked && !loading && String(tvShow?.id) === id && historyReady && availableEpisodes.length > 0;
+  const playedRef = useRef(false);
+  useEffect(() => {
+    if (!playReady || playedRef.current) return;
+    playedRef.current = true;
+    // Retour depuis le lecteur : la fiche ne doit pas relancer la lecture.
+    navigate({ search: location.search }, { replace: true, state: null });
+    handleContinueWatching();
+  });
 
   const handleAnimeModeToggle = async () => {
     if (!animeMode) {

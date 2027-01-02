@@ -1,13 +1,15 @@
 import { EmptyState } from '@/components/profile/ui';
 import { useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
-import { Check, ChevronDown, ChevronUp, Film, Share, UserRound } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Film, Network, Share, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import SEO from '@/components/SEO';
 import ShareButtons from '@/components/ShareButtons';
 import { buildSiteUrl } from '@/config/runtime';
 import { useAgeRestrictedContent } from '@/hooks/useAgeRestrictedContent';
+import { useAgeUnrestricted } from '@/hooks/useAgeUnrestricted';
+import { isHiddenOnTv } from '@/routing/registry';
 import { useSagaProgress } from '@/hooks/useSagaProgress';
 import { cn } from '@/lib/utils';
 import { personInitials } from '@/utils/personInitials';
@@ -81,6 +83,8 @@ function PersonPortrait({ name, url }: { name: string; url: string | null }) {
 const PersonDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const cinegraphShown = useAgeUnrestricted() && !isHiddenOnTv('/cinegraph');
   const sizing = useDetailsImageSizing();
   const { person, credits, externalIds, biographyInEnglish, loading, error } = usePersonDetails(id);
   // Filtre d'âge du profil : un titre interdit ne paraît nulle part sur la page.
@@ -228,6 +232,9 @@ const PersonDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               {shareTrigger((open) => (
                 <DetailsActionButton icon={Share} label={t('common.share')} aria-haspopup="dialog" onClick={open} />
               ))}
+              {cinegraphShown && (
+                <DetailsActionButton icon={Network} label={t('nav.cinegraph')} onClick={() => navigate(`/cinegraph?type=person&id=${person.id}`)} />
+              )}
             </DetailsActionRow>
           )}
         />

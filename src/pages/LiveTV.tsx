@@ -341,8 +341,10 @@ const LiveTVPlayback = React.forwardRef<LiveTVPlaybackHandle, {
   /** Chaînes à parcourir sans fermer le lecteur. */
   channels: Channel[];
   onPick: (channel: Channel) => void;
+  originOf: (channel: Channel) => string;
+  favoriteOf: (channel: Channel) => { active: boolean; toggle: () => void } | undefined;
 }>(
-  ({ channels, onPick }, ref) => {
+  ({ channels, onPick, originOf, favoriteOf }, ref) => {
     const [pendingChannel, setPendingChannel] = useState<Channel | null>(null);
     const [selectedChannel, setSelectedChannel] = useState<Channel | null>(null);
     const closingPlayerRef = useRef(false);
@@ -432,6 +434,8 @@ const LiveTVPlayback = React.forwardRef<LiveTVPlaybackHandle, {
               channels={channels}
               onPick={onPick}
               onClose={handleClosePlayer}
+              origin={originOf(selectedChannel)}
+              favorite={favoriteOf(selectedChannel)}
             />
           )}
         </AnimatePresence>
@@ -563,6 +567,7 @@ const LiveTV: React.FC = () => {
     const genres = new Map(channels.map((channel) => [channel.id, channel.description]));
     return (channel: Channel) => (channelSource(channel) === 'vavoo' ? channelServerIds(channel).map((id) => genres.get(id)).find(Boolean) : undefined);
   }, [channels]);
+  const genreLabel = (name?: string) => (name ? t(`liveTV.genres.${name === 'Sports' ? 'sport' : name.toLowerCase()}`, { defaultValue: name }) : '');
   const genres = useMemo(() => genresByCount(groupedChannels.map(genreOf)), [groupedChannels, genreOf]);
   // Un genre choisi ne vaut que pour sa liste.
   const genre = pickedGenre.catalog === selectedCatalog && genres.includes(pickedGenre.genre) ? pickedGenre.genre : '';
@@ -601,7 +606,6 @@ const LiveTV: React.FC = () => {
   ), [getFavoriteVariantId]);
 
   const toggleFavoriteChannel = useCallback((
-    event: React.MouseEvent<HTMLButtonElement>,
     payload: {
       source: string;
       id: string | number;
@@ -613,9 +617,6 @@ const LiveTV: React.FC = () => {
       serverIds: string[];
     }
   ) => {
-    event.preventDefault();
-    event.stopPropagation();
-
     const favoriteKey = buildLiveTvFavoriteKey(payload.source, payload.id);
     const exists = favoriteChannelKeys.has(favoriteKey);
 
@@ -970,6 +971,38 @@ const LiveTV: React.FC = () => {
     selectedCatalog,
   ]);
 
+  // Liste d'une chaîne. L'onglet « Favoris » mêle les listes : on garde celle du
+  // favori, même retiré, pour pouvoir le remettre depuis le lecteur.
+  const favoriteCatalogsRef = useRef(new Map<string, string>());
+  for (const { key, catalogId } of favoriteChannels) if (catalogId) favoriteCatalogsRef.current.set(key, catalogId);
+  const catalogOf = (channel: Channel) => (selectedCatalog !== LIVE_TV_FAVORITES_TAB ? selectedCatalog
+    : channelServerIds(channel).map((id) => favoriteCatalogsRef.current.get(buildLiveTvFavoriteKey(channelSource(channel), id))).find(Boolean));
+
+  const toggleFavorite = (channel: Channel) => {
+    const source = channelSource(channel);
+    toggleFavoriteChannel({
+      source,
+      id: getFavoriteVariantId(source, channel) || channel.id,
+      name: channel.name,
+      poster: channel.poster,
+      kind: 'channel',
+      catalogId: catalogOf(channel),
+      serverIds: channelServerIds(channel),
+    });
+  };
+  const favoriteOf = (channel: Channel) => (isTimedEventChannel(channel) ? undefined : {
+    active: isFavoriteDisplayChannel(channelSource(channel), channel),
+    toggle: () => toggleFavorite(channel),
+  });
+
+  /** « France · Sport » ; une rencontre donne sa compétition. Même règle que sur Android TV. */
+  const originOf = (channel: Channel) => {
+    if (isTimedEventChannel(channel)) return channel._competition || '';
+    const catalog = catalogOf(channel);
+    const country = catalog?.startsWith('vavoo_') ? t(`liveTV.countries.${catalog.slice('vavoo_'.length)}`, { defaultValue: '' }) : '';
+    return [country, genreLabel(genreOf(channel))].filter(Boolean).join(' · ');
+  };
+
   // Helper pour formater le nom du catalogue proprement
   const formatCatalogName = (catalog: Catalog) => {
 
@@ -1132,8 +1165,7 @@ const LiveTV: React.FC = () => {
     const isNoImage = isEventCard || isNorthlive;
     const isMatchLive = Boolean(channel._isLive);
     const isClickableMatch = !isEventCard || isPlayableEventChannel(channel);
-    const favoriteVariantId = getFavoriteVariantId(source, channel);
-    const isFavorite = favoriteVariantId !== null;
+    const isFavorite = isFavoriteDisplayChannel(source, channel);
     // « En direct » suit le statut donné par la source, pas l'heure ni le fait
     // que la rencontre soit cliquable ; avant, l'heure du coup d'envoi.
     const eventStatusLabel = isMatchLive
@@ -1163,15 +1195,11 @@ const LiveTV: React.FC = () => {
               active={isFavorite}
               activeLabel={t('liveTV.removeFromFavorites')}
               inactiveLabel={t('liveTV.addToFavorites')}
-              onToggle={(event) => toggleFavoriteChannel(event, {
-                source,
-                id: favoriteVariantId || channel.id,
-                name: channel.name,
-                poster: channel.poster,
-                kind: 'channel',
-                catalogId: selectedCatalog,
-                serverIds: channelServerIds(channel),
-              })}
+              onToggle={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                toggleFavorite(channel);
+              }}
             />
           )}
           {!isNoImage && channel.poster ? (
@@ -1381,7 +1409,7 @@ const LiveTV: React.FC = () => {
                         : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
                     )}
                   >
-                    {t(`liveTV.genres.${g === 'Sports' ? 'sport' : g.toLowerCase() || 'all'}`, { defaultValue: g })}
+                    {g ? genreLabel(g) : t('liveTV.genres.all')}
                   </button>
                 ))}
               </div>
@@ -1497,7 +1525,7 @@ const LiveTV: React.FC = () => {
       </div>
 
       <LiveTVLaunchRequest onLaunch={setLaunchTarget} />
-      <LiveTVPlayback ref={playbackRef} channels={playableChannels} onPick={handleChannelClick} />
+      <LiveTVPlayback ref={playbackRef} channels={playableChannels} onPick={handleChannelClick} originOf={originOf} favoriteOf={favoriteOf} />
     </div>
   );
 };

@@ -7,6 +7,7 @@ import { popularFirst } from '../utils/popularFirst';
 import { getTmdbLanguage } from '../i18n';
 import { TmdbKeyword, fetchTmdbMediaKeywordIds, searchTmdbKeywords } from '../utils/tmdbKeywords';
 import { hasUsefulContent, isReleased } from '../utils/searchResultFilters';
+import { matchesYear, yearParams } from '../utils/yearFilter';
 
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
 
@@ -611,8 +612,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           if (filterLowVotes && (result.vote_count ?? 0) < MIN_VOTE_COUNT_WHEN_RATING_MATTERS) return false;
         }
         if (year) {
-          const date = result.release_date || result.first_air_date;
-          if (!date || date.substring(0, 4) !== year) return false;
+          if (!matchesYear(result.release_date || result.first_air_date, year)) return false;
         }
         if (selectedCountry && !(result.origin_country || []).includes(selectedCountry)) return false;
         if (filterUnreleased && !isReleased(result)) return false;
@@ -715,7 +715,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (tvEndpoint === 'discover/tv') {
               if (year) {
                 delete tvParams.year; // Année n'est pas compatible avec discover/tv
-                tvParams.first_air_date_year = year;
+                Object.assign(tvParams, yearParams(year, 'tv', todayIsoDate()));
               }
             }
 
@@ -756,7 +756,7 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             if (movieEndpoint === 'discover/movie') {
               if (year) {
                 delete movieParams.year; // Année n'est pas compatible avec discover/movie
-                movieParams.primary_release_year = year;
+                Object.assign(movieParams, yearParams(year, 'movie', todayIsoDate()));
               }
             }
 
@@ -878,15 +878,16 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         const movieParams: Record<string, unknown> = { ...baseParams };
         const tvParams: Record<string, unknown> = { ...baseParams };
         if (year) {
-          movieParams.primary_release_year = year;
-          tvParams.first_air_date_year = year;
+          Object.assign(movieParams, yearParams(year, 'movie', todayIsoDate()));
+          Object.assign(tvParams, yearParams(year, 'tv', todayIsoDate()));
         }
         // « Masquer les non sortis » côté TMDB : sinon un tri par date de
         // sortie remplit les premières pages de titres à venir, que le filtre
         // client vide ensuite entièrement (mesuré : 10 premières pages à 0).
         if (filterUnreleased) {
-          movieParams['primary_release_date.lte'] = todayIsoDate();
-          tvParams['first_air_date.lte'] = todayIsoDate();
+          // Une décennie passée a déjà sa propre fin.
+          movieParams['primary_release_date.lte'] ??= todayIsoDate();
+          tvParams['first_air_date.lte'] ??= todayIsoDate();
         }
         if (sortBy.startsWith('primary_release_date')) {
           tvParams.sort_by = sortBy.replace('primary_release_date', 'first_air_date');

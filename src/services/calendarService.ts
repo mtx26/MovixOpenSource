@@ -193,7 +193,7 @@ let networkFailures = 0;
  * portent sur la même série. Laisser la requête finir remplit le cache, et
  * la page ignore de toute façon le résultat d'une construction périmée.
  */
-const tmdbGet = async <T>(
+export const tmdbGet = async <T>(
   path: string,
   params: Record<string, string | number> = {},
 ): Promise<T | null> => {

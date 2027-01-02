@@ -26,6 +26,8 @@ import { readLocalStorage } from '../utils/browserStorage';
 import { isHalloweenSeason } from '../hooks/useHalloweenTheme';
 import { isChristmasSeason } from '../hooks/useChristmasTheme';
 import { isHiddenOnTv } from '../routing/registry';
+import { useHomeRows } from '@/hooks/useHomeRows';
+import { RESUME_ROW, TEAM_ROW, visibleHomeRows } from '@/utils/homeRows';
 import { useAgeUnrestricted } from '../hooks/useAgeUnrestricted';
 import { WRAPPED_HOME_BANNER_KEY, wrappedHomeBannerYear } from '../utils/wrappedPromo';
 import { useHeroTitles } from '../hooks/useHeroTitles';
@@ -348,9 +350,8 @@ const Home: React.FC = () => {
   const [heroItems, setHeroItems] = useState<Media[] | null>(null);
   const [featuredSeries, setFeaturedSeries] = useState<any>(null);
   const featuredAllowed = useAgeRestrictedContent(FEATURED_SERIES).items.length > 0;
-  const [streamingPlatformsHidden, setStreamingPlatformsHidden] = useState(() => {
-    return readLocalStorage('settings_hide_streaming_platforms') === 'true';
-  });
+  const homeRows = useHomeRows();
+  const rowIds = useMemo(() => visibleHomeRows(homeRows), [homeRows]);
 
   const [continueWatching, setContinueWatching] = useState<ContinueWatching[]>([]);
   const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
@@ -361,26 +362,6 @@ const Home: React.FC = () => {
     mode: 'page',
     pageData: { pageName: 'home' },
   });
-
-  useEffect(() => {
-    const syncStreamingPlatformsVisibility = () => {
-      setStreamingPlatformsHidden(readLocalStorage('settings_hide_streaming_platforms') === 'true');
-    };
-    const handleStorageChange = (event: StorageEvent) => {
-      if (event.key === 'settings_hide_streaming_platforms' || event.key === null) {
-        syncStreamingPlatformsVisibility();
-      }
-    };
-
-    window.addEventListener('streaming_platforms_visibility_changed', syncStreamingPlatformsVisibility);
-    window.addEventListener('sync_storage_updated', syncStreamingPlatformsVisibility);
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('streaming_platforms_visibility_changed', syncStreamingPlatformsVisibility);
-      window.removeEventListener('sync_storage_updated', syncStreamingPlatformsVisibility);
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, []);
 
   const fetchRecommendations = async () => {
     const token = readLocalStorage('auth_token');
@@ -686,10 +667,7 @@ const Home: React.FC = () => {
     { id: 531, src: "https://u.cubeupload.com/mystic/35734306149c1a6eb0a9.png", video: "https://media4.giphy.com/media/qCEXQzkScYOBIRusVA/giphy.mp4", alt: "Paramount+", route: "/provider/531" },
     { id: 337, src: "https://u.cubeupload.com/mystic/c40fe782c450e170eea6.png", video: "https://media.tenor.com/h6-0yzk8pbAAAAPo/disney-disney-plus.mp4", alt: "Disney+", route: "/provider/337" },
     { id: 1899, src: "/platforms/hbo-max.svg", video: "/platforms/hbo-max-anim.svg", alt: "HBO Max", route: "/provider/1899" },
-    { id: 338, src: "https://u.cubeupload.com/mystic/hUzeosd33nzE5MCNsZxC.png", video: "https://i.giphy.com/media/vBjLa5DQwwxbi/giphy.mp4", alt: "Marvel Studios", route: "/provider/338" },
     { id: 350, src: "https://u.cubeupload.com/mystic/b2fb6956993e2ee5b4e3.png", video: "https://media.tenor.com/Oxl9xEn7kTEAAAPo/applo-tv.mp4", alt: "Apple TV+", route: "/provider/350" },
-    { id: 355, src: "https://u.cubeupload.com/mystic/ky0xOc5OrhzkZ1N6KyUx.png", video: "https://i.giphy.com/media/3o7TKt3pMpzozdUsus/giphy.mp4", alt: "Warner Bros", route: "/provider/355" },
-    { id: 356, src: "https://u.cubeupload.com/mystic/2Tc1P3Ac8M479naPp1kY.png", video: "https://media.tenor.com/ag74wyAzYkMAAAPo/dc-comics-dceu.mp4", alt: "DC Comics", route: "/provider/356" },
   ], [t]);
 
   const personalRow = (key: string | number, title: string, items: Media[]) => (
@@ -709,21 +687,6 @@ const Home: React.FC = () => {
 
   // Rangées de la liste commune que la page dessine elle-même.
   const alsoWatched = (personalizedReco?.usersAlsoWatched ?? []) as Media[];
-  const customRows = {
-    plateformes: !streamingPlatformsHidden && (
-      <div className={`home-section w-full relative z-0 ${DETAILS_GRID}`}>
-        <EmblaCarouselPlatforms title={rowTitle('plateformes', tmdbLanguage)} items={platformsItems} />
-      </div>
-    ),
-    'parce-que': personalizedReco?.becauseYouWatched?.map((group) =>
-      personalRow(`${group.sourceType}-${group.sourceId}`, rowTitle('parce-que', tmdbLanguage, group.title), group.items as Media[])),
-    'genre-prefere': personalizedReco?.topGenres?.map((group) =>
-      personalRow(group.genreId, rowTitle('genre-prefere', tmdbLanguage, group.genreName), group.items as Media[])),
-    'memes-gouts': alsoWatched.length > 0 && personalRow('memes-gouts', rowTitle('memes-gouts', tmdbLanguage), alsoWatched),
-    noel: isChristmasSeason() && seasonRow(<ChristmasSpecialRow language={tmdbLanguage} />),
-    halloween: isHalloweenSeason() && seasonRow(<HalloweenSpecialRow language={tmdbLanguage} />),
-  };
-
   const teamSelection = (
     <LazySection
       key={`featured-${tmdbLanguage}`}
@@ -817,11 +780,41 @@ const Home: React.FC = () => {
     </LazySection>
   );
 
+  const customRows = {
+    [RESUME_ROW]: continueWatching.length > 0 && (
+      <div className={`home-section content-row-container ${DETAILS_GRID}`}>
+        <LazySection index={0} immediateLoadCount={IMMEDIATE_LOAD_COUNT}>
+          <EmblaCarousel
+            title={t('home.yourHistory')}
+            items={continueWatching as any[]}
+            mediaType="history"
+            isHistory={true}
+            onRemoveItem={removeFromContinueWatching}
+            onRemoveAll={removeAllContinueWatching}
+          />
+        </LazySection>
+      </div>
+    ),
+    [TEAM_ROW]: teamSelection,
+    plateformes: (
+      <div className={`home-section w-full relative z-0 ${DETAILS_GRID}`}>
+        <EmblaCarouselPlatforms title={rowTitle('plateformes', tmdbLanguage)} items={platformsItems} />
+      </div>
+    ),
+    'parce-que': personalizedReco?.becauseYouWatched?.map((group) =>
+      personalRow(`${group.sourceType}-${group.sourceId}`, rowTitle('parce-que', tmdbLanguage, group.title), group.items as Media[])),
+    'genre-prefere': personalizedReco?.topGenres?.map((group) =>
+      personalRow(group.genreId, rowTitle('genre-prefere', tmdbLanguage, group.genreName), group.items as Media[])),
+    'memes-gouts': alsoWatched.length > 0 && personalRow('memes-gouts', rowTitle('memes-gouts', tmdbLanguage), alsoWatched),
+    noel: isChristmasSeason() && seasonRow(<ChristmasSpecialRow language={tmdbLanguage} />),
+    halloween: isHalloweenSeason() && seasonRow(<HalloweenSpecialRow language={tmdbLanguage} />),
+  };
+
   if (!heroItems) {
     return (
       <SquareBackground squareSize={48} borderColor="rgba(239, 68, 68, 0.10)" className="w-full min-h-screen bg-black text-white">
         <style dangerouslySetInnerHTML={{ __html: homeStyles }} />
-        <CatalogSkeleton variant="home" showPlatforms={!streamingPlatformsHidden} />
+        <CatalogSkeleton variant="home" showPlatforms={rowIds.includes('plateformes')} />
       </SquareBackground>
     );
   }
@@ -847,29 +840,14 @@ const Home: React.FC = () => {
           </Suspense>
         )}
 
-        {continueWatching.length > 0 && (
-          <div className={`home-section content-row-container ${DETAILS_GRID}`}>
-            <LazySection index={0} immediateLoadCount={IMMEDIATE_LOAD_COUNT}>
-              <EmblaCarousel
-                title={t('home.yourHistory')}
-                items={continueWatching as any[]}
-                mediaType="history"
-                isHistory={true}
-                onRemoveItem={removeFromContinueWatching}
-                onRemoveAll={removeAllContinueWatching}
-              />
-            </LazySection>
-          </div>
-        )}
-
         <div className="pb-16">
           <CatalogRows
             page="home"
+            ids={rowIds}
             rowClassName={HOME_ROW}
             custom={customRows}
             after={{
               tendances: <div className="home-section"><TelegramPromotion /></div>,
-              sagas: teamSelection,
             }}
           />
         </div>

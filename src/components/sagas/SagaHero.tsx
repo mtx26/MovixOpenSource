@@ -14,7 +14,7 @@ import { formatRating, formatRuntime } from './sagaFormat';
 export interface SagaHeroCta {
   href: string;
   label: string;
-  /** Titre du film visé, en petit à côté du libellé. */
+  /** Temps restant d'un film commencé, en petit à côté du libellé. */
   caption?: string;
 }
 
@@ -199,12 +199,12 @@ export const SagaHero: React.FC<SagaHeroProps> = ({
               <Link
                 to={cta.href}
                 className={cn(
-                  'order-2 mt-1.5 inline-flex h-14 items-center justify-center gap-[9px] rounded-[14px] bg-red-600 px-3 text-[16px] font-semibold text-white transition-[background-color,transform] duration-200 hover:bg-red-700 active:scale-95 motion-reduce:transition-none md:order-none md:h-[54px] md:justify-start md:gap-2.5 md:self-start md:px-[22px]',
+                  'order-2 mt-1.5 inline-flex h-14 max-w-full items-center justify-center gap-[9px] rounded-[14px] bg-red-600 px-3 text-[16px] font-semibold text-white transition-[background-color,transform] duration-200 hover:bg-red-700 active:scale-95 motion-reduce:transition-none md:order-none md:h-[54px] md:justify-start md:gap-2.5 md:self-start md:px-[22px]',
                   FOCUS_RING,
                 )}
               >
                 <Play className="h-5 w-5 flex-none fill-current text-white" aria-hidden="true" />
-                <span>{cta.label}</span>
+                <span className="min-w-0 truncate">{cta.label}</span>
                 {cta.caption && (
                   <small className="ml-0.5 hidden max-w-[28ch] truncate border-l border-white/35 pl-3 text-[13px] font-medium opacity-90 md:block">
                     {cta.caption}

@@ -795,7 +795,7 @@ const EmblaCarousel: React.FC<EmblaCarouselProps> = ({
             {onViewAll && (
               <button
                 onClick={onViewAll}
-                className="flex items-center gap-1 px-3 py-1 text-xs font-medium text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all duration-200 border border-white/10 hover:border-gray-600"
+                className="flex shrink-0 items-center gap-1 whitespace-nowrap px-3 py-1 text-xs font-medium text-gray-300 hover:text-white bg-white/5 hover:bg-white/10 rounded-full transition-all duration-200 border border-white/10 hover:border-gray-600"
               >
                 <span>{t('common.viewAll')}</span>
                 <ChevronRight className="w-3 h-3" />

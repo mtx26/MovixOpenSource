@@ -8,6 +8,8 @@ import { Play, Info, Star, Calendar, Pause } from 'lucide-react';
 import { motion, AnimatePresence, useMotionValue } from 'framer-motion';
 import { useTitleFacts } from '@/hooks/useTitleFacts';
 import { useTranslation } from 'react-i18next';
+import { buildWatchMoviePath } from '@/config/movieVersions';
+import { toDateKey } from '@/utils/calendarEntries';
 import { encodeId } from '../utils/idEncoder';
 import ShinyText from './ui/shiny-text';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
@@ -415,6 +417,8 @@ const HeroSliderInner: React.FC<HeroSliderInnerProps> = ({ items, promos }) => {
     }
     const { item } = slide;
     const year = getYear(item);
+    const releaseDate = item.release_date || item.first_air_date;
+    const released = Boolean(releaseDate && releaseDate <= toDateKey(new Date()));
     const rating = item.vote_average ? formatRating(item.vote_average, i18n.language) : null;
     return (
       <HeroSlideMetadata
@@ -492,6 +496,18 @@ const HeroSliderInner: React.FC<HeroSliderInnerProps> = ({ items, promos }) => {
 
                     {/* Buttons */}
                     <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                      {released && (
+                        <Link
+                          to={item.media_type === 'tv' ? `/tv/${encodeId(item.id)}` : buildWatchMoviePath(encodeId(item.id))}
+                          // La fiche d'une série sait quel épisode reprendre : elle le lance aussitôt.
+                          state={item.media_type === 'tv' ? { play: true } : undefined}
+                          data-hero-cta
+                          className={detailsButtonClass({ variant: 'primary', size: 'compact' }, 'touch-manipulation')}
+                        >
+                          <Play className="fill-current" aria-hidden="true" />
+                          {t('home.hero.watch')}
+                        </Link>
+                      )}
                       <Link
                         to={`/${item.media_type}/${encodeId(item.id)}`}
                         data-hero-cta

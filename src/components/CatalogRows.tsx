@@ -15,6 +15,8 @@ const IMMEDIATE_LOAD_COUNT = 2;
 
 interface CatalogRowsProps {
   page: CatalogPage;
+  /** Rangées voulues, dans l'ordre ; celles de la page sinon. */
+  ids?: string[];
   /** Classe du conteneur de chaque rangée. */
   rowClassName: string;
   /** Rangées dessinées par la page (plateformes, recommandations, Noël) ; `null` : rien. */
@@ -23,15 +25,14 @@ interface CatalogRowsProps {
   after?: Record<string, ReactNode>;
 }
 
-const Rows = ({ page, rowClassName, custom = {}, after = {}, ageLimit }: CatalogRowsProps & { ageLimit: number }) => {
+const Rows = ({ page, ids = PAGES[page], rowClassName, custom = {}, after = {}, ageLimit }: CatalogRowsProps & { ageLimit: number }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Record<string, CatalogItem[] | undefined>>({});
-  const ids = PAGES[page];
   const shown = useMemo(() => withoutRepeats(ids, loaded), [ids, loaded]);
   const loadable = ids.filter((id) => !(id in custom));
   const [failed, setFailed] = useState(false);
-  const empty = loadable.every((id) => shown[id]?.length === 0);
+  const empty = loadable.length > 0 && loadable.every((id) => shown[id]?.length === 0);
 
   const load = async (id: string) => {
     // En panne, il manque seulement cette rangée.
@@ -62,7 +63,7 @@ const Rows = ({ page, rowClassName, custom = {}, after = {}, ageLimit }: Catalog
               items={items}
               mediaType={id}
               showRanking={ROWS[id]?.rank}
-              onViewAll={hasMoreTitles(ROWS[id]) ? () => navigate(`/row/${id}`) : undefined}
+              onViewAll={id === 'sagas' ? () => navigate('/collections') : hasMoreTitles(ROWS[id]) ? () => navigate(`/row/${id}`) : undefined}
               ageChecked
             />
           )}

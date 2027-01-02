@@ -11,8 +11,10 @@ import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { filterContentByAge } from '../utils/contentAgeFilter';
 import { encodeId } from '../utils/idEncoder';
 import { questions, suggestionSearches } from '../utils/suggestionQuiz';
-import { ArrowLeft, Shuffle, ClipboardList, Sparkles, RefreshCw, ArrowRight, Star, Users, Calendar, Film, Tv, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
+import { ArrowLeft, Bookmark, Shuffle, ClipboardList, Sparkles, RefreshCw, ArrowRight, Star, Users, Calendar, Film, Tv, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
+import { toast } from 'sonner';
 import { EmptyState } from '@/components/profile/ui';
+import { getWatchlistIds, toggleStoredWatchlist } from '@/components/SearchCard';
 import { getTmdbLanguage } from '../i18n';
 import { SquareBackground } from '../components/ui/square-background';
 import BlurText from '../components/ui/blur-text';
@@ -30,6 +32,20 @@ const SuggestionPage: React.FC = () => {
   // Revérifié si la limite du profil change, page ouverte.
   const pickedList = useMemo(() => (picked ? [picked] : []), [picked]);
   const suggestion = useAgeRestrictedContent<any>(pickedList).items[0] ?? null;
+  const [inWatchlist, setInWatchlist] = useState(false);
+  useEffect(() => {
+    setInWatchlist(Boolean(picked) && getWatchlistIds(picked.media_type).has(picked.id));
+  }, [picked]);
+  const toggleWatchlist = () => {
+    const title = suggestion.title || suggestion.name;
+    const added = toggleStoredWatchlist(suggestion, title);
+    if (added === null) {
+      toast.error(t('lists.saveFailed'));
+      return;
+    }
+    setInWatchlist(added);
+    toast.success(`${title} ${t(added ? 'lists.addedToList' : 'lists.removedFromList')}`, { duration: 2000 });
+  };
   const [loading, setLoading] = useState(false);
   const [failure, setFailure] = useState<'empty' | 'network' | null>(null);
   // We'll fetch genres for the UI display
@@ -382,23 +398,6 @@ const SuggestionPage: React.FC = () => {
               <div className="grid gap-4 sm:grid-cols-2">
                 <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                   <AnimatedBorderCard
-                    highlightColor="239 68 68"
-                    backgroundColor="15 15 15"
-                    className="p-5 cursor-pointer h-full"
-                    onClick={() => handleModeSelect('random')}
-                  >
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="p-3 rounded-lg bg-white/10">
-                        <Shuffle className="w-8 h-8 text-red-500" />
-                      </div>
-                      <ShinyText text={t('suggestionPage.randomMode')} speed={2} color="#ef4444" shineColor="#ffffff" className="text-lg font-bold" />
-                      <p className="text-sm text-white/50">{t('suggestionPage.letChanceDecide')}</p>
-                    </div>
-                  </AnimatedBorderCard>
-                </motion.div>
-                
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-                  <AnimatedBorderCard
                     highlightColor="220 38 38"
                     backgroundColor="15 15 15"
                     className="p-5 cursor-pointer h-full"
@@ -410,6 +409,23 @@ const SuggestionPage: React.FC = () => {
                       </div>
                       <ShinyText text={t('suggestionPage.questionnaire')} speed={2} color="#ef4444" shineColor="#ffffff" className="text-lg font-bold" />
                       <p className="text-sm text-white/50">{t('suggestionPage.answerQuestions')}</p>
+                    </div>
+                  </AnimatedBorderCard>
+                </motion.div>
+                
+                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                  <AnimatedBorderCard
+                    highlightColor="239 68 68"
+                    backgroundColor="15 15 15"
+                    className="p-5 cursor-pointer h-full"
+                    onClick={() => handleModeSelect('random')}
+                  >
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="p-3 rounded-lg bg-white/10">
+                        <Shuffle className="w-8 h-8 text-red-500" />
+                      </div>
+                      <ShinyText text={t('suggestionPage.randomMode')} speed={2} color="#ef4444" shineColor="#ffffff" className="text-lg font-bold" />
+                      <p className="text-sm text-white/50">{t('suggestionPage.letChanceDecide')}</p>
                     </div>
                   </AnimatedBorderCard>
                 </motion.div>
@@ -742,7 +758,17 @@ const SuggestionPage: React.FC = () => {
                         <ArrowRight className="h-4 w-4 ml-2" />
                       </Button>
                     </Link>
-                    
+
+                    <Button
+                      variant="ghost"
+                      aria-pressed={inWatchlist}
+                      onClick={toggleWatchlist}
+                      className="border border-white/20 hover:border-white/40 text-white h-11 px-5"
+                    >
+                      <Bookmark className={`h-4 w-4 mr-2 ${inWatchlist ? 'fill-current' : ''}`} aria-hidden="true" />
+                      {t('profile.watchlist')}
+                    </Button>
+
                     <Button
                       variant="ghost"
                       onClick={tryAgain}

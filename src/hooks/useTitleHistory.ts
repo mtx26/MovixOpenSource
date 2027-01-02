@@ -11,7 +11,8 @@ import { fetchTitleHistory, type TitleHistory } from '@/services/historyService'
 
 const SYNC_REFRESH_MS = 30_000;
 
-export function useTitleHistory(type: 'movie' | 'tv', id: string | number | null | undefined): TitleHistory | null {
+/** `ready` : la réponse du serveur est arrivée, même vide ou en échec. */
+export function useTitleHistoryState(type: 'movie' | 'tv', id: string | number | null | undefined): { title: TitleHistory | null; ready: boolean } {
   const [state, setState] = useState<{ key: string; title: TitleHistory | null } | null>(null);
   const tmdbId = Number(id);
   const key = `${type}:${tmdbId}`;
@@ -41,5 +42,8 @@ export function useTitleHistory(type: 'movie' | 'tv', id: string | number | null
   }, [type, tmdbId, key]);
 
   // Jamais les données d'un autre titre pendant le chargement du suivant.
-  return state && state.key === key ? state.title : null;
+  return state && state.key === key ? { title: state.title, ready: true } : { title: null, ready: false };
 }
+
+export const useTitleHistory = (type: 'movie' | 'tv', id: string | number | null | undefined): TitleHistory | null =>
+  useTitleHistoryState(type, id).title;

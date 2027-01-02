@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useTitleHistory } from '@/hooks/useTitleHistory';
+import { useTitleHistoryState } from '@/hooks/useTitleHistory';
 import { isTitleInProgress } from '@/components/profile/watchMarks';
 import { latestLocalEpisode, serverEpisodeMap, seriesResume } from '@/utils/titleHistoryMerge';
 import type { TvAvailableEpisode } from './useTvEpisodeLists';
@@ -52,7 +52,7 @@ export function useTvResume(
     }
   }, [id, animeMode, availableSeasons, defaultStartSeason]);
 
-  const titleHistory = useTitleHistory('tv', id);
+  const { title: titleHistory, ready: historyReady } = useTitleHistoryState('tv', id);
   const serverEpisodes = useMemo(() => serverEpisodeMap(titleHistory), [titleHistory]);
   const resumeData = seriesResume(local, titleHistory, {
     pageAnimeMode: animeMode,
@@ -63,5 +63,5 @@ export function useTvResume(
   // Commencée et pas retirée d'« En cours » : « À voir » ne se propose plus.
   const inProgress = useMemo(() => isTitleInProgress(titleHistory, Object.keys(localStorage), (key) => localStorage.getItem(key), 'tv', Number(id)), [id, titleHistory]);
 
-  return { resumeData, serverEpisodes, inProgress };
+  return { resumeData, serverEpisodes, inProgress, historyReady };
 }

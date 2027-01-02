@@ -2564,7 +2564,6 @@
     "actor": "Acteur / Actrice",
     "actorPlaceholder": "Nom de l'acteur...",
     "year": "Année",
-    "yearPlaceholder": "Ex: 2023",
     "genres": "Genres",
     "categories": "Catégories",
     "applyCriteria": "Appliquer les critères",
@@ -2842,6 +2841,12 @@
     "noRestriction": "Aucune restriction"
   },
   "settings": {
+    "homeRowsSaveFailed": "Le choix n'a pas pu être enregistré sur cet appareil.",
+    "homeRowsReset": "Rétablir l'ordre par défaut",
+    "homeRowsDown": "Descendre « {{title}} »",
+    "homeRowsUp": "Monter « {{title}} »",
+    "homeRowsDesc": "Choisis les rangées affichées et leur ordre.",
+    "homeRows": "Rangées de l'accueil",
     "title": "Paramètres",
     "subtitle": "Personnalise ton expérience",
     "searchPlaceholder": "Rechercher un paramètre…",
@@ -3324,7 +3329,6 @@
       "heroPreviewHint": "L’aperçu montre la position et les dégradés du bandeau avec tes réglages.",
       "cardsPreviewHint": "Les détails restent visibles dans l’aperçu pour vérifier la teinte et la lisibilité de la carte."
     },
-    "hideStreamingPlatforms": "Masquer les plateformes de streaming",
     "movieReleaseWarnings": "Avertissements de sortie des films",
     "movieReleaseWarningsDesc": "Afficher les dates cinéma et hors cinéma (numérique, DVD/Blu-ray, TV). Prévient aussi avant de lancer un film pas encore sorti hors cinéma, jusqu'à 6 h avant le début du jour annoncé. Une version CAM ou HDTS peut déjà être disponible. Désactivé par défaut.",
     "playbackLanguages": {
@@ -3348,7 +3352,6 @@
     "episodeListSourceTvmazeAllWarning": "Certains épisodes peuvent ne pas se lancer.",
     "episodeListSourceTmdb": "TMDB",
     "episodeListSourceTmdbDesc": "Toujours la liste officielle TMDB",
-    "hideStreamingPlatformsDesc": "Cache le carrousel Netflix, Prime Video et autres plateformes sur la page d'accueil.",
     "lowLatency": "Streaming basse latence",
     "lowLatencyDesc": "Réduit le retard sur les flux en direct compatibles LL-HLS. N’améliore pas la qualité vidéo ni la vitesse d’un film à la demande.",
     "lowLatencyWarning": "À activer uniquement sur une connexion stable : une marge de mise en mémoire tampon plus faible peut provoquer davantage d’interruptions.",
@@ -3864,6 +3867,7 @@
     "repliesCount_other": "{{count}} réponses"
   },
   "alerts": {
+    "noUpcoming": "Aucune date à venir pour ce titre.",
     "title": "Alertes",
     "myAlerts": "Mes Alertes",
     "noAlerts": "Aucune alerte configurée",
@@ -3964,6 +3968,7 @@
     "wrapped": "Le bilan de l'année n'a pas de restriction d'âge : il est masqué pour les profils limités."
   },
   "watchParty": {
+    "visibleInPublicRooms": "Visible dans les salons publics",
     "timeAgoHours_other": "Il y a {{count}} heures",
     "timeAgoHours_one": "Il y a {{count}} heure",
     "timeAgoMinutes_other": "Il y a {{count}} minutes",
@@ -4100,8 +4105,6 @@
     "syncPanelWaits_other": "{{count}} attentes en 2 min",
     "syncPanelStopWaiting": "Ne plus attendre",
     "visibility": "Visibilité",
-    "private": "Privée",
-    "public": "Publique",
     "publicVisibilityDesc": "Visible dans la liste des WatchParty publiques. Tout le monde peut rejoindre.",
     "privateVisibilityDesc": "Seuls les utilisateurs avec le code peuvent rejoindre.",
     "creating": "Création en cours...",
@@ -4506,6 +4509,8 @@
     "dateRangeTo": "Jusqu'au {{end}}"
   },
   "collections": {
+    "resumeFilm": "Reprendre {{title}}",
+    "watchFilm": "Regarder {{title}}",
     "loadFailed": "Liste injoignable",
     "emptyForProfile": "Rien pour ce profil ici.",
     "emptyForProfileDesc": "Les titres de cette page dépassent la restriction d'âge du profil ({{age}}+).",
@@ -4576,8 +4581,6 @@
     "loadingCollection": "Chargement de la saga…",
     "totalSuffix": "au total",
     "averageSuffix": "en moyenne",
-    "startFirst": "Voir la fiche du premier film",
-    "continueWith": "Voir la fiche du film {{number}}",
     "watchedCount_one": "{{count}} film vu",
     "watchedCount_other": "{{count}} films vus",
     "ofTotal": "sur {{total}}",

@@ -2555,7 +2555,6 @@
     "actor": "Actor / Actress",
     "actorPlaceholder": "Actor name...",
     "year": "Year",
-    "yearPlaceholder": "E.g.: 2023",
     "genres": "Genres",
     "categories": "Categories",
     "applyCriteria": "Apply criteria",
@@ -2833,6 +2832,12 @@
     "noRestriction": "No restriction"
   },
   "settings": {
+    "homeRowsSaveFailed": "Your choice could not be saved on this device.",
+    "homeRowsReset": "Restore the default order",
+    "homeRowsDown": "Move “{{title}}” down",
+    "homeRowsUp": "Move “{{title}}” up",
+    "homeRowsDesc": "Choose which rows appear and their order.",
+    "homeRows": "Home rows",
     "title": "Settings",
     "subtitle": "Customize your experience",
     "searchPlaceholder": "Search settings…",
@@ -3315,7 +3320,6 @@
       "heroPreviewHint": "The preview shows the banner’s position and gradients with your settings.",
       "cardsPreviewHint": "Details stay visible in the preview so you can check the card’s tint and readability."
     },
-    "hideStreamingPlatforms": "Hide streaming platforms",
     "movieReleaseWarnings": "Movie release warnings",
     "movieReleaseWarningsDesc": "Show theatrical and home release dates (digital, DVD/Blu-ray, TV). Also warns before playing a movie not yet released for home viewing, until 6 hours before the listed day begins. A CAM or HDTS version may already be available. Off by default.",
     "playbackLanguages": {
@@ -3339,7 +3343,6 @@
     "episodeListSourceTvmazeAllWarning": "Some episodes may not play.",
     "episodeListSourceTmdb": "TMDB",
     "episodeListSourceTmdbDesc": "Always the official TMDB list",
-    "hideStreamingPlatformsDesc": "Hides the Netflix, Prime Video, and other platforms carousel on the home page.",
     "lowLatency": "Low latency streaming",
     "lowLatencyDesc": "Reduces delay on compatible LL-HLS live streams. Does not improve video quality or speed up on-demand movies.",
     "lowLatencyWarning": "Enable only on a stable connection: a smaller buffer margin can cause more playback interruptions.",
@@ -3855,6 +3858,7 @@
     "repliesCount_other": "{{count}} replies"
   },
   "alerts": {
+    "noUpcoming": "No upcoming date for this title.",
     "title": "Alerts",
     "myAlerts": "My Alerts",
     "noAlerts": "No alerts configured",
@@ -3955,6 +3959,7 @@
     "wrapped": "The year in review has no age ratings, so it's hidden for restricted profiles."
   },
   "watchParty": {
+    "visibleInPublicRooms": "Visible in public rooms",
     "timeAgoHours_other": "{{count}} hours ago",
     "timeAgoHours_one": "{{count}} hour ago",
     "timeAgoMinutes_other": "{{count}} minutes ago",
@@ -4091,8 +4096,6 @@
     "syncPanelWaits_other": "{{count}} waits in 2 min",
     "syncPanelStopWaiting": "Stop waiting",
     "visibility": "Visibility",
-    "private": "Private",
-    "public": "Public",
     "publicVisibilityDesc": "Visible in the public WatchParties list. Anyone can join.",
     "privateVisibilityDesc": "Only users with the code can join.",
     "creating": "Creating...",
@@ -4497,6 +4500,8 @@
     "dateRangeTo": "Until {{end}}"
   },
   "collections": {
+    "resumeFilm": "Resume {{title}}",
+    "watchFilm": "Watch {{title}}",
     "loadFailed": "List unavailable",
     "emptyForProfile": "Nothing for this profile here.",
     "emptyForProfileDesc": "The titles on this page are above the profile's age limit ({{age}}+).",
@@ -4567,8 +4572,6 @@
     "loadingCollection": "Loading the saga…",
     "totalSuffix": "in total",
     "averageSuffix": "on average",
-    "startFirst": "Open the first movie’s page",
-    "continueWith": "Open movie {{number}}’s page",
     "watchedCount_one": "{{count}} movie watched",
     "watchedCount_other": "{{count}} movies watched",
     "ofTotal": "out of {{total}}",

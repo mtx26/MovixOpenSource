@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/profile/ui';
+import { yearOptions } from '@/utils/yearFilter';
 import { LoadFailure } from '@/components/LoadFailure';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
@@ -158,8 +159,7 @@ const ProviderCatalogPage: React.FC = () => {
         const fields: { key: keyof CatalogFilters; label: string; options: FilterOption[] }[] = [
             { key: 'year', label: t('filter.year'), options: [
                 { value: '', label: t('filter.allYears') },
-                ...Array.from({ length: Math.floor(currentYear / 10) - 191 }, (_, i) => (Math.floor(currentYear / 10) - i) * 10).map(year => ({ value: `${year}s`, label: t('filter.decade', { year }) })),
-                ...Array.from({ length: currentYear - 1869 }, (_, i) => ({ value: String(currentYear - i), label: String(currentYear - i) })),
+                ...yearOptions(currentYear, (year) => t('filter.decade', { year })),
             ] },
             { key: 'rating', label: t('filter.minRating'), options: [
                 { value: '', label: t('providerCatalog.anyRating') },

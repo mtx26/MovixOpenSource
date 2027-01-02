@@ -1,27 +1,18 @@
-import React, { useRef } from 'react';
-import { Globe, Lock } from 'lucide-react';
+import React, { useId, useRef } from 'react';
+import { Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SmoothRange } from '@/components/ui/SmoothRange';
+import { Switch } from '@/components/ui/switch';
 
 /** Visibilité du salon : même choix à la création et dans les paramètres. */
 export const RoomVisibilityChoice: React.FC<{ isPublic: boolean; onChange: (isPublic: boolean) => void }> = ({ isPublic, onChange }) => {
   const { t } = useTranslation();
+  const labelId = useId();
   return (
-    <div className="flex gap-2" role="group" aria-label={t('watchParty.visibility')}>
-      {[false, true].map((value) => {
-        const Icon = value ? Globe : Lock;
-        return (
-          <button
-            key={String(value)}
-            type="button"
-            aria-pressed={isPublic === value}
-            onClick={() => onChange(value)}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-[14px] py-2 text-sm font-medium transition-colors ${isPublic === value ? 'bg-red-600 text-white' : 'bg-white/5 text-white/60 hover:bg-white/10'}`}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" /> {t(value ? 'watchParty.public' : 'watchParty.private')}
-          </button>
-        );
-      })}
+    <div className="flex items-center gap-3">
+      <Globe className="h-5 w-5 shrink-0 text-white/60" aria-hidden="true" />
+      <span id={labelId} className="flex-1 text-sm font-medium text-white">{t('watchParty.visibleInPublicRooms')}</span>
+      <Switch checked={isPublic} onCheckedChange={onChange} aria-labelledby={labelId} />
     </div>
   );
 };

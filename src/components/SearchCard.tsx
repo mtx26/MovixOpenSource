@@ -56,7 +56,7 @@ const ANIMATED_CARD_COUNT = 12;
 
 const watchlistCache: Record<string, Set<number> | undefined> = {};
 
-const getWatchlistIds = (mediaType: 'movie' | 'tv'): Set<number> => {
+export const getWatchlistIds = (mediaType: 'movie' | 'tv'): Set<number> => {
     const cached = watchlistCache[mediaType];
     if (cached) return cached;
     try {
@@ -79,7 +79,7 @@ const invalidateWatchlistCache = (mediaType: 'movie' | 'tv') => {
     delete watchlistCache[mediaType];
 };
 
-const toggleStoredWatchlist = (item: SearchResult, title: string): boolean | null => {
+export const toggleStoredWatchlist = (item: Pick<SearchResult, 'id' | 'media_type' | 'poster_path'>, title: string): boolean | null => {
     try {
         const storage = window.localStorage;
         const key = `watchlist_${item.media_type}`;

@@ -9,6 +9,8 @@ import { LoadFailure } from '@/components/LoadFailure';
 import { getTmdbLanguage } from '../i18n';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { useSagaProgress } from '@/hooks/useSagaProgress';
+import { buildWatchMoviePath } from '@/config/movieVersions';
+import { formatDuration } from '@/utils/duration';
 import { toDateKey } from '@/utils/calendarEntries';
 import { nextSagaFilm } from '@/utils/sagaProgress';
 import { useMediaQuery } from '@/components/cinegraph/useMediaQuery';
@@ -89,7 +91,7 @@ const getDefaultViewMode = (): SagaViewMode =>
     : 'grid';
 
 const CollectionDetails: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { id } = useParams<{ id: string }>();
   const [collection, setCollection] = useState<Collection | null>(null);
   const [similarCollections, setSimilarCollections] = useState<SimilarCollection[]>([]);
@@ -468,24 +470,22 @@ const CollectionDetails: React.FC = () => {
     );
   }
 
-  // Bouton rouge : il mène à la fiche du film (même lien que les cartes), pas
-  // au lecteur, et son texte le dit. Rien de vu, ou tout vu : le
-  // premier film. Sinon : le film à suivre, avec son numéro et son titre.
+  // Bouton rouge : il lance le film à suivre, ou le premier si tout est vu.
   const firstMovie = displayedMovies[0];
   const nextId = nextSagaFilm(displayedMovies, progress.films, toDateKey(new Date()));
-  const nextIndex = displayedMovies.findIndex((movie) => movie.id === nextId);
-  const nextMovie = nextIndex >= 0 ? displayedMovies[nextIndex] : null;
+  const ctaMovie = displayedMovies.find((movie) => movie.id === nextId) ?? firstMovie;
   let cta: SagaHeroCta | null = null;
-  if (firstMovie && progress.total > 0) {
-    if (!nextMovie || progress.watchedCount === 0) {
-      cta = { href: `/movie/${encodeId((nextMovie ?? firstMovie).id)}`, label: t('collections.startFirst') };
-    } else {
-      cta = {
-        href: `/movie/${encodeId(nextMovie.id)}`,
-        label: t('collections.continueWith', { number: nextIndex + 1 }),
-        caption: nextMovie.title,
-      };
-    }
+  if (ctaMovie && progress.total > 0) {
+    const film = progress.films.get(ctaMovie.id);
+    const resuming = film?.status === 'in_progress';
+    const runtime = runtimeById.get(ctaMovie.id);
+    cta = {
+      href: buildWatchMoviePath(encodeId(ctaMovie.id)),
+      label: t(resuming ? 'collections.resumeFilm' : 'collections.watchFilm', { title: ctaMovie.title }),
+      caption: resuming && film.ratio !== null && runtime
+        ? t('home.timeLeft', { time: formatDuration(Math.max(1, Math.round(runtime * (1 - film.ratio))), i18n.language) })
+        : undefined,
+    };
   }
 
   const heroProgress = progress.total > 0

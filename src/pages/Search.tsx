@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { SquareBackground } from '../components/ui/square-background';
 import ShinyText from '../components/ui/shiny-text';
 import { Select } from '@/components/ui/select';
+import { yearOptions } from '@/utils/yearFilter';
 import { Checkbox } from '../components/ui/checkbox';
 import SearchResultsSkeleton from '../components/skeletons/SearchResultsSkeleton';
 import GenreSkeleton from '../components/skeletons/GenreSkeleton';
@@ -1142,24 +1143,15 @@ const Search: React.FC = () => {
                                                     <Calendar className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.year')}
                                                 </h3>
-                                                <div className="relative">
-                                                    <Input
-                                                        type="text"
-                                                        value={year}
-                                                        onChange={(e) => setYear(e.target.value.replace(/[^0-9]/g, ''))}
-                                                        placeholder={t('search.yearPlaceholder')}
-                                                        maxLength={4}
-                                                        className="h-12 px-4 pr-10"
-                                                    />
-                                                    {year && (
-                                                        <button
-                                                            onClick={() => setYear('')}
-                                                            className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-white/40 hover:text-white group/icon"
-                                                        >
-                                                            <X className="text-white opacity-40 group-hover/icon:opacity-100" size={16} />
-                                                        </button>
-                                                    )}
-                                                </div>
+                                                <Select
+                                                    options={[
+                                                        { value: '', label: t('filter.allYears') },
+                                                        ...yearOptions(new Date().getFullYear(), (decade) => t('filter.decade', { year: decade })),
+                                                    ]}
+                                                    value={year}
+                                                    onChange={setYear}
+                                                    aria-label={t('search.year')}
+                                                />
                                             </div>
                                         </motion.div>
 
