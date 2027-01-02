@@ -1,13 +1,9 @@
 import { createContext, useContext, useMemo } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import type { UhdBest, UhdQuality } from '@/services/uhdService';
+import { showsBest, UHD_BEST_LABEL, type UhdQuality } from '../../utils/uhdBoard.ts';
 
-/** Nom affiché d'une qualité de titre (badge des affiches, pastille). */
-export const UHD_BEST_LABEL: Record<UhdBest, string> = { '4k': '4K', '1080p': '1080p', '720p': '720p', sd: 'SD' };
-
-/** Listes qui mélangent les qualités : chaque titre y montre la sienne. */
-export const showsBest = (quality: UhdQuality) => quality === 'all' || quality === 'other';
+export { showsBest, UHD_BEST_LABEL };
 
 /** Nom d'une liste dans le filtre et dans les textes (« Films en 4K »). */
 export function uhdQualityLabel(t: TFunction, quality: UhdQuality): string {

@@ -28,6 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** [films] : dans l'ordre de sortie. */
 data class Saga(val id: Int, val name: String, val overview: String, val poster: String?, val backdrop: String?, val films: List<MediaItem>) {
@@ -127,6 +128,18 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         val body = movix.getSource("api/top10/${kind.path}", mapOf("period" to period.path, "algo" to sort.path))?.body ?: throw IOException("Top 10 absent")
         return allowed(json.decodeFromString<TopTen>(body).top10.mapNotNull { it.toMediaItem(if (kind == TopKind.MOVIES) MediaType.MOVIE else MediaType.TV) })
     }
+
+    suspend fun uhdBoard(quality: UhdQuality): UhdBoard {
+        val lang = if (api.language().startsWith("fr")) "fr" else "en"
+        val body = movix.getSource("api/vodix/4k", mapOf("quality" to quality.id, "lang" to lang))?.body?.ifEmpty { null } ?: throw IOException("liste 4K absente")
+        return UhdBoard.of(json.parseToJsonElement(body).jsonObject)
+    }
+
+    suspend fun uhdPage(quality: UhdQuality): UhdPage = UhdPage(uhdBoard(quality)).also { page ->
+        coroutineScope { listOf(page.movies, page.series, page.soon).map { async { more(it) } }.awaitAll() }
+    }
+
+    suspend fun more(row: UhdRow) = row.more { allowed(it) }
 
     /** Trente prochains jours : épisodes suivis, cinéma, plateformes, nouvelles séries, épisodes du moment, animés. */
     suspend fun releases(values: Map<String, String>, hidden: Map<String, String>, now: Instant = Instant.now()): Releases = coroutineScope {

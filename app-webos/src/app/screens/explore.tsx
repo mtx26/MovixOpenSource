@@ -17,7 +17,7 @@ import { image, Item, keyOf } from '../lib/tmdb';
 import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useFirstCard, useLoad } from '../ui/parts';
 import { PosterGrid, ProviderCard, SagaCard, TitlePoster, usePages, Watched } from './browse';
 
-const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
+const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['uhd', 'spark'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
   ['cinegraph', 'graph'], ['shared', 'people'], ['year', 'chart'], ['requests', 'listplus']];
 const TYPES: MediaType[] = ['movie', 'tv'];
 /** Par ordre alphabétique, dans la langue de l'appli. */

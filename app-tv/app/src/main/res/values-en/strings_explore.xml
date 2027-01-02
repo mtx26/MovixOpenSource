@@ -140,4 +140,25 @@
     <string name="menu_play">Watch</string>
     <string name="menu_watchlist_add">Add to watchlist</string>
     <string name="menu_favorite_add">Add to favorites</string>
+    <string name="uhd_title">4K</string>
+    <string name="uhd_in">In %1$s</string>
+    <string name="uhd_in_all">Whole catalogue</string>
+    <string name="uhd_in_other">Other qualities</string>
+    <string name="uhd_other">Other</string>
+    <string name="uhd_movies">Movies in %1$s</string>
+    <string name="uhd_series">Series in %1$s</string>
+    <string name="uhd_soon">Coming soon in %1$s</string>
+    <string name="uhd_soon_plain">Coming soon</string>
+    <string name="uhd_hint">You can’t watch these in %1$s yet.</string>
+    <string name="uhd_hint_plain">You can’t watch these yet.</string>
+    <string name="uhd_working">Getting ready</string>
+    <string name="uhd_waiting">In the queue</string>
+    <string name="uhd_ready">Ready</string>
+    <string name="uhd_ready_in">Ready in %1$s</string>
+    <string name="uhd_ready_days">Ready in %1$d days</string>
+    <string name="uhd_note_4k">4K only plays with the Vodix source, our own source.</string>
+    <string name="uhd_note">These titles play with the Vodix source, our own source.</string>
+    <string name="uhd_note_other">These titles aren’t in 4K or 1080p yet: 720p, SD or unknown quality. They play with the Vodix source.</string>
+    <string name="uhd_empty">No titles in %1$s yet.</string>
+    <string name="uhd_empty_plain">No titles yet.</string>
 </resources>

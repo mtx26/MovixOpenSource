@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next';
 import { formatDuration } from '../../utils/duration.ts';
-import { currentStage, isWaiting, type UhdSteps } from './uhdProgress';
+import { currentStage, isWaiting, readyIn, type UhdSteps } from './uhdProgress';
 
 /** Ce que l'on sait d'un titre pour l'écrire : type, saisons, durée, genres. */
 export interface UhdDescribed {
@@ -92,12 +92,10 @@ export function episodesTitle(t: TFunction, item: UhdDescribed): string | undefi
 
 /** « Prêt dans 12 min », « Prêt dans 2 h 05 », pour un titre à sa dernière étape. */
 export function readyInText(t: TFunction, seconds: number, language: string): string {
-  const minutes = Math.ceil(seconds / 60);
-  if (minutes <= 1) return t('uhd.readyIn.soon');
-  if (minutes < 60) return t('uhd.readyIn.minutes', { count: minutes });
-  const hours = Math.floor(minutes / 60);
-  if (hours < 48) return t('uhd.readyIn.hours', { time: formatDuration(minutes, language) });
-  return t('uhd.readyIn.days', { count: Math.round(hours / 24) });
+  const { unit, count } = readyIn(seconds);
+  if (unit === 'minute') return t('uhd.readyIn.soon');
+  if (unit === 'days') return t('uhd.readyIn.days', { count });
+  return count < 60 ? t('uhd.readyIn.minutes', { count }) : t('uhd.readyIn.hours', { time: formatDuration(count, language) });
 }
 
 const percentFormat = new Map<string, Intl.NumberFormat>();

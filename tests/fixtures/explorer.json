@@ -93,7 +93,7 @@
     {"name": "Au hasard : une image suffit, affiche ou grande image", "pages": [[{"id": 1, "overview": "Résumé", "poster": "/p.jpg"}, {"id": 2, "overview": "Résumé", "backdrop": "/b.jpg"}, {"id": 3, "overview": "Résumé", "bare": true}]], "ids": [1, 2], "error": null}
   ],
   "pages": [
-    {"name": "Sans limite d'âge : toutes les pages, même sans compte", "age": 0, "pages": ["topten", "sagas", "calendar", "surprise", "cinegraph", "shared", "year", "requests"]},
-    {"name": "Profil limité : ni CinéGraph, ni listes, ni bilan, ni demandes", "age": 12, "pages": ["topten", "sagas", "calendar", "surprise"]}
+    {"name": "Sans limite d'âge : toutes les pages, même sans compte", "age": 0, "pages": ["topten", "uhd", "sagas", "calendar", "surprise", "cinegraph", "shared", "year", "requests"]},
+    {"name": "Profil limité : ni CinéGraph, ni listes, ni bilan, ni demandes", "age": 12, "pages": ["topten", "uhd", "sagas", "calendar", "surprise"]}
   ]
 }

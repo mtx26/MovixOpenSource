@@ -80,6 +80,14 @@ Cas partagés : `suggestions.json`. Code du site et de LG : `src/utils/suggestio
 - Une série se cherche avec les genres de séries de TMDB. Un genre qui n'y existe pas est laissé de côté.
 - Rien ne convient : le genre le plus cité seul, puis un titre au hasard du même type. Un titre déjà proposé ne revient pas tant qu'il en reste d'autres.
 
+## Page 4K
+
+Cas partagés : `page-4k.json`. Code du site et de LG : `src/utils/uhdBoard.ts` et `src/components/uhd/uhdProgress.ts`.
+
+- Sur les télés, la page vient d'« Explorer » et s'ouvre sur la 4K. Le filtre n'apparaît que si le serveur sait rendre plusieurs qualités.
+- Un titre en route dit son temps restant seulement pendant l'encodage, une fois sa vitesse vue entre deux lectures ; sinon « En préparation » ou « En file d'attente ».
+- Un profil limité en âge n'y voit que les titres permis.
+
 ## Commentaires d'une fiche
 
 Cas partagés : `commentaires.json`. Code du site et de LG : `src/utils/timeAgo.ts`.

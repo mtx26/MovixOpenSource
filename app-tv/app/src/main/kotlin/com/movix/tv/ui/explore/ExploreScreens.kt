@@ -93,6 +93,7 @@ internal fun Tile(width: Dp, height: Dp, radius: Dp, onClick: () -> Unit, modifi
 
 private val PAGES: List<Triple<ExplorePage?, ImageVector, Int>> = listOf(
     Triple(ExplorePage.TOPTEN, MovixIcons.Trophy, R.string.topten_title),
+    Triple(ExplorePage.UHD, MovixIcons.Spark, R.string.uhd_title),
     Triple(ExplorePage.SAGAS, MovixIcons.Layers, R.string.sagas_title),
     Triple(ExplorePage.CALENDAR, MovixIcons.Calendar, R.string.calendar_title),
     Triple(ExplorePage.SURPRISE, MovixIcons.Dice, R.string.surprise_title),
