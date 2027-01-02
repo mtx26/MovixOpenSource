@@ -46,7 +46,7 @@ struct SkipRulesTests {
 
     /// Changer un mode garde les choix que les applis ne montrent pas.
     @Test func changing() {
-        let site = #"{"mode":"button","minSources":2,"colors":{"intro":"#fb923c"},"types":{"recap":{"enabled":false,"mode":"inherit"}}}"#
+        let site = ##"{"mode":"button","minSources":2,"colors":{"intro":"#fb923c"},"types":{"recap":{"enabled":false,"mode":"inherit"}}}"##
         let auto = SkipSettings.changing(site, to: .auto), intro = SkipSettings.changing(auto, kind: .intro, to: .off)
         #expect(intro.contains("#fb923c"))
         let read = SkipSettings(intro)
