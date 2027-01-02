@@ -124,6 +124,8 @@ struct CalendarEntrySheet: View {
     @State private var timed: Bool
     @State private var until: Date
     @State private var ends: Bool
+    /// Fiches proposées pour le titre tapé.
+    @State private var suggestions: [MediaItem] = []
 
     init(entry: CalendarEntry, isNew: Bool) {
         _entry = State(initialValue: entry)
@@ -146,6 +148,31 @@ struct CalendarEntrySheet: View {
             Form {
                 SwiftUI.Section {
                     TextField("Titre", text: $entry.title)
+                    if let link = entry.link {
+                        HStack(spacing: 12) {
+                            poster(link.posterPath)
+                            Text("Lié à sa fiche").foregroundStyle(Ink.muted)
+                            Spacer()
+                            Button("Détacher") { entry.link = nil }.buttonStyle(.borderless)
+                        }
+                    } else {
+                        ForEach(suggestions, id: \.key) { item in
+                            Button { choose(item) } label: {
+                                HStack(spacing: 12) {
+                                    poster(item.posterPath)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(verbatim: item.title).foregroundStyle(.white).lineLimit(2)
+                                        HStack(spacing: 6) {
+                                            Text(item.type == .tv ? "Série" : "Film")
+                                            if let year = item.year { Text(verbatim: year) }
+                                        }
+                                        .font(.footnote).foregroundStyle(Ink.muted)
+                                    }
+                                }
+                                .contentShape(.rect)
+                            }
+                        }
+                    }
                     DatePicker("Date", selection: $day, displayedComponents: .date)
                     Toggle("Journée entière", isOn: Binding(get: { !timed }, set: { timed = !$0 }))
                     if timed { DatePicker("Heure", selection: $day, displayedComponents: .hourAndMinute) }
@@ -172,6 +199,7 @@ struct CalendarEntrySheet: View {
                 }
             }
             .tint(Theme.accent)
+            .task(id: entry.title) { await suggest() }
             .navigationTitle(Text(isNew ? "Nouvelle entrée" : "Modifier l'entrée"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -186,6 +214,28 @@ struct CalendarEntrySheet: View {
 
     private func optional(_ value: Binding<String?>) -> Binding<String> {
         Binding(get: { value.wrappedValue ?? "" }, set: { value.wrappedValue = $0.isEmpty ? nil : $0 })
+    }
+
+    private func poster(_ path: String?) -> some View {
+        RemoteImage(url: TmdbImage.poster(path), maxPixel: 342, placeholder: Ink.card).frame(width: 36, height: 54).clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
+    }
+
+    /// Mêmes règles que le champ du site : deux lettres, six fiches, rien une fois le choix fait.
+    private func suggest() async {
+        let text = entry.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard entry.link == nil, text.count >= 2 else { return suggestions = [] }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        let found = (try? await model.catalog.searchResults(text))?.items ?? []
+        guard !Task.isCancelled, entry.link == nil else { return }
+        suggestions = Array(found.prefix(6))
+    }
+
+    private func choose(_ item: MediaItem) {
+        entry.title = item.title
+        entry.link = CalendarEntry.Link(mediaType: item.type.path, tmdbId: item.id, posterPath: item.posterPath)
+        entry.category = (item.type == .tv ? CalendarEntry.Category.tv : .movie).rawValue
+        suggestions = []
     }
 
     private func save() {

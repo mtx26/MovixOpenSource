@@ -330,7 +330,14 @@ struct CalendarScreen: View {
         }
         .buttonStyle(PressStyle())
         .padding(.vertical, 10)
-        .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { model.remove(entry) } }
+        .contextMenu {
+            if let link = entry.link, let type = MediaType(rawValue: link.mediaType) {
+                Button("Voir la fiche", systemImage: "info.circle") {
+                    router.open(MediaItem(id: link.tmdbId, type: type, title: entry.title, posterPath: link.posterPath, backdropPath: nil, overview: "", rating: nil, year: nil))
+                }
+            }
+            Button("Supprimer", systemImage: "trash", role: .destructive) { model.remove(entry) }
+        }
     }
 
     private func row(_ event: CalendarEvent) -> some View {
