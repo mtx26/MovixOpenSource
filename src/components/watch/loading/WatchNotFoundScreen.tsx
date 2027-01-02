@@ -152,10 +152,10 @@ const WatchNotFoundScreen: React.FC<WatchNotFoundScreenProps> = ({
             <button
               type="button"
               onClick={onChooseVo}
-              className="group mt-1 flex h-14 w-full items-center justify-between gap-3 rounded-[14px] bg-white px-[18px] text-left text-black transition-[background-color,transform] duration-200 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-95 lg:h-[52px] lg:rounded-xl"
+              className="group mt-1 flex h-14 w-full items-center justify-between gap-3 rounded-[14px] bg-red-600 px-[18px] text-left text-white transition-[background-color,transform] duration-200 hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-black active:scale-95 lg:h-[52px] lg:rounded-xl"
             >
               <span className="text-[15px] font-semibold">{t('watch.loadingScreen.notReleased.cta')}</span>
-              <span className="flex items-center gap-1.5 truncate text-xs font-medium opacity-65">
+              <span className="flex items-center gap-1.5 truncate text-xs font-medium opacity-90">
                 {t('watch.loadingScreen.notReleased.ctaSub')}
                 <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
               </span>

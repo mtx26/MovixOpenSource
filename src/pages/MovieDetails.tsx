@@ -280,7 +280,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 </DetailsPill>
               )}
               {movixRatingLabel && (
-                <DetailsPill icon={<Star aria-hidden="true" className="fill-current text-red-400" />} title={t('details.movixRatingLabel')}>
+                <DetailsPill icon={<Star aria-hidden="true" className="fill-current text-yellow-300" />} title={t('details.movixRatingLabel')}>
                   {movixRatingLabel} Movix
                 </DetailsPill>
               )}
