@@ -1,6 +1,6 @@
 package com.movix.tv.ui.player
 
-/** Vidéo au bout : lancer la suite, laisser sa carte, ou fermer. Cas communs aux télés : `tests/fixtures/fin-video.json`. */
+/** Vidéo au bout : lancer la suite, laisser sa carte (toujours après un film : la suite de sa saga ou « Tu pourrais aimer »), ou fermer. Cas communs aux télés : `tests/fixtures/fin-video.json`. */
 enum class EndOfVideo {
     SUITE, CARTE, FERME;
 

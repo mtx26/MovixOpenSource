@@ -69,6 +69,12 @@ class ExploreTest {
     }
 
     @Test
+    fun `suite d'un film dans sa saga`() = cases.each("sagaNext") { c ->
+        val films = c.list("parts").map { it.jsonObject }.map { it.str("id")!!.toInt() to it.str("release_date") }
+        assertEquals(c.str("next"), Explore.sagaNext(films, c.str("id")!!.toInt(), c.str("today")!!)?.toString())
+    }
+
+    @Test
     fun `nom d'une saga sans le suffixe de TMDB`() = cases.each("sagaName") { c -> assertEquals(c.str("shown"), Explore.sagaName(c.str("full")!!)) }
 
     @Test

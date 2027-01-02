@@ -403,13 +403,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 }
                 item.year?.let { Text(it, style = MovixType.Meta, modifier = line) }
                 d.certification?.let {
-                    // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
-                    val label = when {
-                        AgeRules.certificationAge(it) == 0 -> stringResource(R.string.rating_all_ages)
-                        it.all(Char::isDigit) -> "$it+"
-                        else -> it
-                    }
-                    Text(label, style = MovixType.Meta, maxLines = 1, modifier = line)
+                    Text(certificationLabel(it), style = MovixType.Meta, maxLines = 1, modifier = line)
                 }
                 item.rating?.let { Text(stars(context, it), style = MovixType.Rating, modifier = line) }
                 movix?.let { Text("${stars(context, it)} Movix", style = MovixType.Rating, maxLines = 1, modifier = line) }
@@ -779,4 +773,12 @@ private fun videoTypeLabel(type: String): Int = when (type) {
     "Featurette" -> R.string.video_featurette
     "Behind the Scenes", "Bloopers" -> R.string.video_behind
     else -> R.string.video_other
+}
+
+/** « U » ou « TP » ne parlent à personne : on écrit « Tous publics ». */
+@Composable
+internal fun certificationLabel(raw: String): String = when {
+    AgeRules.certificationAge(raw) == 0 -> stringResource(R.string.rating_all_ages)
+    raw.all(Char::isDigit) -> "$raw+"
+    else -> raw
 }
