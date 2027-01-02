@@ -132,7 +132,7 @@ struct DiscoverScreen: View {
                 PagedPosters(spec: filter.spec)
             }
             .padding(.top, 8)
-            .padding(.bottom, Ink.tabBar + 24)
+            .padding(.bottom, 24)
         }
         .background(Ink.background)
         .navigationTitle(title)
@@ -193,32 +193,34 @@ private struct FilterSheet: View {
     private var rows: [Row] { Row.allCases.filter { $0 != .person || filter.type == .movie } }
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Filtres").font(.title3.bold()).accessibilityAddTraits(.isHeader)
-                Spacer()
-                RoundButton(title: "Fermer", icon: "xmark") { dismiss() }
-            }
-            .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 10)
-            ScrollView {
-                VStack(spacing: 0) {
-                    ForEach(rows, id: \.self) { row in
-                        line(row)
-                        if opened == row { choices(row).padding(.bottom, 14).transition(.opacity) }
-                        if row != rows.last { Ink.line.frame(height: 1) }
+        NavigationStack {
+            List {
+                ForEach(rows, id: \.self) { row in
+                    line(row).listRowSeparator(opened == row ? .hidden : .automatic, edges: .bottom)
+                    if opened == row {
+                        choices(row).listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 12, trailing: 0))
                     }
                 }
-                .background(Color(hex: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 14))
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ink.line))
-                .padding(.horizontal, 16)
+                .listRowBackground(Color(hex: 0x2C2C2E))
             }
+            .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            HStack(spacing: 10) {
-                Button { withAnimation { filter = DiscoverFilter(type: filter.type, anime: filter.anime) } } label: { Text("Effacer (\(count))") }
-                    .buttonStyle(WideButtonStyle(primary: false)).disabled(count == 0)
-                Button { dismiss() } label: { seeLabel }.buttonStyle(WideButtonStyle())
+            .navigationTitle("Filtres")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("Fermer"))
+                }
             }
-            .padding(16)
+            .safeAreaInset(edge: .bottom) {
+                HStack(spacing: 10) {
+                    Button { withAnimation { filter = DiscoverFilter(type: filter.type, anime: filter.anime) } } label: { Text("Effacer (\(count))") }
+                        .buttonStyle(WideButtonStyle(primary: false)).disabled(count == 0)
+                    Button { dismiss() } label: { seeLabel }.buttonStyle(WideButtonStyle())
+                }
+                .padding(16)
+                .background(Ink.card)
+            }
         }
         .foregroundStyle(.white)
         .presentationBackground(Ink.card)
@@ -242,7 +244,7 @@ private struct FilterSheet: View {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.muted)
                     .rotationEffect(.degrees(opened == row ? 90 : 0))
             }
-            .padding(.horizontal, 16).frame(minHeight: 54).contentShape(.rect)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityValue(opened == row ? Text("Ouvert") : Text(verbatim: ""))

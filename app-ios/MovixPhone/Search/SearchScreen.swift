@@ -37,7 +37,7 @@ struct SearchScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
-            .padding(.bottom, Ink.tabBar + 24)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .background(Ink.background)
@@ -102,11 +102,12 @@ struct SearchScreen: View {
                       detail: hidden > 0 ? "La restriction d'âge de ce profil en cache." : "Vérifie l'orthographe ou essaie le titre original.")
         }
         if Set(results.map(\.type)).count > 1 {
-            ChipRow {
-                Chip(label: Text("Tout"), selected: kind == nil) { kind = nil }
-                Chip(label: Text("Films"), icon: "film", selected: kind == .movie) { kind = .movie }
-                Chip(label: Text("Séries"), icon: "tv", selected: kind == .tv) { kind = .tv }
+            Picker("Type", selection: $kind) {
+                Text("Tout").tag(MediaType?.none)
+                Text("Films").tag(MediaType?.some(.movie))
+                Text("Séries").tag(MediaType?.some(.tv))
             }
+            .pickerStyle(.segmented).padding(.horizontal, Ink.side)
         }
         if kind == nil {
             if !sagas.isEmpty { Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(sagas) { SagaButton(saga: $0) } } }

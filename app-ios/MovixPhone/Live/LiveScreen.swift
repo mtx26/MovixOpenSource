@@ -28,9 +28,17 @@ private struct LiveList: View {
         let shown = guide.shown, favorites = guide.favorites(in: shown), genres = guide.genres
         let apart = Set(favorites.map(\.id)), others = shown.filter { !apart.contains($0.id) }
         Page(title: "TV en direct", subtitle: Text("Regarde tes chaînes en direct.")) {
-            ChipRow {
-                ForEach(guide.tabs) { tab in
-                    Chip(label: Text(verbatim: tab.label(model.language.locale)), selected: tab == guide.catalog) { guide.open(tab) }
+            // Au-delà de trois, les noms ne tiennent plus dans le sélecteur.
+            if (2...3).contains(guide.tabs.count) {
+                Picker("Chaînes", selection: Binding(get: { guide.catalog }, set: { if let next = $0 { guide.open(next) } })) {
+                    ForEach(guide.tabs) { Text(verbatim: $0.label(model.language.locale)).tag(LiveCatalog?.some($0)) }
+                }
+                .pickerStyle(.segmented).padding(.horizontal, Ink.side)
+            } else {
+                ChipRow {
+                    ForEach(guide.tabs) { tab in
+                        Chip(label: Text(verbatim: tab.label(model.language.locale)), selected: tab == guide.catalog) { guide.open(tab) }
+                    }
                 }
             }
             if genres.count > 1 {

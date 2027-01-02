@@ -197,7 +197,7 @@ struct FranceTvProgrammeScreen: View {
                     ProgressView().frame(maxWidth: .infinity).padding(60)
                 }
             }
-            .foregroundStyle(.white).padding(.bottom, Ink.tabBar + 24)
+            .foregroundStyle(.white).padding(.bottom, 24)
         }
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)

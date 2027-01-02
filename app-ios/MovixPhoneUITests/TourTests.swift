@@ -13,12 +13,18 @@ final class TourTests: XCTestCase {
         add(shot)
     }
 
-    private func tab(_ name: String) { app.buttons["tab-\(name)"].firstMatch.tap() }
+    private func tab(_ name: String) {
+        // Réduite pendant le défilement, la barre cache ses onglets : remonter la rouvre.
+        if !app.tabBars.buttons[name].firstMatch.isHittable { app.swipeDown() }
+        app.tabBars.buttons[name].firstMatch.tap()
+    }
 
     /// Touche un bouton, en descendant dans la page s'il le faut ; absent, l'essai le dit et continue.
     private func open(_ label: String, as name: String, wait: TimeInterval = 4) {
         func find() -> XCUIElement? {
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT identifier BEGINSWITH 'tab-'", label)).allElementsBoundByIndex.first { $0.isHittable }
+            let tabs = app.tabBars.firstMatch, bar = tabs.exists ? tabs.frame : .zero
+            return app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).allElementsBoundByIndex
+                .first { $0.isHittable && !bar.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
         }
         var button = find()
         for swipe in [app.swipeUp, app.swipeUp, app.swipeDown, app.swipeDown, app.swipeDown] as [() -> Void] where button == nil {
@@ -40,7 +46,7 @@ final class TourTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(fr)"]
         app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1", "MOVIX_FAKE_VIDEO": ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] ?? ""]
         app.launch()
-        XCTAssertTrue(app.buttons["tab-home"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 30), app.debugDescription)
     }
 
     func testEveryScreenOpens() {
@@ -49,7 +55,7 @@ final class TourTests: XCTestCase {
         app.swipeUp()
         snapshot("t02-accueil-bas")
 
-        tab("explore")
+        tab("Explorer")
         snapshot("t03-explorer")
         for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "France TV", "Débrideur", "Tutos", "Adresses officielles"].enumerated() {
             open(page, as: "t1\(index)-\(page)")
@@ -86,18 +92,18 @@ final class TourTests: XCTestCase {
         back()
         back()
 
-        tab("library")
+        tab("Ma liste")
         snapshot("t30-ma-liste")
         open("En cours", as: "t31-en-cours")
 
-        tab("profile")
+        tab("Profil")
         snapshot("t40-profil")
         for (index, page) in ["Téléchargements", "Mes alertes"].enumerated() {
             open(page, as: "t4\(index + 1)-\(page)")
             back()
         }
 
-        tab("search")
+        tab("Recherche")
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
@@ -117,7 +123,7 @@ final class TourTests: XCTestCase {
     /// Ce qui demande un compte : liaison, profils, réglages, pages des membres et TV en direct.
     func testMemberScreensOpen() {
         launch()
-        tab("profile")
+        tab("Profil")
         if app.buttons["Se connecter"].firstMatch.waitForExistence(timeout: 5) {
             app.buttons["Se connecter"].firstMatch.tap()
             snapshot("u00-autorisation", wait: 2)
@@ -138,12 +144,12 @@ final class TourTests: XCTestCase {
             app.buttons["Fermer"].firstMatch.tap()
         }
         snapshot("u04-profil-relie", wait: 3)
-        tab("home")
+        tab("Accueil")
         snapshot("u05-accueil-relie")
-        tab("library")
+        tab("Ma liste")
         open("En cours", as: "u06-en-cours", wait: 2)
 
-        tab("profile")
+        tab("Profil")
         app.swipeUp()
         open("Paramètres", as: "u10-parametres")
         for (index, page) in ["Lecture", "Sous-titres", "Apparence", "Accueil", "Performance", "Anti-spoil", "Mode enfant", "Clé VIP", "Confidentialité",
@@ -152,7 +158,7 @@ final class TourTests: XCTestCase {
             back()
         }
 
-        tab("explore")
+        tab("Explorer")
         for (index, page) in ["Wrapped", "WatchParty", "Listes partagées", "Greenlight"].enumerated() {
             open(page, as: "u3\(index)-\(page)")
             back()

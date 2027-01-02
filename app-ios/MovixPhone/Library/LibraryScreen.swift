@@ -128,7 +128,7 @@ struct LibraryScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, Ink.tabBar + 24, for: .scrollContent)
+        .contentMargins(.bottom, 24, for: .scrollContent)
         .background(Ink.background)
         .navigationTitle(Text("Ma liste"))
         .toolbarTitleDisplayMode(.inlineLarge)

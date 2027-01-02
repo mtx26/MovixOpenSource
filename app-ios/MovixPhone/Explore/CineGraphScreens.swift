@@ -90,7 +90,7 @@ struct CineMapScreen: View {
                     ForEach(map.zones) { zone($0, map) }
                 }
                 .foregroundStyle(.white)
-                .padding(.bottom, Ink.tabBar + 24)
+                .padding(.bottom, 24)
             } else if failed {
                 StateView(icon: "wifi.slash", title: "Carte injoignable", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { attempt += 1 }.padding(.top, 100)
             } else {

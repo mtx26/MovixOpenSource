@@ -21,7 +21,6 @@ struct DownloadsScreen: View {
             }
         }
         .listStyle(.plain)
-        .contentMargins(.bottom, Ink.tabBar, for: .scrollContent)
         .background(Ink.background)
         .overlay {
             if items.isEmpty {

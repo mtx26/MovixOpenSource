@@ -177,7 +177,7 @@ struct DetailsScreen: View {
                 ProgressView().frame(maxWidth: .infinity).padding(30)
             }
         }
-        .padding(.bottom, Ink.tabBar + 24)
+        .padding(.bottom, 24)
     }
 
     /// Couleur de l'image, étalée derrière le haut de la fiche.
@@ -760,7 +760,7 @@ struct Notice: View {
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().stroke(Ink.line))
-            .padding(.bottom, Ink.tabBar + 8)
+            .padding(.bottom, 8)
             .padding(.horizontal, Ink.side)
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }

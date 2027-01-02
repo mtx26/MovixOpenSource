@@ -52,7 +52,7 @@ struct PersonScreen: View {
                 }
             }
             .foregroundStyle(.white)
-            .padding(.bottom, Ink.tabBar + 24)
+            .padding(.bottom, 24)
         }
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)

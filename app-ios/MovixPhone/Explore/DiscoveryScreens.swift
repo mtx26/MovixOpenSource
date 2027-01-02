@@ -191,11 +191,11 @@ struct CalendarScreen: View {
                 }
             }
             .padding(.horizontal, Ink.side)
-            HStack(spacing: 8) {
-                Chip(label: Text("Agenda"), selected: !grid) { grid = false }
-                Chip(label: Text("Mois"), selected: grid) { grid = true }
+            Picker("Affichage", selection: $grid) {
+                Text("Agenda").tag(false)
+                Text("Mois").tag(true)
             }
-            .padding(.horizontal, Ink.side)
+            .pickerStyle(.segmented).padding(.horizontal, Ink.side)
             if grid { monthGrid(Set(all.map(\.day))) } else { strip }
             if feed.partial {
                 Text("Certaines sorties n'ont pas pu être chargées.").font(.footnote).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side)

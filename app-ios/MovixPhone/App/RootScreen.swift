@@ -1,33 +1,14 @@
 import SwiftUI
 
-/// Écran racine : une pile de pages par onglet, sous la barre flottante.
+/// Écran racine : la barre d'onglets d'Apple, une pile de pages par onglet.
 struct RootScreen: View {
     @Environment(AppModel.self) private var model
     @State private var router = Router()
-    /// Onglets déjà ouverts : les autres ne chargent rien.
-    @State private var opened: Set<AppTab> = [.home]
     @State private var started = false
-    @State private var keyboard = false
 
     var body: some View {
         @Bindable var router = router
-        ZStack(alignment: .bottom) {
-            Ink.background.ignoresSafeArea()
-            ForEach(AppTab.allCases.filter { opened.contains($0) || $0 == router.tab }, id: \.self) { tab in
-                let shown = tab == router.tab
-                NavigationStack(path: router.binding(tab)) {
-                    page(tab).navigationDestination(for: Route.self) { destination($0) }
-                }
-                .opacity(shown ? 1 : 0)
-                .allowsHitTesting(shown)
-                .accessibilityHidden(!shown)
-            }
-            if !keyboard { TabBar() }
-        }
-        .ignoresSafeArea(.keyboard, edges: keyboard ? [] : .bottom)
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboard = true }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboard = false }
-        .onChange(of: router.tab) { opened.insert(router.tab) }
+        tabs
         .sheet(item: $router.overlay) { overlay in
             Group {
                 switch overlay {
@@ -77,6 +58,38 @@ struct RootScreen: View {
         }
     }
 
+    /// Retoucher l'onglet ouvert passe aussi par ici : `select` ramène à sa première page.
+    private var selected: Binding<AppTab> { Binding(get: { router.tab }, set: { router.select($0) }) }
+
+    @ViewBuilder
+    private var tabs: some View {
+        if #available(iOS 18, *) {
+            TabView(selection: selected) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    // La recherche a son propre bouton, à part, sur iOS 26.
+                    Tab(tab.title, systemImage: tab.icon, value: tab, role: tab == .search ? .search : nil) { stack(tab) }
+                }
+            }
+            .tint(Theme.accent)
+            .shrinkingTabBar()
+        } else {
+            TabView(selection: selected) {
+                ForEach(AppTab.allCases, id: \.self) { tab in
+                    stack(tab).tabItem { Label(tab.title, systemImage: tab.icon) }.tag(tab)
+                }
+            }
+            .tint(Theme.accent)
+        }
+    }
+
+    private func stack(_ tab: AppTab) -> some View {
+        NavigationStack(path: router.binding(tab)) {
+            page(tab).navigationDestination(for: Route.self) { destination($0) }
+        }
+        // Le rouge est pour l'onglet choisi : dans les pages, les boutons des barres restent blancs.
+        .tint(.white)
+    }
+
     @ViewBuilder
     private func page(_ tab: AppTab) -> some View {
         switch tab {
@@ -115,58 +128,6 @@ struct RootScreen: View {
     }
 }
 
-/// Barre flottante : quatre onglets dans une capsule, la recherche à part, sous le pouce.
-private struct TabBar: View {
-    @Environment(Router.self) private var router
-    @Namespace private var place
-
-    var body: some View {
-        HStack(spacing: 12) {
-            HStack(spacing: 0) {
-                ForEach(AppTab.allCases.filter { $0 != .search }, id: \.self) { tab in
-                    button(tab) {
-                        VStack(spacing: 3) {
-                            Image(systemName: tab.icon).font(.system(size: 19, weight: .medium)).frame(height: 23)
-                            Text(tab.title).font(.system(size: 10, weight: .semibold)).lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background { if router.tab == tab { Capsule().fill(Theme.accent).matchedGeometryEffect(id: "on", in: place) } }
-                    }
-                }
-            }
-            .padding(4)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().stroke(Ink.line))
-            button(.search) {
-                Image(systemName: AppTab.search.icon)
-                    .font(.system(size: 21, weight: .medium))
-                    .frame(width: 62, height: 62)
-                    .background(router.tab == .search ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.ultraThinMaterial), in: Circle())
-                    .overlay(Circle().stroke(Ink.line))
-            }
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 20)
-        .padding(.bottom, 2)
-        // Le contenu s'efface sous la barre au lieu d'y être coupé net.
-        .background(alignment: .bottom) {
-            LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 130)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-        }
-        .animation(.spring(response: 0.3, dampingFraction: 0.85), value: router.tab)
-    }
-
-    private func button<Label: View>(_ tab: AppTab, @ViewBuilder label: () -> Label) -> some View {
-        Button { router.select(tab) } label: { label().contentShape(.rect) }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(Text(tab.title))
-            .accessibilityAddTraits(router.tab == tab ? [.isSelected, .isButton] : .isButton)
-            .accessibilityIdentifier("tab-\(tab.rawValue)")
-    }
-}
-
 /// Movix a changé d'adresse pour un domaine inconnu : rien n'y part sans l'accord de la personne.
 private struct NewAddressPrompt: ViewModifier {
     @Environment(AppModel.self) private var model
@@ -201,5 +162,11 @@ private struct NewAddressPrompt: ViewModifier {
 }
 
 private extension View {
+    /// Sur iOS 26, la barre se réduit quand on descend dans la page.
+    @ViewBuilder
+    func shrinkingTabBar() -> some View {
+        if #available(iOS 26, *) { tabBarMinimizeBehavior(.onScrollDown) } else { self }
+    }
+
     func newAddressPrompt() -> some View { modifier(NewAddressPrompt()) }
 }

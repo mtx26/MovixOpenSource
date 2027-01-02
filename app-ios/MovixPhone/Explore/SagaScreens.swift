@@ -77,7 +77,7 @@ struct SagaScreen: View {
                 }
             }
             .foregroundStyle(.white)
-            .padding(.bottom, Ink.tabBar + 24)
+            .padding(.bottom, 24)
         }
         .ignoresSafeArea(edges: .top)
         .background(Ink.background)

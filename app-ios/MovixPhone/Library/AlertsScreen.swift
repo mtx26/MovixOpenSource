@@ -76,7 +76,6 @@ struct AlertsScreen: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, Ink.tabBar, for: .scrollContent)
         .background(Ink.background)
         .overlay {
             if alerts.isEmpty {
@@ -151,7 +150,7 @@ extension View {
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().stroke(Ink.line))
-            .padding(.horizontal, Ink.side).padding(.bottom, Ink.tabBar + 8)
+            .padding(.horizontal, Ink.side).padding(.bottom, 8)
             .frame(maxHeight: .infinity, alignment: .bottom)
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }

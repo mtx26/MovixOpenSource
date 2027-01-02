@@ -158,7 +158,7 @@ private extension View {
         scrollContentBackground(.hidden)
             .background(Ink.background)
             .contentMargins(.top, 8, for: .scrollContent)
-            .contentMargins(.bottom, Ink.tabBar + 24, for: .scrollContent)
+            .contentMargins(.bottom, 24, for: .scrollContent)
             .navigationTitle(title)
             .toolbarTitleDisplayMode(.large)
             .tint(Theme.accent)

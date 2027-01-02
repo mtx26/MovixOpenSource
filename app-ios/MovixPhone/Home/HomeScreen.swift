@@ -95,7 +95,7 @@ struct RowsScreen: View {
                     if page == .home { header.id("top") } else { genres.id("top") }
                     if let genre { PagedPosters(spec: GenrePages.spec(page, genre: genre)) } else { content }
                 }
-                .padding(.bottom, Ink.tabBar + 24)
+                .padding(.bottom, 24)
             }
             .refreshable {
                 model.sync.onForeground()
@@ -468,7 +468,7 @@ struct CollectionScreen: View {
     let spec: RowSpec
 
     var body: some View {
-        ScrollView { PagedPosters(spec: spec).padding(.top, 12).padding(.bottom, Ink.tabBar + 24) }
+        ScrollView { PagedPosters(spec: spec).padding(.top, 12).padding(.bottom, 24) }
             .background(Ink.background)
             .navigationTitle(spec.name)
             .navigationBarTitleDisplayMode(.inline)

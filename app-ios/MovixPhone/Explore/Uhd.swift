@@ -137,10 +137,8 @@ struct UhdScreen: View {
     @ViewBuilder
     private func content(_ board: UhdBoard) -> some View {
         if text.isEmpty, let first = board.available.first { hero(first) }
-        HStack(spacing: 8) {
-            ForEach(Part.allCases, id: \.self) { one in Chip(label: Text(one.label), selected: part == one) { part = one } }
-        }
-        .padding(.horizontal, Ink.side)
+        Picker("Type", selection: $part) { ForEach(Part.allCases, id: \.self) { Text($0.label).tag($0) } }
+            .pickerStyle(.segmented).padding(.horizontal, Ink.side)
         let shown = (part == .soon ? board.upcoming : board.available.filter { ($0.kind == "tv") == (part == .series) })
             .filter { text.isEmpty || $0.title.localizedStandardContains(text) }
         if shown.isEmpty {

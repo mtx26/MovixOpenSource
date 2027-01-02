@@ -13,7 +13,7 @@ enum Ink {
     static let corner: CGFloat = 12
     /// Grands boutons ; les cartes gardent `corner`.
     static let button: CGFloat = 14
-    /// Place laissée sous le contenu par la barre d'onglets.
+    /// Hauteur de la barre d'onglets, pour poser la vidéo réduite au-dessus.
     static let tabBar: CGFloat = 84
 }
 
@@ -267,7 +267,7 @@ struct StateView: View {
     }
 }
 
-/// Page ordinaire : fond noir, grand titre, place pour la barre d'onglets.
+/// Page ordinaire : fond noir, grand titre.
 struct Page<Content: View>: View {
     let title: LocalizedStringKey
     var subtitle: Text?
@@ -283,7 +283,7 @@ struct Page<Content: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)
-            .padding(.bottom, Ink.tabBar + 24)
+            .padding(.bottom, 24)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Ink.background)

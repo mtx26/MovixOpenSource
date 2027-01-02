@@ -82,7 +82,7 @@ struct GuideScreen: View {
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Ink.side).padding(.top, 8).padding(.bottom, Ink.tabBar + 24)
+            .padding(.horizontal, Ink.side).padding(.top, 8).padding(.bottom, 24)
         }
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)

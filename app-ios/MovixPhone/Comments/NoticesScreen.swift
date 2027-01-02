@@ -115,7 +115,6 @@ struct NoticesScreen: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, Ink.tabBar, for: .scrollContent)
         .background(Ink.background)
         .overlay {
             if model.accounts.account == nil {

@@ -123,7 +123,7 @@ struct SharedListScreen: View {
                     ProgressView().frame(maxWidth: .infinity).padding(60)
                 }
             }
-            .padding(.top, 8).padding(.bottom, Ink.tabBar + 24)
+            .padding(.top, 8).padding(.bottom, 24)
         }
         .background(Ink.background)
         .navigationTitle(Text(verbatim: list.name))
@@ -264,7 +264,7 @@ struct RequestScreen: View {
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Ink.side)
-            .padding(.bottom, Ink.tabBar + 24)
+            .padding(.bottom, 24)
         }
         .background(Ink.background)
         .navigationTitle(Text("Demande"))
