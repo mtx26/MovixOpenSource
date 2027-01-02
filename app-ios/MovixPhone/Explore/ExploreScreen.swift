@@ -52,7 +52,6 @@ struct ExploreScreen: View {
             }
             group("En direct et à venir") {
                 if free { Tile(title: "TV en direct", icon: "antenna.radiowaves.left.and.right") { router.push(.live) } }
-                if free { tool(.franceTv, "France TV", "play.tv") }
                 page(.calendar, "Calendrier", "calendar")
             }
             group("Outils et aide") {

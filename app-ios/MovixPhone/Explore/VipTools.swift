@@ -1,18 +1,12 @@
 import SwiftUI
 
 enum ToolPage: Hashable {
-    case uhd, suggestions, franceTv, debrid, help, addresses
+    case uhd, suggestions, debrid, help, addresses
     case guide(String)
-    case programme(FranceTvTitle)
     case newRequest
 
-    /// France TV ne donne pas d'âge : fermée à un profil limité, comme sur le site. Les demandes aussi.
-    var closedUnderLimit: Bool {
-        switch self {
-        case .franceTv, .programme, .newRequest: true
-        default: false
-        }
-    }
+    /// Les demandes sont fermées à un profil limité, comme sur le site.
+    var closedUnderLimit: Bool { self == .newRequest }
 }
 
 struct ToolDestination: View {
@@ -22,201 +16,12 @@ struct ToolDestination: View {
         switch page {
         case .uhd: UhdScreen()
         case .suggestions: SuggestionsScreen()
-        case .franceTv: FranceTvScreen()
-        case .programme(let title): FranceTvProgrammeScreen(title: title)
         case .newRequest: NewRequestScreen()
         case .debrid: DebridScreen()
         case .help: HelpScreen()
         case .guide(let slug): GuideScreen(slug: slug)
         case .addresses: AddressesScreen()
         }
-    }
-}
-
-/// Programme ou vidéo de France TV ; `url_token` est le jeton signé du serveur, rendu tel quel.
-nonisolated struct FranceTvTitle: Decodable, Hashable, Sendable {
-    var title: String
-    var description: String?
-    var thumbnail: String?
-    var channel: String?
-    var token: String?
-    var season: Int?
-    var episode: Int?
-
-    private enum Keys: String, CodingKey { case title, description, thumbnail, channel, season, episode, token = "url_token" }
-
-    init(from decoder: any Decoder) throws {
-        let values = try decoder.container(keyedBy: Keys.self)
-        title = try values.decode(String.self, forKey: .title)
-        description = try? values.decode(String.self, forKey: .description)
-        thumbnail = try? values.decode(String.self, forKey: .thumbnail)
-        channel = (try? values.decode(String.self, forKey: .channel))?.replacingOccurrences(of: "[_-]", with: " ", options: .regularExpression).capitalized
-        token = try? values.decode(String.self, forKey: .token)
-        // Nombre dans la fiche d'un programme, texte dans la recherche.
-        func number(_ key: Keys) -> Int? { (try? values.decode(Int.self, forKey: key)) ?? (try? values.decode(String.self, forKey: key)).flatMap { Int($0) } }
-        (season, episode) = (number(.season), number(.episode))
-    }
-}
-
-nonisolated struct FranceTvResults: Decodable, Sendable {
-    var programs: [FranceTvTitle]
-    var videos: [FranceTvTitle]
-}
-
-/// Fiche : les saisons d'un programme ; une vidéo seule n'en a pas.
-nonisolated struct FranceTvInfo: Decodable, Sendable {
-    struct Season: Decodable, Sendable {
-        var name: String
-        var episodes: [FranceTvTitle]
-    }
-
-    var success: Bool
-    var title: String
-    var description: String?
-    var thumbnail: String?
-    var seasons: [Season]?
-}
-
-struct FranceTvScreen: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Router.self) private var router
-    @State private var query = ""
-    @State private var results: FranceTvResults?
-    @State private var searching = false
-    @State private var failed = false
-    @State private var attempt = 0
-
-    private struct Search: Hashable { var text: String; var attempt: Int }
-    private var text: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
-
-    var body: some View {
-        Page(title: "France TV", subtitle: Text("Films, séries et documentaires en replay.")) {
-            if model.vip.activeKey == nil { VipNotice(detail: "La lecture de France TV demande le VIP.") }
-            if searching {
-                ProgressView().frame(maxWidth: .infinity).padding(60)
-            } else if failed {
-                StateView(icon: "wifi.slash", title: "France TV ne répond pas", action: "Réessayer") { attempt += 1 }
-            } else if let results, !text.isEmpty {
-                if results.programs.isEmpty, results.videos.isEmpty {
-                    StateView(icon: "magnifyingglass", title: "Aucun résultat pour « \(text) »")
-                }
-                group("Programmes", results.programs)
-                group("Vidéos", results.videos)
-            } else {
-                StateView(icon: "magnifyingglass", title: "Cherche un programme", detail: "Film, série ou documentaire.")
-            }
-        }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Film, série, documentaire"))
-        .task(id: Search(text: text, attempt: attempt)) { await search() }
-    }
-
-    @ViewBuilder
-    private func group(_ name: LocalizedStringKey, _ titles: [FranceTvTitle]) -> some View {
-        if !titles.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                BlockTitle(name)
-                ForEach(Array(titles.enumerated()), id: \.offset) { _, title in
-                    Button { router.push(.tool(.programme(title))) } label: { FranceTvRow(title: title) }.buttonStyle(PressStyle()).disabled(title.token == nil)
-                }
-            }
-            .padding(.horizontal, Ink.side)
-        }
-    }
-
-    private func search() async {
-        (failed, searching) = (false, false)
-        guard !text.isEmpty else { return results = nil }
-        // Une recherche par pause dans la frappe.
-        try? await Task.sleep(for: .milliseconds(500))
-        guard !Task.isCancelled else { return }
-        searching = true
-        let body = try? JSONEncoder().encode(["query": text])
-        let found = try? await model.sources.api.json(FranceTvResults.self, "POST", "api/ftv/search", body: body)
-        guard !Task.isCancelled else { return }
-        (results, failed, searching) = (found, found == nil, false)
-    }
-}
-
-private struct FranceTvRow: View {
-    let title: FranceTvTitle
-
-    var body: some View {
-        HStack(spacing: 14) {
-            RemoteImage(url: title.thumbnail.flatMap(URL.init(string:)), maxPixel: 400, placeholder: Ink.waiting)
-                .frame(width: 120, height: 68).clipShape(RoundedRectangle(cornerRadius: 8))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: title.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                if let season = title.season, let episode = title.episode { Text("S\(season) É\(episode)").font(.footnote).foregroundStyle(Ink.muted) }
-                else if let channel = title.channel { Text(verbatim: channel).font(.footnote).foregroundStyle(Ink.muted) }
-            }
-            .multilineTextAlignment(.leading)
-            Spacer(minLength: 0)
-        }
-        .foregroundStyle(.white).contentShape(.rect)
-    }
-}
-
-/// Fiche d'un programme. La vidéo s'ouvre sur le site : son format n'est pas lu par l'iPhone.
-struct FranceTvProgrammeScreen: View {
-    let title: FranceTvTitle
-    @Environment(AppModel.self) private var model
-    @Environment(Router.self) private var router
-    @State private var video: FranceTvVideo?
-    @State private var info: FranceTvInfo?
-    @State private var failed = false
-    @State private var season = 0
-    @State private var attempt = 0
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Color.clear.aspectRatio(16 / 9, contentMode: .fit)
-                    .overlay { RemoteImage(url: (info?.thumbnail ?? title.thumbnail).flatMap(URL.init(string:)), maxPixel: 1280, placeholder: Ink.waiting) }.clipped()
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(verbatim: info?.title ?? title.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
-                    if let text = info?.description ?? title.description { Text(verbatim: text).font(.subheadline).foregroundStyle(Ink.soft) }
-                }
-                .padding(.horizontal, Ink.side)
-                if model.vip.activeKey == nil { VipNotice(detail: "La lecture de France TV demande le VIP.") }
-                if let info {
-                    let seasons = info.seasons ?? []
-                    if seasons.isEmpty {
-                        Button { watch(title) } label: { Label("Regarder", systemImage: "play.fill") }
-                            .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side).disabled(title.token == nil || model.vip.activeKey == nil)
-                    } else {
-                        ChipRow { ForEach(seasons.indices, id: \.self) { index in Chip(label: Text(verbatim: seasons[index].name), selected: index == season) { season = index } } }
-                        VStack(spacing: 14) {
-                            ForEach(Array(seasons[min(season, seasons.count - 1)].episodes.enumerated()), id: \.offset) { _, episode in
-                                Button { watch(episode) } label: { FranceTvRow(title: episode) }
-                                    .buttonStyle(PressStyle()).disabled(episode.token == nil || model.vip.activeKey == nil)
-                            }
-                        }
-                        .padding(.horizontal, Ink.side)
-                    }
-                } else if failed {
-                    StateView(icon: "wifi.slash", title: "France TV ne répond pas", action: "Réessayer") { attempt += 1 }
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(60)
-                }
-            }
-            .foregroundStyle(.white).padding(.bottom, 24)
-        }
-        .background(Ink.background)
-        .navigationBarTitleDisplayMode(.inline)
-        .fullScreenCover(item: $video) { FranceTvPlayerScreen(video: $0).preferredColorScheme(.dark) }
-        .task(id: attempt) {
-            failed = false
-            let found = try? await model.sources.api.json(FranceTvInfo.self, "GET", "api/ftv/info", query: ["token": title.token ?? ""])
-            guard !Task.isCancelled else { return }
-            if let found, found.success { info = found } else { failed = true }
-        }
-    }
-
-    private func watch(_ title: FranceTvTitle) {
-        guard let token = title.token?.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_.~"))) else { return }
-        // Un seul son à la fois.
-        (router.playing, router.live, router.minimized) = (nil, nil, false)
-        video = FranceTvVideo(title: title.title, token: token)
     }
 }
 

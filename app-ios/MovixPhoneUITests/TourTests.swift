@@ -70,7 +70,7 @@ final class TourTests: XCTestCase {
 
         tab("Explorer")
         snapshot("t03-explorer")
-        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "France TV", "Débrideur", "Tutos", "Adresses officielles"].enumerated() {
+        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "Débrideur", "Tutos", "Adresses officielles"].enumerated() {
             if open(page, as: "t1\(index)-\(page)") { back() }
         }
 

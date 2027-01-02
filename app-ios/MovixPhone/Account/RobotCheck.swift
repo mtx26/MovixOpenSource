@@ -25,7 +25,7 @@ struct RobotCheck: View {
             if failed {
                 Button("Continuer sur le site") { dismiss(); onSite() }.buttonStyle(WideButtonStyle())
             } else {
-                SitePage(url: SiteLink.page("app-check", host: model.accounts.siteHost), key: nil, onFail: { failed = true }, onMessage: receive)
+                SitePage(url: SiteLink.page("app-check", host: model.accounts.siteHost), onFail: { failed = true }, onMessage: receive)
                     .frame(height: 80)
                     .opacity(ready ? 1 : 0)
                     .overlay { if !ready { ProgressView() } }
