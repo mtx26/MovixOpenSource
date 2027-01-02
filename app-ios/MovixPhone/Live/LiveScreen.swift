@@ -3,32 +3,26 @@ import SwiftUI
 /// TV en direct : listes par pays, genres, recherche et chaînes favorites. Mêmes règles que sur la télé.
 struct LiveScreen: View {
     @Environment(AppModel.self) private var model
-    @State private var opened: LiveGuide?
 
     var body: some View {
-        // Posé ici : la liste remplace la page vide, et son titre arriverait trop tard pour s'afficher en grand.
-        content.navigationTitle(Text("TV en direct")).toolbarTitleDisplayMode(.large)
-    }
-
-    @ViewBuilder
-    private var content: some View {
         if model.accounts.ageLimit == nil {
             StateView(icon: "lock", title: "Restriction d'âge inconnue",
                       detail: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",
                       action: "Réessayer") { Task { _ = await model.accounts.resolveAgeLimit() } }
         } else if model.accounts.ageLimit != 0 {
             StateView(icon: "lock", title: "Pas pour ce profil", detail: "La TV en direct n'a pas de restriction d'âge : elle est masquée pour les profils limités.")
-        } else if let opened {
-            LiveList(guide: opened)
         } else {
-            Color.clear.onAppear { opened = LiveGuide(model) }
+            LiveList(model)
         }
     }
 }
 
 private struct LiveList: View {
-    @Bindable var guide: LiveGuide
+    @State private var guide: LiveGuide
     @Environment(AppModel.self) private var model
+
+    /// Prête dès l'ouverture : une liste arrivée après coup garderait un petit titre.
+    init(_ model: AppModel) { _guide = State(initialValue: LiveGuide(model)) }
 
     var body: some View {
         let shown = guide.shown, favorites = guide.favorites(in: shown), genres = guide.genres
