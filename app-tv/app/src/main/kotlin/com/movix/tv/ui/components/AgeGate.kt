@@ -80,7 +80,7 @@ fun <T> rememberAgeAllowed(items: List<T>, ref: (T) -> TitleRef): List<T>? {
     return if (allowed.all { it in present }) allowed else allowed.filter { it in present }
 }
 
-/** Rouge du site pour la restriction d'âge : fixe (pas la couleur d'accent), c'est une mise en garde. */
+/** Rouge du site pour la restriction d'âge : c'est une mise en garde. */
 private val AgeRed = Color(0xFFDC2626)
 
 /** Badge « 12+ » d'un profil enfant, comme sur le site (« Qui regarde ? », Réglages › Compte). */

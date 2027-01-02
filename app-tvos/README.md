@@ -37,11 +37,11 @@ sans le lecteur web : tvOS n'a pas de WebView.
   et code parental facultatif.
 - WatchParty : regarder à plusieurs avec les salons du site ; lecture
   synchronisée, messages et réactions.
-- Réglages : style des sous-titres (dont OpenDyslexic), couleur d'accent,
-  rangées de l'accueil, entrées du menu.
+- Réglages : style des sous-titres (dont OpenDyslexic), rangées de l'accueil,
+  entrées du menu.
 - Rangée « Reprendre » dans le Top Shelf de l'écran d'accueil ; appui long
   sur une carte pour lire, la ranger dans une liste ou la retirer de « Reprendre ».
-- DNS chiffré de Cloudflare (1.1.1.1) pour l'appli, au choix dans les réglages.
+- DNS chiffré de Cloudflare (1.1.1.1) pour l'appli, sans réglage.
 - Français et anglais, réglables dans l'appli.
 
 Choix techniques et écarts avec Android TV : [docs/spec.md](docs/spec.md).

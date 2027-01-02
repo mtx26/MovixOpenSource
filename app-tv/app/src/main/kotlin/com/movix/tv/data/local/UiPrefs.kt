@@ -14,8 +14,6 @@ object UiKeys {
     /** Langue de l'appli et des titres : "fr" ou "en" ; absente : celle de la télé. [FOLLOW_TV] : choisie, même si le compte en a une autre. */
     const val LANGUAGE = "movix_tv_language"
     const val FOLLOW_TV = "tv"
-    /** Couleur d'accent : [AccentColor.id]. */
-    const val ACCENT = "movix_tv_accent"
     /** Style des sous-titres : JSON de [SubtitleStyle]. */
     const val SUBTITLE_STYLE = "movix_tv_subtitle_style"
     /** Rangées de l'accueil : JSON de [HomeRows]. */
@@ -40,21 +38,6 @@ object UiKeys {
     const val DOLBY_51 = "movix_tv_dolby_51"
     /** Qualité maximale (1080, 720, 480), propre à la télé et non au profil ; absente = sans limite. */
     const val MAX_QUALITY = "movix_tv_max_quality"
-}
-
-/** Couleurs d'accent proposées (crochets du focus, progression, boutons actifs). */
-enum class AccentColor(val id: String, val argb: Long) {
-    RED("red", 0xFFDC2626),
-    BLUE("blue", 0xFF2563EB),
-    GREEN("green", 0xFF16A34A),
-    PURPLE("purple", 0xFF9333EA),
-    ORANGE("orange", 0xFFEA580C),
-    PINK("pink", 0xFFDB2777),
-    YELLOW("yellow", 0xFFEAB308);
-
-    companion object {
-        fun of(id: String?): AccentColor = entries.firstOrNull { it.id == id } ?: RED
-    }
 }
 
 /**
@@ -198,8 +181,6 @@ object UiPrefs {
 
     /** Dernier nom choisi dans un salon ; `null` : celui du profil. */
     fun partyName(values: Map<String, String>): String? = account(values).partyName ?: device(values, TvKeys.PARTY_NAME)?.takeIf { it.isNotBlank() }
-
-    fun accent(values: Map<String, String>): AccentColor = AccentColor.of(values[UiKeys.ACCENT])
 
     fun subtitleStyle(values: Map<String, String>): SubtitleStyle =
         account(values).subtitles ?: style(device(values, UiKeys.SUBTITLE_STYLE)) ?: SubtitleStyle()

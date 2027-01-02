@@ -121,7 +121,7 @@ fun PlayerNotices(text: String?, party: WatchParty?, low: Boolean, invited: Bool
         }
         if (party != null && invited) Column(
             Modifier.align(Alignment.TopEnd).padding(end = 48.dp, top = 28.dp).width(220.dp)
-                .background(MovixColors.Ink.copy(alpha = 0.88f), RoundedCornerShape(18.dp)).padding(18.dp),
+                .background(MovixColors.Ink.copy(alpha = 0.85f), RoundedCornerShape(14.dp)).padding(18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(stringResource(R.string.party_together), style = MovixType.Panel)

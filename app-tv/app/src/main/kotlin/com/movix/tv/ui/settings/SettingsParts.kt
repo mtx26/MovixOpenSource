@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -34,7 +33,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.style.TextOverflow
@@ -43,8 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.TabPill
-import com.movix.tv.ui.components.focusProgress
-import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
 import com.movix.tv.ui.theme.MovixColors
@@ -137,7 +133,7 @@ internal fun ToggleRow(
     }
 }
 
-/** Interrupteur dessiné : piste à la couleur d'accent quand il est ouvert. */
+/** Interrupteur dessiné : piste rouge quand il est ouvert. */
 @Composable
 internal fun Switch(checked: Boolean, focused: Boolean) {
     val knob by animateDpAsState(if (checked) 20.dp else 3.dp, tween(160), label = "switch")
@@ -166,32 +162,6 @@ internal fun <T> ChoiceRow(label: String, options: List<Pair<T, String>>, select
         // Une liste trop longue (les polices) passe à la ligne : aucun choix n'est coupé.
         FlowRow(Modifier.padding(vertical = 2.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             options.forEach { (value, text) -> TabPill(text, value == selected, { onSelect(value) }) }
-        }
-    }
-}
-
-/** Pastille ronde de couleur d'accent : anneau blanc au focus, coche si choisie. */
-@Composable
-internal fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit, onFocused: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val focused by source.collectIsFocusedAsState()
-    LaunchedEffect(focused) { if (focused) onFocused() }
-    val progress = focusProgress(focused)
-    val press = pressProgress(source)
-    Box(
-        Modifier
-            .pressScale(press)
-            .focusScale(progress, max = 1.12f)
-            .size(52.dp)
-            .border(3.dp, if (focused) MovixColors.Text else Color.Transparent, CircleShape)
-            .clickable(interactionSource = source, indication = null, onClick = onClick)
-            .padding(6.dp)
-            .background(color, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            val tint = if (color.luminance() > 0.5f) MovixColors.Ink else Color.White
-            Image(rememberVectorPainter(MovixIcons.Check), null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(tint))
         }
     }
 }

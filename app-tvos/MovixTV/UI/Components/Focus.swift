@@ -170,7 +170,7 @@ struct PillButtonStyle: ButtonStyle {
                     Capsule().fill(focused ? Theme.text : (selected == false ? .clear : idle))
                 )
                 .accessibilityAddTraits(selected == true ? .isSelected : [])
-                .scaleEffect(configuration.isPressed ? 0.93 : 1)
+                .scaleEffect(configuration.isPressed ? 0.95 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.7), value: focused)
                 .animation(.spring(response: 0.2, dampingFraction: 0.6), value: configuration.isPressed)
         }

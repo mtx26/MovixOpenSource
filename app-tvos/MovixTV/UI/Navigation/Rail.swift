@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Rail d'icônes à gauche. Il s'élargit et montre les libellés quand il a le
-/// focus ; la section courante est marquée d'un trait de la couleur d'accent.
+/// focus ; la section courante est marquée d'un trait rouge.
 struct Rail: View {
     @Binding var section: Section
     var focus: FocusState<RootFocusTarget?>.Binding
@@ -103,7 +103,7 @@ private struct RailLabel: View {
                 .frame(width: 6, height: 32)
                 .opacity(current ? 1 : 0)
         }
-        .scaleEffect(state.pressed ? 0.93 : 1)
+        .scaleEffect(state.pressed ? 0.95 : 1)
         .animation(.easeOut(duration: 0.15), value: state)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(entry.label))

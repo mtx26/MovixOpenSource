@@ -70,7 +70,6 @@ import java.util.Locale
 private enum class Pane(val label: Int) {
     ACCOUNT(R.string.settings_account_title),
     KIDS(R.string.kids_title),
-    APPEARANCE(R.string.settings_section_appearance),
     SUBTITLES(R.string.settings_section_subtitles),
     HOME(R.string.settings_section_home),
     RAIL(R.string.settings_section_rail),
@@ -173,7 +172,6 @@ fun SettingsScreen(
                             returnTo = opener,
                             onReturned = returned,
                         )
-                        Pane.APPEARANCE -> AppearancePane()
                         Pane.SUBTITLES -> SubtitlesPane()
                         Pane.HOME -> HomePane()
                         Pane.RAIL -> RailPane()

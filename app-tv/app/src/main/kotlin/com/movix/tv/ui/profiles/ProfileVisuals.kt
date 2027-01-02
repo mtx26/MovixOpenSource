@@ -122,7 +122,7 @@ private fun rememberAvatarThumb(url: String?): ImageBitmap? {
     return thumb.value
 }
 
-/** Pastille « choisi » (coche blanche sur l'accent) au coin d'un avatar. */
+/** Pastille « choisi » (coche blanche sur le rouge) au coin d'un avatar. */
 @Composable
 internal fun CheckBadge(modifier: Modifier = Modifier, size: Dp = 22.dp) {
     Box(modifier.size(size).background(MovixColors.Red, CircleShape), contentAlignment = Alignment.Center) {
