@@ -23,6 +23,7 @@ import { getTmdbImageProps } from '@/utils/tmdbImages';
 import { useEmblaScrollSuppress } from '../hooks/useEmblaScrollSuppress';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { posterFallback } from '../utils/posterFallback';
+import { stripSagaSuffix } from '../utils/sagaInfo';
 import './EmblaCarousel.css';
 
 // Stable frozen constant for non-history carousel items — prevents fresh object
@@ -439,7 +440,7 @@ export const CarouselCard = React.memo<{
           {/* Le titre reste lisible pendant le chargement ou si le logo échoue. */}
           <div className="relative mb-1.5 h-7">
             <h3 className={`absolute bottom-0 left-0 w-full text-sm font-bold text-white line-clamp-1 transition-opacity duration-200 ease-[ease] ${isLogoReady ? 'opacity-0' : 'opacity-100'}`}>
-              {title}
+              {isCollection ? stripSagaSuffix(title) : title}
             </h3>
             <div aria-hidden="true" className={`absolute inset-0 flex items-end transition-opacity duration-200 ease-[ease] ${isLogoReady ? 'opacity-100' : 'opacity-0'}`}>
               {logoUrl && (

@@ -765,7 +765,7 @@ const SuggestionPage: React.FC = () => {
                       onClick={toggleWatchlist}
                       className="border border-white/20 hover:border-white/40 text-white h-11 px-5"
                     >
-                      <Bookmark className={`h-4 w-4 mr-2 ${inWatchlist ? 'fill-current' : ''}`} aria-hidden="true" />
+                      <Bookmark className={`h-4 w-4 mr-2 ${inWatchlist ? 'fill-current text-red-500' : ''}`} aria-hidden="true" />
                       {t('profile.watchlist')}
                     </Button>
 
