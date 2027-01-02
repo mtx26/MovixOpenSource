@@ -3,7 +3,7 @@ import SwiftUI
 /// Affiche avec titre, note et année posés dessus, comme les cartes du site.
 struct PosterCard: View {
     let item: MediaItem
-    var width: CGFloat? = 143
+    var width: CGFloat? = 144
     var badge: Text?
     var ratio: Double?
     var footnote: String?
@@ -20,9 +20,9 @@ struct PosterCard: View {
             .overlay(alignment: .bottomLeading) { caption }
             .overlay(alignment: .topLeading) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Tag(text: Text(item.type == .tv ? "Série" : "Film").font(.caption2.weight(.bold)))
+                    Tag(text: Text(item.type == .tv ? "Série" : "Film"))
                     if let badge {
-                        badge.font(.caption2.weight(.bold)).padding(.horizontal, 8).frame(minHeight: 20)
+                        badge.font(.system(size: 10, weight: .bold)).padding(.horizontal, 8).frame(minHeight: 20)
                             .background(Theme.accent, in: Capsule())
                     }
                 }
@@ -68,7 +68,7 @@ struct TightLabel: LabelStyle {
 /// Affiche qui ouvre la fiche ; appui long : le menu du titre.
 struct PosterButton: View {
     let item: MediaItem
-    var width: CGFloat? = 143
+    var width: CGFloat? = 144
     @Environment(Router.self) private var router
 
     var body: some View {
@@ -122,7 +122,7 @@ struct Strip<Content: View>: View {
         VStack(alignment: .leading, spacing: 14) {
             RowHeader(title: title, icon: icon, more: more)
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) { content }
+                LazyHStack(alignment: .top, spacing: 16) { content }
                     .scrollTargetLayout()
                     .padding(.horizontal, Ink.side)
             }
@@ -138,7 +138,7 @@ struct PosterGrid: View {
     var onEnd: () -> Void = {}
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
             ForEach(items, id: \.key) { item in
                 PosterButton(item: item, width: nil)
                     .onAppear { if item.key == items.last?.key { onEnd() } }
@@ -162,7 +162,8 @@ struct PagedPosters: View {
         VStack(spacing: 20) {
             PosterGrid(items: items) { Task { await next() } }
             if failed {
-                StateView(title: "Catalogue injoignable", action: "Réessayer") { Task { await next() } }
+                StateView(icon: "wifi.slash", title: items.isEmpty ? "Catalogue injoignable" : "La suite n'a pas pu être chargée.",
+                          detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { Task { await next() } }
             } else if loading || (items.isEmpty && hasMore) {
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             } else if items.isEmpty {

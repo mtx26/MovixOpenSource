@@ -10,12 +10,12 @@ struct SagasScreen: View {
         Page(title: "Sagas") {
             if let sagas {
                 if sagas.isEmpty { StateView(icon: "lock", title: "Rien pour ce profil ici") }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
                     ForEach(sagas) { SagaButton(saga: $0, width: nil) }
                 }
                 .padding(.horizontal, Ink.side)
             } else if failed {
-                StateView(icon: "wifi.slash", title: "Liste injoignable", action: "Réessayer") { Task { await load() } }
+                StateView(icon: "wifi.slash", title: "Liste injoignable", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { Task { await load() } }
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             }
@@ -47,7 +47,7 @@ struct SagaScreen: View {
                     .frame(height: 300)
                     .overlay { LinearGradient(colors: [.black.opacity(0.3), .clear, .black], startPoint: .top, endPoint: .bottom) }
                     .overlay(alignment: .bottomLeading) {
-                        Text(verbatim: shown.title).font(.largeTitle.bold()).padding(.horizontal, Ink.side).accessibilityAddTraits(.isHeader)
+                        Text(verbatim: shown.title).font(.system(size: 30, weight: .bold)).padding(.horizontal, Ink.side).accessibilityAddTraits(.isHeader)
                     }
                     .accessibilityElement(children: .combine)
                 VStack(alignment: .leading, spacing: 14) {
@@ -59,7 +59,7 @@ struct SagaScreen: View {
                         }
                     }
                     if let next = progress.next {
-                        Button { router.launch(next, model: model) } label: { Label { Text("Regarder \(next.title)") } icon: { Image(systemName: "play.fill") } }
+                        Button { router.launch(next, model: model) } label: { Label { started(next) ? Text("Reprendre \(next.title)") : Text("Regarder \(next.title)") } icon: { Image(systemName: "play.fill") } }
                             .buttonStyle(WideButtonStyle())
                     }
                     buttons(shown)
@@ -69,7 +69,7 @@ struct SagaScreen: View {
                 if !shown.films.isEmpty {
                     LazyVStack(spacing: 14) { ForEach(shown.films, id: \.key) { film($0, progress) } }.padding(.horizontal, Ink.side)
                 } else if failed {
-                    StateView(icon: "wifi.slash", title: "Fiche injoignable", action: "Réessayer") { Task { await load() } }
+                    StateView(icon: "wifi.slash", title: "Fiche injoignable", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { Task { await load() } }
                 } else if loaded != nil {
                     StateView(icon: "lock", title: "Rien pour ce profil ici")
                 } else {
@@ -116,19 +116,24 @@ struct SagaScreen: View {
         return HStack(spacing: 10) {
             Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: { Label("À voir", systemImage: listed ? "checkmark" : "plus") }
                 .accessibilityAddTraits(listed ? .isSelected : [])
-            Button { model.store.setAll(Library.toggleSaga(model.store.values, .favorites, saga)) } label: { Label("Favori", systemImage: favorite ? "heart.fill" : "heart") }
+            Button { model.store.setAll(Library.toggleSaga(model.store.values, .favorites, saga)) } label: { Label("Favoris", systemImage: favorite ? "heart.fill" : "heart") }
                 .accessibilityAddTraits(favorite ? .isSelected : [])
             Button { router.overlay = .lists(saga.listItem) } label: { Label("Listes", systemImage: "bookmark") }
         }
         .buttonStyle(WideButtonStyle(primary: false))
     }
 
-    /// « 8 films · 2001 – 2011 · 19 h 39 au total ».
+    private func started(_ film: MediaItem) -> Bool {
+        Library.progress(model.store.values, Library.movieProgressKey(film.id)).map { $0.position > 0 && !Library.isFinished($0) } ?? false
+    }
+
+    /// « 8 films, 2001 – 2011, 19 h 39 au total, ★ 7,8 en moyenne », comme le site.
     private func facts(_ saga: Saga) -> Text {
         let facts = SagaFacts(saga.films), runtime = runtimes.values.reduce(0, +)
         var text = Text("^[\(saga.films.count) film](inflect: true)")
-        if let years = facts.years { text = text + Text(verbatim: " · \(years)") }
-        if runtime > 0 { text = text + Text(verbatim: " · ") + Text("\(Format.duration(minutes: runtime)) au total") }
+        if let years = facts.years { text = text + Text(verbatim: ", \(years)") }
+        if runtime > 0 { text = text + Text(verbatim: ", ") + Text("\(Format.duration(minutes: runtime)) au total") }
+        if let rating = facts.rating { text = text + Text(verbatim: ", ★ ") + Text("\(Format.rating(rating, locale: model.language.locale)) en moyenne") }
         return text
     }
 

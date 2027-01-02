@@ -307,7 +307,7 @@ struct SessionsForm: View {
 
     private func fail(_ error: any Error, _ account: Account) {
         model.accounts.leaveIfRevoked(error, token: account.token)
-        problem = "Le serveur Movix ne répond pas. Vérifie la connexion."
+        problem = "Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie."
     }
 }
 
@@ -351,7 +351,7 @@ struct LinksForm: View {
                     Button("Ouvrir le site") { openURL(url) }.accessibilityHint(Text("Ouvre Safari"))
                 }
             } else if problem {
-                Text("Le serveur Movix ne répond pas. Vérifie la connexion.")
+                Text("Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.")
                 Button("Réessayer") { Task { await load() } }
             } else if model.accounts.account != nil {
                 ProgressView().frame(maxWidth: .infinity)

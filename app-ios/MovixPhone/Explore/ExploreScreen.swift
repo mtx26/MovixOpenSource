@@ -318,8 +318,7 @@ private struct FilterSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             TextField(text: $name) { Text("Nom de la personne") }
                 .autocorrectionDisabled()
-                .padding(.horizontal, 14).frame(minHeight: 46)
-                .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+                .fieldBox()
                 .padding(.horizontal, 16)
             if let person = filter.person {
                 ChipRow { Chip(label: Text(verbatim: person.name), icon: "xmark", selected: true) { filter.person = nil } }

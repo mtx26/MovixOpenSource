@@ -118,6 +118,12 @@ class VideoDeck: NSObject {
     }
 
     /// La vidéo se voit encore, hors de l'appli.
+    /// Fin de la partie chargée autour de la position, en secondes.
+    var loaded: Double {
+        let now = player.currentTime()
+        return player.currentItem?.loadedTimeRanges.map(\.timeRangeValue).first { $0.containsTime(now) }?.end.seconds ?? 0
+    }
+
     var playsElsewhere: Bool { pip || pictures?.isPictureInPictureActive == true || player.isExternalPlaybackActive }
 
     func close() {

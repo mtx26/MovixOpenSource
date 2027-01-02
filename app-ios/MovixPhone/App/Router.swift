@@ -35,7 +35,7 @@ enum Route: Hashable {
     case settings(SettingsPage?)
     case parties
     case live
-    case alerts, downloads
+    case alerts, notices, downloads
     case download(PlayTarget)
     case tool(ToolPage)
 }

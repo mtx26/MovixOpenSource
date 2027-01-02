@@ -10,6 +10,7 @@ struct SharedListsScreen: View {
     @State private var query = ""
     @State private var opening = false
     @State private var unknown = false
+    @State private var unreachable = false
 
     private var shown: [SharedList] { SharedList.search(lists ?? [], query) }
 
@@ -17,8 +18,7 @@ struct SharedListsScreen: View {
         Page(title: "Listes partagées") {
             TextField(text: $query) { Text("Chercher, ou entrer un code") }
                 .textInputAutocapitalization(.never).autocorrectionDisabled()
-                .padding(.horizontal, 16).frame(minHeight: 48)
-                .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+                .fieldBox()
                 .padding(.horizontal, Ink.side)
             if let code = SharedList.code(in: query), shown.isEmpty {
                 Button { Task { await open(code) } } label: { if opening { ProgressView() } else { Text("Ouvrir la liste") } }
@@ -27,16 +27,19 @@ struct SharedListsScreen: View {
             if unknown {
                 Text("Elle n'est plus partagée, ou son lien est incomplet.").font(.subheadline).foregroundStyle(Theme.error).padding(.horizontal, Ink.side)
             }
+            if unreachable {
+                Text("Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.").font(.subheadline).foregroundStyle(Theme.error).padding(.horizontal, Ink.side)
+            }
             if failed {
                 StateView(icon: "wifi.slash", title: "Listes injoignables", action: "Réessayer") { Task { await load() } }
             } else if lists == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
-            } else if shown.isEmpty, !unknown {
+            } else if shown.isEmpty, !unknown, !unreachable {
                 StateView(icon: "person.2", title: "Aucune liste")
             }
             LazyVStack(spacing: 22) { ForEach(shown) { card($0) } }.padding(.horizontal, Ink.side)
         }
-        .onChange(of: query) { unknown = false }
+        .onChange(of: query) { (unknown, unreachable) = (false, false) }
         .refreshable { await load() }
         .task { if lists == nil { await load() } }
     }
@@ -76,9 +79,12 @@ struct SharedListsScreen: View {
         guard !opening else { return }
         opening = true
         defer { opening = false }
-        guard let list = try? await model.accounts.api.sharedList(code: code) else { return unknown = true }
-        query = ""
-        router.push(.explore(.sharedList(list)))
+        unreachable = false
+        do {
+            let list = try await model.accounts.api.sharedList(code: code)
+            query = ""
+            router.push(.explore(.sharedList(list)))
+        } catch AccountError.http(404) { unknown = true } catch { unreachable = true }
     }
 }
 

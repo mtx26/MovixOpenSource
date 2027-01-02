@@ -119,7 +119,7 @@ struct RowsScreen: View {
         HStack {
             Image("MovixWordmark").resizable().scaledToFit().frame(height: 26).accessibilityLabel(Text(verbatim: "Movix"))
             Spacer()
-            RoundButton(title: "Mes alertes", icon: "bell", badge: model.alertCount > 0) { router.push(.alerts) }
+            NoticesButton()
             if let account = model.accounts.account {
                 Button { router.overlay = .profiles } label: {
                     ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar),
@@ -338,7 +338,7 @@ private struct ContinueButton: View {
         Button { router.launch(entry, model: model) } label: {
             PosterCard(item: item, badge: entry.season.flatMap { s in entry.episode.map { Text("S\(s) É\($0)") } }, ratio: entry.ratio,
                        footnote: entry.progress.duration > 0
-                           ? String(localized: "Il reste \(Format.duration(minutes: max(1, entry.remainingSeconds / 60)))", bundle: L10n.bundle) : nil)
+                           ? String(localized: "il reste \(Format.duration(minutes: max(1, entry.remainingSeconds / 60)))", bundle: L10n.bundle) : nil)
         }
         .buttonStyle(PressStyle())
         .continueMenu(entry, item: item)
@@ -385,7 +385,7 @@ private struct CatalogStrip: View {
                     } label: {
                         RemoteImage(url: URL(string: "https://image.tmdb.org/t/p/w154\(provider.logoPath ?? "")"), maxPixel: 300, placeholder: Ink.card)
                             .frame(width: 84, height: 84)
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
+                            .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
                     }
                     .buttonStyle(PressStyle())
                     .accessibilityLabel(Text(verbatim: provider.name))
@@ -420,21 +420,29 @@ private struct SagaStrip: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var sagas: [Saga] = []
+    @State private var failed = false
 
     var body: some View {
-        Strip(title: title, icon: "square.stack.3d.up", more: { router.push(.explore(.sagas)) }) {
-            if sagas.isEmpty { RoundedRectangle(cornerRadius: Ink.corner).fill(Ink.card).frame(width: 143, height: 214) }
-            ForEach(sagas) { SagaButton(saga: $0) }
+        // En panne, la rangée disparaît comme les autres ; en attente, une place vide la tient.
+        Group {
+            if !failed {
+                Strip(title: title, icon: "square.stack.3d.up", more: { router.push(.explore(.sagas)) }) {
+                    if sagas.isEmpty { RoundedRectangle(cornerRadius: Ink.corner).fill(Ink.card).frame(width: 144, height: 216) }
+                    ForEach(sagas) { SagaButton(saga: $0) }
+                }
+            }
         }
         .task(id: model.catalogRevision) {
-            sagas = (try? await model.catalog.sagas(Array(Catalog.popularSagas.prefix(Catalog.homeSagas)))) ?? []
+            let found = try? await model.catalog.sagas(Array(Catalog.popularSagas.prefix(Catalog.homeSagas)))
+            guard !Task.isCancelled else { return }
+            (sagas, failed) = (found ?? [], found?.isEmpty ?? true)
         }
     }
 }
 
 struct SagaButton: View {
     let saga: Saga
-    var width: CGFloat? = 143
+    var width: CGFloat? = 144
     @Environment(Router.self) private var router
 
     var body: some View {

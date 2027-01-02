@@ -192,9 +192,7 @@ struct PartiesScreen: View {
 
     private func field(_ label: LocalizedStringKey, _ text: Binding<String>) -> some View {
         TextField(label, text: text)
-            .padding(.horizontal, 14).frame(minHeight: 50)
-            .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
-            .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
+            .fieldBox()
     }
 
     private func card(_ room: PublicParty) -> some View {

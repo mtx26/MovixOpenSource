@@ -13,7 +13,7 @@ struct PlayerSheet: View {
         case .subtitles: "Sous-titres"
         case .settings: "Réglages"
         case .episodes: "Épisodes"
-        case .party: "Regarder ensemble"
+        case .party: "WatchParty"
         }
     }
 

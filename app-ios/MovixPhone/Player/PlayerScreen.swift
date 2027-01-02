@@ -184,8 +184,8 @@ private struct PlayerStatus: View {
                     }
                 }
             case .noSource(let why): message("Aucune source lisible pour ce titre.", reason(why), site: true)
-            case .blocked(let age, let limit): message("Contenu restreint", .blocked(age: age, limit: limit))
-            case .unchecked: message("Catalogue injoignable", "Vérifie la connexion de l'iPhone, puis réessaie.", retry: true)
+            case .blocked(let age, let limit): message("Contenu restreint", .blocked(age: age, limit: limit), icon: "lock")
+            case .unchecked: message("Catalogue injoignable", "Vérifie ta connexion, puis réessaie.", retry: true)
             case .failed: message("Aucune source lisible pour ce titre.", "Toutes les sources ont échoué sur l'iPhone.", retry: true, site: true)
             case .playing: EmptyView()
             }
@@ -193,8 +193,9 @@ private struct PlayerStatus: View {
         .foregroundStyle(.white)
     }
 
-    private func message(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, retry: Bool = false, site: Bool = false) -> some View {
+    private func message(_ title: LocalizedStringKey, _ detail: LocalizedStringKey, icon: String? = nil, retry: Bool = false, site: Bool = false) -> some View {
         VStack(spacing: 8) {
+            if let icon, !router.minimized { Image(systemName: icon).font(.system(size: 24)).foregroundStyle(Ink.soft).accessibilityHidden(true) }
             Text(title).font(.headline)
             if !router.minimized {
                 Text(detail).font(.footnote).foregroundStyle(Ink.soft).lineLimit(4).minimumScaleFactor(0.85)

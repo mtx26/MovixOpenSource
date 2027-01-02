@@ -151,7 +151,7 @@ struct PlayerControls: View {
             Spacer(minLength: 0)
             if controller.phase == .playing {
                 if model.party != nil || model.accounts.ageLimit == 0 {
-                    button("Regarder ensemble", model.party == nil ? "person.2" : "person.2.fill") { deck.panel = .party }
+                    button("WatchParty", model.party == nil ? "person.2" : "person.2.fill") { deck.panel = .party }
                 }
                 if lying, model.party != nil { button(chat.label, chat.icon) { chat = chat.next } }
                 button("Verrouiller l'écran", "lock.open") {
@@ -168,7 +168,7 @@ struct PlayerControls: View {
     private var scrubber: some View {
         HStack(spacing: 10) {
             Text(verbatim: clock(deck.scrub ?? controller.position))
-            SeekBar(position: controller.position, duration: controller.duration, scrub: Binding(get: { deck.scrub }, set: { deck.scrub = $0 }),
+            SeekBar(position: controller.position, duration: controller.duration, loaded: deck.loaded, scrub: Binding(get: { deck.scrub }, set: { deck.scrub = $0 }),
                     seek: { deck.seek(to: $0) }, jump: { deck.jump($0) })
             Text(verbatim: "-" + clock(controller.duration - (deck.scrub ?? controller.position)))
             button(lying ? "Quitter le plein écran" : "Plein écran",
@@ -351,6 +351,8 @@ struct VideoSlides: ViewModifier {
 struct SeekBar: View {
     let position: Double
     let duration: Double
+    /// Fin de ce qui est déjà chargé, en secondes.
+    var loaded = 0.0
     @Binding var scrub: Double?
     let seek: (Double) -> Void
     let jump: (Double) -> Void
@@ -360,8 +362,9 @@ struct SeekBar: View {
             let total = max(duration, 1)
             let ratio = min(max((scrub ?? position) / total, 0), 1)
             ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.3)).frame(height: 4)
-                Capsule().fill(Theme.accent).frame(width: area.size.width * ratio, height: 4)
+                Capsule().fill(.white.opacity(0.2)).frame(height: 6)
+                Capsule().fill(.white.opacity(0.3)).frame(width: area.size.width * min(max(loaded / total, 0), 1), height: 6)
+                Capsule().fill(Theme.accent).frame(width: area.size.width * ratio, height: 6)
                 Circle().fill(Theme.accent).frame(width: scrub == nil ? 14 : 20).position(x: area.size.width * ratio, y: area.size.height / 2)
             }
             .contentShape(.rect)
@@ -417,7 +420,13 @@ private struct PromptButtons: View {
     }
 
     private func skip(_ segment: MediaSegment) -> some View {
-        Chip(label: Text(verbatim: segment.kind.skipLabel), icon: "forward.end.fill", action: controller.skipSegment)
+        Button(action: controller.skipSegment) {
+            Label { Text(verbatim: segment.kind.skipLabel) } icon: { Image(systemName: "forward.end.fill") }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(.black).lineLimit(1)
+                .padding(.horizontal, 16).frame(minHeight: 44)
+                .background(.white, in: RoundedRectangle(cornerRadius: Ink.button))
+        }
+        .buttonStyle(PressStyle())
     }
 
     private func chip(_ title: LocalizedStringKey, _ main: Bool = false, action: @escaping () -> Void) -> some View {
@@ -474,14 +483,14 @@ struct NextScreen: View {
             Text(verbatim: [controller.target.title, controller.target.seasonNames[next.season] ?? String(localized: "S\(next.season) É\(next.episode)", bundle: L10n.bundle),
                             episode?.runtime.map(Format.duration(minutes:))].compactMap(\.self).joined(separator: " · "))
                 .font(.subheadline).foregroundStyle(Ink.muted).lineLimit(1)
-            Button(action: controller.continueToNext) { Label(controller.nextUp.stillWatching ? "Continuer" : "Lecture", systemImage: "play.fill") }
+            Button(action: controller.continueToNext) { Label(controller.nextUp.stillWatching ? "Continuer" : "Regarder", systemImage: "play.fill") }
                 .buttonStyle(WideButtonStyle())
                 .overlay(alignment: .bottom) {
                     if let left {
                         WatchBar(ratio: 1 - Double(left) / Double(NextUp.countdownSeconds), color: .white).animation(.linear(duration: 1), value: left)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
+                .clipShape(RoundedRectangle(cornerRadius: Ink.button))
                 .padding(.top, 8)
             if !controller.nextUp.stillWatching {
                 Button("Voir le générique", action: controller.keepCredits).buttonStyle(WideButtonStyle(primary: false))

@@ -91,7 +91,7 @@ nonisolated extension AccountApi {
 
     private static func path(_ comment: Comment) -> String { "api/comments/" + (comment.kind == .reply ? "replies/" : "") + "\(comment.number)" }
 
-    private static func profile(_ account: Account?) -> String {
+    static func profile(_ account: Account?) -> String {
         account?.profileId.addingPercentEncoding(withAllowedCharacters: .alphanumerics).map { "&profileId=\($0)" } ?? ""
     }
 }

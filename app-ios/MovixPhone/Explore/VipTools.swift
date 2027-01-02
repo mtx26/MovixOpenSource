@@ -144,7 +144,7 @@ private struct FranceTvRow: View {
                 .frame(width: 120, height: 68).clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: title.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                if let season = title.season, let episode = title.episode { Text("Saison \(season), épisode \(episode)").font(.footnote).foregroundStyle(Ink.muted) }
+                if let season = title.season, let episode = title.episode { Text("S\(season) É\(episode)").font(.footnote).foregroundStyle(Ink.muted) }
                 else if let channel = title.channel { Text(verbatim: channel).font(.footnote).foregroundStyle(Ink.muted) }
             }
             .multilineTextAlignment(.leading)
@@ -299,6 +299,7 @@ struct DebridScreen: View {
     @State private var loading = true
     @State private var busy = false
     @State private var problem: Text?
+    @State private var offline = false
     @State private var history: [DebridItem] = []
     @State private var copied: String?
 
@@ -311,10 +312,14 @@ struct DebridScreen: View {
                     TextField("Coller un lien à débrider", text: $input, prompt: Text(verbatim: "https://1fichier.com/…"))
                         .keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.go)
                         .onSubmit { Task { await unlock(key) } }
-                        .padding(.horizontal, 14).frame(minHeight: 50)
-                        .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
-                        .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
-                    if loading { ProgressView() } else if services.isEmpty {
+                        .fieldBox()
+                    if loading { ProgressView() } else if offline {
+                        HStack {
+                            Text("Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.").font(.footnote).foregroundStyle(Theme.error)
+                            Spacer(minLength: 8)
+                            Chip(label: Text("Réessayer")) { Task { await loadServices(key) } }
+                        }
+                    } else if services.isEmpty {
                         Text("Aucun débrideur n'est disponible pour le moment.").font(.footnote).foregroundStyle(Ink.muted)
                     } else {
                         HStack(spacing: 8) {
@@ -375,8 +380,10 @@ struct DebridScreen: View {
     }
 
     private func loadServices(_ key: String) async {
+        loading = true
         let answer = try? await model.sources.api.json(DebridServices.self, "GET", "api/media/debrid/providers", headers: ["x-access-key": key])
         guard !Task.isCancelled else { return }
+        offline = answer == nil
         services = DebridService.allCases.filter { answer?.providers.contains($0.rawValue) == true }
         if let first = services.first, !services.contains(service) { service = first }
         loading = false

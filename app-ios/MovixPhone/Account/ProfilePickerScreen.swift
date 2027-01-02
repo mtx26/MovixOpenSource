@@ -33,7 +33,7 @@ struct ProfilePickerScreen: View {
                                   detail: "La session de cet appareil a été supprimée depuis le site. Reconnecte-toi dans Profil.")
                     } else if profiles.isEmpty {
                         if loading { ProgressView().padding(60) } else {
-                            StateView(icon: "wifi.slash", title: "Le serveur Movix ne répond pas. Vérifie la connexion.", action: "Réessayer") { Task { await load() } }
+                            StateView(icon: "wifi.slash", title: "Le serveur Movix ne répond pas", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { Task { await load() } }
                         }
                     } else {
                         grid
@@ -204,7 +204,7 @@ private struct ProfileEditorScreen: View {
                         Button("Supprimer le profil", role: .destructive) { deleting = true }.disabled(deleteBlock != nil)
                     } footer: {
                         switch deleteBlock {
-                        case .current: Text("Passe sur un autre profil pour supprimer celui-ci.")
+                        case .current: Text("Le profil en cours d'utilisation ne peut pas être supprimé : passe d'abord sur un autre profil.")
                         case .last: Text("Le dernier profil du compte ne peut pas être supprimé.")
                         case nil: Text("Son historique et ses listes seront effacés partout.")
                         }
@@ -217,7 +217,7 @@ private struct ProfileEditorScreen: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Annuler") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(creating ? "Créer" : "Enregistrer", action: save)
+                    Button(creating ? "Créer le profil" : "Enregistrer", action: save)
                         .disabled(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }

@@ -16,8 +16,7 @@ struct CineStartScreen: View {
         Page(title: "CinéGraph", subtitle: Text("Choisis un film, une série ou un artiste : la carte montre ce qui y est lié, et pourquoi.")) {
             TextField(text: $query) { Text("Film, série, artiste") }
                 .autocorrectionDisabled()
-                .padding(.horizontal, 16).frame(minHeight: 48)
-                .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+                .fieldBox()
                 .padding(.horizontal, Ink.side)
             if typed.count < 2 { BlockTitle("Tendances").padding(.horizontal, Ink.side) }
             if failed {

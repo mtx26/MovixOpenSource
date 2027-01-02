@@ -124,8 +124,8 @@ private struct LastSeen: View {
                     .frame(width: 112, height: 70).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                    if let season = entry.season, let episode = entry.episode { Text("Saison \(season), épisode \(episode)") }
-                    if entry.progress.duration > 0 { Text("Il reste \(Format.duration(minutes: max(1, entry.remainingSeconds / 60)))") }
+                    if let season = entry.season, let episode = entry.episode { Text("S\(season) É\(episode)") }
+                    if entry.progress.duration > 0 { Text("il reste \(Format.duration(minutes: max(1, entry.remainingSeconds / 60)))") }
                 }
                 .font(.footnote).foregroundStyle(Ink.muted)
                 Spacer(minLength: 0)

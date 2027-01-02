@@ -4782,6 +4782,29 @@
         }
       }
     },
+    "Regarder quand même" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Watch anyway"}}}},
+    "Entrer le code" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Enter the code"}}}},
+    "Reprendre %@" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Resume %@"}}}},
+    "Le serveur Movix ne répond pas" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "The Movix server isn't responding"}}}},
+    "Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "The Movix server isn't responding. Check your connection, then try again."}}}},
+    "TMDB ne répond pas. Vérifie ta connexion, puis réessaie." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "TMDB isn't responding. Check your connection, then try again."}}}},
+    "Notifications" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Notifications"}}}},
+    "%lld non lues" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "%lld unread"}}}},
+    "Connecte-toi pour voir tes notifications." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Sign in to see your notifications."}}}},
+    "Aucune notification" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "No notifications"}}}},
+    "Les réponses et les j'aime sur tes commentaires arrivent ici." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Replies and likes on your comments show up here."}}}},
+    "Toutes les notifications ont été chargées" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "All notifications are loaded"}}}},
+    "Tout marquer comme lu" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Mark all as read"}}}},
+    "Marquer comme lu" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Mark as read"}}}},
+    "Non lue" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Unread"}}}},
+    "a répondu à ton commentaire" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "replied to your comment"}}}},
+    "a aimé ton commentaire" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "liked your comment"}}}},
+    "t'a mentionné dans un commentaire" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "mentioned you in a comment"}}}},
+    "a commenté un contenu que tu suis" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "commented on a title you follow"}}}},
+    "a traité ton signalement et supprimé le contenu" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "reviewed your report and removed the content"}}}},
+    "a traité ton signalement" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "reviewed your report"}}}},
+    "a rejeté ton signalement" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "dismissed your report"}}}},
+    "Nouvelle notification" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "New notification"}}}},
     "Restriction d'âge" : {
       "localizations" : {
         "en" : {

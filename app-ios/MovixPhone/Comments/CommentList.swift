@@ -168,7 +168,7 @@ struct CommentList: View {
                 }
             }
             if thread.failed {
-                StateView(title: "Commentaires injoignables", action: "Réessayer") { Task { await thread.next() } }
+                StateView(icon: "wifi.slash", title: thread.comments?.isEmpty == false ? "La suite n'a pas pu être chargée." : "Commentaires injoignables", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { Task { await thread.next() } }
             } else if thread.comments == nil || thread.hasMore {
                 ProgressView().frame(maxWidth: .infinity).padding(20).onAppear { if thread.comments != nil { Task { await thread.next() } } }
                     .id(thread.comments?.count)

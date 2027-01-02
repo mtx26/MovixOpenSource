@@ -4,13 +4,15 @@ import SwiftUI
 enum Ink {
     static let background = Color.black
     static let card = Color(hex: 0x1F1F1F)
-    static let line = Color.white.opacity(0.14)
+    static let line = Color.white.opacity(0.1)
     static let muted = Color(hex: 0xA1A1AA)
     static let soft = Color(hex: 0xD4D4D8)
     static let star = Color(hex: 0xFACC15)
     /// Bord gauche et droit de toutes les pages.
-    static let side: CGFloat = 16
+    static let side: CGFloat = 12
     static let corner: CGFloat = 12
+    /// Grands boutons ; les cartes gardent `corner`.
+    static let button: CGFloat = 14
     /// Place laissée sous le contenu par la barre d'onglets.
     static let tabBar: CGFloat = 84
 }
@@ -19,6 +21,7 @@ enum Ink {
 struct WideButtonStyle: ButtonStyle {
     var primary = true
     @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var calm
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -28,20 +31,22 @@ struct WideButtonStyle: ButtonStyle {
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, minHeight: 50)
             .padding(.horizontal, 12)
-            .background(primary ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.14)), in: RoundedRectangle(cornerRadius: Ink.corner))
-            .overlay { if !primary { RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line) } }
+            .background(primary ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.white.opacity(0.1)), in: RoundedRectangle(cornerRadius: Ink.button))
+            .overlay { if !primary { RoundedRectangle(cornerRadius: Ink.button).stroke(Ink.line) } }
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .scaleEffect(configuration.isPressed && !calm ? 0.95 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
 
 /// Retour visuel au toucher, sans habillage.
 struct PressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var calm
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.7 : 1)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed && !calm ? 0.95 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
@@ -149,13 +154,13 @@ struct Tag: View {
     var body: some View {
         HStack(spacing: 4) {
             if let icon { Image(systemName: icon).font(.system(size: 10, weight: .bold)) }
-            text
+            text.textCase(.uppercase)
         }
-        .font(.caption.weight(.semibold))
+        .font(.system(size: 10, weight: .bold))
         .foregroundStyle(color)
         .padding(.horizontal, 9)
         .frame(minHeight: 24)
-        .background(color == .white ? Color.black.opacity(0.55) : color.opacity(0.18), in: Capsule())
+        .background(color == .white ? Color.black.opacity(0.75) : color.opacity(0.18), in: Capsule())
         .overlay(Capsule().stroke(color.opacity(color == .white ? 0.18 : 0.5)))
     }
 }
@@ -246,7 +251,7 @@ struct StateView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            if let icon { Image(systemName: icon).font(.system(size: 34)).foregroundStyle(Ink.muted).padding(.bottom, 4) }
+            if let icon { Image(systemName: icon).font(.system(size: 24)).foregroundStyle(Ink.soft).frame(width: 56, height: 56).background(.white.opacity(0.1), in: Circle()).accessibilityHidden(true) }
             Text(title).font(.headline)
             if let detail { Text(detail).font(.subheadline).foregroundStyle(Ink.muted) }
             if let action {
@@ -299,5 +304,22 @@ struct WatchBar: View {
         }
         .frame(height: 4)
         .accessibilityHidden(true)
+    }
+}
+
+extension View {
+    /// Champ de saisie posé dans une page : coins de 8 px, contour blanc pendant la saisie.
+    func fieldBox() -> some View { modifier(FieldBox()) }
+}
+
+private struct FieldBox: ViewModifier {
+    @FocusState private var typing: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focused($typing)
+            .padding(.horizontal, 14).frame(minHeight: 48)
+            .background(Color(hex: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(typing ? .white : Ink.line))
     }
 }

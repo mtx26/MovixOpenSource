@@ -62,7 +62,7 @@ struct PersonScreen: View {
     @ViewBuilder
     private func credits(_ title: LocalizedStringKey, _ icon: String, _ list: [PersonCredit]) -> some View {
         if !list.isEmpty {
-            Strip(title: Text(title), icon: icon) { ForEach(list, id: \.item.key) { PosterButton(item: $0.item) } }
+            Strip(title: Text(title) + Text(verbatim: " · \(list.count)"), icon: icon) { ForEach(list, id: \.item.key) { PosterButton(item: $0.item) } }
         }
     }
 

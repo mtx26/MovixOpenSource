@@ -27,7 +27,7 @@ struct LinkScreen: View {
                 VStack {
                     HStack { Spacer(); RoundButton(title: "Fermer", icon: "xmark") { dismiss() } }.padding(Ink.side)
                     Spacer()
-                    StateView(icon: "lock", title: "Code parental", detail: "Entre le code parental pour continuer.", action: "Continuer", perform: askCode)
+                    StateView(icon: "lock", title: "Code parental", detail: "Entre le code parental pour continuer.", action: "Entrer le code", perform: askCode)
                     Spacer()
                 }
                 .foregroundStyle(.white)

@@ -76,6 +76,8 @@ struct SuggestionsScreen: View {
     @State private var pick: MediaItem?
     @State private var shown: Set<String> = []
     @State private var failed = false
+    /// Rien trouvé parce que le catalogue ne répond pas.
+    @State private var offline = false
     @State private var search = 0
 
     private enum Mode { case start, asking, result }
@@ -163,7 +165,11 @@ struct SuggestionsScreen: View {
             }
         } else if failed {
             VStack(spacing: 12) {
-                StateView(icon: "film", title: "Aucune suggestion trouvée", action: "Réessayer") { again() }
+                if offline {
+                    StateView(icon: "wifi.slash", title: "Catalogue injoignable", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { again() }
+                } else {
+                    StateView(icon: "film", title: "Aucune suggestion trouvée", action: "Réessayer") { again() }
+                }
                 restart
             }
         } else {
@@ -196,8 +202,9 @@ struct SuggestionsScreen: View {
         }
         // Le hasard complète, comme sur le site.
         let kind: SurpriseKind = random ? (Bool.random() ? .movie : .series) : series ? .series : .movie
-        let drawn = await kind.draw(model.catalog).titles
-        if Task.isCancelled || take(drawn) { return }
+        let drawn = await kind.draw(model.catalog)
+        if Task.isCancelled || take(drawn.titles) { return }
+        offline = drawn.failure == .down
         failed = true
     }
 

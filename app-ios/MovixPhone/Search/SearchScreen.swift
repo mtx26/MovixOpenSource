@@ -89,7 +89,7 @@ struct SearchScreen: View {
         VStack(alignment: .leading, spacing: 14) {
             BlockTitle("Tout parcourir")
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
-                ForEach(Array(DoorTile.all.enumerated()), id: \.offset) { DoorTile(door: $1, color: DoorTile.colors[$0 % DoorTile.colors.count]) }
+                ForEach(DoorTile.all, id: \.self) { DoorTile(door: $0) }
             }
         }
         .padding(.horizontal, Ink.side)
@@ -109,8 +109,8 @@ struct SearchScreen: View {
             }
         }
         if kind == nil {
-            if !people.isEmpty { Strip(title: Text("Personnes"), icon: "person.2") { ForEach(people, id: \.id) { PersonButton(person: $0) } } }
             if !sagas.isEmpty { Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(sagas) { SagaButton(saga: $0) } } }
+            if !people.isEmpty { Strip(title: Text("Personnes"), icon: "person.2") { ForEach(people, id: \.id) { PersonButton(person: $0) } } }
         }
         PosterGrid(items: shown)
     }
@@ -170,10 +170,13 @@ private struct DoorTile: View {
 
     static let all: [Door] = [28, 12, 16, 35, 80, 18, 878].map(Door.genre) + [.series]
         + [10751, 14, 27, 9648, 10749, 53, 99, 10752, 36, 10402, 37].map(Door.genre) + [.anime]
-    static let colors: [Color] = [0x991B1B, 0xB45309, 0x9F1239, 0xA16207, 0x3F3F46, 0x7F1D1D, 0x44403C, 0x44403C].map { Color(hex: $0) }
+    /// Mêmes couleurs que le site (`src/utils/genreTiles.ts`).
+    private static let colors: [Int: UInt32] = [
+        28: 0xB3261E, 12: 0xC2410C, 16: 0x0E7490, 35: 0xB45309, 80: 0x334155, 99: 0x4D7C0F, 18: 0x6D28D9, 10751: 0xBE185D, 14: 0x4338CA,
+        36: 0x92400E, 27: 0x166534, 10402: 0xA21CAF, 9648: 0x1E3A8A, 10749: 0xBE123C, 878: 0x1D4ED8, 53: 0x7F1D1D, 10752: 0x5B6236, 37: 0x9A3412,
+    ]
 
     let door: Door
-    let color: Color
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var poster: String?
@@ -184,6 +187,10 @@ private struct DoorTile: View {
         case .series: Text("Séries")
         case .anime: Text("Animés")
         }
+    }
+
+    private var color: Color {
+        if case .genre(let id) = door, let hex = Self.colors[id] { Color(hex: hex) } else { Color(hex: 0x3F3F46) }
     }
 
     private var filter: DiscoverFilter {
@@ -203,6 +210,7 @@ private struct DoorTile: View {
             }
         } label: {
             color.frame(height: 96)
+                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.45), .black.opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing) }
                 .overlay(alignment: .bottomTrailing) {
                     RemoteImage(url: TmdbImage.poster(poster), maxPixel: 342, placeholder: .clear)
                         .frame(width: 58, height: 87).clipShape(RoundedRectangle(cornerRadius: 6))

@@ -47,7 +47,7 @@ struct RootScreen: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.9), value: router.live == nil)
         .alert(router.upcoming?.target.request.isTv == false ? "Film à venir" : "Épisode à venir", isPresented: $router.askingUpcoming) {
             Button("Annuler", role: .cancel) {}
-            Button("Continuer quand même") { if let upcoming = router.upcoming { router.play(upcoming.target) } }
+            Button("Regarder quand même") { if let upcoming = router.upcoming { router.play(upcoming.target) } }
         } message: {
             Text("\(router.upcoming?.day ?? ""). Les lecteurs peuvent être indisponibles. Tu peux quand même essayer de lancer la lecture.")
         }
@@ -100,6 +100,7 @@ struct RootScreen: View {
         case .parties: PartiesScreen()
         case .live: LiveScreen()
         case .alerts: AlertsScreen()
+        case .notices: NoticesScreen()
         case .downloads: DownloadsScreen()
         case .download(let target): DownloadScreen(target: target)
         case .tool(let page): ToolDestination(page: page)

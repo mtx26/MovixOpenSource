@@ -12,6 +12,8 @@ struct DownloadScreen: View {
     @State private var showsLinks = false
     @State private var starting = false
     @State private var refused = false
+    /// Catalogue ou serveur injoignable : ce n'est pas « rien à télécharger ».
+    @State private var offline = false
     /// Durée en minutes, pour estimer la taille.
     @State private var runtime: Int?
 
@@ -60,6 +62,9 @@ struct DownloadScreen: View {
                 if searching {
                     VStack(spacing: 14) { ProgressView(); Text("Recherche des sources…").font(.subheadline).foregroundStyle(Ink.muted) }
                         .frame(maxWidth: .infinity).padding(50)
+                } else if offline {
+                    StateView(icon: "wifi.slash", title: "Le serveur Movix ne répond pas", detail: "Vérifie ta connexion, puis réessaie.",
+                              action: "Réessayer") { Task { await search() } }
                 } else {
                     StateView(icon: "arrow.down.circle", title: "Rien à télécharger pour ce titre", action: "Réessayer") { Task { await search() } }
                 }
@@ -180,9 +185,10 @@ struct DownloadScreen: View {
     /// Mêmes sources que le lecteur, sans rien lire ; celles à extraire demandent une lecture.
     private func search() async {
         let request = target.request
-        (found, chosen, searching, refused) = ([], nil, true, false)
-        guard (try? await model.catalog.access(type: request.type, id: request.tmdbId)) == .allowed else {
-            if !Task.isCancelled { (searching, refused) = (false, true) }
+        (found, chosen, searching, refused, offline) = ([], nil, true, false, false)
+        let access = try? await model.catalog.access(type: request.type, id: request.tmdbId)
+        guard access == .allowed else {
+            if !Task.isCancelled { (searching, refused, offline) = (false, access != nil, access == nil) }
             return
         }
         var lookup = request

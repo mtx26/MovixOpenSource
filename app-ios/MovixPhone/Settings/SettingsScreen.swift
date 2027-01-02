@@ -55,7 +55,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .appearance: [String(localized: "Couleur", bundle: L10n.bundle), String(localized: "Masquer la section commentaires", bundle: L10n.bundle)]
         case .performance: [String(localized: "Qualité des images", bundle: L10n.bundle), String(localized: "Carrousels automatiques", bundle: L10n.bundle),
                             String(localized: "Masquer le bandeau d'accueil", bundle: L10n.bundle)]
-        case .kids: [String(localized: "Limite d'âge", bundle: L10n.bundle), String(localized: "Code parental", bundle: L10n.bundle)]
+        case .kids: [String(localized: "Restriction d'âge", bundle: L10n.bundle), String(localized: "Code parental", bundle: L10n.bundle)]
         case .privacy: [String(localized: "Collecte de données analytiques", bundle: L10n.bundle), String(localized: "Désactiver l'historique de visionnage", bundle: L10n.bundle),
                         String(localized: "Faire revenir les séries terminées", bundle: L10n.bundle), String(localized: "Désactiver la boîte de réception", bundle: L10n.bundle),
                         String(localized: "Recommandations personnalisées", bundle: L10n.bundle)]
@@ -81,7 +81,7 @@ struct SettingsScreen: View {
 
     private static let sitePages: [(title: LocalizedStringKey, icon: String, path: String)] = [
         ("Tous les réglages du site", "slider.horizontal.3", "/settings"),
-        ("Relier une télé", "tv", "/tv-login"),
+        ("Relier une télé", "tv", "/tv"),
         ("Devenir VIP", "crown", "/vip"),
         ("Extension et autres applis", "puzzlepiece.extension", "/app"),
         ("Conditions d'utilisation", "doc.text", "/terms-of-service"),
@@ -408,7 +408,7 @@ private struct KidsForm: View {
                 ForEach(AgeRules.choicesFor(limit), id: \.self) { value in
                     Button { choose(value) } label: {
                         HStack {
-                            (value == 0 ? Text("Désactivé") : Text(verbatim: "\(value)+")).foregroundStyle(.white)
+                            (value == 0 ? Text("Aucune restriction") : Text(verbatim: "\(value)+")).foregroundStyle(.white)
                             Spacer()
                             if value == limit { Image(systemName: "checkmark").foregroundStyle(Theme.accent) }
                         }
@@ -417,7 +417,7 @@ private struct KidsForm: View {
                     .accessibilityAddTraits(value == limit ? .isSelected : [])
                 }
                 .disabled(busy)
-            } header: { Text("Limite d'âge") } footer: {
+            } header: { Text("Restriction d'âge") } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     if busy { Text("Enregistrement…") } else if let problem { Text(problem).foregroundStyle(Theme.error) }
                     if limit == nil { Text("Restriction d'âge du profil pas encore connue : rien n'est affiché en attendant.") }
@@ -522,7 +522,7 @@ private struct VipForm: View {
         case .expired: "Cette clé a expiré."
         case .inactive: "Cette clé n'est plus active."
         case .unavailable: "Service temporairement indisponible."
-        case .network: "Le serveur Movix ne répond pas. Vérifie la connexion."
+        case .network: "Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie."
         case .ok: nil
         }
         busy = false
@@ -534,6 +534,7 @@ private struct TmdbForm: View {
     @State private var key = ""
     @State private var checking = false
     @State private var message: LocalizedStringKey?
+    @State private var wrong = false
 
     var body: some View {
         Form {
@@ -548,7 +549,7 @@ private struct TmdbForm: View {
                 }
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    if let message { Text(message).foregroundStyle(.white) }
+                    if let message { Text(message).foregroundStyle(wrong ? Theme.error : .white) }
                     Text(Settings.embeddedTmdbKey == nil ? "Crée une clé gratuite (API v3) sur themoviedb.org, dans les paramètres de ton compte, rubrique API."
                          : "Facultatif : l'appli a déjà la clé du site. Mets ta propre clé v3 de themoviedb.org seulement si le catalogue ne charge plus.")
                 }
@@ -557,15 +558,15 @@ private struct TmdbForm: View {
     }
 
     private func save() async {
-        checking = true
+        (checking, wrong) = (true, true)
         defer { checking = false }
         let candidate = key.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             guard try await model.api.validate(key: candidate) else { return message = "TMDB refuse cette clé. Vérifie-la puis réessaie." }
             model.saveTmdbKey(candidate)
             key = ""
-            message = "Clé acceptée."
-        } catch { message = "TMDB ne répond pas. Vérifie la connexion." }
+            (message, wrong) = ("Clé acceptée.", false)
+        } catch { message = "TMDB ne répond pas. Vérifie ta connexion, puis réessaie." }
     }
 }
 

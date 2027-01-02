@@ -184,7 +184,7 @@ struct FranceTvPlayerScreen: View {
                 Spacer(minLength: 0)
                 HStack(spacing: 10) {
                     Text(verbatim: clock(deck.scrub ?? deck.position))
-                    SeekBar(position: deck.position, duration: deck.duration, scrub: $deck.scrub, seek: { deck.seek(to: $0) }, jump: { deck.jump($0) })
+                    SeekBar(position: deck.position, duration: deck.duration, loaded: deck.loaded, scrub: $deck.scrub, seek: { deck.seek(to: $0) }, jump: { deck.jump($0) })
                     Text(verbatim: "-" + clock(deck.duration - (deck.scrub ?? deck.position)))
                     button(lying ? "Quitter le plein écran" : "Plein écran",
                            lying ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", size: 16) {

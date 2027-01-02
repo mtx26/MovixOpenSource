@@ -28,7 +28,7 @@ struct DetailsScreen: View {
     @State private var clips: [VideoClip] = []
     @State private var votes = TitleVotes()
     @State private var trailer: VideoClip?
-    @State private var part: Part = .overview
+    @State private var part: Part?
     @State private var unfolded = false
     /// L'en-tête est passé sous la barre du haut : elle prend un fond, le titre et le bouton principal.
     @State private var scrolled = false
@@ -37,7 +37,7 @@ struct DetailsScreen: View {
     @State private var refused = false
 
     enum Part: CaseIterable, Hashable {
-        case episodes, overview, cast, videos, facts, comments
+        case episodes, cast, videos, overview, facts, comments
 
         var title: LocalizedStringKey {
             switch self {
@@ -92,7 +92,7 @@ struct DetailsScreen: View {
             inProgress = nil
             inProgress = await model.isInProgress(item)
         }
-        .overlay(alignment: .top) {
+        .overlay(alignment: .bottom) {
             if votes.problem == .signedOut { Notice(text: Text("Connecte-toi pour voter.")) }
         }
         .animation(.default, value: votes.problem)
@@ -305,7 +305,7 @@ struct DetailsScreen: View {
         .overlay(alignment: .bottom) {
             if let progress { WatchBar(ratio: progress.position / progress.duration, color: .white) }
         }
-        .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
+        .clipShape(RoundedRectangle(cornerRadius: Ink.button))
         .disabled(details == nil)
         .accessibilityIdentifier("play")
     }
@@ -325,7 +325,7 @@ struct DetailsScreen: View {
                 .disabled(!model.canWatchlist(item, inProgress: inProgress))
             action("Favoris", icon: favorite ? "heart.fill" : "heart", on: favorite) { model.toggle(.favorites, item) }
             action("Vu", icon: "checkmark", on: watched) { model.toggle(.watched, item) }
-            action("Liste", icon: "text.badge.plus", on: listed) { router.overlay = .lists(item.listItem) }
+            action("Listes", icon: "text.badge.plus", on: listed) { router.overlay = .lists(item.listItem) }
             Menu {
                 MovieAlertMenu(item: item, releases: details.releases)
                 ShowAlertMenu(details: details)
@@ -423,7 +423,7 @@ struct DetailsScreen: View {
 
     private func current(_ details: Details) -> Part {
         let all = parts(details)
-        return all.contains(part) ? part : all[0]
+        return part.flatMap { all.contains($0) ? $0 : nil } ?? all[0]
     }
 
     @ViewBuilder
@@ -626,9 +626,9 @@ private struct EpisodeRow: View {
                             .background(Theme.accent, in: Circle()).padding(5)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
             VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: episode.title.isEmpty ? "\(episode.number)" : "\(episode.number). \(episode.title)")
+                (episode.title.isEmpty ? Text("Épisode \(episode.number)") : Text(verbatim: "\(episode.number). \(episode.title)"))
                     .font(.subheadline.weight(.semibold)).lineLimit(2)
                 let summary = Format.episodeSummary(episode, hidden: hidesOverview)
                 if !summary.isEmpty { Text(verbatim: summary).font(.caption).foregroundStyle(Ink.muted).lineLimit(3) }
@@ -760,8 +760,8 @@ struct Notice: View {
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().stroke(Ink.line))
-            .padding(.top, 8)
+            .padding(.bottom, Ink.tabBar + 8)
             .padding(.horizontal, Ink.side)
-            .transition(.move(edge: .top).combined(with: .opacity))
+            .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }

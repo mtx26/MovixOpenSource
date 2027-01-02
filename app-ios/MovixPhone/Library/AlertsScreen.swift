@@ -144,15 +144,16 @@ enum AlertNotifications {
 }
 
 extension View {
-    /// Message bref en haut de l'écran ; même nom que sur la télé pour la bannière commune.
+    /// Message bref au-dessus des onglets ; même nom que sur la télé pour la bannière commune.
     func topNotice() -> some View {
         font(.subheadline.weight(.semibold))
             .foregroundStyle(.white)
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(.ultraThinMaterial, in: Capsule())
             .overlay(Capsule().stroke(Ink.line))
-            .padding(.horizontal, Ink.side).padding(.top, 8)
-            .transition(.move(edge: .top).combined(with: .opacity))
+            .padding(.horizontal, Ink.side).padding(.bottom, Ink.tabBar + 8)
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     /// Tient les notifications de l'iPhone à jour des alertes du compte.
