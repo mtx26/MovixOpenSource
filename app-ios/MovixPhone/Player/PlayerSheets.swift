@@ -170,7 +170,7 @@ private struct SubtitleList: View {
 
     private var adjust: some View {
         SwiftUI.Section {
-            Stepper(value: Binding(get: { subtitles.delay }, set: { subtitles.setDelay($0) }), in: -60...60, step: 0.5) {
+            Stepper(value: Binding(get: { subtitles.delay }, set: { subtitles.setDelay($0) }), in: -Subtitles.maxDelay...Subtitles.maxDelay, step: 0.5) {
                 LabeledContent("Synchro", value: SubtitleController.delayLabel(subtitles.delay, locale: model.language.locale))
             }
             if subtitles.canTranslate, let language = subtitles.selected?.lang {

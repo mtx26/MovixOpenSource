@@ -31,8 +31,8 @@ nonisolated enum Suggestions {
             ]),
             Question(title: "Quels genres t'attirent ?", answers: []),
             Question(title: "Quelle durée préfères-tu ?", answers: [
-                Answer(label: "Peu importe"), Answer(label: "Court (moins d'1 h 30)", runtime: 1...90), Answer(label: "Moyen (1 h 30 à 2 h 30)", runtime: 90...150),
-                Answer(label: "Long (plus de 2 h 30)", runtime: 150...999), Answer(label: "Série", series: true),
+                Answer(label: "Peu importe"), Answer(label: "Court (moins d'1 h 30)", runtime: 1...90), Answer(label: "Moyen (1 h 30 à 2 h)", runtime: 90...120),
+                Answer(label: "Long (plus de 2 h)", runtime: 120...999), Answer(label: "Série", series: true),
             ]),
             Question(title: "De quelle époque ?", answers: [
                 Answer(label: "Très récent (depuis 2020)", years: 2020...year), Answer(label: "Moderne (années 2010)", years: 2010...2019),
