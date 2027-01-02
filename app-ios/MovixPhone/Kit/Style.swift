@@ -265,6 +265,27 @@ struct BlockTitle: View {
     }
 }
 
+/// Place d'un bloc pas encore chargé, traversée par un reflet.
+struct WaitingBlock: View {
+    var corner = Ink.corner
+    @Environment(\.accessibilityReduceMotion) private var calm
+    @State private var passed = false
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: corner).fill(Ink.waiting)
+            .overlay {
+                if !calm {
+                    GeometryReader { area in
+                        LinearGradient(colors: [.clear, Color(hex: 0x2A2A2A), .clear], startPoint: .leading, endPoint: .trailing)
+                            .offset(x: passed ? area.size.width : -area.size.width)
+                            .onAppear { withAnimation(.linear(duration: 1.5).repeatForever(autoreverses: false)) { passed = true } }
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: corner))
+    }
+}
+
 /// Attente, panne ou page vide : le même écran partout.
 struct StateView: View {
     var icon: String?

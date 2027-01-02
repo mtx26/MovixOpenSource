@@ -59,9 +59,12 @@ private struct ParentalSheet: View {
                 Text(request.lessLimited ? "Ce profil est moins limité. Demande le code à un parent." : "Entre le code parental pour continuer.")
                     .font(.subheadline).foregroundStyle(Ink.muted)
             }
-            HStack(spacing: 18) {
+            HStack(spacing: 12) {
                 ForEach(0..<ParentalRules.length, id: \.self) { index in
-                    Circle().fill(index < typed.count ? .white : Ink.card).frame(width: 18, height: 18)
+                    RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.05))
+                        .stroke(index == typed.count ? .white : Ink.line, lineWidth: index == typed.count ? 2 : 1)
+                        .overlay { if index < typed.count { Circle().fill(.white).frame(width: 12, height: 12) } }
+                        .frame(width: 48, height: 56)
                 }
             }
             .accessibilityElement(children: .ignore)

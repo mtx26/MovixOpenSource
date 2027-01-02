@@ -93,9 +93,19 @@ struct RowHeader: View {
                 Spacer(minLength: 8)
                 if let more {
                     Button(action: more) {
-                        Image(systemName: "chevron.right").foregroundStyle(Ink.muted).frame(width: 44, height: 32, alignment: .trailing)
+                        HStack(spacing: 4) {
+                            Text("Voir tout")
+                            Image(systemName: "chevron.right").font(.caption2.bold())
+                        }
+                        .font(.caption.weight(.medium)).foregroundStyle(Ink.soft)
+                        .padding(.horizontal, 12).frame(minHeight: 28)
+                        .background(.white.opacity(0.05), in: Capsule())
+                        .overlay(Capsule().stroke(Ink.line))
+                        // Plus grand au doigt qu'à l'œil, sans écarter la rangée.
+                        .contentShape(Rectangle().inset(by: -8))
                     }
-                    .accessibilityLabel(Text("Voir tout"))
+                    .buttonStyle(PressStyle())
+                    .fixedSize()
                 }
             }
             .font(.title3.bold())

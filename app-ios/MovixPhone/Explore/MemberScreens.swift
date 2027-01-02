@@ -354,7 +354,7 @@ struct YearScreen: View {
             WatchBar(ratio: Double(percent) / 100).clipShape(Capsule())
             Text("Progression : \(percent) %").font(.subheadline)
             if let have = progress?.current, let need = progress?.requirements {
-                line("Temps regardé", "\(duration(Int(have.minutes))) / \(duration(Int(need.minutes)))")
+                line("Temps regardé", "\(Format.duration(minutes: Int(have.minutes))) / \(Format.duration(minutes: Int(need.minutes)))")
                 line("Titres uniques", "\(have.uniqueTitles) / \(need.uniqueTitles)")
                 line("Séances", "\(have.sessions) / \(need.sessions)")
                 line("Jours actifs", "\(have.activeDays) / \(need.activeDays)")
@@ -370,7 +370,7 @@ struct YearScreen: View {
     @ViewBuilder
     private func content(_ review: YearReview) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: duration(review.stats.totalMinutes)).font(.system(size: 56, weight: .heavy)).foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.4)
+            Text(verbatim: Format.duration(minutes: review.stats.totalMinutes)).font(.system(size: 56, weight: .heavy)).foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.4)
             Text("regardées en \(String(review.year))").font(.headline).foregroundStyle(Ink.muted)
         }
         TileGrid {
@@ -400,7 +400,7 @@ struct YearScreen: View {
                             .frame(width: 48, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: title.item.title).font(.subheadline.weight(.semibold))
-                            Text(verbatim: duration(title.minutes)).font(.caption).foregroundStyle(Ink.muted)
+                            Text(verbatim: Format.duration(minutes: title.minutes)).font(.caption).foregroundStyle(Ink.muted)
                         }
                         Spacer(minLength: 0)
                     }
@@ -438,11 +438,5 @@ struct YearScreen: View {
         .padding(14)
         .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
         .accessibilityElement(children: .combine)
-    }
-
-    private func duration(_ minutes: Int) -> String {
-        let hours = (minutes / 60).formatted(.number.locale(locale)), rest = minutes % 60
-        if minutes < 60 { return "\(minutes) min" }
-        return rest == 0 ? "\(hours) h" : "\(hours) h \(rest) min"
     }
 }

@@ -150,8 +150,8 @@ struct RowsScreen: View {
         switch shown {
         case .loading:
             VStack(spacing: 34) {
-                RoundedRectangle(cornerRadius: 16).fill(Ink.card).frame(height: 420)
-                RoundedRectangle(cornerRadius: 16).fill(Ink.card).frame(height: 215)
+                WaitingBlock(corner: 16).frame(height: 440)
+                WaitingBlock(corner: 16).frame(height: 215)
             }
             .padding(.horizontal, Ink.side)
             .accessibilityElement()
@@ -236,6 +236,8 @@ private struct HeroCarousel: View {
     @AppStorage(PhoneSettings.steadyHero) private var steady = false
     @State private var shown: String?
     @State private var paused = false
+    /// Fiches des titres déjà montrés : la liste ne donne ni durée ni genres.
+    @State private var facts: [String: Details] = [:]
 
     private var calm: Bool { reduceMotion || steady }
     private var index: Int { items.firstIndex { $0.key == shown } ?? 0 }
@@ -254,6 +256,12 @@ private struct HeroCarousel: View {
         .scrollPosition(id: $shown)
         .frame(height: 440)
         .overlay(alignment: .bottom) { dots.padding(.bottom, 14) }
+        .task(id: index) {
+            guard items.indices.contains(index) else { return }
+            let item = items[index]
+            guard facts[item.key] == nil, let found = try? await model.catalog.details(type: item.type, id: item.id), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.2)) { facts[item.key] = found }
+        }
         .task(id: "\(shown ?? "")|\(paused)|\(calm)") {
             guard !paused, !calm, items.count > 1, router.playing == nil else { return }
             try? await Task.sleep(for: .seconds(7))
@@ -279,7 +287,9 @@ private struct HeroCarousel: View {
                     if let rating = item.rating, rating > 0 {
                         Tag(text: Text(verbatim: Format.rating(rating, locale: model.language.locale)), icon: "star.fill", color: Ink.star)
                     }
+                    if let length = length(item) { Tag(text: length) }
                 }
+                if let genres = facts[item.key]?.genres.prefix(2), !genres.isEmpty { Tag(text: Text(verbatim: genres.joined(separator: ", "))) }
                 Text(verbatim: item.title).font(.title.bold()).lineLimit(2).minimumScaleFactor(0.75)
                 if !item.overview.isEmpty {
                     Text(verbatim: item.overview).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(2)
@@ -297,6 +307,13 @@ private struct HeroCarousel: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.1)))
+    }
+
+    /// Durée du film, ou saisons déjà commencées.
+    private func length(_ item: MediaItem) -> Text? {
+        guard let found = facts[item.key] else { return nil }
+        if item.type == .tv { return found.startedSeasons.isEmpty ? nil : Text("^[\(found.startedSeasons.count) saison](inflect: true)") }
+        return found.runtime.flatMap { $0 > 0 ? Text(verbatim: Format.duration(minutes: $0)) : nil }
     }
 
     private var dots: some View {
@@ -455,7 +472,7 @@ private struct SagaStrip: View {
         Group {
             if !failed {
                 Strip(title: title, icon: "square.stack.3d.up", more: { router.push(.explore(.sagas)) }) {
-                    if sagas.isEmpty { RoundedRectangle(cornerRadius: Ink.corner).fill(Ink.card).frame(width: 144, height: 216) }
+                    if sagas.isEmpty { WaitingBlock().frame(width: 144, height: 216) }
                     ForEach(sagas) { SagaButton(saga: $0) }
                 }
             }
