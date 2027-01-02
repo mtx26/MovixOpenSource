@@ -136,6 +136,7 @@ jobs:
         run: |
           node --test \
             tests/unsignedIpaWorkflow.test.mjs \
+            tests/palSourceWorkflow.test.mjs \
             tests/mediaProxyRouting.test.mjs \
             tests/mediaProxyRuntime.test.mjs \
             tests/mediaProxyBridgeContract.test.mjs

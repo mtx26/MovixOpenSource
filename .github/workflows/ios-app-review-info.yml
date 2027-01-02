@@ -1,0 +1,55 @@
+name: iOS App Review information
+
+# Remplit dans App Store Connect les informations d'examen d'une version iOS
+# (compte de démo et notes) à partir des secrets du dépôt, et peut renvoyer
+# une soumission refusée. Sert à la notarisation AltStore PAL comme à
+# l'App Store.
+#
+# Secrets : ASC_API_KEY_ID, ASC_API_ISSUER_ID, ASC_API_KEY_P8 (clé API avec le
+# rôle Admin ou App Manager) et ASC_DEMO_ACCOUNT_PASSWORD (phrase du compte de
+# démo). Variable : ALTSTORE_PAL_MARKETPLACE_ID, l'« Apple ID » numérique de
+# l'app. Les journaux étant publics, le script n'affiche ni la phrase ni les
+# coordonnées de contact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'inspect : lire seulement. apply : écrire compte de démo et notes. resubmit : apply puis renvoyer la soumission refusée.'
+        type: choice
+        options: [inspect, apply, resubmit]
+        default: inspect
+      version:
+        description: 'Version iOS visée (vide : la plus récente)'
+        type: string
+        default: ''
+
+concurrency:
+  group: ios-app-review-info
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  review-info:
+    name: App Review information
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: app/scripts
+          persist-credentials: false
+
+      - name: Read or update the App Review information
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_ISSUER_ID: ${{ secrets.ASC_API_ISSUER_ID }}
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_DEMO_ACCOUNT_PASSWORD: ${{ secrets.ASC_DEMO_ACCOUNT_PASSWORD }}
+          ASC_APP_ID: ${{ vars.ALTSTORE_PAL_MARKETPLACE_ID }}
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ inputs.version }}
+        run: node app/scripts/asc-review-info.mjs
