@@ -13,7 +13,7 @@ sans le lecteur web : tvOS n'a pas de WebView.
 - CinéGraph : la carte de ce qui est lié à un titre ou à un artiste, et pourquoi.
 - Listes partagées par les membres, à parcourir, à ouvrir par leur code et à copier dans les siennes.
 - Bilan de l'année du profil, relevé par le site.
-- Avis et commentaires des membres sur la fiche, en lecture.
+- Vote « J'aime » ou « Je n'aime pas » sur la fiche, avec un compte relié.
 - Demandes de titres absents de Movix : leur état et leur historique.
 - Alerte dans l'appli le jour de sortie d'un épisode ou d'un film, et anti-spoiler.
 - TV en direct : chaînes par pays et par genre, recherche, favoris réunis dans
@@ -37,11 +37,11 @@ sans le lecteur web : tvOS n'a pas de WebView.
   et code parental facultatif.
 - WatchParty : regarder à plusieurs avec les salons du site ; lecture
   synchronisée, messages et réactions.
-- Réglages : style des sous-titres (dont OpenDyslexic), couleur d'accent,
-  rangées de l'accueil, entrées du menu.
+- Réglages : style des sous-titres (dont OpenDyslexic), rangées de l'accueil,
+  entrées du menu.
 - Rangée « Reprendre » dans le Top Shelf de l'écran d'accueil ; appui long
   sur une carte pour lire, la ranger dans une liste ou la retirer de « Reprendre ».
-- DNS chiffré de Cloudflare (1.1.1.1) pour l'appli, au choix dans les réglages.
+- DNS chiffré de Cloudflare (1.1.1.1) pour l'appli, sans réglage.
 - Français et anglais, réglables dans l'appli.
 
 Choix techniques et écarts avec Android TV : [docs/spec.md](docs/spec.md).

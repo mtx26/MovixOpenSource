@@ -2234,16 +2234,6 @@
         }
       }
     },
-    "1.1.1.1 ne répond pas sur ce réseau : le DNS du réseau sert en attendant." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1.1.1.1 doesn't answer on this network: the network's DNS is used in the meantime."
-          }
-        }
-      }
-    },
     "^[%lld saison](inflect: true)" : {
       "localizations" : {
         "en" : {
@@ -2334,16 +2324,6 @@
         }
       }
     },
-    "Apparence" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appearance"
-          }
-        }
-      }
-    },
     "Acteur" : {
       "localizations" : {
         "en" : {
@@ -2360,16 +2340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Regular actors"
-          }
-        }
-      }
-    },
-    "Actif : contourne les blocages par le DNS de certains opérateurs. Seule l'appli est concernée." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On: gets around the DNS blocking done by some providers. Only this app is affected."
           }
         }
       }
@@ -3064,16 +3034,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "White"
-          }
-        }
-      }
-    },
-    "Bleu" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blue"
           }
         }
       }
@@ -3818,16 +3778,6 @@
         }
       }
     },
-    "Crochets du focus, progression de lecture et repères du menu." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Focus brackets, playback progress and menu markers."
-          }
-        }
-      }
-    },
     "Création" : {
       "localizations" : {
         "en" : {
@@ -4014,26 +3964,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entertainment"
-          }
-        }
-      }
-    },
-    "DNS chiffré 1.1.1.1" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Encrypted DNS 1.1.1.1"
-          }
-        }
-      }
-    },
-    "DNS du réseau." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The network's DNS."
           }
         }
       }
@@ -6106,16 +6036,6 @@
         }
       }
     },
-    "Orange" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orange"
-          }
-        }
-      }
-    },
     "Origine" : {
       "localizations" : {
         "en" : {
@@ -7132,26 +7052,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Romance"
-          }
-        }
-      }
-    },
-    "Rose" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pink"
-          }
-        }
-      }
-    },
-    "Rouge Movix" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movix red"
           }
         }
       }
@@ -8476,16 +8376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Video"
-          }
-        }
-      }
-    },
-    "Violet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Purple"
           }
         }
       }

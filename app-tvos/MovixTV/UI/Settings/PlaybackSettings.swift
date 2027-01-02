@@ -63,9 +63,6 @@ struct PlaybackSettingsView: View {
             }
             Button { confirmingReset = true } label: { Text("Rétablir les préférences par défaut") }
                 .buttonStyle(PillButtonStyle())
-            SettingsToggle(title: Text("DNS chiffré 1.1.1.1"), detail: EncryptedDns.shared.summary, isOn: EncryptedDns.shared.wanted) {
-                EncryptedDns.shared.setWanted(!EncryptedDns.shared.wanted)
-            }
         }
         .dialog("Rétablir les préférences de lecture ?",
                 message: "Audio, version, qualité et sous-titres reviennent aux choix de départ pour ce profil.",

@@ -1,30 +1,5 @@
 import SwiftUI
 
-/// Couleur d'accent : crochets du focus, progression de lecture, repères du menu.
-struct AccentSettingsView: View {
-    @Environment(AppModel.self) private var model
-    @FocusState private var focused: AccentColor?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(spacing: 20) {
-                ForEach(AccentColor.allCases, id: \.self) { accent in
-                    Button { model.setAccent(accent) } label: { Text(accent.label) }
-                        .buttonStyle(SwatchButtonStyle(color: accent.color, ink: accent == .yellow ? Theme.background : .white, selected: model.accent == accent))
-                        .accessibilityLabel(Text(accent.label))
-                        .focused($focused, equals: accent)
-                }
-            }
-            .focusSection()
-            // Nom de la couleur sous le focus, sinon celui de la couleur choisie.
-            Text((focused ?? model.accent).label)
-                .font(Theme.body(27, weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .accessibilityHidden(true)
-        }
-    }
-}
-
 /// Rangées de l'accueil : OK affiche ou cache une rangée, les flèches changent sa place.
 struct HomeRowsSettingsView: View {
     @Environment(AppModel.self) private var model

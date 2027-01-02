@@ -10,7 +10,7 @@ import * as nav from './lib/nav';
 import { locked } from './lib/parental';
 import { acceptAddress, connect, onNewAddress, site } from './lib/service';
 import { checkIfDue, pending } from './lib/update';
-import { ACCENTS, get, prefs, set, useStore } from './lib/store';
+import { get, prefs, set, useStore } from './lib/store';
 import { LivePlayerScreen } from './player/liveScreen';
 import { PlayerScreen } from './player/screen';
 import { CodeScreen, withCode } from './screens/code';
@@ -152,8 +152,6 @@ function App() {
     // Relu ici : fermer l'avis vient de le mettre de côté.
     if (news && pending()) nav.open('update');
   }, [!!news]);
-  const accent = ACCENTS[prefs().accent] || ACCENTS.red;
-  useEffect(() => document.documentElement.style.setProperty('--red', accent), [accent]);
   if (ready === 'no') return <Message title={t('service_title')} body={t('service_body')} action={t('action_retry')} onOk={start} />;
   if (ready === 'wait') return null;
   const all = nav.routes();

@@ -207,7 +207,7 @@ private struct CodeKeyStyle: ButtonStyle {
                 .foregroundStyle(focused ? Theme.background : Theme.text)
                 .frame(width: 148, height: 88)
                 .background(RoundedRectangle(cornerRadius: 16).fill(focused ? Theme.text : Theme.chip))
-                .scaleEffect(configuration.isPressed ? 0.93 : 1)
+                .scaleEffect(configuration.isPressed ? 0.95 : 1)
                 .animation(.spring(response: 0.25, dampingFraction: 0.7), value: focused)
         }
     }

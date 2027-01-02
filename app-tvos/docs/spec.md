@@ -1,18 +1,19 @@
 # Movix Apple TV native : spécification
 
-Date : 2026-12-27. Statut : phases 0 à 5 et 7 faites ; mêmes fonctions que
+Date : 2027-01-02. Statut : phases 0 à 5 et 7 faites ; mêmes fonctions que
 l'appli Android TV, hors lecteur web et écran de veille.
 Notes techniques détaillées : [recherche.md](recherche.md). Modèle : la
 [spécification Android TV](../../app-tv/docs/spec.md) et sa
 [maquette](../../app-tv/maquette/). Comptes, VIP et synchronisation :
 [backend-compte.md](../../app-tv/docs/backend-compte.md) d'Android TV, valable
-tel quel (aucune route nouvelle).
+tel quel (s'y ajoutent le code parental, les votes et les dates de sortie).
 
 ## 1. But
 
 Une appli tvOS **100 % native**, sœur de `app-tv/` : mêmes écrans, mêmes
 sources, même compte Movix. Elle se pilote à la télécommande Siri, lit les
-vidéos dans le lecteur du système et s'installe avec Xcode.
+vidéos dans le lecteur du système et s'installe avec atvloadly ou Xcode
+([README](../README.md#installer-sur-une-apple-tv)).
 
 Hors périmètre : iPhone, iPad, Mac, App Store et TestFlight.
 
@@ -32,7 +33,7 @@ Hors périmètre : iPhone, iPad, Mac, App Store et TestFlight.
 - Projet Xcode à dossiers synchronisés : un fichier ajouté à `MovixTV/` ou aux
   tests est compilé sans toucher au projet.
 - Identité visuelle de la maquette : fond `#0A0A0A`, texte `#F4F4F0`, rouge
-  `#DC2626` (couleur d'accent réglable), Bricolage Grotesque et Instrument
+  `#DC2626`, Bricolage Grotesque et Instrument
   Sans, logo [M]. Le focus d'une carte = crochets rouges et léger zoom.
 - Textes en français avec accents, tutoiement, phrases courtes.
 
@@ -46,7 +47,7 @@ Ce que tvOS change par rapport à Android TV :
 | Réseau | OkHttp, curl-impersonate | URLSession | Empreinte TLS de Safari ; certains hébergeurs refusent |
 | Secrets | Android Keystore | Trousseau | Partagé avec le Top Shelf par un groupe de trousseau |
 | Stockage | DataStore | Bibliothèque en JSON dans Caches, réglages dans UserDefaults | tvOS peut vider le cache : la synchro du compte est essentielle |
-| Installation | APK et mise à jour dans l'appli | Xcode, réinstallation tous les 7 jours avec une équipe gratuite | L'appli **signale** une nouvelle version, sans l'installer |
+| Installation | APK et mise à jour dans l'appli | atvloadly, qui renouvelle la signature, ou Xcode, à refaire tous les 7 jours avec une équipe gratuite | L'appli **signale** une nouvelle version, sans l'installer |
 
 ## 3. Écrans (maquette)
 
@@ -58,7 +59,7 @@ Ce que tvOS change par rapport à Android TV :
    `src/data/rows.json` ; rangées d'anime-sama sur Animés. En haut,
    une barre de genres remplace les rangées par la grille du genre choisi.
 3. **Fiche** : titre, infos, résumé, boutons Reprendre / À voir / Favori /
-   Vu / Listes / Bande-annonce, saisons, épisodes avec vignette, vu et
+   Vu / Listes / J'aime / Je n'aime pas / Bande-annonce, saisons, épisodes avec vignette, vu et
    progression, bandes-annonces et bonus, distribution, titres similaires. Appui long sur un épisode :
    le marquer vu, avec ceux d'avant ou avec sa saison.
 4. **Acteur** : photo, biographie, films et séries avec le rôle.
@@ -74,9 +75,9 @@ Ce que tvOS change par rapport à Android TV :
    modifier (avatar, nom, limite d'âge) ou supprimer ; « Ne plus demander au
    lancement ».
 9. **Réglages** : les sections à gauche, le contenu de celle qui a le focus à
-   droite ; compte, mode enfant, apparence, sous-titres, accueil, menu
+   droite ; compte, mode enfant, sous-titres, accueil, menu
    de gauche, lecture, clé VIP, clé TMDB, langue, mise à jour, à propos :
-   l'ordre et les noms d'Android TV et LG, plus langue et mise à jour.
+   l'ordre et les noms d'Android TV et LG.
 10. **Bande-annonce** : vidéo YouTube plein écran dans le lecteur du système.
 11. **Mise à jour** : fenêtre « Nouvelle version » avec les notes FR/EN et un
     QR vers la page d'installation, sans téléchargement.
@@ -119,10 +120,11 @@ sur l'image. En Fluide et en Synchro, un invité sans les commandes met en pause
 pour lui seul ; après une coupure, il garde sa place et peut « Rejoindre » le
 salon. En Synchro, le salon attend un lecteur en retard ; qui commande peut « Ne
 plus attendre ». Règles communes à toutes les applis :
-`tests/fixtures/watchparty-tv.json` et `watchpartySyncPolicy.json`. Minuteur et vote de pause : sur le site seulement. Masquée pour un
-profil limité.
+`tests/fixtures/watchparty-tv.json` et `watchpartySyncPolicy.json`. Un minuteur ou un vote de pause
+se lance sur le site ; l'Apple TV peut voter et annuler la pause. Masquée pour
+un profil limité.
 
-**DNS chiffré** (Paramètres > Lecture) : l'appli passe par 1.1.1.1 et garde le DNS
+**DNS chiffré**, sans réglage : l'appli passe par 1.1.1.1 et garde le DNS
 du réseau tant que celui-ci ne répond pas (`Data/Net/EncryptedDns.swift`).
 AVPlayer n'en profite pas : une source qu'il ne joint pas est reprise par le relais.
 
@@ -279,14 +281,15 @@ Supprimée : pas de WebView sur tvOS.
 - Liens `movix://title/<movie|tv>/<id>` (fiche) et
   `movix://play/<movie|tv>/<id>[/<saison>/<épisode>]` (lecture).
 - Réglages repris d'Android avec les mêmes clés : style des sous-titres,
-  couleur d'accent, rangées de l'accueil, entrées du menu.
+  rangées de l'accueil, entrées du menu.
 - Fiche d'un acteur et rangée « Distribution », avec les règles de rôle
   d'Android (pas de talk-shows, d'images d'archive ni de narration seule).
 - Bandes-annonces : vidéos YouTube de TMDB (bande-annonce dans la langue de
   l'appli d'abord), lues par AVPlayer grâce au manifeste HLS de l'API
   « player » de YouTube ; plein écran depuis la fiche, muettes dans le
   bandeau de l'accueil (réglable).
-- Pas de publication : chacun installe l'appli avec Xcode et sa propre équipe.
+- Pas de publication : chacun signe l'appli avec son compte Apple, par atvloadly
+  ou Xcode.
 
 ## 5. Données locales
 
@@ -303,6 +306,6 @@ une simple copie :
 Stockage : bibliothèque en JSON dans Caches, lue une fois au démarrage.
 Réglages dans UserDefaults, avec les clés d'Android quand le réglage existe
 des deux côtés (`movix_tv_playback`, `movix_tv_subtitle_style`,
-`movix_tv_accent`, `movix_tv_home_rows`, `movix_tv_rail_hidden`,
+`movix_tv_home_rows`, `movix_tv_rail_hidden`,
 `movix_tv_banner_video`…), suffixées par compte et profil quand elles en
 dépendent. Compte et jeton dans le Trousseau.

@@ -130,7 +130,7 @@ private struct PartyInvitation: View {
         }
         .padding(36)
         .frame(width: 440)
-        .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 36))
+        .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 28))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         .padding(.trailing, 96)
         .padding(.top, 80)

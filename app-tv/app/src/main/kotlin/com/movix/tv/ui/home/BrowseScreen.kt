@@ -498,8 +498,8 @@ private fun Hero(info: HeroInfo?, details: Details?, trailer: BannerTrailer) {
                 Text(h.title, style = MovixType.Hero, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    h.rating?.let { Text(stars(context, it), style = MovixType.MetaStrong, modifier = Modifier.alignByBaseline()) }
                     h.year?.let { Text(it, style = MovixType.Meta, modifier = Modifier.alignByBaseline()) }
+                    h.rating?.let { Text(stars(context, it), style = MovixType.MetaStrong, modifier = Modifier.alignByBaseline()) }
                     details?.takeIf { it.item.type == h.type && it.item.id == h.id }?.let { d ->
                         lengthText(context, h.type, (d.seasonNumbers - d.upcomingSeasons).size, d.runtime)?.let { Text(it, style = MovixType.Meta, modifier = Modifier.alignByBaseline()) }
                         if (d.genres.isNotEmpty()) Text(genresText(h.type, genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
@@ -707,9 +707,9 @@ private fun continueHero(e: ContinueEntry, context: android.content.Context) = H
     kicker = if (e.season != null) context.getString(R.string.resume_kicker, e.season, e.episode) else null,
 )
 
-/** Message plein écran, à 280 et 300 px ; [start] tient compte du menu déjà mis à gauche. */
+/** Message plein écran, à 168 et 300 px ; [start] tient compte du menu déjà mis à gauche. */
 @Composable
-internal fun Message(title: String, body: String, action: String? = null, start: Dp = 140.dp, onAction: () -> Unit = {}) {
+internal fun Message(title: String, body: String, action: String? = null, start: Dp = ContentStart, onAction: () -> Unit = {}) {
     val requester = remember { FocusRequester() }
     Column(Modifier.fillMaxSize().padding(start = start, top = 150.dp).width(520.dp)) {
         Text(title, style = MovixType.Title.copy(fontSize = MovixType.Title.fontSize * 0.8f))

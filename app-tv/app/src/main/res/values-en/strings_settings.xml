@@ -14,7 +14,6 @@
     <string name="profiles_dont_ask">Don\'t ask at launch</string>
 
     <!-- Tabs -->
-    <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_subtitles">Subtitles</string>
     <string name="settings_section_home">Home</string>
     <string name="settings_section_rail">Side menu</string>
@@ -24,17 +23,6 @@
     <string name="settings_account_switch">Switch profile</string>
     <string name="settings_account_prompt">Ask \"Who\'s watching?\" at launch</string>
     <string name="settings_account_prompt_body">Only when the account has several profiles.</string>
-
-    <!-- Appearance -->
-    <string name="settings_accent_title">Accent color</string>
-    <string name="settings_accent_body">Focus brackets, playback progress and menu markers.</string>
-    <string name="accent_red">Movix red</string>
-    <string name="accent_blue">Blue</string>
-    <string name="accent_green">Green</string>
-    <string name="accent_purple">Purple</string>
-    <string name="accent_orange">Orange</string>
-    <string name="accent_pink">Pink</string>
-    <string name="accent_yellow">Yellow</string>
 
     <!-- Subtitles -->
     <string name="subs_body">Applies to every video.</string>

@@ -31,15 +31,9 @@ object MovixColors {
     val Muted = Color(0xFFA1A1A1)
     val Dim = Color(0xFF6B6B6B)
 
-    /**
-     * Couleur d'accent choisie dans les réglages (rouge Movix par défaut).
-     * État Compose : tout ce qui lit [Red] se redessine quand elle change.
-     */
-    private val accent = androidx.compose.runtime.mutableStateOf(Color(0xFFDC2626))
-    val Red: Color get() = accent.value
-    fun setAccent(color: Color) { if (accent.value != color) accent.value = color }
+    val Red = Color(0xFFDC2626)
 
-    /** Erreurs et choix qui retirent quelque chose : jamais la couleur choisie dans les réglages. */
+    /** Erreurs et choix qui retirent quelque chose. */
     val Error = Color(0xFFF87171)
 
     val Gold = Color(0xFFE8C468)

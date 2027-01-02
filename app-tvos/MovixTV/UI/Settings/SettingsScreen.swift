@@ -3,13 +3,12 @@ import SwiftUI
 /// Sections des réglages, dans l'ordre de la colonne de gauche : celui d'Android TV et LG,
 /// plus Langue et Mise à jour, propres à l'Apple TV.
 private enum SettingsPane: CaseIterable {
-    case account, kids, appearance, subtitles, home, rail, playback, vip, tmdb, language, update, about
+    case account, kids, subtitles, home, rail, playback, vip, tmdb, language, update, about
 
     var title: LocalizedStringKey {
         switch self {
         case .account: "Compte"
         case .kids: "Mode enfant"
-        case .appearance: "Apparence"
         case .subtitles: "Sous-titres"
         case .home: "Accueil"
         case .rail: "Menu de gauche"
@@ -25,7 +24,6 @@ private enum SettingsPane: CaseIterable {
     /// Phrase sous le titre de la page ouverte à droite.
     var detail: LocalizedStringKey? {
         switch self {
-        case .appearance: "Crochets du focus, progression de lecture et repères du menu."
         case .kids: "Ne propose que les films et séries classés pour l'âge choisi."
         case .rail: "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là."
         case .vip: "Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé."
@@ -143,7 +141,6 @@ struct SettingsScreen: View {
         switch pane {
         case .account: accountSection
         case .kids: kidsSection
-        case .appearance: AccentSettingsView()
         case .subtitles: SubtitleStyleSettingsView()
         case .home:
             BannerTrailerToggle()

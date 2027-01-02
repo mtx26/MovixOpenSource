@@ -559,8 +559,8 @@ struct MetaLine: View {
                     Text(verbatim: "★ \(Format.rating(movixRating, locale: locale)) Movix").foregroundStyle(Theme.text)
                 }
             } else {
-                rating
                 year
+                rating
             }
             if let details {
                 if item.type == .tv, !details.startedSeasons.isEmpty {

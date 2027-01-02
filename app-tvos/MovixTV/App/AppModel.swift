@@ -353,12 +353,6 @@ final class AppModel {
         return true
     }
 
-    var accent: AccentColor { Appearance.shared.accent }
-
-    func setAccent(_ value: AccentColor) {
-        Appearance.shared.setAccent(value)
-    }
-
     @ObservationIgnored private var lastAgeLimit: Int?
 
     /// Compte relié, délié ou autre profil : si la restriction d'âge change,

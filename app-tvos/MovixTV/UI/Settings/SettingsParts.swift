@@ -257,44 +257,8 @@ struct SettingsArrow: View {
                 .foregroundStyle(focused ? Theme.background : (enabled ? Theme.text : Theme.railIdle))
                 .frame(width: 72, height: 72)
                 .background(RoundedRectangle(cornerRadius: 20).fill(focused ? Theme.text : Theme.surface))
-                .scaleEffect(configuration.isPressed ? 0.93 : 1)
+                .scaleEffect(configuration.isPressed ? 0.95 : 1)
                 .animation(.easeOut(duration: 0.15), value: focused)
-        }
-    }
-}
-
-/// Pastille ronde de couleur : anneau blanc au focus, coche si elle est choisie.
-struct SwatchButtonStyle: ButtonStyle {
-    let color: Color
-    /// Couleur de la coche, lisible sur `color`.
-    let ink: Color
-    let selected: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        SwatchBody(configuration: configuration, color: color, ink: ink, selected: selected)
-    }
-
-    private struct SwatchBody: View {
-        let configuration: ButtonStyleConfiguration
-        let color: Color
-        let ink: Color
-        let selected: Bool
-        @Environment(\.isFocused) private var focused
-
-        var body: some View {
-            Circle()
-                .fill(color)
-                .overlay {
-                    if selected {
-                        Image(systemName: "checkmark").font(.system(size: 32, weight: .semibold)).foregroundStyle(ink)
-                    }
-                }
-                .padding(12)
-                .overlay { Circle().strokeBorder(focused ? Theme.text : .clear, lineWidth: 6) }
-                .frame(width: 104, height: 104)
-                .scaleEffect(configuration.isPressed ? 0.93 : (focused ? 1.12 : 1))
-                .animation(.easeOut(duration: 0.15), value: focused)
-                .accessibilityAddTraits(selected ? .isSelected : [])
         }
     }
 }

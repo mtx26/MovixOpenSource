@@ -385,7 +385,7 @@ const fresh = async (tv: () => void) => {
 };
 test('réglages : le choix fait sur la télé avant la mise à jour part une fois par profil, puis le compte commande', async () => {
   await fresh(() => {
-    store.setPrefs({ lang: 'en', saver: 10, accent: 'blue' });
+    store.setPrefs({ lang: 'en', saver: 10, banner: false });
     store.setPlayback({ version: 'VOSTFR' });
   });
   await link([1]);
@@ -395,7 +395,7 @@ test('réglages : le choix fait sur la télé avant la mise à jour part une foi
   server.a.user_language = 'fr';
   server.a.screensaver_enabled = 'false';
   await account.sync();
-  same([store.prefs().lang, store.prefs().saver, store.prefs().accent], ['fr', 0, 'blue']);
+  same([store.prefs().lang, store.prefs().saver, store.prefs().banner], ['fr', 0, false]);
   delete server.a.screensaver_enabled;
   delete server.a.screensaver_timeout;
   await account.sync();

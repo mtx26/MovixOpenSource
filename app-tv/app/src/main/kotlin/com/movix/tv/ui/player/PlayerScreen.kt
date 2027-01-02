@@ -110,6 +110,7 @@ import com.movix.tv.ui.profiles.rememberSiteHost
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.subtitleFontFamily
+import com.movix.tv.ui.home.ContentStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -542,7 +543,7 @@ private fun Waiting(target: PlayTarget, message: String, action: String? = null,
     Box(Modifier.fillMaxSize()) {
         TmdbImage(TmdbImage.backdrop(target.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.78f)))
-        Column(Modifier.padding(start = 140.dp, top = 150.dp).width(520.dp)) {
+        Column(Modifier.padding(start = ContentStart, top = 150.dp).width(520.dp)) {
             Text(target.title, style = MovixType.Title, maxLines = 2)
             Spacer(Modifier.height(14.dp))
             Text(message, style = MovixType.Body)
@@ -653,7 +654,7 @@ private fun Controls(
                 Modifier.align(Alignment.BottomEnd)
                     .padding(end = 48.dp, bottom = SKIP_BOTTOM + if (cornerLabel != null) 48.dp else 0.dp)
                     .width(NEXT_CARD_WIDTH)
-                    .background(MovixColors.Ink.copy(alpha = 0.88f), RoundedCornerShape(12.dp))
+                    .background(MovixColors.Ink.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
                     .padding(10.dp),
             )
         }
@@ -821,7 +822,7 @@ private fun NextEpisodeCard(c: PlayerController, seconds: Int?, modifier: Modifi
         label = "countdown",
     )
     Column(
-        modifier.width(NEXT_CARD_WIDTH).background(MovixColors.Ink.copy(alpha = 0.88f), RoundedCornerShape(12.dp))
+        modifier.width(NEXT_CARD_WIDTH).background(MovixColors.Ink.copy(alpha = 0.85f), RoundedCornerShape(12.dp))
             .then(if (onOk == null) Modifier else Modifier.border(2.dp, if (focused) MovixColors.Text else Color.Transparent, RoundedCornerShape(12.dp)).clickable(source, indication = null, onClick = onOk))
             .padding(10.dp),
     ) {
@@ -855,7 +856,7 @@ private fun StillWatching(c: PlayerController, onContinue: () -> Unit, onStop: (
     val requester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.8f))) {
-        Column(Modifier.padding(start = 140.dp, top = 150.dp).width(520.dp)) {
+        Column(Modifier.padding(start = ContentStart, top = 150.dp).width(520.dp)) {
             Text(stringResource(R.string.player_still_title), style = MovixType.Title)
             Spacer(Modifier.height(12.dp))
             Text(stringResource(R.string.player_still_body), style = MovixType.Body)

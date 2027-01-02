@@ -112,9 +112,9 @@ fun focusProgress(focused: Boolean): State<Float> = animateFloatAsState(
     label = "focus",
 )
 
-fun Modifier.focusScale(progress: State<Float>, max: Float = 1.06f): Modifier = graphicsLayer {
+fun Modifier.focusScale(progress: State<Float>): Modifier = graphicsLayer {
     // Le zoom ne suit pas le dépassement du ressort : seuls les crochets serrent.
-    val s = 1f + (max - 1f) * progress.value.coerceIn(0f, 1f)
+    val s = 1f + 0.06f * progress.value.coerceIn(0f, 1f)
     scaleX = s
     scaleY = s
 }
@@ -134,7 +134,7 @@ fun pressProgress(source: InteractionSource): State<Float> {
     )
 }
 
-fun Modifier.pressScale(progress: State<Float>, min: Float = 0.93f): Modifier = graphicsLayer {
+fun Modifier.pressScale(progress: State<Float>, min: Float = 0.95f): Modifier = graphicsLayer {
     val s = 1f - (1f - min) * progress.value
     scaleX = s
     scaleY = s

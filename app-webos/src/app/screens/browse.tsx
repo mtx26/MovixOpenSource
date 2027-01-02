@@ -157,8 +157,8 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
         </div>
         <h1 class="hh cut">{item.title}</h1>
         <div class="meta">
-          {item.rating > 0 && <span class="mts">{stars(item.rating)}</span>}
           {item.year && <span class="mt">{item.year}</span>}
+          {item.rating > 0 && <span class="mts">{stars(item.rating)}</span>}
           {length && <span class="mt">{length}</span>}
           {facts && facts.genres.length > 0 && <span class="mt cut">{genresText(facts.type, facts.genres)}</span>}
         </div>

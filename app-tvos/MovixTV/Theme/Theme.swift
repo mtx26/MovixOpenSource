@@ -9,16 +9,16 @@ nonisolated enum Theme {
     static let textSoft = Color(hex: 0xD2D2CE)
     /// Icônes du menu fermé, sauf la page en cours ; commandes sans effet.
     static let railIdle = Color(hex: 0x6B6B6B)
-    /// Erreur écrite : la couleur choisie dans les réglages ne la change pas.
+    /// Erreur écrite.
     static let error = Color(hex: 0xF87171)
-    /// Couleur d'accent choisie dans les réglages (rouge Movix par défaut).
-    @MainActor static var accent: Color { Appearance.shared.accent.color }
+    /// Rouge Movix.
+    static let accent = Color(hex: 0xDC2626)
     /// Fond des cartes avant leur image, des pastilles et des boutons au repos.
     static let surface = Color(hex: 0x151515)
     static let chip = Color.white.opacity(0.12)
     /// Traits, bords des champs, interrupteur éteint.
     static let line = Color(hex: 0x2A2A2A)
-    /// Étoile d'une chaîne favorite, comme sur le site ; la couleur choisie ne la change pas.
+    /// Étoile d'une chaîne favorite, comme sur le site.
     static let star = Color(hex: 0xFACC15)
 
     /// Mise en page de la maquette, en points tvOS (maquette dessinée en 1920 × 1080).
@@ -33,7 +33,7 @@ nonisolated enum Theme {
         /// Écart entre deux boutons.
         static let buttonSpacing: CGFloat = 20
         /// Coin d'un message plein écran, le même sur toutes les télés (page de style, « Places »).
-        static let message = CGPoint(x: 280, y: 300)
+        static let message = CGPoint(x: pageLeading, y: 300)
         static let rowSpacing: CGFloat = 36
         /// Sous un titre de page.
         static let titleGap: CGFloat = 28
