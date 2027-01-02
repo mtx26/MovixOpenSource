@@ -265,8 +265,8 @@ struct CalendarScreen: View {
                         .id(id)
                     }
                 }
-                .padding(.horizontal, Ink.side)
             }
+            .contentMargins(.horizontal, Ink.side, for: .scrollContent)
             .onAppear { scroll.scrollTo(day, anchor: .leading) }
             .onChange(of: month) { scroll.scrollTo(day, anchor: .leading) }
         }

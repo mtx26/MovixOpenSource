@@ -199,8 +199,7 @@ struct LibraryScreen: View {
         case .watching: "Ce que tu commences arrive ici tout seul."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
-        case .lists: ""
-        case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Liste »."
+        case .lists, .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Liste »."
         }
     }
 

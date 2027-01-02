@@ -140,6 +140,8 @@ final class TourTests: XCTestCase {
         snapshot("u04-profil-relie", wait: 3)
         tab("home")
         snapshot("u05-accueil-relie")
+        tab("library")
+        open("En cours", as: "u06-en-cours", wait: 2)
 
         tab("profile")
         app.swipeUp()
