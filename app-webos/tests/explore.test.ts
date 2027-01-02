@@ -46,7 +46,7 @@ const checks: { [rule: string]: (c: any) => void } = {
     fill(c.values);
     same(explore.alertEvents().map(({ day, id, season, episode }) => ({ day, id, season, episode })), c.events);
   },
-  pages: (c) => same(['topten', 'sagas', 'calendar', 'surprise', 'cinegraph', 'shared', 'year', 'requests'].filter((p) => explore.shows(p, c.age)), c.pages),
+  pages: (c) => same(['topten', 'uhd', 'sagas', 'calendar', 'surprise', 'cinegraph', 'shared', 'year', 'requests'].filter((p) => explore.shows(p, c.age)), c.pages),
   lucky: (c) => {
     const r = explore.lucky<any>(c.pages.map((p: any) => p && p.map((i: any) => ({ poster: i.backdrop || i.bare ? null : '/p.jpg', backdrop: null, ...i, type: 'movie' }))));
     same([r.pool.map((i) => i.id), r.error], [c.ids, c.error]);
