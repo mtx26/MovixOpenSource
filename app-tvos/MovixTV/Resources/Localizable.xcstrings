@@ -4683,12 +4683,12 @@
         }
       }
     },
-    "Ne plus me prévenir" : {
+    "Alerte activée" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop notifying me"
+            "value" : "Alert on"
           }
         }
       }

@@ -21,7 +21,7 @@ struct MovieAlertButton: View {
                     choosing = true
                 }
             } label: {
-                Label(alerted ? "Ne plus me prévenir" : "M'alerter", systemImage: alerted ? "bell.slash" : "bell")
+                Label(alerted ? "Alerte activée" : "M'alerter", systemImage: alerted ? "bell.fill" : "bell")
             }
             .buttonStyle(PillButtonStyle())
             .dialog("Quelle sortie attends-tu ?", message: "\(item.title)", isPresented: $choosing, stacked: true,
