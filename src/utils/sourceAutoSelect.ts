@@ -27,7 +27,7 @@ const enabledIds = (order: Array<{ id: string; enabled: boolean }>): string[] =>
  * il l'emporte sur le tri user. Fallback sur l'ordre user sinon.
  *
  * La langue préférée passe avant l'ordre des sources, comme sur les télés ;
- * puis la hauteur (en « Auto », 720p ou plus d'abord). L'ordre user départage.
+ * puis la hauteur (en « Auto », la plus haute jusqu'à 1080p). L'ordre user départage.
  *
  * La qualité maximale passe avant tout le reste sauf la langue, même en ordre
  * user et pour le dernier lecteur : l'appareil peut ne pas savoir lire plus.
@@ -38,7 +38,7 @@ export function pickAutoSelectedSource(
   // Fix N2 — Map pour O(1) lookup au lieu de array.find() O(n) par itération.
   const availMap = new Map(availability.map((a) => [a.id, a.hasData]));
 
-  const { sourceOrder, qualitySort, pinnedSource } = getSourcePriorityPrefs().categories.moviesTv;
+  const { sourceOrder, qualitySort, pinnedSource, languageOrder } = getSourcePriorityPrefs().categories.moviesTv;
   const compare = launchOrder();
   const topOf = (id: TopLevelSourceId): QualityItem =>
     [...(availability.find((a) => a.id === id)?.items ?? [])].sort(compare)[0] ?? {};
@@ -56,13 +56,19 @@ export function pickAutoSelectedSource(
   if (qualitySort === 'manual') {
     // Une source épinglée est un choix explicite : seule la limite la recule.
     if (first.id === pinnedSource?.id && !isItemOverLimit(first.top)) return first.id;
-    // Beaucoup de lecteurs directs n'annoncent pas leur langue : sans défaut connu, la première reste première.
-    if (compare(first.top, {}) === 0) return first.id;
+    // Beaucoup de lecteurs directs n'annoncent pas leur langue. Si c'est le cas de la première,
+    // ils gardent la main sur les suivantes, sauf si leur meilleur lien est sous 720p, trop grand ou muet.
+    const languages = enabledIds(languageOrder);
+    const isUnannounced = ({ top }: typeof first) => compareLanguages(top, {}, languages) === 0;
+    if (isUnannounced(first)) {
+      const [best] = candidates.filter(isUnannounced).sort((a, b) => compare(a.top, b.top));
+      if (compareHeights(best.top, { quality: '720p' }, 'manual') <= 0 || compareHeights(best.top, {}, 'manual') === 0) return best.id;
+    }
   }
   return candidates.sort((a, b) => compare(a.top, b.top))[0].id;
 }
 
-/** Langue préférée, puis hauteur si la qualité ou la limite décide. À égalité, l'ordre réglé par la personne reste. */
+/** Langue préférée, puis hauteur. À égalité, l'ordre réglé par la personne reste. */
 function launchOrder(): (a: QualityItem, b: QualityItem) => number {
   const { qualitySort, languageOrder } = getSourcePriorityPrefs().categories.moviesTv;
   const languages = enabledIds(languageOrder);
@@ -179,7 +185,7 @@ export function pickAutoSelectedLanguage(
  *   2. **Hoster** — ordre défini par `overrides[topLevel]` si présent, sinon
  *      `hosterOrder` global.
  *
- * Si Films/Séries sont triés par qualité ou limités, la hauteur passe entre les deux.
+ * La hauteur passe entre les deux.
  *
  * Les items sans champ langue (ou dont la valeur ne match aucune langue
  * activée) sont classés après ceux avec une langue activée. C'est ce qui
@@ -241,7 +247,8 @@ export function sortHostersByPriority<
 
   return keyed
     .sort((a, b) => {
-      const langDiff = qualitySort === 'manual'
+      // Films et séries : la langue n'est souvent écrite que dans le libellé (« Ibdov VOSTFR »).
+      const langDiff = context.category === 'anime'
         ? langRank(a.item) - langRank(b.item)
         : compareLanguages(a.item, b.item, langOrderEnabled);
       if (langDiff !== 0) return langDiff;

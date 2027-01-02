@@ -42,8 +42,8 @@ export default function HistoryStats({ watched }: { watched: WatchItem[] }) {
   const movies = watched.filter((item) => item.type === 'movie').length;
   const series = watched.filter((item) => item.type === 'tv').length;
   const stats = [
-    { key: 'movies', label: t('profilePage.history.stats.moviesSeen'), value: movies.toLocaleString(i18n.language) },
-    { key: 'series', label: t('profilePage.history.stats.series'), value: series.toLocaleString(i18n.language) },
+    { key: 'movies', label: t('profilePage.history.stats.moviesSeen', { count: movies }), value: movies.toLocaleString(i18n.language) },
+    { key: 'series', label: t('profilePage.history.stats.series', { count: series }), value: series.toLocaleString(i18n.language) },
     ...(hours === null ? [] : [{
       key: 'hours',
       label: t('profilePage.history.stats.inYear', { year }),

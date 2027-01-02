@@ -56,11 +56,7 @@ export function extractFirst(first: Lang, over: boolean, prefer: Lang, device: L
   return over && device.indexOf(first) >= 0 ? first : null;
 }
 
-/** Classe de qualité la plus proche : 972 → 1080p, 2160 → 4K. */
-export function quality(h: number): string {
-  const c = [2160, 1440, 1080, 720, 576, 480, 360, 240].reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));
-  return c === 2160 ? '4K' : `${c}p`;
-}
+export { qualityName as quality } from '../../../../src/utils/qualityRule';
 /** Nom courant d'un codec, pour les messages. */
 export function codecName(codec: string): string {
   const names: Array<[RegExp, string]> = [[/^(hvc|hev)/, 'HEVC'], [/^avc/, 'H.264'], [/^(dvh|dva)/, 'Dolby Vision'], [/^av01/, 'AV1'], [/^vp0?9/, 'VP9'], [/^ac-3/, 'Dolby Digital'], [/^ec-3/, 'Dolby Digital Plus'], [/^dts/i, 'DTS'], [/^mp4a/, 'AAC']];

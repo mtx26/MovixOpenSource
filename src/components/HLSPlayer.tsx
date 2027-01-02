@@ -8,7 +8,9 @@ import PlayPauseIcon from '@/components/PlayPauseIcon';
 import { getFrembedBase } from '../utils/frembedConfig';
 import React, { useEffect, useLayoutEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle, memo, useMemo, useSyncExternalStore } from 'react';
 import type HlsType from 'hls.js';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, Rewind, FastForward, Volume1, ChevronRight, PictureInPicture, Users, Loader2, Repeat, Cast, Airplay, Info, X, Copy, Check, Lock, Gauge, Scissors, MoreHorizontal } from 'lucide-react';
+import { useMeasuredQuality } from '../hooks/useSourceMeasures';
+import { setMeasure } from '../utils/sourceQuality';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, Settings, Rewind, FastForward, Volume1, ChevronRight, PictureInPicture, Users, Loader2, Repeat, Cast, Airplay, Info, X, Copy, Check, Lock, Scissors, MoreHorizontal } from 'lucide-react';
 import { SmoothRange } from '@/components/ui/SmoothRange';
 import { formatVolumePercent } from '@/utils/playerVolume';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -494,11 +496,16 @@ const getInitialSourceQualityState = (): Record<string, string> => {
   return Object.fromEntries(sourceStreamQualityCache.entries());
 };
 
-const SourceQualityMeta = ({ qualityLabel, isActive = false }: { qualityLabel: string; isActive?: boolean }) => {
+/** [detected] : ce que le lecteur a vu en lisant ce lien ; [declared] : la qualité annoncée par le site. */
+const SourceQualityMeta = ({ url, detected, declared, isActive = false }: { url: string; detected?: string | null; declared?: string | null; isActive?: boolean }) => {
   const { t } = useTranslation();
+  const measured = useMeasuredQuality(url);
+  const qualityLabel = detected ?? measured ?? declared;
   const [isTooltipVisible, setIsTooltipVisible] = useState(false);
-  const hasEstimatedBitrate = /~\s*\d+\s*kbps/i.test(qualityLabel);
+  const hasEstimatedBitrate = /~\s*\d+\s*kbps/i.test(qualityLabel ?? '');
   const labelClassName = `text-[11px] ${isActive ? 'text-white' : 'text-gray-500'}`;
+
+  if (!qualityLabel) return null;
 
   if (!hasEstimatedBitrate) {
     return (
@@ -2655,8 +2662,11 @@ const [, setIsBuffering] = useState(false);
     }
   }, []);
 
-  const rememberSourceQuality = useCallback((sourceUrl?: string | null, qualityLabel?: string | null) => {
+  const rememberSourceQuality = useCallback((sourceUrl?: string | null, qualityLabel?: string | null, heights: number[] = []) => {
     if (!sourceUrl || !qualityLabel) return;
+
+    // Lu par le lecteur : ce lien n'est plus à mesurer.
+    if (heights.length > 0) setMeasure(sourceUrl, heights);
 
     const cacheKeys = getSourceQualityCacheKeys(sourceUrl);
     let cacheChanged = false;
@@ -2687,16 +2697,13 @@ const [, setIsBuffering] = useState(false);
     }
   }, []);
 
-  const getSourceQualityLabel = useCallback((sourceUrl?: string | null, fallbackQuality?: string | number | null, sourceLabel?: string): string | null => {
-    if (!sourceUrl) return null;
-
-    const detectedQuality = getSourceQualityCacheKeys(sourceUrl)
+  const getDetectedQuality = useCallback((sourceUrl: string): string | undefined => (
+    getSourceQualityCacheKeys(sourceUrl)
       .map(cacheKey => sourceStreamQualities[cacheKey] || sourceStreamQualityCache.get(cacheKey))
-      .find((quality): quality is string => Boolean(quality));
-    if (detectedQuality) {
-      return detectedQuality;
-    }
+      .find((quality): quality is string => Boolean(quality))
+  ), [sourceStreamQualities]);
 
+  const getDeclaredQuality = useCallback((fallbackQuality?: string | number | null, sourceLabel?: string): string | null => {
     const fallbackLabel = normalizeSourceQualityLabel(fallbackQuality);
     if (!fallbackLabel) {
       return null;
@@ -2713,105 +2720,20 @@ const [, setIsBuffering] = useState(false);
     }
 
     return fallbackLabel;
-  }, [normalizeSourceQualityLabel, sourceStreamQualities]);
+  }, [normalizeSourceQualityLabel]);
 
   const renderSourceQualityMeta = useCallback((sourceUrl?: string | null, isActive = false, fallbackQuality?: string | number | null, sourceLabel?: string) => {
-    const qualityLabel = getSourceQualityLabel(sourceUrl, fallbackQuality, sourceLabel);
-    if (!qualityLabel) return null;
+    if (!sourceUrl) return null;
 
     return (
-      <SourceQualityMeta qualityLabel={qualityLabel} isActive={isActive} />
+      <SourceQualityMeta
+        url={sourceUrl}
+        detected={getDetectedQuality(sourceUrl)}
+        declared={getDeclaredQuality(fallbackQuality, sourceLabel)}
+        isActive={isActive}
+      />
     );
-  }, [getSourceQualityLabel]);
-
-  // --- Bulk HLS quality scan (settings "Vérifier la qualité") ---
-  // Fills the per-source quality badges (resolution • bitrate) for every premium
-  // HLS link at once, instead of only the source currently playing. Reuses
-  // rememberSourceQuality so the existing badges light up as each link resolves.
-  const [hlsQualityScan, setHlsQualityScan] = useState<{ status: 'idle' | 'running'; done: number; total: number }>({ status: 'idle', done: 0, total: 0 });
-  const hlsQualityScanCancelledRef = useRef(false);
-  useEffect(() => () => { hlsQualityScanCancelledRef.current = true; }, []);
-
-  const probeM3u8Quality = useCallback((url: string, HlsCtor: typeof HlsType): Promise<void> => {
-    if (!url || url === '#') return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      let settled = false;
-      const hls = new HlsCtor({
-        ...createHlsConfig(url),
-        autoStartLoad: false,
-        startFragPrefetch: false,
-      });
-      const finish = () => { if (settled) return; settled = true; clearTimeout(timer); try { hls.destroy(); } catch { /* noop */ } resolve(); };
-      const timer = setTimeout(finish, 12000); // ponytail: 12s per link, dead links resolve empty instead of stalling the scan
-      hls.on(HlsCtor.Events.MANIFEST_PARSED, (_e, data) => {
-        const levels = data?.levels || [];
-        const qualityOptions = buildHlsQualityOptions(levels);
-        const top = [...levels].sort((a, b) => (b.height || 0) - (a.height || 0))[0];
-        const qualityLabel = qualityOptions.length > 1
-          ? formatAvailableHlsQualities(qualityOptions)
-          : formatDetectedStreamQuality(top);
-        rememberSourceQuality(url, qualityLabel);
-        finish();
-      });
-      hls.on(HlsCtor.Events.ERROR, (_e, data) => { if (data?.fatal) finish(); });
-      try { hls.loadSource(url); } catch { finish(); }
-    });
-  }, [formatDetectedStreamQuality, rememberSourceQuality]);
-
-  const probeFileQuality = useCallback((url: string): Promise<void> => {
-    if (!url || url === '#') return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      let settled = false;
-      const video = document.createElement('video');
-      video.preload = 'metadata';
-      video.muted = true;
-      const finish = () => { if (settled) return; settled = true; clearTimeout(timer); video.removeAttribute('src'); video.load(); resolve(); };
-      const timer = setTimeout(finish, 12000);
-      video.addEventListener('loadedmetadata', () => {
-        rememberSourceQuality(url, formatDetectedStreamQuality({ width: video.videoWidth, height: video.videoHeight }));
-        finish();
-      });
-      video.addEventListener('error', finish);
-      video.src = url;
-    });
-  }, [formatDetectedStreamQuality, rememberSourceQuality]);
-
-  const runHlsQualityScan = useCallback(async () => {
-    const urls: string[] = [];
-    const pushUrl = (u?: string | null) => { if (u && u !== '#' && !urls.includes(u)) urls.push(u); };
-    pushUrl(adFreeM3u8Url);
-    (mp4Sources || []).forEach(s => pushUrl(s.url));
-    (darkinoSources || []).forEach(s => pushUrl(s.m3u8));
-    (nexusHlsSources || []).forEach(s => pushUrl(s.url));
-    (nexusFileSources || []).forEach(s => pushUrl(s.url));
-    (purstreamSources || []).forEach(s => pushUrl(s.url));
-
-    if (urls.length === 0) { setHlsQualityScan({ status: 'idle', done: 0, total: 0 }); return; }
-
-    hlsQualityScanCancelledRef.current = false;
-    setHlsQualityScan({ status: 'running', done: 0, total: urls.length });
-    const HlsCtor = Hls || await loadHls();
-
-    const isDirectFile = (u: string) => /\.(mp4|mkv|webm|avi|mov|m4v)(\?|$)/i.test(u);
-    const CONCURRENCY = 4; // ponytail: fixed pool, tune if proxies complain
-    let done = 0;
-    for (let i = 0; i < urls.length; i += CONCURRENCY) {
-      if (hlsQualityScanCancelledRef.current) break;
-      const chunk = urls.slice(i, i + CONCURRENCY);
-      await Promise.all(chunk.map(u =>
-        (isDirectFile(u) ? probeFileQuality(u) : probeM3u8Quality(u, HlsCtor))
-          .catch(() => { /* noop */ })
-          .finally(() => {
-            done += 1;
-            if (!hlsQualityScanCancelledRef.current) setHlsQualityScan(prev => ({ ...prev, done }));
-          })
-      ));
-    }
-    if (!hlsQualityScanCancelledRef.current) {
-      setHlsQualityScan({ status: 'idle', done: 0, total: 0 });
-      toast.success(t('watch.qualityCheckDone'));
-    }
-  }, [Hls, adFreeM3u8Url, mp4Sources, darkinoSources, nexusHlsSources, nexusFileSources, purstreamSources, probeM3u8Quality, probeFileQuality, t]);
+  }, [getDetectedQuality, getDeclaredQuality]);
 
   const handleCopySourceUrl = useCallback(async (event: React.MouseEvent<HTMLButtonElement>, sourceUrl?: string | null) => {
     event.stopPropagation();
@@ -4033,7 +3955,7 @@ const [, setIsBuffering] = useState(false);
             estimatedBitrate: estimatedBitrate !== null,
           });
 
-          rememberSourceQuality(normalizedSrc, qualityLabel);
+          rememberSourceQuality(normalizedSrc, qualityLabel, video.videoHeight > 0 ? [video.videoHeight] : []);
         })();
       };
 
@@ -4130,7 +4052,7 @@ const [, setIsBuffering] = useState(false);
           ? formatAvailableHlsQualities(qualityOptions)
           : formatDetectedStreamQuality(level);
 
-        rememberSourceQuality(normalizedSrc, qualityLabel);
+        rememberSourceQuality(normalizedSrc, qualityLabel, qualityOptions.map(({ height }) => height));
       };
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
@@ -10302,23 +10224,6 @@ const [, setIsBuffering] = useState(false);
                   <div key={`group_${groupIndex}`} className="mb-6">
                     <div className="flex items-center justify-between gap-2 mb-2 px-2">
                       <h4 className="text-gray-400 text-xs uppercase tracking-wider">{group.title}</h4>
-                      {group.type === 'hls' && (
-                        hlsQualityScan.status === 'running' ? (
-                          <span className="flex items-center gap-1.5 text-xs text-gray-400 whitespace-nowrap">
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            {hlsQualityScan.done}/{hlsQualityScan.total}
-                          </span>
-                        ) : (
-                          <button
-                            onClick={runHlsQualityScan}
-                            title={t('watch.qualityCheckTitle')}
-                            className="flex items-center gap-1 text-xs px-2 py-1 rounded-[10px] bg-white/10 hover:bg-white/20 text-gray-300 hover:text-white whitespace-nowrap"
-                          >
-                            <Gauge className="w-3.5 h-3.5" />
-                            {t('watch.qualityCheck')}
-                          </button>
-                        )
-                      )}
                     </div>
                     {group.sources.map(source => {
                       // Skip rendering individual VOSTFR sources here, they are handled in the dropdown
@@ -13441,8 +13346,6 @@ const [, setIsBuffering] = useState(false);
             handleSourceChange,
             renderSourceQualityMeta,
             renderCopySourceButton,
-            hlsQualityScan,
-            runHlsQualityScan,
             showDarkinoMenu,
             showOmegaMenu,
             showCoflixMenu,

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { nextAnimeSource, orderAnimeSources } from '../src/utils/animeSources.ts';
-import { rememberHeight } from '../src/utils/sourceQuality.ts';
+import { setMeasure } from '../src/utils/sourceQuality.ts';
 import { sourceFunction } from './helpers/sourceFunction.mjs';
 
 const PAGE = 'src/pages/Watch/WatchAnime.tsx';
@@ -74,10 +74,10 @@ test('anime : ni sous-titres en ligne ni passages, rangés selon les numéros de
 
 test('la qualité décide dans une langue, sans jamais passer devant elle', () => {
   const sources = [source('q480', 'vostfr'), source('q1080', 'vostfr'), source('q4k', 'vf'), source('muet', 'vostfr')];
-  rememberHeight('q480', 480);
-  rememberHeight('q1080', 1080);
-  rememberHeight('q4k', 2160);
-  rememberHeight('muet', 0);
+  setMeasure('q480', [480]);
+  setMeasure('q1080', [1080]);
+  setMeasure('q4k', [2160]);
+  setMeasure('muet', 'dead');
   assert.deepEqual(urls(orderAnimeSources(sources, 'vostfr', 'best')), ['q1080', 'q480', 'muet', 'q4k']);
   assert.deepEqual(urls(orderAnimeSources(sources, 'vostfr', 'lowest')), ['q480', 'q1080', 'muet', 'q4k']);
   assert.deepEqual(urls(orderAnimeSources(sources, 'vostfr')), ['q1080', 'q480', 'muet', 'q4k']);

@@ -1989,11 +1989,6 @@
     "voSubtitledFr": "OV Subtitled FR",
     "unknownLang": "Unknown",
     "sourcesPremiumHLS": "Premium HLS Sources",
-    "qualityCheck": "Check quality",
-    "qualityCheckTitle": "Check the quality of all links",
-    "qualityCheckWarning": "This can take a while",
-    "qualityCheckConfirm": "Confirm",
-    "qualityCheckDone": "Quality check complete",
     "streamQuality": "Video quality",
     "qualityAuto": "Auto",
     "qualityPlaying": "Playing: {{quality}}",
@@ -2002,6 +1997,7 @@
     "seekStreamingNumber": "SeekStreaming {{number}}",
     "serverNumber": "Server {{number}}",
     "sourceFailed": "This source doesn't work, trying the next one…",
+    "sourceNotResponding": "Not responding",
     "embedPlayers": "Embed Players",
     "voVostfrPlayer": "VO/VOSTFR Player {{n}}",
     "voVostfrPlayers": "VO/VOSTFR Players",
@@ -3480,7 +3476,7 @@
         "lowest": "Lowest quality"
       },
       "qualitySortHint": {
-        "manual": "Your preferred version first, then a source in 720p or higher. The source order below breaks ties.",
+        "manual": "Your preferred version first, then the highest quality up to 1080p. The source order below breaks ties.",
         "best": "Best and Lowest first measure the sources of the preferred version.",
         "lowest": "Best and Lowest first measure the sources of the preferred version."
       },
@@ -7212,8 +7208,10 @@
     },
     "history": {
       "stats": {
-        "moviesSeen": "movies watched",
-        "series": "series",
+        "moviesSeen_one": "movie watched",
+        "moviesSeen_other": "movies watched",
+        "series_one": "series",
+        "series_other": "series",
         "hours": "{{hours}} h",
         "inYear": "in {{year}}"
       },
@@ -9751,7 +9749,7 @@
     "prioriteSources": {
       "title": "Source priority",
       "heroSub": "Reorder sources and hosters, pin your favorites, create custom hosters with regex.",
-      "introBody": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and picks one: your preferred language first, then a source in 720p or higher. The source order breaks ties, and a pinned source goes first. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home.",
+      "introBody": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and picks one: your preferred language first, then the highest quality up to 1080p. The source order breaks ties, and a pinned source goes first. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home.",
       "whereTitle": "Where to find it",
       "whereBody": "Go to Settings → Priority. Two tabs: Movies & Series on one side, Anime on the other (anime is sorted by language: VF, VOSTFR, VJ, VA…). Each tab has a Sources list (top-level) and a Hoster Order list (Voe, Uqload, etc.).",
       "stepsTitle": "The 4 main actions",
