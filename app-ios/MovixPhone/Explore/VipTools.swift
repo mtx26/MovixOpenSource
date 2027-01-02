@@ -339,8 +339,11 @@ struct DebridScreen: View {
     private func row(_ item: DebridItem) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: item.filename.isEmpty ? item.source : item.filename).font(.subheadline.weight(.semibold)).lineLimit(2)
-            Text(verbatim: [item.service.name, item.size > 0 ? Int64(item.size).formatted(.byteCount(style: .file).locale(model.language.locale)) : nil]
-                .compactMap(\.self).joined(separator: " · ")).font(.footnote).foregroundStyle(Ink.muted)
+            HStack(spacing: 6) {
+                Text(verbatim: item.service.name)
+                if item.size > 0 { Text(verbatim: Int64(item.size).formatted(.byteCount(style: .file).locale(model.language.locale))) }
+            }
+            .font(.footnote).foregroundStyle(Ink.muted)
             HStack(spacing: 10) {
                 Button { if let url = URL(string: item.link) { openURL(url) } } label: { Text("Télécharger") }.buttonStyle(WideButtonStyle())
                 Button {

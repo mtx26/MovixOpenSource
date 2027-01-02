@@ -98,6 +98,8 @@ struct UhdScreen: View {
         var revision: Int
     }
 
+    private var text: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
         Page(title: "En 4K") {
             if let board {
@@ -134,14 +136,13 @@ struct UhdScreen: View {
 
     @ViewBuilder
     private func content(_ board: UhdBoard) -> some View {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        func match(_ list: [UhdBoard.Title]) -> [UhdBoard.Title] { text.isEmpty ? list : list.filter { $0.title.localizedStandardContains(text) } }
         if text.isEmpty, let first = board.available.first { hero(first) }
         HStack(spacing: 8) {
             ForEach(Part.allCases, id: \.self) { one in Chip(label: Text(one.label), selected: part == one) { part = one } }
         }
         .padding(.horizontal, Ink.side)
-        let shown = match(part == .soon ? board.upcoming : board.available.filter { ($0.kind == "tv") == (part == .series) })
+        let shown = (part == .soon ? board.upcoming : board.available.filter { ($0.kind == "tv") == (part == .series) })
+            .filter { text.isEmpty || $0.title.localizedStandardContains(text) }
         if shown.isEmpty {
             StateView(icon: "film", title: text.isEmpty ? "Aucun titre pour le moment" : "Aucun résultat pour « \(text) »")
         } else if part == .soon {
