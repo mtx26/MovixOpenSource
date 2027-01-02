@@ -142,6 +142,7 @@ struct RequestsScreen: View {
     @State private var filter = RequestFilter()
     @State private var feed = RequestFeed()
     @State private var attempt = 0
+    @State private var showsGuide = false
 
     private var query: RequestFeed.Query {
         RequestFeed.Query(scope: scope, filter: scope == .all ? filter : RequestFilter(), profile: model.accounts.account?.profileId, attempt: attempt)
@@ -202,6 +203,8 @@ struct RequestsScreen: View {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             }
         }
+        .toolbar { Button { showsGuide = true } label: { Label("Lexique des demandes", systemImage: "info.circle") } }
+        .sheet(isPresented: $showsGuide) { RequestGuide() }
         .onChange(of: model.accounts.account == nil) { scope = .all }
         .task(id: query) { await feed.load(query, from: model.accounts) }
     }

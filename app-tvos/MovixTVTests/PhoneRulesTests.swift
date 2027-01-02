@@ -56,6 +56,18 @@ struct PhoneRulesTests {
         #expect(DataForm.imported(Data("[1]".utf8)) == nil && DataForm.imported(Data("rien".utf8)) == nil)
     }
 
+    @Test func picturesAreSortedLikeTheSite() throws {
+        let data = Data(#"{"backdrops":[{"file_path":"/a.jpg","vote_average":10,"vote_count":1},{"file_path":"/b.jpg","vote_average":8,"vote_count":20,"iso_639_1":"fr"}],"posters":[],"logos":[{"file_path":"/l.svg"}]}"#.utf8)
+        let found = try JSONDecoder().decode(TitlePictures.self, from: data)
+        #expect(found.sorted(.backdrops).map(\.path) == ["/b.jpg", "/a.jpg"])
+        #expect(found.logos.first?.url("w500")?.absoluteString == "https://image.tmdb.org/t/p/w500/l.png")
+    }
+
+    @Test func requestStatsReadTextAndNumbers() throws {
+        let stats = try JSONDecoder().decode(RequestStats.self, from: Data(#"{"requests":[],"stats":{"total":5,"pending":"2","added_this_month":"1","movies":"3","tv":0}}"#.utf8))
+        #expect(stats.total == 5 && stats.pending == 2 && stats.added == 1 && stats.movies == 3 && stats.shows == 0)
+    }
+
     @Test func resettingASeriesLeavesTheOthers() {
         let values = ["progress_tv_12_s1_e1": "{}", "progress_tv_12_s2_e3": "{}", "progress_tv_123_s1_e1": "{}", "progress_12": "{}"]
         #expect(Library.seriesProgressKeys(values, tvId: 12).sorted() == ["progress_tv_12_s1_e1", "progress_tv_12_s2_e3"])

@@ -246,7 +246,7 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
         case "/api/wishboard/limits":
             return (200, #"{"count":0,"limit":1,"remaining":1,"isVip":false}"#)
         case "/api/wishboard", "/api/wishboard/user/requests", "/api/wishboard/user/votes":
-            return (200, json(["requests": requests, "has_more": false]))
+            return (200, json(["requests": requests, "has_more": false, "stats": ["total": 318, "pending": "42", "added_this_month": "7", "movies": "190", "tv": "128"]]))
         case "/api/profiles":
             return profileRoute(method: method, id: nil, body: body)
         case "/api/watchparty/public":

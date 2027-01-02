@@ -28,6 +28,7 @@ struct DetailsScreen: View {
     @State private var clips: [VideoClip] = []
     @State private var votes = TitleVotes()
     @State private var trailer: VideoClip?
+    @State private var showsPictures = false
     @State private var part: Part?
     @State private var unfolded = false
     /// L'en-tête est passé sous la barre du haut : elle prend un fond, le titre et le bouton principal.
@@ -107,6 +108,7 @@ struct DetailsScreen: View {
             Button("Voter sur le site") { openURL(SiteLink.title(item, host: model.accounts.siteHost)) }
         } message: { Text("Movix vérifie les votes sur son site. Tu peux voter là-bas, le résultat s'affichera ici.") }
         .sensoryFeedback(.success, trigger: votes.votes?.mine) { _, new in new != nil }
+        .sheet(isPresented: $showsPictures) { PictureGallery(item: shown) }
         .fullScreenCover(item: $trailer) { clip in
             TrailerScreen(clip: clip, title: shown.title).environment(\.locale, model.language.locale)
         }
@@ -334,6 +336,7 @@ struct DetailsScreen: View {
                 MovieAlertMenu(item: item, releases: details.releases)
                 ShowAlertMenu(details: details)
                 if !hideComments { Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") } }
+                Button { showsPictures = true } label: { Label("Images", systemImage: "photo.on.rectangle") }
                 if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
                     Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
                 }

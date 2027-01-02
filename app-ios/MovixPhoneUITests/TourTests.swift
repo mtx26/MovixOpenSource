@@ -186,6 +186,10 @@ final class TourTests: XCTestCase {
             back()
         }
         open("Greenlight", as: "u34-demandes", wait: 1)
+        open("Lexique des demandes", as: "u34b-lexique", wait: 2)
+        XCTAssertTrue(app.staticTexts["Statistiques"].firstMatch.exists, "Les chiffres des demandes s'affichent")
+        app.buttons["Fermer"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
         open("Demander un titre", as: "u35-demande-type", wait: 2)
         open("Film", as: "u36-demande-titre", wait: 1)
         let wanted = app.textFields["Rechercher un film"].firstMatch
@@ -221,6 +225,10 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(poster.waitForExistence(timeout: 15))
         poster.tap()
         Thread.sleep(forTimeInterval: 6)
+        open("Plus", as: "u49a-plus", wait: 2)
+        open("Images", as: "u49b-images", wait: 6)
+        app.buttons["Fermer"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
         app.navigationBars.buttons["Commentaires"].firstMatch.tap()
         snapshot("u50-commentaires", wait: 3)
         let comment = app.descendants(matching: .any)["comment-field"].firstMatch
