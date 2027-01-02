@@ -306,8 +306,8 @@ struct SessionsForm: View {
             if let sessions {
                 ForEach(sessions) { row($0) }
                 if sessions.isEmpty { Text("Aucune session active") }
-            } else if problem == nil, model.accounts.account != nil {
-                ProgressView().frame(maxWidth: .infinity)
+            } else if model.accounts.account != nil {
+                if problem == nil { ProgressView().frame(maxWidth: .infinity) } else { Button("Réessayer") { Task { await load() } } }
             }
         }
         .overlay { if model.accounts.account == nil { StateView(icon: "person.crop.circle", title: "Connecte-toi pour voir tes sessions.") } }

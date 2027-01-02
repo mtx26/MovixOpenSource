@@ -142,5 +142,27 @@ struct PhoneRulesTests {
     @Test func everyGuideOfTheSiteIsThere() {
         #expect(HelpGuide.all(english: false).count == HelpGuide.all(english: true).count && HelpGuide.all(english: false).count > 20)
     }
+
+    /// Roulette : les filtres valent pour les films et les séries, sauf quand l'autre type n'a pas l'équivalent.
+    @Test func rouletteFilters() {
+        let action = DiscoverFilter(genres: [28], minRating: 7)
+        let both = SurpriseKind.filters(action, for: nil)
+        #expect(both.map(\.type) == [.movie, .tv])
+        #expect(both.map(\.genres) == [[28], [10759]])
+        #expect(both.allSatisfy { $0.minRating == 7 })
+        #expect(SurpriseKind.filters(DiscoverFilter(genres: [27]), for: nil).map(\.type) == [.movie])
+        #expect(SurpriseKind.filters(DiscoverFilter(person: .init(id: 1, name: "A")), for: nil).map(\.type) == [.movie])
+        #expect(SurpriseKind.filters(DiscoverFilter(type: .tv), for: .series).map(\.type) == [.tv])
+        #expect(SurpriseKind.filters(DiscoverFilter(), for: .anime).allSatisfy { $0.anime && $0.genres == [16] })
+    }
+
+    /// Changer le délai garde le reste de l'alerte, et la réactive.
+    @Test func alertDelay() throws {
+        let raw = ReleaseAlerts.add(nil, movie: MediaItem(id: 9, type: .movie, title: "Film", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil),
+                                    release: .cinema, airDate: "2030-01-10", daysBefore: 1)
+        let alert = try #require(TitleAlert.all([ReleaseAlerts.moviesKey: raw]).first)
+        let after = try #require(TitleAlert.all([ReleaseAlerts.moviesKey: alert.delayed(raw, by: 3)]).first)
+        #expect((after.daysBefore, after.airDate, after.name) == (3, "2030-01-10", "Film"))
+    }
 }
 #endif

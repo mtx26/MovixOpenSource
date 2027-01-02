@@ -670,11 +670,7 @@ private struct ActionLabel: View {
 
 /// Délais proposés, pour un film comme pour une série.
 private func alertDelays(_ add: @escaping (Int) -> Void) -> some View {
-    Group {
-        Button("Le jour même") { add(0) }
-        Button("1 jour avant") { add(1) }
-        Button("7 jours avant") { add(7) }
-    }
+    ForEach(TitleAlert.delays, id: \.self) { days in Button { add(days) } label: { TitleAlert.delay(days) } }
 }
 
 /// « M'alerter » pour toute une série : chaque nouvel épisode. Rien pour une série finie, sauf pour retirer une alerte posée.

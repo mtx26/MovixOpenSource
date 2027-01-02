@@ -85,32 +85,68 @@ struct TopTenScreen: View {
 struct SurpriseScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @State private var kind = SurpriseKind.movie
-    @State private var pool: [SurpriseKind: [MediaItem]] = [:]
-    @State private var pick: MediaItem?
+    /// `nil` : films et séries.
+    @State private var kind: SurpriseKind?
+    @State private var filter = DiscoverFilter(minRating: 6)
+    @State private var providers: [StreamingProvider] = []
+    @State private var choosing = false
+    /// Titres tirés à chaque lancer.
+    @State private var throwCount = 1
+    @State private var pool: [MediaItem] = []
+    @State private var results: [MediaItem] = []
+    /// Choix du tirage à l'écran.
+    @State private var shown: DrawKey?
     @State private var failure: Lucky.Failure?
     @State private var drag: CGFloat = 0
 
     var body: some View {
         Page(title: "Roulette") {
-            Picker("Type", selection: $kind) { ForEach(SurpriseKind.allCases, id: \.self) { Text($0.label).tag($0) } }
-                .pickerStyle(.segmented).padding(.horizontal, Ink.side)
+            Picker("Type", selection: $kind) {
+                Text("Tout").tag(SurpriseKind?.none)
+                ForEach(SurpriseKind.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+            }
+            .pickerStyle(.segmented).padding(.horizontal, Ink.side)
+            HStack(spacing: 10) {
+                Chip(label: filter.count == 0 ? Text("Filtres") : Text("Filtres (\(filter.count))"), icon: "slider.horizontal.3") { choosing = true }
+                Menu {
+                    Picker("Lancers", selection: $throwCount) { ForEach([1, 3, 5, 10], id: \.self) { Self.count($0).tag($0) } }
+                } label: { MenuLabel(Self.count(throwCount)) }
+            }
+            .padding(.horizontal, Ink.side)
             if failure == .nothing {
-                StateView(icon: "lock", title: "Rien pour ce profil ici")
+                StateView(icon: "film.stack", title: "Aucun titre", detail: "Essaie avec d'autres filtres.")
             } else if failure == .down {
                 StateView(icon: "wifi.slash", title: "Tirage impossible", action: "Réessayer") { Task { await draw() } }
-            } else if let pick {
-                card(pick)
+            } else if let first = results.first {
+                card(first)
+                if results.count > 1 {
+                    VStack(alignment: .leading, spacing: 12) {
+                        BlockTitle("Tous les résultats").padding(.horizontal, Ink.side)
+                        PosterGrid(items: results) {}
+                    }
+                }
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(100)
             }
         }
-        .sensoryFeedback(.impact, trigger: pick?.key)
-        // Autre limite d'âge : le titre tiré avant ne reste pas à l'écran.
-        .onChange(of: model.catalogRevision) { (pool, pick) = ([:], nil) }
-        .onChange(of: kind) { pick = nil }
-        .task(id: "\(kind)|\(model.catalogRevision)") { await draw() }
+        .sensoryFeedback(.impact, trigger: results.map(\.key))
+        .onChange(of: kind) { filter = filter.with(type: kind == .series ? .tv : .movie) }
+        .filterSheet($choosing, $filter, $providers, done: "Relancer")
+        // Autre choix ou autre limite d'âge : les titres tirés avant ne restent pas à l'écran.
+        .task(id: key) {
+            // Retour depuis une fiche : le tirage reste.
+            guard key != shown || results.isEmpty else { return }
+            (pool, results, shown) = ([], [], key)
+            await draw()
+        }
+        .onChange(of: throwCount) { Task { await draw() } }
     }
+
+    private static func count(_ throwCount: Int) -> Text { throwCount == 1 ? Text("1 lancer") : Text("\(throwCount) lancers") }
+
+    private var key: DrawKey { DrawKey(kind: kind, filter: filter, revision: model.catalogRevision) }
+
+    private struct DrawKey: Equatable { var kind: SurpriseKind?; var filter: DiscoverFilter; var revision: Int }
 
     private func card(_ item: MediaItem) -> some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -144,16 +180,17 @@ struct SurpriseScreen: View {
     }
 
     private func draw() async {
-        let kind = kind
+        let asked = key
         failure = nil
-        if pool[kind, default: []].isEmpty {
-            let drawn = await kind.draw(model.catalog)
-            guard !Task.isCancelled else { return }
-            pool[kind] = drawn.titles.shuffled()
+        if pool.count < throwCount {
+            let drawn = await SurpriseKind.draw(model.catalog, SurpriseKind.filters(filter, for: kind))
+            guard !Task.isCancelled, asked == key else { return }
+            pool = drawn.titles.shuffled()
             if let failure = drawn.failure { return self.failure = failure }
         }
-        guard let next = pool[kind]?.popLast() else { return }
-        withAnimation(.easeOut(duration: 0.25)) { pick = next }
+        let next = Array(pool.suffix(throwCount))
+        pool.removeLast(next.count)
+        withAnimation(.easeOut(duration: 0.25)) { results = next }
     }
 }
 

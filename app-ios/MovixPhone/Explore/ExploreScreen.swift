@@ -87,7 +87,6 @@ struct DiscoverScreen: View {
     @State var filter: DiscoverFilter
     @Environment(AppModel.self) private var model
     @State private var providers: [StreamingProvider] = []
-    @State private var providersType: MediaType?
     @State private var choosing = false
 
     private var genres: [Genre] { GenreNames.sorted(filter.type) }
@@ -137,21 +136,7 @@ struct DiscoverScreen: View {
         .background(Ink.background)
         .navigationTitle(title)
         .toolbarTitleDisplayMode(.large)
-        .sheet(isPresented: $choosing) {
-            FilterSheet(filter: $filter, providers: providers, count: chosen.count)
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .environment(model)
-                .environment(\.locale, model.language.locale)
-                .preferredColorScheme(.dark)
-        }
-        .task(id: "\(model.catalogRevision)|\(filter.type)") {
-            let type = filter.type
-            // Jamais la liste de l'autre type, même si celle-ci ne vient pas.
-            if providersType != type { providers = [] }
-            guard let found = try? await model.api.providers(type), !Task.isCancelled else { return }
-            (providers, providersType) = (found, type)
-        }
+        .filterSheet($choosing, $filter, $providers)
     }
 
     static func years(_ range: ClosedRange<Int>) -> Text {
@@ -175,12 +160,55 @@ enum FilterNames {
     }
 }
 
+extension View {
+    /// La feuille « Filtres », et les plateformes du type choisi.
+    func filterSheet(_ shown: Binding<Bool>, _ filter: Binding<DiscoverFilter>, _ providers: Binding<[StreamingProvider]>, done: LocalizedStringKey? = nil) -> some View {
+        modifier(FilterSheetPresenter(shown: shown, filter: filter, providers: providers, done: done))
+    }
+}
+
+private struct FilterSheetPresenter: ViewModifier {
+    @Binding var shown: Bool
+    @Binding var filter: DiscoverFilter
+    @Binding var providers: [StreamingProvider]
+    let done: LocalizedStringKey?
+    @Environment(AppModel.self) private var model
+    @State private var providersType: MediaType?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $shown) {
+                FilterSheet(filter: $filter, providers: providers, done: done)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .environment(model)
+                    .environment(\.locale, model.language.locale)
+                    .preferredColorScheme(.dark)
+            }
+            .task(id: "\(model.catalogRevision)|\(filter.type)") {
+                let type = filter.type
+                // Jamais la liste de l'autre type, même si celle-ci ne vient pas.
+                if providersType != type { providers = [] }
+                guard let found = try? await model.api.providers(type), !Task.isCancelled else { return }
+                (providers, providersType) = (found, type)
+            }
+    }
+}
+
+extension DiscoverFilter {
+    /// Filtres posés.
+    var count: Int {
+        let single: [Bool] = [sort != .popular, years != nil, minRating > 0, provider != nil, origin != nil, language != nil, country != nil, person != nil, votes != nil, runtime != nil]
+        return genres.count + single.count { $0 }
+    }
+}
+
 /// Tous les filtres, une ligne chacun ; toucher une ligne ouvre ses choix dessous, une seule à la fois.
 private struct FilterSheet: View {
     @Binding var filter: DiscoverFilter
     let providers: [StreamingProvider]
-    /// Filtres posés.
-    let count: Int
+    /// Bouton du bas ; par défaut, le nombre de titres trouvés.
+    let done: LocalizedStringKey?
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var opened: Row?
@@ -214,8 +242,8 @@ private struct FilterSheet: View {
             }
             .safeAreaInset(edge: .bottom) {
                 HStack(spacing: 10) {
-                    Button { withAnimation { filter = DiscoverFilter(type: filter.type, anime: filter.anime) } } label: { Text("Effacer (\(count))") }
-                        .buttonStyle(WideButtonStyle(primary: false)).disabled(count == 0)
+                    Button { withAnimation { filter = DiscoverFilter(type: filter.type, anime: filter.anime) } } label: { Text("Effacer (\(filter.count))") }
+                        .buttonStyle(WideButtonStyle(primary: false)).disabled(filter.count == 0)
                     Button { dismiss() } label: { seeLabel }.buttonStyle(WideButtonStyle())
                 }
                 .padding(16)
@@ -231,6 +259,7 @@ private struct FilterSheet: View {
 
     /// Le total de TMDB ne tient pas compte d'une restriction d'âge.
     private var seeLabel: Text {
+        if let done { return Text(done) }
         guard let total, model.accounts.ageLimit == 0 else { return filter.type == .movie ? Text("Voir les films") : Text("Voir les séries") }
         return filter.type == .movie ? Text("Voir \(total) films") : Text("Voir \(total) séries")
     }

@@ -28,6 +28,25 @@ struct TitleAlert: Identifiable, Hashable {
         }.sorted { ($0.airDate ?? "9", $0.id) < ($1.airDate ?? "9", $1.id) }
     }
 
+    static let delays = [0, 1, 2, 3, 7]
+
+    static func delay(_ days: Int) -> Text {
+        switch days {
+        case 0: Text("Le jour même")
+        case 1: Text("1 jour avant")
+        default: Text("\(days) jours avant")
+        }
+    }
+
+    /// La liste du compte, avec un autre délai pour cette alerte ; déjà annoncée, elle le sera de nouveau.
+    func delayed(_ raw: String?, by days: Int) -> String {
+        var map = Library.alertMap(raw)
+        map[id]?["notifyBeforeDays"] = days
+        map[id]?["dismissed"] = false
+        map[id]?["lastNotified"] = nil
+        return Library.text(map)
+    }
+
     /// Celles à annoncer : l'épisode qui a sa propre cloche ne sonne pas une deuxième fois pour sa série.
     static func announced(_ all: [TitleAlert]) -> [TitleAlert] {
         let episodes = Set(all.filter { $0.key == Library.alertsKey }.map(\.id))
@@ -87,6 +106,21 @@ struct AlertsScreen: View {
     }
 
     private func row(_ alert: TitleAlert) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            title(alert)
+            Menu {
+                Picker("Me prévenir", selection: Binding(get: { alert.daysBefore }, set: { model.store.set(alert.key, alert.delayed(model.store[alert.key], by: $0)) })) {
+                    // Un autre délai, choisi sur le site, reste proposé.
+                    ForEach(Set(TitleAlert.delays + [alert.daysBefore]).sorted(), id: \.self) { TitleAlert.delay($0).tag($0) }
+                }
+            } label: { MenuLabel(TitleAlert.delay(alert.daysBefore)) }
+                .accessibilityLabel(Text("Me prévenir"))
+                .accessibilityValue(TitleAlert.delay(alert.daysBefore))
+        }
+        .listRowBackground(Ink.card)
+    }
+
+    private func title(_ alert: TitleAlert) -> some View {
         Button { router.open(MediaItem(id: alert.titleId, type: alert.type, title: alert.name, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)) } label: {
             HStack(spacing: 12) {
                 Image(systemName: "bell.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
@@ -101,7 +135,7 @@ struct AlertsScreen: View {
             .foregroundStyle(.white)
             .contentShape(.rect)
         }
-        .listRowBackground(Ink.card)
+        .buttonStyle(PressStyle())
     }
 }
 
