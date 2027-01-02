@@ -44,7 +44,7 @@ nonisolated enum Airing {
         return try? Date(airstamp, strategy: .iso8601)
     }
 
-    private static func get(_ path: String, _ session: URLSession) async -> Data? {
+    static func get(_ path: String, _ session: URLSession) async -> Data? {
         guard let url = URL(string: "https://api.tvmaze.com/" + path),
               let (data, response) = try? await session.data(for: URLRequest(url: url, timeoutInterval: 5)),
               (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }

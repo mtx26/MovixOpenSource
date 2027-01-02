@@ -391,7 +391,7 @@ final class PlayerController {
             let season = request.season ?? 1, episode = request.episode ?? 1
             if !target.seasons.isEmpty, !target.seasons.contains(season) { return .season }
             var list = seasonEpisodes[season] ?? []
-            if list.isEmpty, !request.isAnimeMode { list = (try? await model.catalog.episodes(tvId: request.tmdbId, season: season)) ?? [] }
+            if list.isEmpty, !request.isAnimeMode { list = (try? await model.catalog.listedEpisodes(tvId: request.tmdbId, season: season)) ?? [] }
             if !list.isEmpty, !list.contains(where: { $0.number == episode }) { return .episode }
         }
         return embeds ? .embeds : .none
@@ -483,12 +483,12 @@ final class PlayerController {
             next = AnimeMode.resume(work, season: season, episode: episode + 1)
             return refreshControls()
         }
-        if let show = try? await model.catalog.details(type: .tv, id: request.tmdbId) {
+        if let show = try? await model.catalog.series(request.tmdbId) {
             guard request == target.request else { return }
             upcomingSeasons = show.upcomingSeasons
             next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
         } else {
-            let list = (try? await model.catalog.episodes(tvId: request.tmdbId, season: season)) ?? []
+            let list = (try? await model.catalog.listedEpisodes(tvId: request.tmdbId, season: season)) ?? []
             guard request == target.request else { return }
             next = Library.nextUnread(list, season: season, episode: episode)
         }
@@ -1013,7 +1013,7 @@ final class PlayerController {
         playTask?.cancel()
         playTask = Task {
             if target.episodeTitle == nil, request.isTv, !request.isAnimeMode {
-                let episodes = (try? await model.catalog.episodes(tvId: request.tmdbId, season: request.season ?? 1)) ?? []
+                let episodes = (try? await model.catalog.listedEpisodes(tvId: request.tmdbId, season: request.season ?? 1)) ?? []
                 if target.request == request { target.episodeTitle = episodes.first { $0.number == request.episode }?.title }
             }
             await start()
@@ -1087,7 +1087,7 @@ final class PlayerController {
         let catalog = model.catalog
         episodesTask = Task { [weak self] in
             for s in order {
-                let list = (try? await catalog.episodes(tvId: r.tmdbId, season: s)) ?? []
+                let list = (try? await catalog.listedEpisodes(tvId: r.tmdbId, season: s)) ?? []
                 guard let self, !Task.isCancelled else { return }
                 guard !list.isEmpty else { continue }
                 self.seasonEpisodes[s] = list

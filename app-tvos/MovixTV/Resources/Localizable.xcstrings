@@ -2581,6 +2581,16 @@
         }
       }
     },
+    "Liste des épisodes de" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episode list from"
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {

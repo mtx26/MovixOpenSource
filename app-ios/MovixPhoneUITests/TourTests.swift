@@ -145,6 +145,24 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(cancel.waitForNonExistence(timeout: 5), "Le téléchargement annulé disparaît")
     }
 
+    /// Série que TVmaze et Netflix découpent autrement ; TVmaze peut ne pas répondre, seule l'image le dit.
+    func testEpisodeListsShow() {
+        launch()
+        tab("Recherche")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("la casa de papel\n")
+        Thread.sleep(forTimeInterval: 6)
+        app.buttons.matching(identifier: "poster").firstMatch.tap()
+        Thread.sleep(forTimeInterval: 10)
+        app.swipeUp(velocity: .slow)
+        snapshot("t57-liste-episodes", wait: 2)
+        if app.buttons["TMDB"].firstMatch.exists, open("TMDB", as: "t58-liste-tmdb", wait: 3) {
+            XCTAssertFalse(app.buttons["Saison 5"].exists, "TMDB compte trois saisons")
+        }
+    }
+
     /// Ce qui demande un compte : liaison, profils, réglages, pages des membres et TV en direct.
     func testMemberScreensOpen() {
         launch()

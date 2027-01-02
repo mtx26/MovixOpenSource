@@ -311,7 +311,8 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             releases: type == .movie ? ReleaseAlerts.days(releaseDates?.results ?? [], primary: releaseDate) : [:],
             next: nextEpisode.flatMap { next in
                 (next.airDate ?? "").isEmpty ? nil : DatedEpisode(season: next.seasonNumber, episode: next.episodeNumber, airDate: next.airDate ?? "")
-            }
+            },
+            tvdbId: externalIds?.tvdbId
         )
     }
 }
@@ -513,13 +514,18 @@ nonisolated struct Details: Sendable {
     var releases: [MovieRelease: String] = [:]
     /// Prochain épisode daté d'une série, pour son alerte.
     var next: DatedEpisode?
+    var tvdbId: Int?
+    /// Listes d'épisodes de la série et celle montrée ; absentes : TMDB seul.
+    var lists: EpisodeLists?
+    var listKind = EpisodeLists.Kind.tmdb
 }
 
 nonisolated struct TmdbExternalIds: Decodable, Sendable {
     var imdbId: String?
+    var tvdbId: Int?
 
     enum CodingKeys: String, CodingKey {
-        case imdbId = "imdb_id"
+        case imdbId = "imdb_id", tvdbId = "tvdb_id"
     }
 }
 
@@ -534,7 +540,8 @@ nonisolated enum TmdbImage {
     static func poster(_ path: String?) -> URL? { url("w342", path) }
     static func landscape(_ path: String?) -> URL? { url("w780", path) }
     static func backdrop(_ path: String?) -> URL? { url("w1280", path) }
-    static func still(_ path: String?) -> URL? { url("w500", path) }
+    /// Une image de TVmaze a déjà son adresse entière.
+    static func still(_ path: String?) -> URL? { path?.hasPrefix("https://") == true ? path.flatMap { URL(string: $0) } : url("w500", path) }
     static func profile(_ path: String?) -> URL? { url("w185", path) }
     /// Photo d'une personne en grand (en-tête de sa filmographie).
     static func portrait(_ path: String?) -> URL? { url("h632", path) }

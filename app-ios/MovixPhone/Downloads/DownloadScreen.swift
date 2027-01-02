@@ -181,7 +181,7 @@ struct DownloadScreen: View {
         if request.isAnimeMode {
             list = await model.anime.series(request.tmdbId).map { AnimeMode.episodes($0, season: season) }
         } else {
-            list = try? await model.catalog.episodes(tvId: request.tmdbId, season: season)
+            list = try? await model.catalog.listedEpisodes(tvId: request.tmdbId, season: season)
         }
         if !Task.isCancelled { episodes = list ?? [] }
     }

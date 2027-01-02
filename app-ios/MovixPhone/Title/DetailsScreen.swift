@@ -58,7 +58,10 @@ struct DetailsScreen: View {
     private struct SeasonKey: Hashable {
         var season: Int?
         var anime: Bool
+        var list = EpisodeLists.Kind.tmdb
     }
+
+    private var seasonKey: SeasonKey { SeasonKey(season: season, anime: animeMode, list: details?.listKind ?? .tmdb) }
 
     private var shown: MediaItem { details?.item ?? item }
 
@@ -90,7 +93,7 @@ struct DetailsScreen: View {
         .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
         // Autre profil pendant que la fiche est ouverte : la restriction est revérifiée.
         .task(id: model.catalogRevision) { await load() }
-        .task(id: SeasonKey(season: season, anime: animeMode)) { await loadEpisodes() }
+        .task(id: seasonKey) { await loadEpisodes() }
         .task(id: item.key) {
             clips = (try? await model.api.videos(type: item.type, id: item.id, language: Settings.language.tmdbCode)) ?? []
         }
@@ -559,6 +562,16 @@ struct DetailsScreen: View {
         season = firstSeason(details)
     }
 
+    /// Autre liste d'épisodes : gardée pour cette série, comme sur le site.
+    private func choose(_ kind: EpisodeLists.Kind, in lists: EpisodeLists) {
+        model.store.set(EpisodeLists.key(item.id), lists.choice(kind, model.store.values))
+        Task {
+            guard let next = try? await model.catalog.series(item.id) else { return }
+            details = next
+            if !seasonNumbers(next).contains(season ?? 0) { season = firstSeason(next) }
+        }
+    }
+
     private func firstSeason(_ details: Details) -> Int? {
         let numbers = seasonNumbers(details)
         return resume.map(\.season).flatMap { numbers.contains($0) ? $0 : nil } ?? numbers.first
@@ -572,6 +585,16 @@ struct DetailsScreen: View {
             ChipRow {
                 ForEach(seasonNumbers(details), id: \.self) { value in
                     Chip(label: seasonLabel(value, details), selected: value == season) { season = value }
+                }
+            }
+            if !animeMode, let lists = details.lists, lists.options.count > 1 {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Liste des épisodes de").font(.subheadline).foregroundStyle(Ink.soft).padding(.horizontal, Ink.side)
+                    ChipRow {
+                        ForEach(lists.options, id: \.self) { kind in
+                            Chip(label: Text(verbatim: kind.name), selected: kind == details.listKind) { choose(kind, in: lists) }
+                        }
+                    }
                 }
             }
             if episodesFailed {
@@ -615,7 +638,8 @@ struct DetailsScreen: View {
             let asksAnime = item.type == .tv && loaded.animation && AnimeMode.allowed(item.id) && anime == nil
             animePending = asksAnime
             if details == nil, item.type == .tv { part = .episodes }
-            details = loaded
+            // Déjà ouverte : la liste d'épisodes choisie reste à l'écran pendant la relecture.
+            if details == nil || item.type == .movie { details = loaded }
             // Série cochée avant la sortie d'un épisode : la marque est revue.
             if model.isIn(.watched, item) { model.settle(loaded.item) }
             if asksAnime {
@@ -624,7 +648,12 @@ struct DetailsScreen: View {
                 anime = found
                 animePending = false
             }
-            if item.type == .tv, season == nil { season = firstSeason(loaded) }
+            if item.type == .tv {
+                let listed = (try? await model.catalog.series(item.id)) ?? loaded
+                guard !Task.isCancelled else { return }
+                details = listed
+                if !seasonNumbers(listed).contains(season ?? 0) { season = firstSeason(listed) }
+            }
         } catch {
             failed = details == nil && !Task.isCancelled
         }
@@ -632,7 +661,7 @@ struct DetailsScreen: View {
 
     private func loadEpisodes() async {
         guard item.type == .tv, let season else { return }
-        let key = SeasonKey(season: season, anime: animeMode)
+        let key = seasonKey
         episodesFailed = false
         // Jamais les épisodes d'une autre saison sous le numéro choisi : ils lanceraient le mauvais.
         if episodesSeason != key { episodes = [] }
@@ -641,7 +670,7 @@ struct DetailsScreen: View {
             episodesSeason = key
             return
         }
-        let found = try? await model.catalog.episodes(tvId: item.id, season: season)
+        let found = try? await model.catalog.listedEpisodes(tvId: item.id, season: season)
         guard !Task.isCancelled else { return }
         guard let found else { return episodesFailed = episodes.isEmpty }
         episodes = found
