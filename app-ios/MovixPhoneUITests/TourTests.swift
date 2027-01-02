@@ -196,7 +196,9 @@ final class TourTests: XCTestCase {
         open("Wrapped", as: "u30a-recit")
         for _ in 0..<4 { app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).tap(); Thread.sleep(forTimeInterval: 1) }
         snapshot("u30b-recit-milieu", wait: 1)
-        for _ in 0..<6 where !app.buttons["Tous mes chiffres"].isHittable { app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).tap(); Thread.sleep(forTimeInterval: 1) }
+        // La page d'après est déjà prête, hors de l'écran : seule sa place dit laquelle est montrée.
+        let numbers = app.buttons["Tous mes chiffres"]
+        for _ in 0..<6 where !(numbers.exists && app.frame.contains(numbers.frame)) { app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.3)).tap(); Thread.sleep(forTimeInterval: 1) }
         snapshot("u30c-recit-fin", wait: 2)
         open("Tous mes chiffres", as: "u30d-chiffres", wait: 2)
         back()

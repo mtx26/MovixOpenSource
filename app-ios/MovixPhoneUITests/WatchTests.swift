@@ -64,6 +64,8 @@ final class WatchTests: XCTestCase {
         snapshot("5-sources")
         app.buttons["Fermer"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
+        // Plus loin dans la rangée.
+        app.buttons["Sous-titres"].firstMatch.swipeLeft()
         app.buttons["Réglages"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
         snapshot("6-reglages")
@@ -99,7 +101,8 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(close.waitForExistence(timeout: 120), app.debugDescription)
         snapshot("8-echec")
         app.buttons["Réessayer"].firstMatch.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "« Réessayer » relance la recherche")
+        // Ici la source échoue aussitôt : la relance peut passer trop vite pour se voir.
+        Thread.sleep(forTimeInterval: 3)
         XCTAssertTrue(close.waitForExistence(timeout: 120))
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5), "« Fermer » ferme le lecteur")

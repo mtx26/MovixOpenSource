@@ -177,17 +177,17 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
         case let path where path.hasPrefix("/api/wrapped/generate/"):
             let year = Int(path.split(separator: "/").last ?? "") ?? 0
             guard year > 2024 else { return (200, #"{"success":true,"wrapped":null,"progress":{"completionPercent":35}}"#) }
-            let titles = [(94997, "House of the Dragon", "tv", 1260), (693134, "Dune : Deuxième partie", "movie", 498), (209867, "Frieren", "anime", 420), (872585, "Oppenheimer", "movie", 181), (155, "The Dark Knight", "movie", 152)]
+            let titles = [(94997, "House of the Dragon", "tv", 1260, "/lP73xk4HGJ9CPxDWouzKzK6j82o.jpg"), (693134, "Dune : Deuxième partie", "movie", 498, "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg"), (209867, "Frieren", "anime", 420, "/j8K7vgF3Kp5T6EwJvez9B4it6CB.jpg"), (872585, "Oppenheimer", "movie", 181, "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg"), (155, "The Dark Knight", "movie", 152, "/pyNXnq8QBWoK3b37RS6C3axwUOy.jpg")]
             let months = [310, 120, 640, 90, 0, 220, 410, 530, 180, 260, 720, 940]
             return (200, json(["success": true, "wrapped": [
                 "year": year, "stats": ["totalMinutes": months.reduce(0, +), "uniqueTitles": 64, "totalActiveDays": 121, "longestStreak": 9, "percentile": 82],
                 "persona": ["title": "Le Voyageur", "emoji": "🚀", "subtitle": "Tu vis mieux dans d'autres mondes"],
-                "topContent": titles.map { ["tmdbId": $0.0, "title": $0.1, "type": $0.2, "minutes": $0.3] },
+                "topContent": titles.map { ["tmdbId": $0.0, "title": $0.1, "type": $0.2, "minutes": $0.3, "poster_path": $0.4] as [String: Any] },
                 "listeningClock": (0..<24).map { ["hour": $0, "minutes": (19...22).contains($0) ? 700 : 80] },
                 "weekday": (1...7).map { ["dow": $0, "minutes": $0 == 1 ? 1400 : 500] },
                 "recordDay": ["date": "2026-11-14", "minutes": 412],
                 "story": [
-                    "race": ["items": titles.prefix(3).map { ["tmdbId": $0.0, "title": $0.1, "type": $0.2, "minutes": $0.3] },
+                    "race": ["items": titles.prefix(3).map { ["tmdbId": $0.0, "title": $0.1, "type": $0.2, "minutes": $0.3, "poster_path": $0.4] as [String: Any] },
                              "months": (1...12).map { ["month": $0, "minutes": [$0 > 8 ? 315 : 0, $0 < 4 ? 166 : 0, 35]] as [String: Any] }],
                     "eras": [["fromMonth": 1, "toMonth": 3, "kind": "genre", "label": "Drame", "share": 52, "coverage": 90],
                              ["fromMonth": 9, "toMonth": 12, "kind": "genre", "label": "Science-Fiction", "share": 64, "coverage": 95]],
