@@ -258,7 +258,7 @@ struct CalendarScreen: View {
                 switch feed.state {
                 case .loading: ProgressView().frame(maxWidth: .infinity).padding(60)
                 case .failed: StateView(icon: "wifi.slash", title: "Calendrier injoignable", action: "Réessayer") { Task { await feed.load(model) } }
-                case .done: StateView(icon: "calendar", title: text.isEmpty ? "Rien de prévu ce jour-là" : "Aucun résultat pour « \(text) »")
+                case .done: StateView(icon: "calendar", title: !text.isEmpty ? "Rien ne correspond à « \(text) » ce mois-ci." : scope == .all ? "Rien de prévu ce jour-là" : "Rien ce jour-là avec ces filtres.")
                 }
             }
             LazyVStack(alignment: .leading, spacing: 0) {

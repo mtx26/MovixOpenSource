@@ -135,6 +135,16 @@ struct SharedListScreen: View {
     @State private var reported = false
     @State private var reportFailed = false
 
+    /// « 6 titres · 4 films · 1 série · 1 saga » : un type absent n'est pas écrit.
+    private var counts: Text {
+        let movies = list.titles.count { $0.type == .movie }, shows = list.titles.count - movies, sagas = list.sagas.count
+        var text = Text("^[\(list.titles.count + sagas) titre](inflect: true)")
+        if movies > 0 { text = text + Text(verbatim: " · ") + Text("^[\(movies) film](inflect: true)") }
+        if shows > 0 { text = text + Text(verbatim: " · ") + Text("^[\(shows) série](inflect: true)") }
+        if sagas > 0 { text = text + Text(verbatim: " · ") + Text("^[\(sagas) saga](inflect: true)") }
+        return text
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -142,7 +152,7 @@ struct SharedListScreen: View {
                     ProfileAvatar(profile: LinkedProfile(id: list.author, name: list.author, avatar: list.avatar), siteHost: model.accounts.siteHost, size: 40)
                     VStack(alignment: .leading) {
                         Text("Par \(list.author)").font(.subheadline.weight(.semibold))
-                        Text("^[\(list.items.count) titre](inflect: true)").font(.caption).foregroundStyle(Ink.muted)
+                        counts.font(.caption).foregroundStyle(Ink.muted)
                     }
                 }
                 .padding(.horizontal, Ink.side)
@@ -244,7 +254,13 @@ struct RequestsScreen: View {
                 StateView(icon: "wifi.slash", title: "Demandes injoignables", action: "Réessayer") { attempt += 1 }
             } else if let requests = feed.items {
                 if requests.isEmpty {
-                    StateView(icon: "text.badge.plus", title: "Aucune demande", detail: "Demande un film ou une série qui manque.")
+                    switch scope {
+                    case .made: StateView(icon: "text.badge.plus", title: "Tu n'as pas encore fait de demande", detail: "Demande un film ou une série qui manque.")
+                    case .voted: StateView(icon: "text.badge.plus", title: "Tu n'as pas encore voté pour une demande")
+                    case .all where filter.type != nil || filter.status != nil || !filter.search.isEmpty:
+                        StateView(icon: "line.3.horizontal.decrease", title: "Aucune demande ne correspond à ces filtres.")
+                    case .all: StateView(icon: "text.badge.plus", title: "Aucune demande", detail: "Demande un film ou une série qui manque.")
+                    }
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 20) {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in

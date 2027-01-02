@@ -27,7 +27,7 @@ private struct LiveList: View {
     var body: some View {
         let shown = guide.shown, favorites = guide.favorites(in: shown), genres = guide.genres
         let apart = Set(favorites.map(\.id)), others = shown.filter { !apart.contains($0.id) }
-        Page(title: "TV en direct", subtitle: Text("Regarde tes chaînes en direct.")) {
+        Page(title: "TV en direct", subtitle: Text("Regarde tes chaînes préférées en direct.")) {
             // Au-delà de trois, les noms ne tiennent plus dans le sélecteur.
             if (2...3).contains(guide.tabs.count) {
                 Picker("Chaînes", selection: Binding(get: { guide.catalog }, set: { if let next = $0 { guide.open(next) } })) {
@@ -96,10 +96,10 @@ private struct LiveRow: View {
                         if channel.webOnly { Text("Seulement sur le site").font(.footnote).foregroundStyle(Ink.muted) } else if let event = channel.event { EventLine(event: event) } else if let genre = channel.genre { LiveGenre.label(genre).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
-                    if let event = channel.event, event.live || event.start != nil {
-                        Text(event.live ? "En direct" : "Imminent").textCase(.uppercase).font(.caption2.weight(.bold))
+                    if channel.event?.live == true {
+                        Text("En direct").textCase(.uppercase).font(.caption2.weight(.bold))
                             .padding(.horizontal, 8).frame(minHeight: 22)
-                            .background(event.live ? Theme.accent : Color(hex: 0x3F3F46), in: Capsule())
+                            .background(Theme.accent, in: Capsule())
                     }
                 }
                 .opacity(channel.playable ? 1 : 0.45)
@@ -114,7 +114,7 @@ private struct LiveRow: View {
                         .foregroundStyle(favorite ? Ink.star : .white)
                         .frame(width: 32, height: 32).background(.black.opacity(0.5), in: Circle()).frame(width: 44, height: 44).contentShape(.rect)
                 }
-                .accessibilityLabel(Text(favorite ? "Retirer des favoris" : "Favori"))
+                .accessibilityLabel(Text(favorite ? "Retirer des favoris" : "Ajouter aux favoris"))
                 .sensoryFeedback(.impact(weight: .light), trigger: favorite)
             }
         }
@@ -135,7 +135,7 @@ struct LiveFavoriteButton: View {
     var body: some View {
         let favorite = Library.isLiveFavorite(model.store.values, channel)
         Button { model.store.setAll(Library.toggleLiveFavorite(model.store.values, channel)) } label: {
-            Label(favorite ? "Retirer des favoris" : "Favori", systemImage: favorite ? "star.slash" : "star")
+            Label(favorite ? "Retirer des favoris" : "Ajouter aux favoris", systemImage: favorite ? "star.slash" : "star")
         }
     }
 }

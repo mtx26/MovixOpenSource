@@ -84,7 +84,7 @@ struct CineMapScreen: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, Ink.side)
-                    if map.zones.isEmpty { StateView(icon: "point.3.connected.trianglepath.dotted", title: "Pas assez de liens trouvés.") }
+                    if map.zones.isEmpty { StateView(icon: "point.3.connected.trianglepath.dotted", title: "Pas assez de liens trouvés autour de « \(map.root.title) ».") }
                     ForEach(map.zones) { zone($0, map) }
                 }
                 .foregroundStyle(.white)
@@ -189,6 +189,14 @@ private struct CineWhySheet: View {
     let open: (CineEntity) -> Void
     let explore: (CineEntity) -> Void
 
+    /// « Film · 2024 · ★ 8,2 » ; rien pour un artiste.
+    private func facts(_ entity: CineEntity) -> String? {
+        guard entity.kind != .person else { return nil }
+        let type = entity.kind == .tv ? String(localized: "Série", bundle: L10n.bundle) : String(localized: "Film", bundle: L10n.bundle)
+        let rating = entity.rating.flatMap { $0 > 0 ? "★ " + Format.rating($0, locale: L10n.locale) : nil }
+        return [type, entity.year, rating].compactMap(\.self).joined(separator: " · ")
+    }
+
     var body: some View {
         ScrollView {
             if let item = map.items[key] {
@@ -198,6 +206,7 @@ private struct CineWhySheet: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Pourquoi c'est là ?").font(.subheadline.weight(.semibold)).foregroundStyle(item.zone.color)
                             Text(verbatim: item.entity.title).font(.title2.bold())
+                            if let facts = facts(item.entity) { Text(verbatim: facts).font(.subheadline).foregroundStyle(Ink.muted) }
                         }
                     }
                     ForEach(CineText.reasons(item, map), id: \.self) { reason in
@@ -206,6 +215,7 @@ private struct CineWhySheet: View {
                             Text(verbatim: reason)
                         }
                     }
+                    if let overview = item.entity.overview, !overview.isEmpty { Text(verbatim: overview).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(3) }
                     HStack(spacing: 10) {
                         Button { explore(item.entity) } label: { Text("Explorer d'ici") }.buttonStyle(WideButtonStyle())
                         Button { open(item.entity) } label: { item.entity.kind == .person ? Text("Voir le profil") : Text("Voir la fiche") }.buttonStyle(WideButtonStyle(primary: false))

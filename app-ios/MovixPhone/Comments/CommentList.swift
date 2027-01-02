@@ -212,7 +212,7 @@ struct CommentList: View {
         .alert("Supprimer ce commentaire ?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { comment in
             Button("Annuler", role: .cancel) {}
             Button("Supprimer", role: .destructive) { Task { await thread?.delete(comment) } }
-        }
+        } message: { _ in Text("Cette action est irréversible.") }
         .alert("Pourquoi le signaler ?", isPresented: Binding(get: { reporting != nil }, set: { if !$0 { reporting = nil } }), presenting: reporting) { comment in
             Button("Annuler", role: .cancel) {}
             ForEach(CommentReport.allCases, id: \.self) { reason in Button(reason.label) { Task { await thread?.report(comment, reason) } } }
@@ -233,7 +233,7 @@ struct CommentList: View {
                         ForEach(thread.replies[comment.number] ?? []) { row($0, thread) }
                         if comment.replies > 0, thread.replies[comment.number] == nil || thread.moreReplies.contains(comment.number) {
                             Button { Task { await thread.unfold(comment) } } label: {
-                                (thread.replies[comment.number] == nil ? Text("Voir les réponses (\(comment.replies))") : Text("Voir plus de réponses"))
+                                (thread.replies[comment.number] == nil ? Text("^[\(comment.replies) réponse](inflect: true)") : Text("Voir plus de réponses"))
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 36)
                             }
                         }
@@ -279,7 +279,7 @@ private struct CommentRow: View {
                     if comment.edited { Text("modifié").font(.caption).foregroundStyle(Ink.muted) }
                 }
                 if comment.spoiler, !revealed {
-                    Button { revealed = true } label: { Label("Spoiler : toucher pour lire", systemImage: "eye.slash").font(.subheadline).foregroundStyle(Ink.soft).frame(minHeight: 36) }
+                    Button { revealed = true } label: { Label("Contenu spoiler : touche pour le révéler", systemImage: "eye.slash").font(.subheadline).foregroundStyle(Ink.soft).frame(minHeight: 36) }
                 } else {
                     let to = comment.answersTo.map { Text(verbatim: "@\($0) ").foregroundStyle(Theme.accent) } ?? Text(verbatim: "")
                     (to + Text(verbatim: comment.content)).font(.subheadline).foregroundStyle(Ink.soft).textSelection(.enabled)

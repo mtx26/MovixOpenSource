@@ -26,6 +26,7 @@ struct PersonScreen: View {
                     if !page.biography.isEmpty {
                         Button { unfolded.toggle() } label: {
                             VStack(alignment: .leading, spacing: 6) {
+                                if page.biographyIsEnglish { Text("Pas de biographie en français : voici celle en anglais.").font(.footnote).foregroundStyle(Ink.muted) }
                                 Text(verbatim: page.biography).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(unfolded ? nil : 4).multilineTextAlignment(.leading)
                                 Text(unfolded ? "Réduire" : "Lire la suite").font(.subheadline.weight(.semibold))
                             }
@@ -37,7 +38,7 @@ struct PersonScreen: View {
                     if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
                         Button {
                             router.push(.explore(.cineGraph(CineEntity(kind: .person, tmdbId: person.id, title: name, image: page.profilePath ?? person.profilePath))))
-                        } label: { Label("Voir dans le CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
+                        } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
                             .buttonStyle(WideButtonStyle(primary: false))
                             .padding(.horizontal, Ink.side)
                     }
@@ -71,7 +72,8 @@ struct PersonScreen: View {
     private var meta: String? {
         guard let page else { return nil }
         let seen = Library.ids(model.store[Shelf.watched.key(.movie)]).intersection(page.movies.map(\.item.id)).count
-        let parts = [page.life(), page.placeOfBirth, seen == 0 ? nil : String(localized: "Films vus : \(seen)", bundle: L10n.bundle)].compactMap { $0 }
+        let parts = [page.life(), page.placeOfBirth, seen == 0 ? nil : seen == 1
+            ? String(localized: "1 film vu sur \(page.movies.count)", bundle: L10n.bundle) : String(localized: "\(seen) films vus sur \(page.movies.count)", bundle: L10n.bundle)].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

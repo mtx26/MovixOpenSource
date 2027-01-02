@@ -105,7 +105,7 @@ struct UhdScreen: View {
             if let board {
                 content(board)
             } else if failed {
-                StateView(icon: "wifi.slash", title: "La liste ne s'est pas chargée", action: "Réessayer") { attempt += 1 }
+                StateView(icon: "wifi.slash", title: "Liste injoignable", action: "Réessayer") { attempt += 1 }
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(100)
             }
@@ -117,7 +117,7 @@ struct UhdScreen: View {
                 } label: { Self.name(quality).fontWeight(.semibold) }
             }
         }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Chercher un film ou une série"))
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Chercher un titre en 4K"))
         .refreshable { await load() }
         .task(id: LoadKey(quality: quality, attempt: attempt, revision: model.catalogRevision)) {
             board = nil
@@ -142,7 +142,7 @@ struct UhdScreen: View {
         let shown = (part == .soon ? board.upcoming : board.available.filter { ($0.kind == "tv") == (part == .series) })
             .filter { text.isEmpty || $0.title.localizedStandardContains(text) }
         if shown.isEmpty {
-            StateView(icon: "film", title: text.isEmpty ? "Aucun titre pour le moment" : "Aucun résultat pour « \(text) »")
+            StateView(icon: "film", title: text.isEmpty ? "Aucun titre en 4K pour le moment." : "Aucun résultat pour « \(text) »")
         } else if part == .soon {
             LazyVStack(spacing: 12) { ForEach(shown) { soon($0) } }.padding(.horizontal, Ink.side)
         } else {

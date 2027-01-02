@@ -7,7 +7,7 @@ struct SagasScreen: View {
     @State private var failed = false
 
     var body: some View {
-        Page(title: "Sagas") {
+        Page(title: "Sagas", subtitle: Text("Les grands univers du cinéma, à regarder film après film.")) {
             if let sagas {
                 if sagas.isEmpty { StateView(icon: "lock", title: "Rien pour ce profil ici") }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
@@ -61,6 +61,8 @@ struct SagaScreen: View {
     @State private var loaded: Saga?
     @State private var runtimes: [Int: Int] = [:]
     @State private var failed = false
+    /// TMDB ne la connaît plus.
+    @State private var gone = false
     @State private var similar: [Saga] = []
 
     var body: some View {
@@ -93,6 +95,8 @@ struct SagaScreen: View {
                 .padding(.horizontal, Ink.side)
                 if !shown.films.isEmpty {
                     LazyVStack(spacing: 14) { ForEach(shown.films, id: \.key) { film($0, progress) } }.padding(.horizontal, Ink.side)
+                } else if gone {
+                    StateView(icon: "square.stack.3d.up.slash", title: "Saga introuvable")
                 } else if failed {
                     StateView(icon: "wifi.slash", title: "Fiche injoignable", detail: "Vérifie ta connexion, puis réessaie.", action: "Réessayer") { Task { await load() } }
                 } else if loaded != nil {
@@ -170,6 +174,6 @@ struct SagaScreen: View {
             loaded = found
             runtimes = await model.catalog.runtimes(of: found)
             similar = await model.catalog.sagas(like: found)
-        } catch { failed = loaded == nil && !Task.isCancelled }
+        } catch TmdbError.http(404) { gone = loaded == nil } catch { failed = loaded == nil && !Task.isCancelled }
     }
 }

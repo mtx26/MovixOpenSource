@@ -36,6 +36,7 @@ struct PartyChat: View {
     var body: some View {
         VStack(spacing: 10) {
             ScrollView {
+                if party.heard.isEmpty { Text("Aucun message. Écris le premier !").font(.subheadline).foregroundStyle(Ink.muted).padding(.top, 30) }
                 LazyVStack(spacing: 8) { ForEach(party.heard) { PartyBubble(party: party, message: $0) } }.padding(.top, 10)
             }
             .defaultScrollAnchor(.bottom)
@@ -113,7 +114,7 @@ private struct PartyField: View {
     }
 }
 
-/// Couché : un message reçu reste 5 secondes sur l'image ; commandes ouvertes, les derniers et le champ.
+/// Couché : un message reçu reste 8 secondes sur l'image ; commandes ouvertes, les derniers et le champ.
 struct PartyBubbles: View {
     let party: WatchParty
     let open: Bool
@@ -132,7 +133,7 @@ struct PartyBubbles: View {
             guard !fresh.isEmpty else { return }
             recent = Array((recent + fresh).suffix(4))
             Task {
-                try? await Task.sleep(for: .seconds(5))
+                try? await Task.sleep(for: .seconds(8))
                 recent.removeAll { message in fresh.contains { $0.id == message.id } }
             }
         }

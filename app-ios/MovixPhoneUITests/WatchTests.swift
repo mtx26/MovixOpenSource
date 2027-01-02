@@ -67,7 +67,7 @@ final class WatchTests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
         // Plus loin dans la rangée.
         app.buttons["Sous-titres"].firstMatch.swipeLeft()
-        app.buttons["Réglages"].firstMatch.tap()
+        app.buttons["Paramètres"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
         snapshot("6-reglages")
         app.swipeUp()

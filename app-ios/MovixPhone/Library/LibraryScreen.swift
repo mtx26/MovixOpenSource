@@ -104,6 +104,7 @@ struct LibraryScreen: View {
                 if part == .lists {
                     Button { ask(.new, "") } label: { Label("Nouvelle liste", systemImage: "plus") }
                         .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
+                    if model.customLists.isEmpty { StateView(icon: "list.bullet", title: "Aucune liste personnalisée") }
                 } else if let items {
                     if known?.isEmpty == false || type != nil {
                         Picker("Type", selection: $type) {
@@ -116,7 +117,7 @@ struct LibraryScreen: View {
                     if items.isEmpty, sagas.isEmpty, type != nil {
                         StateView(icon: "line.3.horizontal.decrease", title: "Rien ne correspond à ces filtres.")
                     } else if items.isEmpty, sagas.isEmpty {
-                        StateView(icon: "bookmark", title: all.isEmpty ? "C'est vide pour l'instant" : "Rien pour ce profil ici",
+                        StateView(icon: "bookmark", title: all.isEmpty ? emptyTitle : "Rien pour ce profil ici",
                                   detail: all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
                     }
                     if !sagas.isEmpty { Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(sagas) { SagaButton(saga: $0) } } }
@@ -260,13 +261,23 @@ struct LibraryScreen: View {
         }
     }
 
+    private var emptyTitle: LocalizedStringKey {
+        switch part {
+        case .shelf(.watchlist): "Ta liste est vide."
+        case .watching: "Rien en cours"
+        case .shelf(.favorites): "Tu n'as pas encore de favoris"
+        case .shelf(.watched): "Aucun titre vu"
+        case .lists, .list: "Cette liste est vide"
+        }
+    }
+
     private var emptyMessage: LocalizedStringKey {
         switch part {
         case .shelf(.watchlist): "Ajoute un film ou une série depuis sa fiche."
-        case .watching: "Ce que tu commences arrive ici tout seul."
+        case .watching: "Lance un film ou un épisode : il apparaîtra ici tant que tu ne l'as pas fini."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
-        case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
-        case .lists, .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."
+        case .shelf(.watched): "Les films que tu finis et les séries dont tu as vu tous les épisodes sortis arrivent ici."
+        case .lists, .list: "Ajoute un titre depuis sa fiche, avec le bouton « Listes »."
         }
     }
 

@@ -98,8 +98,9 @@ struct SearchScreen: View {
     @ViewBuilder
     private var found: some View {
         if results.isEmpty, sagas.isEmpty, people.isEmpty {
-            StateView(icon: "magnifyingglass", title: "Aucun résultat pour « \(query) »",
-                      detail: hidden > 0 ? "La restriction d'âge de ce profil en cache." : "Vérifie l'orthographe ou essaie le titre original.")
+            StateView(icon: "magnifyingglass",
+                      title: hidden > 0 ? "Aucun résultat pour « \(query) » avec la restriction d'âge de ce profil." : "Aucun résultat pour « \(query) »",
+                      detail: hidden > 0 ? nil : "Vérifie l'orthographe ou essaie le titre original.")
         }
         if Set(results.map(\.type)).count > 1 {
             Picker("Type", selection: $kind) {

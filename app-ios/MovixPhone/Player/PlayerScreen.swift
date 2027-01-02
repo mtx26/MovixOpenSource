@@ -202,7 +202,7 @@ private struct PlayerStatus: View {
                 Text(detail).font(.footnote).foregroundStyle(Ink.soft).lineLimit(4).minimumScaleFactor(0.85)
                 HStack(spacing: 8) {
                     if retry { Chip(label: Text("Réessayer"), selected: true) { Task { await deck.controller.start() } } }
-                    if site, let url = siteURL { Chip(label: Text("Sur le site"), icon: "safari") { openURL(url) } }
+                    if site, let url = siteURL { Chip(label: Text("Regarder sur le site"), icon: "safari") { openURL(url) } }
                     Chip(label: Text("Fermer"), action: onClose).accessibilityIdentifier("failed-close")
                 }
                 .padding(.top, 4)
@@ -310,10 +310,20 @@ private struct LaunchScreen: View {
         return (place + [rating.map { "★ " + Format.rating($0, locale: model.language.locale) }].compactMap(\.self)).joined(separator: " · ")
     }
 
+    /// « 12 trouvés · 3 sites en recherche ».
+    private var progress: Text {
+        let found = controller.answers.reduce(0) { $0 + ($1.found ?? 0) }, searching = controller.answers.count { $0.found == nil }
+        let left = switch searching {
+        case 0: Text("Recherche terminée")
+        case 1: Text("1 site en recherche")
+        default: Text("\(searching) sites en recherche")
+        }
+        return (found < 2 ? Text("\(found) trouvé") : Text("\(found) trouvés")) + Text(verbatim: " · ") + left
+    }
+
     var body: some View {
         let answers = controller.answers
-        let ready = answers.reduce(0) { $0 + $1.ready }, found = answers.reduce(0) { $0 + ($1.found ?? 0) }
-        let searching = answers.count { $0.found == nil }
+        let ready = answers.reduce(0) { $0 + $1.ready }
         VStack(spacing: 16) {
             RoundButton(title: "Réduire", icon: "chevron.down", action: onMinimize).frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.aspectRatio(16 / 9, contentMode: .fit)
@@ -325,10 +335,10 @@ private struct LaunchScreen: View {
             VStack(spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(ready, format: .number).font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.accent).contentTransition(.numericText())
-                    Text("lecteurs prêts").font(.headline)
+                    (ready < 2 ? Text("lecteur prêt") : Text("lecteurs prêts")).font(.headline)
                 }
                 Group {
-                    if controller.extracting { Text("Extraction du lecteur sur l'iPhone…") } else { Text("\(found) trouvés · \(searching) sites en recherche") }
+                    if controller.extracting { Text("Extraction du lecteur sur l'iPhone…") } else { progress }
                 }
                 .font(.footnote).foregroundStyle(Ink.muted)
             }

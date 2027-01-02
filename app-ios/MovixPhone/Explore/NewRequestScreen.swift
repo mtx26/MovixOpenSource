@@ -196,6 +196,7 @@ struct NewRequestScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 row(chosen)
                 summary.font(.subheadline).foregroundStyle(Ink.soft)
+                Text("Une demande pour un titre déjà sur Movix est refusée automatiquement.").font(.footnote).foregroundStyle(Ink.muted)
                 if let problem { Text(problem).font(.subheadline).foregroundStyle(Theme.error) }
                 Button { Task { await send(chosen) } } label: { if sending { ProgressView() } else { Text("Envoyer la demande") } }
                     .buttonStyle(WideButtonStyle()).disabled(sending)

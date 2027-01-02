@@ -10,9 +10,9 @@ struct PlayerSheet: View {
     private var title: LocalizedStringKey {
         switch panel {
         case .sources: "Changer de source"
-        case .audio: "Langue audio"
+        case .audio: "Audio"
         case .subtitles: "Sous-titres"
-        case .settings: "Réglages"
+        case .settings: "Paramètres"
         case .episodes: "Épisodes"
         case .party: "WatchParty"
         }

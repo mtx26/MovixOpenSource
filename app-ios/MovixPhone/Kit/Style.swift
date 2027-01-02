@@ -298,7 +298,7 @@ struct StateView: View {
         VStack(spacing: 12) {
             if let icon { Image(systemName: icon).font(.system(size: 24)).foregroundStyle(Ink.soft).frame(width: 56, height: 56).background(.white.opacity(0.1), in: Circle()).accessibilityHidden(true) }
             Text(title).font(.headline)
-            if let detail { Text(detail).font(.subheadline).foregroundStyle(Ink.muted) }
+            if let advice = detail ?? (icon == "wifi.slash" ? "Vérifie ta connexion, puis réessaie." : nil) { Text(advice).font(.subheadline).foregroundStyle(Ink.muted) }
             if let action {
                 Button(action: perform) { Text(action) }
                     .buttonStyle(WideButtonStyle())

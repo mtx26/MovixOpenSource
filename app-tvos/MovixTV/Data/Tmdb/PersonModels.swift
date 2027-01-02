@@ -111,6 +111,8 @@ nonisolated struct PersonPage: Sendable, Equatable {
     var name: String
     var profilePath: String?
     var biography: String
+    /// Absente dans la langue de l'appli : celle en anglais la remplace.
+    var biographyIsEnglish = false
     var birthYear: String?
     var deathYear: String?
     var placeOfBirth: String?
@@ -180,6 +182,7 @@ extension TmdbPerson {
             name: personName,
             profilePath: profilePath,
             biography: own.isEmpty ? english : own,
+            biographyIsEnglish: own.isEmpty && !english.isEmpty,
             birthYear: TmdbItem.year(birthday),
             deathYear: TmdbItem.year(deathday),
             placeOfBirth: place?.isEmpty == false ? place : nil,

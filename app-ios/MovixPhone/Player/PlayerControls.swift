@@ -189,7 +189,7 @@ struct PlayerControls: View {
             link("Audio", "waveform") { deck.panel = .audio }
             link("Sous-titres", "captions.bubble") { deck.panel = .subtitles }
             SpeedMenu(deck: deck) { Label("Vitesse", systemImage: "gauge.with.needle") }
-            link("Réglages", "gearshape") { deck.panel = .settings }
+            link("Paramètres", "gearshape") { deck.panel = .settings }
             Spacer(minLength: 0)
             if controller.target.request.isTv, !controller.guided { link("Épisodes", "list.bullet") { deck.panel = .episodes } }
         }
@@ -393,7 +393,7 @@ struct PlayerNote: View {
     var body: some View {
         text.font(.footnote.weight(.medium)).lineLimit(3)
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(.black.opacity(0.7), in: RoundedRectangle(cornerRadius: Ink.corner))
+            .background(.black.opacity(0.85), in: RoundedRectangle(cornerRadius: Ink.corner))
     }
 }
 
@@ -417,7 +417,7 @@ private struct PromptButtons: View {
             case .next(let counting, let credits) where !counting && (!controller.nextOffered || controller.nextUp.creditsKept):
                 if let credits { skip(credits) }
                 chip("Épisode suivant", true, action: controller.continueToNext)
-            case .retryParty: chip("Retrouver le salon", true) { controller.model.retryParty(controller) }
+            case .retryParty: chip("Réessayer", true) { controller.model.retryParty(controller) }
             case .next, nil: EmptyView()
             }
         }

@@ -2611,6 +2611,346 @@
         }
       }
     },
+    "^[%lld réponse](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld reply](inflect: true)"
+          }
+        }
+      }
+    },
+    "Cette action est irréversible." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This can't be undone."
+          }
+        }
+      }
+    },
+    "Contenu spoiler : touche pour le révéler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spoiler content: tap to reveal"
+          }
+        }
+      }
+    },
+    "Pas de biographie en français : voici celle en anglais." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No biography in your language: here is the English one."
+          }
+        }
+      }
+    },
+    "1 film vu sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 of %lld movies watched"
+          }
+        }
+      }
+    },
+    "%lld films vus sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld movies watched"
+          }
+        }
+      }
+    },
+    "Les grands univers du cinéma, à regarder film après film." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinema's great universes, to watch movie by movie."
+          }
+        }
+      }
+    },
+    "Saga introuvable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saga not found"
+          }
+        }
+      }
+    },
+    "Regarde tes chaînes préférées en direct." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch your favorite channels live."
+          }
+        }
+      }
+    },
+    "lecteur prêt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "player ready"
+          }
+        }
+      }
+    },
+    "Recherche terminée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search complete"
+          }
+        }
+      }
+    },
+    "1 site en recherche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 site still searching"
+          }
+        }
+      }
+    },
+    "%lld sites en recherche" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld sites still searching"
+          }
+        }
+      }
+    },
+    "%lld trouvé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld found"
+          }
+        }
+      }
+    },
+    "%lld trouvés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld found"
+          }
+        }
+      }
+    },
+    "Aucun message. Écris le premier !" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No messages yet. Write the first one!"
+          }
+        }
+      }
+    },
+    "Rien ne correspond à « %@ » ce mois-ci." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing matches “%@” this month."
+          }
+        }
+      }
+    },
+    "Rien ce jour-là avec ces filtres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing that day with these filters."
+          }
+        }
+      }
+    },
+    "Aucun titre en 4K pour le moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No 4K titles right now."
+          }
+        }
+      }
+    },
+    "Chercher un titre en 4K" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search for a 4K title"
+          }
+        }
+      }
+    },
+    "Tu n'as pas encore fait de demande" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't made a request yet"
+          }
+        }
+      }
+    },
+    "Tu n'as pas encore voté pour une demande" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You haven't voted for a request yet"
+          }
+        }
+      }
+    },
+    "Aucune demande ne correspond à ces filtres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No requests match these filters."
+          }
+        }
+      }
+    },
+    "Une demande pour un titre déjà sur Movix est refusée automatiquement." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A request for a title already on Movix is rejected automatically."
+          }
+        }
+      }
+    },
+    "Ta liste est vide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watchlist is empty."
+          }
+        }
+      }
+    },
+    "Rien en cours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing in progress"
+          }
+        }
+      }
+    },
+    "Tu n'as pas encore de favoris" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have no favorites yet"
+          }
+        }
+      }
+    },
+    "Aucun titre vu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing watched yet"
+          }
+        }
+      }
+    },
+    "Cette liste est vide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This list is empty"
+          }
+        }
+      }
+    },
+    "Lance un film ou un épisode : il apparaîtra ici tant que tu ne l'as pas fini." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play a movie or an episode: it shows up here until you finish it."
+          }
+        }
+      }
+    },
+    "Les films que tu finis et les séries dont tu as vu tous les épisodes sortis arrivent ici." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies you finish and shows whose released episodes you've all watched show up here."
+          }
+        }
+      }
+    },
+    "Ajoute un titre depuis sa fiche, avec le bouton « Listes »." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a title from its page, with the “Lists” button."
+          }
+        }
+      }
+    },
+    "Aucune liste personnalisée" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No custom lists"
+          }
+        }
+      }
+    },
+    "Films vus : %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies watched: %lld"
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {
@@ -5731,16 +6071,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Movies and TV shows"
-          }
-        }
-      }
-    },
-    "Films vus : %lld" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Movies watched: %lld"
           }
         }
       }
@@ -11364,16 +11694,6 @@
         }
       }
     },
-    "Retrouver le salon" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Back to the party"
-          }
-        }
-      }
-    },
     "À suivre dans %lld s" : {
       "localizations" : {
         "en" : {
@@ -11524,16 +11844,6 @@
         }
       }
     },
-    "Voir les réponses (%lld)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View replies (%lld)"
-          }
-        }
-      }
-    },
     "Voir plus de réponses" : {
       "localizations" : {
         "en" : {
@@ -11560,16 +11870,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Admin"
-          }
-        }
-      }
-    },
-    "Spoiler : toucher pour lire" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spoiler: tap to read"
           }
         }
       }
@@ -11894,16 +12194,6 @@
         }
       }
     },
-    "Voir dans le CinéGraph" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "View in CinéGraph"
-          }
-        }
-      }
-    },
     "Aucun titre à montrer" : {
       "localizations" : {
         "en" : {
@@ -12174,16 +12464,6 @@
         }
       }
     },
-    "Pas assez de liens trouvés." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not enough links found."
-          }
-        }
-      }
-    },
     "Type" : {
       "localizations" : {
         "en" : {
@@ -12264,32 +12544,12 @@
         }
       }
     },
-    "C'est vide pour l'instant" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nothing here yet"
-          }
-        }
-      }
-    },
     "Ajoute un film ou une série depuis sa fiche." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add a movie or series from its page."
-          }
-        }
-      }
-    },
-    "Ce que tu commences arrive ici tout seul." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What you start watching shows up here by itself."
           }
         }
       }
@@ -12364,16 +12624,6 @@
         }
       }
     },
-    "La restriction d'âge de ce profil en cache." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This profile's age limit hides some."
-          }
-        }
-      }
-    },
     "Vérifie l'orthographe ou essaie le titre original." : {
       "localizations" : {
         "en" : {
@@ -12424,42 +12674,12 @@
         }
       }
     },
-    "%lld trouvés · %lld sites en recherche" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld found · %2$lld sites still searching"
-          }
-        }
-      }
-    },
     "Lancer maintenant" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Play now"
-          }
-        }
-      }
-    },
-    "Regarde tes chaînes en direct." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Watch your channels live."
-          }
-        }
-      }
-    },
-    "Imminent" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Soon"
           }
         }
       }
