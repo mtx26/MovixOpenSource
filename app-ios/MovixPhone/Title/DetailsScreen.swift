@@ -327,6 +327,7 @@ struct DetailsScreen: View {
             action("Liste", icon: "text.badge.plus", on: listed) { router.overlay = .lists(item.listItem) }
             Menu {
                 MovieAlertMenu(item: item, releases: details.releases)
+                ShowAlertMenu(details: details)
                 Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") }
                 if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
                     Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
@@ -665,6 +666,36 @@ private struct ActionLabel: View {
     }
 }
 
+/// Délais proposés, pour un film comme pour une série.
+private func alertDelays(_ add: @escaping (Int) -> Void) -> some View {
+    Group {
+        Button("Le jour même") { add(0) }
+        Button("1 jour avant") { add(1) }
+        Button("7 jours avant") { add(7) }
+    }
+}
+
+/// « M'alerter » pour toute une série : chaque nouvel épisode. Rien pour une série finie, sauf pour retirer une alerte posée.
+private struct ShowAlertMenu: View {
+    let details: Details
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let raw = model.store[ReleaseAlerts.showsKey], show = details.item
+        if show.type == .tv, ReleaseAlerts.hasShow(raw, show.id) {
+            Button { model.store.set(ReleaseAlerts.showsKey, ReleaseAlerts.removeShow(raw, show.id)) } label: { Label("Alerte activée", systemImage: "bell.fill") }
+        } else if show.type == .tv, details.status != nil, !details.ended {
+            Menu {
+                SwiftUI.Section("Tous les nouveaux épisodes") {
+                    alertDelays { days in
+                        model.store.set(ReleaseAlerts.showsKey, ReleaseAlerts.addShow(model.store[ReleaseAlerts.showsKey], show: show, next: details.next, daysBefore: days))
+                    }
+                }
+            } label: { Label("M'alerter", systemImage: "bell") }
+        }
+    }
+}
+
 /// « M'alerter » pour un film pas encore sorti : la sortie attendue, puis le délai. Rien pour un film sorti.
 private struct MovieAlertMenu: View {
     let item: MediaItem
@@ -680,9 +711,7 @@ private struct MovieAlertMenu: View {
             Menu {
                 ForEach(awaited, id: \.self) { release in
                     Menu {
-                        Button("Le jour même") { add(release, 0) }
-                        Button("1 jour avant") { add(release, 1) }
-                        Button("7 jours avant") { add(release, 7) }
+                        alertDelays { add(release, $0) }
                     } label: { named(release) }
                 }
             } label: { Label("M'alerter", systemImage: "bell") }

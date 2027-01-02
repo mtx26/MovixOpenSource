@@ -22,6 +22,19 @@ struct PhoneRulesTests {
         #expect(AlertNotifications.moment("bientôt") == nil)
     }
 
+    @Test func aShowAlertWaitsForItsNextEpisodeAndRingsOnce() {
+        let show = MediaItem(id: 7, type: .tv, title: "Série", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)
+        let waiting = TitleAlert.all([ReleaseAlerts.showsKey: ReleaseAlerts.addShow(nil, show: show, next: nil, daysBefore: 7)])
+        #expect(waiting.count == 1 && waiting[0].wholeShow && waiting[0].airDate == nil && waiting[0].daysBefore == 7)
+        let day = "2027-03-01"
+        var values = [ReleaseAlerts.showsKey: ReleaseAlerts.addShow(nil, show: show, next: DatedEpisode(season: 2, episode: 1, airDate: day), daysBefore: 1)]
+        #expect(TitleAlert.announced(TitleAlert.all(values)).map(\.id) == ["show_7"])
+        let episode = Episode(number: 1, title: "", overview: "", airDate: day)
+        values.merge(Library.toggleAlert(values, show: show, season: 2, episode: episode, airDate: day).compactMapValues(\.self)) { $1 }
+        #expect(TitleAlert.all(values).count == 2)
+        #expect(TitleAlert.announced(TitleAlert.all(values)).map(\.id) == ["7_s2_e1"])
+    }
+
     @Test func commentsAreReadAsTheServerSendsThem() throws {
         let data = Data(#"{"comments":[{"id":4,"profile_id":"p1","username":"Nina","avatar":null,"content":"Bien","is_spoiler":1,"is_vip":0,"is_admin":0,"is_edited":1,"created_at":1798800000000,"repliesCount":2,"reactions":3,"userReaction":true},{"id":5}],"total":2,"hasMore":true}"#.utf8)
         let page = try CommentPage(data, .comment)

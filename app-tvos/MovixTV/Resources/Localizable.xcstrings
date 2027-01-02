@@ -71,6 +71,16 @@
         }
       }
     },
+    "Tous les nouveaux épisodes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All new episodes"
+          }
+        }
+      }
+    },
     "Quand te prévenir ?" : {
       "localizations" : {
         "en" : {
@@ -10631,12 +10641,12 @@
         }
       }
     },
-    "Sur la fiche d'un film à venir, touche « Plus » puis « M'alerter ». Pour un épisode à venir, appuie longtemps dessus." : {
+    "Sur la fiche d'une série ou d'un film à venir, touche « Plus » puis « M'alerter ». Pour un épisode à venir, appuie longtemps dessus." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On an upcoming movie's page, tap “More” then “Notify me”. For an upcoming episode, touch and hold it."
+            "value" : "On the page of a show or an upcoming movie, tap “More” then “Notify me”. For an upcoming episode, touch and hold it."
           }
         }
       }
