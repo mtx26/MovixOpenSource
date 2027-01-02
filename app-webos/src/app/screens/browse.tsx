@@ -18,7 +18,7 @@ import { start } from '../lib/start';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
 import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, row as titles, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
-import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, Menu, Message, placeholder, Poster, SeeAll, Strip, Spinner } from '../ui/parts';
+import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, Menu, Message, placeholder, Poster, SeeAll, Starred, Strip, Spinner } from '../ui/parts';
 
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
 /** Affiche d'un titre : OK ouvre sa fiche, l'appui long son menu. */
@@ -158,7 +158,7 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
         <h1 class="hh cut">{item.title}</h1>
         <div class="meta">
           {item.year && <span class="mt">{item.year}</span>}
-          {item.rating > 0 && <span class="mts">{stars(item.rating)}</span>}
+          {item.rating > 0 && <span class="mts rate">{stars(item.rating)}</span>}
           {length && <span class="mt">{length}</span>}
           {facts && facts.genres.length > 0 && <span class="mt cut">{genresText(facts.type, facts.genres)}</span>}
         </div>
@@ -634,7 +634,7 @@ export function Collection({ spec }: { spec: RowSpec }) {
         <div class="line">
           {item && <Badge type={item.type} />}
           {item && <span class="mts">{item.title}</span>}
-          {item && <span class="mt" style={{ marginLeft: '8px' }}>{[item.year, item.rating > 0 ? stars(item.rating) : ''].filter(Boolean).map((x) => ` · ${x}`).join('')}</span>}
+          {item && <span class="mt" style={{ marginLeft: '8px' }}><Starred text={[item.year, item.rating > 0 ? stars(item.rating) : ''].filter(Boolean).map((x) => ` · ${x}`).join('')} /></span>}
         </div>
       </div>
       <div class="collg" data-sy="24">

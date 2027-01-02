@@ -39,7 +39,7 @@ const Drawn = ({ pick, failed, children }: { pick: Item | null; failed: Failure;
           </div>
           <h1 class="hh cut">{pick.title}</h1>
           <div class="meta">
-            {pick.rating > 0 && <span class="mts">{stars(pick.rating)}</span>}
+            {pick.rating > 0 && <span class="mts rate">{stars(pick.rating)}</span>}
             {pick.year && <span class="mt">{pick.year}</span>}
           </div>
           <p class="body clamp two">{pick.overview}</p>

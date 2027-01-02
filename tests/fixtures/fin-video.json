@@ -2,7 +2,7 @@
   { "name": "suite automatique, épisode suivant", "next": true, "autoplay": true, "expected": "suite" },
   { "name": "suite coupée, épisode suivant : rien ne part tout seul", "next": true, "autoplay": false, "expected": "carte" },
   { "name": "film sans proposition ou dernier épisode, suite automatique", "next": false, "autoplay": true, "expected": "ferme" },
-  { "name": "film avec un film à proposer : rien ne part tout seul", "next": false, "film": true, "autoplay": true, "expected": "carte" },
-  { "name": "film avec un film à proposer, suite coupée", "next": false, "film": true, "autoplay": false, "expected": "carte" },
+  { "name": "film avec une suite ou des idées : rien ne part tout seul", "next": false, "film": true, "autoplay": true, "expected": "carte" },
+  { "name": "film avec une suite ou des idées, suite coupée", "next": false, "film": true, "autoplay": false, "expected": "carte" },
   { "name": "film sans proposition ou dernier épisode, suite coupée", "next": false, "autoplay": false, "expected": "ferme" }
 ]

@@ -89,6 +89,7 @@ import com.movix.tv.ui.components.focusProgress
 import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.pressProgress
 import com.movix.tv.ui.components.pressScale
+import com.movix.tv.ui.components.starred
 import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.home.Message
@@ -145,7 +146,7 @@ private fun Portrait(e: CineEntity, size: Dp, modifier: Modifier = Modifier) =
 @Composable
 private fun Picture(e: CineEntity, portrait: Dp, poster: Dp, modifier: Modifier = Modifier) =
     if (e.kind == CineKind.PERSON) Portrait(e, portrait, modifier)
-    else TmdbImage(TmdbImage.poster(e.image), poster, poster * 1.5f, modifier.size(poster, poster * 1.5f).clip(RoundedCornerShape(7.dp)))
+    else TmdbImage(TmdbImage.poster(e.image), poster, poster * 1.5f, modifier.size(poster, poster * 1.5f).clip(RoundedCornerShape(6.dp)))
 
 /** Affiche ou portrait (un peu plus large que l'affiche), nom, et la raison dans la couleur de sa zone. */
 @Composable
@@ -167,7 +168,7 @@ private fun CineCard(e: CineEntity, sub: String, onClick: () -> Unit, modifier: 
         }
         val center = MovixType.CardSub.copy(textAlign = TextAlign.Center)
         Text(e.title, style = MovixType.CardTitle.copy(textAlign = TextAlign.Center, lineHeight = center.lineHeight), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = if (e.kind == CineKind.PERSON) 0.dp else 9.dp))
-        Text(sub, style = center.copy(color = color, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
+        Text(starred(sub), style = center.copy(color = color, fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
     }
 
 /** Choix du point de départ. */
@@ -225,7 +226,7 @@ private fun Meta(e: CineEntity, genres: List<String> = emptyList(), modifier: Mo
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Badge(stringResource(when (e.kind) { CineKind.PERSON -> R.string.cinegraph_artist; CineKind.TV -> R.string.badge_tv; CineKind.MOVIE -> R.string.badge_movie }))
         e.year?.let { Text(it, style = MovixType.Meta) }
-        e.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.MetaStrong) }
+        e.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.Rating) }
         if (genres.isNotEmpty()) Text(genres.take(2).joinToString(", "), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 

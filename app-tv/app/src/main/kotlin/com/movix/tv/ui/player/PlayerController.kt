@@ -234,9 +234,12 @@ class PlayerController(
     var next by mutableStateOf<Pair<Int, Int>?>(null); private set
     /** Fiche TMDB de l'épisode suivant (titre, image) pour la carte de fin et le bouton. */
     var nextEpisode by mutableStateOf<Episode?>(null); private set
-    private var suggestion by mutableStateOf<MediaItem?>(null)
-    /** Film à proposer à la fin de celui-ci ; jamais dans un salon, qui choisit ensemble. */
-    val film: MediaItem? get() = suggestion?.takeIf { party == null }
+    private var volume by mutableStateOf<MediaItem?>(null)
+    private var recommended by mutableStateOf<List<MediaItem>>(emptyList())
+    /** La suite de la saga, à la fin d'un film ; jamais dans un salon, qui choisit ensemble. */
+    val film: MediaItem? get() = volume?.takeIf { party == null }
+    /** « Tu pourrais aimer », à la fin d'un film sans suite ; jamais dans un salon. */
+    val ideas: List<MediaItem> get() = if (party == null && volume == null) recommended else emptyList()
     /** Saisons de la série (panneau Épisodes). */
     var seasonNumbers by mutableStateOf<List<Int>>(emptyList()); private set
     /** Saisons dont le premier épisode n'est pas sorti. */
@@ -445,7 +448,7 @@ class PlayerController(
         extracted.clear(); inFlight.values.forEach { it.cancel() }; inFlight.clear(); extractingId = null; extractFailed = emptySet()
         sources = emptyList(); deviceSources = emptyList(); webSources = emptyList(); webSource = null; current = null
         searchedSubtitles = emptyList()
-        failed.clear(); ratings = emptyMap(); segments = emptyList(); next = null; nextEpisode = null; suggestion = null; episodeTitle = null
+        failed.clear(); ratings = emptyMap(); segments = emptyList(); next = null; nextEpisode = null; volume = null; recommended = emptyList(); episodeTitle = null
         skipSettings = SkipSettings.of(container.store.values.value[SkipSettings.KEY]); autoSkipped.clear()
         nextContent = NextContent.read(container.store.values.value)
         segmentsRequested = false; metaWritten = false; formatIssue = null; stillWatching = false
@@ -655,11 +658,13 @@ class PlayerController(
         autoSubtitles()
     }
 
-    /** Titre de l'épisode, épisode suivant et saisons d'une série ; film à proposer ensuite pour un film. */
+    /** Titre de l'épisode, épisode suivant et saisons d'une série ; ce qui se propose à la fin d'un film. */
     private suspend fun loadMeta() {
         val req = target.request
         if (!req.isTv) {
-            suggestion = runCatching { container.catalog.details(MediaType.MOVIE, req.tmdbId).suggestion }.getOrNull()
+            val details = runCatching { container.catalog.details(MediaType.MOVIE, req.tmdbId) }.getOrNull() ?: return
+            volume = details.saga?.let { runCatching { container.explore.nextVolume(it.id, req.tmdbId) }.getOrNull() }
+            recommended = details.ideas
             return
         }
         val s = req.season ?: 1
@@ -997,24 +1002,24 @@ class PlayerController(
     }
 
     /**
-     * Fin façon Netflix : générique de fin annoncé, ou à défaut les 25
-     * dernières secondes, quand un épisode suivant ou un film est à proposer.
+     * Fin d'épisode façon Netflix : générique de fin annoncé, ou à défaut le
+     * temps réglé avant la fin, quand un épisode suivant existe.
      */
     val nearEnd: Boolean
         get() {
-            if ((next == null && film == null) || durationMs <= 0 || durationMs - positionMs <= 1_000) return false
+            if (next == null || durationMs <= 0 || durationMs - positionMs <= 1_000) return false
             val outro = segments.firstOrNull { isClosing(it) }?.range?.first
             return nextContent.due(outro?.let { it / 1000.0 }, positionMs / 1000.0, durationMs / 1000.0)
         }
 
-    /** Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite, montre le film proposé ou ferme. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
+    /** Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite, montre ce qui se propose à la fin d'un film ou ferme. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
     fun skipSegment(onEnd: () -> Unit) {
         val s = activeSegment ?: return
         val to = s.range.last + 1
         if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000 && (if (next != null) !guided else party == null)) {
             when {
                 next != null -> playNext()
-                film != null -> { player.seekTo(durationMs); positionMs = durationMs }
+                film != null || ideas.isNotEmpty() -> { player.seekTo(durationMs); positionMs = durationMs }
                 else -> onEnd()
             }
             return

@@ -48,13 +48,15 @@ final class PlayerController {
     private(set) var nextUp = NextUp()
     /// Carte de l'épisode suivant sans décompte.
     private(set) var nextOffered = false
-    private var suggestion: MediaItem?
-    /// Film à proposer à la fin de celui-ci ; jamais dans un salon, qui choisit ensemble.
-    var film: MediaItem? { inParty ? nil : suggestion }
-    /// Carte du film proposé à l'écran : elle prend la télécommande au lecteur du système.
-    private(set) var filmShown = false
-    /// Film au bout : sa carte revient, même refusée pendant le générique.
-    private(set) var filmOver = false
+    private var volume: MediaItem?
+    private var recommended: [MediaItem] = []
+    /// La suite de la saga, à la fin d'un film ; jamais dans un salon, qui choisit ensemble.
+    var film: MediaItem? { inParty ? nil : volume }
+    /// « Tu pourrais aimer », à la fin d'un film sans suite ; jamais dans un salon.
+    var ideas: [MediaItem] { inParty || volume != nil ? [] : recommended }
+    /// Film au bout, avec quelque chose à proposer : la proposition prend la télécommande au lecteur du système.
+    var filmShown: Bool { filmOver && (film != nil || !ideas.isEmpty) }
+    private var filmOver = false
     /// Lecteurs embed à extraire sur la télé, hébergeur reconnu par le userscript.
     private(set) var deviceSources: [PlaybackSource] = []
     /// Extraction sur la télé en cours pour démarrer (écran d'attente).
@@ -229,7 +231,8 @@ final class PlayerController {
         autoSkipped = []
         saver.titleStarted()
         next = nil
-        suggestion = nil
+        volume = nil
+        recommended = []
         filmOver = false
         deviceSources = []
         backgroundExtract?.cancel()
@@ -450,8 +453,12 @@ final class PlayerController {
     private func findNext() async {
         let request = target.request
         guard request.isTv else {
-            let found = try? await model.catalog.details(type: .movie, id: request.tmdbId).suggestion
-            if request == target.request { suggestion = found }
+            guard let details = try? await model.catalog.details(type: .movie, id: request.tmdbId) else { return }
+            var following: MediaItem?
+            if let saga = details.saga { following = (try? await model.catalog.saga(saga.id))?.next(after: request.tmdbId) }
+            guard request == target.request else { return }
+            volume = following
+            recommended = details.ideas
             return
         }
         guard let season = request.season, let episode = request.episode else { return }
@@ -791,29 +798,20 @@ final class PlayerController {
     private func didReachEnd() {
         saveProgress(ended: true)
         guard !guided else { return }
-        switch VideoEnd(hasNext: next != nil, autoplay: PlaybackSettings.autoplayNext() && !inParty, film: film != nil) {
+        switch VideoEnd(hasNext: next != nil, autoplay: PlaybackSettings.autoplayNext() && !inParty, film: film != nil || !ideas.isEmpty) {
         case .advance: autoAdvance()
-        case .card where film != nil:
+        case .card where next == nil:
             filmOver = true
-            updateFilm()
+            // Avant la pause, qui ferait revenir la barre sous la proposition.
+            menus.setTransportBar(false)
             player.pause()
+            menus.refreshContextualActions()
         case .card: break
         case .close: if !inParty { onFinish() }
         }
     }
 
-    /// Film proposé au générique, puis au bout de la vidéo. Commandes à l'écran : il attend qu'elles partent.
-    private func updateFilm() {
-        let ending = PlaybackRules.nearEnd(segments, at: position, duration: duration, settings: nextContent) && !nextUp.creditsKept
-        let shown = phase == .playing && film != nil && (filmOver || ending && (filmShown || !barVisible))
-        guard shown != filmShown else { return }
-        filmShown = shown
-        menus.setTransportBar(!shown)
-        menus.refreshContextualActions()
-    }
-
     private func updateNextUp() {
-        updateFilm()
         let hasNext = phase == .playing && !guided && next != nil
         let ending = hasNext && PlaybackRules.nearEnd(segments, at: position, duration: duration, settings: nextContent)
         // Dans un salon, l'hôte choisit : rien ne se lance seul pour les autres.
@@ -827,7 +825,7 @@ final class PlayerController {
             menus.refreshContextualActions()
         }
         // Juste avant la fin : tvOS ne cache pas une barre déjà montrée, et la sienne revient au bout de la vidéo.
-        menus.setTransportBar(!filmShown && !nextUp.stillWatching && !(stays && duration > 0 && duration - position <= 3))
+        menus.setTransportBar(!filmShown && !nextUp.stillWatching && !((stays || film != nil || !ideas.isEmpty) && duration > 0 && duration - position <= 3))
         var state = nextUp
         let over = state.second(ending: ending, playing: player.timeControlStatus == .playing, autoplay: autoplay,
                                 choosing: barVisible, after: nextContent.autoplaySeconds)
@@ -856,7 +854,6 @@ final class PlayerController {
     /// « Regarder le générique ».
     func keepCredits() {
         nextUp.keepCredits()
-        updateFilm()
         menus.refreshContextualActions()
     }
 
@@ -866,7 +863,7 @@ final class PlayerController {
         playNext()
     }
 
-    /// Lance le film proposé.
+    /// Lance la suite de la saga.
     func playFilm() {
         guard let film else { return }
         userActivity()
@@ -983,7 +980,7 @@ final class PlayerController {
         }
         target = next
         nextUp.episodeStarted()
-        filmShown = false
+        filmOver = false
         watched.watch(nil)
         player.replaceCurrentItem(with: nil)
         // Plus rien à enregistrer tant que le nouvel épisode n'est pas lancé.
@@ -1006,11 +1003,11 @@ final class PlayerController {
         if s.kind.isEnd, duration - s.end < 5 { didReachEnd() } else { player.seek(to: CMTime(seconds: s.end, preferredTimescale: 600)) }
     }
 
-    /// Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite, montre le film proposé ou ferme.
+    /// Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite, montre ce qui se propose à la fin d'un film ou ferme.
     func skipSegment() {
         guard let s = PlaybackRules.activeSegment(segments, at: position) else { return }
         if s.kind.isEnd, duration > 0, duration - s.end < 5 {
-            if film != nil { return didReachEnd() }
+            if film != nil || !ideas.isEmpty { return didReachEnd() }
             saveProgress(ended: true)
             if next != nil, !guided { return playNext() }
             if !inParty { return onFinish() }

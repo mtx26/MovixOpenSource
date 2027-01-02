@@ -62,6 +62,12 @@ struct SharedExploreTests {
             let json = try JSONSerialization.data(withJSONObject: ["id": 1, "parts": parts])
             #expect(try JSONDecoder().decode(TmdbSaga.self, from: json).saga.films.map(\.id) == c["ids"] as? [Int], "\(c["name"] ?? "")")
         }
+        for c in try #require(rules["sagaNext"]) {
+            let parts = try #require(c["parts"] as? [[String: Any]]).map { $0.merging(["title": "F"]) { $1 } }
+            let json = try JSONSerialization.data(withJSONObject: ["id": 1, "parts": parts])
+            let next = try JSONDecoder().decode(TmdbSaga.self, from: json).saga.next(after: try #require(c["id"] as? Int), today: try #require(c["today"] as? String))
+            #expect(next?.id == c["next"] as? Int, "\(c["name"] ?? "")")
+        }
         for c in try #require(rules["sagaName"]) {
             #expect(Saga(id: 1, name: c["full"] as? String ?? "").title == c["shown"] as? String, "\(c["name"] ?? "")")
         }
@@ -343,7 +349,8 @@ struct SharedLiveTests {
 
     @Test func lists() throws {
         for c in try #require(rules["catalogs"]) {
-            #expect(LiveTv.catalogs(try answer(c), vip: c["vip"] as? Bool ?? false).map(\.id) == c["expected"] as? [String], "\(c["name"] ?? "")")
+            let found = LiveTv.catalogs(try answer(c), vip: c["vip"] as? Bool ?? false)
+            #expect(found.map(\.id) == c["expected"] as? [String] && found.map(\.name) == c["names"] as? [String], "\(c["name"] ?? "")")
         }
         for c in try #require(rules["channels"]) {
             let found = LiveTv.channels(try answer(c), catalog: LiveCatalog(id: c["catalog"] as? String ?? "", name: ""))

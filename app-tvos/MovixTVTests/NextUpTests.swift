@@ -56,17 +56,17 @@ struct NextUpTests {
         #expect(!up.stillWatching)
     }
 
-    /// Comme sur le site : la première recommandation ; les titres « similaires », montrés sur la fiche, ne sont pas proposés à la fin.
-    @Test func suggestionIsTheFirstRecommendation() throws {
+    /// Comme sur le site : les trois premières recommandations ; les titres « similaires », montrés sur la fiche, ne sont pas proposés à la fin.
+    @Test func ideasAreTheFirstRecommendations() throws {
         func details(_ recommended: [Int]) throws -> Details {
             func list(_ ids: [Int]) -> String { ids.map { #"{"id":\#($0),"title":"F\#($0)","poster_path":"/\#($0).jpg"}"# }.joined(separator: ",") }
             let json = #"{"id":7,"title":"F","recommendations":{"results":[\#(list(recommended))]},"similar":{"results":[\#(list([10]))]}}"#
             return try JSONDecoder().decode(TmdbDetails.self, from: Data(json.utf8)).toDetails(type: .movie)
         }
-        #expect(try details([8, 9]).suggestion?.id == 8)
+        #expect(try details([8, 9, 11, 12]).ideas.map(\.id) == [8, 9, 11])
         let without = try details([])
         #expect(without.similar.map(\.id) == [10])
-        #expect(without.suggestion == nil)
+        #expect(without.ideas.isEmpty)
     }
 
     /// Cas communs aux trois télés.

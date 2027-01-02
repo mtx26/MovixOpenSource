@@ -2332,6 +2332,8 @@
     "hlsLabel": "HLS",
     "upNext": "À suivre :",
     "upNextTitle": "À suivre",
+    "sagaNextTitle": "La suite de la saga",
+    "ideasTitle": "Tu pourrais aimer",
     "stillWatchingTitle": "Tu regardes toujours ?",
     "stillWatchingBody": "La lecture est en pause après plusieurs épisodes enchaînés sans action.",
     "stillWatchingContinue": "Continuer",

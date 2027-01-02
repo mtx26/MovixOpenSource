@@ -45,7 +45,7 @@ nonisolated enum PlaybackRules {
 nonisolated enum VideoEnd: String, Sendable {
     /// Lancer l'épisode suivant.
     case advance = "suite"
-    /// Garder une carte à l'écran : suite automatique coupée, ou film proposé, qui ne part jamais seul.
+    /// Garder une carte à l'écran : suite automatique coupée, ou fin d'un film (suite de sa saga, « Tu pourrais aimer »), où rien ne part seul.
     case card = "carte"
     /// Rien après : fermer le lecteur.
     case close = "ferme"

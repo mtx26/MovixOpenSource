@@ -15,6 +15,14 @@
   "sagaOrder": [
     {"name": "Ordre de sortie, sans date à la fin", "parts": [{"id": 3, "release_date": ""}, {"id": 2, "release_date": "1980-05-20"}, {"id": 1, "release_date": "1977-05-25"}], "ids": [1, 2, 3]}
   ],
+  "sagaNext": [
+    {"name": "Suite d'un film : le volet d'après, dans l'ordre de sortie", "today": "2026-05-01", "parts": [{"id": 3, "release_date": "2030-06-01"}, {"id": 2, "release_date": "2002-06-01"}, {"id": 1, "release_date": "2001-06-01"}], "id": 1, "next": 2},
+    {"name": "Suite d'un film : pas encore sortie", "today": "2026-05-01", "parts": [{"id": 3, "release_date": "2030-06-01"}, {"id": 2, "release_date": "2002-06-01"}, {"id": 1, "release_date": "2001-06-01"}], "id": 2, "next": null},
+    {"name": "Suite d'un film : le dernier volet n'en a pas", "today": "2026-05-01", "parts": [{"id": 3, "release_date": "2030-06-01"}, {"id": 2, "release_date": "2002-06-01"}, {"id": 1, "release_date": "2001-06-01"}], "id": 3, "next": null},
+    {"name": "Suite d'un film : sortie aujourd'hui", "today": "2026-05-01", "parts": [{"id": 1, "release_date": "2001-06-01"}, {"id": 2, "release_date": "2026-05-01"}], "id": 1, "next": 2},
+    {"name": "Suite d'un film : sans date de sortie", "today": "2026-05-01", "parts": [{"id": 1, "release_date": "2001-06-01"}, {"id": 2, "release_date": ""}], "id": 1, "next": null},
+    {"name": "Suite d'un film : film absent de la saga", "today": "2026-05-01", "parts": [{"id": 3, "release_date": "2030-06-01"}, {"id": 2, "release_date": "2002-06-01"}, {"id": 1, "release_date": "2001-06-01"}], "id": 9, "next": null}
+  ],
   "sagaName": [
     { "name": "Nom de saga : « - Saga »", "full": "Harry Potter - Saga", "shown": "Harry Potter" },
     { "name": "Nom de saga : tiret long", "full": "Alien – Saga", "shown": "Alien" },

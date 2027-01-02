@@ -145,6 +145,10 @@ object Explore {
     /** Ordre de sortie ; sans date, à la fin. */
     fun <T> sagaOrder(parts: List<T>, date: (T) -> String?): List<T> = parts.sortedBy { date(it)?.ifEmpty { null } ?: "9999" }
 
+    /** Volet suivant (`nextInSaga` du site) : le film sorti juste après [id] ; `null` s'il est le dernier, ou si la suite n'est pas sortie. */
+    fun sagaNext(films: List<Pair<Int, String?>>, id: Int, today: String): Int? =
+        sagaOrder(films) { it.second }.dropWhile { it.first != id }.getOrNull(1)?.takeIf { !it.second.isNullOrEmpty() && it.second!! <= today }?.first
+
     /** Films marqués « Vu », et le prochain à voir parmi ceux qui sont sortis. [films] : identifiant et date de sortie ; [today] : `AAAA-MM-JJ`. */
     fun sagaProgress(films: List<Pair<Int, String?>>, values: Map<String, String>, today: String): SagaProgress {
         val watched = films.map { it.first }.filter { Shelves.has(values, Shelf.WATCHED, ShelfEntry(it, "movie", "", null)) }

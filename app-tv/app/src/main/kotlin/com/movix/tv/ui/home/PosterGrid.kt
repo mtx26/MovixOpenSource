@@ -168,7 +168,7 @@ internal fun SeeAllCard(onClick: () -> Unit, onFocused: () -> Unit, modifier: Mo
     LaunchedEffect(focused) { if (focused) onFocused() }
     val progress = focusProgress(focused)
     val press = pressProgress(source)
-    val shape = RoundedCornerShape(7.dp)
+    val shape = RoundedCornerShape(6.dp)
     Box(
         modifier
             .zIndex(if (focused) 1f else 0f)

@@ -113,7 +113,7 @@ export const RootCard = memo(function RootCard({ map, selected, variant, onSelec
         <span className="cg-root-kicker">{t('cinegraph.rootLabel')}</span>
         <span className="cg-root-title">{root.title}</span>
         <span className="cg-root-meta">
-          <span className={`cinegraph-type-badge ${root.type}`}>{t(typeLabelKey[root.type])}</span>
+          <span className="cinegraph-type-badge">{t(typeLabelKey[root.type])}</span>
           {root.year && <span>{root.year}</span>}
           {!!root.rating && root.rating > 0 && (
             <span className="cg-root-rating">

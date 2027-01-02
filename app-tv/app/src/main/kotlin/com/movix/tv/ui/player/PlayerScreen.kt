@@ -129,7 +129,7 @@ private const val RETRY_MS = 60_000L
  * après 5 s sans touche pendant la lecture.
  */
 @Composable
-fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null) {
+fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, onOpen: (MediaItem) -> Unit, seat: PartySeat? = null) {
     val container = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val c = remember { PlayerController(container, scope, target) }
@@ -236,9 +236,11 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     // au lieu de quitter l'épisode.
     var creditsKept by remember(c.target.request) { mutableStateOf(false) }
     var dismissedSegment by remember(c.target.request) { mutableStateOf<Segment?>(null) }
-    val segment = c.offeredSegment?.takeUnless { (c.guided && c.party?.canControl != true) || (!c.guided && c.isClosing(it) && (c.next != null || c.film != null) && !creditsKept) || it == dismissedSegment }
+    val segment = c.offeredSegment?.takeUnless { (c.guided && c.party?.canControl != true) || (!c.guided && c.isClosing(it) && c.next != null && !creditsKept) || it == dismissedSegment }
     // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
     val nextCard = !c.guided && ((c.nearEnd && !creditsKept) || (c.ended && (c.next != null || c.film != null))) && !c.stillWatching
+    /** « Tu pourrais aimer » : seulement une fois le film fini, à la place des commandes. */
+    val ideas = if (c.ended && c.phase == PlayerPhase.PLAYING && panel == null && partyPage == null && c.formatIssue == null) c.ideas else emptyList()
     val autoplay = UiPrefs.autoplayNext(values)
     // 0 : la carte attend OK ou la fin de la vidéo.
     val after = c.nextContent.autoplaySeconds
@@ -247,7 +249,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     // Vidéo finie : les commandes ne se cachent plus seules et masqueraient le compte à rebours.
     LaunchedEffect(c.ended, episodesOpen) { if (c.ended && !episodesOpen && nextCard) controls = false }
     // Dernier épisode, ou film sans proposition, au bout : rien à proposer, la vidéo se ferme, sauf dans un salon, qu'on quitterait.
-    val finished = c.party == null && c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay, c.film != null) == EndOfVideo.FERME
+    val finished = c.party == null && c.ended && c.phase == PlayerPhase.PLAYING && EndOfVideo.of(c.next != null, autoplay, c.film != null || c.ideas.isNotEmpty()) == EndOfVideo.FERME
     LaunchedEffect(finished, episodesOpen) { if (finished && !episodesOpen) onExit() }
     LaunchedEffect(nextCard, c.isPlaying, c.ended, autoplay, episodesOpen, after) {
         if (!nextCard || c.next == null || !autoplay || episodesOpen || (after == 0 && !c.ended)) { countdown = after; return@LaunchedEffect }
@@ -279,7 +281,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
     fun back() {
         when {
             c.webSource != null -> c.closeWeb()
-            c.stillWatching -> onExit()
+            c.stillWatching || ideas.isNotEmpty() -> onExit()
             episodesOpen -> episodesOpen = false
             panel != null -> panel = panel?.parent
             partyPage != null -> partyPage = partyPage?.parent
@@ -315,7 +317,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             controls = false
         }
     }
-    val overlay = episodesOpen || c.stillWatching
+    val overlay = episodesOpen || c.stillWatching || ideas.isNotEmpty()
     LaunchedEffect(controls, panel, partyPage, c.phase, c.formatIssue, overlay, nextCard) {
         delay(16)
         // La fenêtre « format non pris en charge », le panneau Épisodes et
@@ -442,6 +444,8 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, seat: PartySeat? = null
             EpisodesPanel(c, onClose = { episodesOpen = false })
         }
 
+        if (ideas.isNotEmpty()) Ideas(ideas, onOpen)
+
         if (c.stillWatching) {
             StillWatching(c, onContinue = c::continueWatching, onStop = onExit)
         }
@@ -477,7 +481,7 @@ private fun FormatDialog(issue: FormatIssue, onChange: () -> Unit, onClose: () -
         issue.video != null -> stringResource(R.string.player_format_video, issue.video)
         else -> stringResource(R.string.player_format_audio, issue.audio ?: "?")
     }
-    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.8f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(520.dp).background(MovixColors.Panel, RoundedCornerShape(14.dp)).padding(28.dp),
         ) {
@@ -784,7 +788,7 @@ private fun NextEpisodeInfo(c: PlayerController, modifier: Modifier = Modifier) 
     val nameHidden = c.hidesSpoiler(s, e) { it.nextEpisodeInfo || it.episodeNames }
     val imageHidden = c.hidesSpoiler(s, e) { it.nextEpisodeInfo || it.episodeImages }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(7.dp))) {
+        Box(Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(6.dp))) {
             if (imageHidden) MaskedImage(small = true)
             else TmdbImage(TmdbImage.still(ep?.stillPath) ?: TmdbImage.landscape(c.target.backdropPath), 128.dp, 72.dp, Modifier.fillMaxSize())
         }
@@ -804,13 +808,13 @@ private fun NextEpisodeInfo(c: PlayerController, modifier: Modifier = Modifier) 
     }
 }
 
-/** Film proposé : image, « Film suivant · 2021 » et titre. */
+/** La suite de la saga : image, année et titre. */
 @Composable
 private fun FilmInfo(film: MediaItem) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TmdbImage(TmdbImage.landscape(film.backdropPath ?: film.posterPath), 128.dp, 72.dp, Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(7.dp)))
+        TmdbImage(TmdbImage.landscape(film.backdropPath ?: film.posterPath), 128.dp, 72.dp, Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(6.dp)))
         Column(Modifier.weight(1f)) {
-            Text(listOfNotNull(stringResource(R.string.player_next_film), film.year?.toString()?.ifBlank { null }).joinToString(" · "), style = MovixType.Kicker, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(stringResource(R.string.player_saga_next), film.year?.toString()?.ifBlank { null }).joinToString(" · "), style = MovixType.Kicker, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
             Text(film.title, style = MovixType.Panel.copy(fontSize = 15.sp, lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -818,7 +822,7 @@ private fun FilmInfo(film: MediaItem) {
 }
 
 /**
- * Carte de fin : le film proposé, ou l'épisode suivant (image, S/É, titre), compte à
+ * Carte de fin : la suite de la saga, ou l'épisode suivant (image, S/É, titre), compte à
  * rebours qui se remplit ([seconds], `null` quand l'enchaînement est coupé :
  * bouton plein, OK lance), et rappel des touches. [onOk] : commandes ouvertes,
  * la carte se choisit comme un bouton.
@@ -849,7 +853,7 @@ private fun NextCard(c: PlayerController, seconds: Int?, modifier: Modifier, onO
             Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Image(rememberVectorPainter(MovixIcons.Next), null, Modifier.size(18.dp), colorFilter = ColorFilter.tint(MovixColors.Ink))
                 Text(
-                    if (seconds != null) context.getString(R.string.player_next_in, seconds) else context.getString(if (film != null) R.string.player_next_film else R.string.player_next_episode),
+                    if (seconds != null) context.getString(R.string.player_next_in, seconds) else context.getString(if (film != null) R.string.player_saga_play else R.string.player_next_episode),
                     style = MovixType.Button.copy(color = MovixColors.Ink),
                 )
             }
@@ -869,7 +873,7 @@ private fun NextCard(c: PlayerController, seconds: Int?, modifier: Modifier, onO
 private fun StillWatching(c: PlayerController, onContinue: () -> Unit, onStop: () -> Unit) {
     val requester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.8f))) {
+    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.85f))) {
         Column(Modifier.padding(start = ContentStart, top = 150.dp).width(520.dp)) {
             Text(stringResource(R.string.player_still_title), style = MovixType.Title)
             Spacer(Modifier.height(12.dp))

@@ -298,8 +298,8 @@ data class Details(
     /** Prochain épisode daté d'une série, pour son alerte. */
     val next: NextEpisode? = null,
 ) {
-    /** Proposé à la fin d'un film : la première recommandation de TMDB, comme sur le site. */
-    val suggestion: MediaItem? get() = similar.firstOrNull()?.takeIf { recommended && item.type == MediaType.MOVIE }
+    /** « Tu pourrais aimer », à la fin d'un film : les trois premières recommandations de TMDB, comme sur le site. */
+    val ideas: List<MediaItem> get() = if (recommended && item.type == MediaType.MOVIE) similar.take(3) else emptyList()
 }
 
 @Immutable

@@ -135,16 +135,6 @@ function readLegacy(): Partial<NextContentPrefs> {
   }
 }
 
-/** L'utilisateur a-t-il déjà des réglages à lui ? */
-export function hasStoredNextContentPrefs(): boolean {
-  try {
-    return localStorage.getItem(NEXT_CONTENT_KEY) !== null
-      || localStorage.getItem(LEGACY_MODE_KEY) !== null;
-  } catch {
-    return false;
-  }
-}
-
 export function getNextContentPrefs(): NextContentPrefs {
   try {
     const raw = localStorage.getItem(NEXT_CONTENT_KEY);

@@ -126,7 +126,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
         item(key = "pages") {
             Strip(18.dp, RailWidth) {
                 items(pages, key = { it.third }) { (page, icon, label) ->
-                    Tile(150.dp, 95.dp, 7.dp, { if (page == null) open(DiscoverFilter()) else onOpen(Route.Explore(page)) }, focus.at("page:$page", default = page == ExplorePage.TOPTEN)) {
+                    Tile(150.dp, 95.dp, 6.dp, { if (page == null) open(DiscoverFilter()) else onOpen(Route.Explore(page)) }, focus.at("page:$page", default = page == ExplorePage.TOPTEN)) {
                         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Image(rememberVectorPainter(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(MovixColors.Red))
                             Text(stringResource(label), style = MovixType.Button.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -140,7 +140,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
                 Section(R.string.explore_providers)
                 Strip(18.dp, RailWidth) {
                     items(providers, key = { it.id }) { p ->
-                        Tile(70.dp, 70.dp, 7.dp, { open(DiscoverFilter(provider = p.id)) }, focus.at("provider:${p.id}")) {
+                        Tile(70.dp, 70.dp, 6.dp, { open(DiscoverFilter(provider = p.id)) }, focus.at("provider:${p.id}")) {
                             TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
                         }
                     }

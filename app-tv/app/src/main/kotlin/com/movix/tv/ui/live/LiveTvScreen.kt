@@ -224,7 +224,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
                     )
                 }
             }
-            if (all.isNotEmpty() && liked.isEmpty() && at != null && !LiveRules.isEvents(at)) line("hint") {
+            if (all.isNotEmpty() && liked.isEmpty() && at != null && !LiveRules.isEvents(at) && !LiveRules.isWebOnly(at)) line("hint") {
                 Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Image(rememberVectorPainter(MovixIcons.Star), null, Modifier.size(13.dp), colorFilter = ColorFilter.tint(MovixColors.Muted))
                     Text(stringResource(R.string.live_hint), style = MovixType.Meta)
@@ -282,14 +282,14 @@ private fun ChannelCard(c: LiveChannel, liked: Boolean, onClick: () -> Unit, onH
     val progress = focusProgress(focused)
     val press = pressProgress(source)
     var missing by remember(c.logo) { mutableStateOf(c.logo == null) }
-    Column(modifier.zIndex(if (focused) 1f else 0f).padding(bottom = 8.dp).width(CardWidth).alpha(if (c.playable) 1f else 0.45f)) {
+    Column(modifier.zIndex(if (focused) 1f else 0f).padding(bottom = 8.dp).width(CardWidth)) {
         Box(
             Modifier.pressScale(press).focusScale(progress).focusBrackets { progress.value }
                 .combinedClickable(
                     interactionSource = source, indication = null,
-                    onLongClick = onHold.takeIf { c.event == null }, onClick = { if (c.playable) onClick() },
+                    onLongClick = onHold.takeIf { c.event == null && !c.webOnly }, onClick = { if (c.playable) onClick() },
                 )
-                .size(CardWidth, CardHeight).clip(RoundedCornerShape(7.dp)).background(MovixColors.Panel),
+                .size(CardWidth, CardHeight).alpha(if (c.playable) 1f else 0.45f).clip(RoundedCornerShape(6.dp)).background(MovixColors.Panel),
             contentAlignment = Alignment.Center,
         ) {
             if (missing) {
@@ -312,6 +312,7 @@ private fun ChannelCard(c: LiveChannel, liked: Boolean, onClick: () -> Unit, onH
                 Text(e.competition, style = MovixType.CardSub, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        if (c.webOnly) Text(stringResource(R.string.live_web_only), style = MovixType.CardSub, maxLines = 1)
     }
 }
 

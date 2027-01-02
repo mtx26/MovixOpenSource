@@ -111,7 +111,7 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
         }
         items(shown, key = { it.code }) { l ->
             Column {
-                Tile(258.dp, 94.dp, 7.dp, { onOpen(l) }, focus.at("list:${l.code}", default = l == all?.firstOrNull())) {
+                Tile(258.dp, 94.dp, 6.dp, { onOpen(l) }, focus.at("list:${l.code}", default = l == all?.firstOrNull())) {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         repeat(4) { n -> TmdbImage(l.items.getOrNull(n)?.poster?.let { "https://image.tmdb.org/t/p/w185$it" }, 63.dp, 94.dp, Modifier.size(63.dp, 94.dp)) }
                     }

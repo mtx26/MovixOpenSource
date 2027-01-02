@@ -9,6 +9,7 @@ struct PlayerScreen: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var controller: PlayerController?
 
@@ -29,8 +30,16 @@ struct PlayerScreen: View {
                 if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
                     NextCard(controller: controller, seconds: controller.nextUp.countdown)
                 }
-                if controller.phase == .playing, controller.filmShown, let film = controller.film {
-                    FilmCard(controller: controller, film: film, onClose: close)
+                if controller.phase == .playing, controller.filmShown {
+                    if let film = controller.film {
+                        FilmCard(controller: controller, film: film, onClose: close)
+                    } else {
+                        Ideas(films: controller.ideas, onClose: close) { film in
+                            // La fiche prend la place du lecteur : Retour revient à celle du film fini.
+                            close()
+                            router.open(film)
+                        }
+                    }
                 }
                 if controller.nextUp.stillWatching { StillWatching(controller: controller, onClose: close) }
             }
@@ -263,7 +272,7 @@ private struct StillWatching: View {
         .padding(.leading, Theme.Layout.message.x)
         .padding(.top, Theme.Layout.message.y)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.background.opacity(0.8))
+        .background(Theme.background.opacity(0.85))
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
         .task {
@@ -379,7 +388,7 @@ private extension View {
     func endCard() -> some View { modifier(EndCard()) }
 }
 
-/// Film proposé à la fin d'un film : rien ne part seul. Retour laisse voir le générique, puis ferme une fois la vidéo finie.
+/// La suite de la saga, une fois le film fini : rien ne part seul, Retour ferme.
 private struct FilmCard: View {
     let controller: PlayerController
     let film: MediaItem
@@ -395,7 +404,7 @@ private struct FilmCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
                 }
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: [String(localized: "Film suivant", bundle: L10n.bundle), film.year ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                    Text(verbatim: [String(localized: "La suite de la saga", bundle: L10n.bundle), film.year ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(Theme.body(24))
                         .foregroundStyle(Theme.textMuted)
                     Text(verbatim: film.title)
@@ -406,20 +415,16 @@ private struct FilmCard: View {
             }
             .frame(width: EndCard.inner, alignment: .leading)
             VStack(alignment: .trailing, spacing: 12) {
-                Button(action: controller.playFilm) { Label("Film suivant", systemImage: "forward.end.fill") }
+                Button(action: controller.playFilm) { Label("Lancer le film", systemImage: "forward.end.fill") }
                     .buttonStyle(CardAction())
                     .focused($focused)
-                Text(controller.filmOver ? "OK : lancer · Retour : quitter" : "OK : lancer · Retour : regarder le générique")
+                Text("OK : lancer · Retour : quitter")
                     .font(Theme.body(22))
                     .foregroundStyle(Theme.textMuted)
             }
         }
         .endCard()
-        .onExitCommand { if controller.filmOver { onClose() } else { controller.keepCredits() } }
-        .onPlayPauseCommand {
-            guard !controller.filmOver else { return }
-            if controller.player.rate == 0 { controller.player.play() } else { controller.player.pause() }
-        }
+        .onExitCommand(perform: onClose)
         .task {
             await Task.yield()
             focused = true

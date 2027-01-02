@@ -32,7 +32,7 @@ Hors périmètre : iPhone, iPad, Mac, App Store et TestFlight.
   dans les réglages passe devant.
 - Projet Xcode à dossiers synchronisés : un fichier ajouté à `MovixTV/` ou aux
   tests est compilé sans toucher au projet.
-- Identité visuelle de la maquette : fond `#0A0A0A`, texte `#F4F4F0`, rouge
+- Identité visuelle de la maquette : fond `#000000`, texte `#FFFFFF`, rouge
   `#DC2626`, Bricolage Grotesque et Instrument
   Sans, logo [M]. Le focus d'une carte = crochets rouges et léger zoom.
 - Textes en français avec accents, tutoiement, phrases courtes.
@@ -95,7 +95,8 @@ réglée. Les choix d'un filtre s'ouvrent en rangée sous les filtres.
 
 **TV en direct** : listes de `/api/livetv`. Les serveurs et qualités d'une même
 chaîne sont réunis ; muet ou coupé, un serveur laisse la place au suivant.
-Restent sur le site les listes qui n'ont qu'un lecteur web. Masquée pour un
+Les listes qui n'ont qu'un lecteur web sont en dernier : leurs chaînes portent
+« Seulement sur le site » et ne s'ouvrent pas. Masquée pour un
 profil limité en âge. Ces flux sont en HTTP simple sur des adresses IP : l'exception
 réseau de `Config/Info.plist` ne couvre qu'elles, les domaines restent en HTTPS.
 
@@ -185,8 +186,9 @@ la liste commune à toutes les applis.
   choisie dans le lecteur l'emporte.
 - Épisode suivant automatique coupé : sa carte reste à l'écran jusqu'au choix.
   Sans épisode suivant, la vidéo se ferme.
-- Fin d'un film : une carte propose le premier film recommandé par TMDB, comme
-  sur les autres télés. Son bouton est dans la carte, pas celui du système.
+- Fin d'un film, comme sur les autres télés et le site : rien au générique, puis
+  la suite de sa saga, ou « Tu pourrais aimer » avec trois films recommandés par
+  TMDB. Les boutons sont dans la proposition, pas ceux du système.
 - Son et sous-titres d'office : règle commune (`src/utils/autoTracks.ts`). Les
   sous-titres intégrés au flux restent au menu du système et n'y entrent pas.
 - « Vérifier la qualité » : sonde la playlist ou l'en-tête MP4 de chaque
