@@ -34,7 +34,7 @@
     <string name="person_job_visual_effects">Visual effects</string>
     <string name="person_job_lighting">Lighting</string>
     <string name="person_job_crew">Crew</string>
-    <string name="person_error">The filmography couldn\'t load. Check the TV\'s connection, then try again.</string>
+    <string name="person_error">Filmography unreachable</string>
     <string name="person_empty">No movies or TV shows to show for %s.</string>
     <string name="person_back">Back</string>
     <string name="crew_title">Cast and crew</string>

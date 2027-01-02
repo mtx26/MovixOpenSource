@@ -79,7 +79,10 @@ import com.movix.tv.ui.explore.SagasScreen
 import com.movix.tv.ui.explore.SurpriseScreen
 import com.movix.tv.ui.explore.UhdScreen
 import com.movix.tv.ui.explore.TopTenScreen
+import com.movix.tv.ui.components.HeldOpener
+import com.movix.tv.ui.components.LocalSagaMenu
 import com.movix.tv.ui.components.LocalTitleMenu
+import com.movix.tv.ui.components.SagaMenu
 import com.movix.tv.ui.components.TitleMenu
 import com.movix.tv.ui.library.ConfirmDialog
 import com.movix.tv.ui.library.ListPicker
@@ -156,7 +159,9 @@ fun MovixRoot(onExit: () -> Unit) {
     // recrée pas le rail (il perdrait le focus). Mode léger : fondu seul.
     val lowRam = LocalLowRam.current
     // Appui long sur une affiche, de n'importe quel écran.
-    var held by remember { mutableStateOf<MediaItem?>(null) }
+    // Affiche ou saga sous l'appui long, et la liste perso d'où elle vient.
+    var held by remember { mutableStateOf<Pair<MediaItem, String?>?>(null) }
+    var heldSaga by remember { mutableStateOf<Pair<ShelfEntry, String?>?>(null) }
     var listing by remember { mutableStateOf<ShelfEntry?>(null) }
     // Pas encore sorti : on demande d'abord, d'où que parte la lecture.
     var soon by remember { mutableStateOf<Pair<PlayTarget, String>?>(null) }
@@ -178,7 +183,8 @@ fun MovixRoot(onExit: () -> Unit) {
             stringResource(R.string.upcoming_continue), onClose = { soon = null },
         ) { nav.push(Route.Player(target)) }
     }
-    held?.let { m -> TitleMenu(m, onPlay = play, onLists = { listing = it }, onClose = { held = null }) }
+    held?.let { (m, list) -> TitleMenu(m, list, onPlay = play, onLists = { listing = it }, onClose = { held = null }) }
+    heldSaga?.let { (s, list) -> SagaMenu(s, list, onOpen = { nav.push(Route.Saga(s.id)) }, onLists = { listing = it }, onClose = { heldSaga = null }) }
     listing?.let { ListPicker(it) { listing = null } }
     // Movix annonce une adresse que l'appli ne connaît pas : le compte n'y va qu'avec l'accord de la personne.
     val newDomain by container.apiHost.proposed.collectAsStateWithLifecycle()
@@ -203,7 +209,10 @@ fun MovixRoot(onExit: () -> Unit) {
             cancelLabel = stringResource(R.string.address_later),
         )
     }
-    CompositionLocalProvider(LocalTitleMenu provides { held = it }) {
+    CompositionLocalProvider(
+        LocalTitleMenu provides remember { HeldOpener { item, list -> held = item to list } },
+        LocalSagaMenu provides remember { HeldOpener { saga, list -> heldSaga = saga to list } },
+    ) {
     if (!started) {
         Box(Modifier.fillMaxSize().background(MovixColors.Ink))
     } else if (picker != null) {

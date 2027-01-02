@@ -4,7 +4,7 @@ import { questions, SuggestionAnswers, SuggestionOption } from '../../../../src/
 import { limit } from '../lib/age';
 import { ANIME_KEYWORD, Filter } from '../lib/explore';
 import { current, focus, KEY, onKeys } from '../lib/focus';
-import { stars, t } from '../lib/i18n';
+import { failure, stars, t } from '../lib/i18n';
 import { canWatchlist } from '../lib/marks';
 import * as nav from '../lib/nav';
 import * as shelves from '../lib/shelves';
@@ -16,6 +16,7 @@ import { Badge, openItem } from './browse';
 
 const ANIME = { genres: [16], minRating: 6, keyword: ANIME_KEYWORD };
 const LUCKY: { [kind: string]: [string, Filter[]] } = {
+  all: ['surprise_all', [{ type: 'movie', minRating: 6 }, { type: 'tv', minRating: 6 }]],
   movie: ['badge_movie', [{ type: 'movie', minRating: 6 }]],
   tv: ['badge_tv', [{ type: 'tv', minRating: 6 }]],
   anime: ['surprise_anime', [{ type: 'movie', ...ANIME }, { type: 'tv', ...ANIME }]],
@@ -45,7 +46,8 @@ const Drawn = ({ pick, failed, children }: { pick: Item | null; failed: Failure;
           <p class="body clamp two">{pick.overview}</p>
         </div>
       )}
-      {failed && <p class="body">{t(failed === 'down' ? 'surprise_error' : 'age_grid_empty')}</p>}
+      {failed === 'down' && <h2>{t('surprise_error')}</h2>}
+      {failed && <p class="body">{failed === 'down' ? failure() : t('age_grid_empty')}</p>}
     </div>
     <div class="btns" data-row>
       {children}
@@ -60,7 +62,7 @@ const Later = ({ item }: { item: Item }) => {
 
 /** Un titre tiré parmi les populaires, à ouvrir ou à relancer ; ou choisi par le questionnaire. */
 export function SurpriseScreen() {
-  const [kind, setKind] = useState('movie');
+  const [kind, setKind] = useState('all');
   const [pick, setPick] = useState<Item | null>(null);
   const [failed, setFailed] = useState<Failure>(null);
   const [asking, setAsking] = useState(false);
@@ -97,7 +99,7 @@ export function SurpriseScreen() {
   if (asking) return <Quiz key={limit()} onClose={() => (setBack(true), setAsking(false))} />;
   return (
     <Drawn pick={pick} failed={failed}>
-      <Button auto icon="dice" label={t('surprise_again')} onOk={draw} />
+      {failed === 'down' ? <Button auto current label={t('action_retry')} onOk={draw} /> : <Button auto icon="dice" label={t('surprise_again')} onOk={draw} />}
       <Button data-quiz icon="question" label={t('sugg_quiz')} onOk={() => setAsking(true)} />
       {pick && <Button icon="info" label={t('action_open')} onOk={() => openItem(pick)} />}
       {pick && <Later item={pick} />}

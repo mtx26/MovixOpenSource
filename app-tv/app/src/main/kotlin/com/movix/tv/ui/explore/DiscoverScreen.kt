@@ -173,6 +173,7 @@ fun DiscoverScreen(start: DiscoverFilter, session: String, onOpen: (MediaItem) -
                 vm.retry()
             },
             at = { if (it.key == titles.items.firstOrNull()?.key) card(it.key) else focus.at(it.key) },
+            empty = R.string.grid_no_match,
         )
     }
 }

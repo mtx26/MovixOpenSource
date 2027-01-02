@@ -17,6 +17,9 @@ data class AntiSpoiler(
     fun hides(what: Boolean, watched: Set<String>, season: Int, episode: Int): Boolean =
         enabled && what && "S${season}E$episode" !in watched
 
+    /** Un nom de saison en dit autant qu'un nom d'épisode. */
+    val hidesSeasonNames: Boolean get() = enabled && episodeNames
+
     /** Allumé d'un geste : tout est masqué si rien n'était choisi. */
     fun toggled(): AntiSpoiler {
         val none = !enabled && !episodeNames && !episodeImages && !episodeOverviews

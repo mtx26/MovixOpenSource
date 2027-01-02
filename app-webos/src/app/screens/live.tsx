@@ -76,7 +76,7 @@ function Channels() {
   const vip = !!vipKey();
   const lists = useLoad(() => live.loadCatalogs(vip), [vip]);
   const found = lists.value || [];
-  const tabs: live.Catalog[] = found.length && live.hasFavorites() ? [{ id: FAVORITES, name: '' }].concat(found) : found;
+  const tabs: live.Catalog[] = found.length ? [{ id: FAVORITES, name: '' }].concat(found) : found;
   const home = uiLang() === 'en' ? 'vavoo_united-kingdom' : 'vavoo_france';
   const at = (tabs.filter((c) => c.id === chosen)[0] || tabs.filter((c) => c.id === home)[0] || tabs[0] || { id: '' }).id;
   const load = useLoad(async () => (at ? live.loadChannels(at) : null), [at]);
@@ -155,7 +155,7 @@ function Channels() {
         </div>
       )}
       {!failed && !channels && <Spinner />}
-      {!failed && channels && !shown.length && <p class="body say">{t(live.isEvents(at) ? 'live_empty_events' : 'live_empty')}</p>}
+      {!failed && channels && !shown.length && <p class="body say">{t(live.isEvents(at) ? 'live_empty_events' : at === FAVORITES && !all.length ? 'live_empty_favorites' : 'live_empty')}</p>}
       {all.length > 0 && !live.isEvents(at) && !live.isWebOnly(at) && !live.hasFavorites() && (
         <p class="mt say line">
           <Icon name="star" />

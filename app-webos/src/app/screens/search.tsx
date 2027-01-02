@@ -204,6 +204,7 @@ export function SearchScreen() {
               </div>
             )}
             <div class={proposed.length ? 'in with' : 'in'} data-sy ref={results}>
+              {state === 'failed' && <h2>{t('search_error')}</h2>}
               {message && <p class="body" style={{ paddingTop: '24px' }}>{message}</p>}
               {state === 'failed' && (
                 <div style={{ paddingTop: '28px' }}>
@@ -215,7 +216,7 @@ export function SearchScreen() {
                 <div class="grid named">
                   {sagas.map((s) => (
                     <div class="nc" key={s.id}>
-                      <Poster item={s} onOk={() => choose(() => nav.open('saga', { id: s.id }))} />
+                      <Poster item={s} onOk={() => choose(() => nav.open('saga', { id: s.id }))} onHold={() => nav.open('sagamenu', { entry: { id: s.id, type: 'collection', title: s.name, poster: s.poster } })} />
                       <div class="ct clamp three">{stripSagaSuffix(s.name)}</div>
                       <div class="cs">
                         <Watched s={s} watched={sagaProgress(s.films).watched} />

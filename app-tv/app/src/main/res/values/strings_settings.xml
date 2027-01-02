@@ -7,7 +7,7 @@
     <string name="profiles_current">Profil actuel</string>
     <string name="profiles_loading">Chargement des profils…</string>
     <string name="profiles_switching">Changement de profil…</string>
-    <string name="profiles_error">Le serveur Movix ne répond pas. Vérifie la connexion.</string>
+    <string name="profiles_error">Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.</string>
     <string name="profiles_switch_error">Le serveur Movix ne répond pas. Réessaie dans un instant.</string>
     <string name="profiles_gone">Ton profil a été supprimé sur le site : choisis-en un autre.</string>
     <string name="profiles_retry">Réessayer</string>
@@ -84,10 +84,10 @@
     <string name="spoiler_title">Anti-spoil</string>
     <string name="spoiler_body">Masque les épisodes pas encore vus. Réglage suivi sur le site.</string>
     <string name="spoiler_what">Ce qui est masqué</string>
-    <string name="spoiler_episodeNames">Titres</string>
-    <string name="spoiler_episodeImages">Images</string>
-    <string name="spoiler_episodeOverviews">Résumés</string>
-    <string name="spoiler_nextEpisodeInfo">Prochain épisode</string>
+    <string name="spoiler_episodeNames">Noms des épisodes</string>
+    <string name="spoiler_episodeImages">Images des épisodes</string>
+    <string name="spoiler_episodeOverviews">Résumés des épisodes</string>
+    <string name="spoiler_nextEpisodeInfo">Infos prochain épisode</string>
     <string name="playback_dolby">Son 5.1 en Dolby Digital</string>
     <string name="playback_dolby_body">Pour une barre de son ou un ampli qui ne reçoit que de la stéréo. Pris en compte à la prochaine vidéo.</string>
     <string name="playback_dolby_auto">Auto (barre de son)</string>

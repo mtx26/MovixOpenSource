@@ -24,7 +24,8 @@ import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, M
 
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
 /** Affiche d'un titre : OK ouvre sa fiche, l'appui long son menu. */
-export const TitlePoster = ({ item, ...p }: FocusProps & { item: Item; rank?: number }) => <Poster onOk={() => openItem(item)} {...p} item={item} onHold={() => nav.open('titlemenu', { item })} />;
+/** [list] : la liste perso où l'affiche est montrée, son menu l'en retire. */
+export const TitlePoster = ({ item, list, ...p }: FocusProps & { item: Item; rank?: number; list?: string }) => <Poster onOk={() => openItem(item)} {...p} item={item} onHold={() => nav.open('titlemenu', { item, list })} />;
 /** Plateforme : OK ouvre sa page. */
 export const ProviderCard = ({ p, ...rest }: FocusProps & { p: Provider }) => (
   <F {...rest} class="card prov" onOk={() => nav.open('provider', { provider: p })}>
@@ -35,9 +36,13 @@ export const ProviderCard = ({ p, ...rest }: FocusProps & { p: Provider }) => (
   </F>
 );
 export const Watched = ({ s, watched }: { s: Saga; watched: number[] }) => <span>{t('saga_watched', watched.length, s.films.length)}</span>;
+/** Affiche d'une saga, et son menu de l'appui long. */
+export const SagaPoster = ({ entry, list, ...p }: FocusProps & { entry: shelves.Entry; list?: string }) => (
+  <Poster {...p} item={entry} onOk={() => nav.open('saga', { id: entry.id })} onHold={() => nav.open('sagamenu', { entry, list })} />
+);
 export const SagaCard = ({ s, ...rest }: FocusProps & { s: Saga }) => (
   <div class="nc">
-    <Poster {...rest} item={s} onOk={() => nav.open('saga', { id: s.id })} />
+    <SagaPoster {...rest} entry={{ id: s.id, type: 'collection', title: s.name, poster: s.poster }} />
     <div class="ct clamp two">{stripSagaSuffix(s.name)}</div>
     <div class="cs">
       <Watched s={s} watched={sagaProgress(s.films).watched} />
@@ -235,7 +240,7 @@ export function usePages(spec: RowSpec | null) {
 }
 
 /** Grille d'affiches qui se remplit en descendant. */
-export const PosterGrid = ({ pages, auto, onFocus }: { pages: ReturnType<typeof usePages>; auto: boolean; onFocus: (i: Item) => void }) => {
+export const PosterGrid = ({ pages, auto, empty = 'grid_empty', onFocus }: { pages: ReturnType<typeof usePages>; auto: boolean; empty?: string; onFocus: (i: Item) => void }) => {
   const { items, state, more } = pages;
   return (
     <div>
@@ -256,20 +261,26 @@ export const PosterGrid = ({ pages, auto, onFocus }: { pages: ReturnType<typeof 
         {state === 'loading' && (items.length ? <div class="mt">{t('grid_loading')}</div> : <Spinner />)}
         {state === 'error' && <div class="body">{items.length ? t('grid_more_failed') : failure()}</div>}
         {state === 'error' && <Button label={t('action_retry')} onOk={more} />}
-        {state === 'end' && !items.length && <div class="body">{t(limit() ? 'age_grid_empty' : 'grid_empty')}</div>}
+        {state === 'end' && !items.length && <div class="body">{t(limit() ? 'age_grid_empty' : empty)}</div>}
       </div>
     </div>
   );
 };
 
+/** À la fin du menu, depuis une liste perso. */
+const leaveList = (entry: shelves.Entry, list?: string): Action[] => (list ? [{ icon: 'minus', label: t('list_remove_title'), onOk: () => shelves.toggleInList(list, entry) }] : []);
+const shelfAction = (shelf: 'watchlist' | 'favorites', item: shelves.Entry): Action => {
+  const on = shelves.has(shelf, item);
+  const [icon, add, remove] = shelf === 'watchlist' ? ['mark', 'menu_watchlist_add', 'action_watchlist_remove'] : ['heart', 'menu_favorite_add', 'action_favorite_remove'];
+  return { icon, full: on, lit: on, label: t(on ? remove : add), onOk: () => shelves.toggle(shelf, item) };
+};
 /** Ma liste, favoris, « Vu » et listes perso : communs aux deux menus de l'appui long. */
 function shelfActions(item: Item, started = false): Action[] {
   const listed = shelves.has('watchlist', item);
-  const liked = shelves.has('favorites', item);
   const seen = isMarked(item);
   return [
-    ...(listed || (!started && canWatchlist(item)) ? [{ icon: 'mark', full: listed, lit: listed, label: t(listed ? 'action_watchlist_remove' : 'menu_watchlist_add'), onOk: () => shelves.toggle('watchlist', item) }] : []),
-    { icon: 'heart', full: liked, lit: liked, label: t(liked ? 'action_favorite_remove' : 'menu_favorite_add'), onOk: () => shelves.toggle('favorites', item) },
+    ...(listed || (!started && canWatchlist(item)) ? [shelfAction('watchlist', item)] : []),
+    shelfAction('favorites', item),
     {
       icon: 'check',
       lit: seen,
@@ -280,7 +291,7 @@ function shelfActions(item: Item, started = false): Action[] {
   ];
 }
 /** Appui long sur une affiche. */
-export function TitleMenu({ item }: { item: Item }) {
+export function TitleMenu({ item, list }: { item: Item; list?: string }) {
   const tv = item.type === 'tv';
   const at = tv ? library.resume(item.id) : null;
   const film = tv ? null : library.progress(library.progressKey('movie', item.id));
@@ -299,6 +310,25 @@ export function TitleMenu({ item }: { item: Item }) {
           onOk: () => start({ type: item.type, id: item.id, title: item.title, backdrop: item.backdrop, season: tv ? season : undefined, episode: tv ? episode : undefined }),
         },
         ...shelfActions(item),
+        ...leaveList(item, list),
+      ]}
+    />
+  );
+}
+/** Appui long sur une saga : elle ne se marque pas « Vu », ses films si. */
+export function SagaMenu({ entry, list }: { entry: shelves.Entry; list?: string }) {
+  return (
+    <Menu
+      title={stripSagaSuffix(entry.title)}
+      sub={t('saga_badge')}
+      picture={image(entry.poster, 'w342')}
+      onClose={() => nav.close()}
+      actions={[
+        { icon: 'info', label: t('saga_open'), onOk: () => nav.open('saga', { id: entry.id }) },
+        shelfAction('watchlist', entry),
+        shelfAction('favorites', entry),
+        { icon: 'listplus', label: t('list_add_title'), onOk: () => nav.open('lists', { item: entry }) },
+        ...leaveList(entry, list),
       ]}
     />
   );

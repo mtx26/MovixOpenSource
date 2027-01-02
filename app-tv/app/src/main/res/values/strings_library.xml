@@ -28,4 +28,5 @@
     <string name="list_delete_body">« %1$s » sera supprimée partout.</string>
     <string name="list_add_title">Ajouter à une liste</string>
     <string name="list_done">Terminé</string>
+    <string name="list_remove_title">Retirer de la liste</string>
 </resources>

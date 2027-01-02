@@ -26,8 +26,8 @@
     <!-- Réglages › Mode enfant : limite d'âge du profil qui regarde, ou de la télé sans compte. -->
     <string name="kids_title">Mode enfant</string>
     <string name="kids_body">Ne propose que les films et séries classés pour l\'âge choisi.</string>
-    <string name="kids_off">Désactivé</string>
-    <string name="kids_state_off">Désactivé : tout le catalogue est proposé.</string>
+    <string name="kids_off">Aucune restriction</string>
+    <string name="kids_state_off">Aucune restriction : tout le catalogue est proposé.</string>
     <string name="kids_state_on">Activé : seuls les titres classés %1$d+ ou moins sont proposés. Ceux sans classification d\'âge sont masqués.</string>
     <string name="kids_state_adult">18+ : tout le catalogue est proposé.</string>
     <string name="kids_scope_profile">Ce réglage est celui du profil %1$s. Il vaut aussi sur le site et sur tes autres appareils.</string>

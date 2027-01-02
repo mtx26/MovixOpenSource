@@ -63,7 +63,7 @@
     <string name="spoiler_overview_show">Montrer le résumé</string>
     <string name="action_trailer">Bande-annonce</string>
     <string name="action_anime_mode">Mode animés</string>
-    <string name="details_videos">Bandes-annonces et bonus</string>
+    <string name="details_videos">Vidéos</string>
     <string name="details_similar">Titres similaires</string>
     <string name="details_cast">Distribution</string>
     <string name="video_trailer">Bande-annonce</string>
@@ -84,12 +84,12 @@
     <string name="no_key_action">Ouvrir les paramètres</string>
     <string name="error_title">Catalogue injoignable</string>
     <string name="catalog_error">Catalogue injoignable</string>
-    <string name="error_body">Vérifie la connexion de la télé, puis réessaie.</string>
-    <string name="error_offline">Pas de connexion internet. Vérifie la connexion de la télé, puis réessaie.</string>
+    <string name="error_body">Vérifie ta connexion, puis réessaie.</string>
+    <string name="error_offline">Pas de connexion internet. Vérifie ta connexion, puis réessaie.</string>
     <string name="error_server">Le serveur Movix ne répond pas. Réessaie dans un instant.</string>
     <string name="empty_watchlist">Ta liste est vide. Ajoute un film ou une série depuis sa fiche.</string>
 
-    <string name="search_hint">Tape un titre</string>
+    <string name="search_hint">Film, série, acteur, saga</string>
     <string name="search_empty">Aucun résultat pour « %s ».</string>
     <string name="search_space">Espace</string>
     <string name="search_delete">Effacer</string>
@@ -104,7 +104,7 @@
     <string name="search_job_directing">Réalisation</string>
     <string name="cast_created">Création</string>
     <string name="search_recent">Recherches récentes</string>
-    <string name="search_recent_clear">Effacer l\'historique</string>
+    <string name="search_recent_clear">Tout effacer</string>
     <string name="search_start">Tape un titre avec le clavier. Les lettres accentuées sont dans l\'onglet « àéç », les chiffres et symboles dans « 123 &amp;? ».</string>
     <string name="search_start_voice">Tape un titre avec le clavier, ou appuie sur le micro et dis-le. Les lettres accentuées sont dans l\'onglet « àéç », les chiffres et symboles dans « 123 &amp;? ».</string>
 
@@ -113,7 +113,7 @@
     <string name="settings_tmdb_save">Tester et enregistrer</string>
     <string name="settings_tmdb_ok">Clé acceptée.</string>
     <string name="settings_tmdb_bad">TMDB refuse cette clé. Vérifie-la puis réessaie.</string>
-    <string name="settings_tmdb_network">TMDB ne répond pas. Vérifie la connexion.</string>
+    <string name="settings_tmdb_network">TMDB ne répond pas. Vérifie ta connexion, puis réessaie.</string>
     <string name="settings_tmdb_reset">Revenir à la clé de Movix</string>
     <string name="settings_tmdb_default">La clé de Movix est de nouveau utilisée.</string>
     <string name="settings_language">Langue</string>
@@ -157,7 +157,7 @@
     <string name="address_later">Plus tard</string>
     <string name="settings_vip_title">Clé VIP</string>
     <string name="settings_vip_body">Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé.</string>
-    <string name="settings_vip_save">Vérifier et enregistrer</string>
+    <string name="settings_vip_save">Activer</string>
     <string name="settings_vip_remove">Supprimer la clé</string>
     <string name="settings_vip_remove_title">Supprimer la clé VIP ?</string>
     <string name="settings_vip_remove_body">Elle est retirée de cette télé et de ton profil. Garde-la si tu veux la saisir de nouveau.</string>
@@ -169,7 +169,7 @@
     <string name="settings_vip_expired">Cette clé a expiré.</string>
     <string name="settings_vip_inactive">Cette clé n\'est plus active.</string>
     <string name="settings_vip_unavailable">Service temporairement indisponible.</string>
-    <string name="settings_vip_network">Le serveur Movix ne répond pas. Vérifie la connexion.</string>
+    <string name="settings_vip_network">Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.</string>
 
     <string name="player_extracting">Extraction du lecteur sur la télé…</string>
     <string name="player_extracting_short">extraction…</string>
@@ -194,12 +194,12 @@
     <string name="player_episode_title">S%1$d É%2$d, %3$s</string>
     <string name="player_episode_short">S%1$d É%2$d</string>
     <string name="player_settings">Paramètres</string>
-    <string name="player_source">Source</string>
+    <string name="player_source">Sources</string>
     <string name="player_quality">Qualité</string>
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Sous-titres</string>
     <string name="player_offset">Synchro des sous-titres</string>
-    <string name="player_offset_reset">Remettre à zéro</string>
+    <string name="player_offset_reset">Réinitialiser</string>
     <string name="player_subtitles_failed">Ces sous-titres ne se chargent pas.</string>
     <string name="player_speed">Vitesse</string>
     <string name="player_format">Format</string>
@@ -210,12 +210,12 @@
     <string name="player_auto">Auto</string>
     <string name="player_off">Désactivés</string>
     <string name="player_normal">Normale</string>
-    <string name="player_format_fit">Ajusté</string>
-    <string name="player_format_fill">Rempli</string>
-    <string name="player_format_stretch">Étiré</string>
+    <string name="player_format_fit">Ajuster</string>
+    <string name="player_format_fill">Remplir</string>
+    <string name="player_format_stretch">Étirer</string>
     <string name="player_track_n">Piste %d</string>
     <string name="player_audio_original">Version originale</string>
-    <string name="player_group_searched_subs">Shegu et OpenSubtitles</string>
+    <string name="player_group_searched_subs">Sous-titres en ligne</string>
     <string name="player_subtitle_lang">Langue</string>
     <string name="player_lang_all">Toutes</string>
     <string name="player_translate">Traduire en</string>
@@ -240,4 +240,8 @@
     <string name="embed_next">Autre lecteur</string>
     <string name="embed_stay">Rester ici</string>
     <string name="player_web_none_left">Aucun autre lecteur web pour ce titre.</string>
+    <string name="player_translate_none">Texte d\'origine</string>
+    <string name="search_error">Recherche impossible</string>
+    <string name="episode_seen">%d vu</string>
+    <string name="episodes_seen">%d vus</string>
 </resources>

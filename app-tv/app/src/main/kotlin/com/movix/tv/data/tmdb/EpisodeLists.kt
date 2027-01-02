@@ -75,6 +75,8 @@ class EpisodeLists(
         val last = d.lastAired?.takeIf { it.first in kept }
         return d.copy(
             seasonNumbers = seasons,
+            // Les noms suivent le découpage de TMDB.
+            seasonNames = emptyMap(),
             upcomingSeasons = (seasons - started.toSet() - aired.map { it.season }.toSet()).toSet(),
             episodeCounts = shownCounts(kind, d.episodeCounts),
             airedEpisodes = aired.size + started.sumOf { d.episodeCounts[it] ?: 0 },

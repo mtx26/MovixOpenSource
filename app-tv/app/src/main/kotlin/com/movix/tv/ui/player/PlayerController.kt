@@ -677,12 +677,14 @@ class PlayerController(
         val hasNextHere = episodes.any { it.number == e + 1 }
         val show = if (req.isAnimeMode) null else runCatching { container.catalog.series(req.tmdbId) }.getOrNull()
         if (seasonNumbers.isEmpty()) {
+            val named = !com.movix.tv.data.local.AntiSpoiler.read(container.store.values.value).hidesSeasonNames
             seasonNumbers = if (req.isAnimeMode) {
                 val seasons = animeWork()?.seasons.orEmpty()
-                seasonLabels = seasons.withIndex().mapNotNull { (i, s) -> s.name.takeIf { it.isNotBlank() }?.let { i + 1 to it } }.toMap()
+                if (named) seasonLabels = seasons.withIndex().mapNotNull { (i, s) -> s.name.takeIf { it.isNotBlank() }?.let { i + 1 to it } }.toMap()
                 seasons.indices.map { it + 1 }
             } else {
                 upcomingSeasons = show?.upcomingSeasons.orEmpty()
+                if (named) seasonLabels = show?.seasonNames.orEmpty()
                 show?.let { it.seasonNumbers + listOfNotNull(0.takeIf { _ -> it.specials }) }.orEmpty()
             }
         }

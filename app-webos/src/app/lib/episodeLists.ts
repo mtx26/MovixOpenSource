@@ -48,11 +48,11 @@ export function size(l: Lists, kind: Kind): { seasons: number; episodes: number 
   return { seasons: counts.length, episodes: counts.reduce((a: number, b: number) => a + b, 0) };
 }
 
-/** Fiche TMDB avec les saisons de la liste [kind] : TVmaze complète TMDB, Netflix remplace toutes ses saisons. */
+/** Fiche TMDB avec les saisons de la liste [kind] : TVmaze complète TMDB, Netflix remplace toutes ses saisons. Les noms, eux, suivent le découpage de TMDB. */
 function patched(l: Lists, kind: Kind, today = localDay()): any {
   if (kind === 'tmdb') return l.show;
   const found = groupTvmazeSeasons(listOf(l, kind));
-  const kept = kind === 'netflix' ? [] : ((l.show.seasons || []) as any[]).filter((s) => !found[s.season_number]);
+  const kept = kind === 'netflix' ? [] : ((l.show.seasons || []) as any[]).filter((s) => !found[s.season_number]).map((s) => ({ ...s, name: '' }));
   const added = Object.keys(found).map((n) => ({ season_number: Number(n), episode_count: found[Number(n)].length, air_date: found[Number(n)][0].air_date || null }));
   const ended = l.show.status === 'Ended' || l.show.status === 'Canceled';
   const last = l.show.last_episode_to_air;

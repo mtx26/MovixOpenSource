@@ -65,6 +65,7 @@ import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.focusBrackets
 import com.movix.tv.ui.components.focusProgress
 import com.movix.tv.ui.components.focusScale
+import com.movix.tv.ui.components.seasonText
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import kotlinx.coroutines.delay
@@ -146,7 +147,7 @@ fun EpisodesPanel(c: PlayerController, onClose: () -> Unit) {
             ) {
                 itemsIndexed(seasons, key = { _, n -> n }) { i, n ->
                     SeasonPill(
-                        c.seasonLabels[n] ?: if (n == 0) context.getString(R.string.season_specials) else context.getString(R.string.season_n, n).let { if (n in c.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it },
+                        seasonText(context, n, c.seasonLabels[n], n in c.upcomingSeasons),
                         selected = n == season,
                         onFocused = { season = n },
                         modifier = Modifier.focusRequester(seasonRequesters.getValue(n))

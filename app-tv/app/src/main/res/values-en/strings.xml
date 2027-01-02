@@ -61,7 +61,7 @@
     <string name="spoiler_overview_show">Show overview</string>
     <string name="action_trailer">Trailer</string>
     <string name="action_anime_mode">Anime mode</string>
-    <string name="details_videos">Trailers and extras</string>
+    <string name="details_videos">Videos</string>
     <string name="details_similar">Similar titles</string>
     <string name="details_cast">Cast</string>
     <string name="video_trailer">Trailer</string>
@@ -82,12 +82,12 @@
     <string name="no_key_action">Open Settings</string>
     <string name="error_title">Catalog unreachable</string>
     <string name="catalog_error">Catalog unreachable</string>
-    <string name="error_body">Check the TV\'s connection, then try again.</string>
-    <string name="error_offline">No internet connection. Check the TV\'s connection, then try again.</string>
+    <string name="error_body">Check your connection, then try again.</string>
+    <string name="error_offline">No internet connection. Check your connection, then try again.</string>
     <string name="error_server">The Movix server isn\'t responding. Try again in a moment.</string>
     <string name="empty_watchlist">Your watchlist is empty. Add a movie or show from its page.</string>
 
-    <string name="search_hint">Type a title</string>
+    <string name="search_hint">Movie, show, actor, saga</string>
     <string name="search_empty">No results for “%s”.</string>
     <string name="search_space">Space</string>
     <string name="search_delete">Delete</string>
@@ -102,7 +102,7 @@
     <string name="search_job_directing">Directing</string>
     <string name="cast_created">Created by</string>
     <string name="search_recent">Recent searches</string>
-    <string name="search_recent_clear">Clear history</string>
+    <string name="search_recent_clear">Clear all</string>
     <string name="search_start">Type a title with the keyboard. Accented letters are in the “àéç” tab, numbers and symbols in “123 &amp;?”.</string>
     <string name="search_start_voice">Type a title with the keyboard, or press the mic and say it. Accented letters are in the “àéç” tab, numbers and symbols in “123 &amp;?”.</string>
 
@@ -111,7 +111,7 @@
     <string name="settings_tmdb_save">Test and save</string>
     <string name="settings_tmdb_ok">Key accepted.</string>
     <string name="settings_tmdb_bad">TMDB rejected this key. Check it and try again.</string>
-    <string name="settings_tmdb_network">TMDB isn\'t responding. Check the connection.</string>
+    <string name="settings_tmdb_network">TMDB isn\'t responding. Check your connection, then try again.</string>
     <string name="settings_tmdb_reset">Go back to Movix\'s key</string>
     <string name="settings_tmdb_default">Movix\'s key is in use again.</string>
     <string name="settings_language">Language</string>
@@ -155,7 +155,7 @@
     <string name="address_later">Later</string>
     <string name="settings_vip_title">VIP key</string>
     <string name="settings_vip_body">Your Movix VIP key (VIP-…). The TV plays every source, with or without a key.</string>
-    <string name="settings_vip_save">Check and save</string>
+    <string name="settings_vip_save">Activate</string>
     <string name="settings_vip_remove">Remove key</string>
     <string name="settings_vip_remove_title">Remove the VIP key?</string>
     <string name="settings_vip_remove_body">It is removed from this TV and from your profile. Keep a copy if you want to enter it again.</string>
@@ -167,7 +167,7 @@
     <string name="settings_vip_expired">This key has expired.</string>
     <string name="settings_vip_inactive">This key is no longer active.</string>
     <string name="settings_vip_unavailable">Service temporarily unavailable.</string>
-    <string name="settings_vip_network">The Movix server isn\'t responding. Check the connection.</string>
+    <string name="settings_vip_network">The Movix server isn\'t responding. Check your connection, then try again.</string>
 
     <string name="player_extracting">Extracting the player on the TV…</string>
     <string name="player_extracting_short">extracting…</string>
@@ -192,12 +192,12 @@
     <string name="player_episode_title">S%1$d E%2$d, %3$s</string>
     <string name="player_episode_short">S%1$d E%2$d</string>
     <string name="player_settings">Settings</string>
-    <string name="player_source">Source</string>
+    <string name="player_source">Sources</string>
     <string name="player_quality">Quality</string>
     <string name="player_audio">Audio</string>
     <string name="player_subtitles">Subtitles</string>
     <string name="player_offset">Subtitle sync</string>
-    <string name="player_offset_reset">Reset to zero</string>
+    <string name="player_offset_reset">Reset</string>
     <string name="player_subtitles_failed">These subtitles won\'t load.</string>
     <string name="player_speed">Speed</string>
     <string name="player_format">Format</string>
@@ -213,7 +213,7 @@
     <string name="player_format_stretch">Stretch</string>
     <string name="player_track_n">Track %d</string>
     <string name="player_audio_original">Original version</string>
-    <string name="player_group_searched_subs">Shegu and OpenSubtitles</string>
+    <string name="player_group_searched_subs">Online subtitles</string>
     <string name="player_subtitle_lang">Language</string>
     <string name="player_lang_all">All</string>
     <string name="player_translate">Translate to</string>
@@ -238,4 +238,8 @@
     <string name="embed_next">Another player</string>
     <string name="embed_stay">Stay here</string>
     <string name="player_web_none_left">No other web player for this title.</string>
+    <string name="player_translate_none">Original text</string>
+    <string name="search_error">Search failed</string>
+    <string name="episode_seen">%d watched</string>
+    <string name="episodes_seen">%d watched</string>
 </resources>

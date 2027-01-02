@@ -293,6 +293,8 @@ data class Details(
     val saga: TmdbNamed? = null,
     /** Saisons montrées dont le premier épisode n'est pas sorti : pas comptées. */
     val upcomingSeasons: Set<Int> = emptySet(),
+    /** Nom de chaque saison, tel que TMDB le donne. */
+    val seasonNames: Map<Int, String> = emptyMap(),
     /** Épisodes sortis d'une série, hors épisodes spéciaux ([Seasons.airedEpisodes]). */
     val airedEpisodes: Int = 0,
     /** Statut TMDB d'une série (« Ended »…). */
@@ -371,6 +373,7 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         runtime = runtime ?: episodeRunTime.firstOrNull(),
         seasonNumbers = shown.map { it.seasonNumber },
         upcomingSeasons = shown.filterNot { Seasons.started(it, this) }.map { it.seasonNumber }.toSet(),
+        seasonNames = shown.mapNotNull { s -> s.name?.takeIf(String::isNotBlank)?.let { s.seasonNumber to it } }.toMap(),
         studio = (networks.firstOrNull() ?: companies.firstOrNull())?.name,
         certification = certification,
         trailerKey = (first("Trailer") ?: first("Teaser"))?.key,

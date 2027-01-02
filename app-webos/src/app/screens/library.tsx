@@ -11,21 +11,21 @@ import * as shelves from '../lib/shelves';
 import { Entry, Shelf, SHELVES } from '../lib/shelves';
 import { useStore } from '../lib/store';
 import { allowed, image, Item, keyOf, tmdb } from '../lib/tmdb';
-import { Bar, Button, Chip, F, Field, Icon, Menu, Poster, useLoad } from '../ui/parts';
-import { openItem, ResumeMenu, TitlePoster } from './browse';
+import { Bar, Button, Chip, F, Field, Icon, Menu, Poster, Spinner, useLoad } from '../ui/parts';
+import { openItem, ResumeMenu, SagaPoster, TitlePoster } from './browse';
 import { HoldHint } from './details';
 import { outOnShort } from './explore';
 
 /** Les trois états d'un titre, puis les favoris. « En cours » n'est pas une étagère : le serveur le calcule. */
 type Tab = Shelf | 'in_progress' | 'alerts';
-const TABS: Tab[] = [SHELVES[0], 'in_progress' as Tab].concat(SHELVES.slice(1));
+const TABS: Tab[] = [SHELVES[0], 'in_progress' as Tab].concat(SHELVES.slice(1), 'alerts');
 const TITLES: { [s in Tab]: string } = { alerts: 'alerts_title', in_progress: 'library_in_progress', watchlist: 'nav_watchlist', favorites: 'library_favorites', watched: 'library_watched' };
 const EMPTY: { [s in Tab]: string } = { alerts: 'alerts_empty', in_progress: 'library_empty_in_progress', watchlist: 'empty_watchlist', favorites: 'library_empty_favorites', watched: 'library_empty_watched' };
 export const isSaga = (i: Entry) => i.type === 'collection';
 export const toCard = (e: Entry) => ({ id: e.id, type: e.type, title: e.title, poster: e.poster, overview: '', backdrop: null, year: '', rating: 0 }) as Item;
 
-export const EntryPoster = ({ entry, auto }: { entry: Entry; auto?: boolean }) =>
-  isSaga(entry) ? <Poster item={entry} auto={auto} onOk={() => nav.open('saga', { id: entry.id })} /> : <TitlePoster item={toCard(entry)} auto={auto} />;
+export const EntryPoster = ({ entry, auto, list }: { entry: Entry; auto?: boolean; list?: string }) =>
+  isSaga(entry) ? <SagaPoster entry={entry} auto={auto} list={list} /> : <TitlePoster item={toCard(entry)} auto={auto} list={list} />;
 
 /** Titres et affiches qui manquent (marques posées par le serveur), lus sur TMDB quelques fiches à la fois. */
 function useFilled(list: Entry[]): { [key: string]: Entry & { backdrop?: string | null } } {
@@ -94,7 +94,7 @@ export function LibraryScreen() {
   const lists = shelves.lists();
   const own = lists.filter((l) => l.id === chosen)[0];
   // Liste supprimée sur le site pendant qu'elle est ouverte.
-  const shelf: Tab | null = own ? null : TABS.concat('alerts').filter((s) => s === chosen)[0] || 'watchlist';
+  const shelf: Tab | null = own ? null : TABS.filter((s) => s === chosen)[0] || 'watchlist';
   const now = shelf === 'in_progress';
   useEffect(tidyWatchlist, []);
   // Relu en revenant d'une fiche ou du lecteur.
@@ -129,7 +129,6 @@ export function LibraryScreen() {
         {lists.map((l) => (
           <Chip key={l.id} label={l.name} on={l === own} onOk={() => setTab(l.id)} />
         ))}
-        <Chip label={t(TITLES.alerts)} on={shelf === 'alerts'} onOk={() => setTab('alerts')} />
         <F class="chip" onOk={() => nav.open('listname', { onSave: (name: string) => setTab(shelves.createList(name) || chosen) })}>
           <Icon name="plus" />
           {t('list_new')}
@@ -161,7 +160,7 @@ export function LibraryScreen() {
           />
         </div>
       )}
-      {now && !!shown && shown.length > 0 && <HoldHint />}
+      {shelf !== 'alerts' && !!shown && shown.length > 0 && <HoldHint />}
       <div class="wish" data-sy key={own ? own.id : shelf!}>
         <div class={shelf === 'alerts' ? 'grid named' : 'grid'}>
           {shown &&
@@ -170,10 +169,11 @@ export function LibraryScreen() {
               .map((a) => <AlertCard key={a.id} alert={a} item={filled[keyOf(titleOf(a))] || titleOf(a)} onOk={() => setAsked(a)} />)}
           {(shelf === 'alerts' ? [] : shown || []).map((e) => {
             const i = filled[keyOf(e)] || e;
-            return now ? <StartedPoster key={keyOf(i)} entry={cardOf(i)} item={itemOf(i)} onHold={() => setHeld(cardOf(i))} /> : <EntryPoster key={keyOf(i)} entry={i} />;
+            return now ? <StartedPoster key={keyOf(i)} entry={cardOf(i)} item={itemOf(i)} onHold={() => setHeld(cardOf(i))} /> : <EntryPoster key={keyOf(i)} entry={i} list={own ? own.id : undefined} />;
           })}
         </div>
-        {!shown && <p class="body">{t('grid_loading')}</p>}
+        {!shown && <Spinner />}
+        {shown && !shown.length && all.length > 0 && <h2>{t('age_page_empty_title')}</h2>}
         {shown && !shown.length && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : EMPTY[shelf!])}</p>}
       </div>
       {asked && askedItem && (

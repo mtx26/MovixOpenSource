@@ -47,6 +47,7 @@ import com.movix.tv.data.tmdb.TmdbNamed
 import com.movix.tv.ui.components.Badge
 import com.movix.tv.ui.components.IconPill
 import com.movix.tv.ui.components.Loading
+import com.movix.tv.ui.components.LocalSagaMenu
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
@@ -96,7 +97,8 @@ fun SagasScreen(onOpen: (Int) -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun SagaCard(s: Saga, values: Map<String, String>, onClick: () -> Unit, modifier: Modifier = Modifier) = Column(Modifier.width(92.dp)) {
-    PosterCard(TmdbImage.poster(s.poster), onClick, {}, modifier)
+    val menu = LocalSagaMenu.current
+    PosterCard(TmdbImage.poster(s.poster), onClick, {}, modifier, onHold = { menu(s.entry) })
     Text(Explore.sagaName(s.name), style = MovixType.CardTitle.copy(lineHeight = MovixType.CardSub.lineHeight), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
     WatchedCount(s, values)
 }
@@ -175,8 +177,9 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
             Spacer(Modifier.height(16.dp))
             Row(Modifier.padding(start = ContentStart, end = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (film != null) {
+                    val begun = Library.progress(values, Library.movieProgressKey(film.id))?.let { !Library.isFinished(it) } == true
                     PillButton(
-                        stringResource(R.string.saga_play, film.title),
+                        stringResource(if (begun) R.string.saga_resume else R.string.saga_play, film.title),
                         { onPlay(PlayTarget(PlayRequest(MediaType.MOVIE, film.id), film.title, film.backdropPath)) },
                         focus.at("play", default = true).weight(1f, fill = false),
                         icon = MovixIcons.Play,

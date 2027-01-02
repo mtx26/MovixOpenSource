@@ -26,6 +26,7 @@ import com.movix.tv.ui.components.focusProgress
 import com.movix.tv.ui.components.focusScale
 import com.movix.tv.ui.components.showStatus
 import com.movix.tv.ui.components.episodesText
+import com.movix.tv.ui.components.seasonText
 import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.components.IconPill
 import com.movix.tv.ui.components.HoldMenu
@@ -352,9 +353,10 @@ private fun DetailsContent(raw: Details, onPlay: (PlayTarget) -> Unit, onOpen: (
                 .getOrDefault(emptyList())
         }
     }
-    fun seasonLabel(n: Int): String =
-        animeWork?.takeIf { animeMode }?.let { AnimeMode.season(it, n)?.name?.takeIf(String::isNotBlank) }
-            ?: if (n == 0) context.getString(R.string.season_specials) else context.getString(R.string.season_n, n).let { if (!animeMode && n in d.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it }
+    fun seasonLabel(n: Int): String {
+        val name = if (animeMode) animeWork?.let { AnimeMode.season(it, n)?.name } else d.seasonNames[n]
+        return seasonText(context, n, name.takeUnless { spoiler.hidesSeasonNames }, !animeMode && n in d.upcomingSeasons)
+    }
     val playRequester = remember { FocusRequester() }
     val seasonRequester = remember { FocusRequester() }
     val cast = d.cast
@@ -552,7 +554,11 @@ private fun DetailsContent(raw: Details, onPlay: (PlayTarget) -> Unit, onOpen: (
                 }
                 if (!animeMode) HoldHint(Modifier.align(Alignment.CenterEnd).padding(end = 48.dp))
                 }
-                Spacer(Modifier.height(12.dp))
+                val viewed = if (animeMode) 0 else episodes.count { "S${season}E${it.number}" in watched }
+                Text(
+                    listOfNotNull(episodesText(context, episodes.size), if (viewed > 0) context.getString(if (viewed > 1) R.string.episodes_seen else R.string.episode_seen, viewed) else null).joinToString(" · "),
+                    style = MovixType.Meta, modifier = Modifier.padding(start = Start, top = 8.dp, bottom = 4.dp),
+                )
                 // La sélection retourne à la saison choisie : le bouton va disparaître.
                 if (episodesFailed) Failed(R.string.episodes_error, { seasonRequester.requestFocus(); episodesTry++ }, start = Start)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {

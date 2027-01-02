@@ -57,6 +57,7 @@ import com.movix.tv.ui.components.Loading
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.NewSeasonMark
 import com.movix.tv.ui.components.PillButton
+import com.movix.tv.ui.components.LocalSagaMenu
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.ProgressLine
@@ -96,9 +97,9 @@ internal fun ShelfEntry.toMediaItem() = mediaType?.let { MediaItem(id, it, title
 
 /** Les trois états d'un titre, puis les favoris. « En cours » n'est pas une étagère : le serveur le calcule. */
 private const val IN_PROGRESS = "IN_PROGRESS"
-private val TABS = Shelf.entries.map { it.name }.let { it.take(1) + IN_PROGRESS + it.drop(1) }
-/** Alertes posées : pas une étagère non plus, à la fin des onglets. */
+/** Alertes posées : pas une étagère non plus, après les favoris. */
 private const val ALERTS = "ALERTS"
+private val TABS = Shelf.entries.map { it.name }.let { it.take(1) + IN_PROGRESS + it.drop(1) + ALERTS }
 private fun tabTitle(tab: String) = if (tab == IN_PROGRESS) R.string.library_in_progress else if (tab == ALERTS) R.string.alerts_title else Shelf.valueOf(tab).title
 
 /** « Ma liste » : étagères et listes perso, un onglet chacune ; seulement ce que le profil peut voir. */
@@ -111,7 +112,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
     val lists = remember(values[Shelves.LISTS]) { Shelves.lists(values[Shelves.LISTS]) }
     val own = lists.firstOrNull { it.id == chosen }
     // Liste supprimée sur le site pendant qu'elle est ouverte : Ma liste.
-    val shown = if (own != null) null else (TABS + ALERTS).firstOrNull { it == chosen } ?: Shelf.WATCHLIST.name
+    val shown = if (own != null) null else TABS.firstOrNull { it == chosen } ?: Shelf.WATCHLIST.name
     val profileId = container.accounts.state.collectAsStateWithLifecycle().value?.profileId
     LaunchedEffect(Unit) { container.tidyWatchlist() }
     // « En cours » et ce que la télé savait alors : marqué « Vu » ou retiré depuis, un titre en sort tout de suite.
@@ -147,6 +148,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
     val tab = remember { FocusRequester() }
     val tabs = rememberLazyListState()
     val menu = LocalTitleMenu.current
+    val sagaMenu = LocalSagaMenu.current
     // Titre « En cours » dont le menu est ouvert.
     var held by remember { mutableStateOf<ContinueEntry?>(null) }
     var listing by remember { mutableStateOf<ShelfEntry?>(null) }
@@ -161,7 +163,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
     Column(modifier.padding(start = 12.dp, top = 40.dp)) {
         Box(Modifier.fillMaxWidth()) {
             Text(own?.name ?: stringResource(tabTitle(shown!!)), style = MovixType.Title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp, end = 48.dp, bottom = 14.dp).titleLine())
-            if (shown == IN_PROGRESS && !items.isNullOrEmpty()) HoldHint(Modifier.align(Alignment.CenterEnd).padding(end = 48.dp, bottom = 14.dp))
+            if (shown != ALERTS && !items.isNullOrEmpty()) HoldHint(Modifier.align(Alignment.CenterEnd).padding(end = 48.dp, bottom = 14.dp))
         }
         LazyRow(Modifier.focusRestorer(tab), tabs, contentPadding = PaddingValues(end = 48.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(TABS, key = { it }) { s ->
@@ -170,7 +172,6 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
             items(lists, key = { it.id }) { l ->
                 TabPill(l.name, l == own, { choose(l.id) }, modifier = if (l == own) Modifier.focusRequester(tab) else Modifier)
             }
-            item(key = ALERTS) { TabPill(stringResource(R.string.alerts_title), shown == ALERTS, { choose(ALERTS) }, modifier = if (shown == ALERTS) Modifier.focusRequester(tab) else Modifier) }
             item(key = "new") { TabPill(stringResource(R.string.list_new), false, { naming = true }, icon = MovixIcons.Plus) }
         }
         if (own != null) {
@@ -181,8 +182,12 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         }
         when {
             items == null -> Loading()
+            items.isEmpty() && all.isNotEmpty() -> Column(Modifier.padding(start = 12.dp, top = 22.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.age_page_empty_title), style = MovixType.Row)
+                Text(stringResource(R.string.age_watchlist_hidden), style = MovixType.Body)
+            }
             items.isEmpty() -> Text(
-                stringResource(if (all.isNotEmpty()) R.string.age_watchlist_hidden else if (shown == IN_PROGRESS) R.string.library_empty_in_progress else if (shown == ALERTS) R.string.alerts_empty else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
+                stringResource(if (shown == IN_PROGRESS) R.string.library_empty_in_progress else if (shown == ALERTS) R.string.alerts_empty else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
                 style = MovixType.Body, modifier = Modifier.padding(start = 12.dp, top = 22.dp),
             )
             shown == ALERTS -> AlertGrid(alerts.filter { a -> items.any { it.key == a.titleKey } }, filled, onOpen) { leaving = it.titleKey to null }
@@ -200,7 +205,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
                     items(items, key = { it.key }) { raw ->
                         val e = filled[raw.key] ?: raw
                         val now = entries[raw.key]
-                        val hold: (() -> Unit)? = if (now != null) ({ held = now.copy(posterPath = e.poster, meta = now.meta ?: WatchMeta(e.title)) }) else e.toMediaItem()?.let { { menu(it) } }
+                        val hold: (() -> Unit)? = if (now != null) ({ held = now.copy(posterPath = e.poster, meta = now.meta ?: WatchMeta(e.title)) }) else e.toMediaItem()?.let { { menu(it, own?.id) } } ?: { sagaMenu(e, own?.id) }
                         PosterCard(
                             imageUrl = TmdbImage.poster(e.poster),
                             onClick = {

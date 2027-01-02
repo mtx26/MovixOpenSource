@@ -794,7 +794,7 @@ svg.lit { color: var(--red); }
 .sub > .fil { padding-left: 48px; }
 .fil .btn { margin-right: 16px; }
 .fil .btn span + svg.i { width: 24px; height: 24px; margin: 0 0 0 16px; }
-.fil .set:not(:focus) { background: rgba(255,255,255,.28); }
+.fil .set:not(:focus), .det .btns .set:not(:focus) { background: rgba(255,255,255,.28); }
 .sub > .cho2 { margin-top: 20px; }
 .disc .grid .card, .lst .grid .card { margin-bottom: 56px; }
 .lst > .grid { padding-top: 44px; }
@@ -894,3 +894,11 @@ svg.lit { color: var(--red); }
 .cmt .opt:focus .body, .cmt .opt:focus b { color: var(--ink); }
 .cmt .opt:focus .by1, .cmt .opt:focus .spo { color: rgba(0,0,0,.75); }
 .cmt .opt:focus .badge { color: var(--ink); background: rgba(0,0,0,.12); }
+
+/* Titre d'une panne ou d'une page vide, au-dessus de sa phrase. */
+.sin h2, .say2 h2, .wish h2 { font: 700 30px/36px Bricolage, sans-serif; }
+.say2 h2 { margin-bottom: 12px; }
+.wish h2 { padding: 32px 0 0 48px; }
+.lib .wish h2 + .body { padding-top: 12px; }
+/* « 10 épisodes · 3 vus », sous les saisons. */
+.epn { height: 28px; margin: 12px 0 -4px 168px; }

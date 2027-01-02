@@ -57,4 +57,5 @@
     <string name="live_country_balkans">Balkans</string>
     <string name="live_country_arabia">Pays arabes</string>
     <string name="live_country_russia">Russie</string>
+    <string name="live_empty_favorites">Aucune chaîne favorite.</string>
 </resources>

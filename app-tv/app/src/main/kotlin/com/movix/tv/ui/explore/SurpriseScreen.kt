@@ -63,6 +63,7 @@ import com.movix.tv.ui.components.ProgressLine
 import com.movix.tv.ui.components.Spinner
 import com.movix.tv.ui.components.TabPill
 import com.movix.tv.ui.components.TmdbImage
+import com.movix.tv.ui.components.failureText
 import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.home.genreLabel
@@ -74,6 +75,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private enum class Lucky(val label: Int, vararg val filters: DiscoverFilter) {
+    ALL(R.string.surprise_all, DiscoverFilter(minRating = 6), DiscoverFilter(MediaType.TV, minRating = 6)),
     MOVIE(R.string.badge_movie, DiscoverFilter(minRating = 6)),
     TV(R.string.badge_tv, DiscoverFilter(MediaType.TV, minRating = 6)),
     ANIME(R.string.surprise_anime, anime(MediaType.MOVIE), anime(MediaType.TV)),
@@ -84,7 +86,7 @@ private fun anime(type: MediaType) = DiscoverFilter(type, setOf(16), minRating =
 
 /** Tirage d'« Au hasard » : gardé pendant qu'une fiche est ouverte par-dessus. */
 private class SurpriseViewModel(private val catalog: CatalogRepository) : ViewModel() {
-    var kind by mutableStateOf(Lucky.MOVIE)
+    var kind by mutableStateOf(Lucky.ALL)
         private set
     var pick by mutableStateOf<MediaItem?>(null)
         private set
@@ -114,7 +116,7 @@ private class SurpriseViewModel(private val catalog: CatalogRepository) : ViewMo
         pools.clear()
         close()
         asked = false
-        select(Lucky.MOVIE)
+        select(Lucky.ALL)
     }
 
     fun select(kind: Lucky) {
@@ -224,7 +226,8 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
     val focus = rememberReturnFocus()
     val pick = vm.pick
     Drawn(pick, vm.failed, modifier) {
-        PillButton(stringResource(R.string.surprise_again), vm::draw, focus.at("again", default = !vm.asked), icon = MovixIcons.Dice)
+        val down = vm.failed == Explore.LuckyError.DOWN
+        PillButton(stringResource(if (down) R.string.action_retry else R.string.surprise_again), vm::draw, focus.at("again", default = !vm.asked), icon = MovixIcons.Dice.takeUnless { down })
         PillButton(stringResource(R.string.sugg_quiz), vm::restart, focus.at("quiz", default = vm.asked), icon = MovixIcons.Question)
         if (pick != null) {
             PillButton(stringResource(R.string.action_open), { onOpen(pick) }, focus.at("open"), icon = MovixIcons.Info)
@@ -259,7 +262,8 @@ private fun Drawn(pick: MediaItem?, failed: Explore.LuckyError?, modifier: Modif
                 }
                 Text(pick.overview, style = MovixType.Body, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(380.dp))
             }
-            failed?.let { Text(stringResource(if (it == Explore.LuckyError.DOWN) R.string.surprise_error else R.string.age_grid_empty), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp)) }
+            if (failed == Explore.LuckyError.DOWN) Text(stringResource(R.string.surprise_error), style = MovixType.Row)
+            failed?.let { Text(if (it == Explore.LuckyError.DOWN) failureText(LocalContext.current) else stringResource(R.string.age_grid_empty), style = MovixType.Body, modifier = Modifier.padding(top = 10.dp)) }
             Spacer(Modifier.height(26.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically, content = buttons)
         }

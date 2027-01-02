@@ -32,9 +32,9 @@
     <string name="sort_oldest">Plus anciens</string>
     <string name="sort_votes">Plus votés</string>
     <string name="filter_genres">Genres</string>
-    <string name="filter_sort">Tri</string>
+    <string name="filter_sort">Trier par</string>
     <string name="filter_years">Année</string>
-    <string name="filter_rating">Note</string>
+    <string name="filter_rating">Note minimum</string>
     <string name="filter_provider">Plateforme</string>
     <string name="filter_origin">Origine</string>
     <string name="filter_any">Toutes</string>
@@ -49,10 +49,10 @@
     <string name="topten_hours">Heures visionnées</string>
     <string name="topten_sessions">Vues (sessions)</string>
     <string name="topten_error">Classement injoignable</string>
-    <string name="topten_empty">Pas encore de données disponibles pour cette catégorie. Le classement se remplit au fur et à mesure que la communauté regarde du contenu.</string>
+    <string name="topten_empty">Pas encore de classement. Il se remplit au fur et à mesure que les membres regardent.</string>
     <string name="surprise_again">Relancer</string>
     <string name="surprise_anime">Animé</string>
-    <string name="surprise_error">Tirage impossible. Vérifie la connexion.</string>
+    <string name="surprise_error">Tirage impossible</string>
     <!-- Questionnaire de « Suggestions », dans « Au hasard » ; mêmes questions que le site. -->
     <string name="sugg_quiz">Questionnaire</string>
     <string name="sugg_step">Question %1$d sur %2$d</string>
@@ -72,13 +72,13 @@
     <string name="sugg_genres">Quels genres t’attirent ?</string>
     <string name="sugg_duration">Quelle durée préfères-tu ?</string>
     <string name="sugg_duration_any">Peu importe</string>
-    <string name="sugg_duration_short">Court (&lt; 1h30)</string>
-    <string name="sugg_duration_medium">Moyen (1h30 - 2h)</string>
-    <string name="sugg_duration_long">Long (&gt; 2h)</string>
+    <string name="sugg_duration_short">Court (moins d\'1 h 30)</string>
+    <string name="sugg_duration_medium">Moyen (1 h 30 à 2 h)</string>
+    <string name="sugg_duration_long">Long (plus de 2 h)</string>
     <string name="sugg_duration_series">Série</string>
     <string name="sugg_era">De quelle époque ?</string>
-    <string name="sugg_era_recent">Très récent (2020+)</string>
-    <string name="sugg_era_modern">Moderne (2010s)</string>
+    <string name="sugg_era_recent">Très récent (depuis 2020)</string>
+    <string name="sugg_era_modern">Moderne (années 2010)</string>
     <string name="sugg_era_2000s">Années 2000</string>
     <string name="sugg_era_90s">Années 90</string>
     <string name="sugg_era_80s">Années 80</string>
@@ -165,4 +165,7 @@
     <string name="episode_list">Liste : %1$s</string>
     <string name="episode_list_title">Liste des épisodes</string>
     <string name="episode_list_body">Il manque des épisodes, ou un épisode déjà sorti ne se lance pas ? Change de liste.</string>
+    <string name="topten_menu">Top 10</string>
+    <string name="surprise_all">Tout</string>
+    <string name="saga_resume">Reprendre %s</string>
 </resources>

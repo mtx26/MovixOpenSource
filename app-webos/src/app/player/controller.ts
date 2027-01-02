@@ -18,6 +18,7 @@ import { deviceId, get, json, playback, prefs, set, setJson, setPlayback } from 
 import { applyProviderPreferences, mergeTrustedProposals } from '../../../../src/utils/segmentConsensus';
 import { hasAnyActiveSegmentKind, parseSkipSettings, resolveSegmentMode, SegmentKind, STORAGE_KEY as SKIP_KEY } from '../../../../src/utils/skipSegmentPrefs';
 import { Cue, langOf, parseSubtitles, searchSubtitles, textAt, translate } from '../lib/subs';
+import { hidesSeasonNames } from '../lib/spoiler';
 import * as tmdb from '../lib/tmdb';
 import { viewOf, watchedTime } from '../lib/watched';
 import { startWrappedSending } from '../../../../src/utils/wrappedTrackerCore';
@@ -390,9 +391,10 @@ export class Player {
 
   /** Saisons proposées, dans la numérotation en cours. */
   seasons(): Array<{ number: number; name: string }> {
-    if (this.target.animeMode && this.work) return this.work.seasons.map((s, i) => ({ number: i + 1, name: s.name || t('season_n', i + 1) }));
+    const named = !hidesSeasonNames();
+    if (this.target.animeMode && this.work) return this.work.seasons.map((s, i) => ({ number: i + 1, name: seasonName(i + 1, false, named ? s.name : '') }));
     const show = this.listed || this.info;
-    return show ? show.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming) })).concat(show.specials ? { number: 0, name: seasonName(0) } : []) : [];
+    return show ? show.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming, named ? s.name : '') })).concat(show.specials ? { number: 0, name: seasonName(0) } : []) : [];
   }
   async episodes(season: number): Promise<tmdb.Episode[]> {
     if (this.target.animeMode && this.work) return this.work.seasons[season - 1] ? anime.modeEpisodes(this.work.seasons[season - 1]) : [];

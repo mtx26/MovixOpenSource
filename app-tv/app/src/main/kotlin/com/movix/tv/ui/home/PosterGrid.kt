@@ -102,6 +102,8 @@ internal fun LazyListScope.posterGrid(
     retryRequester: FocusRequester? = null,
     /** Ajout de l'écran sur chaque affiche. */
     at: (MediaItem) -> Modifier = { Modifier },
+    /** Phrase d'une grille sans titre. */
+    empty: Int = R.string.grid_empty,
 ) {
     val list = titles.items
     val rows = (list.size + columns - 1) / columns
@@ -130,12 +132,12 @@ internal fun LazyListScope.posterGrid(
         }
     }
     item(key = "grid:footer", contentType = "grid-footer") {
-        GridFooter(titles, onRetry, retryRequester)
+        GridFooter(titles, empty, onRetry, retryRequester)
     }
 }
 
 @Composable
-private fun GridFooter(titles: PagedTitles, onRetry: () -> Unit, retryRequester: FocusRequester?) {
+private fun GridFooter(titles: PagedTitles, none: Int, onRetry: () -> Unit, retryRequester: FocusRequester?) {
     val empty = titles.items.isEmpty()
     Column(Modifier.padding(start = ContentStart, end = GridEnd, top = if (empty) 24.dp else 4.dp)) {
         when {
@@ -152,7 +154,7 @@ private fun GridFooter(titles: PagedTitles, onRetry: () -> Unit, retryRequester:
             titles.loading -> Text(stringResource(R.string.grid_loading), style = MovixType.Meta)
             // Le profil (restriction d'âge) masque tout ce que TMDB a donné ici.
             titles.onlyHidden -> Text(stringResource(R.string.age_grid_empty), style = MovixType.Body)
-            titles.ended && empty -> Text(stringResource(R.string.grid_empty), style = MovixType.Body)
+            titles.ended && empty -> Text(stringResource(none), style = MovixType.Body)
         }
     }
 }

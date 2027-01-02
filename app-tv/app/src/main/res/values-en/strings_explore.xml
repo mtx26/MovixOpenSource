@@ -32,9 +32,9 @@
     <string name="sort_oldest">Oldest</string>
     <string name="sort_votes">Most voted</string>
     <string name="filter_genres">Genres</string>
-    <string name="filter_sort">Sort</string>
+    <string name="filter_sort">Sort by</string>
     <string name="filter_years">Year</string>
-    <string name="filter_rating">Rating</string>
+    <string name="filter_rating">Minimum rating</string>
     <string name="filter_provider">Platform</string>
     <string name="filter_origin">Origin</string>
     <string name="filter_any">All</string>
@@ -49,10 +49,10 @@
     <string name="topten_hours">Hours watched</string>
     <string name="topten_sessions">Views (sessions)</string>
     <string name="topten_error">Chart unavailable</string>
-    <string name="topten_empty">No data available yet for this category. The ranking fills up as the community watches content.</string>
+    <string name="topten_empty">No ranking yet. It fills up as members watch.</string>
     <string name="surprise_again">Spin again</string>
     <string name="surprise_anime">Anime</string>
-    <string name="surprise_error">Couldn\'t pick a title. Check your connection.</string>
+    <string name="surprise_error">Couldn\'t pick a title</string>
     <string name="sugg_quiz">Questionnaire</string>
     <string name="sugg_step">Question %1$d of %2$d</string>
     <string name="sugg_many">pick as many as you like</string>
@@ -71,9 +71,9 @@
     <string name="sugg_genres">Which genres do you like?</string>
     <string name="sugg_duration">How much time do you have?</string>
     <string name="sugg_duration_any">Any length</string>
-    <string name="sugg_duration_short">Short (&lt; 1h30)</string>
-    <string name="sugg_duration_medium">Medium (1h30 - 2h)</string>
-    <string name="sugg_duration_long">Long (&gt; 2h)</string>
+    <string name="sugg_duration_short">Short (under 1 h 30)</string>
+    <string name="sugg_duration_medium">Medium (1 h 30 to 2 h)</string>
+    <string name="sugg_duration_long">Long (over 2 h)</string>
     <string name="sugg_duration_series">Series</string>
     <string name="sugg_era">From which era?</string>
     <string name="sugg_era_recent">Recent (since 2020)</string>
@@ -164,4 +164,7 @@
     <string name="episode_list">List: %1$s</string>
     <string name="episode_list_title">Episode list</string>
     <string name="episode_list_body">Some episodes are missing, or one that is out won\'t play? Change the list.</string>
+    <string name="topten_menu">Top 10</string>
+    <string name="surprise_all">All</string>
+    <string name="saga_resume">Resume %s</string>
 </resources>

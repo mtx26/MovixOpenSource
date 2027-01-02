@@ -390,6 +390,12 @@ fun episodesText(context: Context, count: Int): String? = when (count) {
     else -> context.getString(R.string.episodes_count, count)
 }
 
+/** Nom d'une saison, le sien s'il existe ([name]) ; « À venir » tant que son premier épisode n'est pas sorti. */
+fun seasonText(context: Context, number: Int, name: String?, upcoming: Boolean): String {
+    val own = if (number == 0) context.getString(R.string.season_specials) else name?.takeIf(String::isNotBlank) ?: context.getString(R.string.season_n, number)
+    return if (upcoming) context.getString(R.string.season_upcoming, own) else own
+}
+
 /** Statut TMDB d'une série, avec les mots du site ; un statut inconnu reste tel quel. */
 fun showStatus(context: Context, status: String): String = when (status) {
     "Returning Series" -> R.string.show_ongoing

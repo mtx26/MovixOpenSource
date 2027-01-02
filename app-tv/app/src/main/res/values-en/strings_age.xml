@@ -25,8 +25,8 @@
     <!-- Settings › Kids mode: age limit of the profile that is watching, or of the TV without an account. -->
     <string name="kids_title">Kids mode</string>
     <string name="kids_body">Only shows movies and series rated for the chosen age.</string>
-    <string name="kids_off">Off</string>
-    <string name="kids_state_off">Off: the whole catalog is shown.</string>
+    <string name="kids_off">No restriction</string>
+    <string name="kids_state_off">No restriction: the whole catalog is shown.</string>
     <string name="kids_state_on">On: only titles rated %1$d+ or under are shown. Titles with no age rating are hidden.</string>
     <string name="kids_state_adult">18+: the whole catalog is shown.</string>
     <string name="kids_scope_profile">This setting belongs to the profile %1$s. It also applies on the website and your other devices.</string>

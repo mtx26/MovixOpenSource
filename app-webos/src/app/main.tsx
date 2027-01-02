@@ -15,7 +15,7 @@ import { LivePlayerScreen } from './player/liveScreen';
 import { PlayerScreen } from './player/screen';
 import { CodeScreen, withCode } from './screens/code';
 import { LinkScreen } from './screens/account';
-import { Browse, Collection, TitleMenu } from './screens/browse';
+import { Browse, Collection, SagaMenu, TitleMenu } from './screens/browse';
 import { CineGraphScreen, CineMapScreen, CineWhyScreen } from './screens/cinegraph';
 import { CrewScreen, DetailsScreen, PersonScreen, Trailer } from './screens/details';
 import { AlertBanner, CalendarScreen, DiscoverScreen, ExploreScreen, SagaScreen, SagasScreen, TopTenScreen } from './screens/explore';
@@ -39,7 +39,7 @@ import './ui/style.css';
 
 const SCREENS: { [name: string]: (props: any) => any } = {
   search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, crew: CrewScreen, trailer: Trailer, player: PlayerScreen,
-  code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
+  code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu, sagamenu: SagaMenu,
   explore: ExploreScreen, topten: TopTenScreen, uhd: UhdScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen, provider: ProviderScreen,
   cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen, update: UpdateScreen,
 };

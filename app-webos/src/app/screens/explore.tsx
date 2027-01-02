@@ -8,6 +8,7 @@ import { limit } from '../lib/age';
 import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, SHOW_ALERTS, showAlerts, shows, SORTS, withType } from '../lib/explore';
 import { current, focus } from '../lib/focus';
 import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
+import { finished, progress, progressKey } from '../lib/library';
 import * as nav from '../lib/nav';
 import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, TOP_SORTS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
@@ -39,7 +40,7 @@ export function ExploreScreen() {
             <div class="fw">
               <div class="im">
                 <Icon name={icon} />
-                <span>{t(`${name}_title`)}</span>
+                <span>{t(name === 'topten' ? 'topten_menu' : `${name}_title`)}</span>
               </div>
               <Brackets />
             </div>
@@ -152,6 +153,7 @@ export function SagaScreen({ id }: { id: number }) {
   if (!s) return <Spinner />;
   const { watched, next } = sagaProgress(s.films);
   const film = s.films.filter((f) => f.id === next)[0];
+  const begun = film && progress(progressKey('movie', film.id));
   const entry: shelves.Entry = { id, type: 'collection', title: s.name, poster: s.poster };
   const listed = shelves.has('watchlist', entry);
   const liked = shelves.has('favorites', entry);
@@ -186,7 +188,7 @@ export function SagaScreen({ id }: { id: number }) {
             <Button
               auto
               icon="play"
-              label={t('saga_play', film.title)}
+              label={t(begun && !finished(begun) ? 'saga_resume' : 'saga_play', film.title)}
               onOk={() => start({ type: 'movie', id: film.id, title: film.title, backdrop: film.backdrop })}
             />
           )}
@@ -356,7 +358,7 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
           ))}
         </div>
       )}
-      <PosterGrid pages={pages} auto onFocus={() => {}} />
+      <PosterGrid pages={pages} auto empty="grid_no_match" onFocus={() => {}} />
     </div>
   );
 }

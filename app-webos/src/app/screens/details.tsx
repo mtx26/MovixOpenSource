@@ -21,7 +21,7 @@ import * as shelves from '../lib/shelves';
 import { life, profession } from '../lib/personWords';
 import { start } from '../lib/start';
 import { sendVote, tapVote, Vote, Votes, votes as readVotes, votesRating } from '../lib/members';
-import { antiSpoiler, hides } from '../lib/spoiler';
+import { antiSpoiler, hides, hidesSeasonNames } from '../lib/spoiler';
 import { setJson, useStore } from '../lib/store';
 import { Credit, Details, details, Episode, image, Item, keyOf, person } from '../lib/tmdb';
 import { CineButton } from './cinegraph';
@@ -182,11 +182,12 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
     const at = library.resume(id, mode ? null : full, history);
     if (at) setSeason(at.season);
   }, [full, history, mode]);
+  const named = !hidesSeasonNames();
   const seasons = !full || work === undefined
     ? []
     : inMode
-      ? inMode.seasons.map((s, i) => ({ number: i + 1, name: s.name || t('season_n', i + 1) }))
-      : full.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming) })).concat(full.specials ? { number: 0, name: seasonName(0) } : []);
+      ? inMode.seasons.map((s, i) => ({ number: i + 1, name: seasonName(i + 1, false, named ? s.name : '') }))
+      : full.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming, named ? s.name : '') })).concat(full.specials ? { number: 0, name: seasonName(0) } : []);
   const counted = !full || inMode ? seasons.length : full.seasons.filter((s) => !s.upcoming).length;
   const eps = useLoad(async () => {
     if (!seasons.length || season === null) return [];
@@ -235,6 +236,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   /** Sans date dans une série en cours : pas sorti non plus, et aucun jour où prévenir. */
   const undated = !!held && !inMode && !held.airDate && !ended;
   const alerted = !!held && !!alerts()[alertId(id, season!, held.number)];
+  const viewed = (eps.value || []).filter((e) => library.watched(id, season!, e.number)).length;
   const before = !!held && (eps.value || []).some((e) => e.number < held.number);
   return (
     <div class="scroll" data-sy="row" data-off="216">
@@ -291,6 +293,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           <IconButton class="flip" icon="thumb" full={!!votes && votes.userVote === 'dislike'} label={t('vote_dislike')} count={votes ? votes.dislikes : undefined} onOk={() => vote('dislike')} />
           {work && (
             <Button
+              class={mode ? 'set' : ''}
               icon={mode ? 'check' : 'spark'}
               label={t('action_anime_mode')}
               onOk={() => {
@@ -314,6 +317,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             {!inMode && choices.length > 1 && <Button icon="list" label={t('episode_list', episodeLists.NAMES[listKind])} onOk={() => setListing(true)} />}
           </div>
           {!inMode && <HoldHint />}
+          <div class="mt epn">{[episodesText((eps.value || []).length), !inMode && viewed > 0 ? t(viewed > 1 ? 'episodes_seen' : 'episode_seen', viewed) : ''].filter(Boolean).join(' · ')}</div>
           {eps.error && <Message title={t('episodes_error')} body={failure()} action={t('action_retry')} onOk={eps.retry} auto={false} />}
           <div class="strip" data-row data-pin data-sx="168" data-block data-off="284" key={`${mode}${season}`} style={{ marginTop: 0 }}>
             {(eps.value || []).map((e) => (
@@ -543,8 +547,9 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
   const meta = [p && life(p), p && p.age ? t('person_age', p.age) : '', p && p.place].filter(Boolean).join(' · ');
   const face = (p && p.photo) || photo;
   const who = (p && p.name) || name;
-  const say = (text: string, action: string, onOk: () => void) => (
+  const say = (text: string, action: string, onOk: () => void, title?: string) => (
     <div class="say2">
+      {title && <h2>{title}</h2>}
       <p class="body">{text}</p>
       <Button auto label={action} onOk={onOk} />
     </div>
@@ -569,7 +574,7 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
         </div>
       </div>
       {!p && !l.error && <Spinner />}
-      {l.error && say(t('person_error'), t('action_retry'), l.retry)}
+      {l.error && say(failure(), t('action_retry'), l.retry, t('person_error'))}
       {p && !known && say(t('person_empty', who), t('person_back'), () => nav.close())}
       {made && crew(true)}
       {p && p.movies.length > 0 && <Credits title={t('person_movies', p.movies.length)} list={p.movies} auto={!made} />}

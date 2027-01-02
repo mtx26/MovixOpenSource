@@ -34,7 +34,7 @@
     <string name="person_job_visual_effects">Effets visuels</string>
     <string name="person_job_lighting">Lumière</string>
     <string name="person_job_crew">Équipe technique</string>
-    <string name="person_error">Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie.</string>
+    <string name="person_error">Filmographie injoignable</string>
     <string name="person_empty">Aucun film ni aucune série à montrer pour %s.</string>
     <string name="person_back">Retour</string>
     <string name="crew_title">Distribution et équipe</string>

@@ -134,7 +134,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
     val isLiked = { c: LiveChannel -> liked.isNotEmpty() && (c.id in liked || c.servers.any { it.id in liked }) }
     val chosen = values[TvKeys.LIVE_CATALOG]
     val found = vm.catalogs.orEmpty()
-    val tabs = if (found.isNotEmpty() && liked.isNotEmpty()) listOf(LiveCatalog(LiveRules.FAVORITES, "")) + found else found
+    val tabs = if (found.isNotEmpty()) listOf(LiveCatalog(LiveRules.FAVORITES, "")) + found else found
     val home = if (container.uiLanguage() == "en") "vavoo_united-kingdom" else "vavoo_france"
     val at = (tabs.firstOrNull { it.id == chosen } ?: tabs.firstOrNull { it.id == home } ?: tabs.firstOrNull())?.id
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -217,6 +217,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
                         stringResource(
                             when {
                                 at != null && LiveRules.isEvents(at) -> R.string.live_empty_events
+                                at == LiveRules.FAVORITES && all.isEmpty() -> R.string.live_empty_favorites
                                 else -> R.string.live_empty
                             },
                         ),
@@ -239,7 +240,7 @@ private fun Channels(onOpen: (List<LiveChannel>, LiveChannel) -> Unit, modifier:
         }
     }
 
-    // Dernier favori retiré depuis leur liste : elle disparaît, la liste de départ s'ouvre.
+    // Dernier favori retiré depuis leur liste : sa carte disparaît, le focus passe à l'onglet.
     LaunchedEffect(liked.isEmpty()) { if (liked.isEmpty() && chosen == LiveRules.FAVORITES && found.isNotEmpty()) { delay(32); tab.tryFocus() } }
     // À l'arrivée, l'onglet choisi ; au retour d'une chaîne, sa carte.
     val ready = if (openedKey == null) tabs.isNotEmpty() else shown.isNotEmpty()

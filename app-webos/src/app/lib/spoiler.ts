@@ -19,6 +19,8 @@ export const setAntiSpoiler = (changes: Partial<AntiSpoiler>) => store.setJson(K
 export function hides(what: Exclude<keyof AntiSpoiler, 'enabled'>, id: number, season: number, episode: number): boolean {
   return hidesSpoiler(antiSpoiler(), what, watched(id, season, episode));
 }
+/** Un nom de saison en dit autant qu'un nom d'épisode. */
+export const hidesSeasonNames = (): boolean => antiSpoiler().enabled && antiSpoiler().episodeNames;
 /** Allumé d'un geste : tout est masqué si rien n'était choisi. */
 export function toggleAntiSpoiler(): void {
   const s = antiSpoiler();

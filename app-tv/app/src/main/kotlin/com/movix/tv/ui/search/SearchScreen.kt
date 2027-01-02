@@ -325,6 +325,7 @@ fun SearchScreen(onOpen: (MediaItem) -> Unit, onSaga: (Int) -> Unit, onPerson: (
                         status != SearchStatus.DONE && keys.isEmpty() -> stringResource(R.string.search_loading)
                         else -> null
                     }
+                    if (status == SearchStatus.FAILED) Text(stringResource(R.string.search_error), style = MovixType.Row, modifier = Modifier.padding(start = 12.dp, top = 12.dp))
                     if (message != null) {
                         Text(message, style = MovixType.Body, modifier = Modifier.padding(start = 12.dp, top = 12.dp))
                     }

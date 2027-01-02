@@ -60,6 +60,7 @@ import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PivotBringIntoViewSpec
 import com.movix.tv.ui.components.LocalTitleMenu
+import com.movix.tv.ui.components.failureText
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.rememberAgeLimit
@@ -166,9 +167,9 @@ fun PersonScreen(
                 PersonHeader(page?.name?.ifBlank { null } ?: name, page?.profilePath ?: profilePath, page, onCineGraph)
                 when {
                     result == null -> Loading()
-                    page == null -> StateMessage(stringResource(R.string.person_error), stringResource(R.string.action_retry), action) { reload++ }
+                    page == null -> StateMessage(failureText(LocalContext.current), stringResource(R.string.action_retry), action, stringResource(R.string.person_error)) { reload++ }
                     page.movies.isEmpty() && page.series.isEmpty() && page.made.isEmpty() ->
-                        StateMessage(stringResource(R.string.person_empty, page.name.ifBlank { name }), stringResource(R.string.person_back), action, onBack)
+                        StateMessage(stringResource(R.string.person_empty, page.name.ifBlank { name }), stringResource(R.string.person_back), action, onAction = onBack)
                     else -> CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                         val open = { c: PersonCredit -> openedKey = c.item.key; onOpen(c.item) }
                         val madeFirst = page.made.isNotEmpty() && (page.madeFirst || page.movies.isEmpty() && page.series.isEmpty())
@@ -310,8 +311,9 @@ private fun CreditRow(
 
 /** Chargement raté ou filmographie vide : un message et un bouton qui prend le focus. */
 @Composable
-private fun StateMessage(text: String, action: String, requester: FocusRequester, onAction: () -> Unit) {
+private fun StateMessage(text: String, action: String, requester: FocusRequester, title: String? = null, onAction: () -> Unit) {
     Column(Modifier.padding(start = Start, top = 32.dp).width(520.dp)) {
+        title?.let { Text(it, style = MovixType.Row, modifier = Modifier.padding(bottom = 6.dp)) }
         Text(text, style = MovixType.Body)
         Spacer(Modifier.height(16.dp))
         PillButton(action, onAction, Modifier.focusRequester(requester))
