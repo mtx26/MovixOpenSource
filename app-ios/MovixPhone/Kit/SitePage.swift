@@ -12,8 +12,6 @@ struct SitePage: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let setup = WKWebViewConfiguration()
-        setup.allowsInlineMediaPlayback = true
-        setup.mediaTypesRequiringUserActionForPlayback = []
         setup.websiteDataStore = .nonPersistent()
         if onMessage != nil { setup.userContentController.add(context.coordinator, name: Self.messages) }
         let view = WKWebView(frame: .zero, configuration: setup)

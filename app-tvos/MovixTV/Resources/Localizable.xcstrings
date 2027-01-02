@@ -10384,16 +10384,6 @@
         }
       }
     },
-    "France TV" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "France TV"
-          }
-        }
-      }
-    },
     "Débrideur" : {
       "localizations" : {
         "en" : {
@@ -12670,15 +12660,8 @@
     "Copier le lien" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Copy link"}}}},
     "Le débrideur est réservé au VIP." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "The link unlocker is for VIP members."}}}},
     "Le lien n'a pas pu être débridé. Réessaie." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "The link couldn't be unlocked. Try again."}}}},
-    "Programmes" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Shows"}}}},
     "VIP requis" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "VIP required"}}}},
-    "Cherche un programme" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Search for a show"}}}},
     "Coller un lien à débrider" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Paste a link to unlock"}}}},
-    "Film, série ou documentaire." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Movie, series or documentary."}}}},
-    "Film, série, documentaire" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Movie, series, documentary"}}}},
-    "Films, séries et documentaires en replay." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Movies, series and documentaries on catch-up."}}}},
-    "France TV ne répond pas" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "France TV isn't responding"}}}},
-    "La lecture de France TV demande le VIP." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Watching France TV requires VIP."}}}},
     "Transforme un lien 1fichier en téléchargement direct." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Turn a 1fichier link into a direct download."}}}},
     "Ouverture de la vidéo…" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Opening the video…"}}}}
   },
