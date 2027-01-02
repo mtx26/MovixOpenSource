@@ -50,6 +50,14 @@ struct ShelvesTests {
         #expect(Library.ids(values["watched_tv"]).isEmpty)
     }
 
+    /// « Marquer vu jusqu'ici » : S3 É2 marque les saisons 1 et 2, puis S3 É1 et É2.
+    @Test func watchedUpToHereTakesTheSeasonsBefore() {
+        let aired = [(0, 1), (1, 1), (1, 2), (2, 1), (2, 2), (3, 1), (3, 2), (3, 3), (4, 1)].map { AiredEpisode(season: $0.0, episode: $0.1, airedOn: "2026-01-01") }
+        #expect(Library.upTo(aired, season: 3, episode: 2) == ["S1E1", "S1E2", "S2E1", "S2E2", "S3E1", "S3E2"])
+        #expect(Library.upTo(aired, season: 2, episode: 1) == ["S1E1", "S1E2", "S2E1"])
+        #expect(Library.upTo(aired, season: 1, episode: 1) == ["S1E1"])
+    }
+
     @Test func aShowAndItsEpisodesAgree() {
         let aired = [AiredEpisode(season: 1, episode: 1, airedOn: "2026-01-01"), AiredEpisode(season: 1, episode: 2, airedOn: "2026-02-01")]
         // Tout est vu : la série aussi.

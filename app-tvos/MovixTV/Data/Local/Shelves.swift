@@ -115,6 +115,11 @@ nonisolated extension Library {
         return [key: text(map)]
     }
 
+    /// Épisodes sortis des saisons d'avant, puis de la saison jusqu'à cet épisode compris.
+    static func upTo(_ aired: [AiredEpisode], season: Int, episode: Int) -> [String] {
+        aired.filter { $0.season > 0 && ($0.season, $0.episode) <= (season, episode) }.map(\.name)
+    }
+
     /// Épisodes plus vus : la série n'est plus vue en entier non plus.
     static func unmarkEpisodes(_ values: [String: String], tvId: Int, _ names: [String]) -> [String: String?] {
         let key = watchedEpisodesKey(tvId)

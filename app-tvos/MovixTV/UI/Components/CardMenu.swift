@@ -126,6 +126,7 @@ private struct EpisodeMenu: ViewModifier {
     /// Série terminée : un épisode sans date y est sorti, comme pour `Catalog.airedEpisodes`.
     let ended: Bool
     @Environment(AppModel.self) private var model
+    @State private var unreadable = false
 
     func body(content: Content) -> some View {
         content.contextMenu {
@@ -142,15 +143,15 @@ private struct EpisodeMenu: ViewModifier {
                     Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: watched ? "eye.slash" : "eye")
                 }
             }
-            let before = aired.filter { $0.number < episode.number }
-            if isAired, !before.isEmpty {
-                Button { set(true, before + [episode]) } label: {
+            if isAired, season > 1 || aired.contains(where: { $0.number < episode.number }) {
+                Button { Task { unreadable = await !model.watchUpTo(show, season: season, episode: episode.number) } } label: {
                     Label("Marquer vu jusqu'ici", systemImage: "checkmark.circle")
                 }
             }
             Button { set(true, aired) } label: { Label("Marquer la saison comme vue", systemImage: "checkmark.circle.fill") }
             Button { set(false, episodes) } label: { Label("Marquer la saison comme non vue", systemImage: "circle") }
         }
+        .alert("Épisodes injoignables", isPresented: $unreadable) {} message: { Text("Aucun épisode n'a été marqué.") }
     }
 
     /// Un épisode à venir ne peut pas être vu.

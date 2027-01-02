@@ -2591,6 +2591,16 @@
         }
       }
     },
+    "Aucun épisode n'a été marqué." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No episode was marked."
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {

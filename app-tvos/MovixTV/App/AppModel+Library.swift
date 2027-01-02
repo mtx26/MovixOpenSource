@@ -48,6 +48,18 @@ extension AppModel {
         settle(show)
     }
 
+    /// Vu jusqu'à cet épisode, saisons d'avant comprises. Faux : une saison n'a pas pu être lue, rien n'est marqué.
+    func watchUpTo(_ show: MediaItem, season: Int, episode: Int) async -> Bool {
+        let profile = accounts.account?.profileId
+        guard let aired = try? await catalog.airedEpisodes(tvId: show.id) else { return false }
+        // Profil changé pendant l'attente : l'autre profil n'a rien coché.
+        guard accounts.account?.profileId == profile else { return true }
+        store.setAll(Library.markEpisodes(store.values, tvId: show.id, Library.upTo(aired, season: season, episode: episode)))
+        store.setAll(Library.leaveWatchlist(store.values, show.type, show.id))
+        store.setAll(Library.settle(store.values, show, aired: aired))
+        return true
+    }
+
     /// Série et épisodes remis d'accord dès que TMDB a donné les épisodes diffusés.
     func settle(_ show: MediaItem) {
         guard show.type == .tv else { return }
