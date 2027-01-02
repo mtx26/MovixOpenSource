@@ -75,7 +75,7 @@ private struct FilmIdeas: View {
             Text("Tu pourrais aimer").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             let layout = lying ? AnyLayout(HStackLayout(alignment: .top, spacing: 24)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             layout {
-                HStack(spacing: 12) { ForEach(Array(films.enumerated()), id: \.element.id, content: poster) }
+                HStack(spacing: 12) { ForEach(Array(films.enumerated()), id: \.element.id) { poster($0.offset, $0.element) } }
                     .frame(maxWidth: lying ? 330 : .infinity)
                 if films.indices.contains(at) { info(films[at]) }
             }
@@ -118,10 +118,11 @@ private struct FilmIdeas: View {
 
     private func facts(_ film: MediaItem) -> String {
         let more = details[film.id]
-        let genres = more?.genres.prefix(3).joined(separator: ", ")
-        return [film.year, more?.certification, film.rating.flatMap { $0 > 0 ? "★ " + Format.rating($0, locale: model.language.locale) : nil },
-                more?.runtime.map(Format.duration(minutes:)), genres]
-            .compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
+        var facts: [String?] = [film.year, more?.certification]
+        if let rating = film.rating, rating > 0 { facts.append("★ " + Format.rating(rating, locale: model.language.locale)) }
+        facts.append(more?.runtime.map(Format.duration(minutes:)))
+        facts.append(more?.genres.prefix(3).joined(separator: ", "))
+        return facts.compactMap(\.self).filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     /// La fiche prend la place du lecteur : Retour revient à celle du film fini.
