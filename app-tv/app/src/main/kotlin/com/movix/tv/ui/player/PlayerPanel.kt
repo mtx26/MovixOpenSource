@@ -517,7 +517,8 @@ private fun sourceSubtitle(s: PlaybackSource, tail: String, result: QualityResul
     val rating = result?.rating
     val announced = (rating?.height ?: SourceSelector.declaredHeight(s))?.let { qualityLabel(0, it) } ?: s.quality?.takeIf { it.isNotBlank() }
     val down = playing == null && result == QualityResult.Unavailable
-    val quality = playing ?: if (result == QualityResult.Checking) "…" else announced.takeUnless { down }
+    // La qualité mesurée d'abord : celle à l'écran varie avec le réseau, et contredirait « Meilleure qualité ».
+    val quality = playing?.takeIf { rating?.height == null } ?: if (result == QualityResult.Checking) "…" else announced.takeUnless { down }
     val note = if (context == null) null else when {
         down -> context.getString(R.string.player_quality_down)
         rating != null && !rating.playableHere ->

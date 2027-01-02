@@ -298,7 +298,8 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
     const on = !!cur && cur.id === s.id;
     const rating = p.ratings[s.id];
     const waiting = p.checking.has(s.id);
-    const h = (on && p.height) || (rating && rating.height) || declaredHeight(s);
+    // La qualité mesurée d'abord : celle à l'écran varie avec le réseau, et contredirait « Meilleure qualité ».
+    const h = (rating && rating.height) || (on && p.height) || declaredHeight(s);
     const lost = p.failed.has(s.id);
     const ready = !device || !!s.extracted;
     const down = lost || (!on && !!rating && !!rating.dead);
