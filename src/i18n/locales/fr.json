@@ -441,7 +441,7 @@
     "close": "Fermer",
     "cancel": "Annuler",
     "confirm": "Confirmer",
-    "save": "Sauvegarder",
+    "save": "Enregistrer",
     "storageWriteFailed": "Impossible d'enregistrer la modification. Le stockage du navigateur est plein ou indisponible.",
     "delete": "Supprimer",
     "edit": "Modifier",
@@ -7382,7 +7382,7 @@
     "header": {
       "usernamePlaceholder": "Nouveau nom d'utilisateur",
       "saveError": "Impossible d’enregistrer pour l’instant. Réessaie dans un moment.",
-      "save": "Sauvegarder",
+      "save": "Enregistrer",
       "cancel": "Annuler"
     },
     "stats": {

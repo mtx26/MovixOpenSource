@@ -363,6 +363,7 @@ const hasNonStandardPort = (_url: string): boolean => {
 // Constante pour le serveur proxy embed
 const VAVOO_USER_AGENT = 'VAVOO/2.6';
 const VAVOO_VARIANT_TIMEOUT_MS = 12_000;
+const LIVE_LAG_SECONDS = 15;
 /** Commandes cachées après 5 s, comme le lecteur de films et les télés. */
 const CONTROLS_HIDE_MS = 5000;
 
@@ -586,6 +587,18 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
 
         video.currentTime = targetPosition;
         return true;
+    }, [getLiveResyncPosition]);
+
+    // En retard de plus de 15 s, comme sur les télés : « Revenir au direct ».
+    const [isBehindLive, setIsBehindLive] = useState(false);
+    useEffect(() => {
+        const id = setInterval(() => {
+            const instance = hlsRef.current;
+            const video = videoRef.current;
+            const edge = instance && video ? getLiveResyncPosition(instance, video) : null;
+            setIsBehindLive(Boolean(video && edge && Number.isFinite(edge) && edge - video.currentTime > LIVE_LAG_SECONDS));
+        }, 1000);
+        return () => clearInterval(id);
     }, [getLiveResyncPosition]);
 
     const scheduleHlsReinit = useCallback((instance: HlsType | null, reason: string) => {
@@ -2420,15 +2433,16 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                         if (videoRef.current && hlsRef.current) {
                                             const jumpedToLive = seekToLiveEdge(hlsRef.current, videoRef.current);
                                             if (jumpedToLive) {
+                                                setIsBehindLive(false);
                                                 videoRef.current.play().catch(() => { });
                                             }
                                         }
                                     }}
-                                    className="flex items-center gap-1.5 px-2 py-1 bg-red-600 hover:bg-red-700 rounded-[10px] text-xs font-bold transition-colors cursor-pointer text-white"
+                                    className={`flex items-center gap-1.5 px-2 py-1 rounded-[10px] text-xs font-bold transition-colors cursor-pointer text-white ${isBehindLive ? 'bg-white/15 hover:bg-white/25' : 'bg-red-600 hover:bg-red-700'}`}
                                     title={t('liveTV.backToLive')}
                                 >
-                                    <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
-                                    {t('liveTV.live')}
+                                    {!isBehindLive && <span className="w-2 h-2 bg-white rounded-full animate-pulse" />}
+                                    {t(isBehindLive ? 'liveTV.backToLive' : 'liveTV.live')}
                                 </button>
                             )}
 
