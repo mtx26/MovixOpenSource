@@ -123,7 +123,7 @@ struct AlertsScreen: View {
     private func title(_ alert: TitleAlert) -> some View {
         Button { router.open(MediaItem(id: alert.titleId, type: alert.type, title: alert.name, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)) } label: {
             HStack(spacing: 12) {
-                Image(systemName: "bell.fill").foregroundStyle(.white).accessibilityHidden(true)
+                Image(systemName: "bell.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: alert.name).font(.headline)
                     Text(verbatim: alert.out()).font(.subheadline).foregroundStyle(Ink.muted)

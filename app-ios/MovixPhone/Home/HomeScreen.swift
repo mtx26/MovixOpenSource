@@ -289,7 +289,7 @@ private struct HeroCarousel: View {
                     }
                     if let length = length(item) { Tag(text: length) }
                 }
-                if let genres = facts[item.key]?.genres.prefix(2), !genres.isEmpty { Tag(text: Text(verbatim: genres.joined(separator: ", "))) }
+                if let genres = facts[item.key]?.genres.prefix(item.type == .tv ? 2 : 3), !genres.isEmpty { Tag(text: Text(verbatim: genres.joined(separator: ", "))) }
                 Text(verbatim: item.title).font(.title.bold()).lineLimit(2).minimumScaleFactor(0.75)
                 if !item.overview.isEmpty {
                     Text(verbatim: item.overview).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(2)
