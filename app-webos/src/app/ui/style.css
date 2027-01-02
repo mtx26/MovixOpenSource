@@ -221,7 +221,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .det .btns { margin: 32px 0 0 -168px; width: 1920px; padding-left: 168px; overflow: hidden; }
 .det .btns::after { content: ""; flex: none; width: 76px; }
 .seasons { padding-top: 20px; }
-.seasons .chips { padding: 0 0 0 168px; }
+.seasons .chips { padding: 0 0 0 168px; align-items: center; }
 .seasons .strip, .extra .strip { margin-left: 0; padding-left: 168px; }
 .seasons .strip { margin-top: 0; min-height: 420px; }
 /* Au-dessus de l'image de fond, comme .det : sinon elle cache la droite des titres. */
