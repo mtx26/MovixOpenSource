@@ -163,6 +163,11 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             let count = lock.withLock { polls += 1; return polls }
             guard count > 2 else { return (200, #"{"status":"pending"}"#) }
             return (200, #"{"status":"approved","token":"\#(token)","userType":"oauth","userId":"42","profileId":"p1","profile":{"id":"p1","name":"Camille","avatar":"/avatars/pixar/pixar_avatar_1.png"}}"#)
+        case "/api/shared-lists/share/status":
+            return (200, #"{"shared":{}}"#)
+        case "/api/shared-lists/share":
+            if method == "DELETE" { return (200, #"{"success":true}"#) }
+            return (200, json(["shareCode": "K7MP2Q", "alreadyShared": false, "isPublicInCatalog": body["publishToCatalog"] ?? false]))
         case "/api/shared-lists/catalog":
             let films = [(693134, "Dune : Deuxième partie", "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg"), (872585, "Oppenheimer", "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg")]
             let items = films.map { ["id": $0.0, "type": "movie", "title": $0.1, "poster_path": $0.2] as [String: Any] }
@@ -198,6 +203,16 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             return (200, #"{"account":{"provider":"google"},"links":{"google":{"linked":true},"discord":{"linked":true},"bip39":{"linked":false}}}"#)
         case "/api/referral/me":
             return (200, #"{"success":true,"enabled":true,"code":"K7MP2QXA","codeActiveAt":null,"rewardDays":2,"requiredMinutes":60,"requiredDays":2,"stats":{"invited":3,"pending":2,"rewarded":1,"daysEarned":2},"referee":null,"canEnterCode":true,"claimDeadline":"2027-01-20T10:00:00.000Z","rewards":[]}"#)
+        case "/api/comments/limits":
+            return (200, #"{"movieCount":1,"hourCount":1,"movieLimit":3,"hourLimit":10,"isAdmin":false}"#)
+        case let path where path.hasPrefix("/api/comments/subscriptions/"):
+            return (200, #"{"subscribed":false}"#)
+        // Sans jeton anti-robot, refusé comme par le serveur.
+        case let path where method == "POST" && (path == "/api/comments" || path.hasSuffix("/replies")):
+            guard body["turnstileToken"] is String else { return (400, #"{"error":"Vérification de sécurité requise"}"#) }
+            return (201, json(["id": path == "/api/comments" ? 9 : 10, "username": "Camille", "profile_id": body["profileId"] ?? "", "content": body["content"] ?? "",
+                               "reply_to_username": body["replyToUsername"] ?? NSNull(), "is_spoiler": body["isSpoiler"] as? Bool == true ? 1 : 0,
+                               "created_at": Int(Date().timeIntervalSince1970 * 1000)]))
         case let path where path.hasPrefix("/api/comments/"):
             let message: [String: Any] = ["id": 7, "username": "Léa", "content": "La fin m'a scotché.", "created_at": 1_771_615_839_615, "reactions": 8]
             guard path.hasSuffix("/replies") else { return (200, json(["comments": [message.merging(["repliesCount": 1]) { $1 }], "total": 1, "hasMore": false])) }

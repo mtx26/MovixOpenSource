@@ -10,4 +10,7 @@ nonisolated enum SiteLink {
         let host = host ?? String(ApiHostResolver.canonical.dropFirst("api.".count))
         return URL(string: "https://\(host)/\(path)")!
     }
+
+    /// En-tête `Origin` du site : le serveur vérifie un jeton anti-robot avec la clé de ce domaine.
+    static func origin(host: String?) -> String { "https://" + (page("", host: host).host() ?? "") }
 }

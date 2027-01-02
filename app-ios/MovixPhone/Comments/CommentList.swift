@@ -4,7 +4,9 @@ import SwiftUI
 /// Commentaires chargés d'un titre, et les réponses dépliées.
 @Observable
 final class CommentThread {
-    enum Problem { case signedOut, refused, alreadyReported, reported }
+    enum Problem { case signedOut, refused, alreadyReported, reported, limited }
+
+    static let maxLength = 500
 
     private(set) var comments: [Comment]?
     private(set) var replies: [Int: [Comment]] = [:]
@@ -13,11 +15,19 @@ final class CommentThread {
     private(set) var hasMore = false
     private(set) var failed = false
     var problem: Problem?
+    var draft = ""
+    var spoiler = false
+    /// Commentaire ou réponse à qui l'on répond.
+    var answering: Comment?
+    private(set) var sending = false
+    private(set) var limits: CommentLimits?
+    /// Prévenu des nouveaux commentaires ; `nil` : pas encore su.
+    private(set) var follows: Bool?
     @ObservationIgnored private var page = 0
     @ObservationIgnored private var repliesPage: [Int: Int] = [:]
     @ObservationIgnored private var loading = false
     @ObservationIgnored private var busy: Set<String> = []
-    private let item: MediaItem
+    let item: MediaItem
     private let accounts: AccountManager
 
     init(_ item: MediaItem, _ accounts: AccountManager) {
@@ -52,6 +62,59 @@ final class CommentThread {
         let known = Set((replies[id] ?? []).map(\.id))
         replies[id, default: []] += found.items.filter { !known.contains($0.id) }
         if found.hasMore { moreReplies.insert(id) } else { moreReplies.remove(id) }
+    }
+
+    var text: String { draft.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    func loadAccount() async {
+        guard let account = accounts.account else { return }
+        async let limits = try? await accounts.api.commentLimits(item, account: account)
+        async let follows = try? await accounts.api.followsComments(item, account: account)
+        (self.limits, self.follows) = await (limits, follows)
+    }
+
+    func toggleFollow() async {
+        guard let account = accounts.account, let now = follows, busy.insert("follow").inserted else { return }
+        defer { busy.remove("follow") }
+        do {
+            try await accounts.api.followComments(item, !now, account: account)
+            follows = !now
+        } catch {
+            accounts.leaveIfRevoked(error, token: account.token)
+            problem = .refused
+        }
+    }
+
+    /// Envoie le texte avec le jeton anti-robot ; il reste dans le champ si l'envoi rate.
+    func send(_ token: String) async {
+        let text = text, spoiler = spoiler
+        guard !sending, !text.isEmpty, let account = accounts.account else { return }
+        sending = true
+        defer { sending = false }
+        let origin = SiteLink.origin(host: accounts.siteHost)
+        do {
+            if let target = answering {
+                guard let root = root(of: target) else { return problem = .refused }
+                let made = try await accounts.api.answer(text, spoiler: spoiler, to: target, under: root.number, token: token, origin: origin, account: account)
+                // Les réponses déjà là se déplient d'abord, sinon la nouvelle les cacherait.
+                if replies[root.number] == nil, root.replies > 0 { await unfold(root) }
+                if replies[root.number]?.contains(where: { $0.id == made.id }) != true { replies[root.number, default: []].append(made) }
+                change(root) { $0.replies += 1 }
+            } else {
+                let made = try await accounts.api.write(text, spoiler: spoiler, on: item, token: token, origin: origin, account: account)
+                comments = [made] + (comments ?? [])
+                total += 1
+            }
+            (draft, self.spoiler, answering) = ("", false, nil)
+            if let fresh = try? await accounts.api.commentLimits(item, account: account) { limits = fresh }
+        } catch {
+            accounts.leaveIfRevoked(error, token: account.token)
+            problem = error as? AccountError == .http(429) ? .limited : .refused
+        }
+    }
+
+    private func root(of comment: Comment) -> Comment? {
+        comments?.first { root in root.id == comment.id || replies[root.number]?.contains { $0.id == comment.id } == true }
     }
 
     func like(_ comment: Comment) async {
@@ -113,8 +176,7 @@ private extension Array {
 struct CommentList: View {
     let item: MediaItem
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
-    @State private var thread: CommentThread?
+    @Binding var thread: CommentThread?
     @State private var editing: Comment?
     @State private var draft = ""
     @State private var deleting: Comment?
@@ -122,15 +184,25 @@ struct CommentList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Button { openURL(SiteLink.title(item, host: model.accounts.siteHost)) } label: { Label("Écrire sur le site", systemImage: "square.and.pencil") }
-                .buttonStyle(WideButtonStyle(primary: false))
+            if let follows = thread?.follows {
+                Button { Task { await thread?.toggleFollow() } } label: {
+                    Label(follows ? "Ne plus être prévenu" : "Me prévenir", systemImage: follows ? "bell.slash" : "bell")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Ink.soft).frame(minHeight: 44).contentShape(.rect)
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityHint(Text("Une notification à chaque nouveau commentaire sur ce titre"))
+            }
             if let thread { list(thread) }
         }
         .padding(.horizontal, Ink.side)
         .task(id: model.accounts.account?.token) {
             let made = CommentThread(item, model.accounts)
+            // Une connexion ne fait pas perdre le texte commencé.
+            made.draft = thread?.draft ?? ""
             thread = made
+            async let account: Void = made.loadAccount()
             await made.next()
+            await account
         }
         .alert("Modifier le commentaire", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { comment in
             TextField("Commentaire", text: $draft, axis: .vertical)
@@ -179,7 +251,7 @@ struct CommentList: View {
     }
 
     private func row(_ comment: Comment, _ thread: CommentThread) -> some View {
-        CommentRow(comment: comment, mine: thread.isMine(comment), like: { Task { await thread.like(comment) } },
+        CommentRow(comment: comment, mine: thread.isMine(comment), answer: { thread.answering = comment }, like: { Task { await thread.like(comment) } },
                    edit: { draft = comment.content; editing = comment }, delete: { deleting = comment }, report: { reporting = comment })
     }
 }
@@ -187,6 +259,7 @@ struct CommentList: View {
 private struct CommentRow: View {
     let comment: Comment
     let mine: Bool
+    let answer: () -> Void
     let like: () -> Void
     let edit: () -> Void
     let delete: () -> Void
@@ -217,6 +290,8 @@ private struct CommentRow: View {
                             .foregroundStyle(comment.liked ? Theme.accent : Ink.muted).frame(minWidth: 44, minHeight: 36, alignment: .leading)
                     }
                     .accessibilityLabel(Text("J'aime")).accessibilityValue(Text(verbatim: "\(comment.likes)")).accessibilityAddTraits(comment.liked ? .isSelected : [])
+                    Button(action: answer) { Text("Répondre").fontWeight(.semibold).foregroundStyle(Ink.muted).frame(minWidth: 44, minHeight: 36).contentShape(.rect) }
+                    Spacer()
                     Menu {
                         if mine {
                             Button(action: edit) { Label("Modifier", systemImage: "pencil") }
@@ -254,6 +329,7 @@ private extension CommentThread.Problem {
         case .signedOut: "Connecte-toi pour faire cela."
         case .refused: "Ça n'est pas passé. Réessaie."
         case .alreadyReported: "Tu as déjà signalé ce commentaire."
+        case .limited: "Tu as atteint la limite de commentaires. Réessaie plus tard."
         case .reported: "Merci, le signalement est envoyé."
         }
     }

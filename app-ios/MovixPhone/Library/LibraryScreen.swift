@@ -21,6 +21,7 @@ struct LibraryScreen: View {
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting = false
+    @State private var sharing = false
     /// « En cours » ; `nil` : pas encore lu.
     @State private var loaded: AppModel.InProgress?
 
@@ -90,6 +91,10 @@ struct LibraryScreen: View {
                             Button { deleting = true } label: { Label("Supprimer", systemImage: "trash") }
                         }
                         .buttonStyle(WideButtonStyle(primary: false))
+                        // Les listes partagées sont fermées à un profil limité.
+                        if model.accounts.account != nil, model.accounts.ageLimit == 0 {
+                            Button { sharing = true } label: { Label("Partager", systemImage: "square.and.arrow.up") }.buttonStyle(WideButtonStyle(primary: false))
+                        }
                     }
                     .padding(.horizontal, Ink.side)
                 }
@@ -149,6 +154,7 @@ struct LibraryScreen: View {
             Button("Annuler", role: .cancel) {}
             Button("Enregistrer") { save(naming) }
         }
+        .sheet(isPresented: $sharing) { if let list { ShareListSheet(list: list).environment(\.locale, model.language.locale) } }
         .alert("Supprimer cette liste ?", isPresented: $deleting) {
             Button("Annuler", role: .cancel) {}
             Button("Supprimer", role: .destructive) {

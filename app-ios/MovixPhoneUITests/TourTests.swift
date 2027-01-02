@@ -154,6 +154,17 @@ final class TourTests: XCTestCase {
         snapshot("u05-accueil-relie")
         tab("Ma liste")
         open("En cours", as: "u06-en-cours", wait: 2)
+        open("Listes", as: "u07-listes", wait: 1)
+        app.buttons["Nouvelle liste"].firstMatch.tap()
+        let listName = app.alerts.textFields.firstMatch
+        XCTAssertTrue(listName.waitForExistence(timeout: 5))
+        listName.typeText("Soirée SF")
+        app.alerts.buttons["Enregistrer"].tap()
+        open("Partager", as: "u08-partager", wait: 2)
+        open("Partager par code", as: "u09-partage-verification", wait: 2)
+        XCTAssertTrue(app.buttons["Copier le lien"].firstMatch.waitForExistence(timeout: 15), "La liste est partagée après la vérification")
+        snapshot("u09b-partagee", wait: 1)
+        app.buttons["Terminé"].firstMatch.tap()
 
         tab("Profil")
         app.swipeUp()
@@ -198,5 +209,30 @@ final class TourTests: XCTestCase {
         app.buttons["Réduire"].firstMatch.tap()
         snapshot("u42-direct-reduit", wait: 2)
         XCTAssertTrue(channel.isHittable, "La liste revient sous la fenêtre")
+        app.buttons["Fermer"].firstMatch.tap()
+
+        // Commenter : le texte, la vérification anti-robot d'essai, puis le commentaire dans la liste.
+        tab("Recherche")
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("dune\n")
+        let poster = app.buttons.matching(identifier: "poster").firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15))
+        poster.tap()
+        Thread.sleep(forTimeInterval: 6)
+        app.navigationBars.buttons["Commentaires"].firstMatch.tap()
+        snapshot("u50-commentaires", wait: 3)
+        let comment = app.descendants(matching: .any)["comment-field"].firstMatch
+        XCTAssertTrue(comment.waitForExistence(timeout: 5), app.debugDescription)
+        comment.tap()
+        comment.typeText("Une vraie claque.")
+        snapshot("u51-commentaire-ecrit", wait: 1)
+        app.buttons["Envoyer"].firstMatch.tap()
+        snapshot("u52-verification", wait: 2)
+        let written = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Une vraie claque.'")).firstMatch
+        XCTAssertTrue(written.waitForExistence(timeout: 15), "Le commentaire part après la vérification")
+        snapshot("u53-commentaire-envoye", wait: 1)
+        open("Répondre", as: "u54-repondre", wait: 2)
     }
 }

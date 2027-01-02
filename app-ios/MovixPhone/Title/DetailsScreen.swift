@@ -35,6 +35,7 @@ struct DetailsScreen: View {
     /// « En cours » d'après le compte ; `nil` : inconnu, l'iPhone décide.
     @State private var inProgress: Bool?
     @State private var refused = false
+    @State private var comments: CommentThread?
 
     enum Part: CaseIterable, Hashable {
         case episodes, cast, videos, overview, facts, comments
@@ -75,6 +76,9 @@ struct DetailsScreen: View {
                     }
                 }
                 .toolbar { if blocked == nil { bar(scroll) } }
+                .safeAreaInset(edge: .bottom) {
+                    if blocked == nil, let details, current(details) == .comments, let comments { CommentComposer(thread: comments) }
+                }
             }
         }
         .background(Ink.background)
@@ -439,7 +443,7 @@ struct DetailsScreen: View {
         case .videos:
             LazyVStack(spacing: 18) { ForEach(clips) { clip in ClipButton(clip: clip) { trailer = clip } } }
                 .padding(.horizontal, Ink.side)
-        case .comments: CommentList(item: details.item)
+        case .comments: CommentList(item: details.item, thread: $comments)
         case .facts: factList(details)
         }
     }

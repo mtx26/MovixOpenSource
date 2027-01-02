@@ -61,8 +61,50 @@ nonisolated enum CommentReport: String, CaseIterable, Sendable {
     case spam, harassment, sexualContent = "sexual_content", spoiler = "unmarked_spoiler", impersonation, other
 }
 
-/// Lire, aimer, corriger, supprimer et signaler. Écrire passe par le site : son contrôle anti-robot l'exige.
+/// Commentaires déjà écrits et permis ; sans limite pour l'équipe.
+nonisolated struct CommentLimits: Decodable, Sendable {
+    var movieCount: Int
+    var hourCount: Int
+    var movieLimit: Int?
+    var hourLimit: Int?
+
+    var reached: Bool { movieLimit.map { movieCount >= $0 } == true || hourLimit.map { hourCount >= $0 } == true }
+}
+
 nonisolated extension AccountApi {
+    /// `origin` : le site qui a donné le jeton, pour que le serveur le vérifie avec la bonne clé.
+    func write(_ text: String, spoiler: Bool, on item: MediaItem, token: String, origin: String, account: Account) async throws -> Comment {
+        let body: [String: Any] = ["contentType": item.type.path, "contentId": "\(item.id)", "content": text, "isSpoiler": spoiler,
+                                   "profileId": account.profileId, "turnstileToken": token]
+        return try Self.written(await send("POST", "api/comments", body: body, token: account.token, headers: ["Origin": origin]), .comment)
+    }
+
+    /// Réponse au commentaire `number`, ou à l'une de ses réponses.
+    func answer(_ text: String, spoiler: Bool, to target: Comment, under number: Int, token: String, origin: String, account: Account) async throws -> Comment {
+        var body: [String: Any] = ["content": text, "isSpoiler": spoiler, "profileId": account.profileId, "turnstileToken": token, "replyToUsername": target.username]
+        if target.kind == .reply { body["parentReplyId"] = target.number }
+        return try Self.written(await send("POST", "api/comments/\(number)/replies", body: body, token: account.token, headers: ["Origin": origin]), .reply)
+    }
+
+    private static func written(_ data: Data, _ kind: Comment.Kind) throws -> Comment {
+        guard let raw = try JSONSerialization.jsonObject(with: data) as? [String: Any], let made = Comment(raw, kind) else { throw AccountError.badResponse }
+        return made
+    }
+
+    func commentLimits(_ item: MediaItem, account: Account) async throws -> CommentLimits {
+        try decode(CommentLimits.self, await send("GET", "api/comments/limits?contentType=\(item.type.path)&contentId=\(item.id)" + Self.profile(account), body: nil, token: account.token))
+    }
+
+    /// Être prévenu des nouveaux commentaires de ce titre.
+    func followsComments(_ item: MediaItem, account: Account) async throws -> Bool {
+        let data = try await send("GET", "api/comments/subscriptions/\(item.type.path)/\(item.id)?" + String(Self.profile(account).dropFirst()), body: nil, token: account.token)
+        return ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["subscribed"] as? Bool ?? false
+    }
+
+    func followComments(_ item: MediaItem, _ on: Bool, account: Account) async throws {
+        _ = try await send("PUT", "api/comments/subscriptions/\(item.type.path)/\(item.id)", body: ["profileId": account.profileId, "subscribed": on], token: account.token)
+    }
+
     func comments(_ item: MediaItem, page: Int, account: Account?) async throws -> CommentPage {
         try CommentPage(await send("GET", "api/comments/\(item.type.path)/\(item.id)?page=\(page)&limit=20" + Self.profile(account), body: nil, token: account?.token), .comment)
     }

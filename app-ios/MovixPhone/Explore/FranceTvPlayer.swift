@@ -206,12 +206,14 @@ struct FranceTvPlayerScreen: View {
 }
 
 /// Page du site dans l'appli, avec le VIP de l'appli. Rien n'est gardé après la fermeture.
-private struct SitePage: UIViewRepresentable {
+struct SitePage: UIViewRepresentable {
     let url: URL
     let key: String?
     let onFail: () -> Void
+    /// Messages de la page (`movixCheck`) ; seule la page elle-même est écoutée, pas ses cadres.
+    var onMessage: (([String: String]) -> Void)?
 
-    func makeCoordinator() -> Guide { Guide(host: url.host(), onFail: onFail) }
+    func makeCoordinator() -> Guide { Guide(host: url.host(), onFail: onFail, onMessage: onMessage) }
 
     func makeUIView(context: Context) -> WKWebView {
         let setup = WKWebViewConfiguration()
@@ -223,24 +225,43 @@ private struct SitePage: UIViewRepresentable {
             let script = "(([h,k])=>{if(location.protocol==='https:'&&location.hostname===h){localStorage.setItem('access_code',k);localStorage.setItem('is_vip','true')}})(\(String(decoding: data, as: UTF8.self)))"
             setup.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
+        if onMessage != nil { setup.userContentController.add(context.coordinator, name: Self.messages) }
         let view = WKWebView(frame: .zero, configuration: setup)
         view.navigationDelegate = context.coordinator
         view.isOpaque = false
         view.backgroundColor = .black
+        #if DEBUG
+        // Essais sans le site : une page qui répond comme lui.
+        if onMessage != nil, DebugFakeAccount.enabled {
+            view.loadHTMLString("<body style='background:#1f1f1f;color:#fff;font:60px sans-serif'>Vérification d'essai<script>const s=m=>webkit.messageHandlers.movixCheck.postMessage(m);s({type:'ready'});setTimeout(()=>s({type:'token',token:'essai'}),4000)</script>", baseURL: url)
+            return view
+        }
+        #endif
         view.load(URLRequest(url: url))
         return view
     }
 
     func updateUIView(_ view: WKWebView, context: Context) {}
 
-    static func dismantleUIView(_ view: WKWebView, coordinator: Guide) { view.loadHTMLString("", baseURL: nil) }
+    static func dismantleUIView(_ view: WKWebView, coordinator: Guide) {
+        view.configuration.userContentController.removeScriptMessageHandler(forName: messages)
+        view.loadHTMLString("", baseURL: nil)
+    }
 
-    final class Guide: NSObject, WKNavigationDelegate {
+    private static let messages = "movixCheck"
+
+    final class Guide: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
         let host: String?
         let onFail: () -> Void
+        let onMessage: (([String: String]) -> Void)?
         private var loaded = false
 
-        init(host: String?, onFail: @escaping () -> Void) { (self.host, self.onFail) = (host, onFail) }
+        init(host: String?, onFail: @escaping () -> Void, onMessage: (([String: String]) -> Void)?) { (self.host, self.onFail, self.onMessage) = (host, onFail, onMessage) }
+
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == host, let body = message.body as? [String: String] else { return }
+            onMessage?(body)
+        }
 
         /// Une publicité ou un lien ne remplace pas la page.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
