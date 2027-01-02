@@ -185,6 +185,21 @@ export function markEpisodes(read: ReadStorage, showId: number, episodes: Episod
   };
 }
 
+/**
+ * « Marquer vu jusqu'ici » : les saisons d'avant, puis la saison ouverte jusqu'à l'épisode choisi.
+ * Saison 0 exclue. @param airedOf épisodes sortis d'une saison, null si elle n'a pas pu être chargée
+ * @returns null s'il manque une saison : rien ne doit être marqué.
+ */
+export function episodesUpTo(seasons: number[], airedOf: (season: number) => number[] | null, last: EpisodeRef): EpisodeRef[] | null {
+  const episodes: EpisodeRef[] = [];
+  for (const season of seasons.filter((number) => number > 0 && number <= last.season)) {
+    const aired = airedOf(season);
+    if (!aired) return null;
+    for (const episode of aired) if (season < last.season || episode <= last.episode) episodes.push({ season, episode });
+  }
+  return episodes;
+}
+
 /** Retire un épisode de « Vu » : la série n'est plus vue en entier non plus. */
 export function unmarkEpisode(read: ReadStorage, showId: number, { season, episode }: EpisodeRef): Record<string, string> {
   const writes: Record<string, string> = {};

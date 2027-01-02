@@ -224,6 +224,23 @@ class ParentalLockTest {
     }
 
     @Test
+    fun `serveur muet, le dernier code donné ne suffit que pour changer d'adresse`() = runBlocking {
+        answer = null
+        accountCode = "4821"
+        val accounts = app()
+        accounts.onLinked(child)
+        accounts.profiles()
+        answer = refusal(503, null)
+        assertEquals(ParentalLock.Outcome.OFFLINE, accounts.parental.check("4821", trustingCopy = true))
+        answer = null
+        accounts.parental.check("4821")
+        answer = refusal(503, null)
+        assertEquals(ParentalLock.Outcome.OFFLINE, accounts.parental.check("4821"))
+        assertEquals(ParentalLock.Outcome.WRONG, accounts.parental.check("0000", trustingCopy = true))
+        assertEquals(ParentalLock.Outcome.OK, accounts.parental.check("4821", trustingCopy = true))
+    }
+
+    @Test
     fun `changements protégés, le code part au serveur et son absence se reconnaît`() = runBlocking {
         val accounts = app()
         accounts.onLinked(child)

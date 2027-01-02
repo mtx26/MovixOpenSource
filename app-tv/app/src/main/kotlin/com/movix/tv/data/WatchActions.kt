@@ -57,6 +57,12 @@ fun AppContainer.setEpisodes(item: MediaItem, season: Int, episodes: List<Episod
     }
 }
 
+/** « Marquer vu jusqu'ici », saisons d'avant comprises ; [onFailed] : TMDB ne donne pas tous les épisodes, rien n'est marqué. */
+fun AppContainer.markUpTo(item: MediaItem, season: Int, episode: Int, onFailed: () -> Unit) = write { values ->
+    val aired = aired(item.id) ?: return@write emptyMap<String, String?>().also { onFailed() }
+    leaving(values, item, WatchMarks.markEpisodes(values, item.toMark(), WatchMarks.upTo(aired, season, episode).map { it.season to it.episode }, aired))
+}
+
 /** Épisode marqué : la série est commencée, elle quitte « À voir ». */
 private fun leaving(values: Map<String, String>, item: MediaItem, writes: Map<String, String?>): Map<String, String?> =
     if (writes.isEmpty()) writes else writes + WatchMarks.leaveWatchlist(values, item.type, item.id)

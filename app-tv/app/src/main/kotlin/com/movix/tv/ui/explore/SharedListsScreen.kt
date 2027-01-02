@@ -43,6 +43,7 @@ import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.TmdbImage
+import com.movix.tv.ui.components.failureText
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.library.toMediaItem
 import com.movix.tv.ui.profiles.AvatarFace
@@ -54,7 +55,7 @@ import com.movix.tv.ui.theme.titleLine
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 
-private enum class Finding { NONE, OPENING, UNKNOWN }
+private enum class Finding { NONE, OPENING, UNKNOWN, UNREACHABLE }
 
 /** Listes publiées par les membres ; le code d'une liste reçue ouvre directement la sienne. */
 @Composable
@@ -75,14 +76,14 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
         finding = Finding.OPENING
         tasks.launch {
             try {
-                val list = shared.one(code)
+                val list = shared.one(code) ?: run { finding = Finding.UNKNOWN; return@launch }
                 query = ""
                 onOpen(list)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("MovixExplore", "liste partagée : $e")
-                finding = Finding.UNKNOWN
+                finding = Finding.UNREACHABLE
             }
         }
     }
@@ -102,6 +103,7 @@ fun SharedListsScreen(openedAt: Long, onOpen: (SharedList) -> Unit, modifier: Mo
                 }
                 when {
                     finding == Finding.UNKNOWN -> Text(stringResource(R.string.shared_unknown), style = MovixType.Body.copy(color = MovixColors.Error), modifier = Modifier.padding(top = 24.dp))
+                    finding == Finding.UNREACHABLE -> Text(failureText(LocalContext.current, movix = true), style = MovixType.Body.copy(color = MovixColors.Error), modifier = Modifier.padding(top = 24.dp))
                     load.failed -> Unit
                     all == null -> Loading()
                     shown.isEmpty() -> Text(stringResource(R.string.shared_empty), style = MovixType.Body, modifier = Modifier.padding(top = 24.dp))

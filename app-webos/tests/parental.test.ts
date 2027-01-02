@@ -137,6 +137,21 @@ test('compte délié : le dernier code donné protège encore la télé', async 
   eq(parental.ofAccount(), false);
   eq(await parental.check('4821'), 'ok');
 });
+test('serveur muet : le dernier code donné ne suffit que pour changer d’adresse', async () => {
+  link(12);
+  accountServer('4821');
+  await account.profiles();
+  server = () => [503, {}];
+  eq(await parental.check('4821', undefined, true), 'offline');
+  accountServer('4821');
+  await parental.check('4821');
+  server = () => [503, {}];
+  eq(await parental.check('4821'), 'offline');
+  eq(await parental.check('0000', undefined, true), 'wrong');
+  eq(await parental.check('4821', undefined, true), 'ok');
+  accountServer('2468');
+  eq(await parental.check('4821', undefined, true), 'wrong');
+});
 test('ajouter, modifier ou supprimer un profil : le code part au serveur, son absence se reconnaît', async () => {
   link(0);
   accountServer('4821');

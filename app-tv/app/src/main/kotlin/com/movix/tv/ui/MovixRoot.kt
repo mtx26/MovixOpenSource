@@ -196,7 +196,8 @@ fun MovixRoot(onExit: () -> Unit) {
         ConfirmDialog(
             stringResource(R.string.address_title), stringResource(R.string.address_body, domain), stringResource(R.string.address_use, domain),
             onClose = { container.apiHost.refuse(domain) },
-            onConfirm = { gate.ask(container.accounts.parental.locks(ageLimit)) { container.acceptDomain(domain) } },
+            // L'ancienne adresse ne répond peut-être plus : le code ne peut pas toujours être vérifié.
+            onConfirm = { gate.ask(container.accounts.parental.locks(ageLimit), trustingCopy = true) { container.acceptDomain(domain) } },
             cancelLabel = stringResource(R.string.address_later),
         )
     }

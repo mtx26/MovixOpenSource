@@ -25,6 +25,7 @@
     <string name="show_planned">Planifié</string>
     <string name="show_pilot">Pilote</string>
     <string name="season_n">Saison %d</string>
+    <string name="episodes_error">Épisodes injoignables</string>
     <string name="season_upcoming">%s · À venir</string>
     <string name="scheduled_date">Diffusion prévue le %s</string>
     <string name="airing_today">À venir · aujourd’hui à %s</string>
@@ -49,6 +50,7 @@
     <string name="action_watched_add">Marquer comme vu</string>
     <string name="action_watched_remove">Retirer de « Vu »</string>
     <string name="action_watched_upto">Marquer vu jusqu\'ici</string>
+    <string name="watched_upto_failed">Une saison n\'a pas pu être chargée. Rien n\'a été marqué.</string>
     <string name="action_season_watched">Marquer la saison comme vue</string>
     <string name="action_season_unwatched">Marquer la saison comme non vue</string>
     <string name="action_open">Voir la fiche</string>

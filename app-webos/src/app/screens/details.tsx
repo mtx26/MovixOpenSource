@@ -12,7 +12,7 @@ import { addMovieAlert, addShowAlert, alertId, ALERTS, alerts, movieAlertId, mov
 import { KEY, onKeys, untouched } from '../lib/focus';
 import { episodesText, failure, genresText, lengthText, seasonName, showStatus, stars, t, tmdbLang, unreleased } from '../lib/i18n';
 import * as library from '../lib/library';
-import { canWatchlist, isMarked, settle, toggleEpisodes, toggleMarked } from '../lib/marks';
+import { canWatchlist, isMarked, markUpTo, settle, toggleEpisodes, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
@@ -179,7 +179,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
   /** Sans date dans une série en cours : pas sorti non plus, et aucun jour où prévenir. */
   const undated = !!held && !inMode && !held.airDate && !ended;
   const alerted = !!held && !!alerts()[alertId(id, season, held.number)];
-  const before = held && eps.value ? eps.value.filter((e) => e.number < held.number) : [];
+  const before = !!held && (eps.value || []).some((e) => e.number < held.number);
   return (
     <div class="scroll" data-sy="row" data-off="216">
       <div class="dbg" style={bgImage(image(d.backdrop, 'w1280'))} />
@@ -253,6 +253,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             ))}
           </div>
           {!inMode && <HoldHint />}
+          {eps.error && <Message title={t('episodes_error')} body={failure()} action={t('action_retry')} onOk={eps.retry} auto={false} />}
           <div class="strip" data-row data-pin data-sx="168" data-block data-off="284" key={`${mode}${season}`} style={{ marginTop: 0 }}>
             {(eps.value || []).map((e) => (
               <EpisodeCard key={e.number} ep={e} tvId={id} season={season} fallback={d.backdrop} online={online.get(`${season}:${e.number}`)} badge={!inMode} onOk={() => play(season, e.number)} onHold={inMode ? undefined : () => setHeld(e)} />
@@ -303,7 +304,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
               : { icon: heldSeen ? 'eyeoff' : 'eye', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) }]),
             // Marqué par erreur avant sa sortie : la marque se retire.
             ...((soon || undated) && heldSeen ? [{ icon: 'eyeoff', label: t('action_watched_remove'), onOk: () => mark([held], false) }] : []),
-            ...(before.length && !soon && !undated ? [{ icon: 'check', label: t('action_watched_upto'), onOk: () => mark(before.concat(held), true) }] : []),
+            ...((season > 1 || before) && !soon && !undated ? [{ icon: 'check', label: t('action_watched_upto'), onOk: () => void markUpTo(d, season, held.number).then((done) => done || setNotice('watched_upto_failed')) }] : []),
             { icon: 'check', label: t('action_season_watched'), onOk: () => mark(eps.value!, true) },
             { icon: 'eyeoff', label: t('action_season_unwatched'), onOk: () => mark(eps.value!, false) },
           ]}

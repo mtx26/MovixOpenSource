@@ -472,6 +472,11 @@ test('cas communs aux télés (vu-manuel.json) : marques et anti-spoil', () => {
   const cases = JSON.parse(readFileSync(new URL('./fixtures/vu-manuel.json', import.meta.url), 'utf8'));
   const item = { id: cases.item.id, title: cases.item.title, posterPath: cases.item.poster };
   const aired = marks.airedEpisodes(cases.seasons, false, cases.now);
+  for (const c of cases.upTo) {
+    const airedOf = (season: number) => c.aired.filter((e: number[]) => e[0] === season).map((e: number[]) => e[1]);
+    const upTo = marks.episodesUpTo([0, 1, 2, 3], airedOf, { season: c.at[0], episode: c.at[1] });
+    assert.deepEqual(upTo?.map((e) => [e.season, e.episode]), c.marked, c.name);
+  }
   for (const c of cases.marks) {
     const store = memoryStorage(Object.fromEntries(Object.entries(c.before).map(([key, value]) => [key, JSON.stringify(value)])));
     const write = (values?: Record<string, string | null> | null) => marks.applyValues(store, values ?? {});

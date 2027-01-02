@@ -97,12 +97,12 @@ function forgetCode(): void {
   store.set(CODE, null);
   forgetFailures();
 }
-/** Les erreurs sont gardées (« nombre:heure de la dernière ») et oubliées après 24 h, comme sur le serveur : relancer l'appli ne les remet pas à zéro. */
-export async function check(code: string, now = Date.now()): Promise<Outcome> {
+/** Les erreurs sont gardées (« nombre:heure de la dernière ») et oubliées après 24 h, comme sur le serveur : relancer l'appli ne les remet pas à zéro. [trust] : serveur muet, le dernier code donné sur la télé suffit. */
+export async function check(code: string, now = Date.now(), trust = false): Promise<Outcome> {
   if (ofAccount()) {
     const outcome = await ask('POST', { parentalCode: code });
     if (outcome === 'ok') await keep(code);
-    return outcome;
+    if (outcome !== 'offline' || !trust || store.get(CODE) === null) return outcome;
   }
   const left = Number(store.get(BLOCKED)) - now;
   // Plus long que la pause : l'horloge a reculé, l'attente n'a plus de sens.

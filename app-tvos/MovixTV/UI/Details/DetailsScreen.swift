@@ -13,6 +13,7 @@ struct DetailsScreen: View {
     @State private var blocked: Access?
     @State private var season: Int?
     @State private var episodes: [Episode] = []
+    @State private var episodesFailed = false
     /// Saison d'où viennent `episodes`.
     @State private var episodesSeason: SeasonKey?
     /// Œuvre d'anime-sama d'une série d'animation : ses saisons et épisodes remplacent ceux de TMDB.
@@ -110,7 +111,12 @@ struct DetailsScreen: View {
                         .foregroundStyle(Theme.textMuted)
                 }
             }
-            episodeRow(details)
+            if episodesFailed {
+                // La sélection retourne à la saison choisie : le bouton va disparaître.
+                LoadFailure("Épisodes injoignables") { focusedSeason = season; Task { await loadEpisodes() } }
+            } else {
+                episodeRow(details)
+            }
         }
         if let saga = details.saga {
             SagaRow(saga: saga, current: item.id)
@@ -395,6 +401,7 @@ struct DetailsScreen: View {
         let key = SeasonKey(season: season, anime: animeMode)
         // Jamais les épisodes d'une autre saison sous le numéro choisi : ils lanceraient le mauvais.
         if episodesSeason != key { episodes = [] }
+        episodesFailed = false
         if key.anime, let anime {
             episodes = AnimeMode.episodes(anime, season: season)
             episodesSeason = key
@@ -402,7 +409,10 @@ struct DetailsScreen: View {
         }
         // Passer vite d'une saison à l'autre ne lit que la dernière.
         try? await Task.sleep(for: .milliseconds(250))
-        guard !Task.isCancelled, let found = try? await model.catalog.episodes(tvId: item.id, season: season), !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return }
+        let found = try? await model.catalog.episodes(tvId: item.id, season: season)
+        guard !Task.isCancelled else { return }
+        guard let found else { episodesFailed = episodes.isEmpty; return }
         episodes = found
         episodesSeason = key
     }

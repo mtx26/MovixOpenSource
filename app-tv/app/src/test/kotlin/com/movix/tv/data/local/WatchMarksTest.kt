@@ -75,6 +75,14 @@ class WatchMarksTest {
     }
 
     @Test
+    fun upTo() = each("upTo") { c, name ->
+        fun pairs(k: String) = c.getValue(k).jsonArray.map { e -> e.jsonArray.map { it.jsonPrimitive.int }.let { it[0] to it[1] } }
+        val (season, episode) = c.getValue("at").jsonArray.map { it.jsonPrimitive.int }
+        val aired = pairs("aired").map { (s, e) -> AiredEpisode(s, e, null) }
+        assertEquals(name, pairs("marked"), WatchMarks.upTo(aired, season, episode).map { it.season to it.episode })
+    }
+
+    @Test
     fun hiddenFromContinue() = each("hidden") { c, name ->
         val values = c.str("hiddenAt")?.let { mapOf(ContinueHidden.key("p") to ContinueHidden.hide(emptyMap(), "p", MediaType.MOVIE, 7, Instant.parse(it))) }.orEmpty()
         assertEquals(name, c.getValue("hidden").jsonPrimitive.boolean, ContinueHidden.isHidden(ContinueHidden.read(values, "p"), MediaType.MOVIE, 7, c.str("watchedAt")!!))

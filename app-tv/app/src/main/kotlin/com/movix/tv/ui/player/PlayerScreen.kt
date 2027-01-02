@@ -132,7 +132,7 @@ private const val RETRY_MS = 60_000L
 fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, onOpen: (MediaItem) -> Unit, seat: PartySeat? = null) {
     val container = LocalContext.current.container
     val scope = rememberCoroutineScope()
-    val c = remember { PlayerController(container, scope, target) }
+    val c = remember { PlayerController(container, scope, target, joins = seat != null) }
     /** [leads] : salon ouvert ici, qui part de cette lecture ; [stays] : la vidéo n'a pas quitté l'écran. */
     fun sit(place: PartySeat, leads: Boolean, stays: Boolean = false) {
         val made = WatchParty(

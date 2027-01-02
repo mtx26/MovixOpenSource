@@ -9,6 +9,8 @@ struct SharedListsScreen: View {
     @State private var query = ""
     @State private var opening = false
     @State private var unknown = false
+    /// Serveur muet : la liste existe peut-être toujours.
+    @State private var unreachable = false
     @FocusState private var card: String?
 
     private let columns = Array(repeating: GridItem(.fixed(516), spacing: 54, alignment: .top), count: 3)
@@ -30,6 +32,9 @@ struct SharedListsScreen: View {
                         }
                     }
                     .focusSection()
+                    if unreachable {
+                        Text("Le serveur Movix ne répond pas. Réessaie dans un instant.").font(Theme.body(26)).foregroundStyle(Theme.error)
+                    }
                     if unknown {
                         Text("Elle n'est plus partagée, ou son lien est incomplet.").font(Theme.body(26)).foregroundStyle(Theme.error)
                     }
@@ -45,7 +50,7 @@ struct SharedListsScreen: View {
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         .opensOnCard(lists?.first?.id, $card)
-        .onChange(of: query) { unknown = false }
+        .onChange(of: query) { (unknown, unreachable) = (false, false) }
         .task { if lists == nil { await load() } }
     }
 
@@ -55,7 +60,7 @@ struct SharedListsScreen: View {
             LoadFailure("Listes injoignables", movix: true) { Task { await load() } }
         } else if lists == nil {
             Waiting()
-        } else if shown.isEmpty, unknown {
+        } else if shown.isEmpty, unknown || unreachable {
             // La phrase d'erreur, au-dessus, suffit.
             EmptyView()
         } else if shown.isEmpty {
@@ -81,9 +86,12 @@ struct SharedListsScreen: View {
         guard !opening else { return }
         opening = true
         defer { opening = false }
-        guard let list = try? await model.accounts.api.sharedList(code: code) else { return unknown = true }
-        query = ""
-        router.path.append(.explore(.sharedList(list)))
+        unreachable = false
+        do {
+            let list = try await model.accounts.api.sharedList(code: code)
+            query = ""
+            router.path.append(.explore(.sharedList(list)))
+        } catch AccountError.http(404) { unknown = true } catch { unreachable = true }
     }
 }
 

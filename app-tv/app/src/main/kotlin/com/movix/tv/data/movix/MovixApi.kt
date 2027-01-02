@@ -92,15 +92,16 @@ class MovixApi(
      * Jamais de `?resolve=1` : les lecteurs s'extraient sur la télé, le
      * serveur n'extrait plus rien pour elle. [vipKey] part en `x-access-key`
      * sur les seules routes qui s'en servent (Bravo et KissKH : le serveur
-     * rend alors une adresse qui passe par son relais).
+     * rend alors une adresse qui passe par son relais). [absent] : réponses
+     * qui disent l'absence.
      */
-    suspend fun getSource(path: String, query: Map<String, String>, vipKey: String? = null): SourceBody? =
+    suspend fun getSource(path: String, query: Map<String, String>, vipKey: String? = null, absent: Set<Int> = setOf(404, 502, 204)): SourceBody? =
         withContext(Dispatchers.IO) {
             val u = url(path).newBuilder().apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
             val req = Request.Builder().url(u).apply { if (vipKey != null) vipKey(vipKey) }.build()
             slowClient.newCall(req).execute().use { res ->
                 when {
-                    res.code == 404 || res.code == 502 || res.code == 204 -> null
+                    res.code in absent -> null
                     res.code == 202 -> SourceBody("", pending = true)
                     !res.isSuccessful -> throw MovixHttpException(res.code, "$path ${res.code}")
                     else -> SourceBody(res.body.string(), pending = false)

@@ -7,7 +7,9 @@ import com.movix.tv.data.explore.Votes
 import com.movix.tv.ui.components.WholeBringIntoViewSpec
 import com.movix.tv.ui.explore.BANNER_MS
 import com.movix.tv.ui.explore.Banner
+import com.movix.tv.ui.explore.Failed
 import com.movix.tv.ui.explore.asMember
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.zIndex
@@ -29,6 +31,7 @@ import com.movix.tv.ui.components.IconPill
 import com.movix.tv.ui.components.HoldMenu
 import com.movix.tv.ui.components.HoldAction
 import com.movix.tv.data.setMarked
+import com.movix.tv.data.markUpTo
 import com.movix.tv.data.setEpisodes
 import com.movix.tv.data.settleSeries
 import com.movix.tv.data.local.AntiSpoiler
@@ -312,12 +315,19 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     // Réponse du compte arrivée après la fiche : sa saison s'ouvre, si personne n'a encore choisi.
     var inSeasons by remember { mutableStateOf(false) }
     LaunchedEffect(history) { if (history != null && !inSeasons) resume?.first?.takeIf { it in seasonNumbers }?.let { season = it } }
-    val episodes by produceState<List<Episode>>(emptyList(), item.id, season, hasSeasons, animeMode, animeWork) {
+    var episodesFailed by remember { mutableStateOf(false) }
+    var episodesTry by remember { mutableIntStateOf(0) }
+    val episodes by produceState<List<Episode>>(emptyList(), item.id, season, hasSeasons, animeMode, animeWork, episodesTry) {
+        episodesFailed = false
         value = when {
             item.type != MediaType.TV || !hasSeasons -> emptyList()
             animeMode -> animeWork.let { w -> AnimeMode.season(w, season)?.let(AnimeMode::episodes) }.orEmpty()
             else -> runCatching { container.catalog.episodes(item.id, season) }
-                .onFailure { android.util.Log.w("MovixDetails", "épisodes S$season de ${item.id} illisibles", it) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    android.util.Log.w("MovixDetails", "épisodes S$season de ${item.id} illisibles", it)
+                    episodesFailed = true
+                }
                 .getOrDefault(emptyList())
         }
     }
@@ -325,6 +335,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         animeWork?.takeIf { animeMode }?.let { AnimeMode.season(it, n)?.name?.takeIf(String::isNotBlank) }
             ?: context.getString(R.string.season_n, n).let { if (!animeMode && n in d.upcomingSeasons) context.getString(R.string.season_upcoming, it) else it }
     val playRequester = remember { FocusRequester() }
+    val seasonRequester = remember { FocusRequester() }
     val cast = d.cast
     val currentCast by rememberUpdatedState(cast)
     val castState = rememberLazyListState()
@@ -504,12 +515,14 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(seasonNumbers, key = { it }) { n ->
-                        TabPill(seasonLabel(n), selected = n == season, onClick = { season = n }, onFocused = { season = n })
+                        TabPill(seasonLabel(n), selected = n == season, onClick = { season = n }, onFocused = { season = n }, modifier = if (n == season) Modifier.focusRequester(seasonRequester) else Modifier)
                     }
                 }
                 if (!animeMode) HoldHint(Modifier.align(Alignment.CenterEnd).padding(end = 48.dp))
                 }
                 Spacer(Modifier.height(12.dp))
+                // La sélection retourne à la saison choisie : le bouton va disparaître.
+                if (episodesFailed) Failed(R.string.episodes_error, { seasonRequester.requestFocus(); episodesTry++ }, start = Start)
                 CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                     LazyRow(
                         Modifier.fillMaxWidth().focusRestorer(),
@@ -574,7 +587,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
         held?.let { ep ->
             val watched = Library.watchedEpisodes(values, item.id)
             val done = "S${season}E${ep.number}" in watched
-            val before = episodes.filter { it.number < ep.number }
+            val before = season > 1 || episodes.any { it.number < ep.number }
             // Pas encore sorti : on peut demander à être prévenu, pas le marquer vu.
             val airs = ep.airDate?.takeIf { it > Explore.day(Instant.now()) }
             // Sans date dans une série en cours : pas sorti non plus, et aucun jour où prévenir.
@@ -594,7 +607,9 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else mark(R.string.action_watched_add, MovixIcons.Eye, true, listOf(ep)),
                     // Marqué par erreur avant sa sortie : la marque se retire.
                     if (done && (airs != null || undated)) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else null,
-                    if (before.isEmpty() || airs != null || undated) null else mark(R.string.action_watched_upto, MovixIcons.Check, true, before + ep),
+                    if (!before || airs != null || undated) null else HoldAction(MovixIcons.Check, context.getString(R.string.action_watched_upto)) {
+                        container.markUpTo(item, season, ep.number) { notice = R.string.watched_upto_failed }
+                    },
                     mark(R.string.action_season_watched, MovixIcons.Check, true, episodes),
                     mark(R.string.action_season_unwatched, MovixIcons.EyeOff, false, episodes),
                 ),

@@ -49,13 +49,13 @@ import kotlinx.coroutines.withContext
 /** Demande le code parental avant une action. */
 @Stable
 class ParentalGate {
-    internal class Request(val create: Boolean, val current: String? = null, val why: Int = R.string.parental_enter, val action: (String?) -> Unit)
+    internal class Request(val create: Boolean, val current: String? = null, val why: Int = R.string.parental_enter, val trustingCopy: Boolean = false, val action: (String?) -> Unit)
 
     internal var request by mutableStateOf<Request?>(null)
 
-    /** Exécute [action], après le code si [guarded] ; [why] dit pourquoi, Retour l'annule. Le code donné lui est passé : le serveur le redemande. */
-    fun ask(guarded: Boolean, why: Int = R.string.parental_enter, action: (String?) -> Unit) {
-        if (guarded) request = Request(create = false, why = why, action = action) else action(null)
+    /** Exécute [action], après le code si [guarded] ; [why] dit pourquoi, Retour l'annule. Le code donné lui est passé : le serveur le redemande. [trustingCopy] : voir [ParentalLock.check]. */
+    fun ask(guarded: Boolean, why: Int = R.string.parental_enter, trustingCopy: Boolean = false, action: (String?) -> Unit) {
+        if (guarded) request = Request(create = false, why = why, trustingCopy = trustingCopy, action = action) else action(null)
     }
 
     /** Choix d'un code, saisi deux fois ; [current] : celui qu'il remplace. */
@@ -119,7 +119,7 @@ private fun CodePad(request: ParentalGate.Request, onApproved: (String) -> Unit)
             return
         }
         // Mené au bout même si on quitte : sinon le compte aurait le code sans que la télé le sache.
-        problem = problemOf(withContext(NonCancellable) { if (create) lock.set(code, request.current) else lock.check(code) })
+        problem = problemOf(withContext(NonCancellable) { if (create) lock.set(code, request.current) else lock.check(code, request.trustingCopy) })
             ?: return onApproved(code)
         first = null
     }

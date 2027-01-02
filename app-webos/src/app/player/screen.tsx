@@ -70,7 +70,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
         });
     });
     player.current = p;
-    if (seat) sit(seat, false);
+    // Un salon rejoint impose sa vitesse.
+    if (seat) (p.speed = 1), sit(seat, false);
     redraw((n) => n + 1);
     const away = () => {
       if (document.hidden) p.pause();

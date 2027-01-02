@@ -54,6 +54,10 @@ object WatchMarks {
         return writes + (Library.watchedEpisodesKey(id) to null)
     }
 
+    /** « Marquer vu jusqu'ici » : les épisodes diffusés des saisons d'avant, puis ceux de la saison jusqu'à [episode] compris. */
+    fun upTo(aired: List<AiredEpisode>, season: Int, episode: Int): List<AiredEpisode> =
+        aired.filter { it.season < season || it.season == season && it.episode <= episode }
+
     /** Épisodes [episodes] (saison, numéro) : seulement ceux déjà diffusés. Le dernier qui manquait marque la série. */
     fun markEpisodes(values: Map<String, String>, item: Title, episodes: Collection<Pair<Int, Int>>, aired: List<AiredEpisode>, now: Instant = Instant.now()): Map<String, String?> {
         val writes = add(values, item.id, aired.filter { it.season to it.episode in episodes })

@@ -18,7 +18,10 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 class SharedListsTest {
     private val cases = Fixtures("listes-partagees")
@@ -69,6 +72,18 @@ class SharedListsTest {
             val all = SharedLists(movix, Json).all()
             assertEquals(listOf("codea", "codeb"), all.map { it.code })
             assertEquals(listOf("codeb"), SharedList.matching(all, "classiques").map { it.code })
+        }
+    }
+
+    @Test
+    fun `liste introuvable ou serveur en panne, deux réponses`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse(code = 404))
+            server.enqueue(MockResponse(code = 502))
+            server.start()
+            val shared = SharedLists(MovixApi(OkHttpClient(), Json, server.url("/")), Json)
+            assertNull(shared.one("codea"))
+            assertTrue(runCatching { shared.one("codea") }.exceptionOrNull() is IOException)
         }
     }
 }

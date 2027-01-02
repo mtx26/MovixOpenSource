@@ -6,8 +6,8 @@ import * as parental from '../lib/parental';
 import { F, Icon } from '../ui/parts';
 
 type Then = (code?: string) => void;
-/** Exécute [then], après le code si [guarded] ; [why] dit pourquoi. Le code donné lui est passé : le serveur le redemande. */
-export const withCode = (guarded: boolean, then: Then, why = 'parental_enter') => (guarded ? nav.open('code', { then, why }) : then());
+/** Exécute [then], après le code si [guarded] ; [why] dit pourquoi. Le code donné lui est passé : le serveur le redemande. [trust] : voir `check`. */
+export const withCode = (guarded: boolean, then: Then, why = 'parental_enter', trust = false) => (guarded ? nav.open('code', { then, why, trust }) : then());
 
 /** Le serveur a refusé faute de code : le demander, puis recommencer avec. `false` : autre erreur. */
 export function retryWithCode(e: any, again: Then): boolean {
@@ -19,7 +19,7 @@ export function retryWithCode(e: any, again: Then): boolean {
 export const PROBLEMS = { wrong: 'parental_wrong', wait: 'parental_wait', offline: 'profiles_network' };
 
 /** Pavé de chiffres : le code part tout seul au quatrième. [create] : en choisir un, saisi deux fois, [current] étant l'actuel. Retour annule. */
-export function CodeScreen({ create, current, then, why }: { create?: boolean; current?: string; then?: Then; why?: string }) {
+export function CodeScreen({ create, current, then, why, trust }: { create?: boolean; current?: string; then?: Then; why?: string; trust?: boolean }) {
   const [typed, setTyped] = useState('');
   const [first, setFirst] = useState('');
   const [problem, setProblem] = useState('');
@@ -30,7 +30,7 @@ export function CodeScreen({ create, current, then, why }: { create?: boolean; c
       return setProblem('parental_differ');
     }
     const key = nav.top()!.key;
-    const outcome = create ? await parental.setCode(code, current) : await parental.check(code);
+    const outcome = create ? await parental.setCode(code, current) : await parental.check(code, undefined, trust);
     if (outcome !== 'ok') {
       setFirst('');
       return setProblem(PROBLEMS[outcome]);

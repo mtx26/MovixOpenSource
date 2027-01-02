@@ -325,11 +325,11 @@ export const Spinner = ({ label }: { label?: string }) => (
   </div>
 );
 /** Écran d'erreur ou page vide, aligné à gauche. */
-export const Message = ({ title, body, action, onOk }: { title: string; body?: string; action?: string; onOk?: () => void }) => (
+export const Message = ({ title, body, action, onOk, auto = true }: { title: string; body?: string; action?: string; onOk?: () => void; auto?: boolean }) => (
   <div class="msg">
     <h1 class="tt">{title}</h1>
     {body && <p class="body">{body}</p>}
-    {action && <Button label={action} onOk={onOk} auto />}
+    {action && <Button label={action} onOk={onOk} auto={auto} />}
   </div>
 );
 /** Question dans une boîte au centre, ou sur toute la page (`page`) ; le premier bouton est choisi d'office. */

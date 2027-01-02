@@ -110,11 +110,12 @@ class ParentalLock(
         restore()
     }
 
-    /** Cinq erreurs, puis une minute d'attente après chaque nouvelle erreur ; oubliées après 24 h sans erreur, comme sur le serveur. Le compte est gardé : relancer l'appli ne le remet pas à zéro. */
-    suspend fun check(code: String): Outcome {
+    /** Cinq erreurs, puis une minute d'attente après chaque nouvelle erreur ; oubliées après 24 h sans erreur, comme sur le serveur. Le compte est gardé : relancer l'appli ne le remet pas à zéro.
+     * [trustingCopy] : serveur muet, le dernier code donné sur la télé suffit. */
+    suspend fun check(code: String, trustingCopy: Boolean = false): Outcome {
         if (_ofAccount.value) ask("POST", code, null)?.let { outcome ->
             if (outcome == Outcome.OK) keep(code)
-            return outcome
+            if (outcome != Outcome.OFFLINE || !trustingCopy || store.read(TvKeys.PARENTAL_CODE) == null) return outcome
         }
         val left = (store.read(TvKeys.PARENTAL_BLOCKED)?.toLongOrNull() ?: 0L) - now()
         // Plus long que la pause : l'horloge a reculé, l'attente n'a plus de sens.

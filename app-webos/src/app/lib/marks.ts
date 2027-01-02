@@ -1,4 +1,4 @@
-import { AiredEpisode, EpisodeRef, isTitleInProgress, leaveWatchlist, markEpisodes, markSeries, markTitle, readAiredEpisodes, serverMarkWrites, settleSeries, unmarkTitle } from '../../../../src/components/profile/watchMarks';
+import { AiredEpisode, EpisodeRef, episodesUpTo, isTitleInProgress, leaveWatchlist, markEpisodes, markSeries, markTitle, readAiredEpisodes, serverMarkWrites, settleSeries, unmarkTitle } from '../../../../src/components/profile/watchMarks';
 import type { TitleHistory } from '../../../../src/services/historyService';
 import * as shelves from './shelves';
 import * as store from './store';
@@ -44,6 +44,14 @@ export async function settle(i: Item): Promise<void> {
 export async function toggleMarked(i: Item, seen: boolean): Promise<void> {
   setMarked(i, seen);
   if (seen && i.type === 'tv') await settle(i);
+}
+/** « Marquer vu jusqu'ici », saisons d'avant comprises ; `false` : TMDB ne donne pas tous les épisodes, rien n'est marqué. */
+export async function markUpTo(i: Item, season: number, episode: number): Promise<boolean> {
+  const all = await aired(i.id);
+  if (!all) return false;
+  const airedOf = (n: number) => all.filter((e) => e.season === n).map((e) => e.episode);
+  setEpisodes(i, episodesUpTo(Array.from(new Set(all.map((e) => e.season))), airedOf, { season, episode })!, true, all);
+  return true;
 }
 /** « Vu » d'épisodes : ceux dont la date est passée tout de suite, ceux sans date si TMDB les dit diffusés. */
 export async function toggleEpisodes(i: Item, season: number, list: Array<{ number: number; airDate?: string }>, seen: boolean): Promise<void> {

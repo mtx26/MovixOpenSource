@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { limit } from '../lib/age';
 import { failure, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
+import { HttpError } from '../lib/service';
 import { codeIn, matching, SharedList, sharedList, sharedLists, titles } from '../lib/sharedLists';
 import * as shelves from '../lib/shelves';
 import { allowed, image, keyOf } from '../lib/tmdb';
@@ -36,7 +37,7 @@ const Card = ({ l, auto }: { l: SharedList; auto: boolean }) => (
 export function SharedListsScreen() {
   const l = useLoad(sharedLists, []);
   const [query, setQuery] = useState('');
-  const [state, setState] = useState<'' | 'opening' | 'unknown'>('');
+  const [state, setState] = useState<'' | 'opening' | 'unknown' | 'unreachable'>('');
   useEffect(() => setState(''), [query]);
   useFirstCard(!!l.value || l.error);
   const shown = matching(l.value || [], query);
@@ -45,7 +46,7 @@ export function SharedListsScreen() {
   const find = () => {
     if (state === 'opening') return;
     setState('opening');
-    sharedList(code!).then((x) => (setQuery(''), open(x)), () => setState('unknown'));
+    sharedList(code!).then((x) => (setQuery(''), open(x)), (e) => setState(e instanceof HttpError && e.status === 404 ? 'unknown' : 'unreachable'));
   };
   return (
     <div class="scroll sub" data-sy>
@@ -55,9 +56,10 @@ export function SharedListsScreen() {
         {code && <Button label={t('shared_open')} onOk={find} />}
       </div>
       {state === 'unknown' && <p class="body none err">{t('shared_unknown')}</p>}
+      {state === 'unreachable' && <p class="body none err">{failure(true)}</p>}
       {!l.value && !l.error && <Spinner />}
       {l.error && <Message title={t('shared_error')} body={failure(true)} action={t('action_retry')} onOk={l.retry} />}
-      {l.value && !shown.length && state !== 'unknown' && <p class="body none">{t('shared_empty')}</p>}
+      {l.value && !shown.length && state !== 'unknown' && state !== 'unreachable' && <p class="body none">{t('shared_empty')}</p>}
       <div class="shg">
         {shown.map((x, n) => (
           <Card key={x.code} l={x} auto={!query && n === 0} />

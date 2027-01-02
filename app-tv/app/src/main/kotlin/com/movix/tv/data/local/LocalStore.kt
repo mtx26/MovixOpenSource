@@ -96,6 +96,8 @@ object TvKeys {
     const val PLAYER_PREFS = "movix_tv_player_prefs"
     /** Décalage des sous-titres de la dernière vidéo réglée : « clé de progression, millisecondes ». */
     const val SUB_OFFSET = "movix_tv_sub_offset"
+    /** Dernière vitesse de lecture choisie hors d'un salon. */
+    const val PLAYBACK_SPEED = "movix_tv_playback_speed"
     /** Compte relié (jeton de session, profil). Jamais synchronisé. */
     const val ACCOUNT = "movix_tv_account"
     /** Identifiant stable de la télé, envoyé à la liaison (sessions du site). */

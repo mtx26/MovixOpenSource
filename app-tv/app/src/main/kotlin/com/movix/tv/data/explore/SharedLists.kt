@@ -84,5 +84,9 @@ class SharedLists(private val movix: MovixApi, private val json: Json) {
     suspend fun all(): List<SharedList> = SharedList.catalog((get("api/shared-lists/catalog", mapOf("limit" to "60"))["lists"] as? JsonArray).orEmpty())
 
     /** [code] : validé par [SharedList.codeIn]. */
-    suspend fun one(code: String): SharedList = SharedList.of(get("api/shared-lists/list/$code")) ?: throw IOException("liste illisible")
+    /** `null` : elle n'est plus partagée, ou son code est faux. @throws IOException serveur injoignable. */
+    suspend fun one(code: String): SharedList? {
+        val found = movix.getSource("api/shared-lists/list/$code", emptyMap(), absent = setOf(404)) ?: return null
+        return SharedList.of(json.parseToJsonElement(found.body).jsonObject) ?: throw IOException("liste illisible")
+    }
 }

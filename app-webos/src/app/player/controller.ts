@@ -13,7 +13,7 @@ import * as library from '../lib/library';
 import { nextVolume } from '../lib/releases';
 import * as select from '../lib/select';
 import * as service from '../lib/service';
-import { deviceId, get, json, playback, prefs, setJson, setPlayback } from '../lib/store';
+import { deviceId, get, json, playback, prefs, set, setJson, setPlayback } from '../lib/store';
 import { applyProviderPreferences, mergeTrustedProposals } from '../../../../src/utils/segmentConsensus';
 import { hasAnyActiveSegmentKind, parseSkipSettings, resolveSegmentMode, SegmentKind, STORAGE_KEY as SKIP_KEY } from '../../../../src/utils/skipSegmentPrefs';
 import { Cue, langOf, parseSubtitles, searchSubtitles, textAt, translate } from '../lib/subs';
@@ -59,6 +59,10 @@ export const trackName = (name?: string): string => {
 const GENERIC = /^(?:(?:track|piste|audio|sound|son|subtitle|sous-titres?)\s*#?\d*|\d+)$/i;
 const langText = (lang: string, i: number) => (lang ? langName(lang) : t('player_track_n', i + 1));
 
+/** Dernière vitesse choisie hors d'un salon. */
+const SPEED = 'tv_playback_speed';
+const savedSpeed = (): number => Number(get(SPEED)) || 1;
+
 /** L'hébergeur dit que la vidéo n'y est plus (ou sa page n'en contient aucune). */
 export const isGone = (error: string | null) => /\b(404|410)\b|not found|no m3u8|no_stream|deleted|removed/i.test(error || '');
 
@@ -94,7 +98,7 @@ export class Player {
   sub: SubChoice = { kind: 'off' };
   subOffset = 0;
   searched: Subtitle[] = [];
-  speed = 1;
+  speed = savedSpeed();
   format: 'contain' | 'cover' | 'fill' = 'contain';
   segments: Segment[] = [];
   next: { season: number; episode: number } | null = null;
@@ -739,6 +743,8 @@ export class Player {
   setSpeed(n: number): void {
     this.speed = n;
     this.video.playbackRate = n;
+    // Un salon impose la sienne : elle n'est pas gardée.
+    if (!this.together) set(SPEED, n === 1 ? null : String(n));
     this.changed();
   }
   setFormat(f: Player['format']): void {

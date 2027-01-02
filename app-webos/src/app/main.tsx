@@ -93,7 +93,8 @@ onNewAddress((domain) => {
         label: t('address_use', domain),
         onOk: () => {
           nav.close();
-          withCode(locked(), accept);
+          // L'ancienne adresse ne répond peut-être plus : le code ne peut pas toujours être vérifié.
+          withCode(locked(), accept, undefined, true);
         },
       },
     ],

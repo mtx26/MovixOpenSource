@@ -164,6 +164,8 @@ class PlayerController(
     private val container: AppContainer,
     private val scope: CoroutineScope,
     initial: PlayTarget,
+    /** Arrivée dans un salon : il impose sa vitesse. */
+    joins: Boolean = false,
 ) {
     /** Profil dont on lit et retient les préférences de lecture (`null` sans compte relié). */
     private val prefScope: String?
@@ -226,7 +228,8 @@ class PlayerController(
     /** Sous-titre affiché : sa traduction quand elle est prête, sinon l'original. */
     val shownSubtitle: String? get() = subtitleText?.let { translations[it] ?: it }
     var subtitleOffsetMs by mutableLongStateOf(0L); private set
-    var speed by mutableFloatStateOf(1f); private set
+    /** Gardée d'une vidéo à l'autre, comme sur le site. */
+    var speed by mutableFloatStateOf(container.store.values.value[TvKeys.PLAYBACK_SPEED]?.toFloatOrNull()?.takeUnless { joins } ?: 1f); private set
     var format by mutableStateOf(VideoFormat.FIT); private set
 
     /** Passages connus (route `api/segments`, comme le lecteur du site). */
@@ -1425,6 +1428,8 @@ class PlayerController(
 
     fun changeSpeed(value: Float) {
         speed = value
+        // Un salon impose la sienne : elle n'est pas gardée.
+        if (party == null) container.appScope.launch { container.store.set(TvKeys.PLAYBACK_SPEED, value.toString()) }
         player.playbackParameters = PlaybackParameters(value)
     }
 
