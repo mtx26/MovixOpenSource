@@ -682,6 +682,13 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .sbar { width: 420px; height: 6px; margin-top: 18px; border-radius: 3px; background: var(--rail); overflow: hidden; }
 .sbar i { display: block; height: 100%; background: var(--red); }
 .sagr .btns { padding: 12px 0 16px 168px; }
+.sqs { margin: 0 0 24px 168px; }
+.sq > .chips { flex-wrap: wrap; width: 1560px; margin-top: 56px; overflow: visible; }
+.sq .chip { margin-bottom: 16px; }
+.sq .btns { margin: 24px 0 0 168px; }
+.sq .grid .card { margin-bottom: 44px; }
+.sq .xt .im { white-space: normal; }
+.emo { font-size: 52px; line-height: 60px; }
 .surp .bg { height: 1080px; }
 .surp .pst { position: absolute; right: 168px; top: 168px; width: 480px; height: 720px; border-radius: 14px; background-size: cover; }
 .sub > .body { margin: 0 0 0 168px; width: 1500px; }

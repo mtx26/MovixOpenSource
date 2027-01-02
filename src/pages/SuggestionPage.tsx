@@ -9,6 +9,7 @@ import { useAgeLimit } from '../hooks/useAgeUnrestricted';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { filterContentByAge } from '../utils/contentAgeFilter';
 import { encodeId } from '../utils/idEncoder';
+import { questions, suggestionSearches } from '../utils/suggestionQuiz';
 import { ArrowLeft, Shuffle, ClipboardList, Sparkles, RefreshCw, ArrowRight, Star, Users, Calendar, Film, Tv, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTmdbLanguage } from '../i18n';
 import { SquareBackground } from '../components/ui/square-background';
@@ -16,89 +17,6 @@ import BlurText from '../components/ui/blur-text';
 import ShinyText from '../components/ui/shiny-text';
 import AnimatedBorderCard from '../components/ui/animated-border-card';
 import { Button } from '../components/ui/button';
-
-// Questions for the questionnaire mode - labels are i18n keys
-const questions = [
-  {
-    id: 'mood',
-    textKey: 'suggestionPage.q.mood',
-    options: [
-      { value: 'happy', labelKey: 'suggestionPage.q.moodHappy', genres: [35, 12, 16] },
-      { value: 'sad', labelKey: 'suggestionPage.q.moodSad', genres: [18, 10749] },
-      { value: 'relaxed', labelKey: 'suggestionPage.q.moodRelaxed', genres: [35, 10751, 99] },
-      { value: 'excited', labelKey: 'suggestionPage.q.moodExcited', genres: [28, 12, 53] },
-    ],
-  },
-  {
-    id: 'company',
-    textKey: 'suggestionPage.q.company',
-    options: [
-      { value: 'alone', labelKey: 'suggestionPage.q.companyAlone', genres: [53, 9648, 27, 878] },
-      { value: 'partner', labelKey: 'suggestionPage.q.companyPartner', genres: [10749, 35, 18] },
-      { value: 'friends', labelKey: 'suggestionPage.q.companyFriends', genres: [35, 28, 12, 27] },
-      { value: 'family', labelKey: 'suggestionPage.q.companyFamily', genres: [10751, 16, 12, 14] },
-    ],
-  },
-  {
-    id: 'genres',
-    textKey: 'suggestionPage.q.genres',
-    multiSelect: true,
-    options: [
-      { value: 'action', labelKey: 'genres.id_28', genres: [28] },
-      { value: 'adventure', labelKey: 'genres.id_12', genres: [12] },
-      { value: 'animation', labelKey: 'genres.id_16', genres: [16] },
-      { value: 'comedy', labelKey: 'genres.id_35', genres: [35] },
-      { value: 'crime', labelKey: 'genres.id_80', genres: [80] },
-      { value: 'documentary', labelKey: 'genres.id_99', genres: [99] },
-      { value: 'drama', labelKey: 'genres.id_18', genres: [18] },
-      { value: 'family', labelKey: 'genres.id_10751', genres: [10751] },
-      { value: 'fantasy', labelKey: 'genres.id_14', genres: [14] },
-      { value: 'history', labelKey: 'genres.id_36', genres: [36] },
-      { value: 'horror', labelKey: 'genres.id_27', genres: [27] },
-      { value: 'music', labelKey: 'genres.id_10402', genres: [10402] },
-      { value: 'mystery', labelKey: 'genres.id_9648', genres: [9648] },
-      { value: 'romance', labelKey: 'genres.id_10749', genres: [10749] },
-      { value: 'scifi', labelKey: 'genres.id_878', genres: [878] },
-      { value: 'thriller', labelKey: 'genres.id_53', genres: [53] },
-      { value: 'war', labelKey: 'genres.id_10752', genres: [10752] },
-      { value: 'western', labelKey: 'genres.id_37', genres: [37] },
-    ],
-  },
-  {
-    id: 'duration',
-    textKey: 'suggestionPage.q.duration',
-    options: [
-      { value: 'any', labelKey: 'suggestionPage.q.durationAny', preference: 'any' },
-      { value: 'short', labelKey: 'suggestionPage.q.durationShort', preference: 'short' },
-      { value: 'medium', labelKey: 'suggestionPage.q.durationMedium', preference: 'medium' },
-      { value: 'long', labelKey: 'suggestionPage.q.durationLong', preference: 'long' },
-      { value: 'series', labelKey: 'suggestionPage.q.durationSeries', preference: 'series' },
-    ],
-  },
-  {
-    id: 'era',
-    textKey: 'suggestionPage.q.era',
-    options: [
-      { value: 'recent', labelKey: 'suggestionPage.q.eraRecent', yearRange: { min: 2020, max: 2024 } },
-      { value: 'modern', labelKey: 'suggestionPage.q.eraModern', yearRange: { min: 2010, max: 2019 } },
-      { value: '2000s', labelKey: 'suggestionPage.q.era2000s', yearRange: { min: 2000, max: 2009 } },
-      { value: '90s', labelKey: 'suggestionPage.q.era90s', yearRange: { min: 1990, max: 1999 } },
-      { value: '80s', labelKey: 'suggestionPage.q.era80s', yearRange: { min: 1980, max: 1989 } },
-      { value: 'classic', labelKey: 'suggestionPage.q.eraClassic', yearRange: { min: 1900, max: 1979 } },
-      { value: 'any', labelKey: 'suggestionPage.q.eraAny', yearRange: null },
-    ],
-  },
-  {
-    id: 'intention',
-    textKey: 'suggestionPage.q.intention',
-    options: [
-      { value: 'learn', labelKey: 'suggestionPage.q.intentionLearn', genres: [99, 36, 878] },
-      { value: 'escape', labelKey: 'suggestionPage.q.intentionEscape', genres: [14, 12, 878, 10752] },
-      { value: 'laugh', labelKey: 'suggestionPage.q.intentionLaugh', genres: [35, 10402] },
-      { value: 'netflix', labelKey: 'suggestionPage.q.intentionChill', genres: [10749, 18, 53] },
-    ],
-  },
-];
 
 const SuggestionPage: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -290,157 +208,29 @@ const SuggestionPage: React.FC = () => {
 
   const fetchBasedOnPreferences = async () => {
     setLoading(true);
+    const searches = suggestionSearches(answers);
     try {
-      // Collect all genres from answers
-      let preferredGenres: number[] = [];
+      for (const { type, page, params } of searches) {
+        const response = await axios.get(`https://api.themoviedb.org/3/discover/${type}`, {
+          params: { api_key: API_KEY, language: getTmdbLanguage(), ...params, page },
+        });
+        const fresh = response.data.results.filter((title: any) => isValidContent(title) && !previousSuggestions.has(`${type}_${title.id}`));
+        const validResults = await allowedTitles(fresh, type);
+        if (validResults.length === 0) continue;
 
-      // Traiter les réponses pour collecter les genres
-      Object.entries(answers).forEach(([questionId, answer]: [string, any]) => {
-        if (questionId === 'genres' && Array.isArray(answer)) {
-          // Pour la question des genres (sélection multiple)
-          answer.forEach((genreAnswer: any) => {
-            if (genreAnswer.genres) {
-              preferredGenres = [...preferredGenres, ...genreAnswer.genres];
-            }
-          });
-        } else if (answer && answer.genres) {
-          // Pour les autres questions avec des genres
-          preferredGenres = [...preferredGenres, ...answer.genres];
-        }
-      });
-
-      // Count frequency of each genre
-      const genreCounts: Record<number, number> = {};
-      preferredGenres.forEach(genre => {
-        genreCounts[genre] = (genreCounts[genre] || 0) + 1;
-      });
-
-      // Sort genres by frequency
-      const sortedGenres = Object.entries(genreCounts)
-        .sort((a, b) => b[1] - a[1])
-        .map(entry => parseInt(entry[0]));
-
-      // Get top 3 genres or all if less than 3
-      const topGenres = sortedGenres.slice(0, 3);
-
-      // Determine if user prefers movie or TV show
-      const mediaType = answers.duration?.preference === 'series' ? 'tv' : 'movie';
-
-      // Determine runtime filter for movies
-      let runtimeFilter = '';
-      if (mediaType === 'movie' && answers.duration?.preference && answers.duration.preference !== 'any') {
-        switch (answers.duration.preference) {
-          case 'short':
-            runtimeFilter = '&with_runtime.lte=90';
-            break;
-          case 'medium':
-            runtimeFilter = '&with_runtime.gte=90&with_runtime.lte=120';
-            break;
-          case 'long':
-            runtimeFilter = '&with_runtime.gte=120';
-            break;
-        }
-      }
-
-      // Determine year filter based on era preference
-      let yearFilter = '';
-      if (answers.era?.yearRange) {
-        const { min, max } = answers.era.yearRange;
-        if (mediaType === 'movie') {
-          yearFilter = `&primary_release_date.gte=${min}-01-01&primary_release_date.lte=${max}-12-31`;
-        } else {
-          yearFilter = `&first_air_date.gte=${min}-01-01&first_air_date.lte=${max}-12-31`;
-        }
-      }
-      
-      let validContentFound = false;
-      let attempts = 0;
-      const maxAttempts = 3;
-      
-      while (!validContentFound && attempts < maxAttempts) {
-        attempts++;
-        const page = attempts; // Essayer différentes pages à chaque tentative
-        
-        // Make API request with gathered preferences and qualité filters
-        const response = await axios.get(
-          `https://api.themoviedb.org/3/discover/${mediaType}?api_key=${API_KEY}&language=${getTmdbLanguage()}&sort_by=popularity.desc&include_adult=false&vote_count.gte=50&with_genres=${topGenres.join(',')}&page=${page}${runtimeFilter}${yearFilter}`
+        const randomItem = validResults[Math.floor(Math.random() * validResults.length)];
+        const details = await axios.get(
+          `https://api.themoviedb.org/3/${type}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
         );
-        
-        // Filtrer les résultats pour ne garder que les contenus valides
-        const validResults = await allowedTitles(response.data.results.filter(isValidContent), mediaType);
-        
-        if (validResults.length > 0) {
-          // Pick a random result from filtered results
-          const randomIndex = Math.floor(Math.random() * validResults.length);
-          const randomItem = validResults[randomIndex];
-          
-          // Fetch details
-          const detailsResponse = await axios.get(
-            `https://api.themoviedb.org/3/${mediaType}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
-          );
-          
-          const detailedContent = detailsResponse.data;
-          
-          // Vérifier à nouveau avec les données détaillées
-          if (isValidContent(detailedContent)) {
-            // Vérifier si cette suggestion a déjà été montrée
-            const suggestionId = `${mediaType}_${detailedContent.id}`;
-            if (!previousSuggestions.has(suggestionId)) {
-              setSuggestion({
-                ...detailedContent,
-                media_type: mediaType
-              });
-              // Ajouter cette suggestion à l'historique
-              setPreviousSuggestions(prev => new Set([...prev, suggestionId]));
-              validContentFound = true;
-              break;
-            }
-          }
-        }
+        setSuggestion({ ...details.data, media_type: type });
+        setPreviousSuggestions(prev => new Set([...prev, `${type}_${randomItem.id}`]));
+        return;
       }
-      
-      // Si aucun contenu valide n'a été trouvé, utiliser une recherche plus large
-      if (!validContentFound) {
-        // Essayer avec juste un genre au lieu de tous
-        if (topGenres.length > 0) {
-          const singleGenre = topGenres[0];
-          const singleGenreResponse = await axios.get(
-            `https://api.themoviedb.org/3/discover/${mediaType}?api_key=${API_KEY}&language=${getTmdbLanguage()}&sort_by=popularity.desc&include_adult=false&vote_count.gte=100&with_genres=${singleGenre}&page=1${runtimeFilter}${yearFilter}`
-          );
-          
-          const validResults = await allowedTitles(singleGenreResponse.data.results.filter(isValidContent), mediaType);
-          
-          if (validResults.length > 0) {
-            const randomIndex = Math.floor(Math.random() * validResults.length);
-            const randomItem = validResults[randomIndex];
-            
-            const detailsResponse = await axios.get(
-              `https://api.themoviedb.org/3/${mediaType}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
-            );
-            
-            if (isValidContent(detailsResponse.data)) {
-              // Vérifier si cette suggestion a déjà été montrée
-              const suggestionId = `${mediaType}_${detailsResponse.data.id}`;
-              if (!previousSuggestions.has(suggestionId)) {
-                setSuggestion({
-                  ...detailsResponse.data,
-                  media_type: mediaType
-                });
-                // Ajouter cette suggestion à l'historique
-                setPreviousSuggestions(prev => new Set([...prev, suggestionId]));
-                return;
-              }
-            }
-          }
-        }
-        
-        // Si toujours rien, fallback au random avec nos critères de qualité
-        fetchRandomSuggestion(mediaType === 'tv');
-      }
+      // Rien ne convient : un titre au hasard, du même type.
+      await fetchRandomSuggestion(searches[0].type === 'tv');
     } catch (error) {
       console.error('Error fetching suggestion based on preferences:', error);
-      // Fallback to random if there was an error
-      fetchRandomSuggestion();
+      await fetchRandomSuggestion(searches[0].type === 'tv');
     } finally {
       setLoading(false);
     }
