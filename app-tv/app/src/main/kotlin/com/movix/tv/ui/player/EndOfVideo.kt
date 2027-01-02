@@ -5,10 +5,10 @@ enum class EndOfVideo {
     SUITE, CARTE, FERME;
 
     companion object {
-        fun of(next: Boolean, autoplay: Boolean): EndOfVideo = when {
-            !next -> FERME
-            autoplay -> SUITE
-            else -> CARTE
+        fun of(next: Boolean, autoplay: Boolean, film: Boolean = false): EndOfVideo = when {
+            next -> if (autoplay) SUITE else CARTE
+            film -> CARTE
+            else -> FERME
         }
     }
 }

@@ -40,7 +40,7 @@ export const Blocked = ({ age }: { age: number | null }) => (
 );
 const certification = (raw: string) => (certificationAge(raw) === 0 ? t('rating_all_ages') : /^\d+$/.test(raw) ? `${raw}+` : raw);
 /** Fiche provisoire, le temps que la vraie arrive. */
-const stub = (i: Item): Details => ({ ...i, runtime: 0, genres: [], animation: false, imdb: null, seasons: [], aired: 0, status: '', lastAired: null, saga: null, makers: [], cast: [], videos: [], trailer: null, similar: [], age: null, studio: '', next: null, rated: '' });
+const stub = (i: Item): Details => ({ ...i, runtime: 0, genres: [], animation: false, imdb: null, seasons: [], aired: 0, status: '', lastAired: null, saga: null, makers: [], cast: [], videos: [], trailer: null, similar: [], suggestion: null, age: null, studio: '', next: null, rated: '' });
 
 export function DetailsScreen({ type, id, preview }: { type: MediaType; id: number; preview?: Item }) {
   useStore();

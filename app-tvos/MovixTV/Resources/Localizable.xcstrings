@@ -31,6 +31,26 @@
         }
       }
     },
+    "OK : lancer · Retour : quitter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK: play · Back: exit"
+          }
+        }
+      }
+    },
+    "OK : lancer · Retour : regarder le générique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK: play · Back: watch credits"
+          }
+        }
+      }
+    },
     "Retirer" : {
       "localizations" : {
         "en" : {
@@ -3161,6 +3181,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Upcoming movie"
+          }
+        }
+      }
+    },
+    "Film suivant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next movie"
           }
         }
       }

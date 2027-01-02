@@ -206,6 +206,8 @@ export interface Details extends Item {
   /** Vidéo du bouton « Bande-annonce » et du bandeau. */
   trailer: { key: string; name: string } | null;
   similar: Item[];
+  /** Proposé à la fin d'un film : la première recommandation de TMDB, comme sur le site. */
+  suggestion: Item | null;
   age: number | null;
   studio: string;
   /** Jours de sortie d'un film, pour son alerte ; absent d'une série. */
@@ -245,6 +247,7 @@ export async function details(type: MediaType, id: number, related = true): Prom
   const videos = results(d.videos).filter((v: any) => v.site === 'YouTube' && v.key);
   const spoken = (lang: string) => videos.filter((v: any) => v.iso_639_1 === lang);
   const close = !related ? [] : results(d.recommendations).length ? results(d.recommendations) : results(d.similar);
+  const similar = await allowed(unique(close.map((x: any) => toItem(x, type)).filter((i: Item | null) => i && i.poster && i.id !== id) as Item[]).slice(0, 20));
   const french = results(d[extra]).filter((r: any) => r.iso_3166_1 === 'FR')[0] || {};
   const last = d.last_episode_to_air;
   const { makers, cast } = people(type, d);
@@ -263,7 +266,8 @@ export async function details(type: MediaType, id: number, related = true): Prom
     cast,
     trailer: pickTrailer<any>(spoken(tmdbLang().slice(0, 2)), spoken('en')) || null,
     videos: sortDetailsVideos<any>(videos),
-    similar: await allowed(unique(close.map((x: any) => toItem(x, type)).filter((i: Item | null) => i && i.poster && i.id !== id) as Item[]).slice(0, 20)),
+    similar,
+    suggestion: (type === 'movie' && results(d.recommendations).length > 0 && similar[0]) || null,
     age: a,
     releases: type === 'movie' ? movieReleaseDays(parseMovieReleases(d.release_dates, d.release_date)) : undefined,
     next: nextEpisodeOf(d),

@@ -169,6 +169,7 @@
     <string name="player_skip_recap">Skip recap</string>
     <string name="player_skip_credits">Skip credits</string>
     <string name="player_skip_preview">Skip preview</string>
+    <string name="player_next_film">Next movie</string>
     <string name="player_next_in">Next episode in %d s</string>
     <string name="player_next_keys">OK: play · Back: watch credits</string>
     <string name="player_next_keys_end">OK: play · Back: exit</string>

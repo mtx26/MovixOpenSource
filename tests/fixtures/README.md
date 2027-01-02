@@ -79,6 +79,7 @@ Cas partagés : `next` de `vu.json`.
 - Il le lance après 10 secondes, sauf si l'enchaînement est désactivé dans les réglages.
 - Après « Regarder le générique », l'épisode suivant part à la fin du générique, si l'enchaînement est actif.
 - Télés, vidéo au bout (`fin-video.json`) : l'enchaînement coupé, la carte de l'épisode suivant reste et rien ne part tout seul ; sans épisode suivant, la vidéo se ferme.
+- Télés, fin d'un film : la première recommandation de TMDB est proposée au générique, comme sur le site, puis au bout de la vidéo. Rien ne part tout seul. Rien n'est proposé dans une WatchParty.
 - Télés, Gauche et Droite (`sauts.json`) : des appuis séparés de moins de 0,45 s se suivent, et le saut grandit.
 - Après 3 épisodes enchaînés sans action, il demande « Tu regardes toujours ? ». Sur les télés, Retour ferme alors la vidéo et garde la place.
 - Un épisode pas encore diffusé n'est ni proposé ni lancé.

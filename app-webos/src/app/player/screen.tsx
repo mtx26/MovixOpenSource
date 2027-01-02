@@ -172,7 +172,10 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   }, [max]);
 
   const p = player.current;
-  if (p) p.guided = guided;
+  if (p) {
+    p.guided = guided;
+    p.together = !!together;
+  }
   const playing = !!p && p.phase === 'playing';
   const voting = playing && !!together && !!together.vote && !together.vote.voted && together.voteLeft > 0;
   const wake = () => {
@@ -215,7 +218,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const [passed, setPassed] = useState(-1);
   const segment = live && (!guided || together!.canControl) && p!.segment && p!.segment.start !== passed ? p!.segment : null;
   // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
-  const ending = live && !guided && ((p!.nearEnd && !dismissed) || (p!.ended && !!p!.next));
+  const ending = live && !guided && ((p!.nearEnd && !dismissed) || (p!.ended && (!!p!.next || !!p!.film)));
   const gap = live && together ? together.gap : null;
   const skipped = live && together ? together.skippable[0] : undefined;
   const canCancel = live && !!together && together.canCancelPause;
@@ -279,7 +282,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     const media: { [code: number]: () => void } = {
       [KEY.toggle]: () => p.toggle(), [KEY.play]: () => p.continue(), [KEY.pause]: () => p.pause(), [KEY.stop]: () => nav.close(),
       [KEY.rewind]: () => nudge(-1), [KEY.forward]: () => nudge(1),
-      [KEY.next]: () => !guided && p.playNext(true),
+      [KEY.next]: () => !guided && (!!p.next || ending) && p.playNext(true),
     };
     const arrows: { [code: number]: () => void } = { [KEY.left]: () => nudge(-1), [KEY.right]: () => nudge(1), [KEY.ok]: () => p.toggle() };
     const across = code === KEY.left || code === KEY.right;
@@ -314,7 +317,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   }, []);
   useEffect(keepFocus, [visible, panel, !!offer, ending, still, wrongFormat, p && p.phase]);
 
-  const id = p ? `${p.target.season}-${p.target.episode}` : '';
+  const id = p ? `${p.target.id}-${p.target.season}-${p.target.episode}` : '';
   useEffect(() => {
     setDismissed(false);
     setPassed(-1);
@@ -331,7 +334,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const choosing = panel === 'episodes';
   useEffect(() => {
     // Première seconde entamée tout de suite : le bouton se remplit sans attendre.
-    if (!ending || choosing || still || !prefs().autoplay) return setCount(null);
+    if (!ending || choosing || still || !p!.next || !prefs().autoplay) return setCount(null);
     setCount(NEXT_SECONDS);
     const timer = setInterval(() => (!p!.paused || p!.ended) && setCount((n) => (n === null ? null : n - 1)), 1000);
     return () => clearInterval(timer);
@@ -341,7 +344,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     setCount(null);
     advance();
   }, [count]);
-  const end = playing && p!.ended ? endOfVideo(!!p!.next, prefs().autoplay) : null;
+  const end = playing && p!.ended ? endOfVideo(!!p!.next, prefs().autoplay, !!p!.film) : null;
   useEffect(() => {
     if (end === 'suite' && !choosing && !guided) advance();
   }, [end]);
