@@ -8,6 +8,9 @@ enum Ink {
     static let muted = Color(hex: 0xA1A1AA)
     static let soft = Color(hex: 0xD4D4D8)
     static let star = Color(hex: 0xFACC15)
+    static let vip = Color(hex: 0xFBBF24)
+    /// Image pas encore chargée.
+    static let waiting = Color(hex: 0x1A1A1A)
     /// Bord gauche et droit de toutes les pages.
     static let side: CGFloat = 12
     static let corner: CGFloat = 12

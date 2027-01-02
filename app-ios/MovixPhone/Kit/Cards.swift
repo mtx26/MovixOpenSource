@@ -12,7 +12,7 @@ struct PosterCard: View {
     var body: some View {
         Color.clear
             .aspectRatio(2 / 3, contentMode: .fit)
-            .overlay { RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 513, placeholder: Ink.card) }
+            .overlay { RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 513, placeholder: Ink.waiting) }
             .overlay {
                 LinearGradient(stops: [.init(color: .clear, location: 0.45), .init(color: .black.opacity(0.92), location: 1)],
                                startPoint: .top, endPoint: .bottom)
@@ -45,7 +45,7 @@ struct PosterCard: View {
             HStack(spacing: 8) {
                 if let rating = item.rating, rating > 0 {
                     Label { Text(verbatim: Format.rating(rating, locale: model.language.locale)) } icon: {
-                        Image(systemName: "star").foregroundStyle(Ink.star)
+                        Image(systemName: "star.fill").foregroundStyle(Ink.star)
                     }
                 }
                 if let year = item.year { Text(verbatim: year) }

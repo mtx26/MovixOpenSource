@@ -43,7 +43,7 @@ struct SagaScreen: View {
         let progress = SagaProgress(shown.films, values: model.store.values)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                RemoteImage(url: TmdbImage.backdrop(shown.backdropPath), maxPixel: 1280, placeholder: Ink.card)
+                RemoteImage(url: TmdbImage.backdrop(shown.backdropPath), maxPixel: 1280, placeholder: Ink.waiting)
                     .frame(height: 300)
                     .overlay { LinearGradient(colors: [.black.opacity(0.3), .clear, .black], startPoint: .top, endPoint: .bottom) }
                     .overlay(alignment: .bottomLeading) {
@@ -89,7 +89,7 @@ struct SagaScreen: View {
     private func film(_ film: MediaItem, _ progress: SagaProgress) -> some View {
         Button { router.open(film) } label: {
             HStack(spacing: 14) {
-                RemoteImage(url: TmdbImage.poster(film.posterPath), maxPixel: 342, placeholder: Ink.card)
+                RemoteImage(url: TmdbImage.poster(film.posterPath), maxPixel: 342, placeholder: Ink.waiting)
                     .frame(width: 70, height: 105).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 5) {
                     Text(verbatim: film.title).font(.subheadline.weight(.semibold)).lineLimit(2)

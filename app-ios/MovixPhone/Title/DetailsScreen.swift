@@ -209,7 +209,7 @@ struct DetailsScreen: View {
             }
             .overlay(alignment: .bottomLeading) {
                 HStack(alignment: .bottom, spacing: 14) {
-                    RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 513, placeholder: Ink.card)
+                    RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 513, placeholder: Ink.waiting)
                         .frame(width: 117, height: 176)
                         .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
                         .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
@@ -616,7 +616,7 @@ private struct EpisodeRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            RemoteImage(url: hidesImage ? show : TmdbImage.still(episode.stillPath) ?? show, maxPixel: 500, placeholder: Ink.card)
+            RemoteImage(url: hidesImage ? show : TmdbImage.still(episode.stillPath) ?? show, maxPixel: 500, placeholder: Ink.waiting)
                 .frame(width: 132, height: 74)
                 .overlay { Image(systemName: "play.fill").font(.system(size: 15)).padding(10).background(.black.opacity(0.5), in: Circle()) }
                 .overlay(alignment: .bottom) { if let ratio, ratio > 0 { WatchBar(ratio: ratio) } }

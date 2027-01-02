@@ -201,7 +201,7 @@ private struct CommentRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text(verbatim: comment.username).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    if comment.admin { Tag(text: Text("Admin"), color: Theme.accent) } else if comment.vip { Tag(text: Text(verbatim: "VIP"), color: Ink.star) }
+                    if comment.admin { Tag(text: Text("Admin"), color: Theme.accent) } else if comment.vip { Tag(text: Text(verbatim: "VIP"), color: Ink.vip) }
                     Text(comment.date, format: .relative(presentation: .named)).font(.caption).foregroundStyle(Ink.muted).lineLimit(1)
                     if comment.edited { Text("modifié").font(.caption).foregroundStyle(Ink.muted) }
                 }

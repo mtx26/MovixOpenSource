@@ -51,7 +51,7 @@ struct TopTenScreen: View {
             HStack(spacing: 14) {
                 Text(verbatim: "\(rank)").font(.system(size: 40, weight: .heavy)).foregroundStyle(rank <= 3 ? Theme.accent : Color(hex: 0x52525B))
                     .frame(width: 54).minimumScaleFactor(0.6).lineLimit(1)
-                RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 342, placeholder: Ink.card)
+                RemoteImage(url: TmdbImage.poster(item.posterPath), maxPixel: 342, placeholder: Ink.waiting)
                     .frame(width: 70, height: 105).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 5) {
                     Text(verbatim: item.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
@@ -362,7 +362,7 @@ struct CalendarScreen: View {
             HStack(spacing: 14) {
                 Group {
                     if let poster = entry.link?.posterPath {
-                        RemoteImage(url: TmdbImage.poster(poster), maxPixel: 342, placeholder: Ink.card)
+                        RemoteImage(url: TmdbImage.poster(poster), maxPixel: 342, placeholder: Ink.waiting)
                     } else {
                         Image(systemName: "calendar").font(.title3).foregroundStyle(Theme.accent).frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.card)
                     }
@@ -398,7 +398,7 @@ struct CalendarScreen: View {
         HStack(spacing: 14) {
             Button { router.open(event.item) } label: {
                 HStack(spacing: 14) {
-                    RemoteImage(url: TmdbImage.poster(event.item.posterPath), maxPixel: 342, placeholder: Ink.card)
+                    RemoteImage(url: TmdbImage.poster(event.item.posterPath), maxPixel: 342, placeholder: Ink.waiting)
                         .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
                     VStack(alignment: .leading, spacing: 4) {
                         Text(verbatim: event.item.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)

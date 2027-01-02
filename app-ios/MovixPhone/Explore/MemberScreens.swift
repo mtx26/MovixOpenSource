@@ -50,7 +50,7 @@ struct SharedListsScreen: View {
                 HStack(spacing: 3) {
                     ForEach(0..<4, id: \.self) { index in
                         Color.clear.aspectRatio(2 / 3, contentMode: .fit).overlay {
-                            RemoteImage(url: TmdbImage.poster(list.items.indices.contains(index) ? list.items[index].posterPath : nil), maxPixel: 342, placeholder: Ink.card)
+                            RemoteImage(url: TmdbImage.poster(list.items.indices.contains(index) ? list.items[index].posterPath : nil), maxPixel: 342, placeholder: Ink.waiting)
                         }
                     }
                 }
@@ -231,7 +231,7 @@ struct RequestScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack(alignment: .top, spacing: 14) {
-                    RemoteImage(url: TmdbImage.poster(item?.posterPath), maxPixel: 513, placeholder: Ink.card)
+                    RemoteImage(url: TmdbImage.poster(item?.posterPath), maxPixel: 513, placeholder: Ink.waiting)
                         .frame(width: 110, height: 165).clipShape(RoundedRectangle(cornerRadius: Ink.corner))
                     VStack(alignment: .leading, spacing: 10) {
                         Text(verbatim: item?.title ?? " ").font(.title2.bold())
@@ -383,7 +383,7 @@ struct YearScreen: View {
             ForEach(Array(top.enumerated()), id: \.offset) { _, title in
                 Button { router.open(title.item) } label: {
                     HStack(spacing: 12) {
-                        RemoteImage(url: TmdbImage.poster(title.item.posterPath), maxPixel: 342, placeholder: Ink.card)
+                        RemoteImage(url: TmdbImage.poster(title.item.posterPath), maxPixel: 342, placeholder: Ink.waiting)
                             .frame(width: 48, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: title.item.title).font(.subheadline.weight(.semibold))

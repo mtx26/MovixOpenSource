@@ -153,7 +153,7 @@ struct UhdScreen: View {
     private func hero(_ title: UhdBoard.Title) -> some View {
         Button { router.open(title.item) } label: {
             Color.clear.aspectRatio(16 / 10, contentMode: .fit)
-                .overlay { RemoteImage(url: TmdbImage.backdrop(title.backdrop), maxPixel: 1280, placeholder: Ink.card) }
+                .overlay { RemoteImage(url: TmdbImage.backdrop(title.backdrop), maxPixel: 1280, placeholder: Ink.waiting) }
                 .overlay { LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom) }
                 .overlay(alignment: .bottomLeading) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -174,7 +174,7 @@ struct UhdScreen: View {
     private func soon(_ title: UhdBoard.Title) -> some View {
         Button { router.open(title.item) } label: {
             HStack(spacing: 14) {
-                RemoteImage(url: TmdbImage.poster(title.poster), maxPixel: 342, placeholder: Ink.card)
+                RemoteImage(url: TmdbImage.poster(title.poster), maxPixel: 342, placeholder: Ink.waiting)
                     .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 6) {
                     Text(verbatim: title.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)

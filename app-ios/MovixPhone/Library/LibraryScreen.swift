@@ -79,12 +79,8 @@ struct LibraryScreen: View {
         // Une vraie liste : le balayage pour retirer vient du système.
         List {
             Group {
-                ChipRow {
-                    chip(.shelf(.watchlist), Text("À voir"))
-                    chip(.watching, Text("En cours"))
-                    chip(.shelf(.watched), Text("Vu"))
-                    chip(.shelf(.favorites), Text("Favoris"))
-                    Chip(label: Text("Listes"), selected: part == .lists || list != nil) { router.libraryPart = .lists }
+                TabRow(values: [.shelf(.watchlist), .watching, .shelf(.watched), .shelf(.favorites), .lists], selected: list == nil ? part : .lists, label: tabName) {
+                    router.libraryPart = $0
                 }
                 if let list {
                     VStack(alignment: .leading, spacing: 12) {
@@ -167,8 +163,14 @@ struct LibraryScreen: View {
         }
     }
 
-    private func chip(_ value: LibraryPart, _ label: Text) -> some View {
-        Chip(label: label, selected: part == value) { router.libraryPart = value }
+    private func tabName(_ part: LibraryPart) -> Text {
+        switch part {
+        case .shelf(.watchlist): Text("À voir")
+        case .shelf(.watched): Text("Vu")
+        case .shelf(.favorites): Text("Favoris")
+        case .watching: Text("En cours")
+        case .lists, .list: Text("Listes")
+        }
     }
 
     private func listRow(_ list: CustomList) -> some View {
@@ -259,7 +261,7 @@ private struct LibraryRow: View {
         HStack(spacing: 14) {
             Button { router.open(shown) } label: {
                 HStack(spacing: 14) {
-                    RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 342, placeholder: Ink.card)
+                    RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 342, placeholder: Ink.waiting)
                         .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {

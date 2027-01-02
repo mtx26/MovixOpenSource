@@ -217,7 +217,7 @@ struct CalendarEntrySheet: View {
     }
 
     private func poster(_ path: String?) -> some View {
-        RemoteImage(url: TmdbImage.poster(path), maxPixel: 342, placeholder: Ink.card).frame(width: 36, height: 54).clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
+        RemoteImage(url: TmdbImage.poster(path), maxPixel: 342, placeholder: Ink.waiting).frame(width: 36, height: 54).clipShape(RoundedRectangle(cornerRadius: 6)).accessibilityHidden(true)
     }
 
     /// Mêmes règles que le champ du site : deux lettres, six fiches, rien une fois le choix fait.

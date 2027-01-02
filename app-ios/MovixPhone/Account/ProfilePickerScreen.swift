@@ -300,7 +300,7 @@ private struct AvatarPicker: View {
                                 LazyHStack(spacing: 12) {
                                     ForEach(category.avatars, id: \.self) { path in
                                         Button { current = path; dismiss() } label: {
-                                            RemoteImage(url: ProfileAvatar.url(path, siteHost: model.accounts.siteHost), maxPixel: 260, placeholder: Ink.card)
+                                            RemoteImage(url: ProfileAvatar.url(path, siteHost: model.accounts.siteHost), maxPixel: 260, placeholder: Ink.waiting)
                                                 .frame(width: 84, height: 84)
                                                 .clipShape(Circle())
                                                 .overlay { if path == current { Circle().stroke(Theme.accent, lineWidth: 3) } }

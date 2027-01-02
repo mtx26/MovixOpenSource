@@ -76,7 +76,7 @@ struct PlayerPage: View {
             BlockTitle("À suivre")
             Button(action: controller.continueToNext) {
                 Color.clear.aspectRatio(2.1, contentMode: .fit)
-                    .overlay { RemoteImage(url: episode?.stillPath.flatMap(TmdbImage.still) ?? TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 780, placeholder: Ink.card) }
+                    .overlay { RemoteImage(url: episode?.stillPath.flatMap(TmdbImage.still) ?? TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 780, placeholder: Ink.waiting) }
                     .overlay { LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .center, endPoint: .bottom) }
                     .overlay(alignment: .bottom) {
                         HStack {
@@ -144,7 +144,7 @@ struct EpisodeList: View {
 
     private func row(_ episode: Episode, seen: Bool, current: Bool) -> some View {
         HStack(spacing: 12) {
-            RemoteImage(url: TmdbImage.still(episode.stillPath), maxPixel: 400, placeholder: Ink.card)
+            RemoteImage(url: TmdbImage.still(episode.stillPath), maxPixel: 400, placeholder: Ink.waiting)
                 .frame(width: 124, height: 70)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(current ? Theme.accent : Ink.line, lineWidth: current ? 2 : 1))

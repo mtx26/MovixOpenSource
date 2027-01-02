@@ -10,7 +10,7 @@ struct ClipButton: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 Color.clear.aspectRatio(16 / 9, contentMode: .fit)
-                    .overlay { RemoteImage(url: clip.thumbnail, maxPixel: 1100, placeholder: Ink.card) }
+                    .overlay { RemoteImage(url: clip.thumbnail, maxPixel: 1100, placeholder: Ink.waiting) }
                     .overlay { Image(systemName: "play.fill").font(.system(size: 22)).padding(16).background(.black.opacity(0.55), in: Circle()) }
                     .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
                 Text(verbatim: clip.name).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)

@@ -318,7 +318,7 @@ private struct LaunchScreen: View {
         VStack(spacing: 16) {
             RoundButton(title: "Réduire", icon: "chevron.down", action: onMinimize).frame(maxWidth: .infinity, alignment: .leading)
             Color.clear.aspectRatio(16 / 9, contentMode: .fit)
-                .overlay { RemoteImage(url: TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 1280, placeholder: Ink.card) }
+                .overlay { RemoteImage(url: TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 1280, placeholder: Ink.waiting) }
                 .overlay { Color.black.opacity(0.35) }
                 .overlay { Text(verbatim: controller.target.title).font(.largeTitle.bold()).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6).padding(20) }
                 .clipShape(RoundedRectangle(cornerRadius: 14))

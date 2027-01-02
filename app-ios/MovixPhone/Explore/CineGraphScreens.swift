@@ -158,7 +158,7 @@ private struct CineImage: View {
         if entity.kind == .person {
             PersonPhoto(name: entity.title, path: entity.image, size: size)
         } else {
-            RemoteImage(url: TmdbImage.poster(entity.image), maxPixel: Int(size * 4.5), placeholder: Ink.card)
+            RemoteImage(url: TmdbImage.poster(entity.image), maxPixel: Int(size * 4.5), placeholder: Ink.waiting)
                 .frame(width: size, height: size * 1.5).clipShape(RoundedRectangle(cornerRadius: 10))
         }
     }

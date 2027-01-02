@@ -468,7 +468,7 @@ struct NextScreen: View {
     private var picture: some View {
         let episode = controller.nextEpisode
         return Color.clear.aspectRatio(16 / 9, contentMode: .fit)
-            .overlay { RemoteImage(url: episode?.stillPath.flatMap(TmdbImage.still) ?? TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 780, placeholder: Ink.card) }
+            .overlay { RemoteImage(url: episode?.stillPath.flatMap(TmdbImage.still) ?? TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 780, placeholder: Ink.waiting) }
             .clipShape(RoundedRectangle(cornerRadius: 16))
     }
 

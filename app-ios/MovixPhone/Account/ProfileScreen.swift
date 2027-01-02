@@ -51,8 +51,8 @@ struct ProfileScreen: View {
                     TileGrid {
                         Tile(title: "À voir", icon: "bookmark") { router.openLibrary(.shelf(.watchlist)) }
                         Tile(title: "En cours", icon: "play") { router.openLibrary(.watching) }
-                        Tile(title: "Favoris", icon: "heart") { router.openLibrary(.shelf(.favorites)) }
                         Tile(title: "Vu", icon: "checkmark") { router.openLibrary(.shelf(.watched)) }
+                        Tile(title: "Favoris", icon: "heart") { router.openLibrary(.shelf(.favorites)) }
                         Tile(title: "Mes listes", icon: "list.and.film", count: model.customLists.count) { router.openLibrary(.lists) }
                         Tile(title: "Téléchargements", icon: "arrow.down.to.line", count: kept) { router.push(.downloads) }
                         Tile(title: "Mes alertes", icon: "bell", count: model.alertCount) { router.push(.alerts) }

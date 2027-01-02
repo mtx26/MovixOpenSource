@@ -55,7 +55,7 @@ private struct DownloadRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RemoteImage(url: TmdbImage.backdrop(item.backdropPath), maxPixel: 400, placeholder: Ink.card)
+            RemoteImage(url: TmdbImage.backdrop(item.backdropPath), maxPixel: 400, placeholder: Ink.waiting)
                 .frame(width: 124, height: 70)
                 .overlay(alignment: .bottom) { if item.state == .loading { WatchBar(ratio: item.ratio) } }
                 .clipShape(RoundedRectangle(cornerRadius: 8))

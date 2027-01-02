@@ -140,7 +140,7 @@ private struct FranceTvRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RemoteImage(url: title.thumbnail.flatMap(URL.init(string:)), maxPixel: 400, placeholder: Ink.card)
+            RemoteImage(url: title.thumbnail.flatMap(URL.init(string:)), maxPixel: 400, placeholder: Ink.waiting)
                 .frame(width: 120, height: 68).clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: title.title).font(.subheadline.weight(.semibold)).lineLimit(2)
@@ -169,7 +169,7 @@ struct FranceTvProgrammeScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Color.clear.aspectRatio(16 / 9, contentMode: .fit)
-                    .overlay { RemoteImage(url: (info?.thumbnail ?? title.thumbnail).flatMap(URL.init(string:)), maxPixel: 1280, placeholder: Ink.card) }.clipped()
+                    .overlay { RemoteImage(url: (info?.thumbnail ?? title.thumbnail).flatMap(URL.init(string:)), maxPixel: 1280, placeholder: Ink.waiting) }.clipped()
                 VStack(alignment: .leading, spacing: 16) {
                     Text(verbatim: info?.title ?? title.title).font(.title.bold()).accessibilityAddTraits(.isHeader)
                     if let text = info?.description ?? title.description { Text(verbatim: text).font(.subheadline).foregroundStyle(Ink.soft) }
@@ -225,18 +225,18 @@ struct VipNotice: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "crown.fill").foregroundStyle(Ink.star)
+            Image(systemName: "crown.fill").foregroundStyle(Ink.vip)
             VStack(alignment: .leading, spacing: 2) {
                 Text("VIP requis").font(.subheadline.weight(.semibold))
                 Text(detail).font(.footnote).foregroundStyle(Ink.soft)
             }
             Spacer(minLength: 0)
             Button { router.push(.settings(.vip)) } label: { Text("Clé VIP").font(.subheadline.weight(.semibold)).frame(minHeight: 44).contentShape(.rect) }
-                .foregroundStyle(Ink.star)
+                .foregroundStyle(Ink.vip)
         }
         .foregroundStyle(.white).padding(14)
-        .background(Ink.star.opacity(0.1), in: RoundedRectangle(cornerRadius: Ink.corner))
-        .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.star.opacity(0.35)))
+        .background(Ink.vip.opacity(0.1), in: RoundedRectangle(cornerRadius: Ink.corner))
+        .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.vip.opacity(0.35)))
         .padding(.horizontal, Ink.side)
     }
 }

@@ -261,7 +261,7 @@ private struct HeroCarousel: View {
     private func card(_ item: MediaItem) -> some View {
         Button { router.open(item) } label: {
             Color.clear
-                .overlay { RemoteImage(url: TmdbImage.backdrop(item.backdropPath), maxPixel: 1280, placeholder: Ink.card) }
+                .overlay { RemoteImage(url: TmdbImage.backdrop(item.backdropPath), maxPixel: 1280, placeholder: Ink.waiting) }
                 .overlay { LinearGradient(colors: [.clear, .black.opacity(0.55), .black], startPoint: .top, endPoint: .bottom) }
                 .contentShape(.rect)
         }
@@ -383,7 +383,7 @@ private struct CatalogStrip: View {
                         filter.provider = provider.id
                         router.push(.explore(.discover(filter)))
                     } label: {
-                        RemoteImage(url: URL(string: "https://image.tmdb.org/t/p/w154\(provider.logoPath ?? "")"), maxPixel: 300, placeholder: Ink.card)
+                        RemoteImage(url: URL(string: "https://image.tmdb.org/t/p/w154\(provider.logoPath ?? "")"), maxPixel: 300, placeholder: Ink.waiting)
                             .frame(width: 84, height: 84)
                             .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
                     }
@@ -449,7 +449,7 @@ struct SagaButton: View {
         Button { router.push(.explore(.saga(saga))) } label: {
             Color.clear
                 .aspectRatio(2 / 3, contentMode: .fit)
-                .overlay { RemoteImage(url: TmdbImage.poster(saga.posterPath), maxPixel: 513, placeholder: Ink.card) }
+                .overlay { RemoteImage(url: TmdbImage.poster(saga.posterPath), maxPixel: 513, placeholder: Ink.waiting) }
                 .overlay { LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom) }
                 .overlay(alignment: .bottomLeading) {
                     Text(verbatim: saga.title).font(.footnote.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading).padding(10)
