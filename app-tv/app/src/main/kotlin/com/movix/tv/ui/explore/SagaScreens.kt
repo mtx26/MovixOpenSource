@@ -183,13 +183,14 @@ fun SagaScreen(id: Int, onOpen: (MediaItem) -> Unit, onPlay: (PlayTarget) -> Uni
                     )
                 }
                 PillButton(
-                    stringResource(if (listed) R.string.action_watchlist_remove else R.string.action_watchlist_add),
+                    stringResource(R.string.nav_watchlist),
                     { toggle(Shelf.WATCHLIST) },
                     focus.at("list", default = film == null),
-                    icon = if (listed) MovixIcons.Check else MovixIcons.Plus,
+                    icon = if (listed) MovixIcons.MarkFull else MovixIcons.Mark,
+                    selected = listed,
                 )
-                IconPill(if (liked) MovixIcons.HeartFull else MovixIcons.Heart, stringResource(if (liked) R.string.action_favorite_remove else R.string.action_favorite_add), { toggle(Shelf.FAVORITES) }, focus.at("like"))
-                IconPill(if (inList) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(R.string.action_lists), { listing = true }, focus.at("lists"))
+                IconPill(if (liked) MovixIcons.HeartFull else MovixIcons.Heart, stringResource(R.string.library_favorites), { toggle(Shelf.FAVORITES) }, focus.at("like"), selected = liked)
+                IconPill(MovixIcons.ListPlus, stringResource(R.string.action_lists), { listing = true }, focus.at("lists"), selected = inList)
             }
             Spacer(Modifier.height(14.dp))
             if (s.films.isNotEmpty()) SagaFilms(s.films, watched, next, onOpen, runtimes) { focus.at(it.key) }

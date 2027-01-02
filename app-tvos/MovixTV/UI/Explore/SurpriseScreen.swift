@@ -155,9 +155,7 @@ private struct LaterButton: View {
 
     var body: some View {
         if model.canWatchlist(item) {
-            let listed = model.isInWatchlist(item)
-            Button { model.toggleWatchlist(item) } label: { Label(listed ? "Retirer de « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus") }
-                .buttonStyle(PillButtonStyle())
+            WatchlistButton(on: model.isInWatchlist(item)) { model.toggleWatchlist(item) }
         }
     }
 }

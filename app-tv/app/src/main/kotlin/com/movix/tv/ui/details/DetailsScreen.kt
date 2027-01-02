@@ -453,9 +453,10 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     }, icon = MovixIcons.Film)
                 }
                 PillButton(
-                    stringResource(if (inList) R.string.action_watchlist_remove else R.string.action_watchlist_add),
+                    stringResource(R.string.nav_watchlist),
                     onClick = { toggle(Shelf.WATCHLIST) },
-                    icon = if (inList) MovixIcons.Check else MovixIcons.Plus,
+                    icon = if (inList) MovixIcons.MarkFull else MovixIcons.Mark,
+                    selected = inList,
                     enabled = listable,
                 )
                 if (filmAlert || awaited.isNotEmpty()) PillButton(
@@ -476,15 +477,17 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 )
                 IconPill(
                     if (liked) MovixIcons.HeartFull else MovixIcons.Heart,
-                    stringResource(if (liked) R.string.action_favorite_remove else R.string.action_favorite_add),
+                    stringResource(R.string.library_favorites),
                     { toggle(Shelf.FAVORITES) },
+                    selected = liked,
                 )
                 IconPill(
-                    if (seen) MovixIcons.EyeFull else MovixIcons.Eye,
-                    stringResource(if (seen) R.string.action_watched_remove else R.string.action_watched_add),
+                    MovixIcons.Check,
+                    stringResource(R.string.library_watched),
                     { container.setMarked(item, !seen) },
+                    selected = seen,
                 )
-                IconPill(if (inCustomList) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(R.string.action_lists), { pickingList = true })
+                IconPill(MovixIcons.ListPlus, stringResource(R.string.action_lists), { pickingList = true }, selected = inCustomList)
                 if (rememberAgeLimit() == 0) IconPill(MovixIcons.Graph, stringResource(R.string.cinegraph_title), { onCineGraph(item.title) })
                 IconPill(if (votes?.mine == Vote.LIKE) MovixIcons.ThumbFull else MovixIcons.Thumb, stringResource(R.string.vote_like), { vote(Vote.LIKE) }, count = votes?.likes)
                 IconPill(if (votes?.mine == Vote.DISLIKE) MovixIcons.ThumbFull else MovixIcons.Thumb, stringResource(R.string.vote_dislike), { vote(Vote.DISLIKE) }, count = votes?.dislikes, flipped = true)
@@ -494,7 +497,6 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                         stringResource(R.string.action_anime_mode),
                         onClick = { animeChoice = !animeMode },
                         icon = if (animeMode) MovixIcons.Check else MovixIcons.Spark,
-                        selected = animeMode,
                     )
                 }
             }
@@ -604,7 +606,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                         container.appScope.launch { container.store.update(Explore.ALERTS) { Explore.toggleAlert(it, item.id, item.title, season, ep.number, ep.title, airs) } }
                     }
                     else if (undated) null
-                    else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else mark(R.string.action_watched_add, MovixIcons.Eye, true, listOf(ep)),
+                    else if (done) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else mark(R.string.action_watched_add, MovixIcons.Check, true, listOf(ep)),
                     // Marqué par erreur avant sa sortie : la marque se retire.
                     if (done && (airs != null || undated)) mark(R.string.action_watched_remove, MovixIcons.EyeOff, false, listOf(ep)) else null,
                     if (!before || airs != null || undated) null else HoldAction(MovixIcons.Check, context.getString(R.string.action_watched_upto)) {

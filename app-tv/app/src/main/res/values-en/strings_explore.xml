@@ -131,7 +131,7 @@
     <string name="alert_day_before">1 day before</string>
     <string name="alert_week_before">7 days before</string>
     <string name="alerts_title">My alerts</string>
-    <string name="alerts_empty">Open the page of an upcoming show or movie and turn on its alert.</string>
+    <string name="alerts_empty">No alerts configured. Open the page of an upcoming show or movie and turn on its alert.</string>
     <string name="alert_tomorrow_mark">Tomorrow</string>
     <string name="alert_in_days">In %d days</string>
     <string name="alert_released">Already released</string>

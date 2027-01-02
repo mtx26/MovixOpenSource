@@ -9,15 +9,38 @@ struct TitleActions: View {
     var body: some View {
         let favorite = model.isIn(.favorites, item), watched = model.isIn(.watched, item)
         let listed = model.customLists.contains { $0.contains(id: item.id, type: item.type.path) }
-        IconAction(title: favorite ? "Retirer des favoris" : "Favori", icon: favorite ? "heart.fill" : "heart") {
+        IconAction(title: "Favoris", icon: favorite ? "heart.fill" : "heart", on: favorite) {
             model.toggle(.favorites, item)
         }
-        IconAction(title: watched ? "Retirer de « Vu »" : "Marquer comme vu", icon: watched ? "eye.fill" : "eye") {
+        IconAction(title: "Vu", icon: "checkmark", on: watched) {
             model.toggle(.watched, item)
         }
-        IconAction(title: "Listes", icon: listed ? "bookmark.fill" : "bookmark") {
+        IconAction(title: "Listes", icon: "text.badge.plus", on: listed) {
             router.overlay = .lists(item.listItem)
         }
+    }
+}
+
+/// « À voir » : toujours le même mot, l'icône dit si le titre y est.
+struct WatchlistButton: View {
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label { Text("À voir") } icon: { StateIcon(name: on ? "bookmark.fill" : "bookmark", on: on) }
+        }
+        .buttonStyle(PillButtonStyle(selected: on ? true : nil))
+    }
+}
+
+/// Icône d'une action : rouge une fois faite.
+private struct StateIcon: View {
+    let name: String
+    let on: Bool
+
+    var body: some View {
+        Image(systemName: name).foregroundStyle(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.foreground))
     }
 }
 
@@ -57,15 +80,17 @@ struct VoteButtons: View {
 struct IconAction: View {
     let title: LocalizedStringKey
     let icon: String
+    /// Action faite : icône rouge.
+    var on = false
     /// Nombre toujours visible à côté de l'icône.
     var count: Int?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            IconActionLabel(title: title, icon: icon, count: count)
+            IconActionLabel(title: title, icon: icon, on: on, count: count)
         }
-        .buttonStyle(PillButtonStyle(round: true, inset: count == nil ? nil : 24))
+        .buttonStyle(PillButtonStyle(selected: on ? true : nil, round: true, inset: count == nil ? nil : 24))
         .accessibilityLabel(Text(title))
         .accessibilityValue(count.map { Text(verbatim: "\($0)") } ?? Text(verbatim: ""))
     }
@@ -74,12 +99,13 @@ struct IconAction: View {
 private struct IconActionLabel: View {
     let title: LocalizedStringKey
     let icon: String
+    let on: Bool
     let count: Int?
     @Environment(\.isFocused) private var focused
 
     var body: some View {
         HStack(spacing: count == nil ? 14 : 12) {
-            Image(systemName: icon)
+            StateIcon(name: icon, on: on)
             if focused { Text(title).lineLimit(1).fixedSize() }
             if let count {
                 Text(verbatim: "\(count)")

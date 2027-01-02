@@ -31,7 +31,6 @@ const ICONS: { [name: string]: string } = {
   check: 'M5 12.5 10 17l9-10',
   history: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2',
   delete: 'M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9l-6 6M11 9l6 6',
-  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
   eyeoff: 'M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.2 3.1M6.6 6.6A16.6 16.6 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18',
   minus: 'M5 12h14',
   info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 11v5M12 8v.01',
@@ -68,8 +67,9 @@ const ICONS: { [name: string]: string } = {
   pencil: 'M17 3a2.850 2.850 0 1 1 4 4L7.500 20.500 2 22l1.500-5.500ZM15 5l4 4',
   trash: 'M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2',
 };
-export const Icon = ({ name, full }: { name: string; full?: boolean }) => (
-  <svg class={name === 'play' ? 'i fill' : full ? 'i full' : 'i'} viewBox="0 0 24 24">
+/** [full] : pleine ; [lit] : rouge, l'action est faite. */
+export const Icon = ({ name, full, lit }: { name: string; full?: boolean; lit?: boolean }) => (
+  <svg class={`i ${name === 'play' ? 'fill' : full ? 'full' : ''} ${lit ? 'lit' : ''}`} viewBox="0 0 24 24">
     <path d={ICONS[name]} />
   </svg>
 );
@@ -98,17 +98,17 @@ export const F = ({ onOk, onFocus, onHold, auto, current, children, ...rest }: F
     {children}
   </div>
 );
-/** `PillButton` ; [on] : choix actif ; [busy] : l'action est en route. */
-export const Button = ({ icon, label, full, on, busy, class: extra, ...p }: FocusProps & { icon?: string; label: string; full?: boolean; on?: boolean; busy?: boolean }) => (
+/** `PillButton` ; [on] : choix actif ; [lit] : icône rouge ; [busy] : l'action est en route. */
+export const Button = ({ icon, label, full, lit, on, busy, class: extra, ...p }: FocusProps & { icon?: string; label: string; full?: boolean; lit?: boolean; on?: boolean; busy?: boolean }) => (
   <F {...p} class={`btn ${on ? 'on' : ''} ${extra || ''}`}>
-    {busy ? <div class="spin mini" /> : icon && <Icon name={icon} full={full} />}
+    {busy ? <div class="spin mini" /> : icon && <Icon name={icon} full={full} lit={lit} />}
     <span class="cut">{label}</span>
   </F>
 );
-/** Pastille ronde : son texte se montre quand elle a le focus ; [full] : icône pleine ; [count] : nombre toujours affiché. */
-export const IconButton = ({ icon, label, full, count, ...p }: FocusProps & { icon: string; label: string; full?: boolean; count?: number }) => (
+/** Pastille ronde : son texte se montre quand elle a le focus ; [full] : icône pleine ; [lit] : rouge ; [count] : nombre toujours affiché. */
+export const IconButton = ({ icon, label, full, lit, count, ...p }: FocusProps & { icon: string; label: string; full?: boolean; lit?: boolean; count?: number }) => (
   <F {...p} class={`btn round ${count === undefined ? '' : 'cnt'} ${p.class || ''}`}>
-    <Icon name={icon} full={full} />
+    <Icon name={icon} full={full} lit={lit} />
     <span class="cut">{label}</span>
     {count !== undefined && <b>{count}</b>}
   </F>
@@ -390,6 +390,8 @@ export interface Action {
   icon: string;
   /** Icône pleine. */
   full?: boolean;
+  /** Déjà fait : icône rouge. */
+  lit?: boolean;
   label: string;
   onOk: () => void;
 }
@@ -417,7 +419,7 @@ export const Menu = ({ title, sub, picture, actions, onClose }: { title: string;
               a.onOk();
             }}
           >
-            <Icon name={a.icon} full={a.full} />
+            <Icon name={a.icon} full={a.full} lit={a.lit} />
             <span>{a.label}</span>
           </F>
         ))}

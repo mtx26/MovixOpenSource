@@ -28,18 +28,19 @@ final class LibraryNavigationTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch.label
     }
 
-    /// Fiche d'une série : cœur, œil (épisodes cochés avec elle), listes ; puis « Ma liste » du rail.
+    /// Fiche d'une série : cœur, coche (épisodes cochés avec elle), listes ; puis « Ma liste » du rail.
     func testTitleButtonsFillTheLibrary() {
         let app = launch(["MOVIX_DETAILS": "tv:94997"])
-        XCTAssertTrue(app.buttons["Favori"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["Favoris"].waitForExistence(timeout: 20))
         Thread.sleep(forTimeInterval: 2)
         press(.right, times: 2)
-        XCTAssertEqual(focused(app), "Favori")
+        XCTAssertEqual(focused(app), "Favoris")
         press(.select)
-        XCTAssertEqual(focused(app), "Retirer des favoris")
+        XCTAssertTrue(app.buttons["Favoris"].isSelected)
         press(.right)
         press(.select)
-        XCTAssertEqual(focused(app), "Retirer de « Vu »")
+        XCTAssertEqual(focused(app), "Vu")
+        XCTAssertTrue(app.buttons["Vu"].isSelected)
         snapshot("fiche")
         press(.right)
         press(.select)

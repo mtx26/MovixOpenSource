@@ -315,9 +315,8 @@ fun ProfilePickerScreen(onDone: () -> Unit, onBack: () -> Unit, modifier: Modifi
     // L'attente et l'échec se disent ensuite sous le formulaire, resté derrière.
     draft?.original?.takeIf { confirmingDelete }?.let { target ->
         ConfirmDialog(
-            stringResource(R.string.profiles_delete_title, target.name), stringResource(R.string.profiles_delete_body), stringResource(R.string.profiles_delete_confirm),
+            stringResource(R.string.profiles_delete_title), stringResource(R.string.profiles_delete_body, target.name), stringResource(R.string.list_delete),
             onClose = { confirmingDelete = false },
-            cancelLabel = stringResource(R.string.profiles_delete_keep),
             onConfirm = ::delete,
         )
     }

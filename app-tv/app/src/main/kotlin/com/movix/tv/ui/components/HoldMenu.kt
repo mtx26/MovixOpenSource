@@ -45,7 +45,8 @@ import com.movix.tv.R
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 
-class HoldAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+/** [selected] : déjà fait, icône rouge. */
+class HoldAction(val icon: ImageVector, val label: String, val selected: Boolean = false, val onClick: () -> Unit)
 
 /** Menu de l'appui long sur une carte ; [imageUrl] `null` : image cachée par l'anti-spoil. Retour le ferme. */
 @Composable
@@ -95,7 +96,7 @@ private fun ActionRow(action: HoldAction, modifier: Modifier, onClick: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        Image(rememberVectorPainter(action.icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(fg))
+        Image(rememberVectorPainter(action.icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (action.selected) MovixColors.Red else fg))
         Text(action.label, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

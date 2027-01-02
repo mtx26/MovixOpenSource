@@ -212,21 +212,21 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             onOk={() => (tv ? play(from.season, from.episode) : play())}
           />
           {video && <Button icon="film" label={t('action_trailer')} onOk={() => nav.open('trailer', { video: video.key, name: video.name })} />}
-          <Button class={listable ? '' : 'no'} icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => listable && shelves.toggle('watchlist', d)} />
+          <Button class={listable ? '' : 'no'} icon="mark" full={listed} lit={listed} label={t('nav_watchlist')} onOk={() => listable && shelves.toggle('watchlist', d)} />
           {(filmAlert || awaited.length > 0) && (
             <Button icon="bell" full={!!filmAlert} label={t(filmAlert ? 'alert_active' : 'alert_add')} onOk={() => (filmAlert ? removeMovieAlert(id) : setAsking(awaited.length > 1 ? 'which' : awaited[0]))} />
           )}
           {tv && (showAlert || (!!d.status && !ended)) && (
             <Button icon="bell" full={!!showAlert} label={t(showAlert ? 'alert_active' : 'alert_add')} onOk={() => (showAlert ? removeShowAlert(id) : setAsking('show'))} />
           )}
-          <IconButton icon="heart" full={liked} label={t(liked ? 'action_favorite_remove' : 'action_favorite_add')} onOk={() => shelves.toggle('favorites', d)} />
+          <IconButton icon="heart" full={liked} lit={liked} label={t('library_favorites')} onOk={() => shelves.toggle('favorites', d)} />
           <IconButton
-            icon="eye"
-            full={seen}
-            label={t(seen ? 'action_watched_remove' : 'action_watched_add')}
+            icon="check"
+            lit={seen}
+            label={t('library_watched')}
             onOk={() => toggleMarked(d, !seen)}
           />
-          <IconButton icon="mark" full={shelves.lists().some((l) => shelves.inList(l, d))} label={t('action_lists')} onOk={() => nav.open('lists', { item: d })} />
+          <IconButton icon="listplus" lit={shelves.lists().some((l) => shelves.inList(l, d))} label={t('action_lists')} onOk={() => nav.open('lists', { item: d })} />
           <CineButton center={d} />
           <IconButton icon="thumb" full={!!votes && votes.userVote === 'like'} label={t('vote_like')} count={votes ? votes.likes : undefined} onOk={() => vote('like')} />
           <IconButton class="flip" icon="thumb" full={!!votes && votes.userVote === 'dislike'} label={t('vote_dislike')} count={votes ? votes.dislikes : undefined} onOk={() => vote('dislike')} />
@@ -301,7 +301,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           actions={[
             ...(undated ? [] : [soon
               ? { icon: 'bell', full: alerted, label: t(alerted ? 'alert_active' : 'alert_add'), onOk: () => setJson(ALERTS, toggleAlert(alerts(), d, season, held, held.airDate!)) }
-              : { icon: heldSeen ? 'eyeoff' : 'eye', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) }]),
+              : { icon: heldSeen ? 'eyeoff' : 'check', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) }]),
             // Marqué par erreur avant sa sortie : la marque se retire.
             ...((soon || undated) && heldSeen ? [{ icon: 'eyeoff', label: t('action_watched_remove'), onOk: () => mark([held], false) }] : []),
             ...((season > 1 || before) && !soon && !undated ? [{ icon: 'check', label: t('action_watched_upto'), onOk: () => void markUpTo(d, season, held.number).then((done) => done || setNotice('watched_upto_failed')) }] : []),

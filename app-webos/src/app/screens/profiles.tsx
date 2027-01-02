@@ -165,12 +165,12 @@ export function ProfilesScreen({ manage, code: given }: { manage?: boolean; code
   const askDelete = (old: account.Profile) => {
     setError('');
     nav.open('ask', {
-      title: t('profiles_delete_title', old.name),
-      body: t('profiles_delete_body'),
+      title: t('profiles_delete_title'),
+      body: t('profiles_delete_body', old.name),
       actions: [
-        { label: t('profiles_delete_keep'), onOk: () => nav.close() },
+        { label: t('list_cancel'), onOk: () => nav.close() },
         {
-          label: t('profiles_delete_confirm'),
+          label: t('list_delete'),
           onOk: () => {
             nav.close();
             remove();

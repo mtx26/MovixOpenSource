@@ -248,7 +248,7 @@ struct ProfileStatusLine: View {
     }
 }
 
-/// Confirmation de la suppression : « Garder le profil » a le focus.
+/// Confirmation de la suppression : « Annuler » a le focus.
 struct ProfileDeleteConfirm: View {
     let profile: LinkedProfile
     let siteHost: String?
@@ -266,20 +266,20 @@ struct ProfileDeleteConfirm: View {
         VStack(alignment: .leading, spacing: 32) {
             HStack(spacing: 28) {
                 ProfileAvatar(profile: profile, siteHost: siteHost, size: 96)
-                Text("Supprimer « \(profile.name) » ?")
+                Text("Supprimer ce profil ?")
                     .font(Theme.display(44))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
             }
-            Text("Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.")
+            Text("« \(profile.name) », son historique et ses listes seront effacés partout.")
                 .font(Theme.body(27))
                 .lineSpacing(8)
                 .foregroundStyle(Theme.textSoft)
             HStack(spacing: Theme.Layout.buttonSpacing) {
-                Button(action: onKeep) { Text("Garder le profil") }
+                Button(action: onKeep) { Text("Annuler") }
                     .buttonStyle(PillButtonStyle())
                     .focused($focus, equals: .keep)
-                Button(action: onConfirm) { Text("Supprimer définitivement") }
+                Button(action: onConfirm) { Text("Supprimer") }
                     .buttonStyle(PillButtonStyle())
                     .focused($focus, equals: .delete)
             }

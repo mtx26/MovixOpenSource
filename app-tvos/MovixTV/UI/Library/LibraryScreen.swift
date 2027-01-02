@@ -212,10 +212,10 @@ struct LibraryScreen: View {
     private var emptyMessage: LocalizedStringKey {
         switch tab {
         case .shelf(.watchlist): "Ta liste est vide. Ajoute un film ou une série depuis sa fiche."
-        case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
-        case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
-        case .inProgress: "Les films et les séries commencés arrivent ici."
-        case .alerts: "Visite la fiche d'une série ou d'un film à venir et active son alerte."
+        case .shelf(.favorites): "Tu n'as pas encore de favoris. Ajoute un favori depuis une fiche, avec le cœur."
+        case .shelf(.watched): "Aucun titre vu. Les films que tu finis et les séries dont tu as vu tous les épisodes sortis arrivent ici."
+        case .inProgress: "Rien en cours. Lance un film ou un épisode : il apparaîtra ici tant que tu ne l'as pas fini."
+        case .alerts: "Aucune alerte configurée. Visite la fiche d'une série ou d'un film à venir et active son alerte."
         case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."
         }
     }

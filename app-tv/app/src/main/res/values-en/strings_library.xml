@@ -3,13 +3,12 @@
     <string name="library_favorites">Favorites</string>
     <string name="library_watched">Watched</string>
     <string name="library_in_progress">In progress</string>
-    <string name="library_empty_in_progress">The movies and shows you start appear here.</string>
+    <string name="library_empty_in_progress">Nothing in progress. Start a movie or an episode: it shows up here until you finish it.</string>
     <string name="library_new_season">New season</string>
     <string name="action_retire">Remove</string>
-    <string name="library_empty_favorites">Add a favorite from a title\'s page, with the heart.</string>
-    <string name="library_empty_watched">Movies and shows you\'ve watched in full show up here.</string>
+    <string name="library_empty_favorites">You don\'t have any favorites yet. Add a favorite from a title\'s page, with the heart.</string>
+    <string name="library_empty_watched">Nothing finished yet. Movies you finish and shows with every released episode watched land here.</string>
     <string name="library_empty_list">This list is empty. Add a title from its page, with the “Lists” button.</string>
-    <string name="action_favorite_add">Favorite</string>
     <string name="action_favorite_remove">Remove from favorites</string>
     <string name="action_lists">Lists</string>
     <string name="vote_like">Like</string>

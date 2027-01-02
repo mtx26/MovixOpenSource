@@ -751,12 +751,12 @@
         }
       }
     },
-    "Visite la fiche d'une série ou d'un film à venir et active son alerte." : {
+    "Aucune alerte configurée. Visite la fiche d'une série ou d'un film à venir et active son alerte." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the page of an upcoming show or movie and turn on its alert."
+            "value" : "No alerts configured. Open the page of an upcoming show or movie and turn on its alert."
           }
         }
       }
@@ -1111,12 +1111,12 @@
         }
       }
     },
-    "Les films et les séries commencés arrivent ici." : {
+    "Rien en cours. Lance un film ou un épisode : il apparaîtra ici tant que tu ne l'as pas fini." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The movies and shows you start appear here."
+            "value" : "Nothing in progress. Start a movie or an episode: it shows up here until you finish it."
           }
         }
       }
@@ -2316,12 +2316,12 @@
         }
       }
     },
-    "Ajoute un favori depuis une fiche, avec le cœur." : {
+    "Tu n'as pas encore de favoris. Ajoute un favori depuis une fiche, avec le cœur." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add a favorite from a title's page, with the heart."
+            "value" : "You don't have any favorites yet. Add a favorite from a title's page, with the heart."
           }
         }
       }
@@ -4375,16 +4375,6 @@
         }
       }
     },
-    "Garder le profil" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep profile"
-          }
-        }
-      }
-    },
     "genre-10759" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5142,12 +5132,12 @@
         }
       }
     },
-    "Les films et les séries vus en entier arrivent ici." : {
+    "Aucun titre vu. Les films que tu finis et les séries dont tu as vu tous les épisodes sortis arrivent ici." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Movies and shows you've watched in full show up here."
+            "value" : "Nothing finished yet. Movies you finish and shows with every released episode watched land here."
           }
         }
       }
@@ -7404,12 +7394,12 @@
         }
       }
     },
-    "Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
+    "« %@ », son historique et ses listes seront effacés partout." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Its history, Continue watching and watchlist will be erased for good, on the TV and on the website. This can't be undone."
+            "value" : "“%@”, its history and lists will be erased everywhere."
           }
         }
       }
@@ -7574,16 +7564,6 @@
         }
       }
     },
-    "Supprimer définitivement" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete permanently"
-          }
-        }
-      }
-    },
     "Supprimer la clé" : {
       "localizations" : {
         "en" : {
@@ -7604,12 +7584,12 @@
         }
       }
     },
-    "Supprimer « %@ » ?" : {
+    "Supprimer ce profil ?" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete “%@”?"
+            "value" : "Delete this profile?"
           }
         }
       }
@@ -8393,16 +8373,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking… %lld/%lld"
-          }
-        }
-      }
-    },
-    "Vérifie la connexion de la télé, puis réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the TV's connection, then try again."
           }
         }
       }

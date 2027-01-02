@@ -42,6 +42,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -244,6 +246,7 @@ fun PillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    /** Allumé : icône rouge. */
     selected: Boolean = false,
     trailing: ImageVector? = null,
     /** Fond hors focus. */
@@ -266,6 +269,7 @@ fun PillButton(
             .pressScale(press)
             .clip(RoundedCornerShape(999.dp))
             .background(bg)
+            .semantics { if (selected) this.selected = true }
             .clickable(interactionSource = source, indication = null, onClick = { if (enabled) onClick() })
             .height(36.dp)
             .padding(horizontal = 16.dp),
@@ -274,7 +278,7 @@ fun PillButton(
     ) {
         if (busy) Spinner(diameter = 16.dp, color = fg)
         else if (icon != null) {
-            Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(fg))
+            Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (selected) MovixColors.Red else fg))
         }
         Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (trailing != null) Image(rememberVectorPainter(trailing), null, Modifier.size(12.dp), colorFilter = ColorFilter.tint(fg))
@@ -283,11 +287,11 @@ fun PillButton(
 
 /**
  * Bouton rond : son nom apparaît au focus, pour garder la place des autres.
- * [count] : nombre toujours affiché ; [flipped] : icône retournée.
+ * [count] : nombre toujours affiché ; [flipped] : icône retournée ; [selected] : allumé, icône rouge.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun IconPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null, flipped: Boolean = false) {
+fun IconPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null, flipped: Boolean = false, selected: Boolean = false) {
     val whole = remember { BringIntoViewRequester() }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -301,13 +305,14 @@ fun IconPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Mo
             .pressScale(press)
             .clip(RoundedCornerShape(999.dp))
             .background(if (focused) MovixColors.Text else MovixColors.Chip)
+            .semantics { if (selected) this.selected = true }
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .height(36.dp)
             .padding(start = if (focused || count != null) 12.dp else 10.dp, end = if (count != null) 12.dp else if (focused) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (focused) 8.dp else 6.dp),
     ) {
-        Image(rememberVectorPainter(icon), label, Modifier.size(16.dp).rotate(if (flipped) 180f else 0f), colorFilter = ColorFilter.tint(fg))
+        Image(rememberVectorPainter(icon), label, Modifier.size(16.dp).rotate(if (flipped) 180f else 0f), colorFilter = ColorFilter.tint(if (selected) MovixColors.Red else fg))
         if (focused) Text(label, style = MovixType.Button.copy(color = fg), maxLines = 1)
         if (count != null) Text("$count", style = MovixType.Button.copy(color = if (focused) fg.copy(alpha = 0.65f) else fg), maxLines = 1)
     }

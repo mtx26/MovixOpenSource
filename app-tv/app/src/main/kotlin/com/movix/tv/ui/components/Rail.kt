@@ -60,7 +60,7 @@ private val Entries = listOf(
     RailEntry(Section.EXPLORE, MovixIcons.Compass, R.string.nav_explore),
     RailEntry(Section.LIVE, MovixIcons.Live, R.string.nav_live),
     RailEntry(Section.PARTY, MovixIcons.People, R.string.nav_party),
-    RailEntry(Section.WATCHLIST, MovixIcons.Plus, R.string.nav_watchlist),
+    RailEntry(Section.WATCHLIST, MovixIcons.Mark, R.string.nav_watchlist),
 )
 private val SettingsEntry = RailEntry(Section.SETTINGS, MovixIcons.Gear, R.string.nav_settings)
 

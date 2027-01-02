@@ -212,10 +212,7 @@ struct DetailsScreen: View {
                         .buttonStyle(PillButtonStyle())
                     }
 
-                    Button { model.toggleWatchlist(details.item) } label: {
-                        Label(inList ? "Retirer de « À voir »" : "À voir", systemImage: inList ? "checkmark" : "plus")
-                    }
-                    .buttonStyle(PillButtonStyle())
+                    WatchlistButton(on: inList) { model.toggleWatchlist(details.item) }
                     .disabled(!model.canWatchlist(details.item, inProgress: inProgress))
 
                     MovieAlertButton(item: details.item, releases: details.releases)

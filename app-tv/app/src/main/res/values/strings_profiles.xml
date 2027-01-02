@@ -21,10 +21,8 @@
     <string name="profiles_delete">Supprimer le profil</string>
     <string name="profiles_delete_current">Le profil en cours d\'utilisation ne peut pas être supprimé : passe d\'abord sur un autre profil.</string>
     <string name="profiles_delete_last">Le dernier profil du compte ne peut pas être supprimé.</string>
-    <string name="profiles_delete_title">Supprimer « %1$s » ?</string>
-    <string name="profiles_delete_body">Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé.</string>
-    <string name="profiles_delete_keep">Garder le profil</string>
-    <string name="profiles_delete_confirm">Supprimer définitivement</string>
+    <string name="profiles_delete_title">Supprimer ce profil ?</string>
+    <string name="profiles_delete_body">« %1$s », son historique et ses listes seront effacés partout.</string>
     <string name="profiles_deleting">Suppression du profil…</string>
     <string name="profiles_delete_refused">Le serveur a refusé la suppression. Rien n\'a changé.</string>
 

@@ -55,7 +55,7 @@ const Drawn = ({ pick, failed, children }: { pick: Item | null; failed: Failure;
 const Later = ({ item }: { item: Item }) => {
   if (!canWatchlist(item)) return null;
   const listed = shelves.has('watchlist', item);
-  return <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', item)} />;
+  return <Button icon="mark" full={listed} lit={listed} label={t('nav_watchlist')} onOk={() => shelves.toggle('watchlist', item)} />;
 };
 
 /** Un titre tiré parmi les populaires, à ouvrir ou à relancer ; ou choisi par le questionnaire. */

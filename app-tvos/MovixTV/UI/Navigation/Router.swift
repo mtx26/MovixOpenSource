@@ -15,7 +15,7 @@ enum Section: String, CaseIterable, Hashable {
         case .explore: "safari"
         case .live: "antenna.radiowaves.left.and.right"
         case .party: "person.2"
-        case .watchlist: "plus"
+        case .watchlist: "bookmark"
         case .settings: "gearshape"
         }
     }

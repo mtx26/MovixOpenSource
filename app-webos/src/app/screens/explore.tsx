@@ -190,9 +190,9 @@ export function SagaScreen({ id }: { id: number }) {
               onOk={() => start({ type: 'movie', id: film.id, title: film.title, backdrop: film.backdrop })}
             />
           )}
-          <Button auto={!film} icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', entry)} />
-          <IconButton icon="heart" full={liked} label={t(liked ? 'action_favorite_remove' : 'action_favorite_add')} onOk={() => shelves.toggle('favorites', entry)} />
-          <IconButton icon="mark" full={shelves.lists().some((x) => shelves.inList(x, entry))} label={t('action_lists')} onOk={() => nav.open('lists', { item: entry })} />
+          <Button auto={!film} icon="mark" full={listed} lit={listed} label={t('nav_watchlist')} onOk={() => shelves.toggle('watchlist', entry)} />
+          <IconButton icon="heart" full={liked} lit={liked} label={t('library_favorites')} onOk={() => shelves.toggle('favorites', entry)} />
+          <IconButton icon="listplus" lit={shelves.lists().some((x) => shelves.inList(x, entry))} label={t('action_lists')} onOk={() => nav.open('lists', { item: entry })} />
         </div>
       </div>
       <div style={{ height: '28px' }} />

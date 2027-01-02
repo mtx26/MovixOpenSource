@@ -184,15 +184,12 @@ struct SagaScreen: View {
                 .buttonStyle(PillButtonStyle())
                 .focused($button, equals: .play)
             }
-            Button { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) } label: {
-                Label(listed ? "Retirer de « À voir »" : "À voir", systemImage: listed ? "checkmark" : "plus")
-            }
-            .buttonStyle(PillButtonStyle())
+            WatchlistButton(on: listed) { model.store.setAll(Library.toggleSaga(model.store.values, .watchlist, saga)) }
             .focused($button, equals: .list)
-            IconAction(title: favorite ? "Retirer des favoris" : "Favori", icon: favorite ? "heart.fill" : "heart") {
+            IconAction(title: "Favoris", icon: favorite ? "heart.fill" : "heart", on: favorite) {
                 model.store.setAll(Library.toggleSaga(model.store.values, .favorites, saga))
             }
-            IconAction(title: "Listes", icon: inList ? "bookmark.fill" : "bookmark") { router.overlay = .lists(saga.listItem) }
+            IconAction(title: "Listes", icon: "text.badge.plus", on: inList) { router.overlay = .lists(saga.listItem) }
         }
         .focusSection()
     }

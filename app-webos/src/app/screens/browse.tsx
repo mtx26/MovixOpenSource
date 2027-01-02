@@ -266,14 +266,15 @@ function shelfActions(item: Item, started = false): Action[] {
   const liked = shelves.has('favorites', item);
   const seen = isMarked(item);
   return [
-    ...(listed || (!started && canWatchlist(item)) ? [{ icon: listed ? 'check' : 'plus', label: t(listed ? 'action_watchlist_remove' : 'menu_watchlist_add'), onOk: () => shelves.toggle('watchlist', item) }] : []),
-    { icon: 'heart', label: t(liked ? 'action_favorite_remove' : 'menu_favorite_add'), onOk: () => shelves.toggle('favorites', item) },
+    ...(listed || (!started && canWatchlist(item)) ? [{ icon: 'mark', full: listed, lit: listed, label: t(listed ? 'action_watchlist_remove' : 'menu_watchlist_add'), onOk: () => shelves.toggle('watchlist', item) }] : []),
+    { icon: 'heart', full: liked, lit: liked, label: t(liked ? 'action_favorite_remove' : 'menu_favorite_add'), onOk: () => shelves.toggle('favorites', item) },
     {
-      icon: seen ? 'eyeoff' : 'eye',
+      icon: 'check',
+      lit: seen,
       label: t(seen ? 'action_watched_remove' : 'action_watched_add'),
       onOk: () => toggleMarked(item, !seen),
     },
-    { icon: 'mark', label: t('list_add_title'), onOk: () => nav.open('lists', { item }) },
+    { icon: 'listplus', label: t('list_add_title'), onOk: () => nav.open('lists', { item }) },
   ];
 }
 /** Appui long sur une affiche. */

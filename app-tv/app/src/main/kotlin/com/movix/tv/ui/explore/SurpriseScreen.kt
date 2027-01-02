@@ -275,10 +275,11 @@ private fun Later(item: MediaItem, modifier: Modifier) {
     if (!WatchMarks.canWatchlist(values, entry)) return
     val listed = Shelves.has(values, Shelf.WATCHLIST, entry)
     PillButton(
-        stringResource(if (listed) R.string.action_watchlist_remove else R.string.action_watchlist_add),
+        stringResource(R.string.nav_watchlist),
         { container.appScope.launch { container.store.update(Shelf.WATCHLIST.key(entry.type)!!) { Shelves.toggle(it, entry) } } },
         modifier,
-        icon = if (listed) MovixIcons.Check else MovixIcons.Plus,
+        icon = if (listed) MovixIcons.MarkFull else MovixIcons.Mark,
+        selected = listed,
     )
 }
 
