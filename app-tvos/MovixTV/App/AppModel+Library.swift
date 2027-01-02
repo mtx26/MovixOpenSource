@@ -78,6 +78,10 @@ extension AppModel {
 
     func renameList(_ id: String, _ name: String) { store.setAll(Library.renameList(store.values, id, name: name)) }
 
+    func orderLists(_ ids: [String]) { store.setAll(Library.orderLists(store.values, ids)) }
+
+    func order(_ keys: [String], inList id: String) { store.setAll(Library.orderItems(store.values, list: id, keys)) }
+
     func deleteList(_ id: String) { store.setAll(Library.deleteList(store.values, id)) }
 }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Parties de « Ma liste ».
+/// Parties de la bibliothèque.
 enum LibraryPart: Hashable {
     case shelf(Shelf)
     case watching
@@ -24,6 +24,8 @@ struct LibraryScreen: View {
     /// « En cours » ; `nil` : pas encore lu.
     @State private var loaded: AppModel.InProgress?
     @State private var loadedProfile: String?
+    /// Films ou séries seulement ; `nil` : tout.
+    @State private var type: MediaType?
 
     private enum Naming { case new, rename }
 
@@ -63,7 +65,7 @@ struct LibraryScreen: View {
 
     /// Sagas rangées dans la partie ouverte.
     private var sagas: [Saga] {
-        guard model.accounts.ageLimit == 0 else { return [] }
+        guard model.accounts.ageLimit == 0, type != .tv else { return [] }
         return switch part {
         case .shelf(.watched), .watching, .lists: []
         case .shelf(let shelf): Library.sagas(model.store.values, shelf)
@@ -75,7 +77,8 @@ struct LibraryScreen: View {
         let all = stored
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
         let waiting = part == .watching && loaded == nil
-        let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : allowed[key]
+        let known = waiting ? nil : model.accounts.ageLimit == 0 ? all : allowed[key]
+        let items = known?.filter { type == nil || $0.type == type }
         let entries = Dictionary(started.map { ($0.mediaKey, $0) }) { first, _ in first }
         // Une vraie liste : le balayage pour retirer vient du système.
         List {
@@ -102,7 +105,17 @@ struct LibraryScreen: View {
                     Button { ask(.new, "") } label: { Label("Nouvelle liste", systemImage: "plus") }
                         .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
                 } else if let items {
-                    if items.isEmpty, sagas.isEmpty {
+                    if known?.isEmpty == false || type != nil {
+                        Picker("Type", selection: $type) {
+                            Text("Tout").tag(MediaType?.none)
+                            Text("Films").tag(MediaType?.some(.movie))
+                            Text("Séries").tag(MediaType?.some(.tv))
+                        }
+                        .pickerStyle(.segmented).padding(.horizontal, Ink.side)
+                    }
+                    if items.isEmpty, sagas.isEmpty, type != nil {
+                        StateView(icon: "line.3.horizontal.decrease", title: "Rien ne correspond à ces filtres.")
+                    } else if items.isEmpty, sagas.isEmpty {
                         StateView(icon: "bookmark", title: all.isEmpty ? "C'est vide pour l'instant" : "Rien pour ce profil ici",
                                   detail: all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
                     }
@@ -116,22 +129,30 @@ struct LibraryScreen: View {
             .listRowBackground(Color.clear)
             if part == .lists {
                 ForEach(model.customLists) { listRow($0) }
+                    .onMove { from, to in
+                        var ids = model.customLists.map(\.id)
+                        ids.move(fromOffsets: from, toOffset: to)
+                        model.orderLists(ids)
+                    }
             } else {
                 ForEach(items ?? [], id: \.key) { item in
-                    LibraryRow(item: item, entry: entries[item.key])
+                    LibraryRow(item: item, entry: entries[item.key], moves: list != nil)
                         .listRowInsets(EdgeInsets(top: 10, leading: Ink.side, bottom: 10, trailing: Ink.side))
                         .listRowBackground(Color.clear)
                         .listRowSeparatorTint(Ink.line)
                         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                         .swipeActions { Button("Retirer", systemImage: "trash", role: .destructive) { remove(item, entries[item.key]) } }
+                        .accessibilityActions { if list != nil { moveActions { shift(item.key, by: $0, in: (items ?? []).map(\.key)) } } }
                 }
+                // Seules les listes perso ont un ordre choisi.
+                .onMove(perform: itemMove((items ?? []).map(\.key)))
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, 24, for: .scrollContent)
         .background(Ink.background)
-        .navigationTitle(Text("Ma liste"))
+        .navigationTitle(Text("Bibliothèque"))
         .toolbarTitleDisplayMode(.inlineLarge)
         .task { model.tidyWatchlist() }
         .task(id: StartedKey(open: part == .watching, profileId: model.accounts.account?.profileId)) {
@@ -182,16 +203,52 @@ struct LibraryScreen: View {
 
     private func listRow(_ list: CustomList) -> some View {
         Button { router.libraryPart = .list(list.id) } label: {
-            HStack {
-                Text(verbatim: list.name).font(.headline).lineLimit(1)
-                Spacer()
-                Text(verbatim: "\(list.items.count)").foregroundStyle(Ink.muted)
-                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Ink.muted)
+            HStack(spacing: 14) {
+                let posters = list.items.compactMap(\.posterPath).prefix(3)
+                if !posters.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(Array(posters.enumerated()), id: \.offset) { _, path in
+                            RemoteImage(url: TmdbImage.poster(path), maxPixel: 200, placeholder: Ink.waiting)
+                                .frame(width: 40, height: 60).clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                    }
+                    .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: list.name).font(.headline).lineLimit(1)
+                    Text("^[\(list.items.count) titre](inflect: true)").font(.footnote).foregroundStyle(Ink.muted)
+                }
+                Spacer(minLength: 0)
+                Grip()
             }
-            .foregroundStyle(.white).frame(minHeight: 48).contentShape(.rect)
+            .foregroundStyle(.white).frame(minHeight: 60).contentShape(.rect)
         }
+        .accessibilityActions { moveActions { step in
+            let ids = model.customLists.map(\.id)
+            if let moved = ids.shifting(list.id, by: step) { model.orderLists(moved) }
+        } }
         .listRowBackground(Color.clear)
         .listRowSeparatorTint(Ink.line)
+    }
+
+    /// Ranger sans glisser, avec VoiceOver.
+    @ViewBuilder
+    private func moveActions(_ move: @escaping (Int) -> Void) -> some View {
+        Button("Monter") { move(-1) }
+        Button("Descendre") { move(1) }
+    }
+
+    private func itemMove(_ keys: [String]) -> ((IndexSet, Int) -> Void)? {
+        guard let list else { return nil }
+        return { from, to in
+            var keys = keys
+            keys.move(fromOffsets: from, toOffset: to)
+            model.order(keys, inList: list.id)
+        }
+    }
+
+    private func shift(_ key: String, by step: Int, in keys: [String]) {
+        if let list, let moved = keys.shifting(key, by: step) { model.order(moved, inList: list.id) }
     }
 
     private func remove(_ item: MediaItem, _ entry: ContinueEntry?) {
@@ -248,11 +305,13 @@ struct LibraryScreen: View {
     }
 }
 
-/// Un titre de « Ma liste » : toucher ouvre la fiche, le rond lance la lecture, appui long ouvre le menu.
+/// Un titre de la bibliothèque : toucher ouvre la fiche, le rond lance la lecture, appui long ouvre le menu.
 private struct LibraryRow: View {
     let item: MediaItem
     /// Titre en cours : où il en est.
     let entry: ContinueEntry?
+    /// Titre d'une liste perso : on le range en tenant les trois traits.
+    var moves = false
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var details: Details?
@@ -270,14 +329,16 @@ private struct LibraryRow: View {
             Button { router.open(shown) } label: { title.contentShape(.rect) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("poster")
+                // Sur le titre seul : ailleurs, l'appui long range la ligne.
+                .titleMenu(shown, started: entry, preview: AnyView(title.frame(width: 300).padding(14).background(Ink.card)))
             Button { if let entry { router.launch(entry, model: model) } else { router.launch(shown, model: model) } } label: {
                 Image(systemName: "play.fill").foregroundStyle(.white).frame(width: 44, height: 44).background(Ink.card, in: Circle())
             }
             .accessibilityLabel(Text(entry == nil ? "Regarder" : "Reprendre"))
+            if moves { Grip() }
         }
         // Deux boutons dans une ligne : sans style, la ligne entière les toucherait ensemble.
         .buttonStyle(PressStyle())
-        .titleMenu(shown, started: entry, preview: AnyView(title.frame(width: 300).padding(14).background(Ink.card)))
         .task(id: model.catalogRevision) { details = try? await model.catalog.details(type: item.type, id: item.id) }
     }
 
@@ -299,6 +360,24 @@ private struct LibraryRow: View {
             }
             Spacer(minLength: 0)
         }
+    }
+}
+
+/// Trois traits d'une ligne qui se déplace.
+private struct Grip: View {
+    var body: some View {
+        Image(systemName: "line.3.horizontal").font(.body.weight(.medium)).foregroundStyle(Ink.muted)
+            .frame(width: 30, height: 44).contentShape(.rect).accessibilityHidden(true)
+    }
+}
+
+private extension [String] {
+    /// L'élément déplacé d'un rang ; `nil` au bout de la liste.
+    func shifting(_ value: String, by step: Int) -> [String]? {
+        guard let index = firstIndex(of: value), indices.contains(index + step) else { return nil }
+        var out = self
+        out.swapAt(index, index + step)
+        return out
     }
 }
 

@@ -8,7 +8,7 @@ enum AppTab: String, CaseIterable {
         switch self {
         case .home: "Accueil"
         case .explore: "Explorer"
-        case .library: "Ma liste"
+        case .library: "Bibliothèque"
         case .profile: "Profil"
         case .search: "Recherche"
         }
@@ -72,7 +72,7 @@ final class Router {
     private(set) var joining = false
     /// Hausse quand on retouche l'onglet ouvert, déjà à sa première page : elle remonte en haut.
     private(set) var scrollsToTop = 0
-    /// Partie de « Ma liste » à ouvrir, depuis le profil.
+    /// Partie de la bibliothèque à ouvrir, depuis le profil.
     var libraryPart: LibraryPart = .shelf(.watchlist)
 
     var path: [Route] {

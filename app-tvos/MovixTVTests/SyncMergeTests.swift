@@ -152,6 +152,17 @@ struct SyncMergeTests {
         #expect(SyncMerge.ops(key: "watchlist_tv", value: "[]", base: nil).isEmpty)
     }
 
+    /// Les deltas rangeraient à la fin ce qui a changé : l'ordre choisi serait perdu.
+    @Test func reorderedCustomListsAreSentWhole() {
+        let a = #"{"id":"1","items":[],"name":"A"}"#, b = #"{"id":"2","items":[],"name":"B"}"#, b2 = #"{"id":"2","items":[],"name":"C"}"#
+        #expect(SyncMerge.ops(key: "custom_lists", value: "[\(b),\(a)]", base: "[\(a),\(b)]") == [SyncOp(key: "custom_lists", value: "[\(b),\(a)]")])
+        // Dernière liste renommée : sa place ne change pas, les deltas suffisent.
+        #expect(SyncMerge.ops(key: "custom_lists", value: "[\(a),\(b2)]", base: "[\(a),\(b)]") == [
+            SyncOp(key: "custom_lists", change: .arrayRemove(b)),
+            SyncOp(key: "custom_lists", change: .arrayAdd(b2)),
+        ])
+    }
+
     @Test func objectChangesBecomeAPatch() {
         #expect(SyncMerge.ops(key: "watched_episodes_tv_1", value: #"{"S1E1":true,"S1E2":true}"#, base: #"{"S1E1":true,"S1E9":true}"#) == [
             SyncOp(key: "watched_episodes_tv_1", change: .objPatch(#"{"set":{"S1E2":true}}"#)),

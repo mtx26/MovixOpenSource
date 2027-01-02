@@ -10,7 +10,7 @@ Appli iPhone native (Swift, SwiftUI, AVPlayer), pour iOS 17 ou plus. Elle ne pas
 | `Home/`, `Search/`, `Explore/` | Accueil, recherche, filtres, calendrier, sagas, listes partagées |
 | `Title/`, `Comments/` | Fiche, personne, commentaires |
 | `Player/`, `Party/`, `Live/` | Lecteur, WatchParty, TV en direct |
-| `Library/`, `Downloads/` | Ma liste, alertes, téléchargements |
+| `Library/`, `Downloads/` | Bibliothèque, alertes, téléchargements |
 | `Account/`, `Settings/` | Connexion, profils, code parental, paramètres |
 | `Kit/` | Couleurs, boutons et cartes communs |
 

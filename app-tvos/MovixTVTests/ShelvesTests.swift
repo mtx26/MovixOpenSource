@@ -93,6 +93,17 @@ struct ShelvesTests {
         #expect(Library.customLists(values).isEmpty)
     }
 
+    /// Nouvel ordre : ce qui n'est pas montré (saga, liste abîmée) garde sa place.
+    @Test func customListsAndTheirTitlesAreReordered() throws {
+        var values = ["custom_lists": #"[{"id":"1","name":"A","items":[{"id":1,"type":"movie"},{"id":9,"type":"collection"},{"id":1,"type":"tv"},{"id":2,"type":"movie"}]},{"name":"abîmée"},{"id":"2","name":"B","items":[]}]"#]
+        apply(Library.orderItems(values, list: "1", ["movie:2", "movie:1", "tv:1"]), to: &values)
+        #expect(Library.customLists(values).first?.items.map { "\($0.type):\($0.id)" } == ["movie:2", "collection:9", "movie:1", "tv:1"])
+        apply(Library.orderLists(values, ["2", "1"]), to: &values)
+        #expect(Library.customLists(values).map(\.id) == ["2", "1"])
+        let raw = try #require(try JSONSerialization.jsonObject(with: Data(values["custom_lists"]!.utf8)) as? [[String: Any]])
+        #expect(raw.map { $0["name"] as? String } == ["B", "abîmée", "A"])
+    }
+
     /// Même liste changée sur la télé et sur le site : les titres sont réunis.
     @Test func customListsMergeTheirItems() {
         let list = { (name: String, ids: [Int]) in
