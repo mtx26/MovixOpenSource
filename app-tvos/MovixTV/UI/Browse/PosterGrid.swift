@@ -12,6 +12,9 @@ struct PosterGrid<Header: View>: View {
     var sagas: [PlacedSaga] = []
     /// Titres « En cours », par clé.
     var started: [String: ContinueEntry] = [:]
+    /// « Mes alertes » : une carte par alerte, à la place des titres, qui n'en donnent que l'affiche.
+    var alerts: [PendingAlert]?
+    var onAlert: ((PendingAlert) -> Void)?
     var onReachEnd: (() -> Void)?
     /// Chargement en échec : « Réessayer », à la place de la grille vide ou sous les titres déjà là.
     var onRetry: (() -> Void)?
@@ -35,16 +38,22 @@ struct PosterGrid<Header: View>: View {
     private enum Cell: Identifiable {
         case title(Int, MediaItem)
         case saga(Saga)
+        case alert(PendingAlert, MediaItem)
 
         var id: String {
             switch self {
             case .title(_, let item): item.key
             case .saga(let saga): "saga:\(saga.id)"
+            case .alert(let alert, _): alert.id
             }
         }
     }
 
     private var cells: [Cell] {
+        if let alerts {
+            let known = Dictionary(items.map { ($0.key, $0) }) { first, _ in first }
+            return alerts.compactMap { alert in known[alert.item.key].map { .alert(alert, $0) } }
+        }
         let titles = items.enumerated().map { Cell.title($0.offset, $0.element) }
         guard !sagas.isEmpty else { return titles }
         let placed = Dictionary(grouping: sagas) { min($0.before, items.count) }.mapValues { $0.map { Cell.saga($0.saga) } }
@@ -71,6 +80,8 @@ struct PosterGrid<Header: View>: View {
                                 case .saga(let saga):
                                     Button { router.path.append(.explore(.saga(saga))) } label: { PosterCard(item: saga.poster) }
                                         .accessibilityLabel(Text(verbatim: saga.title))
+                                case .alert(let alert, let item):
+                                    Button { onAlert?(alert) } label: { AlertCard(alert: alert, item: item) }
                                 }
                             }
                             .buttonStyle(CardButtonStyle())

@@ -95,6 +95,13 @@
     <string name="alert_same_day">Le jour même</string>
     <string name="alert_day_before">1 jour avant</string>
     <string name="alert_week_before">7 jours avant</string>
+    <string name="alerts_title">Mes alertes</string>
+    <string name="alerts_empty">Visite la fiche d’une série ou d’un film à venir et active son alerte.</string>
+    <string name="alert_tomorrow_mark">Demain</string>
+    <string name="alert_in_days">Dans %d jours</string>
+    <string name="alert_released">Déjà sorti</string>
+    <string name="alert_days_before">%d jours avant</string>
+    <string name="alert_remove">Supprimer l’alerte</string>
     <string name="menu_play">Regarder</string>
     <string name="menu_watchlist_add">Ajouter à « À voir »</string>
     <string name="menu_favorite_add">Ajouter aux favoris</string>

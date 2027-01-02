@@ -3,6 +3,7 @@ package com.movix.tv.data.explore
 import com.movix.tv.data.local.LocalStore
 import com.movix.tv.data.local.iso
 import com.movix.tv.data.movix.MovixApi
+import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbReleaseCountry
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -17,9 +18,27 @@ import kotlinx.serialization.json.put
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 /** Sortie d'un film attendue par son alerte ; [path] : mot du site et du serveur. */
 enum class MovieRelease(val path: String) { HOME("home"), CINEMA("cinema") }
+
+/** Une ligne de « Mes alertes » ; [release] : film seulement, [airDate] absent : pas encore de date. */
+data class PendingAlert(
+    val id: String,
+    val type: MediaType,
+    val titleId: Int,
+    val title: String,
+    val season: Int?,
+    val episode: Int?,
+    val release: MovieRelease?,
+    val wholeShow: Boolean,
+    val airDate: String?,
+    val daysBefore: Int,
+) {
+    /** Jours avant la sortie, comptés au calendrier ; négatif : déjà sortie. */
+    fun daysUntil(today: LocalDate): Int? = airDate?.let { ChronoUnit.DAYS.between(today, LocalDate.parse(it)).toInt() }
+}
 
 /** Prochain épisode daté d'une série. */
 data class NextEpisode(val season: Int, val episode: Int, val airDate: String)
@@ -100,6 +119,34 @@ object ReleaseAlerts {
         })).toString()
 
     fun removeShow(raw: String?, show: Int): String = JsonObject(readAlerts(raw) - showId(show)).toString()
+
+    /** « Mes alertes » : la prochaine sortie d'abord, sans date à la fin, comme sur le site. */
+    fun list(values: Map<String, String>): List<PendingAlert> = KEYS.flatMap { readAlerts(values[it]).entries }.mapNotNull { (id, value) ->
+        val alert = value as? JsonObject ?: return@mapNotNull null
+        val movie = alert.field("movieId")?.toIntOrNull()
+        PendingAlert(
+            id = id,
+            type = if (movie != null) MediaType.MOVIE else MediaType.TV,
+            titleId = movie ?: alert.field("showId")?.toIntOrNull() ?: return@mapNotNull null,
+            title = (alert.field("showName") ?: alert.field("title")).orEmpty(),
+            season = alert.field("season")?.toIntOrNull(),
+            episode = alert.field("episode")?.toIntOrNull(),
+            release = if (movie == null) null else MovieRelease.entries.firstOrNull { it.path == alert.field("release") } ?: MovieRelease.HOME,
+            wholeShow = isShow(alert),
+            airDate = day(alert.field("airDate")),
+            daysBefore = alert.field("notifyBeforeDays")?.toIntOrNull() ?: 0,
+        )
+    }.sortedBy { (it.airDate ?: "9") + it.id }
+
+    /** Clé où l'alerte [id] est rangée. */
+    fun keyOf(id: String) = if (id.startsWith("movie_")) MOVIES else if (id.startsWith("show_")) SHOWS else Explore.ALERTS
+
+    /** Change le rappel d'une alerte ; [daysBefore] absent : la supprime. */
+    fun edit(raw: String?, id: String, daysBefore: Int?): String {
+        val all = readAlerts(raw)
+        val alert = all[id] as? JsonObject
+        return JsonObject(if (daysBefore == null || alert == null) all - id else all + (id to JsonObject(alert + ("notifyBeforeDays" to JsonPrimitive(daysBefore))))).toString()
+    }
 
     /** Titre d'une alerte pour `GET /api/releases`. */
     fun key(alert: JsonObject): String? = alert.field("movieId")?.let { "movie:$it" }

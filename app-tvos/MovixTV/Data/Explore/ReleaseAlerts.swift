@@ -6,6 +6,30 @@ nonisolated enum MovieRelease: String, CaseIterable, Sendable { case home, cinem
 /// Prochain épisode daté d'une série.
 nonisolated struct DatedEpisode: Sendable { var season: Int, episode: Int, airDate: String }
 
+/// Une ligne de « Mes alertes » ; `release` : film seulement, `airDate` absent : pas encore de date.
+nonisolated struct PendingAlert: Identifiable, Equatable, Sendable {
+    let id: String
+    let type: MediaType
+    let titleId: Int
+    let title: String
+    let season: Int?, episode: Int?
+    let release: MovieRelease?
+    let wholeShow: Bool
+    let airDate: String?
+    var daysBefore: Int
+
+    /// Jours avant la sortie, comptés au calendrier ; négatif : déjà sortie.
+    func daysUntil(_ today: String = RowSpec.isoDay(Date())) -> Int? {
+        guard let from = ReleaseCalendar.date(today), let to = airDate.flatMap(ReleaseCalendar.date) else { return nil }
+        return Calendar(identifier: .gregorian).dateComponents([.day], from: from, to: to).day
+    }
+
+    /// Sans affiche : elle est lue sur TMDB.
+    var item: MediaItem {
+        MediaItem(id: titleId, type: type, title: title, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)
+    }
+}
+
 /// Alertes d'un film pas encore sorti ou de toute une série, et dates relues de toutes les alertes.
 /// Port de `movieRelease.ts` et `releaseAlerts.ts` du site, mêmes cas de test
 /// (`tests/fixtures/alertes-films.json`, `alertes-series.json`). Fonctions pures.
@@ -86,6 +110,32 @@ nonisolated enum ReleaseAlerts {
             guard let id = Library.int(alert["movieId"]), let day = day(alert["airDate"] as? String) else { return nil }
             return (id, MovieRelease(rawValue: alert["release"] as? String ?? "") ?? .home, day)
         }.sorted { ($0.airDate, $0.id) < ($1.airDate, $1.id) }
+    }
+
+    /// « Mes alertes » : la prochaine sortie d'abord, sans date à la fin, comme sur le site.
+    static func list(_ values: [String: String]) -> [PendingAlert] {
+        keys.flatMap { Library.alertMap(values[$0]) }.compactMap { id, alert in
+            let movie = Library.int(alert["movieId"])
+            guard let title = movie ?? Library.int(alert["showId"]) else { return nil }
+            return PendingAlert(id: id, type: movie == nil ? .tv : .movie, titleId: title,
+                                title: alert["showName"] as? String ?? alert["title"] as? String ?? "",
+                                season: Library.int(alert["season"]), episode: Library.int(alert["episode"]),
+                                release: movie == nil ? nil : MovieRelease(rawValue: alert["release"] as? String ?? "") ?? .home,
+                                wholeShow: isShow(alert), airDate: day(alert["airDate"] as? String),
+                                daysBefore: Library.int(alert["notifyBeforeDays"]) ?? 0)
+        }.sorted { ($0.airDate ?? "9", $0.id) < ($1.airDate ?? "9", $1.id) }
+    }
+
+    /// Clé où l'alerte `id` est rangée.
+    static func key(of id: String) -> String {
+        id.hasPrefix("movie_") ? moviesKey : id.hasPrefix("show_") ? showsKey : Library.alertsKey
+    }
+
+    /// Change le rappel d'une alerte ; sans `daysBefore`, la supprime.
+    static func edit(_ raw: String?, _ id: String, daysBefore: Int?) -> String {
+        var map = Library.alertMap(raw)
+        if let daysBefore { map[id]?["notifyBeforeDays"] = daysBefore } else { map[id] = nil }
+        return Library.text(map)
     }
 
     /// Titre d'une alerte pour `GET /api/releases`.

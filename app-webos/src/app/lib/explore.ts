@@ -1,7 +1,7 @@
-import type { MovieAlert, MovieAlertRelease, NextEpisode, ShowAlert } from '../../../../src/types/alerts';
+import type { MovieAlert, MovieAlertRelease, NextEpisode, NotifyBeforeDays, ReleaseAlert, ShowAlert } from '../../../../src/types/alerts';
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { animeReleaseAt } from '../../../../src/utils/calendarRules';
-import { hasOwnAlert, isShowAlert, newShowAlert, showAlertId } from '../../../../src/utils/releaseAlerts';
+import { hasOwnAlert, isMovieAlert, isShowAlert, newShowAlert, showAlertId } from '../../../../src/utils/releaseAlerts';
 import { MediaType } from '../../shared/types';
 import * as library from './library';
 import * as shelves from './shelves';
@@ -205,6 +205,25 @@ export function alertEvents(): Event[] {
     .filter((a) => a && Number(a.showId) && a.season && a.episode && typeof a.airDate === 'string')
     .map((a): Event => ({ day: a.airDate!.slice(0, 10), type: 'tv', id: Number(a.showId), kind: 'episode', season: a.season!, episode: a.episode!, mine: true }))
     .concat(films);
+}
+/** « Mes alertes » : la prochaine sortie d'abord, sans date à la fin, comme sur le site. */
+export function alertList(): ReleaseAlert[] {
+  const rank = (a: ReleaseAlert) => (a.airDate || '9').slice(0, 10) + a.id;
+  return [alerts(), movieAlerts(), showAlerts()]
+    .reduce((all, some) => all.concat(Object.values(some) as ReleaseAlert[]), [] as ReleaseAlert[])
+    .filter((a) => a && Number(isMovieAlert(a) ? a.movieId : a.showId))
+    .sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
+}
+/** Jours avant une sortie, comptés au calendrier ; négatif : déjà sortie. */
+export const daysUntil = (day: string, now = new Date()) => Math.round((Date.parse(day.slice(0, 10)) - Date.parse(toDateKey(now))) / 86400000);
+/** Change le rappel d'une alerte ; sans [days], la supprime. */
+export function editAlert(alert: ReleaseAlert, days?: NotifyBeforeDays): void {
+  const key = isMovieAlert(alert) ? MOVIE_ALERTS : isShowAlert(alert) ? SHOW_ALERTS : ALERTS;
+  const all = readAlerts(key);
+  if (!all[alert.id]) return;
+  if (days === undefined) delete all[alert.id];
+  else all[alert.id] = { ...all[alert.id], notifyBeforeDays: days };
+  store.setJson(key, all);
 }
 export const alertId = (show: number, season: number, episode: number) => `${show}_s${season}_e${episode}`;
 export function toggleAlert(all: Alerts, show: { id: number; title: string }, season: number, episode: { number: number; title: string }, airDate: string, now = new Date()): Alerts {

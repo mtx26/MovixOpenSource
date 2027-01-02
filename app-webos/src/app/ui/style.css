@@ -132,6 +132,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .bar i { display: block; height: 100%; background: var(--red); }
 .im .n { position: absolute; left: 14px; top: 14px; font: 700 22px/28px Instrument, sans-serif; background: rgba(10,10,10,.7); padding: 4px 12px; border-radius: 8px; }
 /* « Nouvelle saison » : sur une ligne, dans la largeur de l'affiche. */
+.im .n.now { background: var(--red); }
+.im .n.soon { background: var(--text); color: var(--ink); }
 .post .im .n { left: 8px; right: 8px; top: 8px; padding: 2px 0; font: 700 19px/28px Instrument, sans-serif; text-align: center; white-space: nowrap; }
 .im .seen { position: absolute; right: 14px; top: 14px; width: 36px; height: 36px; border-radius: 50%; background: rgba(10,10,10,.7); display: flex; align-items: center; justify-content: center; }
 .im .next { position: absolute; right: 12px; top: 12px; padding: 4px 14px; border-radius: 40px; background: var(--red); color: #fff; font: 700 20px/28px Instrument, sans-serif; }
@@ -561,6 +563,9 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .lib .btns { position: absolute; left: 0; top: 196px; }
 .lib .wish { top: 180px; }
 .lib.own .wish { top: 280px; }
+.lib .named .nc .card { margin: 0; }
+.lib .bl { display: flex; align-items: center; }
+.lib .bl svg.i { flex: none; width: 22px; height: 22px; margin-right: 8px; }
 .lib .wish .body { padding: 32px 0 0 48px; }
 .picker { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
 .picker .body { width: 1040px; margin-top: 12px; }

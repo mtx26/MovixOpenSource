@@ -12,6 +12,8 @@ struct PosterCard: View {
     var current = false
     /// Titre « En cours » : barre de progression, et « Nouvelle saison » s'il y en a une.
     var started: ContinueEntry?
+    /// Mot en haut de l'affiche (jour d'une alerte).
+    var mark: TopMark?
     @Environment(\.cardState) private var state
     /// Affiche annoncée, mais illisible.
     @State private var missing = false
@@ -36,15 +38,9 @@ struct PosterCard: View {
             }
             .overlay(alignment: .top) {
                 if started?.newSeason == true {
-                    Text("Nouvelle saison")
-                        .font(Theme.body(20, weight: .bold))
-                        .foregroundStyle(Theme.text)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                        .background(RoundedRectangle(cornerRadius: 8).fill(.black.opacity(0.7)))
-                        .padding(8)
+                    TopMark(text: Text("Nouvelle saison"))
+                } else if let mark {
+                    mark
                 }
             }
             .overlay(alignment: .bottom) {
@@ -186,6 +182,25 @@ struct EpisodeCard: View {
             }
             .frame(width: Theme.Layout.still.width, alignment: .leading)
         }
+    }
+}
+
+/// Mot en haut de l'affiche, sur sa largeur.
+struct TopMark: View {
+    let text: Text
+    var background = Color.black.opacity(0.7)
+    var color = Theme.text
+
+    var body: some View {
+        text
+            .font(Theme.body(20, weight: .bold))
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 8).fill(background))
+            .padding(8)
     }
 }
 

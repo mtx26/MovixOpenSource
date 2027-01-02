@@ -1,6 +1,96 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "Mes alertes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My alerts"
+          }
+        }
+      }
+    },
+    "Visite la fiche d'une série ou d'un film à venir et active son alerte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the page of an upcoming show or movie and turn on its alert."
+          }
+        }
+      }
+    },
+    "Déjà sorti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already released"
+          }
+        }
+      }
+    },
+    "Demain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow"
+          }
+        }
+      }
+    },
+    "Dans %lld jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %lld days"
+          }
+        }
+      }
+    },
+    "%lld jours avant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days before"
+          }
+        }
+      }
+    },
+    "Supprimer l'alerte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove alert"
+          }
+        }
+      }
+    },
+    "Sortie au cinéma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theatrical release"
+          }
+        }
+      }
+    },
+    "Sortie à la maison" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home release"
+          }
+        }
+      }
+    },
     "Spectateurs uniques" : {
       "localizations" : {
         "en" : {
