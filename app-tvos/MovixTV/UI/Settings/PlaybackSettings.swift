@@ -20,6 +20,7 @@ struct PlaybackSettingsView: View {
                 PlaybackSettings.setAutoplayNext(autoplay)
                 model.settings.save(FollowedSettings(autoplay: autoplay))
             }
+            NextContentSettings()
             SpoilerSettings()
             if let account = model.accounts.account {
                 heading("Propres au profil \(account.profileName).")

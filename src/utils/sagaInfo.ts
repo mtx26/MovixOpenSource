@@ -35,3 +35,11 @@ export function sagaOrder<T extends { release_date?: string | null }>(parts: rea
   const at = (part: T) => part.release_date || '9999';
   return [...parts].sort((a, b) => (at(a) < at(b) ? -1 : at(a) > at(b) ? 1 : 0));
 }
+
+/** Volet suivant d'une saga : le film sorti juste après [id] ; null s'il est le dernier, ou si la suite n'est pas encore sortie ([today] : « AAAA-MM-JJ »). */
+export function nextInSaga<T extends { id: number; release_date?: string | null }>(parts: readonly T[], id: number, today: string): T | null {
+  const films = sagaOrder(parts);
+  const at = films.findIndex((film) => film.id === id);
+  const next = at < 0 ? undefined : films[at + 1];
+  return next?.release_date && next.release_date <= today ? next : null;
+}

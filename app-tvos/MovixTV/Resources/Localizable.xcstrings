@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "Proposer l'épisode suivant" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest the next episode"
+          }
+        }
+      }
+    },
+    "Sans générique connu, la télé utilise le temps choisi." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the credits are unknown, the TV uses the time you chose."
+          }
+        }
+      }
+    },
+    "Au générique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At the credits"
+          }
+        }
+      }
+    },
+    "Avant la fin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before the end"
+          }
+        }
+      }
+    },
+    "Lancer après" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start after"
+          }
+        }
+      }
+    },
+    "Jamais" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never"
+          }
+        }
+      }
+    },
     "4K" : {
       "localizations" : {
         "en" : {
@@ -1007,6 +1067,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, new season"
+          }
+        }
+      }
+    },
+    "OK : lancer · Retour : quitter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK: play · Back: exit"
+          }
+        }
+      }
+    },
+    "OK : voir la fiche · Retour : quitter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK: see details · Back: exit"
           }
         }
       }
@@ -4145,6 +4225,36 @@
         }
       }
     },
+    "Lancer le film" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play movie"
+          }
+        }
+      }
+    },
+    "La suite de la saga" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next in the saga"
+          }
+        }
+      }
+    },
+    "Tu pourrais aimer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You might like"
+          }
+        }
+      }
+    },
     "Film, série, artiste" : {
       "localizations" : {
         "en" : {
@@ -7270,6 +7380,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Only when the account has several profiles."
+          }
+        }
+      }
+    },
+    "Seulement sur le site" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only on the website"
           }
         }
       }

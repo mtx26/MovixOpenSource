@@ -6,6 +6,7 @@ import { limit } from '../lib/age';
 import { enter, focus } from '../lib/focus';
 import { langName, t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
+import { nextContent, setNextContent } from '../lib/nextContent';
 import * as parental from '../lib/parental';
 import { PAGES, ROWS } from '../lib/rows';
 import { antiSpoiler, setAntiSpoiler, toggleAntiSpoiler } from '../lib/spoiler';
@@ -317,16 +318,34 @@ const RailPane = () => {
   );
 };
 
+const span = (s: number): [number, string] => [s, s % 60 ? `${s} s` : `${s / 60} min`];
+
 const Playback = () => {
   const p = store.playback();
   const { autoplay, maxQuality } = store.prefs();
   const spoiler = antiSpoiler();
+  const next = nextContent();
   const a = account.account();
   const langs = (now?: string): Choices<string> => ['fr', 'en'].concat(now && ['fr', 'en', 'off'].indexOf(now) < 0 ? now : []).map((c) => [c, langName(c)] as [string, string]);
   return (
     <Scroll>
       <Head title={t('settings_section_playback')} />
       <Toggle title={t('playback_autoplay')} body={t('playback_autoplay_body')} on={autoplay} onOk={() => store.setPrefs({ autoplay: !autoplay })} />
+      <Block title={t('playback_next')} body={t('playback_next_body')}>
+        <Choice options={[['segment', t('playback_next_credits')], ['threshold', t('playback_next_before')]] as Choices<typeof next.trigger>} value={next.trigger} onPick={(trigger) => setNextContent({ trigger })} />
+        <Choice
+          label={t('playback_next_before')}
+          options={withCurrent([25, 30, 60, 120, 300].map(span), ...(next.thresholdMode === 'percentage' ? ([0, t('subs_percent', next.percentage)] as [number, string]) : span(next.timeBeforeEnd)))}
+          value={next.thresholdMode === 'percentage' ? 0 : next.timeBeforeEnd}
+          onPick={(s) => s && setNextContent({ thresholdMode: 'timeBeforeEnd', timeBeforeEnd: s })}
+        />
+        <Choice
+          label={t('playback_next_after')}
+          options={withCurrent([[0, t('playback_next_never')] as [number, string]].concat([5, 10, 15, 20, 30].map(span)), ...span(next.autoplaySeconds))}
+          value={next.autoplaySeconds}
+          onPick={(autoplaySeconds) => setNextContent({ autoplaySeconds })}
+        />
+      </Block>
       <Toggle title={t('spoiler_title')} body={t('spoiler_body')} on={spoiler.enabled} onOk={toggleAntiSpoiler} />
       {spoiler.enabled && (
         <Block title={t('spoiler_what')}>

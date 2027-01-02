@@ -290,6 +290,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             certification: certification.flatMap { $0.isEmpty ? nil : $0 },
             trailerKey: trailer,
             similar: Array(similarItems.prefix(20)),
+            recommended: !(recommendations?.results ?? []).isEmpty,
             cast: makers + cast,
             makers: makers.map(\.name),
             age: age(type: type),
@@ -431,6 +432,10 @@ nonisolated struct Details: Sendable {
     var certification: String?
     var trailerKey: String?
     var similar: [MediaItem]
+    /// `similar` vient des recommandations de TMDB, pas de ses titres « similaires ».
+    var recommended = false
+    /// « Tu pourrais aimer », à la fin d'un film : les trois premières recommandations de TMDB, comme sur le site.
+    var ideas: [MediaItem] { recommended && item.type == .movie ? Array(similar.prefix(3)) : [] }
     var cast: [CastMember]
     /// Réalisateurs d'un film, créateurs d'une série.
     var makers: [String] = []

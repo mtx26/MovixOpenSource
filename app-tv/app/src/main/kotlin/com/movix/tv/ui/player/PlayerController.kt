@@ -25,6 +25,7 @@ import com.movix.tv.data.account.WrappedTracker
 import com.movix.tv.data.account.WrappedView
 import com.movix.tv.data.local.Library
 import com.movix.tv.data.local.FollowedSettings
+import com.movix.tv.data.local.NextContent
 import com.movix.tv.data.local.PlaybackPrefs
 import com.movix.tv.data.local.SubtitleStyle
 import com.movix.tv.data.local.TvKeys
@@ -49,6 +50,7 @@ import com.movix.tv.data.tmdb.Episode
 import com.movix.tv.data.party.PartyApi
 import com.movix.tv.data.party.PartyPlayer
 import com.movix.tv.data.party.WatchParty
+import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.player.DolbyMode
 import com.movix.tv.player.Codecs
@@ -232,6 +234,12 @@ class PlayerController(
     var next by mutableStateOf<Pair<Int, Int>?>(null); private set
     /** Fiche TMDB de l'épisode suivant (titre, image) pour la carte de fin et le bouton. */
     var nextEpisode by mutableStateOf<Episode?>(null); private set
+    private var volume by mutableStateOf<MediaItem?>(null)
+    private var recommended by mutableStateOf<List<MediaItem>>(emptyList())
+    /** La suite de la saga, à la fin d'un film ; jamais dans un salon, qui choisit ensemble. */
+    val film: MediaItem? get() = volume?.takeIf { party == null }
+    /** « Tu pourrais aimer », à la fin d'un film sans suite ; jamais dans un salon. */
+    val ideas: List<MediaItem> get() = if (party == null && volume == null) recommended else emptyList()
     /** Saisons de la série (panneau Épisodes). */
     var seasonNumbers by mutableStateOf<List<Int>>(emptyList()); private set
     /** Saisons dont le premier épisode n'est pas sorti. */
@@ -309,6 +317,7 @@ class PlayerController(
 
     /** Choix du compte pour les passages, lus au lancement de chaque titre. */
     var skipSettings = SkipSettings.of(null); private set
+    var nextContent by mutableStateOf(NextContent.of(null)); private set
 
     /** Début des passages déjà sautés tout seuls : revenir en arrière permet de les revoir. */
     private val autoSkipped = HashSet<Long>()
@@ -439,8 +448,9 @@ class PlayerController(
         extracted.clear(); inFlight.values.forEach { it.cancel() }; inFlight.clear(); extractingId = null; extractFailed = emptySet()
         sources = emptyList(); deviceSources = emptyList(); webSources = emptyList(); webSource = null; current = null
         searchedSubtitles = emptyList()
-        failed.clear(); ratings = emptyMap(); segments = emptyList(); next = null; nextEpisode = null; episodeTitle = null
+        failed.clear(); ratings = emptyMap(); segments = emptyList(); next = null; nextEpisode = null; volume = null; recommended = emptyList(); episodeTitle = null
         skipSettings = SkipSettings.of(container.store.values.value[SkipSettings.KEY]); autoSkipped.clear()
+        nextContent = NextContent.read(container.store.values.value)
         segmentsRequested = false; metaWritten = false; formatIssue = null; stillWatching = false
         // Nouvel épisode : les préférences décident à nouveau (un choix manuel ne vaut que pour l'épisode).
         subsManual = false; subsAutoDone = false; subsLang = null
@@ -648,10 +658,15 @@ class PlayerController(
         autoSubtitles()
     }
 
-    /** Titre de l'épisode, épisode suivant et saisons (série seulement). */
+    /** Titre de l'épisode, épisode suivant et saisons d'une série ; ce qui se propose à la fin d'un film. */
     private suspend fun loadMeta() {
         val req = target.request
-        if (!req.isTv) return
+        if (!req.isTv) {
+            val details = runCatching { container.catalog.details(MediaType.MOVIE, req.tmdbId) }.getOrNull() ?: return
+            volume = details.saga?.let { runCatching { container.explore.nextVolume(it.id, req.tmdbId) }.getOrNull() }
+            recommended = details.ideas
+            return
+        }
         val s = req.season ?: 1
         val e = req.episode ?: 1
         val episodes = episodesOf(s)
@@ -987,22 +1002,26 @@ class PlayerController(
     }
 
     /**
-     * Fin d'épisode façon Netflix : générique de fin annoncé, ou à défaut les
-     * 25 dernières secondes, quand un épisode suivant existe.
+     * Fin d'épisode façon Netflix : générique de fin annoncé, ou à défaut le
+     * temps réglé avant la fin, quand un épisode suivant existe.
      */
     val nearEnd: Boolean
         get() {
             if (next == null || durationMs <= 0 || durationMs - positionMs <= 1_000) return false
             val outro = segments.firstOrNull { isClosing(it) }?.range?.first
-            return if (outro != null) positionMs >= outro else durationMs - positionMs <= 25_000
+            return nextContent.due(outro?.let { it / 1000.0 }, positionMs / 1000.0, durationMs / 1000.0)
         }
 
-    /** Saute le passage en cours ; un générique qui va jusqu'au bout ferme le film ou lance la suite. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
+    /** Saute le passage en cours ; un générique qui va jusqu'au bout lance la suite, montre ce qui se propose à la fin d'un film ou ferme. Dans un salon, le lecteur reste ouvert : le fermer en ferait sortir. */
     fun skipSegment(onEnd: () -> Unit) {
         val s = activeSegment ?: return
         val to = s.range.last + 1
         if (s.kind.isEnd && durationMs > 0 && durationMs - to < 5_000 && (if (next != null) !guided else party == null)) {
-            if (next != null) playNext() else onEnd()
+            when {
+                next != null -> playNext()
+                film != null || ideas.isNotEmpty() -> { player.seekTo(durationMs); positionMs = durationMs }
+                else -> onEnd()
+            }
             return
         }
         player.seekTo(to)
@@ -1150,8 +1169,11 @@ class PlayerController(
     }
 
     fun playNext() {
-        val (s, e) = next ?: return
-        playEpisode(s, e)
+        next?.let { (s, e) -> return playEpisode(s, e) }
+        val film = film ?: return
+        saveProgress()
+        target = PlayTarget(PlayRequest(MediaType.MOVIE, film.id), film.title, film.backdropPath)
+        load()
     }
 
     /** Lance l'épisode [episode] de la saison [season] (panneau Épisodes, épisode suivant). */

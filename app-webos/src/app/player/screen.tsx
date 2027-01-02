@@ -4,11 +4,12 @@ import { current, focus, KEY, keepFocus, onKeys } from '../lib/focus';
 import { limit } from '../lib/age';
 import { clock, failure, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
+import { nextContent } from '../lib/nextContent';
 import { create, mediaOf, pageOf, Party, roomOf } from '../lib/party';
 import { codecName, isAudio, quality } from '../lib/select';
 import { hides } from '../lib/spoiler';
 import { prefs, useStore } from '../lib/store';
-import { image } from '../lib/tmdb';
+import { image, Item } from '../lib/tmdb';
 import { qr } from '../screens/account';
 import { Blocked } from '../screens/details';
 import { partyName, Notices, PartyPanel, problem, Seat } from '../screens/party';
@@ -16,11 +17,10 @@ import { subStyle } from '../screens/settings';
 import { bgImage, Button, Dialog, F, Icon, Message, Spinner } from '../ui/parts';
 import { Player, Target } from './controller';
 import { endOfVideo } from './end';
-import { Episodes, NextCard, NextInfo, Panel, parentOf } from './panels';
+import { Episodes, Ideas, NextCard, NextInfo, Panel, parentOf } from './panels';
 import { seekStep } from './seek';
 
 const HIDE_MS = 5000;
-const NEXT_SECONDS = 10;
 /** Une invitation oubliée ne reste pas sur l'image. */
 const INVITE_MS = 90000;
 /** Salon perdu : « Réessayer » reste proposé ce temps-là. */
@@ -172,7 +172,10 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   }, [max]);
 
   const p = player.current;
-  if (p) p.guided = guided;
+  if (p) {
+    p.guided = guided;
+    p.together = !!together;
+  }
   const playing = !!p && p.phase === 'playing';
   const voting = playing && !!together && !!together.vote && !together.vote.voted && together.voteLeft > 0;
   const wake = () => {
@@ -215,7 +218,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const [passed, setPassed] = useState(-1);
   const segment = live && (!guided || together!.canControl) && p!.segment && p!.segment.start !== passed ? p!.segment : null;
   // Au bout de la vidéo, la carte revient même si on l'avait fermée pour regarder le générique.
-  const ending = live && !guided && ((p!.nearEnd && !dismissed) || (p!.ended && !!p!.next));
+  const ending = live && !guided && ((p!.nearEnd && !dismissed) || (p!.ended && (!!p!.next || !!p!.film)));
+  const ideas = live && p!.ended && panel === null ? p!.ideas : [];
   const gap = live && together ? together.gap : null;
   const skipped = live && together ? together.skippable[0] : undefined;
   const canCancel = live && !!together && together.canCancelPause;
@@ -242,7 +246,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   const offerFirst = partyOffers.length > 0 && !optional && !chosen;
   /** Vidéo au bout : la carte reste seule ; haut ou bas ramène les commandes. */
   const cardLast = ending && p!.ended && panel === null;
-  const visible = shown || !playing || ((p!.paused || voting) && !tucked && !cardLast);
+  const visible = !ideas.length && (shown || !playing || ((p!.paused || voting) && !tucked && !cardLast));
 
   const wrongFormat = playing && p!.unsupported.length > 0 && formatOk !== p!.current!.id;
   const running = playing && !p!.paused;
@@ -254,7 +258,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     else if (wrongFormat) keepFormat();
     else if (panel !== null) setPanel(panel === 'episodes' ? null : parentOf(panel));
     else if (ending && !p!.ended) setDismissed(true);
-    else if (ending) nav.close();
+    else if (ending || ideas.length) nav.close();
     else if (playing && visible) {
       setShown(false);
       setTucked(true);
@@ -279,11 +283,13 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     const media: { [code: number]: () => void } = {
       [KEY.toggle]: () => p.toggle(), [KEY.play]: () => p.continue(), [KEY.pause]: () => p.pause(), [KEY.stop]: () => nav.close(),
       [KEY.rewind]: () => nudge(-1), [KEY.forward]: () => nudge(1),
-      [KEY.next]: () => !guided && p.playNext(true),
+      [KEY.next]: () => !guided && (!!p.next || ending) && p.playNext(true),
     };
     const arrows: { [code: number]: () => void } = { [KEY.left]: () => nudge(-1), [KEY.right]: () => nudge(1), [KEY.ok]: () => p.toggle() };
     const across = code === KEY.left || code === KEY.right;
     if (media[code]) media[code]();
+    // Les flèches et OK choisissent un film.
+    else if (ideas.length) return false;
     else if (!visible) {
       // Commandes cachées : OK fait ce que propose le salon, passe l'intro ou lance l'épisode suivant, sinon met en pause.
       if (across) {
@@ -312,9 +318,9 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     window.addEventListener('mousemove', wake);
     return () => window.removeEventListener('mousemove', wake);
   }, []);
-  useEffect(keepFocus, [visible, panel, !!offer, ending, still, wrongFormat, p && p.phase]);
+  useEffect(keepFocus, [visible, panel, !!offer, ending, ideas.length, still, wrongFormat, p && p.phase]);
 
-  const id = p ? `${p.target.season}-${p.target.episode}` : '';
+  const id = p ? `${p.target.id}-${p.target.season}-${p.target.episode}` : '';
   useEffect(() => {
     setDismissed(false);
     setPassed(-1);
@@ -329,10 +335,12 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   };
   // Compte à rebours de l'épisode suivant, arrêté pendant une pause ; on choisit un autre épisode : rien ne part.
   const choosing = panel === 'episodes';
+  // 0 : la carte attend OK ou la fin de la vidéo.
+  const after = nextContent().autoplaySeconds;
   useEffect(() => {
     // Première seconde entamée tout de suite : le bouton se remplit sans attendre.
-    if (!ending || choosing || still || !prefs().autoplay) return setCount(null);
-    setCount(NEXT_SECONDS);
+    if (!ending || choosing || still || !p!.next || !prefs().autoplay || !after) return setCount(null);
+    setCount(after);
     const timer = setInterval(() => (!p!.paused || p!.ended) && setCount((n) => (n === null ? null : n - 1)), 1000);
     return () => clearInterval(timer);
   }, [ending, choosing, still, id]);
@@ -341,7 +349,7 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
     setCount(null);
     advance();
   }, [count]);
-  const end = playing && p!.ended ? endOfVideo(!!p!.next, prefs().autoplay) : null;
+  const end = playing && p!.ended ? endOfVideo(!!p!.next, prefs().autoplay, !!p!.film || p!.ideas.length > 0) : null;
   useEffect(() => {
     if (end === 'suite' && !choosing && !guided) advance();
   }, [end]);
@@ -355,6 +363,12 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
   useEffect(() => {
     if (end === 'ferme' && !choosing && !together) nav.close();
   }, [end, choosing, !!together]);
+
+  /** La fiche prend la place du lecteur : Retour revient à celle du film fini. */
+  const openIdea = (film: Item) => {
+    nav.close();
+    nav.open('details', { type: 'movie', id: film.id, preview: film });
+  };
 
   const at = seekTo !== null ? seekTo : p ? p.position : 0;
   const pct = (n: number) => `${p && p.duration ? Math.min(100, (n / p.duration) * 100) : 0}%`;
@@ -477,7 +491,8 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
           {times()}
         </div>
       )}
-      {ending && <NextCard player={p!} count={count} total={NEXT_SECONDS} onOk={() => p!.playNext(true)} />}
+      {ending && <NextCard player={p!} count={count} total={after} onOk={() => p!.playNext(true)} />}
+      {ideas.length > 0 && <Ideas films={ideas} onOpen={openIdea} />}
       {!ending && !guided && peek && controls && p!.next && (
         <div class="corner nx">
           <NextInfo player={p!} />

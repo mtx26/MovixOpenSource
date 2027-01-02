@@ -18,6 +18,7 @@ import com.movix.tv.data.tmdb.toMediaItem
 import java.io.IOException
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.coroutines.cancellation.CancellationException
@@ -84,6 +85,13 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         if (Found.sagaAdult(c.parts)) throw IOException("saga refusée")
         val films = Explore.sagaOrder(c.parts) { it.releaseDate }.mapNotNull { it.toMediaItem(MediaType.MOVIE) }
         return Saga(id, c.name.orEmpty(), c.overview.orEmpty(), c.posterPath, c.backdropPath, allowed(films))
+    }
+
+    /** Volet permis qui suit le film [film] dans la saga [id]. */
+    suspend fun nextVolume(id: Int, film: Int): MediaItem? {
+        val films = saga(id).films
+        val next = Explore.sagaNext(films.map { it.id to it.date }, film, LocalDate.now().toString())
+        return films.firstOrNull { it.id == next }
     }
 
     /** Complément de la recherche : en panne ou trop lent, il manque seulement sa rangée. */

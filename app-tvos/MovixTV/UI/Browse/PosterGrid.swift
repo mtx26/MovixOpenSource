@@ -167,9 +167,9 @@ struct CollectionScreen: View {
             VStack(alignment: .leading, spacing: 10) {
                 ScreenTitle(text: spec.name, size: 60)
                 // Les affiches n'ont pas de nom : celui du titre choisi, son année et sa note.
-                Text(verbatim: chosen.map { item in
+                Text(Format.starred(chosen.map { item in
                     [item.title, item.year, item.rating.map { "★ " + Format.rating($0, locale: locale) }].compactMap { $0 }.joined(separator: " · ")
-                } ?? " ")
+                } ?? " "))
                 .font(Theme.body(27, weight: .medium))
                 .foregroundStyle(Theme.textMuted)
                 .lineLimit(1)

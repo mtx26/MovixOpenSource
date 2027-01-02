@@ -2323,6 +2323,8 @@
     "hlsLabel": "HLS",
     "upNext": "Up next:",
     "upNextTitle": "Up next",
+    "sagaNextTitle": "Next in the saga",
+    "ideasTitle": "You might like",
     "stillWatchingTitle": "Are you still watching?",
     "stillWatchingBody": "Playback is paused after several episodes played in a row without any action.",
     "stillWatchingContinue": "Continue",

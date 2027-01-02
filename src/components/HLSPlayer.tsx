@@ -16,6 +16,8 @@ import SkipSegmentPrompt from './SkipSegmentPrompt';
 import SkipTransitionOverlay, { SKIP_FADE_IN_MS, SKIP_FADE_OUT_MS } from './SkipTransitionOverlay';
 import SegmentStudio, { type KnownRange } from './SegmentStudio';
 import SegmentVotePrompt from './SegmentVotePrompt';
+import FilmIdeasPanel from './FilmIdeasPanel';
+import type { FilmIdea } from '../hooks/useAfterFilm';
 import UpNextPanel from './UpNextPanel';
 import StillWatchingPrompt from './StillWatchingPrompt';
 import { chainEpisode, resetChainedEpisodes } from '../utils/stillWatching';
@@ -23,8 +25,7 @@ import type { UpNextSpoiler } from './UpNextPanel';
 import {
   NEXT_CONTENT_PREFS_CHANGE_EVENT,
   getNextContentPrefs,
-  hasStoredNextContentPrefs,
-  isThresholdReached,
+  isNextContentDue,
   setNextContentPrefs,
   type NextContentPrefs,
 } from '../utils/nextContentPrefs';
@@ -950,7 +951,9 @@ interface HLSPlayerProps {
   backdrop?: string; // Add backdrop prop for loading image and control menu background
   onEnded?: () => void;
   onError?: () => void;
-  nextMovie?: Movie | null;
+  /** À la fin d'un film : la suite de sa saga, sinon des films à découvrir. */
+  nextMovie?: FilmIdea | null;
+  filmIdeas?: FilmIdea[];
   onNextMovie?: (movieId: number) => Promise<void>;
   onIgnore?: () => void;
   tvShow?: {
@@ -1098,14 +1101,6 @@ const SEGMENT_LABEL_KEY: Record<SegmentKind, string> = {
   preview: 'watch.segmentPreview',
 };
 
-interface MovieInfo {
-  title: string;
-  overview: string;
-  releaseDate: string;
-  rating: number;
-  runtime: number;
-}
-
 interface AudioTrack {
   id: number;
   name: string;
@@ -1113,15 +1108,8 @@ interface AudioTrack {
   groupId: string;
 }
 
-interface Movie {
-  id: number;
-  title: string;
-  overview: string;
-  release_date: string;
-  vote_average: number;
-  runtime: number;
-  poster_path: string;
-}
+/** Même tableau à chaque rendu. */
+const NO_IDEAS: FilmIdea[] = [];
 
 interface EpisodeInfo {
   id: number;
@@ -1259,6 +1247,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   poster,
   backdrop,
   nextMovie,
+  filmIdeas = NO_IDEAS,
   onNextMovie,
   onIgnore,
   tvShow,
@@ -1888,8 +1877,7 @@ const [, setIsBuffering] = useState(false);
   }, [scrollSourceMenuTargetIntoView]);
 
   const [showNextMovie, setShowNextMovie] = useState(false);
-  const [showNextMovieOverlay, setShowNextMovieOverlay] = useState(false);
-  const [hasIgnored, setHasIgnored] = useState(false);
+  const [filmIdea, setFilmIdea] = useState(0);
   const [, setTimeRemaining] = useState<number>(0);
   const [showPlayAnimation] = useState(false);
   const [showPauseAnimation] = useState(false);
@@ -1943,7 +1931,6 @@ const [, setIsBuffering] = useState(false);
     }, 150); // Délai plus court pour ne pas bloquer les vrais clics
   }, []);
 
-  const [nextMovieInfo, setNextMovieInfo] = useState<MovieInfo | null>(null);
   const [showNextEpisodeOverlay, setShowNextEpisodeOverlay] = useState(false);
   const [hasDeclinedNextEpisode, setHasDeclinedNextEpisode] = useState(false);
   const [stillWatching, setStillWatching] = useState(false);
@@ -4926,9 +4913,7 @@ const [, setIsBuffering] = useState(false);
       if (onPlayerEnded) onPlayerEnded();
 
       // Seulement naviguer vers l'épisode suivant si la lecture en boucle n'est PAS activée
-      if (nextMovie) {
-        setShowNextMovie(true);
-      }
+      setShowNextMovie(true);
       if (nextEpisode && onNextEpisode && autoNextEpisodeEnabled && !studioOpenRef.current) {
         advanceEpisodeRef.current();
       }
@@ -4943,7 +4928,7 @@ const [, setIsBuffering] = useState(false);
       video.removeEventListener('pause', handlePause);
       video.removeEventListener('ended', handleEnded);
     };
-  }, [nextMovie, nextEpisode, onNextEpisode, isLooping, onEnded, onPlayerEnded, onPlayerPlay, onPlayerPause, autoNextEpisodeEnabled, audioEnhancerMode, volumeBoost, customAudio]);
+  }, [nextEpisode, onNextEpisode, isLooping, onEnded, onPlayerEnded, onPlayerPlay, onPlayerPause, autoNextEpisodeEnabled, audioEnhancerMode, volumeBoost, customAudio]);
 
   // Add seeked event listener for WatchParty seek sync
   useEffect(() => {
@@ -8059,16 +8044,13 @@ const [, setIsBuffering] = useState(false);
   const shouldShowNextContent = (currentTime: number, duration: number): boolean => {
     if (!duration || duration === 0) return false;
 
-    if (nextPrefs.trigger === 'segment') {
-      const { starts, loading } = outroTriggerRef.current;
-      const start = creditsStartOf(starts, duration);
-      if (start !== null) return currentTime >= start;
-      // Tant que les bases répondent, on ne déclenche pas le repli : sinon le
-      // seuil passerait devant un générique qui arrive une seconde plus tard.
-      if (loading) return false;
-    }
+    const { starts, loading } = outroTriggerRef.current;
+    const start = creditsStartOf(starts, duration);
+    // Tant que les bases répondent, on ne déclenche pas le repli : sinon le
+    // seuil passerait devant un générique qui arrive une seconde plus tard.
+    if (nextPrefs.trigger === 'segment' && start === null && loading) return false;
 
-    return isThresholdReached(nextPrefs, currentTime, duration);
+    return isNextContentDue(nextPrefs, start, currentTime, duration);
   };
 
   const handleTimeUpdate = (e: any) => {
@@ -8080,13 +8062,11 @@ const [, setIsBuffering] = useState(false);
     // bords, la durée une fois dans le générique de fin).
     saveProgress();
 
-    // Afficher le film suivant ou l'épisode suivant selon le seuil configuré.
+    // Afficher l'épisode suivant selon le seuil configuré. Un film ne propose rien avant sa fin.
     // Le studio suspend la proposition : elle recouvre le panneau de relevé et
     // arme la passation automatique au moment précis où l'on travaille dessus.
     if (!studioOpenRef.current && shouldShowNextContent(player.currentTime, player.duration)) {
-      if (nextMovie && !showNextMovieOverlay && !hasIgnored) {
-        setShowNextMovieOverlay(true);
-      } else if (nextEpisode && !showNextEpisodeOverlay && !hasDeclinedNextEpisode && autoNextEpisodeEnabled) {
+      if (nextEpisode && !showNextEpisodeOverlay && !hasDeclinedNextEpisode && autoNextEpisodeEnabled) {
         setShowNextEpisodeOverlay(true);
       }
     } else if (showNextEpisodeOverlay) {
@@ -8741,13 +8721,11 @@ const [, setIsBuffering] = useState(false);
     showNextEpisodeOverlay && nextEpisode && !hasDeclinedNextEpisode && onNextEpisode && !studioOpen && !stillWatching,
   );
 
-  // Fin de film : proposition de relance, puis suggestion du film suivant.
+  // Film fini : la suite de sa saga, sinon « Tu pourrais aimer ».
   const nextMovieEndedVisible = Boolean(showNextMovie && nextMovie && onNextMovie);
-  const nextMoviePromptVisible = Boolean(
-    showNextMovieOverlay && nextMovie && nextMovieInfo && !showNextMovie && !hasIgnored && !studioOpen,
-  );
+  const filmIdeasVisible = showNextMovie && !nextMovie && !nextEpisode && filmIdeas.length > 0;
 
-  const upNextVisible = stillWatching || nextEpisodePromptVisible || nextMovieEndedVisible || nextMoviePromptVisible;
+  const upNextVisible = stillWatching || nextEpisodePromptVisible || nextMovieEndedVisible || filmIdeasVisible;
 
   /**
    * Bouton « Passer le générique » : masqué tant que « À suivre » est affiché.
@@ -8813,6 +8791,8 @@ const [, setIsBuffering] = useState(false);
     return true;
   }, [onNextEpisode, nextEpisode]);
 
+  const openFilm = useCallback((film: FilmIdea) => { navigate(`/movie/${encodeId(film.id)}`); }, [navigate]);
+
   /**
    * Confirme la popup affichée, par ordre de priorité. Renvoie `true` si
    * quelque chose a effectivement été confirmé : l'appelant ne consomme la
@@ -8826,10 +8806,8 @@ const [, setIsBuffering] = useState(false);
       onNextMovie(nextMovie.id);
       return true;
     }
-    if (showNextMovieOverlay && nextMovie && nextMovieInfo && !hasIgnored) {
-      // Même action que le bouton principal de la carte : Entrée relançait la
-      // lecture du film en cours au lieu d'ouvrir celui qui est proposé.
-      navigate(`/movie/${encodeId(nextMovie.id)}`);
+    if (filmIdeasVisible) {
+      openFilm(filmIdeas[filmIdea] ?? filmIdeas[0]);
       return true;
     }
     return false;
@@ -8837,7 +8815,7 @@ const [, setIsBuffering] = useState(false);
     isLocked, showSettings, skipPromptVisible, skipActiveSegment,
     nextEpisodePromptVisible, triggerNextEpisode,
     showNextMovie, nextMovie, onNextMovie,
-    showNextMovieOverlay, nextMovieInfo, hasIgnored, navigate,
+    filmIdeasVisible, filmIdeas, filmIdea, openFilm,
   ]);
 
   // Passe par une ref plutôt que par les dépendances du `useEffect` clavier :
@@ -9195,35 +9173,6 @@ const [, setIsBuffering] = useState(false);
     };
   }, []);
 
-  useEffect(() => {
-    const fetchNextMovieDetails = async () => {
-      if (nextMovie) {
-        try {
-          const response = await axios.get(
-            `https://api.themoviedb.org/3/movie/${nextMovie.id}`,
-            {
-              params: {
-                api_key: TMDB_API_KEY,
-                language: getTmdbLanguage()
-              }
-            }
-          );
-          setNextMovieInfo({
-            title: response.data.title,
-            overview: response.data.overview,
-            releaseDate: response.data.release_date,
-            rating: response.data.vote_average,
-            runtime: response.data.runtime
-          });
-        } catch (error) {
-          console.error('Erreur lors de la récupération des détails du film suivant:', error);
-        }
-      }
-    };
-
-    fetchNextMovieDetails();
-  }, [nextMovie]);
-
   // `useCallback` : cette fonction descend dans `UpNextPanel`, qui est `memo`.
   // Une nouvelle identité à chaque rendu ferait retomber le panneau dans le
   // rendu du lecteur — plusieurs fois par seconde pendant la lecture.
@@ -9298,25 +9247,12 @@ const [, setIsBuffering] = useState(false);
     nextEpisode?.vote_average ? `${formatRating(nextEpisode.vote_average, i18n.language)}/10` : null
   ), [nextEpisode?.vote_average, i18n.language]);
 
-  // Les 10 s par défaut valent pour les épisodes ; un film attend un clic, sauf réglage choisi.
-  const movieAutoplaySeconds = hasStoredNextContentPrefs() ? nextPrefs.autoplaySeconds : 0;
-
   const playNextMovie = useCallback(() => {
     if (onNextMovie && nextMovie) onNextMovie(nextMovie.id);
   }, [onNextMovie, nextMovie]);
 
-  const openNextMovieDetails = useCallback(() => {
-    if (nextMovie) navigate(`/movie/${encodeId(nextMovie.id)}`);
-  }, [navigate, nextMovie]);
-
   const dismissEndedMovie = useCallback(() => {
     setShowNextMovie(false);
-    setHasIgnored(true);
-  }, []);
-
-  const dismissMovieSuggestion = useCallback(() => {
-    setShowNextMovieOverlay(false);
-    setHasIgnored(true);
   }, []);
 
   // Poster localisé (langue d'interface > EN > sans langue) prioritaire,
@@ -13433,7 +13369,9 @@ const [, setIsBuffering] = useState(false);
         <UpNextPanel
           visible
           display={nextPrefs.display}
-          autoplaySeconds={movieAutoplaySeconds}
+          // Un film ne se lance jamais seul.
+          autoplaySeconds={0}
+          heading={t('watch.sagaNextTitle')}
           showKeyboardHint={!isMobile}
           eyebrow={nextMovie.release_date ? nextMovie.release_date.split('-')[0] : null}
           title={nextMovie.title}
@@ -13453,24 +13391,14 @@ const [, setIsBuffering] = useState(false);
         />
       )}
 
-      {nextMoviePromptVisible && nextMovie && nextMovieInfo && (
-        <UpNextPanel
-          visible
-          display={nextPrefs.display}
-          autoplaySeconds={movieAutoplaySeconds}
-          showKeyboardHint={!isMobile}
-          eyebrow={nextMovieInfo.releaseDate ? nextMovieInfo.releaseDate.split('-')[0] : null}
-          title={nextMovie.title}
-          overview={nextMovieInfo.overview}
-          imageUrl={nextMovieImageUrl}
-          logoUrl={nextMovieLogoUrl}
-          showName={nextMovie.title}
-          meta={`${formatRating(nextMovieInfo.rating, i18n.language)}/10`}
-          primaryLabel={t('watch.playback')}
-          secondaryLabel={t('watch.later')}
-          onPrimary={openNextMovieDetails}
-          onSecondary={dismissMovieSuggestion}
-          onDismiss={dismissMovieSuggestion}
+      {filmIdeasVisible && (
+        <FilmIdeasPanel
+          films={filmIdeas}
+          selected={filmIdea}
+          onSelect={setFilmIdea}
+          onOpen={openFilm}
+          onReplay={handleReplay}
+          onDismiss={dismissEndedMovie}
         />
       )}
       {/* Settings Panel - Moved outside the main controls conditional */}

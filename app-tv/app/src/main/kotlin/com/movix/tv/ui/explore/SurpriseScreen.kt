@@ -245,7 +245,7 @@ private fun Drawn(pick: MediaItem?, failed: Explore.LuckyError?, modifier: Modif
                 if (m.backdropPath != null) TmdbImage(TmdbImage.backdrop(m.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.04f to MovixColors.Ink, 0.30f to MovixColors.Ink.copy(alpha = 0.85f), 0.66f to MovixColors.Ink.copy(alpha = 0.10f))))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to MovixColors.Ink.copy(alpha = 0f), 1f to MovixColors.Ink)))
-                if (m.backdropPath == null) TmdbImage(TmdbImage.poster(m.posterPath), 240.dp, 360.dp, Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 84.dp).size(240.dp, 360.dp).clip(RoundedCornerShape(7.dp)))
+                if (m.backdropPath == null) TmdbImage(TmdbImage.poster(m.posterPath), 240.dp, 360.dp, Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 84.dp).size(240.dp, 360.dp).clip(RoundedCornerShape(6.dp)))
             }
         }
         if (pick == null && failed == null) Spinner(Modifier.align(Alignment.Center))
@@ -254,7 +254,7 @@ private fun Drawn(pick: MediaItem?, failed: Explore.LuckyError?, modifier: Modif
                 Badge(stringResource(if (pick.type == MediaType.TV) R.string.badge_tv else R.string.badge_movie))
                 Text(pick.title, style = MovixType.Hero, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp).width(560.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    pick.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.MetaStrong) }
+                    pick.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.Rating) }
                     pick.year?.let { Text(it, style = MovixType.Meta) }
                 }
                 Text(pick.overview, style = MovixType.Body, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(380.dp))

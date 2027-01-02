@@ -57,11 +57,13 @@ import com.movix.tv.ui.components.SeenMark
 import com.movix.tv.ui.components.Spinner
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.components.lengthText
+import com.movix.tv.ui.components.starred
 import com.movix.tv.ui.components.stars
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.home.Message
 import com.movix.tv.ui.library.ListPicker
 import com.movix.tv.ui.player.PlayTarget
+import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.titleLine
 import kotlinx.coroutines.launch
@@ -114,7 +116,7 @@ private fun SagaFacts(s: Saga, runtimes: Map<Int, Int>?) {
         lengthText(context, MediaType.MOVIE, 0, minutes)?.let { stringResource(R.string.saga_total, it) },
         Explore.sagaRating(s.films.map { it.rating })?.let { stringResource(R.string.saga_average, stars(context, it)) },
     )
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { facts.forEach { Text(it, style = MovixType.Meta, maxLines = 1, modifier = Modifier.alignByBaseline()) } }
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { facts.forEach { Text(starred(it), style = MovixType.Meta, maxLines = 1, modifier = Modifier.alignByBaseline()) } }
 }
 
 /** Films d'une saga dans l'ordre de sortie : cochés s'ils sont vus, et le prochain à voir. */
@@ -129,7 +131,7 @@ private fun SagaFilms(films: List<MediaItem>, watched: List<Int>, next: Int?, on
                 Text(f.title, style = MovixType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
                 val facts = listOfNotNull(f.year, lengthText(context, MediaType.MOVIE, 0, runtimes?.get(f.id)))
                 Text(facts.joinToString(" · ").ifEmpty { "—" }, style = MovixType.CardSub, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
-                f.rating?.let { Text(stars(context, it), style = MovixType.CardSub, maxLines = 1) }
+                f.rating?.let { Text(stars(context, it), style = MovixType.CardSub.copy(color = MovixColors.Star), maxLines = 1) }
             }
         }
     }

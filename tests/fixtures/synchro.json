@@ -20,6 +20,7 @@
     {"name": "Alerte retirée ici : elle ne revient pas, l'autre reste", "local": {"episodeReleaseAlerts": {}}, "remote": {"episodeReleaseAlerts": {"7_s2_e3": {"id": "7_s2_e3"}, "8_s1_e1": {"id": "8_s1_e1"}}}, "pending": {"episodeReleaseAlerts": {"7_s2_e3": {"id": "7_s2_e3"}}}, "apply": {"episodeReleaseAlerts": {"8_s1_e1": {"id": "8_s1_e1"}}}, "send": ["episodeReleaseAlerts"]},
     {"name": "« Passer l'intro » réglé sur le site : reçu, jamais renvoyé", "local": {"playerSkipSegments": {"mode": "button"}}, "remote": {"playerSkipSegments": {"mode": "auto"}}, "pending": {}, "apply": {"playerSkipSegments": {"mode": "auto"}}, "send": []},
     {"name": "« Passer l'intro », profil entièrement vide (panne) : gardé", "local": {"playerSkipSegments": {"mode": "auto"}}, "remote": {}, "pending": {}, "apply": {}, "send": []},
+    {"name": "Épisode suivant réglé ici et sur le site : chaque champ changé est gardé", "local": {"playerNextContent": {"autoplaySeconds": 0, "display": "panel"}}, "remote": {"playerNextContent": {"autoplaySeconds": 10, "display": "card"}}, "pending": {"playerNextContent": {"autoplaySeconds": 10, "display": "panel"}}, "apply": {"playerNextContent": {"autoplaySeconds": 0, "display": "card"}}, "send": ["playerNextContent"]},
     {"name": "Clé hors synchronisation : ignorée", "local": {"tv_prefs": {}}, "remote": {"access_code": "VIP"}, "pending": {}, "apply": {}, "send": []}
   ],
   "ops": [

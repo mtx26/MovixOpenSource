@@ -175,12 +175,14 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
             actions = [UIAction(title: String(localized: "Ne plus attendre", bundle: L10n.bundle)) { [weak party] _ in party?.stopWaiting(for: member) }]
         } else if controller.guided, controller.model.party?.canControl != true {
             // Rien à passer : la lecture est celle du salon.
+        } else if controller.filmShown {
+            // Ses boutons sont dans la proposition.
         } else if let s = PlaybackRules.activeSegment(controller.segments, at: controller.position), controller.guided || !(PlaybackRules.isClosing(s, duration: controller.duration) && controller.next != nil),
                   controller.skipSettings.offers(s, at: controller.position) {
             id = "skip-\(s.kind.rawValue)-\(s.start)"
             actions = [UIAction(title: Self.skipLabel(s.kind)) { [weak controller] _ in controller?.skipSegment() }]
         } else if !controller.guided, controller.next != nil,
-                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration) {
+                  controller.nextOffered || PlaybackRules.nearEnd(controller.segments, at: controller.position, duration: controller.duration, settings: controller.nextContent) {
             // Titres courts et fixes : tvOS coupe les longs. Le décompte est dans la carte (`NextCard`).
             let counting = controller.nextUp.countdown != nil
             id = counting ? "next-counting" : "next"

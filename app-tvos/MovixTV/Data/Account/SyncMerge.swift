@@ -40,6 +40,7 @@ nonisolated enum SyncMerge {
             /(?:episode|movie|show)ReleaseAlerts/,
             /live_tv_favorite_channels/,
             /anti_spoiler/,
+            /playerNextContent/,
             /settings_disable_history/,
             /playerSkipSegments/,
             /privacy_data_collection/,

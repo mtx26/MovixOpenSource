@@ -7,10 +7,10 @@ struct LiveTvTests {
     private let france = LiveCatalog(id: "vavoo_france", name: "France")
     private func server(_ name: String) -> String { String(localized: "Serveur \(name)", bundle: L10n.bundle) }
 
-    @Test func onlyReadableCatalogsAreListed() {
+    @Test func webOnlyCatalogsComeLast() {
         let data = Data(#"{"catalogs":[{"id":"vavoo_france","name":"France"},{"id":"northlive_sport","name":"Sport"},{"id":"matches_football","name":"Football"},{"id":"streamed_all","name":"X"}]}"#.utf8)
-        #expect(LiveTv.catalogs(data, vip: false).map(\.id) == ["vavoo_france"])
-        #expect(LiveTv.catalogs(data, vip: true).map(\.id) == ["vavoo_france", "matches_football"])
+        #expect(LiveTv.catalogs(data, vip: false).map(\.id) == ["vavoo_france", "northlive_sport", "streamed_all"])
+        #expect(LiveTv.catalogs(data, vip: true).map(\.id) == ["vavoo_france", "matches_football", "northlive_sport", "streamed_all"])
         #expect(LiveTv.catalogs(Data("<html>".utf8), vip: true).isEmpty)
     }
 

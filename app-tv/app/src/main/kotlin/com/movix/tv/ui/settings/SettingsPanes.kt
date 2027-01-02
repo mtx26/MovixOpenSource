@@ -43,6 +43,7 @@ import com.movix.tv.R
 import com.movix.tv.container
 import com.movix.tv.data.local.FollowedSettings
 import com.movix.tv.data.local.HomeRows
+import com.movix.tv.data.local.NextContent
 import com.movix.tv.data.local.PlaybackPrefs
 import com.movix.tv.data.local.SubtitleStyle
 import com.movix.tv.data.local.UiKeys
@@ -64,6 +65,7 @@ import com.movix.tv.ui.theme.subtitleFontFamily
 import com.movix.tv.ui.theme.appLanguage
 import com.movix.tv.ui.theme.subtitleFontLabel
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.Locale
 import com.movix.tv.data.tmdb.TmdbImage as TmdbUrls
 
@@ -86,6 +88,9 @@ private fun rememberFollow(): (FollowedSettings) -> Unit {
 
 /** Valeur choisie sur le site et absente de la liste : ajoutée au bout. */
 private fun <T> List<Pair<T, String>>.withCurrent(value: T, name: String) = if (any { it.first == value }) this else this + (value to name)
+
+/** « 25 s », « 2 min ». */
+private fun span(seconds: Int) = if (seconds % 60 == 0) "${seconds / 60} min" else "$seconds s"
 
 private val PaneScroll = Modifier.fillMaxSize()
 
@@ -346,6 +351,31 @@ internal fun PlaybackPane() {
             { follow(FollowedSettings(autoplay = !autoplay)) },
             body = stringResource(R.string.playback_autoplay_body),
         )
+        val next = NextContent.read(values)
+        fun saveNext(vararg changes: Pair<String, JsonPrimitive>) = write(NextContent.KEY, next.with(*changes))
+        PrefBlock(stringResource(R.string.playback_next), stringResource(R.string.playback_next_body)) {
+            ChoiceRow(
+                "",
+                listOf(true to stringResource(R.string.playback_next_credits), false to stringResource(R.string.playback_next_before)),
+                next.onCredits,
+                { saveNext("trigger" to JsonPrimitive(if (it) "segment" else "threshold")) },
+            )
+            val before = if (next.byPercentage) 0 else next.timeBeforeEnd
+            ChoiceRow(
+                stringResource(R.string.playback_next_before),
+                listOf(25, 30, 60, 120, 300).map { it to span(it) }
+                    .withCurrent(before, if (next.byPercentage) stringResource(R.string.subs_percent, next.percentage) else span(before)),
+                before,
+                { if (it > 0) saveNext("thresholdMode" to JsonPrimitive("timeBeforeEnd"), "timeBeforeEnd" to JsonPrimitive(it)) },
+            )
+            ChoiceRow(
+                stringResource(R.string.playback_next_after),
+                (listOf(0 to stringResource(R.string.playback_next_never)) + listOf(5, 10, 15, 20, 30).map { it to span(it) })
+                    .withCurrent(next.autoplaySeconds, span(next.autoplaySeconds)),
+                next.autoplaySeconds,
+                { saveNext("autoplaySeconds" to JsonPrimitive(it)) },
+            )
+        }
         val spoiler = AntiSpoiler.read(values)
         fun saveSpoiler(next: AntiSpoiler) = write(AntiSpoiler.KEY, next.encoded())
         ToggleRow(stringResource(R.string.spoiler_title), spoiler.enabled, { saveSpoiler(spoiler.toggled()) }, body = stringResource(R.string.spoiler_body))

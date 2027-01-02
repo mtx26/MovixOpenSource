@@ -49,31 +49,9 @@ interface SearchResult {
 
 // ─── Sites ──────────────────────────────────────────────────────────────────────
 
-// ─── Channel badge colors ───────────────────────────────────────────────────────
-
-const CHANNEL_COLORS: Record<string, string> = {
-  'france-2': 'bg-red-600',
-  'france_2': 'bg-red-600',
-  'france-3': 'bg-blue-500',
-  'france_3': 'bg-blue-500',
-  'france-4': 'bg-purple-600',
-  'france_4': 'bg-purple-600',
-  'france-5': 'bg-green-600',
-  'france_5': 'bg-green-600',
-  'francetv': 'bg-blue-700',
-  'slash': 'bg-yellow-600',
-  'okoo': 'bg-orange-500',
-};
-
 // ─── CSA badges ─────────────────────────────────────────────────────────────────
 
-const CSA_BADGES: Record<string, { label: string; color: string }> = {
-  'TP': { label: 'TP', color: 'bg-green-600' },
-  '10': { label: '-10', color: 'bg-yellow-500' },
-  '12': { label: '-12', color: 'bg-orange-500' },
-  '16': { label: '-16', color: 'bg-red-500' },
-  '18': { label: '-18', color: 'bg-red-700' },
-};
+const CSA_BADGES: Record<string, string> = { TP: 'TP', 10: '-10', 12: '-12', 16: '-16', 18: '-18' };
 
 // ─── Component ──────────────────────────────────────────────────────────────────
 
@@ -283,7 +261,7 @@ const FranceTVBrowse: React.FC = () => {
                           </div>
                           {/* Channel badge */}
                           {prog.channel && (
-                            <span className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-semibold text-white ${CHANNEL_COLORS[prog.channel] || 'bg-gray-700'}`}>
+                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-semibold text-white bg-gray-700">
                               {prog.channel.replace(/_/g, ' ')}
                             </span>
                           )}
@@ -340,13 +318,13 @@ const FranceTVBrowse: React.FC = () => {
                           </div>
                           {/* CSA badge */}
                           {video.csa && CSA_BADGES[video.csa] && (
-                            <span className={`absolute top-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white ${CSA_BADGES[video.csa].color}`}>
-                              {CSA_BADGES[video.csa].label}
+                            <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-bold text-white bg-gray-700">
+                              {CSA_BADGES[video.csa]}
                             </span>
                           )}
                           {/* Channel badge */}
                           {video.channel && (
-                            <span className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-semibold text-white ${CHANNEL_COLORS[video.channel] || 'bg-gray-700'}`}>
+                            <span className="absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-semibold text-white bg-gray-700">
                               {video.channel.replace(/_/g, ' ')}
                             </span>
                           )}
