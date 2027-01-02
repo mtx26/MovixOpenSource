@@ -8,8 +8,15 @@ nonisolated struct LiveCatalog: Sendable, Hashable, Identifiable {
     /// Chaînes favorites de toutes les listes.
     static let favorites = LiveCatalog(id: "favorites", name: "Favoris")
 
-    /// Rencontres à heure fixe : le relais du serveur demande une clé VIP.
-    var isEvents: Bool { id.hasPrefix("matches_") }
+    /// Toutes les rencontres des lecteurs web ; les autres listes « streamed_ » n'en sont que des parties.
+    private static let webEvents = "streamed_all"
+
+    /// Rencontres à heure fixe.
+    var isEvents: Bool { id.hasPrefix("matches_") || id == Self.webEvents }
+
+    /// Liste qui n'a qu'un lecteur web, que l'appli ne sait pas afficher : montrée, jamais lancée.
+    var isWebOnly: Bool { Self.isWebOnly(id) }
+    static func isWebOnly(_ id: String) -> Bool { id.hasPrefix("northlive_") || id == webEvents }
 
     /// Pays d'une liste de chaînes, pour écrire son nom dans la langue de l'appli.
     var region: String? {
@@ -60,7 +67,8 @@ nonisolated struct LiveChannel: Sendable, Hashable, Identifiable {
         var score: String?
     }
 
-    var playable: Bool { event.map { $0.servers > 0 } ?? true }
+    var webOnly: Bool { catalog.map(LiveCatalog.isWebOnly) ?? false }
+    var playable: Bool { !webOnly && event.map { $0.servers > 0 } ?? true }
 }
 
 /// Place de la lecture par rapport au direct, en secondes.
@@ -87,15 +95,20 @@ nonisolated enum LiveTv {
     /// Une liste ouverte est relue à ce rythme : le serveur garde la sienne aussi longtemps.
     static let refresh: Duration = .seconds(60)
 
-    /// Listes lisibles sans navigateur : chaînes en HLS direct, et rencontres
-    /// relayées par le serveur avec une clé VIP. Les lecteurs web n'y sont pas.
+    /// Listes lisibles ici d'abord : chaînes en HLS direct, et rencontres relayées
+    /// par le serveur avec une clé VIP ; puis celles qui n'ont qu'un lecteur web.
     static func catalogs(_ data: Data, vip: Bool) -> [LiveCatalog] {
         struct Answer: Decodable {
             struct Entry: Decodable, Sendable { var id: String; var name: String }
             var catalogs: [Lenient<Entry>]
         }
         let all = (try? JSONDecoder().decode(Answer.self, from: data))?.catalogs.compactMap(\.value) ?? []
-        return all.map { LiveCatalog(id: $0.id, name: $0.name) }.filter { $0.id.hasPrefix("vavoo_") || (vip && $0.isEvents) }
+        let lists = all.map { entry in
+            // Les noms « northlive_ » commencent par un emoji, qu'aucun autre onglet n'a.
+            let plain = entry.id.hasPrefix("northlive_") ? entry.name.split(separator: " ", maxSplits: 1).last.map(String.init) : nil
+            return LiveCatalog(id: entry.id, name: plain ?? entry.name)
+        }.filter { $0.id.hasPrefix("vavoo_") || $0.isWebOnly || (vip && $0.isEvents) }
+        return lists.filter { !$0.isWebOnly } + lists.filter(\.isWebOnly)
     }
 
     static func channels(_ data: Data, catalog: LiveCatalog) -> [LiveChannel] {
@@ -123,6 +136,7 @@ nonisolated enum LiveTv {
                                          score: e._score.flatMap { $0.isEmpty ? nil : $0 }), catalog: catalog.id)
             }
         }
+        if catalog.isWebOnly { return entries.map { LiveChannel(id: $0.id, name: $0.name, logo: $0.poster, catalog: catalog.id) } }
         // Séparateurs de la liste (« ### FRANCE ### »), pas des chaînes.
         let real = entries.filter { $0.name.trimmingCharacters(in: .whitespaces).wholeMatch(of: /#.*#/) == nil }
         let channels = group(real.map { LiveChannel(id: $0.id, name: $0.name, logo: $0.logo ?? $0.poster, genre: $0.description, catalog: catalog.id) })

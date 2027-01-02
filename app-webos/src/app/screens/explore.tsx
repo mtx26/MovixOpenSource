@@ -15,7 +15,7 @@ import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import * as store from '../lib/store';
 import { image, Item, keyOf, list } from '../lib/tmdb';
-import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useFirstCard, useLoad } from '../ui/parts';
+import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Starred, Strip, useFirstCard, useLoad } from '../ui/parts';
 import { Badge, openItem, PosterGrid, ProviderCard, SagaCard, TitlePoster, usePages, Watched } from './browse';
 
 const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
@@ -132,7 +132,7 @@ const SagaFilms = ({ films, watched, next, runtimes, current: open }: { films: I
         </TitlePoster>
         <div class="ct cut">{f.title}</div>
         <div class="cs">{[f.year, runtimes && runtimes[f.id] ? duration(runtimes[f.id]) : ''].filter(Boolean).join(' · ') || '—'}</div>
-        {f.rating > 0 && <div class="cs">{stars(f.rating)}</div>}
+        {f.rating > 0 && <div class="cs rate">{stars(f.rating)}</div>}
       </div>
     ))}
   </div>
@@ -165,7 +165,7 @@ export function SagaScreen({ id }: { id: number }) {
             <div class="meta mt">
               {[t(s.films.length > 1 ? 'saga_films' : 'saga_film_one', s.films.length), years, minutes ? t('saga_total', duration(minutes)) : '', rating ? t('saga_average', stars(rating)) : '']
                 .filter(Boolean)
-                .map((x) => <span key={x}>{x}</span>)}
+                .map((x) => <span key={x}><Starred text={x!} /></span>)}
             </div>
             <div class="mt">
               <Watched s={s} watched={watched} />
@@ -347,7 +347,7 @@ export function SurpriseScreen() {
             </div>
             <h1 class="hh cut">{pick.title}</h1>
             <div class="meta">
-              {pick.rating > 0 && <span class="mts">{stars(pick.rating)}</span>}
+              {pick.rating > 0 && <span class="mts rate">{stars(pick.rating)}</span>}
               {pick.year && <span class="mt">{pick.year}</span>}
             </div>
             <p class="body clamp two">{pick.overview}</p>

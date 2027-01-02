@@ -197,7 +197,7 @@ private fun LazyListScope.review(r: YearReview, year: Int, focus: ReturnFocus, o
 }
 
 @Composable
-private fun Fact(value: String, label: Int) = Column(Modifier.widthIn(min = 129.dp).height(94.dp).background(MovixColors.Panel, RoundedCornerShape(7.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun Fact(value: String, label: Int) = Column(Modifier.widthIn(min = 129.dp).height(94.dp).background(MovixColors.Panel, RoundedCornerShape(6.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
     Text(value, style = MovixType.Panel.copy(fontSize = 26.sp, lineHeight = 30.sp), maxLines = 1)
     Text(stringResource(label), style = MovixType.Meta.copy(fontSize = 12.sp, lineHeight = 15.sp), maxLines = 2)
 }
@@ -211,9 +211,9 @@ private fun MonthsAndGenres(r: YearReview, months: Boolean, modifier: Modifier) 
         Modifier.padding(start = ContentStart, end = 48.dp, top = 22.dp)
             .fillMaxWidth()
             .then(modifier)
-            .background(MovixColors.Panel, RoundedCornerShape(7.dp))
+            .background(MovixColors.Panel, RoundedCornerShape(6.dp))
             // Comme un champ : le panneau reste, son bord dit qu'il est choisi.
-            .border(2.dp, if (focused) MovixColors.Text else Color.Transparent, RoundedCornerShape(7.dp))
+            .border(2.dp, if (focused) MovixColors.Text else Color.Transparent, RoundedCornerShape(6.dp))
             .focusable(interactionSource = source)
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(40.dp),

@@ -13,6 +13,7 @@
     <string name="live_blocked_body">La TV en direct n\'a pas de restriction d\'âge : elle est masquée pour les profils limités.</string>
 
     <string name="live_now">En direct</string>
+    <string name="live_web_only">Seulement sur le site</string>
     <string name="live_back_to_live">Revenir au direct</string>
     <string name="live_loading">Ouverture de la chaîne…</string>
     <string name="live_failed">Aucun serveur ne répond pour cette chaîne.</string>

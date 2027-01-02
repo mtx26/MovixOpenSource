@@ -252,7 +252,7 @@ private fun Block(title: Int?, content: @Composable ColumnScope.() -> Unit) {
     val focused by source.collectIsFocusedAsState()
     Column(
         Modifier.offset(x = (-20).dp).width(620.dp)
-            .background(if (focused) MovixColors.Panel else Color.Transparent, RoundedCornerShape(7.dp))
+            .background(if (focused) MovixColors.Panel else Color.Transparent, RoundedCornerShape(6.dp))
             .focusable(interactionSource = source)
             .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {

@@ -74,6 +74,12 @@ export const Icon = ({ name, full }: { name: string; full?: boolean }) => (
   </svg>
 );
 
+/** [text] avec sa note en jaune, pour une ligne qui dit aussi autre chose. */
+export const Starred = ({ text }: { text: string }) => {
+  const [before, note, after] = text.split(/(★ [\d.,]+)/);
+  return <>{before}{note && <span class="rate">{note}</span>}{after}</>;
+};
+
 export interface FocusProps {
   class?: string;
   onOk?: () => void;
@@ -93,9 +99,9 @@ export const F = ({ onOk, onFocus, onHold, auto, current, children, ...rest }: F
   </div>
 );
 /** `PillButton` ; [on] : choix actif ; [busy] : l'action est en route. */
-export const Button = ({ icon, label, on, busy, class: extra, ...p }: FocusProps & { icon?: string; label: string; on?: boolean; busy?: boolean }) => (
+export const Button = ({ icon, label, full, on, busy, class: extra, ...p }: FocusProps & { icon?: string; label: string; full?: boolean; on?: boolean; busy?: boolean }) => (
   <F {...p} class={`btn ${on ? 'on' : ''} ${extra || ''}`}>
-    {busy ? <div class="spin mini" /> : icon && <Icon name={icon} />}
+    {busy ? <div class="spin mini" /> : icon && <Icon name={icon} full={full} />}
     <span class="cut">{label}</span>
   </F>
 );
@@ -382,6 +388,8 @@ export function useFirstCard(filled: boolean): void {
 
 export interface Action {
   icon: string;
+  /** Icône pleine. */
+  full?: boolean;
   label: string;
   onOk: () => void;
 }
@@ -409,7 +417,7 @@ export const Menu = ({ title, sub, picture, actions, onClose }: { title: string;
               a.onOk();
             }}
           >
-            <Icon name={a.icon} />
+            <Icon name={a.icon} full={a.full} />
             <span>{a.label}</span>
           </F>
         ))}

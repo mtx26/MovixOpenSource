@@ -5,7 +5,7 @@ import { limit } from '../lib/age';
 import { aboutOf, Center, chipOf, cineMap, cineSearch, cineTrending, Hit, titleOf, trail, whyOf } from '../lib/cinegraph';
 import { failure, stars, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
-import { bgImage, Brackets, Button, F, Field, Icon, IconButton, Message, Spinner, useFirstCard, useLoad } from '../ui/parts';
+import { bgImage, Brackets, Button, F, Field, Icon, IconButton, Message, Spinner, Starred, useFirstCard, useLoad } from '../ui/parts';
 import { Badge } from './browse';
 
 const ICONS: Record<ZoneKind, string> = { team: 'people', saga: 'layers', director: 'clapper', cast: 'masks', mood: 'spark', roles: 'masks', crew: 'clapper', partners: 'people', directors: 'camera' };
@@ -46,7 +46,7 @@ const Card = ({ e, sub, color, auto, onOk, onFocus }: { e: { type: string; title
     )}
     <div class="ct clamp two">{e.title}</div>
     <div class="cs clamp two" style={color ? { color } : {}}>
-      {sub}
+      <Starred text={sub} />
     </div>
   </div>
 );
@@ -84,7 +84,7 @@ const Meta = ({ e, genres = [] }: { e: MapEntity; genres?: string[] }) => (
   <div class="line mt">
     {e.type === 'person' ? <span class="badge">{t('cinegraph_artist')}</span> : <Badge type={e.type} />}
     {e.year && <span>{e.year}</span>}
-    {!!e.rating && <span class="light">{stars(e.rating)}</span>}
+    {!!e.rating && <span class="rate">{stars(e.rating)}</span>}
     {genres.length > 0 && <span class="cut">{genres.slice(0, 2).join(', ')}</span>}
   </div>
 );
