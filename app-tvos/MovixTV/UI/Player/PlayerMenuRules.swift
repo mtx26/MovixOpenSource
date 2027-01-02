@@ -1,25 +1,18 @@
 import Foundation
 
-/// Avancement de « Vérifier la qualité » : sources mesurées sur le total.
-nonisolated struct QualityProgress: Equatable, Sendable {
-    var done: Int
-    var total: Int
-
-    var running: Bool { done < total }
-}
-
 /// Textes et lignes des menus du lecteur (Source, Épisodes, vitesse) :
 /// fonctions pures, reprises de `PlayerPanel.kt` d'Android TV.
 nonisolated enum PlayerMenuRules {
     /// Lecteurs encore à extraire montrés au plus dans le menu Source.
     static let maxDeviceRows = 30
 
-    /// Vitesses proposées dans la barre de lecture.
-    static let speeds: [Float] = [0.5, 0.75, 1, 1.25, 1.5, 2]
+    /// Vitesses proposées dans la barre de lecture, celles du site.
+    static let speeds: [Float] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
-    /// « 0,75× » ou « 0.75× » selon la langue de l'appli.
+    /// « ×0,75 » (virgule ou point selon la langue) et « Normale », comme sur les autres télés.
     static func speedLabel(_ rate: Float, locale: Locale) -> String {
-        Double(rate).formatted(.number.precision(.fractionLength(0...2)).locale(locale)) + "×"
+        guard rate != 1 else { return String(localized: "Normale", bundle: L10n.bundle) }
+        return "×" + Double(rate).formatted(.number.precision(.fractionLength(0...2)).locale(locale))
     }
 
     /// Lignes « Extraction sur la télé », dans l'ordre des lecteurs trouvés :
@@ -39,6 +32,37 @@ nonisolated enum PlayerMenuRules {
         }
     }
 
+    /// Ordre des fournisseurs dans la liste, celui du site (`TOP_LEVEL_SOURCE_IDS`).
+    private static let providers: [Provider] = [
+        .vodix, .links, .swiftflux, .voltaflux, .purstream, .fstream, .wiflix, .j1f,
+        .swiftflow, .omega, .coflix, .viper, .vox, .kisskh, .anime,
+    ]
+
+    /// Sources rangées par fournisseur. Chaque groupe garde l'ordre de lancement, sauf Vodix :
+    /// la meilleure image d'abord, et après les autres celles au-dessus de la qualité maximale.
+    static func groups(_ sources: [PlaybackSource], limit: Int) -> [(provider: Provider, sources: [PlaybackSource])] {
+        let listed = Dictionary(grouping: sources, by: \.provider)
+        func keys(_ s: PlaybackSource) -> [Int] {
+            let versions: [Lang: Int] = [.vf: 0, .vostfr: 1, .vo: 2]
+            return [SourceSelector.overLimit(s, ratings: [:], limit: limit) ? 1 : 0, -(SourceSelector.declaredHeight(s) ?? 0),
+                    s.shownLang == nil ? 1 : 0, versions[s.language] ?? 3, s.langTag == nil ? 0 : 1]
+        }
+        return providers.compactMap { provider in
+            guard let list = listed[provider] else { return nil }
+            guard provider == .vodix else { return (provider, list) }
+            return (provider, list.enumerated().sorted { a, b in
+                let (ka, kb) = (keys(a.element), keys(b.element))
+                return ka == kb ? a.offset < b.offset : ka.lexicographicallyPrecedes(kb)
+            }.map(\.element))
+        }
+    }
+
+    /// Nom d'un groupe : « Lecteurs FStream (2) » quand il réunit des lecteurs de plusieurs hébergeurs, comme sur le site.
+    static func groupTitle(_ provider: Provider, count: Int) -> String {
+        [.fstream, .wiflix, .j1f, .swiftflow, .omega, .coflix, .viper, .vox].contains(provider)
+            ? String(localized: "Lecteurs \(provider.label) (\(count))", bundle: L10n.bundle) : "\(provider.label) (\(count))"
+    }
+
     /// Sources à mesurer : celles du serveur puis les lignes d'extraction, chacune une fois.
     static func qualityTargets(sources: [PlaybackSource], deviceRows: [PlaybackSource]) -> [PlaybackSource] {
         var seen = Set<String>()
@@ -46,58 +70,37 @@ nonisolated enum PlayerMenuRules {
     }
 
     /// Note d'une ligne : l'état de l'extraction passe avant celui de la mesure.
-    static func note(result: QualityResult?, extraction: ExtractionState?, playable: Bool) -> String? {
+    /// `failed` : source tombée en panne pendant cette lecture.
+    static func note(result: QualityResult?, extraction: ExtractionState?, playable: Bool, failed: Bool = false) -> String? {
         if extraction == .running, !playable { return String(localized: "extraction…", bundle: L10n.bundle) }
-        switch result {
-        case .checking:
-            return String(localized: "vérification…", bundle: L10n.bundle)
-        case .unavailable:
-            return String(localized: "ne répond pas", bundle: L10n.bundle)
-        case .unknown:
-            return String(localized: "qualité non annoncée", bundle: L10n.bundle)
-        case .measured(let rating):
-            if !rating.playableHere {
-                let codecs = rating.unsupported.map { Codecs.displayName($0) }.joined(separator: " + ")
-                return String(localized: "illisible sur cette télé (\(codecs))", bundle: L10n.bundle)
-            }
-            if rating.height == nil { return String(localized: "qualité non annoncée", bundle: L10n.bundle) }
-            return nil
-        case nil:
-            // Extraction ratée : la ligne reste, la choisir refait un essai.
-            if extraction == .failed, !playable { return String(localized: "ne répond pas", bundle: L10n.bundle) }
-            return nil
-        }
+        // Extraction ratée : la ligne reste, la choisir refait un essai.
+        if (failed && result != .checking) || result == .unavailable || (result == nil && extraction == .failed && !playable) { return notResponding }
+        guard let rating = result?.rating, !rating.playableHere else { return nil }
+        let codecs = rating.unsupported.map { Codecs.displayName($0) }.joined(separator: " + ")
+        #if os(iOS)
+        return String(localized: "illisible sur cet iPhone (\(codecs))", bundle: L10n.bundle)
+        #else
+        return String(localized: "illisible sur cette télé (\(codecs))", bundle: L10n.bundle)
+        #endif
     }
 
-    /// Titre d'une ligne du menu Source : nom, qualité (mesurée, sinon
-    /// annoncée), puis la note. Une source du serveur se nomme par sa route et
-    /// sa version, un lecteur à extraire par son hébergeur.
-    static func title(_ s: PlaybackSource, device: Bool, result: QualityResult?, note: String?) -> String {
-        let name = device || s.extracted ? s.label : [s.provider.label, s.langLabel].compactMap { $0 }.joined(separator: " · ")
-        var measured: String?
-        if case .measured(let rating) = result, let h = rating.height { measured = qualityLabel(width: 0, height: h) }
-        let quality = measured ?? s.quality.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-        let base = [name, quality].compactMap { $0 }.joined(separator: " · ")
-        return note.map { "\(base) — \($0)" } ?? base
-    }
+    private static var notResponding: String { String(localized: "Ne répond pas", bundle: L10n.bundle) }
 
-    /// Ligne « Vérifier la qualité » en tête du menu Source : titre et texte
-    /// d'après l'avancement, puis la meilleure qualité trouvée.
-    static func checkRow(progress: QualityProgress?, results: [String: QualityResult]) -> (title: String, subtitle: String) {
-        let best = QualityCheck.bestHeight(results).flatMap { qualityLabel(width: 0, height: $0) }
-        let check = String(localized: "Vérifier la qualité", bundle: L10n.bundle)
-        guard let progress else {
-            return (check, String(localized: "Mesure la vraie qualité d'image de chaque source", bundle: L10n.bundle))
-        }
-        if progress.total == 0 { return (check, String(localized: "Aucune source à vérifier", bundle: L10n.bundle)) }
-        if progress.running {
-            return (String(localized: "Vérification… \(progress.done)/\(progress.total)", bundle: L10n.bundle),
-                    best.map { String(localized: "Meilleure pour l'instant : \($0)", bundle: L10n.bundle) }
-                        ?? String(localized: "La qualité s'affiche sur chaque source", bundle: L10n.bundle))
-        }
-        return (String(localized: "Vérifier à nouveau", bundle: L10n.bundle),
-                best.map { String(localized: "Meilleure qualité trouvée : \($0)", bundle: L10n.bundle) }
-                    ?? String(localized: "Aucune source n'a donné sa qualité", bundle: L10n.bundle))
+    /// Titre d'une ligne du menu Source : langue, qualité (mesurée, sinon
+    /// annoncée ; « … » pendant la mesure, rien si elle ne répond pas),
+    /// fournisseur, puis la note. Une source du serveur se nomme par sa route,
+    /// un lecteur à extraire par son hébergeur.
+    /// `grouped` : le fournisseur est déjà le titre du groupe, seul le nom d'un lecteur reste utile.
+    static func title(_ s: PlaybackSource, device: Bool, result: QualityResult?, note: String?, grouped: Bool = false) -> String {
+        let lang = s.langLabel
+        // « Voe VF » : la langue est déjà dite.
+        let player = device || s.extracted || (grouped && s.host != nil && s.provider != .vodix)
+        let name = player ? lang.map { s.label.hasSuffix(" \($0)") ? String(s.label.dropLast($0.count + 1)) : s.label } ?? s.label : s.provider.label
+        let measured = result?.rating?.height.flatMap { qualityLabel(width: 0, height: $0) }
+        let quality: String? = result == .checking ? "…" : note == notResponding ? nil : measured ?? s.quality.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+        let known = [lang, quality].compactMap { $0 }
+        let base = (known + (grouped && !player && !known.isEmpty ? [] : [name])).joined(separator: " · ")
+        return note.map { "\(base) · \($0)" } ?? base
     }
 
     /// Titre d'un épisode dans le menu Épisodes.

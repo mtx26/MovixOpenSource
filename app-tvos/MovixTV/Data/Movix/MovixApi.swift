@@ -64,6 +64,16 @@ nonisolated struct MovixApi: Sendable {
         return try VipCheck(json: data)
     }
 
+    /// Route de saisie du site : corrige une lettre confondue (« l » pour « I ») et rend la clé exacte, sinon `nil`.
+    /// Cinq essais par quart d'heure : seulement pour une clé tapée.
+    func exactVipKey(typed: String) async -> String? {
+        guard let body = try? JSONSerialization.data(withJSONObject: ["code": typed]),
+              let (data, code) = try? await request("POST", "api/verify-access-code", json: body), (200..<300).contains(code),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let key = (root["data"] as? [String: Any])?["key"] as? String, !key.isEmpty else { return nil }
+        return key
+    }
+
     /// Réponse d'une route de source : `nil` si la source est absente (404,
     /// 502, 204), `pending` si le serveur prépare encore la réponse (202). Les
     /// autres erreurs remontent.
@@ -84,11 +94,12 @@ nonisolated struct MovixApi: Sendable {
     }
 
     /// Segments (intro, générique) d'un titre, ou `nil` s'il n'y en a pas.
-    func segments(type: String, tmdbId: Int, durationSec: Int, season: Int?, episode: Int?) async -> String? {
+    func segments(type: String, tmdbId: Int, durationSec: Int, season: Int?, episode: Int?, token: String? = nil) async -> String? {
         var query = ["duration": String(durationSec)]
         if let season { query["season"] = String(season) }
         if let episode { query["episode"] = String(episode) }
-        guard let (data, code) = try? await request("GET", "api/segments/\(type)/\(tmdbId)", query: query),
+        guard let (data, code) = try? await request("GET", "api/segments/\(type)/\(tmdbId)", query: query,
+                                                   headers: token.map { ["Authorization": "Bearer \($0)"] } ?? [:]),
               (200..<300).contains(code) else { return nil }
         return String(decoding: data, as: UTF8.self)
     }

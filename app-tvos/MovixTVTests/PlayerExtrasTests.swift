@@ -32,6 +32,27 @@ struct PlayerMenuRulesTests {
         #expect(result.last?.host == "h39")
     }
 
+    /// L'ordre des fournisseurs est celui du site ; dans Vodix, la meilleure image d'abord.
+    @Test func sourcesAreGroupedByProvider() {
+        func vodix(_ quality: String, _ lang: Lang, tag: String? = nil, shown: String? = nil) -> PlaybackSource {
+            PlaybackSource(provider: .vodix, label: "Vodix", language: lang, quality: quality, host: "vodix",
+                           streamUrl: "https://v/\(quality)\(lang)\(tag ?? "")\(shown ?? "")", langTag: tag, shownLang: shown)
+        }
+        let list = [vodix("1080p", .vf, tag: "VFQ"), vodix("1080p", .vf), device("voe"), server(.purstream), server(.kisskh),
+                    vodix("1080p", .vf, shown: "MULTI"), vodix("4K", .vf, shown: "MULTI"), vodix("1080p", .vostfr), server(.links)]
+        func titles(_ limit: Int) -> [String] {
+            PlayerMenuRules.groups(list, limit: limit)[0].sources.map { PlayerMenuRules.title($0, device: false, result: nil, note: nil, grouped: true) }
+        }
+        #expect(PlayerMenuRules.groups(list, limit: 0).map(\.provider) == [.vodix, .links, .purstream, .fstream, .kisskh])
+        #expect(titles(0) == ["MULTI · 4K", "MULTI · 1080p", "VF · 1080p", "VFQ · 1080p", "VOSTFR · 1080p"])
+        #expect(titles(1080) == ["MULTI · 1080p", "VF · 1080p", "VFQ · 1080p", "VOSTFR · 1080p", "MULTI · 4K"])
+        #expect(PlayerMenuRules.title(device("voe"), device: false, result: nil, note: nil, grouped: true) == "VF · voe")
+        #expect(PlayerMenuRules.groupTitle(.vodix, count: 2) == "Vodix (2)")
+        #expect(PlayerMenuRules.groupTitle(.fstream, count: 2) == String(localized: "Lecteurs \(Provider.fstream.label) (\(2))", bundle: L10n.bundle))
+        // Chaque fournisseur a sa place : aucune source ne disparaît de la liste.
+        #expect(PlayerMenuRules.groups(Provider.allCases.map { server($0) }, limit: 0).count == Provider.allCases.count)
+    }
+
     @Test func qualityTargetsListEachSourceOnce() {
         let done = device("uqload", extracted: true)
         let targets = PlayerMenuRules.qualityTargets(sources: [server(.vodix), done],
@@ -44,9 +65,9 @@ struct PlayerMenuRulesTests {
         #expect(PlayerMenuRules.note(result: measured, extraction: .running, playable: false)
             == String(localized: "extraction…", bundle: L10n.bundle))
         #expect(PlayerMenuRules.note(result: nil, extraction: .failed, playable: false)
-            == String(localized: "ne répond pas", bundle: L10n.bundle))
+            == String(localized: "Ne répond pas", bundle: L10n.bundle))
         #expect(PlayerMenuRules.note(result: .unavailable, extraction: nil, playable: true)
-            == String(localized: "ne répond pas", bundle: L10n.bundle))
+            == String(localized: "Ne répond pas", bundle: L10n.bundle))
         #expect(PlayerMenuRules.note(result: measured, extraction: .ok, playable: true) == nil)
         #expect(PlayerMenuRules.note(result: nil, extraction: nil, playable: false) == nil)
     }
@@ -59,28 +80,21 @@ struct PlayerMenuRulesTests {
 
     @Test func titleShowsMeasuredQualityThenNote() {
         let vodix = server(.vodix, quality: "HD")
-        #expect(PlayerMenuRules.title(vodix, device: false, result: nil, note: nil) == "Vodix · VF · HD")
+        #expect(PlayerMenuRules.title(vodix, device: false, result: nil, note: nil) == "VF · HD · Vodix")
         let measured = QualityResult.measured(SourceSelector.Rating(height: 1000))
-        #expect(PlayerMenuRules.title(vodix, device: false, result: measured, note: nil) == "Vodix · VF · 1080p")
-        #expect(PlayerMenuRules.title(device("voe"), device: true, result: nil, note: "ne répond pas") == "voe VF — ne répond pas")
-    }
-
-    @Test func checkRowFollowsProgress() {
-        let idle = PlayerMenuRules.checkRow(progress: nil, results: [:])
-        #expect(idle.title == String(localized: "Vérifier la qualité", bundle: L10n.bundle))
-        let results: [String: QualityResult] = ["a": .measured(SourceSelector.Rating(height: 720)), "b": .checking]
-        let running = PlayerMenuRules.checkRow(progress: QualityProgress(done: 1, total: 2), results: results)
-        #expect(running.title.contains("1/2"))
-        #expect(running.subtitle.contains("720p"))
-        let done = PlayerMenuRules.checkRow(progress: QualityProgress(done: 2, total: 2), results: ["a": .unavailable])
-        #expect(done.subtitle == String(localized: "Aucune source n'a donné sa qualité", bundle: L10n.bundle))
+        #expect(PlayerMenuRules.title(vodix, device: false, result: measured, note: nil) == "VF · 1080p · Vodix")
+        #expect(PlayerMenuRules.title(device("voe"), device: true, result: nil, note: "extraction…") == "VF · voe · extraction…")
+        #expect(PlayerMenuRules.title(vodix, device: false, result: .checking, note: nil) == "VF · … · Vodix")
+        // Un lien mort n'a plus de qualité à montrer.
+        let down = PlayerMenuRules.note(result: .unavailable, extraction: nil, playable: true)
+        #expect(PlayerMenuRules.title(vodix, device: false, result: .unavailable, note: down) == "VF · Vodix · \(down ?? "")")
     }
 
     @Test func speedLabelsFollowTheLanguage() {
-        #expect(PlayerMenuRules.speedLabel(0.75, locale: Locale(identifier: "fr_FR")) == "0,75×")
-        #expect(PlayerMenuRules.speedLabel(0.5, locale: Locale(identifier: "en_US")) == "0.5×")
-        #expect(PlayerMenuRules.speedLabel(1, locale: Locale(identifier: "fr_FR")) == "1×")
-        #expect(PlayerMenuRules.speeds.first == 0.5 && PlayerMenuRules.speeds.last == 2)
+        #expect(PlayerMenuRules.speedLabel(0.75, locale: Locale(identifier: "fr_FR")) == "×0,75")
+        #expect(PlayerMenuRules.speedLabel(0.5, locale: Locale(identifier: "en_US")) == "×0.5")
+        #expect(PlayerMenuRules.speedLabel(1, locale: Locale(identifier: "fr_FR")) == String(localized: "Normale", bundle: L10n.bundle))
+        #expect(PlayerMenuRules.speeds == [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2])
     }
 
     @Test func episodeTitleFallsBackToItsNumber() {

@@ -9,8 +9,8 @@ import Foundation
 /// inconnu avant VO) ; puis les flux extraits par le serveur (HLS d'abord),
 /// PurStream, fichiers communautaires, KissKH ; puis la route (Vodix, FStream
 /// en tête, Coflix en dernier) ; puis l'hébergeur. Avant de lancer,
-/// `byQuality` fait passer devant, dans la langue choisie, les flux en 720p
-/// ou plus que l'appareil sait décoder.
+/// `byQuality` fait passer devant, dans la langue choisie, la plus haute
+/// qualité jusqu'à 1080p que l'appareil sait décoder.
 nonisolated enum SourceSelector {
     /// Rang des langues selon la version préférée. VOSTFR : la VO (son
     /// d'origine) passe avant l'inconnu, la VF en dernier.
@@ -54,11 +54,12 @@ nonisolated enum SourceSelector {
     }
 
     /// Clés de tri de `comparator` (Kotlin) : comparées dans l'ordre.
-    private static func keys(_ s: PlaybackSource, _ langs: [Lang: Int]) -> [Int] {
+    private static func keys(_ s: PlaybackSource, _ langs: [Lang: Int], _ order: FollowedSettings.SourceOrder = .init(nil)) -> [Int] {
         [
             langs[s.language] ?? 9,
             // Même langue : la version principale avant les autres (VF avant VF2).
             s.langTag != nil ? 1 : 0,
+            order.rank(s.provider),
             categoryRank(s),
             rank(providerRank, s.provider),
             rank(hostRank, s.host),
@@ -78,11 +79,11 @@ nonisolated enum SourceSelector {
 
     /// Sources jouables rangées, doublons retirés (même flux, ou même lecteur
     /// embed servi par deux routes). L'ordre est celui des essais successifs.
-    static func playable(_ all: [PlaybackSource], prefer: Lang = .vf) -> [PlaybackSource] {
+    static func playable(_ all: [PlaybackSource], prefer: Lang = .vf, order: FollowedSettings.SourceOrder = .init(nil)) -> [PlaybackSource] {
         let langs = langRank(prefer)
         var seenStream = Set<String>()
         var seenEmbed = Set<String>()
-        return stableSorted(all.filter(\.playable)) { keys($0, langs) }.filter { s in
+        return stableSorted(all.filter(\.playable)) { keys($0, langs, order) }.filter { s in
             // Une source à la demande n'a pas encore d'URL : son identifiant en tient lieu.
             guard seenStream.insert(s.streamUrl ?? s.id).inserted else { return false }
             guard let embed = s.embedUrl else { return true }
@@ -115,11 +116,11 @@ nonisolated enum SourceSelector {
     }
 
     /// Lecteurs sans flux résolu par le serveur, à extraire sur la télé.
-    static func deviceOnly(_ all: [PlaybackSource], prefer: Lang = .vf) -> [PlaybackSource] {
+    static func deviceOnly(_ all: [PlaybackSource], prefer: Lang = .vf, order: FollowedSettings.SourceOrder = .init(nil)) -> [PlaybackSource] {
         let langs = langRank(prefer)
         let resolvedEmbeds = Set(all.filter(\.playable).compactMap(\.embedUrl))
         let open = all.filter { !$0.playable && $0.embedUrl != nil && !resolvedEmbeds.contains($0.embedUrl!) }
-        return distinctByEmbed(stableSorted(open) { keys($0, langs) })
+        return distinctByEmbed(stableSorted(open) { keys($0, langs, order) })
     }
 
     /// Lecteurs à ouvrir dans le lecteur web, dernier recours : chaque page
@@ -137,6 +138,14 @@ nonisolated enum SourceSelector {
         return list.filter { seen.insert($0.embedUrl).inserted }
     }
 
+    /// Langue à extraire sur la télé avant de lancer la source du serveur (`first`) :
+    /// la préférée s'il ne l'a pas, sinon la même si son image est trop grande (`over`).
+    /// nil : lancer le serveur. `device` : langues à extraire.
+    static func extractFirst(_ first: Lang, over: Bool, prefer: Lang, device: Set<Lang>) -> Lang? {
+        if first != prefer, device.contains(prefer) { return prefer }
+        return over && device.contains(first) ? first : nil
+    }
+
     /// Source à lancer. Un film ne démarre jamais sur KissKH (correspondances
     /// de films peu sûres) ni sur Coflix (pubs dans ses lecteurs), sauf s'il
     /// n'y a rien d'autre.
@@ -144,12 +153,18 @@ nonisolated enum SourceSelector {
         playable.first { startable($0, isTv: isTv) } ?? playable.first
     }
 
+    /// Attente avant de lancer sans toutes les réponses, comme sur les télés LG. Quand la
+    /// qualité décide, plus longue : les routes lentes ont souvent les meilleures.
+    static func launchDelay(byQuality: Bool) -> Duration { byQuality ? .seconds(10) : .milliseconds(3_500) }
+
+    /// Une source à lancer d'office existe déjà dans la langue voulue.
+    static func ready(_ all: [PlaybackSource], prefer: Lang, isTv: Bool) -> Bool {
+        all.contains { $0.playable && $0.language == prefer && startable($0, isTv: isTv) }
+    }
+
     private static func startable(_ s: PlaybackSource, isTv: Bool) -> Bool {
         s.provider != .coflix && (isTv || s.provider != .kisskh)
     }
-
-    /// Hauteur équivalente à partir de laquelle une source est « HD ».
-    static let hdHeight = 720
 
     /// Flux dont on lit la playlist HLS ou l'en-tête MP4 avant de lancer :
     /// ceux de la langue de la source qu'on lancerait, au plus `limit`.
@@ -164,20 +179,54 @@ nonisolated enum SourceSelector {
     struct Rating: Sendable, Equatable {
         var height: Int?
         var unsupported: [String] = []
+        /// Le lien n'a pas répondu.
+        var dead = false
 
         var playableHere: Bool { unsupported.isEmpty }
     }
 
+    /// Hauteur équivalente la plus grande admise pour une qualité maximale :
+    /// « 1080p » couvre 1088 lignes, pas 1440p. 0 : sans limite.
+    static func ceiling(_ limit: Int) -> Int {
+        switch limit {
+        case 1080: 1259
+        case 720: 899
+        case 480: 527
+        default: .max
+        }
+    }
+
+    /// Limite suivie au lancement : « Auto » s'arrête à 1080p.
+    static func launchLimit(_ quality: SourceQuality, _ limit: Int) -> Int { quality == .auto && limit == 0 ? 1080 : limit }
+
+    /// Hauteur que le lecteur choisira : la meilleure sous la limite, sinon la plus basse.
+    static func playedHeight(_ heights: [Int], limit: Int) -> Int? {
+        heights.filter { $0 <= ceiling(limit) }.max() ?? heights.min()
+    }
+
+    /// La source dépasse-t-elle la qualité maximale ? Une hauteur inconnue ne la dépasse pas.
+    static func overLimit(_ s: PlaybackSource, ratings: [String: Rating], limit: Int) -> Bool {
+        (ratings[s.id]?.height ?? declaredHeight(s) ?? 0) > ceiling(limit)
+    }
+
+    /// « Regarder en 4K » : les sources en 4K lisibles ici d'abord, quelle que soit leur langue.
+    static func uhdFirst(_ sources: [PlaybackSource], ratings: [String: Rating]) -> [PlaybackSource] {
+        stableSorted(sources) { s in
+            let rating = ratings[s.id], readable = rating?.dead != true && rating?.playableHere != false
+            return [readable && overLimit(s, ratings: ratings, limit: 1080) ? 0 : 1]
+        }
+    }
+
     /// Note de `variants` pour un appareil qui lit les types MIME acceptés par
     /// `supports`. Un codec inconnu est supposé lisible. `nil` sans variante.
-    static func rate(_ variants: [Variant], supports: (String) -> Bool) -> Rating? {
+    static func rate(_ variants: [Variant], limit: Int = 0, supports: (String) -> Bool) -> Rating? {
         guard !variants.isEmpty else { return nil }
         func missing(_ v: Variant) -> [String] {
             var seen = Set<String>()
             return v.codecs.compactMap(Codecs.mimeOf).filter { !supports($0) && seen.insert($0).inserted }
         }
         let ok = variants.filter { missing($0).isEmpty }
-        if !ok.isEmpty { return Rating(height: ok.compactMap(\.height).max()) }
+        if !ok.isEmpty { return Rating(height: playedHeight(ok.compactMap(\.height), limit: limit)) }
         let best = variants.max { ($0.height ?? 0) < ($1.height ?? 0) }!
         return Rating(height: best.height, unsupported: missing(best))
     }
@@ -199,25 +248,33 @@ nonisolated enum SourceSelector {
     }
 
     /// Range à nouveau `playable` d'après `ratings` (par `PlaybackSource.id`),
-    /// ou à défaut la hauteur annoncée. Dans une même langue : les sources HD
-    /// d'abord, puis les inconnues, puis les autres de la meilleure à la pire,
-    /// puis celles que l'appareil ne sait pas décoder. Le reste de l'ordre
-    /// départage ; la langue reste le premier critère.
-    static func byQuality(_ playable: [PlaybackSource], ratings: [String: Rating], prefer: Lang = .vf) -> [PlaybackSource] {
+    /// ou à défaut la hauteur annoncée. La langue reste le premier critère ;
+    /// dans une même langue, la règle de `qualityRule.ts` : sous la limite
+    /// selon `quality`, puis hauteur inconnue, puis au-dessus de la limite (la
+    /// plus basse d'abord), puis lien muet ou illisible. Le reste de l'ordre
+    /// départage.
+    ///
+    /// En `auto`, `limit` est 1080p au plus, et les hauteurs d'une même classe
+    /// sont à égalité.
+    static func byQuality(_ playable: [PlaybackSource], ratings: [String: Rating], prefer: Lang = .vf,
+                          quality: SourceQuality = .auto, limit: Int = 0) -> [PlaybackSource] {
         let langs = langRank(prefer)
-        func height(_ s: PlaybackSource) -> Int? { ratings[s.id]?.height ?? declaredHeight(s) }
+        let max = launchLimit(quality, limit)
         return stableSorted(playable) { s in
-            let h = height(s)
-            let band: Int
-            if ratings[s.id]?.playableHere == false {
-                band = 3
-            } else if let h {
-                band = h >= hdHeight ? 0 : 2
-            } else {
-                band = 1
-            }
-            let low = h.flatMap { $0 < hdHeight ? -$0 : nil } ?? 0
-            return [langs[s.language] ?? 9, band, low]
+            let rating = ratings[s.id]
+            let known = rating?.height ?? declaredHeight(s)
+            let h = known ?? 0
+            let over = overLimit(s, ratings: ratings, limit: max)
+            let band = if rating?.dead == true || rating?.playableHere == false { 3 }
+                else if over { 2 }
+                else if known == nil { 1 }
+                else { 0 }
+            let value = if over || quality == .lowest { h }
+                else if quality == .best { -h }
+                else if h > ceiling(720) { -1080 }
+                else if h > ceiling(480) { -720 }
+                else { -h }
+            return [langs[s.language] ?? 9, band, value]
         }
     }
 }

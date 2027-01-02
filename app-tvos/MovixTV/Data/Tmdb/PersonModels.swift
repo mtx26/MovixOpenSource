@@ -13,28 +13,35 @@ nonisolated struct TmdbPerson: Decodable, Sendable {
     var placeOfBirth: String?
     var combinedCredits: TmdbCombinedCredits?
     var translations: TmdbPersonTranslations?
+    var knownFor: String?
+    /// 1 femme, 2 homme, 3 non binaire, 0 inconnu.
+    var gender: Int?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, biography, birthday, deathday, translations
+        case id, name, biography, birthday, deathday, translations, gender
         case profilePath = "profile_path"
         case placeOfBirth = "place_of_birth"
         case combinedCredits = "combined_credits"
+        case knownFor = "known_for_department"
     }
 }
 
 nonisolated struct TmdbCombinedCredits: Decodable, Sendable {
     var cast: [TmdbPersonCredit] = []
+    var crew: [TmdbPersonCredit] = []
 
-    enum CodingKeys: String, CodingKey { case cast }
+    enum CodingKeys: String, CodingKey { case cast, crew }
 
-    init(cast: [TmdbPersonCredit]) {
+    init(cast: [TmdbPersonCredit], crew: [TmdbPersonCredit] = []) {
         self.cast = cast
+        self.crew = crew
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         // Un rôle illisible ne fait pas tomber toute la filmographie.
         cast = (try c.decodeIfPresent([Lenient<TmdbPersonCredit>].self, forKey: .cast) ?? []).compactMap(\.value)
+        crew = (try c.decodeIfPresent([Lenient<TmdbPersonCredit>].self, forKey: .crew) ?? []).compactMap(\.value)
     }
 }
 
@@ -57,9 +64,15 @@ nonisolated struct TmdbPersonCredit: Decodable, Sendable {
     var character: String?
     var episodeCount: Int?
     var order: Int?
+    /// Équipe du titre : « Directing », « Writing »… et le métier exact, « Director », « Creator »…
+    var department: String?
+    var job: String?
+
+    /// Titre réalisé, écrit ou créé. « Directing » compte aussi les assistants et les scriptes.
+    var isMade: Bool { job == "Director" || job == "Creator" || department == "Writing" }
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, popularity, adult, character, order
+        case id, title, name, overview, popularity, adult, character, order, department, job
         case mediaType = "media_type"
         case posterPath = "poster_path"
         case backdropPath = "backdrop_path"
@@ -92,17 +105,34 @@ nonisolated struct TmdbPersonTranslation: Decodable, Sendable {
 
 // MARK: - Modèle de l'appli
 
-/// Écran d'une personne : qui elle est, et les films et séries où elle joue.
+/// Écran d'une personne : qui elle est, les titres où elle joue et ceux qu'elle a faits.
 nonisolated struct PersonPage: Sendable, Equatable {
     var id: Int
     var name: String
     var profilePath: String?
     var biography: String
+    /// Absente dans la langue de l'appli : celle en anglais la remplace.
+    var biographyIsEnglish = false
     var birthYear: String?
     var deathYear: String?
     var placeOfBirth: String?
     var movies: [PersonCredit]
     var series: [PersonCredit]
+    /// Titres réalisés, écrits ou créés.
+    var made: [PersonCredit] = []
+    /// Plus connue derrière la caméra : `made` passe devant.
+    var knownForMaking = false
+    /// Âge aujourd'hui ; `nil` après la mort ou sans date de naissance.
+    var age: Int?
+    /// Jours complets (`AAAA-MM-JJ`).
+    var birthday: String?
+    var deathday: String?
+    /// Métier principal selon TMDB (« Acting »), et son genre pour l'accorder.
+    var department: String?
+    var gender = 0
+
+    var isEmpty: Bool { movies.isEmpty && series.isEmpty && made.isEmpty }
+    var madeFirst: Bool { !made.isEmpty && (knownForMaking || movies.isEmpty && series.isEmpty) }
 }
 
 /// Un titre de la filmographie et le personnage joué (sans « (voice) »).
@@ -114,21 +144,23 @@ nonisolated struct PersonCredit: Sendable, Hashable {
 extension TmdbPerson {
     nonisolated func toPersonPage() -> PersonPage {
         let personName = name ?? ""
-        // Un titre revient une fois par crédit (personnage, saison…) : on le garde
+        // Un titre revient une fois par crédit (personnage, métier, saison…) : on le garde
         // une fois, avec son premier vrai personnage et son plus grand nombre d'épisodes.
-        var order: [String] = []
-        var groups: [String: [PersonRole]] = [:]
-        for (index, credit) in (combinedCredits?.cast ?? []).enumerated() {
-            guard let role = credit.toRole(personName: personName, index: index) else { continue }
-            if groups[role.item.key] == nil { order.append(role.item.key) }
-            groups[role.item.key, default: []].append(role)
-        }
-        let roles: [PersonRole] = order.compactMap { key in
-            guard let same = groups[key], var first = same.first else { return nil }
-            first.character = same.lazy.compactMap(\.character).first
-            first.votes = same.map(\.votes).max() ?? 0
-            first.episodes = same.compactMap(\.episodes).max()
-            return first
+        func roles(_ credits: [TmdbPersonCredit], crew: Bool) -> [PersonRole] {
+            var order: [String] = []
+            var groups: [String: [PersonRole]] = [:]
+            for (index, credit) in credits.enumerated() {
+                guard let role = credit.toRole(personName: personName, index: index, crew: crew) else { continue }
+                if groups[role.item.key] == nil { order.append(role.item.key) }
+                groups[role.item.key, default: []].append(role)
+            }
+            return order.compactMap { key in
+                guard let same = groups[key], var first = same.first else { return nil }
+                first.character = same.lazy.compactMap(\.character).first
+                first.votes = same.map(\.votes).max() ?? 0
+                first.episodes = same.compactMap(\.episodes).max()
+                return first
+            }
         }
         // Les plus connus d'abord (votes TMDB, plus stables que la popularité du moment).
         func known(_ a: PersonRole, _ b: PersonRole) -> Bool {
@@ -136,11 +168,10 @@ extension TmdbPerson {
             if a.popularity != b.popularity { return a.popularity > b.popularity }
             return a.index < b.index
         }
-        let movies = roles.filter { $0.item.type == .movie }.sorted(by: known)
-        // Séries : les rôles récurrents avant les passages d'un épisode, même dans une série célèbre.
-        let series = roles.filter { $0.item.type == .tv }.sorted { a, b in
-            a.isGuest != b.isGuest ? !a.isGuest : known(a, b)
-        }
+        // Séries : le travail suivi avant les passages d'un épisode, même dans une série célèbre.
+        func lasting(_ a: PersonRole, _ b: PersonRole) -> Bool { a.isGuest != b.isGuest ? !a.isGuest : known(a, b) }
+        let played = roles(combinedCredits?.cast ?? [], crew: false).sorted(by: lasting)
+        let made = roles((combinedCredits?.crew ?? []).filter(\.isMade), crew: true).sorted(by: lasting)
         let own = biography?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         // Biographie souvent absente en français : l'anglais, déjà reçu, la remplace.
         let english = translations?.translations?.first { $0.language == "en" }?.data?.biography?
@@ -151,12 +182,79 @@ extension TmdbPerson {
             name: personName,
             profilePath: profilePath,
             biography: own.isEmpty ? english : own,
+            biographyIsEnglish: own.isEmpty && !english.isEmpty,
             birthYear: TmdbItem.year(birthday),
             deathYear: TmdbItem.year(deathday),
             placeOfBirth: place?.isEmpty == false ? place : nil,
-            movies: movies.map(\.credit),
-            series: series.map(\.credit)
+            movies: played.filter { $0.item.type == .movie }.map(\.credit),
+            series: played.filter { $0.item.type == .tv }.map(\.credit),
+            made: made.map(\.credit),
+            knownForMaking: ["Directing", "Writing", "Creator"].contains(knownFor),
+            age: deathday?.isEmpty == false ? nil : birthday.flatMap { Self.age(born: $0) },
+            birthday: birthday,
+            deathday: deathday,
+            department: knownFor,
+            gender: gender ?? 0
         )
+    }
+}
+
+// Mêmes mots que le site (`personLabels.ts`, `details.person` de ses textes).
+extension PersonPage {
+    /// « Né le 27 décembre 1995 · 31 ans », « Née le … · Morte le … ».
+    nonisolated func life(locale: Locale = L10n.locale, bundle: Bundle = L10n.bundle) -> String? {
+        let born = ReleaseCalendar.longDate(birthday, locale: locale).map { day in
+            switch gender {
+            case 1: String(localized: "Née le \(day)", bundle: bundle)
+            case 2: String(localized: "Né le \(day)", bundle: bundle)
+            default: String(localized: "Naissance : \(day)", bundle: bundle)
+            }
+        }
+        let died = ReleaseCalendar.longDate(deathday, locale: locale).map { day in
+            switch gender {
+            case 1: String(localized: "Morte le \(day)", bundle: bundle)
+            case 2: String(localized: "Mort le \(day)", bundle: bundle)
+            default: String(localized: "Décès : \(day)", bundle: bundle)
+            }
+        }
+        let parts = [born, age.map { String(localized: "\($0) ans", bundle: bundle) }, died].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// « Actrice », « Réalisateur »… ; un métier inconnu garde le mot de TMDB.
+    nonisolated func profession(bundle: Bundle = L10n.bundle) -> String? {
+        switch (department, gender) {
+        case ("Acting", 1): String(localized: "Actrice", bundle: bundle)
+        case ("Acting", 3): String(localized: "Interprète", bundle: bundle)
+        case ("Acting", _): String(localized: "Acteur", bundle: bundle)
+        case ("Directing", 1): String(localized: "Réalisatrice", bundle: bundle)
+        case ("Directing", 3): String(localized: "Réalisation", bundle: bundle)
+        case ("Directing", _): String(localized: "Réalisateur", bundle: bundle)
+        case ("Writing", _): String(localized: "Scénariste", bundle: bundle)
+        case ("Production", 1): String(localized: "Productrice", bundle: bundle)
+        case ("Production", 3): String(localized: "Production", bundle: bundle)
+        case ("Production", _): String(localized: "Producteur", bundle: bundle)
+        case ("Creator", 1): String(localized: "Créatrice", bundle: bundle)
+        case ("Creator", 3): String(localized: "Création", bundle: bundle)
+        case ("Creator", _): String(localized: "Créateur", bundle: bundle)
+        case ("Sound", _): String(localized: "Musique et son", bundle: bundle)
+        case ("Camera", _): String(localized: "Image", bundle: bundle)
+        case ("Editing", _): String(localized: "Montage", bundle: bundle)
+        case ("Art", _): String(localized: "Direction artistique", bundle: bundle)
+        case ("Costume & Make-Up", _): String(localized: "Costumes et maquillage", bundle: bundle)
+        case ("Visual Effects", _): String(localized: "Effets visuels", bundle: bundle)
+        case ("Lighting", _): String(localized: "Lumière", bundle: bundle)
+        case ("Crew", _): String(localized: "Équipe technique", bundle: bundle)
+        default: department.flatMap { $0.isEmpty ? nil : $0 }
+        }
+    }
+}
+
+extension TmdbPerson {
+    /// Âge un jour donné ; les deux jours en `AAAA-MM-JJ`.
+    nonisolated static func age(born: String, today: String = RowSpec.isoDay(Date())) -> Int? {
+        guard let from = Int(born.prefix(4)), let to = Int(today.prefix(4)), born.count == 10, to >= from else { return nil }
+        return to - from - (today.suffix(5) < born.suffix(5) ? 1 : 0)
     }
 }
 
@@ -175,7 +273,7 @@ private nonisolated struct PersonRole {
 }
 
 extension TmdbPersonCredit {
-    fileprivate nonisolated func toRole(personName: String, index: Int) -> PersonRole? {
+    fileprivate nonisolated func toRole(personName: String, index: Int, crew: Bool) -> PersonRole? {
         let type: MediaType
         switch mediaType {
         case "movie": type = .movie
@@ -184,7 +282,8 @@ extension TmdbPersonCredit {
         }
         if adult == true || posterPath == nil { return nil }
         if let genreIds {
-            if genreIds.contains(where: PersonRules.nonFictionGenres.contains) { return nil }
+            // Un documentaire (99) se réalise ; on n'y joue pas.
+            if genreIds.contains(where: { PersonRules.nonFictionGenres.contains($0) && !(crew && $0 == 99) }) { return nil }
             // Série sans aucun genre : cérémonie ou émission spéciale (Oscars…), où
             // l'acteur « joue » son personnage le temps d'un sketch.
             if type == .tv && genreIds.isEmpty { return nil }

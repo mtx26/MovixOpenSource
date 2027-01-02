@@ -1,0 +1,104 @@
+name: Apple TV checks
+description: Teste l'appli Apple TV sur le simulateur, puis construit son IPA non signée. Demande le dépôt et Xcode déjà choisi.
+
+outputs:
+  version:
+    description: Version de l'appli construite
+    value: ${{ steps.package.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - name: Make sure a tvOS simulator exists
+      shell: bash
+      run: |
+        if ! xcrun simctl list runtimes available | grep -q tvOS; then
+          xcodebuild -downloadPlatform tvOS
+        fi
+        DEVICE="$(xcrun simctl list devices available | grep -m1 -E '^\s+Apple TV' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+        if [ -z "$DEVICE" ]; then
+          RUNTIME="$(xcrun simctl list runtimes available | grep tvOS | tail -n 1 | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.tvOS-[0-9-]+).*/\1/')"
+          DEVICE="$(xcrun simctl create 'Apple TV CI' com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$RUNTIME")"
+        fi
+        echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+
+    - name: Build and run the unit tests
+      working-directory: app-tvos
+      shell: bash
+      run: |
+        set -o pipefail
+        xcodebuild test \
+          -project MovixTV.xcodeproj \
+          -scheme MovixTV \
+          -destination "platform=tvOS Simulator,id=$DEVICE" \
+          -derivedDataPath build/DerivedData \
+          CODE_SIGNING_ALLOWED=NO
+
+    - name: Check that every string has an English translation
+      shell: bash
+      run: python3 app-tvos/scripts/check-strings.py app-tvos/build/DerivedData
+
+    - name: Check that the keyword list matches the site
+      shell: bash
+      run: |
+        python3 app-tvos/scripts/export-keywords.py
+        git diff --exit-code -- app-tvos/MovixTV/Resources/keywords.json
+
+    # La clé TMDB est celle du site, déjà publique dans PreMid/ : sans elle,
+    # l'appli s'ouvrirait sur un catalogue vide.
+    - name: Build the release configuration for a device
+      working-directory: app-tvos
+      shell: bash
+      run: |
+        set -o pipefail
+        MOVIX_TMDB_KEY="$(sed -nE "s/^export const TMDB_API_KEY = '([0-9a-f]{32})'.*/\1/p" ../PreMid/core/constants.ts)"
+        if [ -z "$MOVIX_TMDB_KEY" ]; then
+          echo "Clé TMDB introuvable dans PreMid/core/constants.ts" >&2
+          exit 1
+        fi
+        export MOVIX_TMDB_KEY
+        xcodebuild build \
+          -project MovixTV.xcodeproj \
+          -scheme MovixTV \
+          -configuration Release \
+          -destination 'generic/platform=tvOS' \
+          -derivedDataPath build/DerivedData \
+          CODE_SIGNING_ALLOWED=NO
+
+    - name: Package the unsigned IPA
+      id: package
+      working-directory: app-tvos/build
+      shell: bash
+      run: |
+        APP=DerivedData/Build/Products/Release-appletvos/MovixTV.app
+        read_plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$2/Info.plist"; }
+        VERSION="$(read_plist CFBundleShortVersionString "$APP")"
+        BUILD="$(read_plist CFBundleVersion "$APP")"
+        # L'appli compare son numéro à version.json : un écart afficherait une mise à jour en boucle.
+        test "$VERSION" = "$(python3 -c 'import json; print(json.load(open("../version.json"))["versionName"])')"
+        test "$BUILD" = "$(python3 -c 'import json; print(json.load(open("../version.json"))["versionCode"])')"
+        if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          test "$GITHUB_REF_NAME" = "tvos-v$VERSION"
+        fi
+        read_plist MovixTMDBKey "$APP" > /dev/null
+        test "$(read_plist CFBundleVersion "$APP/PlugIns/MovixTVTopShelf.appex")" = "$BUILD"
+        lipo -archs "$APP/MovixTV" | tr ' ' '\n' | grep -qx arm64
+        test -z "$(find "$APP" -name embedded.mobileprovision)"
+
+        rm -rf ipa
+        mkdir -p ipa/Payload
+        ditto "$APP" ipa/Payload/MovixTV.app
+        cd ipa
+        zip -X -q -y -r movix-tvos.ipa Payload
+        unzip -tq movix-tvos.ipa
+        shasum -a 256 movix-tvos.ipa > movix-tvos.ipa.sha256
+        echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+    - name: Upload the unsigned IPA
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      with:
+        name: movix-tvos-${{ steps.package.outputs.version }}-${{ github.run_number }}
+        path: |
+          app-tvos/build/ipa/movix-tvos.ipa
+          app-tvos/build/ipa/movix-tvos.ipa.sha256
+        if-no-files-found: error

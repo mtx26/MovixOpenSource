@@ -15,7 +15,7 @@
     <string name="update_verifying">Checking the file…</string>
     <string name="update_needs_permission">Allow Movix to install apps on the screen that just opened, come back here, then press Install again.</string>
     <string name="update_installing">Confirm the installation on the Android screen.</string>
-    <string name="update_err_network">The update server isn\'t responding. Check the connection.</string>
+    <string name="update_err_network">The update server isn\'t responding. Check your connection, then try again.</string>
     <string name="update_err_manifest">The update information can\'t be read. Try again later.</string>
     <string name="update_err_checksum">The downloaded file doesn\'t match the published version: it was deleted.</string>
     <string name="update_err_apk">The downloaded file isn\'t the right version of Movix TV.</string>
@@ -23,4 +23,7 @@
     <string name="update_err_conflict">This copy of Movix is signed with a different key: uninstall it, then install the new version.</string>
     <string name="update_err_blocked">The TV is blocking the installation. Allow unknown sources for Movix in the TV settings.</string>
     <string name="update_err_install">The installation failed. Try again.</string>
+    <string name="update_show">See the new version</string>
+    <string name="update_page">Installation page</string>
+    <string name="update_page_how">To install it, open the project page on your phone or computer and follow the same steps as the first time.</string>
 </resources>

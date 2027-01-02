@@ -1,7 +1,11 @@
 package com.movix.tv.data.tmdb
 
+import com.movix.tv.Fixtures
+import com.movix.tv.list
+import com.movix.tv.str
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.OkHttpClient
@@ -58,6 +62,15 @@ class FilmographyTest {
         TmdbPerson(id = 31, name = "Tom Hanks", combinedCredits = TmdbCombinedCredits(cast = cast.toList())).toPersonPage()
 
     private fun PersonPage.keys() = (movies + series).map { it.item.key }
+
+    @Test
+    fun `cas partagés avec LG`() = Fixtures("filmographie").each("cases") { c ->
+        val p = Json { ignoreUnknownKeys = true }.decodeFromJsonElement(TmdbPerson.serializer(), c.getValue("person")).toPersonPage()
+        fun keys(name: String) = c.list(name).map { it.jsonPrimitive.content }
+        assertEquals(keys("played"), p.keys())
+        assertEquals(keys("made"), p.made.map { it.item.key })
+        assertEquals(c.str("madeFirst") == "true", p.madeFirst)
+    }
 
     @Test
     fun seriesCreditedSeveralTimesShowsOnceWithItsRealRole() {
@@ -153,8 +166,10 @@ class FilmographyTest {
                 TmdbPersonTranslation("en", TmdbPersonTranslationData("English bio")),
             ),
         )
-        assertEquals("English bio", TmdbPerson(id = 1, name = "A", biography = " ", translations = translations).toPersonPage().biography)
-        assertEquals("Bio FR", TmdbPerson(id = 1, name = "A", biography = "Bio FR", translations = translations).toPersonPage().biography)
+        val other = TmdbPerson(id = 1, name = "A", biography = " ", translations = translations).toPersonPage()
+        assertEquals("English bio" to true, other.biography to other.biographyIsEnglish)
+        val own = TmdbPerson(id = 1, name = "A", biography = "Bio FR", translations = translations).toPersonPage()
+        assertEquals("Bio FR" to false, own.biography to own.biographyIsEnglish)
     }
 }
 
@@ -197,7 +212,7 @@ class PersonApiTest {
         assertEquals(listOf("movie:13"), p.movies.map { it.item.key })
         assertEquals(listOf("tv:1668"), p.series.map { it.item.key })
         assertEquals("1994", p.movies.single().item.year)
-        assertEquals("1956", p.birthYear)
+        assertEquals("1956-07-09", p.birthday.toString())
         assertEquals("Thomas Jeffrey Hanks is an actor.", p.biography)
     }
 }

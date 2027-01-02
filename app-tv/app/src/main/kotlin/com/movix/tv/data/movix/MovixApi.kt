@@ -6,13 +6,17 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 import okhttp3.CacheControl
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.IOException
 import java.net.ConnectException
@@ -32,6 +36,12 @@ data class VipCheck(
 ) {
     /** `expiresAt` est une date ISO ou `null` (clé à vie) selon la base. */
     val expiresAtText: String? get() = (expiresAt as? JsonPrimitive)?.contentOrNull
+}
+
+@Serializable
+private data class ExactKey(val data: Data? = null) {
+    @Serializable
+    data class Data(val key: String? = null)
 }
 
 /**
@@ -62,6 +72,19 @@ class MovixApi(
     }
 
     /**
+     * Route de saisie du site : corrige une lettre confondue (« l » pour « I »)
+     * et rend la clé exacte, ou `null`. Cinq essais par quart d'heure : seulement
+     * pour une clé tapée. L'en-tête est là pour [keepVipKeyOnHost].
+     */
+    suspend fun exactVipKey(typed: String): String? = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { put("code", typed) }.toString().toRequestBody("application/json".toMediaType())
+        val req = Request.Builder().url(url("api/verify-access-code")).vipKey(typed).post(body).build()
+        client.newCall(req).execute().use { res ->
+            if (res.isSuccessful) json.decodeFromString(ExactKey.serializer(), res.body.string()).data?.key?.takeIf { it.isNotBlank() } else null
+        }
+    }
+
+    /**
      * Réponse d'une route de source : `null` si la source est absente (404,
      * 502, 204), [SourceBody.pending] si le serveur prépare encore la réponse
      * (202). Les autres erreurs remontent.
@@ -69,15 +92,16 @@ class MovixApi(
      * Jamais de `?resolve=1` : les lecteurs s'extraient sur la télé, le
      * serveur n'extrait plus rien pour elle. [vipKey] part en `x-access-key`
      * sur les seules routes qui s'en servent (Bravo et KissKH : le serveur
-     * rend alors une adresse qui passe par son relais).
+     * rend alors une adresse qui passe par son relais). [absent] : réponses
+     * qui disent l'absence.
      */
-    suspend fun getSource(path: String, query: Map<String, String>, vipKey: String? = null): SourceBody? =
+    suspend fun getSource(path: String, query: Map<String, String>, vipKey: String? = null, absent: Set<Int> = setOf(404, 502, 204)): SourceBody? =
         withContext(Dispatchers.IO) {
             val u = url(path).newBuilder().apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
             val req = Request.Builder().url(u).apply { if (vipKey != null) vipKey(vipKey) }.build()
             slowClient.newCall(req).execute().use { res ->
                 when {
-                    res.code == 404 || res.code == 502 || res.code == 204 -> null
+                    res.code in absent -> null
                     res.code == 202 -> SourceBody("", pending = true)
                     !res.isSuccessful -> throw MovixHttpException(res.code, "$path ${res.code}")
                     else -> SourceBody(res.body.string(), pending = false)

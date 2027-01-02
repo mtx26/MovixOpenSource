@@ -1,10 +1,9 @@
 package com.movix.tv.data.movix
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** « Vérifier la qualité » : quelles sources portent le badge « Meilleure qualité ». */
+/** Qualité mesurée : quelles sources portent le badge « Meilleure qualité ». */
 class QualityCheckTest {
     private fun measured(height: Int?, vararg unsupported: String) =
         QualityResult.Measured(SourceSelector.Rating(height, unsupported.toList()))
@@ -19,7 +18,6 @@ class QualityCheckTest {
             "d" to QualityResult.Unavailable,
         )
         assertEquals(setOf("a", "b"), QualityCheck.best(results))
-        assertEquals(1080, QualityCheck.bestHeight(results))
     }
 
     @Test
@@ -27,19 +25,29 @@ class QualityCheckTest {
         // Un 4K en H.265 sans décodeur ne vaut rien ici : le 1080p lisible gagne.
         val results = mapOf("uhd" to measured(2160, "video/hevc"), "hd" to measured(1080))
         assertEquals(setOf("hd"), QualityCheck.best(results))
-        assertEquals(1080, QualityCheck.bestHeight(results))
     }
 
     @Test
     fun nothingMeasuredMeansNoBest() {
         val results = mapOf(
-            "a" to QualityResult.Checking,
             "b" to QualityResult.Unknown,
             "c" to QualityResult.Unavailable,
             "d" to measured(null), // codecs lus, résolution non annoncée
         )
         assertEquals(emptySet<String>(), QualityCheck.best(results))
-        assertNull(QualityCheck.bestHeight(results))
         assertEquals(emptySet<String>(), QualityCheck.best(emptyMap()))
+    }
+
+    @Test
+    fun noBadgeBeforeEverythingIsMeasured() {
+        // Une source plus haute peut encore arriver.
+        assertEquals(emptySet<String>(), QualityCheck.best(mapOf("a" to measured(1080), "b" to QualityResult.Checking)))
+    }
+
+    @Test
+    fun onlyASilentLinkIsRatedDead() {
+        assertEquals(true, QualityResult.Unavailable.rating.dead)
+        assertEquals(null, (QualityResult.Checking as QualityResult).rating)
+        assertEquals(null, (QualityResult.Unknown as QualityResult).rating)
     }
 }

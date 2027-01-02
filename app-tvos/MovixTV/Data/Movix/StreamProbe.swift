@@ -13,14 +13,13 @@ nonisolated enum ProbeOutcome: Sendable, Equatable {
 
 /// Qualité et codecs réels d'un flux, sans rien lire de la vidéo : la
 /// playlist HLS maîtresse (`RESOLUTION=`, `CODECS=`) ou l'en-tête d'un MP4
-/// (boîte `moov`). Port de `StreamProbe.kt` d'Android TV, pour « Vérifier la
-/// qualité ». Les requêtes partent avec les en-têtes du relais local
-/// (`ProxyHeaders`), comme celles du lecteur.
+/// (boîte `moov`). Port de `StreamProbe.kt` d'Android TV. Les requêtes partent
+/// avec les en-têtes du relais local (`ProxyHeaders`), comme celles du lecteur.
 nonisolated struct StreamProbe: Sendable {
     static let maxPlaylist = 64 * 1024
 
     var session: URLSession = StreamProbe.makeSession()
-    /// Délai d'une requête : « Vérifier la qualité » ne retient personne.
+    /// Délai d'une requête.
     var callTimeout: TimeInterval = 8
 
     static func makeSession() -> URLSession {
@@ -31,11 +30,11 @@ nonisolated struct StreamProbe: Sendable {
         return URLSession(configuration: config)
     }
 
-    /// Sonde d'une source, bornée à `total`. Le type annoncé n'est qu'un
+    /// Sonde d'une source, bornée à `total` : plus lent, un lien « ne répond pas ». Le type annoncé n'est qu'un
     /// indice : un MP4 peut arriver pour du HLS et l'inverse ; on regarde
     /// les premiers octets.
     @concurrent
-    func probe(_ source: PlaybackSource, total: Duration = .seconds(16)) async -> ProbeOutcome {
+    func probe(_ source: PlaybackSource, total: Duration = .seconds(12)) async -> ProbeOutcome {
         // À la demande (VoltaFlux) : son URL à usage unique se verrouillerait sur cette requête.
         if source.onDemand { return .unknown }
         guard let raw = source.streamUrl, let url = URL(string: raw) else { return .unreachable }
@@ -50,20 +49,6 @@ nonisolated struct StreamProbe: Sendable {
             let first = await group.next() ?? nil
             group.cancelAll()
             return first ?? .unreachable
-        }
-    }
-
-    /// Variantes des sources qui ont répondu avant `total`, par `PlaybackSource.id` ;
-    /// lues avant de lancer, sans faire attendre davantage.
-    @concurrent
-    func variants(_ sources: [PlaybackSource], total: Duration = .seconds(4)) async -> [String: [Variant]] {
-        await withTaskGroup(of: (String, ProbeOutcome).self) { group in
-            for source in sources { group.addTask { (source.id, await probe(source, total: total)) } }
-            var out: [String: [Variant]] = [:]
-            for await (id, outcome) in group {
-                if case .found(let variants) = outcome { out[id] = variants }
-            }
-            return out
         }
     }
 

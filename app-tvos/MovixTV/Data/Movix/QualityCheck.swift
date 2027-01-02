@@ -106,9 +106,9 @@ nonisolated func qualityLabel(width: Int, height: Int) -> String? {
     return "\(qualityClass(max(height, width * 9 / 16)))p"
 }
 
-/// Ce que « Vérifier la qualité » a trouvé pour une source.
+/// Mesure de la qualité d'une source.
 nonisolated enum QualityResult: Sendable, Equatable {
-    /// Lecture de la playlist en cours.
+    /// Extraction ou lecture de la playlist en cours.
     case checking
     /// Pas de réponse dans le délai, lien mort ou extraction ratée.
     case unavailable
@@ -116,25 +116,28 @@ nonisolated enum QualityResult: Sendable, Equatable {
     case unknown
     /// Meilleure variante lisible ici, ou codecs que la télé ne sait pas décoder.
     case measured(SourceSelector.Rating)
+
+    /// Note pour ranger la source, `nil` tant qu'on ne sait rien.
+    var rating: SourceSelector.Rating? {
+        switch self {
+        case .checking, .unknown: nil
+        case .unavailable: SourceSelector.Rating(dead: true)
+        case .measured(let rating): rating
+        }
+    }
 }
 
-/// Règles de « Vérifier la qualité » (fonctions pures).
+/// Badge « Meilleure qualité » (fonctions pures).
 nonisolated enum QualityCheck {
-    /// Classe de qualité la plus haute parmi les sources mesurées que la télé
-    /// sait lire, `nil` si aucune.
-    static func bestHeight(_ results: [String: QualityResult]) -> Int? {
-        results.values.compactMap(readableClass).max()
-    }
-
-    /// Sources de la meilleure classe : toutes celles qui partagent
-    /// l'étiquette la plus haute. Une source illisible ici n'est jamais la meilleure.
+    /// Sources de la meilleure classe, une fois toutes les mesures finies :
+    /// celles qui partagent l'étiquette la plus haute. Une source illisible
+    /// ici n'est jamais la meilleure.
     static func best(_ results: [String: QualityResult]) -> Set<String> {
-        guard let top = bestHeight(results) else { return [] }
+        guard !results.values.contains(.checking), let top = results.values.compactMap(readableClass).max() else { return [] }
         return Set(results.filter { readableClass($0.value) == top }.keys)
     }
 
     private static func readableClass(_ r: QualityResult) -> Int? {
-        guard case .measured(let rating) = r, rating.playableHere, let height = rating.height else { return nil }
-        return qualityClass(height)
+        r.rating.flatMap { $0.playableHere ? $0.height : nil }.map(qualityClass)
     }
 }

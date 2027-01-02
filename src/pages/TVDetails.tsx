@@ -1,12 +1,15 @@
+import { Spinner } from '@/components/profile/ui';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Loader, Play, Share, Star, Video } from 'lucide-react';
+import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Network, Play, Share, Star, Video } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MotionConfig } from 'framer-motion';
+import { toast } from 'sonner';
+import { episodesUpTo } from '@/components/profile/watchMarks';
 import AddToListMenu from '../components/AddToListMenu';
 import DetailsSkeleton from '../components/skeletons/DetailsSkeleton';
-import { DetailsSelect } from '@/components/details/DetailsSelect';
+import { Select } from '@/components/ui/select';
 import ShareButtons from '../components/ShareButtons';
 import { useAdFreePopup } from '../context/AdFreePopupContext';
 import CharactersSection from '../components/CharactersSection';
@@ -24,11 +27,14 @@ import { useWrappedTracker } from '../hooks/useWrappedTracker';
 import LazySection from '../components/LazySection';
 import SEO from '../components/SEO';
 import i18n from '../i18n';
-import { useProfile } from '../context/ProfileContext';
-import { getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
+import { formatDuration } from '@/utils/duration';
+import { useShowAlert } from '@/hooks/useShowAlert';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
+import { ageCertification, getClassificationLabel, isContentAllowed } from '../utils/certificationUtils';
 import { useTvAiringSchedule } from '@/hooks/useTvAiringSchedule';
 import { formatAiringDate, getAiringLabel, getEpisodeTimeline, resolveEpisodeAiring, resolveShowAiring } from '@/utils/tvAiring';
 import { genreSearchHref } from '@/utils/genreSearchLink';
+import { airedEpisodeCount, countedSeasons, seasonStarted } from '@/utils/tvSeasons';
 import type { TvEpisodeDate } from '@/types/tvAiring';
 import { useImageSlot } from '../hooks/useImageSlot';
 import { useTmdbImages } from '../hooks/useTmdbImages';
@@ -38,19 +44,19 @@ import {
   DETAILS_FOCUS, DETAILS_GRID,
   DetailsActionButton, DetailsActionRow, DetailsAgeBlocked, DetailsBarIconButton, DetailsButton, DetailsConfirmDialog,
   DetailsFacts, DetailsHero, DetailsImagesGallery, DetailsInlineLinks, DetailsKeyFigures, DetailsMediaPreview,
-  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DetailsCarouselTitle,
+  DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
-  DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
-  DetailsVideoModal,
+  DetailsHiddenSynopsis, DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
+  DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCount,
-  formatDetailsLongDate, formatDetailsRating, pickDetailsCertification, scrollToDetailsSection, toDetailsPeople,
+  formatDetailsLongDate, formatDetailsRating, scrollToDetailsSection, toDetailsPeople,
   useDetailsImageSizing, useDetailsModal, useExpandableSections,
   type DetailsSectionLink, type DetailsVideo, type DetailsVideoGroup,
 } from '@/components/details';
 import {
   TvEpisodeList, TvEpisodeViewSwitch, TvEpisodesToolbar, TvFullDetails, TvSeasonPills,
   animeLanguageLabel, animeSeasonNumber, toAnimeEpisodeItem, toTvEpisodeItem, tvEpisodeCardWidth,
-  tvEpisodeRowThumbWidth, tvEpisodeWatchState, tvRuntimeText,
+  tvEpisodeRowThumbWidth, tvEpisodeWatchState,
   useTvAnime, useTvEpisodeLists, useTvImagesAndTrailer, useTvMultiLangVideos, useTvResume, useTvShowDetails,
   useTvWatchStatus,
   type TvEpisode, type TvEpisodeItem, type TvEpisodeView, type TvSeasonOption,
@@ -80,7 +86,7 @@ const EPISODE_PAGE_SIZE = 60;
 /** Types de vidéos TMDB qui ont leur propre groupe, dans l'ordre d'affichage. */
 const VIDEO_TYPES = ['Trailer', 'Teaser', 'Clip', 'Behind the Scenes', 'Featurette'];
 
-const TVDetails = (): JSX.Element => {
+const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { t } = useTranslation();
   const sizing = useDetailsImageSizing();
   const { viewportWidth } = sizing;
@@ -88,7 +94,7 @@ const TVDetails = (): JSX.Element => {
   const id = encodedId ? getTmdbId(encodedId) : null;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { currentProfile } = useProfile();
+  const ageLimit = useAgeLimit();
   const { resetVipStatus } = useAdFreePopup();
 
   // Track page visit for Movix Wrapped
@@ -103,12 +109,12 @@ const TVDetails = (): JSX.Element => {
   }, [id, resetVipStatus]);
 
   const details = useTvShowDetails(id);
-  const { tvShow, loading, error, certifications, videos, seasonVideos, cast, crew, recommendations, characters } = details;
+  const { tvShow, loading, error, certification: contentCert, videos, seasonVideos, cast, crew, recommendations, characters } = details;
   const airing = useTvAiringSchedule(id, String(tvShow?.id) === id ? tvShow?.external_ids : undefined);
   const { schedule: airingSchedule, now: airingNow } = airing;
   const lists = useTvEpisodeLists(id, tvShow, details.tmdbSeasonsDetails, airing);
   const { seasonsDetails, seasonCards, availableEpisodes, availableSeasons, defaultStartSeason, episodeListKind } = lists;
-  const { watchStatus, toggleSeries, toggleEpisode } = useTvWatchStatus(id, tvShow);
+  const { watchStatus, toggleSeries, toggleEpisode, setEpisodesWatched } = useTvWatchStatus(id, tvShow);
   const anime = useTvAnime({
     id,
     tvShow,
@@ -117,7 +123,9 @@ const TVDetails = (): JSX.Element => {
     alternativeTitles: details.tmdbAlternativeTitles,
   });
   const { animeMode, animeData } = anime;
-  const { resumeData, serverEpisodes } = useTvResume(id, { animeMode, availableSeasons, availableEpisodes, defaultStartSeason });
+  const { resumeData, serverEpisodes, inProgress } = useTvResume(id, { animeMode, availableSeasons, availableEpisodes, defaultStartSeason });
+  // Un seul état à la fois : « À voir » ne se propose pas pour une série en cours ou vue.
+  const canWatchlist = watchStatus.watchlist || !(watchStatus.watched || inProgress);
   const media = useTvImagesAndTrailer(id);
   const { images, loadingImages } = media;
   const multiLang = useTvMultiLangVideos(id, details.autoMultiLangVideos);
@@ -131,6 +139,8 @@ const TVDetails = (): JSX.Element => {
   const [showMovixRatingInfo, setShowMovixRatingInfo] = useState(false);
   const [showAntiSpoilerModal, setShowAntiSpoilerModal] = useState(false);
   const [showAddToList, setShowAddToList] = useState(false);
+  /** Série dont le résumé masqué a été demandé. */
+  const [shownSynopsisId, setShownSynopsisId] = useState<string | null>(null);
   const [financialStatsMode, setFinancialStatsMode] = useState<'simple' | 'advanced'>('simple');
   const trailerModal = useDetailsModal();
   const videoModal = useDetailsModal<DetailsVideo>();
@@ -286,19 +296,20 @@ const TVDetails = (): JSX.Element => {
     }
   };
 
+  const showAlert = useShowAlert(Number(id), tvShow);
+
   // La route n'a plus de marge haute (l'image passe sous l'en-tête) : les
   // écrans sans image la remettent eux-mêmes (`pt-20`).
   if (loading) {
     return <DetailsSkeleton mediaType="tv" />;
   }
-  if (error) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-red-500">{error}</div>;
+  if (error) return <DetailsLoadError message={error} onRetry={onRetry} />;
   if (!tvShow) return <div className="min-h-screen bg-black px-4 pt-32 text-center text-white">{t('details.tvNotFound')}</div>;
 
   // Restriction d'âge du profil
-  const contentCert = pickDetailsCertification(certifications);
-  const profileAgeRestriction = currentProfile?.ageRestriction ?? 0;
-  if (contentCert && profileAgeRestriction > 0 && !isContentAllowed(contentCert, profileAgeRestriction)) {
-    return <DetailsAgeBlocked certification={contentCert} ageRestriction={profileAgeRestriction} />;
+  const blockingCert = ageCertification(contentCert, tvShow.adult);
+  if (!isContentAllowed(blockingCert, ageLimit)) {
+    return <DetailsAgeBlocked certification={blockingCert} ageRestriction={ageLimit} />;
   }
 
   const language = i18n.language;
@@ -323,7 +334,7 @@ const TVDetails = (): JSX.Element => {
   const tvSocialImage = tvShow.backdrop_path || tvShow.poster_path
     ? `https://image.tmdb.org/t/p/original${tvShow.backdrop_path || tvShow.poster_path}`
     : undefined;
-  const tvDescription = tvShow.overview?.trim() || `Découvrez ${tvShow.name} sur Movix.`;
+  const tvDescription = tvShow.overview?.trim() || `Découvre ${tvShow.name} sur Movix.`;
 
   const hero = detailsHeroImages(sizing, {
     backdrop: tvShow.backdrop_path, bestBackdrop: media.bestBackdrop?.file_path, poster: tvShow.poster_path, logo: logoUrl,
@@ -333,8 +344,9 @@ const TVDetails = (): JSX.Element => {
   const genres = tvShow.genres ?? [];
   const networks = tvShow.networks ?? [];
   const creators = tvShow.created_by ?? [];
-  const seasonTotal = tvShow.number_of_seasons ?? 0;
-  const episodeTotal = tvShow.number_of_episodes ?? 0;
+  const numberedSeasons = countedSeasons(tvShow);
+  const seasonTotal = numberedSeasons.length;
+  const episodeTotal = airedEpisodeCount(tvShow);
   const tmdbRating = tvShow.vote_average > 0 ? formatDetailsRating(tvShow.vote_average, language) : null;
   const movixRating = calculateLikeDislikeRating(movixVoteStats);
   const movixRatingLabel = movixRating != null ? formatDetailsRating(movixRating, language) : null;
@@ -356,11 +368,12 @@ const TVDetails = (): JSX.Element => {
     tvShow.in_production === false && tvShow.status !== 'Ended' && tvShow.status !== 'Canceled' && t('details.productionEndedNote'),
   ].filter(Boolean).join(' ');
   const firstAirDateLong = formatDetailsLongDate(tvShow.first_air_date, language);
-  const synopsisText = shouldHide('episodeOverviews')
-    ? getMaskedContent(tvShow.overview || t('details.noSynopsis'), 'episodeOverviews')
-    : (tvShow.overview || t('details.noSynopsis'));
+  const synopsisText = tvShow.overview || t('details.noSynopsis');
+  const hiddenSynopsis = tvShow.overview && shouldHide('episodeOverviews') && shownSynopsisId !== id
+    ? <DetailsHiddenSynopsis onShow={() => setShownSynopsisId(id)} />
+    : undefined;
 
-  // Bouton principal : reprendre, continuer ou commencer, avec le temps de reprise.
+  // Bouton principal : « Regarder », puis « Reprendre », même pour l'épisode suivant.
   const resumeNames = { episode: resumeData.episodeNumber, season: getSeasonDisplayName(resumeData.seasonNumber, t) };
   const resumeNumbers = { episode: resumeData.episodeNumber, season: resumeData.seasonNumber };
   const primaryAction = resumeData.hasProgress
@@ -375,13 +388,13 @@ const TVDetails = (): JSX.Element => {
     }
     : (availableSeasons.length > 0 && resumeData.seasonNumber !== defaultStartSeason) || resumeData.episodeNumber !== 1
       ? {
-        label: t('details.continueEpisodeShort', resumeNumbers),
-        title: t('details.continueEpisode', resumeNames),
+        label: t('details.resumeEpisodeShort', resumeNumbers),
+        title: t('details.resumeEpisode', resumeNames),
         detail: null,
         progress: null,
       }
       : {
-        label: t('details.startEpisodeShort', { season: defaultStartSeason }),
+        label: t('details.watchBtn'),
         title: t('details.startEpisode', { season: getSeasonDisplayName(defaultStartSeason, t) }),
         detail: null,
         progress: null,
@@ -406,11 +419,14 @@ const TVDetails = (): JSX.Element => {
       .sort((a, b) => Number(a.season_number === 0) - Number(b.season_number === 0) || a.season_number - b.season_number)
       .map((meta) => {
         const seasonDetails = seasonsDetails[meta.season_number] || meta;
-        return seasonOption(
+        const option = seasonOption(
           meta.season_number,
           getSeasonDisplayName(meta.season_number, t, seasonDetails.name),
           seasonDetails.episodes?.length ?? seasonDetails.episode_count ?? 0,
         );
+        return meta.season_number > 0 && !seasonStarted(meta, tvShow)
+          ? { ...option, episodeCountLabel: `${t('details.airing.upcoming')} · ${option.episodeCountLabel}` }
+          : option;
       });
 
   // Épisodes de la saison affichée
@@ -436,25 +452,46 @@ const TVDetails = (): JSX.Element => {
     episode.episode_number,
     tvEpisodeWatchState(id, selectedSeason, episode.episode_number, watchStatus, serverEpisodes),
   ]));
+  // Un épisode à venir ne peut pas être vu. Sans date, il est sorti si la série est terminée.
+  const showEnded = tvShow.status === 'Ended' || tvShow.status === 'Canceled';
+  /** `null` : la saison n'a pas pu être chargée. */
+  const airedOf = (season: number) => {
+    const episodes = seasonsDetails[season]?.episodes;
+    if (!episodes?.length) return null;
+    return episodes.map((episode) => episode.episode_number).filter((number) => {
+      const { kind, date, timestamp } = getEpisodeAiring(season, number);
+      return kind === 'aired' || (showEnded && !date && timestamp === null);
+    });
+  };
+  const airedNumbers = (!animeSeasons && selectedSeason !== null && airedOf(selectedSeason)) || [];
+  const cardNumbers = seasonCards.map((season) => season.season_number);
+  const canMarkUpTo = (episode: number) => selectedSeason !== null && selectedSeason > 0 && airedNumbers.includes(episode)
+    && (airedNumbers.some((number) => number < episode) || cardNumbers.some((number) => number > 0 && number < selectedSeason));
+  const markUpTo = (episode: number) => {
+    const refs = selectedSeason === null ? [] : episodesUpTo(cardNumbers, airedOf, { season: selectedSeason, episode });
+    if (refs) setEpisodesWatched(refs, true);
+    else toast.error(t('details.markSeenUpToFailed'));
+  };
+  const seasonSeen = airedNumbers.length > 0 && airedNumbers.every((number) => watchStates.get(number)?.seen);
   const seenCount = Array.from(watchStates.values()).filter((state) => state.seen).length;
 
   // En grille, la taille de la vignette attend la mesure du conteneur.
   const thumbCssWidth = effectiveView !== 'grid' ? tvEpisodeRowThumbWidth(viewportWidth)
     : episodesSlot.width > 0 ? tvEpisodeCardWidth(episodesSlot.width, viewportWidth) : null;
-  const episodeName = (episode: TvEpisode) => (hideNames
+  const episodeName = (episode: TvEpisode) => (shouldHide('episodeNames', watchStates.get(episode.episode_number)?.seen)
     ? getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)
     : `${episode.episode_number}. ${episode.name}`);
 
   const episodeItems: TvEpisodeItem[] = effectiveView === 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.slice(0, episodeLimit).map((episode) => toAnimeEpisodeItem(episode, selectedSeason, selectedEpisode, t))
-      : standardEpisodes.slice(0, episodeLimit).map((episode) => toTvEpisodeItem(episode, {
+      : standardEpisodes.slice(0, episodeLimit).map((episode) => ({ ...toTvEpisodeItem(episode, {
         id,
         showName: tvShow.name,
+        showImage: tvShow.backdrop_path,
         season: selectedSeason ?? 0,
         selectedEpisode,
         watchState: watchStates.get(episode.episode_number)!,
-        watchStatus,
         airing: getEpisodeAiring(selectedSeason ?? 0, episode.episode_number),
         airingNow,
         antiSpoiler,
@@ -462,7 +499,7 @@ const TVDetails = (): JSX.Element => {
         thumbCssWidth,
         language,
         t,
-      }));
+      }), canMarkUpTo: canMarkUpTo(episode.episode_number) }));
   const dropdownOptions = effectiveView !== 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.map((episode) => {
@@ -552,14 +589,14 @@ const TVDetails = (): JSX.Element => {
     .filter((runtime): runtime is number => typeof runtime === 'number' && runtime > 0);
   const averageRuntime = tvShow.episode_run_time?.[0]
     || (episodeRuntimes.length > 0 ? Math.round(episodeRuntimes.reduce((sum, runtime) => sum + runtime, 0) / episodeRuntimes.length) : 0);
-  const averageRuntimeLabel = averageRuntime > 0 ? tvRuntimeText(averageRuntime, t) : null;
+  const averageRuntimeLabel = averageRuntime > 0 ? formatDuration(averageRuntime, language) : null;
   const mainNetwork = networks[0]?.name ?? null;
   // Dernier épisode diffusé et prochain épisode, masqués par l'anti-spoil.
-  const broadcastValue = (episode: TvEpisodeDate & { name: string }, date: string | null) => (hideNames
+  const broadcastValue = (episode: TvEpisodeDate & { name: string }, date: string | null) => (shouldHide('episodeNames', watchStatus.episodeWatched[`s${episode.season_number}e${episode.episode_number}`])
     ? getMaskedContent(t('details.maskedInfo'), 'episodeNames')
     : (
       <>
-        S{episode.season_number} E{episode.episode_number} - {episode.name}
+        {t('watch.seasonEpisodeShort', { season: episode.season_number, episode: episode.episode_number })} - {episode.name}
         {date && <span className="ml-2 text-xs font-normal text-white/55">({date})</span>}
       </>
     ));
@@ -571,7 +608,7 @@ const TVDetails = (): JSX.Element => {
     ...(hasCastSection ? [{ id: SECTION.cast, label: t('details.castTab') }] : []),
     ...(hasMedia ? [{ id: SECTION.media, label: t('details.mediaSection'), shortLabel: t('details.videosTab') }] : []),
     { id: SECTION.details, label: t('details.detailsTab') },
-    { id: SECTION.comments, label: t('details.commentsTab') },
+    ...(ageLimit === 0 ? [{ id: SECTION.comments, label: t('details.commentsTab') }] : []),
   ];
 
   return (
@@ -601,7 +638,7 @@ const TVDetails = (): JSX.Element => {
                 </DetailsPill>
               )}
               {movixRatingLabel && (
-                <DetailsPill icon={<Star aria-hidden="true" className="fill-current text-red-400" />} title={t('details.movixRatingLabel')}>
+                <DetailsPill icon={<Star aria-hidden="true" className="fill-current text-yellow-300" />} title={t('details.movixRatingLabel')}>
                   {movixRatingLabel} Movix
                 </DetailsPill>
               )}
@@ -644,14 +681,14 @@ const TVDetails = (): JSX.Element => {
               </a>
             </p>
           ) : null}
-          synopsis={tvShow.overview ? (
+          synopsis={hiddenSynopsis ?? (tvShow.overview ? (
             <DetailsSynopsis
               text={synopsisText}
               tagline={tvShow.tagline}
               moreLabel={t('details.readMore')}
               lessLabel={t('details.collapse')}
             />
-          ) : null}
+          ) : null)}
           actions={(
             <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-3">
               <DetailsButton
@@ -681,13 +718,14 @@ const TVDetails = (): JSX.Element => {
             </div>
           )}
           secondaryActions={(
-            <DetailsActionRow columns={6}>
+            <DetailsActionRow columns={4}>
               <DetailsActionButton
                 icon={Bookmark}
                 label={t('details.toWatchBtn')}
                 active={watchStatus.watchlist}
                 fillWhenActive
                 aria-pressed={watchStatus.watchlist}
+                disabled={!canWatchlist}
                 onClick={() => toggleSeries('watchlist')}
               />
               <DetailsActionButton
@@ -712,6 +750,14 @@ const TVDetails = (): JSX.Element => {
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
               />
+              {showAlert.button && <DetailsActionButton {...showAlert.button} />}
+              {ageLimit === 0 && (
+                <DetailsActionButton
+                  icon={Network}
+                  label={t('nav.cinegraph')}
+                  onClick={() => navigate(`/cinegraph?type=tv&id=${id}`)}
+                />
+              )}
               <DetailsActionButton
                 icon={EyeOff}
                 label={t('details.antiSpoil')}
@@ -765,6 +811,7 @@ const TVDetails = (): JSX.Element => {
                   active={watchStatus.watchlist}
                   fillWhenActive
                   aria-pressed={watchStatus.watchlist}
+                  disabled={!canWatchlist}
                   onClick={() => toggleSeries('watchlist')}
                 />
                 <DetailsBarIconButton
@@ -775,6 +822,7 @@ const TVDetails = (): JSX.Element => {
                   aria-pressed={watchStatus.favorite}
                   onClick={() => toggleSeries('favorite')}
                 />
+                {showAlert.button && <DetailsBarIconButton {...showAlert.button} />}
               </>
             ),
           }}
@@ -822,6 +870,20 @@ const TVDetails = (): JSX.Element => {
                 </div>
               )}
 
+              {selectedSeason !== null && airedNumbers.length > 0 && (
+                <DetailsButton
+                  size="compact"
+                  icon={<Check aria-hidden="true" className="size-4" />}
+                  onClick={() => setEpisodesWatched(
+                    (seasonSeen ? standardEpisodes.map((episode) => episode.episode_number) : airedNumbers).map((episode) => ({ season: selectedSeason, episode })),
+                    !seasonSeen,
+                  )}
+                  className="mb-1 mt-1.5 md:mb-5 md:mt-0"
+                >
+                  {t(seasonSeen ? 'details.unmarkSeasonSeen' : 'details.markSeasonSeen')}
+                </DetailsButton>
+              )}
+
               {selectedSeason !== null && (episodeCount === 0 ? (
                 <p className="mt-3 rounded-xl border border-white/10 bg-white/[.04] p-4 text-center text-sm text-white/70">
                   {t('details.noEpisodesForSeason')}
@@ -833,7 +895,7 @@ const TVDetails = (): JSX.Element => {
                 // data-reveal-grid : le titre puis le menu montent en cascade, comme les épisodes.
                 <div data-reveal-grid className="mt-3 max-w-md">
                   <p className="mb-2 text-sm font-medium text-white/60">{t('details.selectEpisode')}</p>
-                  <DetailsSelect
+                  <Select
                     options={dropdownOptions}
                     value={selectedEpisode ? selectedEpisode.toString() : ''}
                     onChange={(value) => playEpisode(Number(value))}
@@ -850,8 +912,8 @@ const TVDetails = (): JSX.Element => {
                   expanded={expandedCards}
                   onExpandedChange={(key, open) => setExpandedCards((previous) => ({ ...previous, [key]: open }))}
                   onPlay={(episode) => playEpisode(episode.number)}
-                  onToggleWatched={(episode) => toggleEpisode('episodeWatched', episode.key)}
-                  onToggleWatchlist={(episode) => toggleEpisode('episodeWatchlist', episode.key)}
+                  onToggleWatched={(episode) => toggleEpisode(episode.key)}
+                  onMarkUpTo={(episode) => markUpTo(episode.number)}
                   remaining={Math.max(0, episodeCount - episodeLimit)}
                   onShowMore={() => setEpisodeLimit((limit) => limit + EPISODE_PAGE_SIZE)}
                   backdropUrl={hero.backdropUrl}
@@ -873,7 +935,7 @@ const TVDetails = (): JSX.Element => {
           {/* Aperçu */}
           <DetailsSection id={SECTION.overview}>
             <div className="grid gap-9 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-[72px]">
-              <DetailsSynopsisBlock mediaType="tv" id={id} tagline={tvShow.tagline} text={synopsisText} />
+              <DetailsSynopsisBlock mediaType="tv" id={id} tagline={tvShow.tagline} text={synopsisText} hidden={hiddenSynopsis} />
               <div>
                 <DetailsSectionHeader title={t('details.overviewTab')} className="md:hidden" />
                 <DetailsFacts
@@ -900,8 +962,8 @@ const TVDetails = (): JSX.Element => {
                       value: firstAirDateLong ?? t('details.dateNotAvailable'),
                     },
                     statusLabel && { key: 'status', label: t('details.statusLabel'), value: statusLabel },
-                    { key: 'seasons', label: t('details.seasonsLabel'), value: seasonTotal },
-                    { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
+                    seasonTotal > 0 && { key: 'seasons', label: t('details.seasonsLabel'), value: seasonTotal },
+                    episodeTotal > 0 && { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
                     {
                       key: 'classification',
                       label: t('details.classificationLabel'),
@@ -1059,8 +1121,8 @@ const TVDetails = (): JSX.Element => {
             />
             <DetailsKeyFigures
               items={[
-                { key: 'seasons', label: t('details.seasonsLabel'), value: seasonTotal },
-                { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
+                seasonTotal > 0 && { key: 'seasons', label: t('details.seasonsLabel'), value: seasonTotal },
+                episodeTotal > 0 && { key: 'episodes', label: t('details.episodesLabel'), value: episodeTotal },
                 averageRuntimeLabel && { key: 'runtime', label: t('details.averageDuration'), value: averageRuntimeLabel },
                 statusLabel && { key: 'status', label: t('details.statusLabel'), value: statusLabel, longText: true },
                 mainNetwork && {
@@ -1088,7 +1150,8 @@ const TVDetails = (): JSX.Element => {
                       label: t('details.nextEpisodeLabel'),
                       value: broadcastValue(nextBroadcastEpisode, getAiringLabel(nextBroadcastAiring, t, language, airingNow)),
                     } : null}
-                    seasons={Array.from({ length: seasonTotal }, (_, index) => index + 1).map((season) => ({
+                    episodeCount={episodeTotal}
+                    seasons={numberedSeasons.map(({ season_number: season }) => ({
                       number: season,
                       name: `${t('details.season')} ${season}`,
                       episodeCount: seasonsDetails[season]?.episodes?.length ?? null,
@@ -1120,13 +1183,12 @@ const TVDetails = (): JSX.Element => {
               minHeight="320px"
             >
               {details.loadingSimilar ? (
-                <div className="flex h-64 items-center justify-center">
-                  <Loader aria-hidden="true" className="size-8 animate-spin text-red-600 motion-reduce:animate-none" />
-                </div>
+                <Spinner className="h-64 py-0" />
               ) : recommendations.length > 0 ? (
                 <div className={DETAILS_CAROUSEL_ALIGN}>
                   <EmblaCarousel
-                    title={<DetailsCarouselTitle>{t('details.similarSeries')}</DetailsCarouselTitle>}
+                    title={t('details.similarSeries')}
+                    titleClassName={DETAILS_CAROUSEL_TITLE}
                     items={recommendations.map(show => ({
                       id: Number(show.id),
                       title: show.name,
@@ -1154,17 +1216,19 @@ const TVDetails = (): JSX.Element => {
               (toujours rendue) pour que la barre puisse y défiler avant. Le
               bloc dessine son en-tête (titre, nombre, suivi) : d'ici là, son
               gabarit tient la même place, champ et liste compris. */}
-          <DetailsSection id={SECTION.comments}>
-            <LazySection
-              index={1}
-              immediateLoadCount={0}
-              rootMargin="200px"
-              minHeight="400px"
-              placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
-            >
-              <DetailsComments contentType="tv" contentId={showId} title={t('details.commentsTab')} />
-            </LazySection>
-          </DetailsSection>
+          {ageLimit === 0 && (
+            <DetailsSection id={SECTION.comments}>
+              <LazySection
+                index={1}
+                immediateLoadCount={0}
+                rootMargin="200px"
+                minHeight="400px"
+                placeholder={<DetailsCommentsPlaceholder title={t('details.commentsTab')} />}
+              >
+                <DetailsComments contentType="tv" contentId={showId} title={t('details.commentsTab')} />
+              </LazySection>
+            </DetailsSection>
+          )}
         </div>
 
         {/* Téléphone : le bouton principal reste sous le pouce une fois celui du haut sorti de l'écran. */}
@@ -1184,6 +1248,7 @@ const TVDetails = (): JSX.Element => {
             size="compact"
             aria-label={t('details.toWatchBtn')}
             aria-pressed={watchStatus.watchlist}
+            disabled={!canWatchlist}
             onClick={() => toggleSeries('watchlist')}
             className="w-12 flex-none px-0"
           >
@@ -1191,6 +1256,7 @@ const TVDetails = (): JSX.Element => {
           </DetailsButton>
         </DetailsStickyBar>
 
+        {showAlert.menu}
         {showAddToList && (
           <AddToListMenu
             mediaId={Number(id)}
@@ -1252,4 +1318,10 @@ const TVDetails = (): JSX.Element => {
   );
 };
 
-export default TVDetails;
+// Nouvelle clé : toute la fiche repart de zéro, vidéos et générique compris.
+const TVDetailsRoute = (): JSX.Element => {
+  const [attempt, setAttempt] = useState(0);
+  return <TVDetails key={attempt} onRetry={() => setAttempt((count) => count + 1)} />;
+};
+
+export default TVDetailsRoute;

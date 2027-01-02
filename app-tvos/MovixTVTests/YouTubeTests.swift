@@ -62,49 +62,53 @@ struct YouTubeTests {
 
     // MARK: Vidéos TMDB
 
-    private func entry(_ key: String, _ type: String, lang: String? = "en", official: Bool = true, site: String = "YouTube") -> TmdbVideoEntry {
-        TmdbVideoEntry(key: key, site: site, type: type, name: key, language: lang, official: official)
+    private func entry(_ key: String, _ type: String, lang: String? = "en", official: Bool = true, site: String = "YouTube",
+                       size: Int? = nil, published: String? = nil) -> TmdbVideoEntry {
+        TmdbVideoEntry(key: key, site: site, type: type, name: key, language: lang, official: official, size: size, published: published)
     }
 
-    @Test func clipsPutTrailersFirstThenTheAppLanguageThenOfficial() {
+    @Test func clipsPutTrailersFirstThenOfficialThenSharpestThenNewest() {
         let clips = VideoClips.sorted([
             entry("clip", "Clip", lang: "fr"),
             entry("en-unofficial", "Trailer", official: false),
             entry("vimeo", "Trailer", lang: "fr", site: "Vimeo"),
             entry("teaser", "Teaser", lang: "fr"),
-            entry("en-official", "Trailer"),
-            entry("fr", "Trailer", lang: "fr"),
-            entry("odd", "Opening Credits", lang: "fr"),
+            entry("fr", "Trailer", lang: "fr", size: 720),
+            entry("en-old", "Trailer", size: 1080, published: "2024-01-01T00:00:00.000Z"),
+            entry("en-new", "Trailer", size: 1080, published: "2025-01-01T00:00:00.000Z"),
+            entry("odd", "Recap", lang: "fr"),
             entry("", "Trailer", lang: "fr"),
-        ], language: "fr-FR")
-        #expect(clips.map(\.key) == ["fr", "en-official", "en-unofficial", "teaser", "clip", "odd"])
-        #expect(VideoClips.trailer(in: clips)?.key == "fr")
+        ])
+        #expect(clips.map(\.key) == ["en-new", "en-old", "fr", "en-unofficial", "teaser", "clip", "odd"])
+        #expect(VideoClips.trailer(in: clips, language: .fr)?.key == "fr")
+        #expect(VideoClips.trailer(in: clips, language: .en)?.key == "en-new")
     }
 
-    @Test func englishAppPrefersEnglishTrailers() {
-        let clips = VideoClips.sorted([entry("fr", "Trailer", lang: "fr"), entry("en", "Trailer")], language: "en-US")
-        #expect(clips.first?.key == "en")
+    @Test func englishTrailerComesBeforeTheTeaserOfTheAppLanguage() {
+        let clips = VideoClips.sorted([entry("teaser", "Teaser", lang: "fr"), entry("en", "Trailer"), entry("none", "Trailer", lang: nil)])
+        #expect(VideoClips.trailer(in: clips, language: .fr)?.key == "en")
+        #expect(VideoClips.trailer(in: clips.filter { $0.key != "en" }, language: .fr)?.key == "teaser")
     }
 
-    @Test func clipsAreDistinctAndCapped() {
+    @Test func clipsAreDistinct() {
         let many = (0..<20).map { entry("k\($0)", "Featurette") } + [entry("k0", "Trailer")]
-        let clips = VideoClips.sorted(many, language: "fr")
-        #expect(clips.count == VideoClips.maxCount)
+        let clips = VideoClips.sorted(many)
+        #expect(clips.count == 20)
         #expect(clips.first?.key == "k0")
         #expect(clips.first?.type == "Trailer")
         #expect(Set(clips.map(\.key)).count == clips.count)
     }
 
     @Test func noTrailerButtonForBonusOnly() {
-        let clips = VideoClips.sorted([entry("a", "Featurette"), entry("b", "Behind the Scenes")], language: "fr")
-        #expect(VideoClips.trailer(in: clips) == nil)
+        let clips = VideoClips.sorted([entry("a", "Featurette"), entry("b", "Behind the Scenes")])
+        #expect(VideoClips.trailer(in: clips, language: .fr) == nil)
     }
 
     @Test func videosResponseDecodes() throws {
         let data = Data(#"{"id":1,"results":[{"iso_639_1":"fr","key":"abc","name":"Bande-annonce","site":"YouTube","type":"Trailer","official":true}]}"#.utf8)
         let found = try JSONDecoder().decode(TmdbResults<TmdbVideoEntry>.self, from: data)
-        let clips = VideoClips.sorted(found.results ?? [], language: "fr")
-        #expect(clips == [VideoClip(key: "abc", name: "Bande-annonce", type: "Trailer")])
+        let clips = VideoClips.sorted(found.results ?? [])
+        #expect(clips == [VideoClip(key: "abc", name: "Bande-annonce", type: "Trailer", language: "fr")])
         #expect(clips.first?.thumbnail?.absoluteString == "https://i.ytimg.com/vi/abc/hqdefault.jpg")
     }
 

@@ -27,6 +27,16 @@ struct SyncMergeTests {
         #expect(!SyncMerge.isSynced(TvKeys.watchMeta))
     }
 
+    @Test(arguments: ["settings_disable_history", "privacy_data_collection"])
+    func siteSettingIsReceivedNeverSent(key: String) {
+        let r = SyncMerge.merge(local: [key: "false"], remote: [key: "true"], pending: [key])
+        #expect(r.applyLocal == [key: "true"])
+        #expect(r.push.isEmpty)
+        #expect(SyncMerge.merge(local: [key: "true"], remote: [:], pending: []).applyLocal.isEmpty)
+        #expect(SyncMerge.ops(key: key, value: "false", base: nil).isEmpty)
+        #expect(SyncMerge.ops(key: key, value: nil, base: "true").isEmpty)
+    }
+
     @Test func newestProgressWinsBothWays() {
         let local = ["progress_1": p(100, "2026-10-15T10:00:00Z"), "progress_2": p(900, "2026-10-15T12:00:00Z")]
         let remote = ["progress_1": p(500, "2026-10-15T11:00:00Z"), "progress_2": p(300, "2026-10-15T09:00:00Z")]
@@ -42,7 +52,7 @@ struct SyncMergeTests {
     }
 
     @Test func progressRemovedOnTheSiteIsRemovedHere() {
-        let r = SyncMerge.merge(local: ["progress_1": p(1, "a")], remote: [:], pending: [])
+        let r = SyncMerge.merge(local: ["progress_1": p(1, "a"), "watched_tv": "[]"], remote: ["watched_tv": "[]"], pending: [])
         #expect(r.push.isEmpty)
         #expect(r.applyLocal == ["progress_1": nil])
     }
@@ -140,6 +150,17 @@ struct SyncMergeTests {
             SyncOp(key: "watchlist_tv", change: .arrayAdd(#"{"id":2,"n":1}"#)),
         ])
         #expect(SyncMerge.ops(key: "watchlist_tv", value: "[]", base: nil).isEmpty)
+    }
+
+    /// Les deltas rangeraient à la fin ce qui a changé : l'ordre choisi serait perdu.
+    @Test func reorderedCustomListsAreSentWhole() {
+        let a = #"{"id":"1","items":[],"name":"A"}"#, b = #"{"id":"2","items":[],"name":"B"}"#, b2 = #"{"id":"2","items":[],"name":"C"}"#
+        #expect(SyncMerge.ops(key: "custom_lists", value: "[\(b),\(a)]", base: "[\(a),\(b)]") == [SyncOp(key: "custom_lists", value: "[\(b),\(a)]")])
+        // Dernière liste renommée : sa place ne change pas, les deltas suffisent.
+        #expect(SyncMerge.ops(key: "custom_lists", value: "[\(a),\(b2)]", base: "[\(a),\(b)]") == [
+            SyncOp(key: "custom_lists", change: .arrayRemove(b)),
+            SyncOp(key: "custom_lists", change: .arrayAdd(b2)),
+        ])
     }
 
     @Test func objectChangesBecomeAPatch() {

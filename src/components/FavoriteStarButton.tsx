@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Star } from 'lucide-react';
+import { Bookmark, Star } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 
@@ -11,6 +11,8 @@ interface FavoriteStarButtonProps {
   onToggle: (event: React.MouseEvent<HTMLButtonElement>) => void;
   className?: string;
   iconClassName?: string;
+  /** « À voir » : un marque-page rouge, comme sur les autres cartes. Sinon l'étoile des listes favorites. */
+  watchlist?: boolean;
 }
 
 interface FavoriteStarPillButtonProps extends FavoriteStarButtonProps {
@@ -25,7 +27,10 @@ export const FavoriteStarIconButton: React.FC<FavoriteStarButtonProps> = ({
   onToggle,
   className,
   iconClassName,
-}) => (
+  watchlist,
+}) => {
+  const Icon = watchlist ? Bookmark : Star;
+  return (
   <Tooltip>
     <TooltipTrigger asChild>
       <motion.button
@@ -34,7 +39,9 @@ export const FavoriteStarIconButton: React.FC<FavoriteStarButtonProps> = ({
         whileTap={{ scale: 0.7 }}
         className={cn(
           'flex items-center justify-center rounded-full transition-all duration-200',
-          active
+          active && watchlist
+            ? 'bg-black/65 border border-white/10 text-red-500'
+            : active
             ? 'bg-yellow-500/20 border border-yellow-400/30 text-yellow-400'
             : 'bg-black/40 border border-white/10 text-white hover:bg-black/60',
           className
@@ -46,7 +53,7 @@ export const FavoriteStarIconButton: React.FC<FavoriteStarButtonProps> = ({
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 500, damping: 15 }}
         >
-          <Star
+          <Icon
             className={cn('w-4 h-4 transition-colors duration-150', iconClassName)}
             fill={active ? 'currentColor' : 'none'}
           />
@@ -55,7 +62,8 @@ export const FavoriteStarIconButton: React.FC<FavoriteStarButtonProps> = ({
     </TooltipTrigger>
     <TooltipContent>{active ? activeLabel : inactiveLabel}</TooltipContent>
   </Tooltip>
-);
+  );
+};
 
 export const FavoriteStarPillButton: React.FC<FavoriteStarPillButtonProps> = ({
   active,
@@ -74,10 +82,10 @@ export const FavoriteStarPillButton: React.FC<FavoriteStarPillButtonProps> = ({
         onClick={onToggle}
         whileTap={{ scale: 0.96 }}
         className={cn(
-          'group/icon inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-200',
+          'group/icon inline-flex items-center gap-2 rounded-[14px] border px-4 py-2 text-sm font-medium transition-all duration-200',
           active
             ? 'border-yellow-400/30 bg-yellow-500/12 text-yellow-300'
-            : 'border-white/10 bg-white/5 text-white/70 hover:border-purple-500/35 hover:bg-purple-500/10 hover:text-white',
+            : 'border-white/10 bg-white/5 text-white/70 hover:border-white/30 hover:bg-white/15 hover:text-white',
           className
         )}
       >

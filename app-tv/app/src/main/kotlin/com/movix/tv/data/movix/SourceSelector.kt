@@ -13,7 +13,8 @@ import com.movix.tv.player.Codecs
  * la route (Vodix, nos fichiers, puis FStream en tête, Coflix en dernier) ;
  * puis l'hébergeur.
  * Avant de lancer, [byQuality] fait passer devant, dans la langue choisie,
- * les flux en 720p ou plus que l'appareil sait décoder.
+ * les flux en 720p ou plus que l'appareil sait décoder ; ou, au choix, la
+ * meilleure ou la plus basse qualité, sans dépasser la qualité maximale.
  */
 object SourceSelector {
     /**
@@ -80,6 +81,30 @@ object SourceSelector {
         }
     }
 
+    /** Ordre des fournisseurs dans la liste du lecteur, celui du site. */
+    private val LISTED = listOf(
+        Provider.VODIX, Provider.LINKS, Provider.SWIFTFLUX, Provider.VOLTAFLUX, Provider.PURSTREAM, Provider.FSTREAM, Provider.WIFLIX, Provider.J1F,
+        Provider.SWIFTFLOW, Provider.OMEGA, Provider.COFLIX, Provider.VIPER, Provider.VOX, Provider.KISSKH, Provider.ANIME,
+    )
+
+    /**
+     * Sources rangées par fournisseur. Chaque groupe garde l'ordre de lancement, sauf Vodix :
+     * la meilleure image annoncée d'abord, et après les autres celles au-dessus de [limit].
+     */
+    fun groups(list: List<PlaybackSource>, limit: Int = 0): List<Pair<Provider, List<PlaybackSource>>> {
+        val vodix = compareBy<PlaybackSource>(
+            { overLimit(it, emptyMap(), limit) },
+            { -(declaredHeight(it) ?: 0) },
+            { it.shownLang == null },
+            { it.language.ordinal },
+            { it.langTag != null },
+        )
+        return LISTED.mapNotNull { provider ->
+            val sources = list.filter { it.provider == provider }
+            if (sources.isEmpty()) null else provider to if (provider == Provider.VODIX) sources.sortedWith(vodix) else sources
+        }
+    }
+
     /** Hébergeurs que le userscript sait extraire (`EMBED_PATTERNS`). */
     val DEVICE_HOSTS = setOf(
         "voe", "vidmoly", "uqload", "sibnet", "doodstream", "lulustream", "veev", "vidara", "seekstreaming", "vidzy", "fsvid",
@@ -138,8 +163,24 @@ object SourceSelector {
     private fun startable(s: PlaybackSource, isTv: Boolean) =
         s.provider != Provider.COFLIX && (isTv || s.provider != Provider.KISSKH)
 
-    /** Hauteur équivalente (voir [HlsMaster.equivalentHeight]) à partir de laquelle une source est « HD ». */
-    const val HD_HEIGHT = 720
+    /**
+     * Langue à extraire sur la télé avant de lancer la source du serveur ([first]) :
+     * la préférée s'il ne l'a pas, sinon la même si son image est trop grande ([over]).
+     * `null` : lancer le serveur. [device] : langues à extraire.
+     */
+    fun extractFirst(first: Lang, over: Boolean, prefer: Lang, device: Set<Lang>): Lang? = when {
+        first != prefer && prefer in device -> prefer
+        over && first in device -> first
+        else -> null
+    }
+
+    /**
+     * Vrai s'il faut dire « Pas de VF, lecture en VOSTFR. » : la source lancée est
+     * dans une autre langue, et aucune source trouvée ([known], même illisible ici)
+     * n'est, ou ne peut être, dans la langue voulue. Même règle que `missingLanguage.ts`.
+     */
+    fun languageMissing(prefer: Lang, launched: Lang, known: Collection<Lang>): Boolean =
+        launched != prefer && launched != Lang.UNKNOWN && prefer !in known && Lang.UNKNOWN !in known
 
     /**
      * Flux dont on lit la playlist HLS ou l'en-tête MP4 avant de lancer :
@@ -154,21 +195,40 @@ object SourceSelector {
     /**
      * Ce qu'on sait d'une source après lecture : hauteur de la meilleure
      * variante lisible, et types MIME que l'appareil ne sait pas décoder
-     * quand aucune variante n'est lisible.
+     * quand aucune variante n'est lisible. [dead] : le lien n'a pas répondu.
      */
-    data class Rating(val height: Int?, val unsupported: List<String> = emptyList()) {
+    data class Rating(val height: Int?, val unsupported: List<String> = emptyList(), val dead: Boolean = false) {
         val playableHere: Boolean get() = unsupported.isEmpty()
     }
+
+    /** Plus grande hauteur de la qualité maximale [limit] (0 = sans limite) : un « 1080p » peut mesurer 1088, on coupe à mi-chemin de la classe au-dessus. */
+    fun ceiling(limit: Int): Int = when (limit) {
+        1080 -> 1259
+        720 -> 899
+        480 -> 527
+        else -> Int.MAX_VALUE
+    }
+
+    /** Limite suivie au lancement : « Auto » s'arrête à 1080p. */
+    fun launchLimit(quality: String, limit: Int): Int = if (quality == "manual" && limit == 0) 1080 else limit
+
+    /** Hauteur que le lecteur choisira parmi [heights] : la meilleure sous la limite, sinon la plus basse. */
+    fun playedHeight(heights: List<Int>, limit: Int): Int? =
+        heights.filter { it <= ceiling(limit) }.maxOrNull() ?: heights.minOrNull()
+
+    /** [s] dépasse-t-elle la qualité maximale ? Une hauteur inconnue ne la dépasse pas. */
+    fun overLimit(s: PlaybackSource, ratings: Map<String, Rating>, limit: Int): Boolean =
+        (ratings[s.id]?.height ?: declaredHeight(s) ?: 0) > ceiling(limit)
 
     /**
      * Note de [variants] pour un appareil qui lit les types MIME acceptés
      * par [supports]. Un codec inconnu est supposé lisible. `null` sans variante.
      */
-    fun rate(variants: List<Variant>, supports: (String) -> Boolean): Rating? {
+    fun rate(variants: List<Variant>, supports: (String) -> Boolean, limit: Int = 0): Rating? {
         if (variants.isEmpty()) return null
         fun missing(v: Variant) = v.codecs.mapNotNull(Codecs::mimeOf).filterNot(supports).distinct()
         val ok = variants.filter { missing(it).isEmpty() }
-        if (ok.isNotEmpty()) return Rating(ok.mapNotNull { it.height }.maxOrNull())
+        if (ok.isNotEmpty()) return Rating(playedHeight(ok.mapNotNull { it.height }, limit))
         val best = variants.maxBy { it.height ?: 0 }
         return Rating(best.height, missing(best))
     }
@@ -193,26 +253,39 @@ object SourceSelector {
 
     /**
      * Range à nouveau [playable] d'après [ratings] (par [PlaybackSource.id]),
-     * ou à défaut la hauteur annoncée. Dans une même langue : les sources HD
-     * d'abord, puis les inconnues, puis les autres de la meilleure à la pire,
-     * puis celles que l'appareil ne sait pas décoder. Le reste de l'ordre
-     * (catégorie, route, hébergeur) départage. La langue reste le premier critère.
+     * ou à défaut la hauteur annoncée. La langue reste le premier critère ;
+     * dans une même langue, la règle de `qualityRule.ts` : sous la limite
+     * selon [quality], puis hauteur inconnue, puis au-dessus de la limite (la
+     * plus basse d'abord), puis lien muet ou illisible. Le reste de l'ordre
+     * (catégorie, route, hébergeur) départage.
+     *
+     * En « manual » (Auto), [limit] est 1080p au plus, et les hauteurs d'une
+     * même classe sont à égalité.
      */
-    fun byQuality(playable: List<PlaybackSource>, ratings: Map<String, Rating>, prefer: Lang = Lang.VF): List<PlaybackSource> {
-        fun height(s: PlaybackSource) = ratings[s.id]?.height ?: declaredHeight(s)
+    fun byQuality(playable: List<PlaybackSource>, ratings: Map<String, Rating>, prefer: Lang = Lang.VF, quality: String = "manual", limit: Int = 0): List<PlaybackSource> {
+        val max = launchLimit(quality, limit)
         val langs = langRank(prefer)
         return playable.sortedWith(compareBy(
             { langs[it.language] ?: 9 },
             {
-                val h = height(it)
+                val rating = ratings[it.id]
                 when {
-                    ratings[it.id]?.playableHere == false -> 3
-                    h == null -> 1
-                    h >= HD_HEIGHT -> 0
-                    else -> 2
+                    rating?.dead == true || rating?.playableHere == false -> 3
+                    overLimit(it, ratings, max) -> 2
+                    rating?.height == null && declaredHeight(it) == null -> 1
+                    else -> 0
                 }
             },
-            { height(it)?.takeIf { h -> h < HD_HEIGHT }?.let { h -> -h } ?: 0 },
+            {
+                val h = ratings[it.id]?.height ?: declaredHeight(it) ?: 0
+                when {
+                    overLimit(it, ratings, max) || quality == "lowest" -> h
+                    quality == "best" -> -h
+                    h > ceiling(720) -> -1080
+                    h > ceiling(480) -> -720
+                    else -> -h
+                }
+            },
         ))
     }
 }

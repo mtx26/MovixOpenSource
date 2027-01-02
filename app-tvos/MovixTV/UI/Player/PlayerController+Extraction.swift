@@ -11,7 +11,7 @@ extension PlayerController {
     /// dernière série, on attend ceux qui restent. `false` si aucun n'a donné
     /// de flux. Repris de `playFromDevice` d'Android TV.
     func playFromDevice(at start: Double, only: Lang? = nil, maxBatches: Int = .max, waitSlow: Bool = true) async -> Bool {
-        let candidates = SourceSelector.deviceCandidates(deviceSources, prefer: prefs.preferredVersion)
+        let candidates = SourceSelector.deviceCandidates(launchable(deviceSources), prefer: prefs.preferredVersion)
             .filter { !failedIds.contains($0.id) && (only == nil || $0.language == only) }
         guard !candidates.isEmpty else { return false }
         let request = target.request
@@ -115,45 +115,27 @@ extension PlayerController {
         }
     }
 
-    // MARK: Pour « Vérifier la qualité »
-
-    /// Attente d'une extraction avant de la compter « ne répond pas ».
-    private static let qualityExtractWait: Duration = .seconds(15)
+    // MARK: Qualité d'une source
 
     /// Qualité d'une source : extraite d'abord si besoin, puis sondée.
     func measure(_ s: PlaybackSource) async -> QualityResult {
-        // À la demande (VoltaFlux) : rien à sonder sans brûler son URL à usage unique.
-        if s.onDemand { return .unknown }
         let request = target.request
         var stream = s
         if !s.playable {
-            let entry = extractions.entry(s)
-            refreshControls()
-            let e = await Self.value(of: entry, within: Self.qualityExtractWait)
-            guard request == target.request else { return .unavailable }
-            refreshControls()
-            guard let e, e.ok else { return .unavailable }
+            let e = await extractions.entry(s).value()
+            guard request == target.request, let e, e.ok else { return .unavailable }
             // Extraite : lançable tout de suite, à sa place dans le menu.
             stream = DeviceExtractions.playable(s, e)
             if !sources.contains(where: { $0.id == stream.id }) { sources.append(stream) }
         }
         switch await probe.probe(stream) {
         case .unreachable:
-            return .unavailable
+            // Celle qui joue répond, même si sa mesure est trop lente.
+            return started && s.id == current?.id ? .unknown : .unavailable
         case .unknown:
             return .unknown
         case .found(let variants):
-            return SourceSelector.rate(variants, supports: CodecSupport.supports).map { .measured($0) } ?? .unknown
+            return SourceSelector.rate(variants, limit: maxQuality, supports: CodecSupport.supports).map { .measured($0) } ?? .unknown
         }
-    }
-
-    /// Résultat d'une extraction attendue au plus `limit` (elle continue au-delà).
-    private static func value(of entry: ExtractionRace.Entry<Extraction>, within limit: Duration) async -> Extraction? {
-        let clock = ContinuousClock()
-        let deadline = clock.now + limit
-        while !entry.isFinished, clock.now < deadline, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(100))
-        }
-        return entry.done
     }
 }

@@ -1,9 +1,10 @@
 import { Lang, Probe, Source, Variant } from '../../shared/types';
+import { isOverLimit, MaxQuality, playedHeight, qualityKey, QualitySort } from '../../../../src/utils/qualityRule';
 
 /** Ordre des sources (port de `SourceSelector.kt`). */
 const LANGS: { [prefer: string]: Lang[] } = { VF: ['VF', 'VOSTFR', 'UNKNOWN', 'VO'], VOSTFR: ['VOSTFR', 'VO', 'UNKNOWN', 'VF'], VO: ['VO', 'VOSTFR', 'UNKNOWN', 'VF'] };
 const PROVIDERS = ['VODIX', 'FSTREAM', 'SWIFTFLUX', 'VOLTAFLUX', 'WIFLIX', 'VIPER', 'J1F', 'OMEGA', 'LINKS', 'SWIFTFLOW', 'VOX', 'ANIME', 'PURSTREAM', 'KISSKH', 'COFLIX'];
-const HOSTS = ['voe', 'vidmoly', 'vidzy', 'uqload', 'sibnet', 'veev', 'doodstream', 'lulustream', 'vidara', 'seekstreaming', 'fsvid'];
+const HOSTS = ['voe', 'vidmoly', 'vidzy', 'uqload', 'sibnet', 'veev', 'doodstream', 'lulustream', 'vidara', 'seekstreaming', 'smoothpre', 'minochinos', 'darkibox', 'supervideo', 'dropload', 'oneupload', 'fsvid'];
 
 const at = (list: string[], v: any) => {
   const i = list.indexOf(v);
@@ -46,11 +47,30 @@ export function toExtract(all: Source[], prefer: Lang): Source[] {
 const startable = (s: Source, tv: boolean) => s.provider !== 'COFLIX' && (tv || s.provider !== 'KISSKH');
 export const pick = (list: Source[], tv: boolean): Source | undefined => list.filter((s) => startable(s, tv))[0] || list[0];
 
-/** Classe de qualité la plus proche : 972 → 1080p, 2160 → 4K. */
-export function quality(h: number): string {
-  const c = [2160, 1440, 1080, 720, 576, 480, 360, 240].reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));
-  return c === 2160 ? '4K' : `${c}p`;
+/**
+ * Langue à extraire sur la télé avant de lancer la source du serveur : la préférée s'il ne l'a pas,
+ * sinon la même si son image est trop grande. `null` : lancer le serveur. [device] : langues à extraire.
+ */
+export function extractFirst(first: Lang, over: boolean, prefer: Lang, device: Lang[]): Lang | null {
+  if (first !== prefer && device.indexOf(prefer) >= 0) return prefer;
+  return over && device.indexOf(first) >= 0 ? first : null;
 }
+
+/** Ordre des fournisseurs dans la liste, celui du site (`TOP_LEVEL_SOURCE_IDS`). */
+const LISTED = ['VODIX', 'LINKS', 'SWIFTFLUX', 'VOLTAFLUX', 'PURSTREAM', 'FSTREAM', 'WIFLIX', 'J1F', 'SWIFTFLOW', 'OMEGA', 'COFLIX', 'VIPER', 'VOX', 'KISSKH', 'ANIME'];
+/**
+ * Sources rangées par fournisseur. Chaque groupe garde l'ordre de lancement, sauf Vodix :
+ * la meilleure image d'abord, et après les autres celles au-dessus de la qualité maximale.
+ */
+export function groups(list: Source[], limit: MaxQuality = 0): Array<{ provider: string; sources: Source[] }> {
+  return LISTED.map((provider) => {
+    const sources = list.filter((s) => s.provider === provider);
+    if (provider !== 'VODIX') return { provider, sources };
+    return { provider, sources: sortBy(sources, (s) => [overLimit(s, {}, limit) ? 1 : 0, -(declaredHeight(s) || 0), s.shownLang ? 0 : 1, at(LANGS.VF.filter((l) => l !== 'UNKNOWN'), s.language), s.langTag ? 1 : 0]) };
+  }).filter((g) => g.sources.length);
+}
+
+export { qualityName as quality } from '../../../../src/utils/qualityRule';
 /** Nom courant d'un codec, pour les messages. */
 export function codecName(codec: string): string {
   const names: Array<[RegExp, string]> = [[/^(hvc|hev)/, 'HEVC'], [/^avc/, 'H.264'], [/^(dvh|dva)/, 'Dolby Vision'], [/^av01/, 'AV1'], [/^vp0?9/, 'VP9'], [/^ac-3/, 'Dolby Digital'], [/^ec-3/, 'Dolby Digital Plus'], [/^dts/i, 'DTS'], [/^mp4a/, 'AAC']];
@@ -75,21 +95,26 @@ export function supports(codec: string): boolean {
 export interface Rating {
   height: number | null;
   missing: string[];
+  /** Le lien n'a pas répondu. */
+  dead?: boolean;
 }
-export function rate(p: Probe | undefined, ok: (codec: string) => boolean = supports): Rating | null {
+const heightOf = (s: Source, ratings: { [id: string]: Rating }) => (ratings[s.id] && ratings[s.id].height) || declaredHeight(s);
+/** Une hauteur inconnue ne dépasse pas la limite. */
+export const overLimit = (s: Source, ratings: { [id: string]: Rating }, limit: MaxQuality): boolean => isOverLimit(heightOf(s, ratings), limit);
+export function rate(p: Probe | undefined, ok: (codec: string) => boolean = supports, limit: MaxQuality = 0): Rating | null {
   if (!p || p.state !== 'found' || !p.variants.length) return null;
   const missing = (v: Variant) => v.codecs.filter((c) => !ok(c));
   const good = p.variants.filter((v) => !missing(v).length);
   const list = good.length ? good : p.variants;
-  const height = Math.max(...list.map((v) => v.height || 0)) || null;
+  const heights = list.map((v) => v.height || 0).filter(Boolean);
+  const height = heights.length ? playedHeight(heights, good.length ? limit : 0) : null;
   return { height, missing: good.length ? [] : missing(p.variants[0]) };
 }
-/** Même langue : 720p et plus d'abord, qualité inconnue, basse qualité, puis ce que la télé ne sait pas lire. */
-export function byQuality(list: Source[], ratings: { [id: string]: Rating }, prefer: Lang): Source[] {
+/** La langue, puis la qualité selon [quality] et [limit] (`qualityRule.ts`) ; ce que la télé ne sait pas lire en dernier. */
+export function byQuality(list: Source[], ratings: { [id: string]: Rating }, prefer: Lang, quality: QualitySort = 'manual', limit: MaxQuality = 0): Source[] {
   return sortBy(list, (s) => {
     const r = ratings[s.id];
-    const h = (r && r.height) || declaredHeight(s);
-    return [at(LANGS[prefer], s.language), r && r.missing.length ? 3 : h === null ? 1 : h >= 720 ? 0 : 2, h !== null && h < 720 ? -h : 0];
+    return [at(LANGS[prefer], s.language), ...qualityKey(heightOf(s, ratings), !!r && (!!r.dead || r.missing.length > 0), quality, limit)];
   });
 }
 export function toProbe(list: Source[], tv: boolean): Source[] {

@@ -1,4 +1,4 @@
-import type { TvmazeEpisode } from '@/types/tvAiring';
+import type { TvmazeEpisode } from '../types/tvAiring';
 
 /**
  * Liste d'épisodes affichée pour une série : TVmaze ou TMDB.
@@ -34,9 +34,15 @@ const showKey = (showId: string | number) => `settings_episode_list_source_tv_${
 const parseSource = (value: string | null): EpisodeListSource | null =>
   value === 'tvmaze' || value === 'tvmaze_all' || value === 'tmdb' || value === 'netflix' ? value : null;
 
+/** Où sont gardés les choix ; l'appli LG (`app-webos`), qui reprend ce module, y met son propre rangement. */
+export const episodeListStorage = {
+  get: (key: string): string | null => window.localStorage.getItem(key),
+  set: (key: string, value: string | null): void => (value === null ? window.localStorage.removeItem(key) : window.localStorage.setItem(key, value)),
+};
+
 const read = (key: string): string | null => {
   try {
-    return window.localStorage.getItem(key);
+    return episodeListStorage.get(key);
   } catch {
     return null;
   }
@@ -54,8 +60,7 @@ export const getEpisodeListSource = (showId: string | number | null | undefined)
 
 const write = (key: string, value: string | null) => {
   try {
-    if (value === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, value);
+    episodeListStorage.set(key, value);
   } catch {
     // Stockage refusé : le choix reste valable jusqu'au rechargement.
   }

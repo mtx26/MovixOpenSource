@@ -1,0 +1,4290 @@
+{
+ "fr": [
+  {
+   "slug": "ca-marche-plus",
+   "title": "Ça marche plus chez moi",
+   "detail": "Les 4 causes les plus courantes + les solutions.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Si le site ne charge plus ou si aucun lecteur ne démarre, essaie ces causes dans l'ordre. La plupart du temps c'est le numéro 1."
+    },
+    {
+     "kind": "title",
+     "text": "Mon FAI bloque Movix"
+    },
+    {
+     "kind": "text",
+     "text": "Les FAI français (Orange, SFR, Free, Bouygues) bloquent régulièrement nos domaines et nos sources de streaming sur décision ARCOM. C'est le cas 8 fois sur 10."
+    },
+    {
+     "kind": "link",
+     "text": "Comment contourner",
+     "url": "/help/dns"
+    },
+    {
+     "kind": "title",
+     "text": "Adblocker trop agressif"
+    },
+    {
+     "kind": "text",
+     "text": "Certains adblockers coupent les scripts d'extraction ou bloquent des domaines de sources. Essaie de whitelist {{currentDomain}} et désactive temporairement pour tester. On recommande Brave + uBlock Origin, le combo le plus stable sur Movix."
+    },
+    {
+     "kind": "link",
+     "text": "Télécharger Brave",
+     "url": "https://brave.com/"
+    },
+    {
+     "kind": "link",
+     "text": "Installer uBlock Origin",
+     "url": "https://ublockorigin.com/"
+    },
+    {
+     "kind": "title",
+     "text": "Domaine Movix injoignable"
+    },
+    {
+     "kind": "text",
+     "text": "Le domaine principal peut être down ponctuellement. La liste des miroirs alive est publiée à la fois sur notre domaine movix.online et sur rentry.co/movix."
+    },
+    {
+     "kind": "link",
+     "text": "Voir sur movix.online",
+     "url": "https://movix.online"
+    },
+    {
+     "kind": "link",
+     "text": "Voir sur rentry.co",
+     "url": "https://rentry.co/movix"
+    },
+    {
+     "kind": "title",
+     "text": "Bug ou source cassée"
+    },
+    {
+     "kind": "text",
+     "text": "Si rien ne marche malgré les étapes précédentes, c'est probablement un bug côté Movix ou une source down côté provider. Signale-nous ça sur Matrix."
+    },
+    {
+     "kind": "link",
+     "text": "Support Matrix",
+     "url": "https://matrix.to/#/%23groupe-ix:matrix.org"
+    }
+   ]
+  },
+  {
+   "slug": "dns",
+   "title": "Mon FAI bloque Movix",
+   "detail": "Installer 1.1.1.1 pour contourner le blocage DNS de ton opérateur.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Pourquoi ça m'arrive ?"
+    },
+    {
+     "kind": "text",
+     "text": "Les fournisseurs d'accès internet français (Orange, SFR, Free, Bouygues) bloquent régulièrement, sur décision de justice (ARCOM), les domaines utilisés par les sources de streaming. Le blocage se fait au niveau DNS : ton FAI ment quand ton appareil lui demande 'où est ce site ?'. En utilisant un DNS alternatif comme 1.1.1.1 de Cloudflare, tu contournes ce mensonge, sans rien faire d'illégal — changer de DNS est totalement autorisé."
+    },
+    {
+     "kind": "title",
+     "text": "La solution : 1.1.1.1"
+    },
+    {
+     "kind": "text",
+     "text": "Cloudflare propose un DNS public gratuit, chiffré (DNS-over-HTTPS), rapide, et sans logs. L'app 1.1.1.1 configure tout automatiquement — aucun paramètre manuel à toucher. Tu peux l'activer ou la désactiver en 1 clic quand tu veux."
+    },
+    {
+     "kind": "title",
+     "text": "iOS"
+    },
+    {
+     "kind": "text",
+     "text": "Ouvre l'App Store, cherche « 1.1.1.1: Faster Internet », installe-la, ouvre-la, tape sur le gros bouton au milieu. C'est tout."
+    },
+    {
+     "kind": "link",
+     "text": "App Store",
+     "url": "https://apps.apple.com/app/1-1-1-1-faster-internet/id1423538627"
+    },
+    {
+     "kind": "title",
+     "text": "Android"
+    },
+    {
+     "kind": "text",
+     "text": "Ouvre le Play Store, cherche « 1.1.1.1: Faster Internet », installe-la, ouvre-la, tape sur le bouton central. C'est tout."
+    },
+    {
+     "kind": "link",
+     "text": "Play Store",
+     "url": "https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone"
+    },
+    {
+     "kind": "title",
+     "text": "Windows"
+    },
+    {
+     "kind": "text",
+     "text": "Va sur one.one.one.one, télécharge l'installeur Windows, lance-le. L'app se configure seule."
+    },
+    {
+     "kind": "link",
+     "text": "one.one.one.one",
+     "url": "https://one.one.one.one/"
+    },
+    {
+     "kind": "title",
+     "text": "macOS"
+    },
+    {
+     "kind": "text",
+     "text": "Va sur one.one.one.one, télécharge l'app macOS, glisse-la dans Applications. Autorise la config VPN quand macOS le demande."
+    },
+    {
+     "kind": "link",
+     "text": "one.one.one.one",
+     "url": "https://one.one.one.one/"
+    },
+    {
+     "kind": "title",
+     "text": "Linux / routeur"
+    },
+    {
+     "kind": "text",
+     "text": "Pas d'app officielle. Configure manuellement les DNS 1.1.1.1 et 1.0.0.1 dans ton gestionnaire réseau ou sur ton routeur (valable pour tous les appareils de la maison)."
+    },
+    {
+     "kind": "link",
+     "text": "Site officiel Cloudflare 1.1.1.1",
+     "url": "https://one.one.one.one/"
+    },
+    {
+     "kind": "link",
+     "text": "Guide setup officiel (tous OS)",
+     "url": "https://developers.cloudflare.com/1.1.1.1/setup/"
+    },
+    {
+     "kind": "link",
+     "text": "changetondns.fr — tuto français pas à pas",
+     "url": "https://changetondns.fr/"
+    },
+    {
+     "kind": "link",
+     "text": "Miroirs actifs — aussi listés sur movix.online",
+     "url": "https://movix.online"
+    },
+    {
+     "kind": "link",
+     "text": "Miroirs actifs — liste sur rentry.co",
+     "url": "https://rentry.co/movix"
+    },
+    {
+     "kind": "link",
+     "text": "Support Matrix #groupe-ix",
+     "url": "https://matrix.to/#/%23groupe-ix:matrix.org"
+    }
+   ]
+  },
+  {
+   "slug": "changer-lecteur",
+   "title": "Changer de lecteur",
+   "detail": "HLS vs embed et comment switcher via l'engrenage.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Deux types de lecteurs"
+    },
+    {
+     "kind": "text",
+     "text": "Sur Movix, une vidéo peut être jouée par un lecteur HLS (qualité haute, contrôles avancés) ou un lecteur embed (iframe du provider externe). Le bouton engrenage est ton point d'entrée pour switcher entre eux."
+    },
+    {
+     "kind": "text",
+     "text": "Mockup — l'engrenage se trouve en bas à droite du lecteur, à côté du temps."
+    },
+    {
+     "kind": "title",
+     "text": "HLS vs embed"
+    },
+    {
+     "kind": "text",
+     "text": "Contrôles Movix complets, menu qualités avec bitrate, sous-titres natifs, castable. C'est le choix par défaut quand une source HLS est disponible."
+    },
+    {
+     "kind": "title",
+     "text": "Lecteur embed"
+    },
+    {
+     "kind": "text",
+     "text": "Iframe d'un provider externe (Supervideo, Voe, Doodstream, Uqload…). Interface du provider, moins d'options unifiées. Le bouton engrenage Movix reste ton moyen de switcher de source."
+    },
+    {
+     "kind": "title",
+     "text": "Comment switcher"
+    },
+    {
+     "kind": "step",
+     "text": "Clique sur l'engrenage en bas à droite du lecteur."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis une source dans la liste qui s'affiche."
+    },
+    {
+     "kind": "step",
+     "text": "Le lecteur se recharge avec la source choisie. Si une source plante, l'auto-fallback passe à la suivante sans intervention."
+    }
+   ]
+  },
+  {
+   "slug": "qualite-video",
+   "title": "Qualité vidéo",
+   "detail": "Comprendre les qualités par type de lecteur et par provider.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "La qualité d'une vidéo dépend de deux choses : le type de lecteur (HLS ou embed) ET l'upload original de la source."
+    },
+    {
+     "kind": "title",
+     "text": "En lecteur HLS"
+    },
+    {
+     "kind": "text",
+     "text": "Le menu engrenage affiche toutes les qualités disponibles avec résolution et bitrate estimé (ex : 1080p ~ 4500 kbps)."
+    },
+    {
+     "kind": "text",
+     "text": "HLS supporte l'adaptive bitrate : le lecteur peut changer de qualité automatiquement selon ta connexion."
+    },
+    {
+     "kind": "text",
+     "text": "Les sources HLS (Nightflix, Nexus HLS, Nexus File, Bravo) peuvent aller jusqu'au 4K selon l'upload."
+    },
+    {
+     "kind": "title",
+     "text": "En lecteur embed — par provider"
+    },
+    {
+     "kind": "text",
+     "text": "Les providers embed ont chacun leur plafond technique. Ces valeurs sont des généralités — un upload donné peut être en dessous, mais jamais au-dessus du plafond du provider."
+    },
+    {
+     "kind": "row",
+     "text": "Provider",
+     "more": "Qualité max typique"
+    },
+    {
+     "kind": "row",
+     "text": "Uqload",
+     "more": "360p / 480p"
+    },
+    {
+     "kind": "row",
+     "text": "Sibnet",
+     "more": "480p — 720p"
+    },
+    {
+     "kind": "row",
+     "text": "VOE",
+     "more": "720p"
+    },
+    {
+     "kind": "row",
+     "text": "Supervideo",
+     "more": "720p"
+    },
+    {
+     "kind": "row",
+     "text": "Vidzy",
+     "more": "720p"
+    },
+    {
+     "kind": "row",
+     "text": "Doodstream",
+     "more": "jusqu'à 1080p"
+    },
+    {
+     "kind": "row",
+     "text": "Seekstream",
+     "more": "jusqu'à 1080p"
+    },
+    {
+     "kind": "row",
+     "text": "Vidplay",
+     "more": "jusqu'à 1080p"
+    },
+    {
+     "kind": "text",
+     "text": "Les contrôles de qualité dépendent du provider (interface non unifiée avec Movix)."
+    },
+    {
+     "kind": "title",
+     "text": "Vérifier le flux toi-même"
+    },
+    {
+     "kind": "text",
+     "text": "Si tu veux voir précisément ce qui passe dans l'iframe (URL du flux, résolution réelle, codec, bitrate), tu peux installer une extension de type « video stream detector » — par exemple Video DownloadHelper, Stream Detector, ou HLS Video Saver. Elle sniff les requêtes média en arrière-plan et te liste les flux avec leurs caractéristiques brutes. Ça donne l'info réelle sans dépendre de l'UI du provider."
+    },
+    {
+     "kind": "title",
+     "text": "Astuce"
+    },
+    {
+     "kind": "text",
+     "text": "Si tu cherches la meilleure qualité : privilégie un lecteur HLS. Parmi les embeds, Doodstream / Seekstream / Vidplay sont les meilleurs plafonds (1080p). Uqload et Sibnet sont à éviter si tu vises 1080p. Connexion lente ou petit écran ? Choisis une « Qualité maximale » dans Paramètres → Priorité. Elle vaut pour cet appareil seulement."
+    }
+   ]
+  },
+  {
+   "slug": "sous-titres",
+   "title": "Sous-titres",
+   "detail": "Activer, changer, traduire les sous-titres HLS et embed.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Deux sources de sous-titres"
+    },
+    {
+     "kind": "text",
+     "text": "Sur Movix, les sous-titres viennent soit du flux HLS directement (piste embarquée par l'uploader), soit de sources externes récupérées à la demande. Le menu engrenage du lecteur HLS est ton point de contrôle unique."
+    },
+    {
+     "kind": "title",
+     "text": "En lecteur HLS"
+    },
+    {
+     "kind": "text",
+     "text": "Ouvre le menu engrenage, va dans la section « Sous-titres ». Tu trouves toutes les pistes natives du flux + celles téléchargées depuis les sources externes. Clique sur une piste pour l'activer. Clique à nouveau pour désactiver. Sans choix de ta part, Movix active les sous-titres français quand le son est étranger, et les cherche en ligne si la source n'en a pas (sauf en VOSTFR)."
+    },
+    {
+     "kind": "title",
+     "text": "Sources externes (téléchargement à la demande)"
+    },
+    {
+     "kind": "text",
+     "text": "Si la source native n'a pas ta langue, Movix interroge plusieurs fournisseurs de sous-titres pour ce film ou cet épisode et affiche tout d'un coup. Filtre par langue, par source, ou tape un bout de nom de release pour retrouver la version qui colle à ta vidéo. Clique sur un résultat : la piste est téléchargée à la volée et devient active."
+    },
+    {
+     "kind": "title",
+     "text": "Traduction automatique"
+    },
+    {
+     "kind": "text",
+     "text": "Dans les paramètres du lecteur, option « Traduire les sous-titres » : tu peux forcer une traduction automatique vers la langue de ton choix. Utile si seule la VO est disponible."
+    },
+    {
+     "kind": "title",
+     "text": "En lecteur embed"
+    },
+    {
+     "kind": "text",
+     "text": "Les embeds (Supervideo, Voe, etc.) ont leur propre UI pour les sous-titres. Pas de menu unifié Movix. Si le provider n'expose pas de piste utilisable, passe en lecteur HLS via l'engrenage."
+    }
+   ]
+  },
+  {
+   "slug": "chromecast",
+   "title": "Chromecast / AirPlay",
+   "detail": "Caster Movix vers ta TV ou ton appareil compatible.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix supporte le cast natif pour les lecteurs HLS. Les lecteurs embed dépendent du provider — souvent pas de cast direct."
+    },
+    {
+     "kind": "title",
+     "text": "Chromecast"
+    },
+    {
+     "kind": "text",
+     "text": "Sur Chrome ou Edge sur ordinateur : clique sur l'icône Cast dans les contrôles du lecteur HLS et sélectionne ton Chromecast. Sur Android : utilise l'app Movix native qui intègre Cast. Google Cast depuis ce lecteur web n'est pas pris en charge par Safari ou Chrome sur iPhone et iPad."
+    },
+    {
+     "kind": "title",
+     "text": "AirPlay"
+    },
+    {
+     "kind": "text",
+     "text": "Dans Safari sur iPhone, iPad ou Mac : clique sur AirPlay dans les contrôles du lecteur HLS, puis sélectionne une Apple TV ou une TV compatible AirPlay sur le même réseau Wi-Fi. Un Chromecast seul ne reçoit pas AirPlay. Le bouton permet aussi de choisir à nouveau ton appareil pour revenir à la lecture locale."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Cast fonctionne uniquement sur les lecteurs HLS (Nightflix, Nexus, Bravo). Les embeds (iframe externe) ne sont généralement pas castables. Si le cast ne démarre pas, vérifie que ton Chromecast/Apple TV est sur le même réseau wifi."
+    }
+   ]
+  },
+  {
+   "slug": "compte",
+   "title": "Créer un compte BIP39",
+   "detail": "12 mots, zéro mail, zéro mot de passe. Comment créer ton compte.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Pourquoi une seed de 12 mots ?"
+    },
+    {
+     "kind": "text",
+     "text": "Movix n'a ni mail ni mot de passe : ton identité est une phrase de 12 mots (standard BIP39, celui de Bitcoin). Pas de collecte de données, pas de reset de mot de passe, pas d'email de phishing. Tu es maître de ton compte."
+    },
+    {
+     "kind": "title",
+     "text": "Comment créer"
+    },
+    {
+     "kind": "step",
+     "text": "Va sur {{currentDomain}} → Créer un compte."
+    },
+    {
+     "kind": "step",
+     "text": "Movix génère 12 mots aléatoires — affichés UNE SEULE FOIS à l'écran."
+    },
+    {
+     "kind": "step",
+     "text": "Sauvegarde ces 12 mots dans un gestionnaire de mots de passe, un fichier chiffré, ou sur papier. C'est ta clé unique."
+    },
+    {
+     "kind": "step",
+     "text": "Confirme en retapant les mots. Ton compte est créé, tu es connecté."
+    },
+    {
+     "kind": "title",
+     "text": "Sauvegarde ta seed avant de fermer l'écran"
+    },
+    {
+     "kind": "text",
+     "text": "Les 12 mots ne sont JAMAIS affichés une seconde fois. Si tu ne les as pas sauvegardés et que tu perds l'accès au navigateur, le compte est perdu définitivement (aucune récupération possible — voir le tuto dédié)."
+    },
+    {
+     "kind": "title",
+     "text": "Alternative : Discord / Google"
+    },
+    {
+     "kind": "text",
+     "text": "Tu peux aussi créer un compte via Discord ou Google (OAuth). Plus simple, mais tu dépends de ces plateformes. Rien ne t'empêche de faire les deux et de lier ton compte BIP39 à un OAuth via le tuto « Lier Discord / Google »."
+    }
+   ]
+  },
+  {
+   "slug": "recuperer-compte",
+   "title": "Récupérer un compte perdu",
+   "detail": "Sans la seed c'est impossible — voici pourquoi et comment prévenir.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "La récupération est impossible sans ta seed"
+    },
+    {
+     "kind": "text",
+     "text": "Movix ne stocke aucune version de ta seed (ni en clair, ni hashée de façon réversible), et ne te demande aucun email au départ. Aucun humain chez Movix ne peut te redonner l'accès — il n'y a littéralement rien à lier à ton compte côté serveur qui permettrait de te réauthentifier sans la seed. C'est le choix fondamental de l'auth BIP39, et c'est ce qui protège aussi d'un piratage de base de données."
+    },
+    {
+     "kind": "title",
+     "text": "Pourquoi pas de récupération ?"
+    },
+    {
+     "kind": "text",
+     "text": "Un système de récupération (mail, question secrète, support qui réinitialise) impliquerait de stocker côté serveur un élément capable de régénérer ou remplacer ta clé. Ça casse tout le modèle de sécurité : un leak ou un support social-engineeré pourrait te faire perdre le compte. Les plateformes crypto (MetaMask, Ledger, Trust Wallet) fonctionnent exactement pareil — perdre la seed = perdre l'accès, par design."
+    },
+    {
+     "kind": "title",
+     "text": "Si tu as déjà perdu ta seed"
+    },
+    {
+     "kind": "text",
+     "text": "Si tu as lié un compte Discord ou Google à ton compte BIP39 AVANT de perdre la seed, tu peux te reconnecter via OAuth sur le même navigateur. Sinon, le compte est définitivement perdu — crée-en un nouveau et sauvegarde la seed cette fois."
+    },
+    {
+     "kind": "title",
+     "text": "Prévention pour maintenant"
+    },
+    {
+     "kind": "text",
+     "text": "Si tu as encore ta seed : copie-la dans un gestionnaire de mots de passe (Bitwarden, 1Password, Proton Pass) et imprime-la aussi sur papier. Ne la partage avec personne — pas même le support Movix (on ne te la demandera JAMAIS)."
+    },
+    {
+     "kind": "title",
+     "text": "Support"
+    },
+    {
+     "kind": "text",
+     "text": "Le support Matrix peut t'aider sur des problèmes de session, de login, d'OAuth, mais ne peut RIEN faire contre une seed perdue. Ce n'est pas une politique stricte, c'est une impossibilité technique."
+    }
+   ]
+  },
+  {
+   "slug": "lier-compte",
+   "title": "Lier Discord / Google",
+   "detail": "Ajouter une 2e porte d'entrée à ton compte BIP39.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Par défaut, un compte BIP39 n'a que la seed comme moyen d'accès. En liant Discord ou Google, tu ajoutes une 2e porte d'entrée — utile si tu perds la seed."
+    },
+    {
+     "kind": "title",
+     "text": "Comment lier"
+    },
+    {
+     "kind": "step",
+     "text": "Connecte-toi avec ta seed sur Movix."
+    },
+    {
+     "kind": "step",
+     "text": "Va dans Profil → Paramètres → Connexions."
+    },
+    {
+     "kind": "step",
+     "text": "Clique « Lier Discord » ou « Lier Google », valide l'OAuth."
+    },
+    {
+     "kind": "step",
+     "text": "C'est fait. Tu peux maintenant te reconnecter avec l'un ou l'autre."
+    },
+    {
+     "kind": "title",
+     "text": "Limites importantes"
+    },
+    {
+     "kind": "text",
+     "text": "Liage = une DEUXIÈME clé, pas un remplacement. Si tu perds la seed ET que tu te déconnectes de Discord/Google sur ton navigateur, le compte peut quand même être perdu (tout dépend de la persistance de session OAuth). La seed reste l'ancre."
+    },
+    {
+     "kind": "title",
+     "text": "Sécurité"
+    },
+    {
+     "kind": "text",
+     "text": "Si quelqu'un pirate ton compte Discord ou Google, il accède à ton compte Movix aussi. Active du 2FA sur Discord/Google avant de lier. Movix ne stocke aucun token OAuth côté serveur — juste un identifiant vérifié."
+    }
+   ]
+  },
+  {
+   "slug": "profils",
+   "title": "Profils & contrôle parental",
+   "detail": "Créer plusieurs profils par compte, gérer les restrictions d'âge.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Un compte Movix peut avoir plusieurs profils. Chaque profil a son propre avatar, son historique de visionnage, ses listes et sa restriction d'âge. Utile si tu partages ton compte avec ton petit frère, ta sœur, tes parents, ou si tu veux juste séparer ton profil « film » de ton profil « série ». Tu gères tes profils depuis la page Gérer les profils."
+    },
+    {
+     "kind": "title",
+     "text": "Créer un nouveau profil"
+    },
+    {
+     "kind": "step",
+     "text": "Va dans « Gérer les profils » depuis le menu utilisateur (en haut à droite)."
+    },
+    {
+     "kind": "step",
+     "text": "Clique sur le bouton « Ajouter un profil »."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis un nom, un avatar, et une restriction d'âge si besoin."
+    },
+    {
+     "kind": "step",
+     "text": "Valide — le profil apparaît sur l'écran de sélection au prochain lancement."
+    },
+    {
+     "kind": "title",
+     "text": "Restrictions d'âge disponibles"
+    },
+    {
+     "kind": "text",
+     "text": "La restriction d'âge filtre les films et séries selon la classification TMDB. Un film classé 16+ n'apparaîtra pas dans les résultats d'un profil configuré en 12+."
+    },
+    {
+     "kind": "row",
+     "text": "Valeur",
+     "more": "Signification"
+    },
+    {
+     "kind": "row",
+     "text": "Aucune",
+     "more": "Accès total au catalogue, y compris contenus 18+."
+    },
+    {
+     "kind": "row",
+     "text": "7+",
+     "more": "Bloque les contenus classés 12+, 16+ et 18+."
+    },
+    {
+     "kind": "row",
+     "text": "12+",
+     "more": "Bloque les contenus classés 16+ et 18+."
+    },
+    {
+     "kind": "row",
+     "text": "16+",
+     "more": "Bloque les contenus classés 18+."
+    },
+    {
+     "kind": "row",
+     "text": "18+",
+     "more": "Aucun filtrage d'âge, même comportement que « Aucune » mais affiché comme profil adulte."
+    },
+    {
+     "kind": "text",
+     "text": "Les restrictions s'appliquent aux listes, recherches et pages de détails. Elles ne chiffrent rien — c'est un filtrage d'affichage, pas un verrou cryptographique."
+    },
+    {
+     "kind": "title",
+     "text": "Profil enfants"
+    },
+    {
+     "kind": "text",
+     "text": "Pour un profil enfant, combine restriction 7+ ou 12+ et un avatar dédié. L'interface reste la même que pour un profil adulte (pas de mode « kids » séparé pour l'instant), mais le catalogue visible est filtré. Astuce : met le nom de l'enfant pour que la sélection de profil au démarrage soit évidente."
+    },
+    {
+     "kind": "title",
+     "text": "Changer de profil"
+    },
+    {
+     "kind": "text",
+     "text": "Tu peux switcher de profil sans te reconnecter : clique sur ton avatar en haut à droite → « Changer de profil » → choisis un autre profil. Ton historique et tes listes suivent le profil actif, pas le compte. La page Sélection de profil s'affiche aussi à chaque nouveau login."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Un code parental à 4 chiffres, facultatif, protège les limites d'âge. Crée-le dans « Gérer les profils ». Il est demandé sur tous les appareils du compte pour lever une limite, ajouter ou supprimer un profil, ou passer sur un profil moins limité. Sans code, toute personne qui a accès au compte peut changer de profil. Code oublié : reconnecte-toi au compte pour en choisir un autre."
+    }
+   ]
+  },
+  {
+   "slug": "watchparty",
+   "title": "WatchParty",
+   "detail": "Regarder ensemble synchronisé — contraintes Nexus/Nightflix/Bravo.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "WatchParty lance une room partagée : le host lance la lecture, les viewers se synchronisent automatiquement (calibrage d'horloge via WASM Rust pour rester à quelques ms près)."
+    },
+    {
+     "kind": "title",
+     "text": "Créer et rejoindre"
+    },
+    {
+     "kind": "step",
+     "text": "Sur une page film/série, clique le bouton « Regarder ensemble » (ou /watchparty/create)."
+    },
+    {
+     "kind": "step",
+     "text": "Movix génère un lien d'invitation — envoie-le aux gens qui rejoignent."
+    },
+    {
+     "kind": "step",
+     "text": "Tu es host par défaut. Lance la lecture, les viewers suivent automatiquement."
+    },
+    {
+     "kind": "title",
+     "text": "Contraintes de sources"
+    },
+    {
+     "kind": "text",
+     "text": "WatchParty ne marche QU'avec 3 types de sources HLS : Nexus, Nightflix, et Bravo. Ce sont les seules où Movix contrôle suffisamment la pipeline pour synchroniser précisément. Les embeds (Supervideo, Voe, Doodstream, etc.) ne sont PAS supportés — la sync est impossible sans accès au flux brut."
+    },
+    {
+     "kind": "title",
+     "text": "Incompatibilité extension / userscript / app"
+    },
+    {
+     "kind": "text",
+     "text": "Pour l'instant, Nexus et Bravo ne fonctionnent PAS en WatchParty si tu utilises l'extension Movix (Chrome/Firefox), l'userscript Tampermonkey, ou l'app mobile Android. Le flux passe par un chemin différent qui casse le calibrage. Utilise le navigateur web direct sans extension pour les WatchParty sur ces deux sources."
+    },
+    {
+     "kind": "text",
+     "text": "Nightflix reste compatible dans tous les cas — c'est la source à privilégier pour WatchParty si tu as du choix."
+    },
+    {
+     "kind": "title",
+     "text": "Statut de synchronisation"
+    },
+    {
+     "kind": "text",
+     "text": "Le badge de statut en haut du lecteur indique : « Calibrage », « Ajustement », « Parfait » (< 200ms de drift) ou « Instable » (drift trop grand, souvent dû à une connexion incohérente d'un viewer). L'instabilité est corrigée auto — patiente quelques secondes."
+    }
+   ]
+  },
+  {
+   "slug": "listes-partagees",
+   "title": "Listes partagées",
+   "detail": "Créer, partager, collaborer sur des listes de films et séries.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Les listes partagées te permettent de curater des films/séries et de les partager via un lien public. Collaboratif si tu invites des co-éditeurs."
+    },
+    {
+     "kind": "title",
+     "text": "Créer une liste"
+    },
+    {
+     "kind": "step",
+     "text": "Va dans Profil → Mes listes, clique « Nouvelle liste »."
+    },
+    {
+     "kind": "step",
+     "text": "Donne un nom et une description. Choisis public ou privé."
+    },
+    {
+     "kind": "step",
+     "text": "Depuis une fiche film/série, clique l'icône « + Liste » pour ajouter."
+    },
+    {
+     "kind": "title",
+     "text": "Partager"
+    },
+    {
+     "kind": "text",
+     "text": "Chaque liste a une URL publique stable. Copie le lien et envoie-le — ceux qui l'ouvrent voient la liste sans compte. Les abonnés (user Movix connectés) peuvent s'abonner pour recevoir les updates."
+    },
+    {
+     "kind": "title",
+     "text": "Co-édition"
+    },
+    {
+     "kind": "text",
+     "text": "Dans les paramètres de la liste, tu peux ajouter des co-éditeurs par leur pseudo Movix. Ils peuvent ajouter/retirer des entrées mais pas supprimer la liste."
+    },
+    {
+     "kind": "title",
+     "text": "Découverte"
+    },
+    {
+     "kind": "text",
+     "text": "Le catalogue public agrège toutes les listes publiques classées par popularité. Bon endroit pour trouver des recommandations curatées."
+    }
+   ]
+  },
+  {
+   "slug": "installer-pwa",
+   "title": "Installer Movix (PWA)",
+   "detail": "Ajouter Movix à ton écran d'accueil, sans app store.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix est une PWA (Progressive Web App) : tu peux l'installer comme une vraie app depuis ton navigateur. Pas besoin du Play Store ou App Store. Marche sur iOS, Android, Windows, macOS, Linux."
+    },
+    {
+     "kind": "title",
+     "text": "iOS (Safari)"
+    },
+    {
+     "kind": "text",
+     "text": "Ouvre {{currentDomain}} dans Safari. Touche l'icône de partage (carré avec flèche vers le haut) → « Sur l'écran d'accueil » → Ajouter. L'icône Movix apparaît sur ton écran d'accueil, plein écran quand tu l'ouvres."
+    },
+    {
+     "kind": "title",
+     "text": "Android (Chrome)"
+    },
+    {
+     "kind": "text",
+     "text": "Ouvre {{currentDomain}} dans Chrome. Un popup « Installer l'app » apparaît en bas. Sinon, menu (⋮) → « Installer l'application » ou « Ajouter à l'écran d'accueil »."
+    },
+    {
+     "kind": "title",
+     "text": "Desktop (Chrome / Edge / Brave)"
+    },
+    {
+     "kind": "text",
+     "text": "Dans la barre d'URL, cherche l'icône d'installation (monitor avec flèche vers le bas, à droite de l'URL). Clique dessus pour installer Movix comme une vraie app standalone."
+    },
+    {
+     "kind": "title",
+     "text": "Avantages"
+    },
+    {
+     "kind": "text",
+     "text": "Accès direct depuis l'écran d'accueil, interface plein écran (plus de chrome browser), service worker offline pour les pages visitées, auto-update silencieux à chaque lancement."
+    }
+   ]
+  },
+  {
+   "slug": "extension",
+   "title": "Extension Chrome / Firefox",
+   "detail": "Débloquer certains lecteurs embed et accélérer l'extraction.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "L'extension Movix (Chrome et Firefox, manifest v3) tourne en arrière-plan, extrait les URLs de flux directement depuis les iframes embed, et permet à Movix de jouer certaines sources sinon bloquées. La page /extension centralise l'installation et détecte automatiquement si elle tourne déjà."
+    },
+    {
+     "kind": "title",
+     "text": "Chrome (ou dérivés : Edge, Brave, Opera)"
+    },
+    {
+     "kind": "text",
+     "text": "L'extension n'est PAS sur le Chrome Web Store — Google supprime systématiquement les extensions qui interagissent avec du streaming tiers. Deux options : (a) la plus simple — installer l'userscript Tampermonkey via la page /extension (aucun mode développeur, pas de popup au démarrage) ; (b) télécharger le ZIP Chrome depuis le repo GitHub (dossier extension/Chrome) et le charger en mode développeur (chrome://extensions → activer « Mode développeur » en haut à droite → « Charger l'extension non empaquetée » → sélectionner le dossier décompressé)."
+    },
+    {
+     "kind": "title",
+     "text": "Firefox"
+    },
+    {
+     "kind": "text",
+     "text": "Pareil que pour Chrome : l'extension n'est PAS sur addons.mozilla.org (politique similaire côté Mozilla sur le streaming tiers). Soit tu utilises l'userscript via /extension (plus simple et persistant), soit tu télécharges le ZIP Firefox depuis le repo GitHub (dossier extension/Firefox) et tu le charges via about:debugging → Ce Firefox → Charger un module complémentaire temporaire — attention, ce chargement est temporaire et sera perdu au redémarrage de Firefox."
+    },
+    {
+     "kind": "title",
+     "text": "Permissions requises"
+    },
+    {
+     "kind": "text",
+     "text": "L'extension a besoin d'accès aux pages de provider embed (Supervideo, Voe, etc.) pour lire les flux. Elle ne collecte aucune donnée personnelle, tout est open-source et vérifiable sur GitHub."
+    },
+    {
+     "kind": "title",
+     "text": "Limite importante"
+    },
+    {
+     "kind": "text",
+     "text": "Avec l'extension activée, les sources Nexus et Bravo ne marchent PAS en WatchParty (voir le tuto WatchParty). Si tu veux faire une watchparty sur ces sources, désactive temporairement l'extension ou utilise Nightflix."
+    }
+   ]
+  },
+  {
+   "slug": "premid",
+   "title": "Extension PreMiD (Discord)",
+   "detail": "Afficher ce que tu regardes sur Movix dans ta présence Discord.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "PreMiD est une extension de navigateur qui lit ce que tu fais sur certains sites web et le transmet à ton client Discord, qui l'affiche dans ta « Activité en cours ». Movix a sa propre intégration officielle : quand tu regardes un film ou une série, tes amis Discord voient le titre, l'épisode en cours, et même le temps restant."
+    },
+    {
+     "kind": "title",
+     "text": "Installer PreMiD"
+    },
+    {
+     "kind": "text",
+     "text": "PreMiD tourne en deux parties : une extension navigateur + l'app Discord desktop ouverte en parallèle. Installe l'extension PreMiD pour Chrome ou PreMiD pour Firefox. Discord doit être l'app desktop (le web Discord ne supporte pas Rich Presence)."
+    },
+    {
+     "kind": "title",
+     "text": "Activer la présence Movix"
+    },
+    {
+     "kind": "step",
+     "text": "Installe l'extension PreMiD dans ton navigateur."
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre les paramètres de l'extension → onglet « Presences » → cherche « Movix »."
+    },
+    {
+     "kind": "step",
+     "text": "Clique « Add presence » sur Movix. C'est tout."
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre Movix dans un onglet, lance un film. L'activité apparaît dans ton profil Discord quelques secondes plus tard."
+    },
+    {
+     "kind": "title",
+     "text": "La presence officielle Movix"
+    },
+    {
+     "kind": "text",
+     "text": "La presence Movix est publiée et maintenue sur premid.app/fr/library/movix. Elle affiche le titre du film/série, l'épisode (pour les séries), le temps écoulé / restant, et un bouton « Regarder » qui ramène tes amis sur la page. Open-source, le code est dans le dossier `PreMid/` du repo Movix."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Rich Presence ne marche que si l'app Discord desktop est ouverte (pas le web, pas le mobile). L'extension PreMiD doit être active sur l'onglet Movix. Si tu es en navigation privée, l'extension est désactivée par défaut — il faut l'autoriser explicitement dans les settings navigateur."
+    }
+   ]
+  },
+  {
+   "slug": "app-mobile",
+   "title": "App mobile Android",
+   "detail": "Movix en app Android avec cast, extension intégrée et toggle DNS 1.1.1.1.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "L'app Android Movix est une WebView qui charge Movix avec quelques intégrations natives : Cast Chromecast, extension Movix déjà injectée (pas besoin de Tampermonkey), toggle DNS 1.1.1.1 (VPN local qui ne redirige QUE les requêtes DNS pour contourner le blocage FAI), et popup de mise à jour automatique. Tout est centralisé sur la page /app."
+    },
+    {
+     "kind": "title",
+     "text": "Télécharger l'APK"
+    },
+    {
+     "kind": "text",
+     "text": "L'APK est distribué directement par Movix (pas sur le Play Store — Google n'accepte pas les apps streaming qui agrègent des sources tierces). Téléchargement direct sur la page /app, qui récupère le fichier movix-android.apk depuis le repo GitHub officiel."
+    },
+    {
+     "kind": "title",
+     "text": "Installation"
+    },
+    {
+     "kind": "step",
+     "text": "Télécharge le fichier APK depuis la page /app."
+    },
+    {
+     "kind": "step",
+     "text": "Dans les paramètres Android → Sécurité → Autoriser les sources inconnues pour ton navigateur (étape une fois par navigateur)."
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre le APK téléchargé, tape « Installer ». L'icône Movix apparaît dans le drawer."
+    },
+    {
+     "kind": "title",
+     "text": "Mises à jour"
+    },
+    {
+     "kind": "text",
+     "text": "À chaque lancement, l'app vérifie la version en ligne. Un popup « Nouvelle version disponible » apparaît quand un update est prêt. Clique pour télécharger, installer par-dessus. Aucune reconfig nécessaire."
+    },
+    {
+     "kind": "title",
+     "text": "iOS ?"
+    },
+    {
+     "kind": "text",
+     "text": "Pas d'app iOS pour les mêmes raisons : Apple ne permet pas les apps de streaming tiers. Solution : installe Movix en PWA depuis Safari (voir le tuto « Installer en PWA »)."
+    }
+   ]
+  },
+  {
+   "slug": "open-source",
+   "title": "Movix est open-source",
+   "detail": "Tout le code est sur GitHub — front, API, extensions, app, WASM.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix est publié en open-source sur GitHub sous licence CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial). Concrètement : le code est libre à lire, modifier, héberger et redistribuer — tant que tu crédites Movix et que tu ne t'en sers pas à des fins commerciales. Pas de tracker caché, pas de télémétrie silencieuse : tout ce que fait le client et le serveur est vérifiable."
+    },
+    {
+     "kind": "title",
+     "text": "Qu'est-ce qu'il y a dans le repo ?"
+    },
+    {
+     "kind": "text",
+     "text": "Le monorepo MovixOpenSource contient tout : le front React/Vite (dossier src/), les APIs Node.js et Python (dossier API/ — Express pour le main, aiohttp pour les proxies embed, Socket.IO pour la WatchParty), les extensions Chrome MV3 / Firefox MV2 / userscript Tampermonkey (dossier extension/ et userscript/), l'app Android WebView (dossier app/), le moteur de synchronisation WatchParty écrit en Rust compilé en WebAssembly (dossier wasm/watchparty-sync/), les Cloudflare Workers de relais CORS (dossier cloudflareproxy/) et le plugin Discord Rich Presence (dossier PreMid/)."
+    },
+    {
+     "kind": "title",
+     "text": "Pourquoi open-source ?"
+    },
+    {
+     "kind": "text",
+     "text": "Transparence d'abord : tu peux vérifier ce que ton navigateur exécute et ce que le serveur stocke. Ton compte BIP39 (12 mots seed) est géré côté client — le serveur ne connaît pas ta seed, et tu peux aller lire le code pour le prouver. Résilience ensuite : si le domaine principal tombe ou si Movix disparaît, n'importe qui peut cloner, compiler et héberger. Le projet ne dépend d'aucun service propriétaire pour tourner. Confiance enfin : beaucoup de plateformes streaming sont fermées et opaques — ici tout est auditable, et chaque commit est public."
+    },
+    {
+     "kind": "title",
+     "text": "Self-hoster sa propre instance"
+    },
+    {
+     "kind": "text",
+     "text": "Tu peux cloner le repo et faire tourner Movix localement ou sur ton propre serveur. Le README et CLAUDE.md à la racine documentent la stack, les variables d'env (~100 pour le main API), les commandes (npm run dev pour le front sur :3000, node server.js pour le main API sur :25565, python server.py pour les proxies embed sur :25569, etc.) et l'architecture des services. Prévoir MySQL, Redis, et des clés TMDB / Turnstile / OAuth Discord&Google selon ce que tu actives. L'instance que tu montes est totalement indépendante de {{currentDomain}} — tes utilisateurs, ta base, ton contrôle."
+    },
+    {
+     "kind": "title",
+     "text": "Contribuer"
+    },
+    {
+     "kind": "text",
+     "text": "Les PRs sont les bienvenues sur le repo GitHub. Bugs, traductions (surtout anglais — le français est la langue principale, beaucoup de strings EN sont encore à polir), nouvelles sources, améliorations UX, tuto à ajouter dans le hub : tout est utile. Pour les petits fix, PR direct. Pour les gros changements d'architecture, ouvre une issue d'abord pour qu'on en parle avant que tu passes trois jours dessus."
+    },
+    {
+     "kind": "title",
+     "text": "Ce que la licence NE permet PAS"
+    },
+    {
+     "kind": "text",
+     "text": "La licence CC BY-NC 4.0 interdit l'usage commercial. Concrètement : pas de revente d'accès, pas de monétisation via pub agressive, pas de clone déguisé derrière un paywall. Self-host gratuit pour toi et tes potes : oui. Self-host payant pour faire du pognon : non. L'attribution (« basé sur Movix, lien vers le repo ») est aussi obligatoire — fork silencieux interdit."
+    }
+   ]
+  },
+  {
+   "slug": "vip",
+   "title": "Devenir VIP",
+   "detail": "Un don dès 5 € (carte cadeau, carte bancaire ou crypto) et le VIP en remerciement : lecteurs sans pub, débrideur.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix est gratuit. Les dons paient les serveurs, les API de métadonnées, les sources payantes et le développement. Pour te remercier, chaque don t'offre du VIP, qui débloque des fonctionnalités exclusives. Tout se passe sur la page /vip."
+    },
+    {
+     "kind": "title",
+     "text": "Ce que ton VIP débloque"
+    },
+    {
+     "kind": "text",
+     "text": "Lecteurs sans pub (plus d'iframe de pub avant le play), nouveaux lecteurs Nexus et Bravo compatibles WatchParty, plus de demandes de contenu auprès de l'équipe, badge VIP dans les commentaires, et le service Débrid intégré pour générer des liens 1fichier directs sans attente ni captcha (selon les disponibilités)."
+    },
+    {
+     "kind": "title",
+     "text": "Combien de VIP pour ton don ?"
+    },
+    {
+     "kind": "text",
+     "text": "La règle est simple : 5 € = 1 an de VIP. Tu donnes le montant que tu veux, et la durée est calculée au mois près (arrondie au mois supérieur). La règle en vigueur est toujours affichée sur la page de don. C'est un don unique, sans abonnement."
+    },
+    {
+     "kind": "row",
+     "text": "Ton don",
+     "more": "VIP offert"
+    },
+    {
+     "kind": "row",
+     "text": "5 €",
+     "more": "1 an"
+    },
+    {
+     "kind": "row",
+     "text": "7 €",
+     "more": "17 mois"
+    },
+    {
+     "kind": "row",
+     "text": "10 €",
+     "more": "2 ans"
+    },
+    {
+     "kind": "row",
+     "text": "15 €",
+     "more": "3 ans"
+    },
+    {
+     "kind": "row",
+     "text": "20 €",
+     "more": "4 ans"
+    },
+    {
+     "kind": "title",
+     "text": "Moyens de don"
+    },
+    {
+     "kind": "text",
+     "text": "Carte cadeau : sans carte bancaire, les cartes acceptées sont listées sur la page de don (voir plus bas). Carte bancaire : via CryptoGate (carte, Apple Pay, Google Pay ou crypto). Une adresse email est demandée pour le reçu ; elle n'est pas liée à ton compte Movix. Bitcoin (BTC) et Litecoin (LTC) : envoi direct depuis ton wallet. Les moyens proposés peuvent varier selon les moments."
+    },
+    {
+     "kind": "title",
+     "text": "Comment faire un don"
+    },
+    {
+     "kind": "step",
+     "text": "Va sur /vip et choisis un montant : la page affiche tout de suite le VIP offert en remerciement."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis « Pour moi » ou « Pour offrir », puis le moyen de don (carte cadeau, carte bancaire, BTC ou LTC)."
+    },
+    {
+     "kind": "step",
+     "text": "Par carte bancaire, tu termines sur la page sécurisée de CryptoGate. En BTC ou LTC, scanne le QR code ou copie l'adresse et le montant exact."
+    },
+    {
+     "kind": "step",
+     "text": "Ta page de suivi se met à jour toute seule. Dès que le don est reçu (tout de suite par carte, après 1 à 3 confirmations en crypto), ta clé VIP s'y affiche : il ne reste qu'à l'activer."
+    },
+    {
+     "kind": "title",
+     "text": "Don par carte cadeau (sans carte bancaire)"
+    },
+    {
+     "kind": "text",
+     "text": "Les cartes cadeaux acceptées (listées sur la page de don) s'achètent presque partout : bureau de tabac, supermarché, station-service ou en ligne. Pour Paysafecard, achète-la en magasin ou sur un autre site, mais pas sur paysafecard.com : une carte achetée sur leur site ne peut servir qu'à ton propre compte Paysafecard. Achète une carte du montant de ton choix, puis envoie-nous son code via un des contacts affichés sur la page /vip (email, Discord, Telegram ou Matrix). On vérifie la carte à la main, puis on t'envoie ta clé VIP par email, en remerciement. La carte cadeau sert pour ton propre VIP : pour offrir, passe par la carte bancaire ou la crypto. N'envoie jamais un code de carte ailleurs que sur ces contacts."
+    },
+    {
+     "kind": "title",
+     "text": "Offrir le VIP à quelqu'un"
+    },
+    {
+     "kind": "text",
+     "text": "Sur la page /vip, choisis « Pour offrir » puis la carte bancaire ou la crypto (la carte cadeau n'est pas proposée pour offrir) : au lieu d'une clé pour toi, Movix te donne un lien cadeau à envoyer. La personne ouvre le lien, descelle sa carte cadeau et récupère sa clé VIP. Pratique pour offrir le VIP sans connaître son compte Movix."
+    },
+    {
+     "kind": "title",
+     "text": "Mes dons"
+    },
+    {
+     "kind": "text",
+     "text": "Tous tes dons apparaissent sur /vip/invoices : montant, date, moyen, état et lien vers leur page de suivi. Garde ce lien : c'est là que ta clé apparaît, et il sert de preuve si tu contactes le support."
+    },
+    {
+     "kind": "title",
+     "text": "Remboursements"
+    },
+    {
+     "kind": "text",
+     "text": "Un don est définitif : il n'y a pas de remboursement, par carte comme en crypto. Si c'est ta première fois, commence par 5 € pour vérifier que le VIP s'active bien sur ton compte. Tu préfères tester avant ? Écris-nous sur Matrix : on peut activer un essai gratuit d'environ 3 jours."
+    }
+   ]
+  },
+  {
+   "slug": "debrid",
+   "title": "Débrider des liens 1fichier",
+   "detail": "Fonction VIP : téléchargement direct sans attente, sans captcha, via Real-Debrid / Deepbrid / DebridR.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Le débrideur Movix prend un lien 1fichier (ceux qui t'obligent normalement à attendre 30 secondes + résoudre un captcha + télécharger à 200 ko/s sans compte premium) et te renvoie un lien de téléchargement direct à pleine vitesse. Movix ne revend pas d'accès premium : on relaye ta demande à plusieurs services débrideurs (Real-Debrid, Deepbrid, DebridR) et on te renvoie le meilleur résultat."
+    },
+    {
+     "kind": "title",
+     "text": "Prérequis : accès VIP"
+    },
+    {
+     "kind": "text",
+     "text": "Le débrideur est une fonctionnalité exclusive VIP. Pas de VIP = bouton grisé + popup « Devenir VIP ». Les clés API Real-Debrid / Deepbrid que Movix utilise sont payantes côté serveur, et le débridage consomme du quota — c'est pour ça que c'est réservé aux comptes qui soutiennent le projet."
+    },
+    {
+     "kind": "title",
+     "text": "Hébergeurs supportés"
+    },
+    {
+     "kind": "text",
+     "text": "Seul 1fichier est supporté actuellement côté Movix (c'est le plus présent dans l'écosystème de liens de download). Les providers backend peuvent techniquement gérer Uptobox, Rapidgator, Turbobit, Nitroflare, Mega, etc., mais l'UI Movix n'expose pour l'instant que 1fichier. Les hébergeurs comme Dropgalaxy, Fileal, Filedot, Filespace, Gigapeta, Katfile, Worldbytez ne sont PAS supportés (quotas épuisés ou pas fiables)."
+    },
+    {
+     "kind": "title",
+     "text": "Choisir un provider"
+    },
+    {
+     "kind": "text",
+     "text": "Les débrideurs activés apparaissent dans la liste : Real-Debrid (lien généré côté proxy Movix — le plus stable), Deepbrid (repli alternatif) et DebridR. Si un provider plante (quota épuisé, clé expirée), essaie les autres : ils ont souvent des pools de comptes différents."
+    },
+    {
+     "kind": "title",
+     "text": "Comment débrider"
+    },
+    {
+     "kind": "step",
+     "text": "Va sur /debrid depuis le menu ou depuis un bouton « Débrid » sur la fiche de téléchargement."
+    },
+    {
+     "kind": "step",
+     "text": "Colle ton lien 1fichier (ex : https://1fichier.com/?abc123) dans le champ."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis un provider (Real-Debrid par défaut) puis clique « Débrider »."
+    },
+    {
+     "kind": "step",
+     "text": "Le lien direct apparaît en quelques secondes — clique « Télécharger le fichier » pour lancer le download plein débit, ou copie le lien pour le passer à ton gestionnaire de téléchargement (JDownloader, etc.)."
+    },
+    {
+     "kind": "title",
+     "text": "Historique"
+    },
+    {
+     "kind": "text",
+     "text": "Les 50 derniers liens débridés sont stockés localement (localStorage) — pas d'historique côté serveur, pas de tracking. Tu peux re-débrider un ancien lien (le lien direct expire au bout de quelques heures côté provider, re-débrider régénère un lien frais), le supprimer de l'historique, ou tout effacer d'un coup."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Les liens directs expirent côté provider (en général 3-24h). Le débridage consomme du quota côté Movix — en cas d'usage abusif, un rate-limit peut s'appliquer. Le provider peut aussi planter temporairement si ses comptes premium amont arrivent en bout de quota. Si tu as une erreur répétée, laisse 10 minutes et retente avec un autre provider."
+    }
+   ]
+  },
+  {
+   "slug": "telechargement",
+   "title": "Télécharger un film / épisode",
+   "detail": "Récupérer les liens de téléchargement depuis la fiche, avec ou sans débrid.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Sur une fiche film ou série, le bouton « Télécharger » t'amène sur une page dédiée (/download/movie/:id ou /download/tv/:id) qui agrège les liens de plusieurs providers de hosting (1fichier, Sendcm, DarkiBox, etc.) avec qualité, langue, sous-titres et taille. C'est complémentaire au streaming : utile pour garder une copie locale, regarder hors-ligne en avion, ou bypasser un souci de flux."
+    },
+    {
+     "kind": "title",
+     "text": "Comment télécharger"
+    },
+    {
+     "kind": "step",
+     "text": "Va sur la fiche d'un film ou d'une série, clique le bouton « Télécharger » (icône flèche vers le bas)."
+    },
+    {
+     "kind": "step",
+     "text": "Pour une série : sélectionne la saison puis l'épisode. Pour un film : la page affiche directement les liens disponibles."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis un lien en fonction de la qualité (480p, 720p, 1080p, 4K), de la langue (VF, VOSTFR, Multi) et de l'hébergeur."
+    },
+    {
+     "kind": "step",
+     "text": "Clique sur le lien — tu es redirigé vers la page de téléchargement du provider. Suis ses instructions (attente gratuite, ou accès premium/débrid si tu as du VIP)."
+    },
+    {
+     "kind": "title",
+     "text": "Hébergeurs disponibles"
+    },
+    {
+     "kind": "text",
+     "text": "Les providers principaux sont 1fichier (très présent, supporte le débridage Movix), Sendcm, DarkiBox, et ponctuellement d'autres selon la source. La disponibilité dépend de l'uploader original — tous les contenus ne sont pas sur tous les hosts."
+    },
+    {
+     "kind": "title",
+     "text": "Accélérer avec le débrideur VIP"
+    },
+    {
+     "kind": "text",
+     "text": "Pour les liens 1fichier, si tu es VIP, utilise le bouton « Débrid » intégré à la page : ça convertit le lien en download direct plein débit, sans attendre 30 secondes ni résoudre de captcha. Voir le tuto débrideur pour les détails. Pour les autres hébergeurs (Sendcm, DarkiBox), pas de débridage Movix — tu passes par l'attente gratuite ou par un compte premium externe."
+    },
+    {
+     "kind": "title",
+     "text": "Particularité série TV"
+    },
+    {
+     "kind": "text",
+     "text": "Pour les séries, la page affiche les saisons disponibles puis les épisodes avec leurs liens. Chaque épisode peut avoir plusieurs qualités/langues. Les saisons récentes peuvent manquer d'épisodes — c'est que l'uploader n'a pas encore publié la release sur les hébergeurs trackés."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Les liens peuvent expirer (fichier supprimé côté host, changement de politique anti-piratage). Certains providers appliquent un géoblocage — un VPN résout ça. Les sans-VIP ont parfois une publicité à passer avant de voir les liens décodés."
+    }
+   ]
+  },
+  {
+   "slug": "miroirs",
+   "title": "Le site n'ouvre plus — quel miroir ?",
+   "detail": "Comment Movix te redirige automatiquement, et où trouver la liste officielle des domaines alive.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Les FAI français (Orange, SFR, Free, Bouygues) bloquent régulièrement les domaines Movix sur décision ARCOM. Pour éviter que tu perdes l'accès à chaque blocage, Movix installe un service worker dans ton navigateur qui détecte l'échec réseau et te redirige automatiquement vers un miroir encore alive — sans que tu aies besoin de connaître les URLs à la main."
+    },
+    {
+     "kind": "title",
+     "text": "Comment la redirection marche"
+    },
+    {
+     "kind": "text",
+     "text": "Quand tu visites {{currentDomain}}, un service worker (un petit bout de code silencieux) se met en place dans ton navigateur. Si un jour {{currentDomain}} devient injoignable (timeout 3 secondes ou erreur DNS), le service worker va chercher la liste des miroirs alive sur une source externe non-bloquée (rentry.co/movix, un service de pastebin hébergé hors de France), et te redirige vers le premier miroir disponible. Transparent, instantané, sans config."
+    },
+    {
+     "kind": "title",
+     "text": "Où voir la liste officielle"
+    },
+    {
+     "kind": "text",
+     "text": "Deux endroits publient la liste canonique des miroirs alive : [movix.online](https://movix.online) (statut des domaines avec indicateur up/down en temps réel) et [rentry.co/movix](https://rentry.co/movix) (liste brute, éditée par l'équipe Movix, toujours à jour). Si tu doutes d'une URL qui prétend être Movix, vérifie-la sur un de ces deux endroits — tout ce qui n'y figure PAS est un faux (domaines sacrificiels pour tromper les bots anti-piratage ou tentatives de phishing)."
+    },
+    {
+     "kind": "title",
+     "text": "Nouveau téléphone / nouveau navigateur — la redirection marche pas"
+    },
+    {
+     "kind": "text",
+     "text": "Le service worker ne peut te rediriger QUE s'il a été installé au moins une fois avant le blocage. Sur un appareil neuf qui n'a jamais visité {{currentDomain}}, si le domaine est déjà bloqué par ton FAI, tu arriveras sur une page d'erreur du FAI sans aucune redirection. Solution : ouvre movix.online ou rentry.co/movix depuis n'importe quel navigateur (ces pages sont hébergées hors bloc FAI), récupère un miroir alive, et visite-le. Ou rejoins [Matrix #groupe-ix](https://matrix.to/#/%23groupe-ix:matrix.org) où la liste est toujours à jour."
+    },
+    {
+     "kind": "title",
+     "text": "Fréquence des changements"
+    },
+    {
+     "kind": "text",
+     "text": "Un domaine peut tomber du jour au lendemain (nouvelle décision ARCOM) ou rester stable des mois. L'équipe tourne plusieurs domaines en parallèle — quand un tombe, un autre prend le relais automatiquement. La liste sur rentry.co est mise à jour dans la journée qui suit un changement."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Le service worker a un TTL de 24h sur sa config interne — donc si tu ajoutes un miroir tout neuf sur rentry, les clients existants le verront dans les 24h max. Si ton FAI bloque AUSSI rentry.co ou movix.online (rare mais possible), le fallback casse complètement : passe par Matrix ou utilise un DNS alternatif comme 1.1.1.1 (voir le tuto DNS). Le service worker ne marche pas en navigation privée sur certains navigateurs — utilise un onglet normal."
+    }
+   ]
+  },
+  {
+   "slug": "live-tv",
+   "title": "Live TV — chaînes et sport",
+   "detail": "Regarder TF1, M6, BFM, les matchs en direct et les sources sport internationales.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "La page Live TV agrège des chaînes de télévision en direct (généralistes, info, cinéma, sport, jeunesse) et des flux sport internationaux (foot, basket, rugby, tennis, combat, motorsport). Une partie est accessible gratuitement, une autre est réservée aux utilisateurs VIP selon la source."
+    },
+    {
+     "kind": "title",
+     "text": "Les sources disponibles"
+    },
+    {
+     "kind": "text",
+     "text": "Northlive (gratuit, chaînes françaises généralistes + sport + cinéma), Vavoo (mix chaînes internationales, gratuit), Matchs sportifs (catalogue de matchs en direct — foot et autres sports). Elles sont ouvertes à tous."
+    },
+    {
+     "kind": "title",
+     "text": "Catégories de chaînes"
+    },
+    {
+     "kind": "text",
+     "text": "Les chaînes sont groupées par catégorie — tu peux filtrer dans le catalogue pour trouver ce que tu cherches."
+    },
+    {
+     "kind": "row",
+     "text": "Catégorie",
+     "more": "Exemple de chaînes / contenus"
+    },
+    {
+     "kind": "row",
+     "text": "Généraliste",
+     "more": "TF1, M6, France 2, France 3, chaînes northlive"
+    },
+    {
+     "kind": "row",
+     "text": "Cinéma",
+     "more": "Ciné+, OCS, chaînes northlive cinéma"
+    },
+    {
+     "kind": "row",
+     "text": "Info",
+     "more": "BFMTV, CNews, LCI, France Info, Euronews"
+    },
+    {
+     "kind": "row",
+     "text": "Sport",
+     "more": "Foot (Ligue 1, Champions League), basket NBA/Euroleague, rugby, tennis, F1, MotoGP, boxe"
+    },
+    {
+     "kind": "row",
+     "text": "Enfants / Jeunesse",
+     "more": "Gulli, Tiji, Disney Channel, Cartoon Network, WiFlix enfants"
+    },
+    {
+     "kind": "row",
+     "text": "Musique",
+     "more": "MTV, M6 Music, NRJ Hits, Trace"
+    },
+    {
+     "kind": "row",
+     "text": "Documentaires",
+     "more": "RMC Découverte, Ushuaïa TV, Planète+, chaînes documentaires WiFlix"
+    },
+    {
+     "kind": "title",
+     "text": "Matchs sport en direct"
+    },
+    {
+     "kind": "text",
+     "text": "La source LiveTV publie les matchs du jour avec horaire, compétition et lien vers le flux en direct. Un badge « LIVE » apparaît quand le match est en cours. Très utile pour les matchs de Ligue 1 ou de Champions League diffusés sur des chaînes payantes (Canal+, DAZN, beIN). La qualité et la stabilité dépendent du provider amont — c'est du streaming non-officiel, donc parfois instable."
+    },
+    {
+     "kind": "title",
+     "text": "Favoris"
+    },
+    {
+     "kind": "text",
+     "text": "Tu peux marquer n'importe quelle chaîne ou source en favori (icône étoile). La liste des favoris est stockée localement dans ton navigateur (localStorage) — elle ne se sync pas entre appareils pour l'instant. Pratique pour retrouver rapidement tes chaînes habituelles sans refaire la recherche."
+    },
+    {
+     "kind": "title",
+     "text": "Certaines sources exigent l'extension"
+    },
+    {
+     "kind": "text",
+     "text": "Quelques sources Live TV (notamment WiFlix et certains flux LiveTV sport) exigent que l'extension navigateur Movix soit installée pour extraire le flux — sinon la page affiche un message « Extension requise ». L'app Android intègre déjà l'extension par défaut, rien à installer dans ce cas."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Stabilité variable : les flux TV en direct sont repris de sources tierces qui peuvent tomber sans préavis. La qualité va de 480p à 1080p selon la source. Certaines chaînes françaises (notamment sport) appliquent un géoblocage France — pas de souci si tu es en France. En dehors, utilise un VPN ou un DNS 1.1.1.1. Les chaînes n'ont pas de classification d'âge : Live TV est masquée pour un profil limité. Les matchs en direct peuvent avoir 10-60 secondes de décalage par rapport à la diffusion officielle — c'est le coût de la rediffusion."
+    }
+   ]
+  },
+  {
+   "slug": "extraction",
+   "title": "Contrôler les extracteurs",
+   "detail": "Désactiver individuellement chaque hoster m3u8 (Voe, Uqload…) ou source Live TV.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix utilise des « extracteurs » pour récupérer le flux vidéo (m3u8) de chaque hoster — Voe, Uqload, Sibnet, Vidmoly, Vidzy, Fsvid, Doodstream, SeekStreaming — et des sources Live TV (Northlive, Vavoo, Matchs sportifs). Tu peux désactiver chacun individuellement quand un extracteur plante, ralentit, ou si tu préfères jouer ce hoster en iframe sans extraction."
+    },
+    {
+     "kind": "title",
+     "text": "Où ça se trouve"
+    },
+    {
+     "kind": "text",
+     "text": "Va dans Paramètres → Extracteurs. Deux cards distinctes : Extracteurs m3u8 (films & séries) et Sources Live TV. Chaque card a un toggle maître pour tout activer/désactiver d'un coup, plus un toggle par service."
+    },
+    {
+     "kind": "title",
+     "text": "Comment ça marche"
+    },
+    {
+     "kind": "step",
+     "text": "Désactive un extracteur via son toggle. Le site filtre cet extracteur instantanément — la prochaine source à essayer le sautera."
+    },
+    {
+     "kind": "step",
+     "text": "L'extension Chrome / Firefox et le userscript reçoivent la consigne automatiquement (sync via postMessage). Pas besoin de configurer chaque côté séparément."
+    },
+    {
+     "kind": "step",
+     "text": "Le toggle maître par catégorie permet de tout switcher en masse — pratique pour tester si un problème vient de la catégorie m3u8 ou Live TV."
+    },
+    {
+     "kind": "title",
+     "text": "Cache & stats de session"
+    },
+    {
+     "kind": "text",
+     "text": "Si l'extension est installée, un compteur affiche le nombre d'extractions de la session par hoster (« 12 extractions ») ainsi que le nombre d'entrées en cache. Le bouton « Vider le cache » purge les flux mis en cache par l'extension — utile si un flux foire et que tu veux forcer une nouvelle extraction propre."
+    },
+    {
+     "kind": "title",
+     "text": "Si l'extension n'est pas détectée"
+    },
+    {
+     "kind": "text",
+     "text": "Les toggles restent fonctionnels (ils écrivent en localStorage), mais les stats et le cache sont masqués. Quand tu installes l'extension plus tard, tes préférences sont automatiquement re-poussées — rien à reconfigurer."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Désactiver un extracteur ne casse rien tant que d'autres sources sont disponibles : le player tente la suivante. Si tu désactives tout dans une catégorie et qu'aucune source alternative ne marche, le player affiche « aucun lecteur disponible ». Les extractions déjà en vol au moment du toggle ne sont pas annulées — la consigne s'applique à la prochaine."
+    }
+   ]
+  },
+  {
+   "slug": "priorite-sources",
+   "title": "Priorité des sources",
+   "detail": "Réordonner sources et hosters, épingler tes préférés, créer des hosters perso.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Quand tu lances un film ou un épisode, Movix essaie plusieurs sources en parallèle (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) et en choisit une : ta langue préférée d'abord, puis une source en 720p ou plus. L'ordre des sources départage, et une source épinglée passe devant. Cette section te permet de définir TON ordre — pour favoriser les sources que tu trouves les plus fiables ou les plus rapides chez toi."
+    },
+    {
+     "kind": "title",
+     "text": "Où ça se trouve"
+    },
+    {
+     "kind": "text",
+     "text": "Va dans Paramètres → Priorité. Deux onglets : Films & Séries d'un côté, Animés de l'autre (les animés sont triés par langue : VF, VOSTFR, VJ, VA…). Chaque onglet a une liste Sources (top-level) et une liste Ordre des hosters (Voe, Uqload, etc.)."
+    },
+    {
+     "kind": "title",
+     "text": "Les 4 actions principales"
+    },
+    {
+     "kind": "step",
+     "text": "Drag-and-drop : attrape la poignée à gauche d'une source pour la monter ou descendre dans l'ordre. Les changements sont sauvegardés instantanément."
+    },
+    {
+     "kind": "step",
+     "text": "Toggle on/off : désactive complètement une source top-level (FStream, Lynx, etc.) — elle ne sera plus jamais essayée. Les hosters individuels (Voe, Uqload…) se gèrent depuis Paramètres → Extracteurs, pas ici."
+    },
+    {
+     "kind": "step",
+     "text": "Pin : épingle une source comme #1. Elle remonte tout en haut, et un snapshot de l'ordre pré-pin est gardé. Re-clic = unpin et restauration de l'ordre. Drag manuel = pin levé automatiquement."
+    },
+    {
+     "kind": "step",
+     "text": "Override par source : clique sur l'icône d'une source pour ouvrir un modal qui permet de définir un ordre des hosters spécifique à CETTE source (ex : « dans Lynx je préfère Uqload > Voe », mais partout ailleurs garder l'ordre global)."
+    },
+    {
+     "kind": "title",
+     "text": "Le pin cross-UI"
+    },
+    {
+     "kind": "text",
+     "text": "Le pin n'existe pas que dans Paramètres : tu le retrouves directement dans le player (sur les boutons de sélection de source) et dans le menu Serveurs du lecteur HLS (sur chaque hoster). Pin depuis le player → la page Paramètres reflète immédiatement, et inversement. Un seul pin actif par catégorie (sources / hosters)."
+    },
+    {
+     "kind": "title",
+     "text": "Overrides — l'ordre par source"
+    },
+    {
+     "kind": "text",
+     "text": "Le clic sur ouvre un modal avec un switch « Utiliser l'ordre global ». Désactive-le pour définir un ordre custom des hosters dans CE contexte uniquement. Exemple concret : Uqload est plus rapide que Voe sur Lynx chez toi, mais Voe reste meilleur partout ailleurs → tu fais un override Lynx sans toucher à l'ordre global."
+    },
+    {
+     "kind": "title",
+     "text": "Hosters perso & regex (avancé)"
+    },
+    {
+     "kind": "text",
+     "text": "Section pliable en bas du panneau. Deux capacités : ajouter des patterns de domaines aux hosters built-in (ex : un nouveau miroir Voe sur un domaine inédit → tu rajoutes la regex et Movix le détecte comme Voe) ; créer des hosters perso avec leur nom et leurs patterns regex. Un hoster perso sans extracteur backend joue en iframe (pas de m3u8 extrait, pas de menu qualité unifié — badge [iframe] affiché dans la liste). Limite 20 patterns max par hoster, validation regex live."
+    },
+    {
+     "kind": "title",
+     "text": "Reset — par section ou global"
+    },
+    {
+     "kind": "text",
+     "text": "Chaque sous-section a son icône : Sources, Ordre des hosters, Overrides, Hosters perso. Le bouton « Tout réinitialiser » en haut du panneau remet tout à zéro après confirmation. Chaque reset déclenche un toast Sonner avec un bouton Annuler 5s qui restaure exactement l'état pré-reset — au cas où tu cliques par erreur."
+    },
+    {
+     "kind": "title",
+     "text": "Sync extension & multi-onglets"
+    },
+    {
+     "kind": "text",
+     "text": "L'ordre est poussé automatiquement à l'extension Chrome / Firefox et au userscript via postMessage (handler SET\\_SOURCE\\_PRIORITY). Multi-onglets : un changement dans un onglet est répercuté dans les autres via l'event « storage ». Le backend Movix synchronise aussi tes préférences si tu es connecté (mécanisme /api/sync générique, rien à configurer)."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Live TV n'est pas concerné — les chaînes ont leur propre logique de fallback indépendante. Pas de priorité par film ou par épisode individuel : un seul ordre global par catégorie (Films & Séries / Animés). Les hosters perso sans extracteur backend sont jouables uniquement en iframe (pas de contrôles de qualité Movix). Une vieille extension sans le handler SET\\_SOURCE\\_PRIORITY ignore la consigne silencieusement (rétrocompat OK)."
+    }
+   ]
+  },
+  {
+   "slug": "dernier-lecteur",
+   "title": "Se souvenir du dernier lecteur",
+   "detail": "Reprendre automatiquement le lecteur que tu viens d'utiliser sur le prochain contenu.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Cette option garde en mémoire le dernier lecteur (Darkino, FStream, Lynx, Omega, Bravo, Viper, Vox, Frembed, Nexus, MP4, Lecteur Movix…) que tu as sélectionné manuellement dans le menu de sources. Lorsqu'elle est activée, le prochain film ou épisode tente de reprendre ce même lecteur à condition qu'il soit disponible pour le contenu — sinon Movix retombe sur ton ordre de priorité habituel."
+    },
+    {
+     "kind": "title",
+     "text": "Comment l'activer"
+    },
+    {
+     "kind": "text",
+     "text": "Va dans Paramètres → Priorité des sources. Le toggle « Se souvenir du dernier lecteur choisi » est juste au-dessus du panneau de priorité. Active-le et c'est bon : ta sélection est mémorisée à chaque fois que tu changes de lecteur depuis le menu Serveurs. Désactivé par défaut (opt-in)."
+    },
+    {
+     "kind": "title",
+     "text": "Priorité face à l'ordre des sources"
+    },
+    {
+     "kind": "text",
+     "text": "Quand l'option est activée et qu'un dernier lecteur est mémorisé, il l'emporte sur l'ordre user défini dans le panneau de priorité . Donc même si Darkino est en haut de ta liste, si tu viens de regarder un épisode avec FStream et que FStream est dispo sur l'épisode suivant, FStream sera repris."
+    },
+    {
+     "kind": "title",
+     "text": "Quand le lecteur n'est pas dispo"
+    },
+    {
+     "kind": "text",
+     "text": "Si le dernier lecteur mémorisé n'est pas disponible pour le nouveau contenu (ex. tu étais sur Darkino mais le film n'a pas de version Darkino), Movix bascule automatiquement sur ton ordre de priorité standard — comme si l'option n'était pas activée pour ce contenu précis."
+    },
+    {
+     "kind": "title",
+     "text": "Limites"
+    },
+    {
+     "kind": "text",
+     "text": "Le suivi se déclenche uniquement quand tu choisis un lecteur depuis le menu Serveurs (clic manuel). Les fallbacks automatiques en cas d'erreur ne sont PAS mémorisés — pour éviter que Movix retienne un lecteur de secours qui ne reflète pas ton intention. La mémoire est globale (pas par film) : un seul lecteur est gardé à la fois, le plus récent. Pas de granularité hoster (Voe / Uqload…) : c'est uniquement le lecteur top-level qui est mémorisé."
+    }
+   ]
+  },
+  {
+   "slug": "apparence",
+   "title": "Personnaliser l'apparence",
+   "detail": "Style et couleur du fond, smooth scroll, mémorisation du scroll, effets visuels.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Paramètres → Apparence regroupe toutes les options de personnalisation visuelle de Movix. Tout est stocké localement dans ton navigateur (localStorage) — rien n'est envoyé au serveur, donc chaque appareil peut avoir sa propre config."
+    },
+    {
+     "kind": "title",
+     "text": "Style de fond"
+    },
+    {
+     "kind": "text",
+     "text": "Trois modes : Combiné (fond statique + animations légères, par défaut), Statique (juste le pattern de squares, le plus performant), Animé (full animation, plus consommateur). Si tu sens des micro-saccades sur un appareil modeste, passe en Statique — ça libère beaucoup de GPU."
+    },
+    {
+     "kind": "title",
+     "text": "Couleur & taille des squares"
+    },
+    {
+     "kind": "text",
+     "text": "Tu peux personnaliser la couleur d'accent du fond avec un color picker dédié, et ajuster la taille des squares via un slider. Plus les squares sont petits, plus le motif est fin et dense. Utile pour adapter le rendu à ton écran (un motif fin sur un grand écran, ou des squares plus marqués sur mobile)."
+    },
+    {
+     "kind": "title",
+     "text": "Smooth scroll"
+    },
+    {
+     "kind": "text",
+     "text": "Active une inertie sur le défilement de la souris (basé sur Lenis). Trois intensités : Standard (réponse rapide, peu de glisse), Fluide (équilibre), Ultra fluide (forte inertie, ressenti « cinéma »). Si tu n'aimes pas le ressenti glissant, désactive complètement — Movix repasse en scroll natif. Note : le smooth scroll est désactivé d'office sur la page Paramètres elle-même pour ne pas interférer avec la navigation latérale."
+    },
+    {
+     "kind": "title",
+     "text": "Conserver la position de scroll"
+    },
+    {
+     "kind": "text",
+     "text": "Deux toggles distincts. « Conserver entre les pages » garde ta position quand tu navigues d'une page à l'autre (au lieu de remonter en haut à chaque transition). « Conserver lors du retour » garde le scroll si tu reviens en arrière (history back). Pratique pour reprendre une exploration de catalogue sans perdre ta place."
+    },
+    {
+     "kind": "title",
+     "text": "Bruitages"
+    },
+    {
+     "kind": "text",
+     "text": "Active des micro-sons d'interface (clic, hover, transitions). Désactivé par défaut. Aucune notification sonore agressive — uniquement des feedbacks discrets."
+    },
+    {
+     "kind": "title",
+     "text": "Masquer les commentaires"
+    },
+    {
+     "kind": "text",
+     "text": "Cache la section commentaires sur les fiches film / série / animé. Utile si tu veux éviter les spoilers ou si tu trouves que ça alourdit la page."
+    },
+    {
+     "kind": "title",
+     "text": "Bandeau d'accueil"
+    },
+    {
+     "kind": "text",
+     "text": "Masque le grand carrousel cinématique tout en haut de la page d'accueil (le « hero » qui défile automatiquement entre plusieurs films / séries). Recommandé si tu es sur TV (Android TV, navigateur lent), sur un appareil peu puissant, ou si tu trouves ce bandeau distrayant — ça soulage le GPU et évite les freezes au chargement de la home. Tu accèdes alors directement aux rangées Tendances, Top, Continuer, etc., dès l'ouverture."
+    },
+    {
+     "kind": "title",
+     "text": "Effets d'ambiance"
+    },
+    {
+     "kind": "text",
+     "text": "Neige, feuilles d'automne, pluie, fleurs de cerisier, pop-corn, Halloween (neige de bonbons, citrouilles, fantômes) : coche-en un ou plusieurs dans les paramètres pour les mélanger. Ce qui tombe se pose sur les affiches et en bas de l'écran. Le curseur écarte les tas ; un clic sur la neige forme une boule à lancer. Intensité, opacité, surfaces et fonte se règlent au même endroit."
+    },
+    {
+     "kind": "title",
+     "text": "Économiseur d'écran"
+    },
+    {
+     "kind": "text",
+     "text": "Affiche un écran de veille cinématique après une période d'inactivité (souris / clavier). Deux réglages : le délai (30 s, 1, 2, 5 ou 10 min) et le style — Carrousel cinématique (backdrops de films / séries en plein écran qui défilent), ou Mosaïque favoris (grille animée de tes films et séries mis en favoris). Le moindre mouvement de souris ou appui clavier le coupe instantanément. Pratique en mode démo ou quand tu laisses Movix ouvert sur une TV."
+    },
+    {
+     "kind": "title",
+     "text": "Animation d'intro"
+    },
+    {
+     "kind": "text",
+     "text": "Active une courte animation du logo Movix (environ 3 s) au lancement du site : les crochets claquent sur le mot, puis s'ouvrent comme un rideau sur le site. Elle se joue à chaque chargement du site, jamais pendant la navigation interne."
+    },
+    {
+     "kind": "title",
+     "text": "Indicateur de la sidebar (page Paramètres)"
+    },
+    {
+     "kind": "text",
+     "text": "Sur la page Paramètres, un petit indicateur vertical glisse le long de la sidebar pour pointer la section active pendant que tu scrolles. Si tu trouves ça distrayant, le drag-axis est verrouillé (vertical uniquement) et l'indicateur fait un fade-out propre quand tu cliques pour naviguer ailleurs."
+    },
+    {
+     "kind": "title",
+     "text": "Persistance & sync"
+    },
+    {
+     "kind": "text",
+     "text": "Tous ces réglages sont locaux (localStorage de ton navigateur) : ils ne sont pas synchronisés entre tes appareils. Si tu utilises Movix sur PC + mobile, configure chaque appareil séparément. Si tu connectes ton compte (BIP39 ou OAuth), un futur sync générique pourra inclure ces préférences — pour l'instant elles restent locales par design."
+    }
+   ]
+  },
+  {
+   "slug": "fire-tv",
+   "title": "Movix TV sur Fire TV",
+   "detail": "Fire TV Stick et Fire TV Cube : installer Movix TV avec Downloader et régler les blocages.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix TV, l'appli télé de Movix, s'installe avec son fichier APK et l'appli gratuite Downloader. Ce tuto reprend la page Appli TV pas à pas, avec les solutions quand ça bloque."
+    },
+    {
+     "kind": "title",
+     "text": "Avant de commencer"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV marche sur le Fire TV Stick 3e génération, le Fire TV Stick Lite, le Fire TV Stick 4K, le Fire TV Stick 4K Max et le Fire TV Cube. Elle ne marche pas sur les Fire TV récentes sous Vega OS, comme le Fire TV Stick 4K Select ou le Fire TV Stick HD de 2026. Elle ne marche pas non plus sur le Fire TV Stick 2e génération et plus ancien. Il faut Android 7.1 minimum. Compte une dizaine de minutes, et garde cette page ouverte sur ton téléphone pour la suivre."
+    },
+    {
+     "kind": "title",
+     "text": "Installer l'appli"
+    },
+    {
+     "kind": "step",
+     "text": "Sur l'accueil de ta Fire TV, ouvre la loupe (Rechercher). Cherche « Downloader » et installe l'appli à l'icône orange, de l'éditeur AFTVnews."
+    },
+    {
+     "kind": "step",
+     "text": "Va dans Paramètres › Ma Fire TV › À propos. Selon la version, « Ma Fire TV » peut s'appeler « Mon Fire TV » ou « Appareil et logiciels »."
+    },
+    {
+     "kind": "step",
+     "text": "Place-toi sur le nom de ton appareil, puis appuie 7 fois sur OK. Un message confirme que le mode développeur est actif."
+    },
+    {
+     "kind": "step",
+     "text": "Reviens au menu précédent, puis ouvre Options pour les développeurs › Installer des applications inconnues. Active Downloader."
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre Downloader. Au premier lancement, autorise l'accès aux fichiers."
+    },
+    {
+     "kind": "step",
+     "text": "Dans le champ, tape le code Downloader indiqué sur la page Appli TV, ou à défaut l'adresse de l'APK. Appuie sur « Go »."
+    },
+    {
+     "kind": "step",
+     "text": "Quand le fichier est téléchargé, choisis « Installer », puis « Ouvrir ». Downloader propose ensuite de supprimer le fichier APK : tu peux accepter, l'appli reste installée."
+    },
+    {
+     "kind": "title",
+     "text": "Relier ta télé à ton compte"
+    },
+    {
+     "kind": "step",
+     "text": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Paramètres › Compte › « Connecter mon compte »."
+    },
+    {
+     "kind": "step",
+     "text": "Scanne le QR code avec ton téléphone, ou tape le code sur la page Appli TV du site. Connecte-toi à ton compte si le site te le demande."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis le profil à utiliser sur la télé, puis appuie sur « Connecter la télé ». Le code change toutes les 10 minutes : s'il a expiré, tape celui qui s'affiche maintenant."
+    },
+    {
+     "kind": "text",
+     "text": "Une fois reliée, la télé synchronise la reprise, l'historique et « À voir » avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Paramètres › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les Paramètres du site. Tu peux aussi choisir « Se déconnecter » dans Paramètres › Compte, sur la télé."
+    },
+    {
+     "kind": "title",
+     "text": "Mettre à jour"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV cherche seule les mises à jour, au plus une fois par jour. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
+    },
+    {
+     "kind": "title",
+     "text": "Ça bloque ?"
+    },
+    {
+     "kind": "text",
+     "text": "Trouve ton souci ou le message affiché : la solution est juste en dessous."
+    },
+    {
+     "kind": "title",
+     "text": "Je ne trouve pas les options"
+    },
+    {
+     "kind": "text",
+     "text": "Selon la version, « Ma Fire TV » peut s'appeler « Mon Fire TV » ou « Appareil et logiciels ». Si « Options pour les développeurs » manque, refais les 7 appuis sur OK sur le nom de l'appareil, dans À propos. Sur une ancienne version, active plutôt « Applications de sources inconnues »."
+    },
+    {
+     "kind": "title",
+     "text": "Le code Downloader ne marche pas"
+    },
+    {
+     "kind": "text",
+     "text": "Tape plutôt l'adresse de l'APK indiquée sur la page Appli TV. Vérifie chaque caractère : une seule faute bloque le téléchargement."
+    },
+    {
+     "kind": "link",
+     "text": "Ouvrir la page Appli TV",
+     "url": "/app-tv#installer"
+    },
+    {
+     "kind": "title",
+     "text": "« Problème lors de l'analyse du package »"
+    },
+    {
+     "kind": "text",
+     "text": "Soit ta Fire TV est trop ancienne : l'appli demande Android 7.1 minimum, et ne marche pas sur le Fire TV Stick 2e génération ou plus ancien. Soit le fichier est incomplet : supprime-le, puis télécharge-le à nouveau avec Downloader."
+    },
+    {
+     "kind": "title",
+     "text": "« Application non installée »"
+    },
+    {
+     "kind": "text",
+     "text": "Une ancienne version de Movix TV est peut-être installée avec une autre signature (le tampon numérique de l'appli). Désinstalle-la, puis relance l'installation. Ce message peut aussi venir d'un manque de place : regarde le point suivant."
+    },
+    {
+     "kind": "title",
+     "text": "Plus assez de place"
+    },
+    {
+     "kind": "text",
+     "text": "Un Fire TV Stick a peu de stockage. Désinstalle les applis dont tu ne te sers plus, puis relance l'installation. Quand Downloader propose de supprimer le fichier APK, accepte : ça libère aussi de la place."
+    },
+    {
+     "kind": "title",
+     "text": "La vidéo ne démarre pas"
+    },
+    {
+     "kind": "text",
+     "text": "Dans le lecteur, ouvre Paramètres › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix."
+    },
+    {
+     "kind": "link",
+     "text": "Devenir VIP",
+     "url": "/help/vip"
+    }
+   ]
+  },
+  {
+   "slug": "google-tv",
+   "title": "Movix TV sur Google TV",
+   "detail": "Chromecast avec Google TV et Google TV Streamer : installer Movix TV et régler les blocages.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix TV, l'appli télé de Movix, s'installe hors du Play Store, avec son fichier APK et l'appli gratuite Downloader. Ce tuto reprend la page Appli TV pas à pas, avec les solutions quand ça bloque."
+    },
+    {
+     "kind": "title",
+     "text": "Avant de commencer"
+    },
+    {
+     "kind": "text",
+     "text": "Ce tuto vaut pour le Chromecast avec Google TV et le Google TV Streamer. Un Chromecast sans télécommande sert seulement à caster : il ne peut pas installer d'appli. Pour une télé de marque sous Google TV (Sony, TCL…), les menus changent un peu : suis plutôt le tuto Android TV. Il faut Android 7.1 minimum. Compte une dizaine de minutes, et garde cette page ouverte sur ton téléphone pour la suivre."
+    },
+    {
+     "kind": "title",
+     "text": "Installer l'appli"
+    },
+    {
+     "kind": "step",
+     "text": "Sur l'accueil, ouvre Applications › Rechercher des applis. Cherche « Downloader » et installe l'appli de l'éditeur AFTVnews."
+    },
+    {
+     "kind": "step",
+     "text": "Active le mode développeur : va dans Paramètres › Système › À propos, puis appuie 7 fois sur « Build de l'OS Android TV ». Le nom de cette ligne peut varier un peu."
+    },
+    {
+     "kind": "step",
+     "text": "Va dans Paramètres › Applications › Sécurité et restrictions › Sources inconnues, puis active Downloader."
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre Downloader. Au premier lancement, autorise l'accès aux fichiers."
+    },
+    {
+     "kind": "step",
+     "text": "Dans le champ, tape le code Downloader indiqué sur la page Appli TV, ou à défaut l'adresse de l'APK. Appuie sur « Go »."
+    },
+    {
+     "kind": "step",
+     "text": "Quand le fichier est téléchargé, choisis « Installer ». Si Play Protect affiche « Appli bloquée », choisis « Plus de détails », puis « Installer quand même »."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis « Ouvrir ». Downloader propose ensuite de supprimer le fichier APK : tu peux accepter, l'appli reste installée."
+    },
+    {
+     "kind": "title",
+     "text": "Relier ta télé à ton compte"
+    },
+    {
+     "kind": "step",
+     "text": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Paramètres › Compte › « Connecter mon compte »."
+    },
+    {
+     "kind": "step",
+     "text": "Scanne le QR code avec ton téléphone, ou tape le code sur la page Appli TV du site. Connecte-toi à ton compte si le site te le demande."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis le profil à utiliser sur la télé, puis appuie sur « Connecter la télé ». Le code change toutes les 10 minutes : s'il a expiré, tape celui qui s'affiche maintenant."
+    },
+    {
+     "kind": "text",
+     "text": "Une fois reliée, la télé synchronise la reprise, l'historique et « À voir » avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Paramètres › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les Paramètres du site. Tu peux aussi choisir « Se déconnecter » dans Paramètres › Compte, sur la télé."
+    },
+    {
+     "kind": "title",
+     "text": "Mettre à jour"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV cherche seule les mises à jour, au plus une fois par jour. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
+    },
+    {
+     "kind": "title",
+     "text": "Ça bloque ?"
+    },
+    {
+     "kind": "text",
+     "text": "Trouve ton souci ou le message affiché : la solution est juste en dessous."
+    },
+    {
+     "kind": "title",
+     "text": "Je ne trouve pas « Sources inconnues »"
+    },
+    {
+     "kind": "text",
+     "text": "Si l'option manque, active d'abord le mode développeur : dans Paramètres › Système › À propos, appuie 7 fois sur « Build de l'OS Android TV », ou sur une ligne au nom proche. Retourne ensuite dans Paramètres › Applications › Sécurité et restrictions."
+    },
+    {
+     "kind": "title",
+     "text": "Le code Downloader ne marche pas"
+    },
+    {
+     "kind": "text",
+     "text": "Tape plutôt l'adresse de l'APK indiquée sur la page Appli TV. Vérifie chaque caractère : une seule faute bloque le téléchargement."
+    },
+    {
+     "kind": "link",
+     "text": "Ouvrir la page Appli TV",
+     "url": "/app-tv#installer"
+    },
+    {
+     "kind": "title",
+     "text": "Play Protect affiche « Appli bloquée »"
+    },
+    {
+     "kind": "text",
+     "text": "C'est normal pour une appli installée hors du Play Store. Choisis « Plus de détails », puis « Installer quand même »."
+    },
+    {
+     "kind": "title",
+     "text": "« Problème lors de l'analyse du package »"
+    },
+    {
+     "kind": "text",
+     "text": "Le fichier est sans doute incomplet : supprime-le, puis télécharge-le à nouveau avec Downloader. Ce message apparaît aussi sur un appareil dont la version d'Android est plus ancienne que 7.1."
+    },
+    {
+     "kind": "title",
+     "text": "« Application non installée »"
+    },
+    {
+     "kind": "text",
+     "text": "Une ancienne version de Movix TV est peut-être installée avec une autre signature (le tampon numérique de l'appli). Désinstalle-la, puis relance l'installation. Ce message peut aussi venir d'un manque de place : désinstalle les applis dont tu ne te sers plus."
+    },
+    {
+     "kind": "title",
+     "text": "La vidéo ne démarre pas"
+    },
+    {
+     "kind": "text",
+     "text": "Dans le lecteur, ouvre Paramètres › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix."
+    },
+    {
+     "kind": "link",
+     "text": "Devenir VIP",
+     "url": "/help/vip"
+    }
+   ]
+  },
+  {
+   "slug": "android-tv",
+   "title": "Movix TV sur Android TV",
+   "detail": "Télés Sony, Philips, TCL, Xiaomi et box Android : installer Movix TV et régler les blocages.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix TV, l'appli télé de Movix, s'installe hors du Play Store, avec son fichier APK et l'appli gratuite Downloader. Ce tuto reprend la page Appli TV pas à pas, avec les solutions quand ça bloque."
+    },
+    {
+     "kind": "title",
+     "text": "Avant de commencer"
+    },
+    {
+     "kind": "text",
+     "text": "Ce tuto vaut pour les télés sous Android TV ou Google TV (Sony, Philips, TCL, Xiaomi…) et pour les box Android : Mi Box, Nvidia Shield, Freebox Pop et Freebox Ultra. Pour un Chromecast avec Google TV, suis plutôt le tuto Google TV. Il faut Android 7.1 minimum. Pas compatibles : les télés Samsung (Tizen), LG (webOS), Hisense (VIDAA) et Panasonic (My Home Screen), Roku, l'Apple TV et les consoles. Les menus changent selon la marque : si un chemin ne colle pas, regarde « Ça bloque ? » en bas. Compte une dizaine de minutes, et garde cette page ouverte sur ton téléphone pour la suivre."
+    },
+    {
+     "kind": "title",
+     "text": "Installer l'appli"
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre le Play Store de ta télé ou de ta box. Cherche « Downloader » et installe l'appli de l'éditeur AFTVnews."
+    },
+    {
+     "kind": "step",
+     "text": "Va dans Paramètres › Préférences de l'appareil › Sécurité et restrictions › Sources inconnues. C'est le chemin le plus courant sur Android TV 8 à 10. Sinon, regarde « Ça bloque ? » plus bas."
+    },
+    {
+     "kind": "step",
+     "text": "Active Downloader dans la liste."
+    },
+    {
+     "kind": "step",
+     "text": "Ouvre Downloader. Au premier lancement, autorise l'accès aux fichiers."
+    },
+    {
+     "kind": "step",
+     "text": "Dans le champ, tape le code Downloader indiqué sur la page Appli TV, ou à défaut l'adresse de l'APK. Appuie sur « Go »."
+    },
+    {
+     "kind": "step",
+     "text": "Quand le fichier est téléchargé, choisis « Installer ». Si Play Protect affiche « Appli bloquée », choisis « Plus de détails », puis « Installer quand même »."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis « Ouvrir ». Downloader propose ensuite de supprimer le fichier APK : tu peux accepter, l'appli reste installée."
+    },
+    {
+     "kind": "title",
+     "text": "Relier ta télé à ton compte"
+    },
+    {
+     "kind": "step",
+     "text": "Au premier lancement, Movix TV affiche un code à 5 caractères et un QR code. Si tu choisis « Plus tard », tu les retrouves dans Paramètres › Compte › « Connecter mon compte »."
+    },
+    {
+     "kind": "step",
+     "text": "Scanne le QR code avec ton téléphone, ou tape le code sur la page Appli TV du site. Connecte-toi à ton compte si le site te le demande."
+    },
+    {
+     "kind": "step",
+     "text": "Choisis le profil à utiliser sur la télé, puis appuie sur « Connecter la télé ». Le code change toutes les 10 minutes : s'il a expiré, tape celui qui s'affiche maintenant."
+    },
+    {
+     "kind": "text",
+     "text": "Une fois reliée, la télé synchronise la reprise, l'historique et « À voir » avec le site. Elle importe aussi le VIP du profil choisi. Sans compte, l'appli marche aussi. Autre façon d'avoir le VIP : entre une clé dans Paramètres › Clé VIP. Pour déconnecter la télé, supprime-la des sessions de ton compte, dans les Paramètres du site. Tu peux aussi choisir « Se déconnecter » dans Paramètres › Compte, sur la télé."
+    },
+    {
+     "kind": "title",
+     "text": "Mettre à jour"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV cherche seule les mises à jour, au plus une fois par jour. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
+    },
+    {
+     "kind": "title",
+     "text": "Ça bloque ?"
+    },
+    {
+     "kind": "text",
+     "text": "Trouve ton souci ou le message affiché : la solution est juste en dessous."
+    },
+    {
+     "kind": "title",
+     "text": "Je ne trouve pas « Sources inconnues »"
+    },
+    {
+     "kind": "text",
+     "text": "Le chemin dépend de la marque. Essaie Paramètres › Applications › Sécurité et restrictions, ou Paramètres › Applications › Accès spécial › Installer des applis inconnues. Si l'option manque partout, active d'abord le mode développeur : dans À propos, appuie 7 fois sur « Build », puis réessaie."
+    },
+    {
+     "kind": "title",
+     "text": "Le code Downloader ne marche pas"
+    },
+    {
+     "kind": "text",
+     "text": "Tape plutôt l'adresse de l'APK indiquée sur la page Appli TV. Vérifie chaque caractère : une seule faute bloque le téléchargement."
+    },
+    {
+     "kind": "link",
+     "text": "Ouvrir la page Appli TV",
+     "url": "/app-tv#installer"
+    },
+    {
+     "kind": "title",
+     "text": "Play Protect affiche « Appli bloquée »"
+    },
+    {
+     "kind": "text",
+     "text": "C'est normal pour une appli installée hors du Play Store. Choisis « Plus de détails », puis « Installer quand même »."
+    },
+    {
+     "kind": "title",
+     "text": "« Problème lors de l'analyse du package »"
+    },
+    {
+     "kind": "text",
+     "text": "Ta télé ou ta box a peut-être une version d'Android plus ancienne que 7.1 : vérifie dans À propos. Sinon, le fichier est incomplet : supprime-le, puis télécharge-le à nouveau avec Downloader."
+    },
+    {
+     "kind": "title",
+     "text": "« Application non installée »"
+    },
+    {
+     "kind": "text",
+     "text": "Une ancienne version de Movix TV est peut-être installée avec une autre signature (le tampon numérique de l'appli). Désinstalle-la, puis relance l'installation. Ce message peut aussi venir d'un manque de place : désinstalle les applis dont tu ne te sers plus."
+    },
+    {
+     "kind": "title",
+     "text": "La vidéo ne démarre pas"
+    },
+    {
+     "kind": "text",
+     "text": "Dans le lecteur, ouvre Paramètres › Source et choisis un autre lecteur. Fais pareil si tu vois « Format non pris en charge ». Si rien ne démarre, choisis « Ouvrir le lecteur web » : il affiche une souris que tu bouges avec les flèches, et il bloque les pubs. Avec une clé VIP, tu as aussi les sources du serveur Movix."
+    },
+    {
+     "kind": "link",
+     "text": "Devenir VIP",
+     "url": "/help/vip"
+    }
+   ]
+  }
+ ],
+ "en": [
+  {
+   "slug": "ca-marche-plus",
+   "title": "Nothing works anymore",
+   "detail": "The 4 most common causes, in the order to try them.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "If the site won't load or no player starts, try these causes in order. It's cause number 1 eight times out of ten."
+    },
+    {
+     "kind": "title",
+     "text": "My ISP is blocking Movix"
+    },
+    {
+     "kind": "text",
+     "text": "French ISPs (Orange, SFR, Free, Bouygues) regularly block our domains and streaming sources by court order (ARCOM). Most of the time, this is the culprit."
+    },
+    {
+     "kind": "link",
+     "text": "How to bypass",
+     "url": "/help/dns"
+    },
+    {
+     "kind": "title",
+     "text": "Overzealous adblocker"
+    },
+    {
+     "kind": "text",
+     "text": "Some adblockers kill extraction scripts or block source domains. Try whitelisting {{currentDomain}} and disable temporarily to test. We recommend Brave + uBlock Origin, the most stable combo on Movix."
+    },
+    {
+     "kind": "link",
+     "text": "Download Brave",
+     "url": "https://brave.com/"
+    },
+    {
+     "kind": "link",
+     "text": "Install uBlock Origin",
+     "url": "https://ublockorigin.com/"
+    },
+    {
+     "kind": "title",
+     "text": "Movix domain unreachable"
+    },
+    {
+     "kind": "text",
+     "text": "The main domain can be down briefly. The live mirror list is published both on our own domain movix.online and on rentry.co/movix."
+    },
+    {
+     "kind": "link",
+     "text": "View on movix.online",
+     "url": "https://movix.online"
+    },
+    {
+     "kind": "link",
+     "text": "View on rentry.co",
+     "url": "https://rentry.co/movix"
+    },
+    {
+     "kind": "title",
+     "text": "Bug or broken source"
+    },
+    {
+     "kind": "text",
+     "text": "If nothing works despite the above, it's likely a Movix bug or a source down on the provider side. Report it on Matrix."
+    },
+    {
+     "kind": "link",
+     "text": "Matrix support",
+     "url": "https://matrix.to/#/%23groupe-ix:matrix.org"
+    }
+   ]
+  },
+  {
+   "slug": "dns",
+   "title": "My ISP is blocking Movix",
+   "detail": "Install 1.1.1.1 to bypass your ISP's DNS block.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Why is this happening?"
+    },
+    {
+     "kind": "text",
+     "text": "French ISPs (Orange, SFR, Free, Bouygues) regularly block, by court order (ARCOM), the domains used by streaming sources. The block happens at the DNS level: your ISP lies when your device asks 'where is this site?'. By using an alternative DNS like Cloudflare 1.1.1.1, you bypass that lie — with no illegal action (changing DNS is 100% allowed)."
+    },
+    {
+     "kind": "title",
+     "text": "The fix: 1.1.1.1"
+    },
+    {
+     "kind": "text",
+     "text": "Cloudflare runs a free public DNS, encrypted (DNS-over-HTTPS), fast, with no logs. The 1.1.1.1 app configures everything automatically — no manual settings to touch. You can toggle it on or off in one tap whenever you want."
+    },
+    {
+     "kind": "title",
+     "text": "iOS"
+    },
+    {
+     "kind": "text",
+     "text": "Open the App Store, search for '1.1.1.1: Faster Internet', install it, open it, tap the big button in the middle. Done."
+    },
+    {
+     "kind": "link",
+     "text": "App Store",
+     "url": "https://apps.apple.com/app/1-1-1-1-faster-internet/id1423538627"
+    },
+    {
+     "kind": "title",
+     "text": "Android"
+    },
+    {
+     "kind": "text",
+     "text": "Open the Play Store, search for '1.1.1.1: Faster Internet', install it, open it, tap the central button. Done."
+    },
+    {
+     "kind": "link",
+     "text": "Play Store",
+     "url": "https://play.google.com/store/apps/details?id=com.cloudflare.onedotonedotonedotone"
+    },
+    {
+     "kind": "title",
+     "text": "Windows"
+    },
+    {
+     "kind": "text",
+     "text": "Go to one.one.one.one, download the Windows installer, run it. The app configures itself."
+    },
+    {
+     "kind": "link",
+     "text": "one.one.one.one",
+     "url": "https://one.one.one.one/"
+    },
+    {
+     "kind": "title",
+     "text": "macOS"
+    },
+    {
+     "kind": "text",
+     "text": "Go to one.one.one.one, download the macOS app, drag it into Applications. Allow the VPN config when macOS asks."
+    },
+    {
+     "kind": "link",
+     "text": "one.one.one.one",
+     "url": "https://one.one.one.one/"
+    },
+    {
+     "kind": "title",
+     "text": "Linux / router"
+    },
+    {
+     "kind": "text",
+     "text": "No official app. Manually configure 1.1.1.1 and 1.0.0.1 as DNS in your network manager, or on your router (covers every device in your home)."
+    },
+    {
+     "kind": "link",
+     "text": "Official Cloudflare 1.1.1.1 site",
+     "url": "https://one.one.one.one/"
+    },
+    {
+     "kind": "link",
+     "text": "Official setup guide (all OS)",
+     "url": "https://developers.cloudflare.com/1.1.1.1/setup/"
+    },
+    {
+     "kind": "link",
+     "text": "changetondns.fr — step-by-step tutorial (FR)",
+     "url": "https://changetondns.fr/"
+    },
+    {
+     "kind": "link",
+     "text": "Active mirrors — also listed on movix.online",
+     "url": "https://movix.online"
+    },
+    {
+     "kind": "link",
+     "text": "Active mirrors — list on rentry.co",
+     "url": "https://rentry.co/movix"
+    },
+    {
+     "kind": "link",
+     "text": "Matrix support #groupe-ix",
+     "url": "https://matrix.to/#/%23groupe-ix:matrix.org"
+    }
+   ]
+  },
+  {
+   "slug": "changer-lecteur",
+   "title": "Switch players",
+   "detail": "HLS vs embed and how to switch via the gear button.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Two player types"
+    },
+    {
+     "kind": "text",
+     "text": "On Movix, a video can be played by an HLS player (high quality, advanced controls) or an embed player (external provider iframe). The gear button is your entry point to switch between them."
+    },
+    {
+     "kind": "text",
+     "text": "Mockup — the gear sits at the bottom-right of the player, next to the time."
+    },
+    {
+     "kind": "title",
+     "text": "HLS vs embed"
+    },
+    {
+     "kind": "text",
+     "text": "Full Movix controls, quality menu with bitrate, native subtitles, castable. This is the default whenever an HLS source is available."
+    },
+    {
+     "kind": "title",
+     "text": "Embed player"
+    },
+    {
+     "kind": "text",
+     "text": "External provider iframe (Supervideo, Voe, Doodstream, Uqload…). The provider's own UI, fewer unified controls. The Movix gear button stays your way to switch sources."
+    },
+    {
+     "kind": "title",
+     "text": "How to switch"
+    },
+    {
+     "kind": "step",
+     "text": "Click the gear icon at the bottom-right of the player."
+    },
+    {
+     "kind": "step",
+     "text": "Pick a source in the list that appears."
+    },
+    {
+     "kind": "step",
+     "text": "The player reloads with the chosen source. If a source crashes, auto-fallback moves to the next one with no intervention."
+    }
+   ]
+  },
+  {
+   "slug": "qualite-video",
+   "title": "Video quality",
+   "detail": "Understand quality by player type and per provider.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "A video's quality depends on two things: player type (HLS or embed) AND the source's original upload."
+    },
+    {
+     "kind": "title",
+     "text": "In an HLS player"
+    },
+    {
+     "kind": "text",
+     "text": "The gear menu lists every available quality with resolution and estimated bitrate (e.g. 1080p ~ 4500 kbps)."
+    },
+    {
+     "kind": "text",
+     "text": "HLS supports adaptive bitrate: the player can switch quality automatically based on your connection."
+    },
+    {
+     "kind": "text",
+     "text": "HLS sources (Nightflix, Nexus HLS, Nexus File, Bravo) can go up to 4K depending on the upload."
+    },
+    {
+     "kind": "title",
+     "text": "In an embed player — per provider"
+    },
+    {
+     "kind": "text",
+     "text": "Each embed provider has its own technical ceiling. These values are generalizations — a given upload may sit below, but never above, the provider's ceiling."
+    },
+    {
+     "kind": "row",
+     "text": "Provider",
+     "more": "Typical max quality"
+    },
+    {
+     "kind": "row",
+     "text": "Uqload",
+     "more": "360p / 480p"
+    },
+    {
+     "kind": "row",
+     "text": "Sibnet",
+     "more": "480p — 720p"
+    },
+    {
+     "kind": "row",
+     "text": "VOE",
+     "more": "720p"
+    },
+    {
+     "kind": "row",
+     "text": "Supervideo",
+     "more": "720p"
+    },
+    {
+     "kind": "row",
+     "text": "Vidzy",
+     "more": "720p"
+    },
+    {
+     "kind": "row",
+     "text": "Doodstream",
+     "more": "up to 1080p"
+    },
+    {
+     "kind": "row",
+     "text": "Seekstream",
+     "more": "up to 1080p"
+    },
+    {
+     "kind": "row",
+     "text": "Vidplay",
+     "more": "up to 1080p"
+    },
+    {
+     "kind": "text",
+     "text": "Quality controls depend on the provider (UI is not unified with Movix)."
+    },
+    {
+     "kind": "title",
+     "text": "Check the stream yourself"
+    },
+    {
+     "kind": "text",
+     "text": "To see exactly what's going through the embed iframe (stream URL, real resolution, codec, bitrate), install a 'video stream detector' extension — for example Video DownloadHelper, Stream Detector, or HLS Video Saver. It sniffs media requests in the background and lists the streams with their raw characteristics. This gives you the real info without depending on the provider's UI."
+    },
+    {
+     "kind": "title",
+     "text": "Tip"
+    },
+    {
+     "kind": "text",
+     "text": "Want the best quality? Go HLS. Among embeds, Doodstream / Seekstream / Vidplay are the best ceilings (1080p). Avoid Uqload and Sibnet if you're targeting 1080p. Slow connection or small screen? Pick a \"Maximum quality\" in Settings → Priority. It only applies to this device."
+    }
+   ]
+  },
+  {
+   "slug": "sous-titres",
+   "title": "Subtitles",
+   "detail": "Turn on, switch, or translate subtitles on HLS and embed.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Two subtitle sources"
+    },
+    {
+     "kind": "text",
+     "text": "On Movix, subtitles come either from the HLS stream directly (track embedded by the uploader) or from external sources fetched on demand. The HLS gear menu is your single control point."
+    },
+    {
+     "kind": "title",
+     "text": "In an HLS player"
+    },
+    {
+     "kind": "text",
+     "text": "Open the gear menu, go to the 'Subtitles' section. You get every native track in the stream plus anything downloaded from external sources. Click a track to activate, click again to turn off. If you don't choose, Movix turns on French subtitles when the audio is foreign, and looks online if the source has none (except for VOSTFR)."
+    },
+    {
+     "kind": "title",
+     "text": "External sources (on-demand download)"
+    },
+    {
+     "kind": "text",
+     "text": "If the native source doesn't have your language, Movix queries several subtitle providers for the movie or episode and shows everything at once. Filter by language, by source, or type part of a release name to find the version matching your video. Click a result: the track downloads on the fly and becomes active."
+    },
+    {
+     "kind": "title",
+     "text": "Auto-translation"
+    },
+    {
+     "kind": "text",
+     "text": "In the player settings, 'Translate subtitles' option: you can force an automatic translation into the language of your choice. Useful when only the original language track is available."
+    },
+    {
+     "kind": "title",
+     "text": "In an embed player"
+    },
+    {
+     "kind": "text",
+     "text": "Embeds (Supervideo, Voe, etc.) have their own subtitle UI. No unified Movix menu. If the provider doesn't expose a usable track, switch to an HLS player via the gear."
+    }
+   ]
+  },
+  {
+   "slug": "chromecast",
+   "title": "Chromecast / AirPlay",
+   "detail": "Cast Movix to your TV or compatible device.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix supports native casting for HLS players. Embed players depend on the provider — often no direct cast."
+    },
+    {
+     "kind": "title",
+     "text": "Chromecast"
+    },
+    {
+     "kind": "text",
+     "text": "In Chrome or Edge on a computer: click Cast in the HLS player controls and select your Chromecast. On Android: use the native Movix app, which integrates Cast. Google Cast from this web player is not supported by Safari or Chrome on iPhone and iPad."
+    },
+    {
+     "kind": "title",
+     "text": "AirPlay"
+    },
+    {
+     "kind": "text",
+     "text": "In Safari on iPhone, iPad or Mac: click AirPlay in the HLS player controls, then select an Apple TV or an AirPlay-compatible TV on the same Wi-Fi network. A Chromecast alone cannot receive AirPlay. Use the same button to select your device again and return to local playback."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Cast only works on HLS players (Nightflix, Nexus, Bravo). Embeds (external iframe) are generally not castable. If cast doesn't start, check that your Chromecast/Apple TV is on the same wifi."
+    }
+   ]
+  },
+  {
+   "slug": "compte",
+   "title": "Create a BIP39 account",
+   "detail": "12 words, no email, no password. How to create your account.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Why a 12-word seed?"
+    },
+    {
+     "kind": "text",
+     "text": "Movix has no email or password: your identity is a 12-word phrase (BIP39 standard, the same as Bitcoin). No data collection, no password reset, no phishing emails. You own your account."
+    },
+    {
+     "kind": "title",
+     "text": "How to create"
+    },
+    {
+     "kind": "step",
+     "text": "Go to {{currentDomain}} → Create account."
+    },
+    {
+     "kind": "step",
+     "text": "Movix generates 12 random words — shown ONLY ONCE on screen."
+    },
+    {
+     "kind": "step",
+     "text": "Save those 12 words in a password manager, an encrypted file, or on paper. This is your one-and-only key."
+    },
+    {
+     "kind": "step",
+     "text": "Confirm by retyping the words. Your account is created, you're logged in."
+    },
+    {
+     "kind": "title",
+     "text": "Save your seed before closing the screen"
+    },
+    {
+     "kind": "text",
+     "text": "The 12 words are NEVER shown a second time. If you didn't save them and you lose access to your browser, the account is permanently lost (no recovery possible — see the dedicated tutorial)."
+    },
+    {
+     "kind": "title",
+     "text": "Alternative: Discord / Google"
+    },
+    {
+     "kind": "text",
+     "text": "You can also create an account via Discord or Google (OAuth). Simpler, but you depend on those platforms. Nothing prevents you from doing both and linking your BIP39 account to an OAuth via the 'Link Discord / Google' tutorial."
+    }
+   ]
+  },
+  {
+   "slug": "recuperer-compte",
+   "title": "Recover a lost account",
+   "detail": "Without the seed it's impossible — here's why and how to prevent it.",
+   "parts": [
+    {
+     "kind": "title",
+     "text": "Recovery is impossible without your seed"
+    },
+    {
+     "kind": "text",
+     "text": "Movix stores no version of your seed (not plaintext, not reversibly hashed), and asks for no email at signup. No human at Movix can give you access back — there's literally nothing tied to your account server-side that would let anyone re-authenticate you without the seed. That's the fundamental choice of BIP39 auth, and it's also what protects you from a database breach."
+    },
+    {
+     "kind": "title",
+     "text": "Why no recovery?"
+    },
+    {
+     "kind": "text",
+     "text": "Any recovery system (email, security question, support-assisted reset) would require storing server-side an element capable of regenerating or replacing your key. That breaks the entire security model: a leak or a social-engineered support agent could cost you the account. Crypto platforms (MetaMask, Ledger, Trust Wallet) work exactly the same — lose the seed, lose access, by design."
+    },
+    {
+     "kind": "title",
+     "text": "If you've already lost your seed"
+    },
+    {
+     "kind": "text",
+     "text": "If you linked a Discord or Google account to your BIP39 account BEFORE losing the seed, you can reconnect via OAuth on the same browser. Otherwise, the account is permanently lost — create a new one and save the seed this time."
+    },
+    {
+     "kind": "title",
+     "text": "Prevent, now"
+    },
+    {
+     "kind": "text",
+     "text": "If you still have your seed: copy it into a password manager (Bitwarden, 1Password, Proton Pass) and also print it on paper. Never share with anyone — not even Movix support (we will NEVER ask)."
+    },
+    {
+     "kind": "title",
+     "text": "Support"
+    },
+    {
+     "kind": "text",
+     "text": "Matrix support can help with session issues, login, OAuth, but can do NOTHING about a lost seed. That's not a strict policy, it's a technical impossibility."
+    }
+   ]
+  },
+  {
+   "slug": "lier-compte",
+   "title": "Link Discord / Google",
+   "detail": "Add a second door to your BIP39 account.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "By default, a BIP39 account has only the seed as access method. By linking Discord or Google, you add a second entry door — useful if you lose the seed."
+    },
+    {
+     "kind": "title",
+     "text": "How to link"
+    },
+    {
+     "kind": "step",
+     "text": "Log in with your seed on Movix."
+    },
+    {
+     "kind": "step",
+     "text": "Go to Profile → Settings → Connections."
+    },
+    {
+     "kind": "step",
+     "text": "Click 'Link Discord' or 'Link Google', approve the OAuth."
+    },
+    {
+     "kind": "step",
+     "text": "Done. You can now log in with either."
+    },
+    {
+     "kind": "title",
+     "text": "Important limits"
+    },
+    {
+     "kind": "text",
+     "text": "Linking = a SECOND key, not a replacement. If you lose the seed AND you're signed out of Discord/Google on your browser, the account can still be lost (it depends on OAuth session persistence). The seed stays the anchor."
+    },
+    {
+     "kind": "title",
+     "text": "Security"
+    },
+    {
+     "kind": "text",
+     "text": "If someone hacks your Discord or Google, they also access your Movix account. Enable 2FA on Discord/Google before linking. Movix stores no OAuth token server-side — just a verified identifier."
+    }
+   ]
+  },
+  {
+   "slug": "profils",
+   "title": "Profiles & parental controls",
+   "detail": "Multiple profiles per account, manage age restrictions.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "A Movix account can have several profiles. Each profile has its own avatar, watch history, lists and age restriction. Useful if you share the account with a sibling, your parents, or if you just want to separate your « movies » profile from your « shows » profile. Profiles are managed from the Manage profiles page."
+    },
+    {
+     "kind": "title",
+     "text": "Create a new profile"
+    },
+    {
+     "kind": "step",
+     "text": "Go to « Manage profiles » from the user menu (top-right)."
+    },
+    {
+     "kind": "step",
+     "text": "Click the « Add profile » button."
+    },
+    {
+     "kind": "step",
+     "text": "Pick a name, an avatar, and an age restriction if needed."
+    },
+    {
+     "kind": "step",
+     "text": "Confirm — the profile shows up on the selection screen next time you launch."
+    },
+    {
+     "kind": "title",
+     "text": "Available age restrictions"
+    },
+    {
+     "kind": "text",
+     "text": "The age restriction filters movies and shows against the TMDB rating. A 16+ movie won't appear in results for a profile set to 12+."
+    },
+    {
+     "kind": "row",
+     "text": "Value",
+     "more": "Meaning"
+    },
+    {
+     "kind": "row",
+     "text": "None",
+     "more": "Full catalog access, including 18+ content."
+    },
+    {
+     "kind": "row",
+     "text": "7+",
+     "more": "Blocks content rated 12+, 16+ and 18+."
+    },
+    {
+     "kind": "row",
+     "text": "12+",
+     "more": "Blocks content rated 16+ and 18+."
+    },
+    {
+     "kind": "row",
+     "text": "16+",
+     "more": "Blocks content rated 18+."
+    },
+    {
+     "kind": "row",
+     "text": "18+",
+     "more": "No age filtering, same as « None » but shown as an adult profile."
+    },
+    {
+     "kind": "text",
+     "text": "Restrictions apply to lists, search and detail pages. They don't encrypt anything — it's a display filter, not a cryptographic lock."
+    },
+    {
+     "kind": "title",
+     "text": "Kids profile"
+    },
+    {
+     "kind": "text",
+     "text": "For a kid profile, combine a 7+ or 12+ restriction with a dedicated avatar. The UI stays the same as for an adult profile (no separate « kids mode » yet), but the visible catalog is filtered. Tip: use the kid's name so the profile picker at startup is obvious."
+    },
+    {
+     "kind": "title",
+     "text": "Switching profiles"
+    },
+    {
+     "kind": "text",
+     "text": "You can switch profiles without logging out: click your avatar top-right → « Switch profile » → pick another one. History and lists follow the active profile, not the account. The Profile selection page also shows up on every new login."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "An optional 4-digit parental code protects age limits. Create it in \"Manage Profiles\". It is asked on every device of the account to lift a limit, add or delete a profile, or switch to a less restricted one. Without a code, anyone with access to the account can switch profiles. Forgot it? Sign in to the account again to choose a new one."
+    }
+   ]
+  },
+  {
+   "slug": "watchparty",
+   "title": "WatchParty",
+   "detail": "Watch together in sync — Nexus/Nightflix/Bravo constraints.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "WatchParty opens a shared room: the host starts playback, viewers sync automatically (clock calibration via Rust WASM to stay within a few ms)."
+    },
+    {
+     "kind": "title",
+     "text": "Create and join"
+    },
+    {
+     "kind": "step",
+     "text": "On a movie/show page, click 'Watch together' (or /watchparty/create)."
+    },
+    {
+     "kind": "step",
+     "text": "Movix generates an invite link — share it with people joining."
+    },
+    {
+     "kind": "step",
+     "text": "You're host by default. Start playback, viewers follow automatically."
+    },
+    {
+     "kind": "title",
+     "text": "Source constraints"
+    },
+    {
+     "kind": "text",
+     "text": "WatchParty only works with 3 HLS source types: Nexus, Nightflix, and Bravo. They're the only ones where Movix controls the pipeline precisely enough to sync. Embeds (Supervideo, Voe, Doodstream, etc.) are NOT supported — sync is impossible without access to the raw stream."
+    },
+    {
+     "kind": "title",
+     "text": "Extension / userscript / app incompatibility"
+    },
+    {
+     "kind": "text",
+     "text": "For now, Nexus and Bravo do NOT work in WatchParty if you use the Movix extension (Chrome/Firefox), the Tampermonkey userscript, or the Android app. The stream goes through a different path that breaks calibration. Use a plain web browser without the extension for WatchParty on those two sources."
+    },
+    {
+     "kind": "text",
+     "text": "Nightflix stays compatible in all cases — it's the source to prefer for WatchParty when you have a choice."
+    },
+    {
+     "kind": "title",
+     "text": "Sync status"
+    },
+    {
+     "kind": "text",
+     "text": "The status badge at the top of the player shows: 'Calibrating', 'Adjusting', 'Perfect' (< 200ms drift), or 'Unstable' (drift too large, often from one viewer's inconsistent connection). Instability auto-corrects — wait a few seconds."
+    }
+   ]
+  },
+  {
+   "slug": "listes-partagees",
+   "title": "Shared lists",
+   "detail": "Create, share, and collaborate on movie and show lists.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Shared lists let you curate movies/shows and share them via a public link. Collaborative if you invite co-editors."
+    },
+    {
+     "kind": "title",
+     "text": "Create a list"
+    },
+    {
+     "kind": "step",
+     "text": "Go to Profile → My lists, click 'New list'."
+    },
+    {
+     "kind": "step",
+     "text": "Give it a name and description. Choose public or private."
+    },
+    {
+     "kind": "step",
+     "text": "From a movie/show page, click the '+ List' icon to add."
+    },
+    {
+     "kind": "title",
+     "text": "Share"
+    },
+    {
+     "kind": "text",
+     "text": "Every list has a stable public URL. Copy the link and send it — people who open it see the list without an account. Subscribed users (logged-in Movix) can subscribe to get updates."
+    },
+    {
+     "kind": "title",
+     "text": "Co-editing"
+    },
+    {
+     "kind": "text",
+     "text": "In the list settings, you can add co-editors by their Movix handle. They can add/remove entries but not delete the list."
+    },
+    {
+     "kind": "title",
+     "text": "Discovery"
+    },
+    {
+     "kind": "text",
+     "text": "The public catalog aggregates every public list sorted by popularity. Good place to find curated recommendations."
+    }
+   ]
+  },
+  {
+   "slug": "installer-pwa",
+   "title": "Install Movix (PWA)",
+   "detail": "Add Movix to your home screen, no app store.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix is a PWA (Progressive Web App): you can install it like a real app from your browser. No Play Store or App Store needed. Works on iOS, Android, Windows, macOS, Linux."
+    },
+    {
+     "kind": "title",
+     "text": "iOS (Safari)"
+    },
+    {
+     "kind": "text",
+     "text": "Open {{currentDomain}} in Safari. Tap the share icon (square with an up arrow) → 'Add to Home Screen' → Add. The Movix icon appears on your home screen, fullscreen when you open it."
+    },
+    {
+     "kind": "title",
+     "text": "Android (Chrome)"
+    },
+    {
+     "kind": "text",
+     "text": "Open {{currentDomain}} in Chrome. An 'Install app' popup appears at the bottom. Otherwise, menu (⋮) → 'Install app' or 'Add to home screen'."
+    },
+    {
+     "kind": "title",
+     "text": "Desktop (Chrome / Edge / Brave)"
+    },
+    {
+     "kind": "text",
+     "text": "In the URL bar, look for the install icon (monitor with a down arrow, right of the URL). Click it to install Movix as a standalone app."
+    },
+    {
+     "kind": "title",
+     "text": "Upsides"
+    },
+    {
+     "kind": "text",
+     "text": "Direct access from the home screen, fullscreen UI (no more browser chrome), offline service worker for visited pages, silent auto-update on every launch."
+    }
+   ]
+  },
+  {
+   "slug": "extension",
+   "title": "Chrome / Firefox extension",
+   "detail": "Unblock certain embed players and speed up extraction.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "The Movix extension (Chrome and Firefox, manifest v3) runs in the background, pulls stream URLs straight from embed iframes, and lets Movix play some sources that would otherwise be blocked. The /extension page centralizes installation and auto-detects whether it's already running."
+    },
+    {
+     "kind": "title",
+     "text": "Chrome (or derivatives: Edge, Brave, Opera)"
+    },
+    {
+     "kind": "text",
+     "text": "The extension is NOT on the Chrome Web Store — Google systematically removes extensions that interact with third-party streaming. Two options: (a) easiest — install the Tampermonkey userscript via the /extension page (no developer mode, no startup popup); (b) download the Chrome ZIP from the GitHub repo (extension/Chrome folder) and load it in developer mode (chrome://extensions → enable 'Developer mode' top-right → 'Load unpacked' → select the unzipped folder)."
+    },
+    {
+     "kind": "title",
+     "text": "Firefox"
+    },
+    {
+     "kind": "text",
+     "text": "Same as Chrome: the extension is NOT on addons.mozilla.org (similar Mozilla policy on third-party streaming). Either use the userscript via /extension (easier and persistent), or download the Firefox ZIP from the GitHub repo (extension/Firefox folder) and load it via about:debugging → This Firefox → Load Temporary Add-on — note this is temporary and will be gone on Firefox restart."
+    },
+    {
+     "kind": "title",
+     "text": "Required permissions"
+    },
+    {
+     "kind": "text",
+     "text": "The extension needs access to embed provider pages (Supervideo, Voe, etc.) to read streams. It collects no personal data — everything is open-source and auditable on GitHub."
+    },
+    {
+     "kind": "title",
+     "text": "Important limit"
+    },
+    {
+     "kind": "text",
+     "text": "With the extension enabled, Nexus and Bravo sources do NOT work in WatchParty (see the WatchParty tutorial). If you want to watchparty on those sources, temporarily disable the extension or use Nightflix."
+    }
+   ]
+  },
+  {
+   "slug": "premid",
+   "title": "PreMiD extension (Discord)",
+   "detail": "Show what you're watching on Movix in your Discord presence.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "PreMiD is a browser extension that reads what you're doing on certain websites and forwards it to your Discord desktop client, which displays it as your current activity. Movix has its own official integration: while watching a movie or show, your Discord friends see the title, the current episode, and even the remaining time."
+    },
+    {
+     "kind": "title",
+     "text": "Install PreMiD"
+    },
+    {
+     "kind": "text",
+     "text": "PreMiD runs as two pieces: a browser extension + the Discord desktop app running in parallel. Install PreMiD for Chrome or PreMiD for Firefox. Discord must be the desktop app (Discord web doesn't support Rich Presence)."
+    },
+    {
+     "kind": "title",
+     "text": "Enable Movix presence"
+    },
+    {
+     "kind": "step",
+     "text": "Install the PreMiD extension in your browser."
+    },
+    {
+     "kind": "step",
+     "text": "Open the extension settings → Presences tab → search for « Movix »."
+    },
+    {
+     "kind": "step",
+     "text": "Click « Add presence » on Movix. That's it."
+    },
+    {
+     "kind": "step",
+     "text": "Open Movix in a tab, start a movie. The activity shows up in your Discord profile a few seconds later."
+    },
+    {
+     "kind": "title",
+     "text": "The official Movix presence"
+    },
+    {
+     "kind": "text",
+     "text": "The Movix presence is published and maintained at premid.app/fr/library/movix. It shows the movie/show title, the episode (for shows), the elapsed / remaining time, and a « Watch » button that brings your friends back to the page. Open-source, the code lives in the `PreMid/` folder of the Movix repo."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Rich Presence only works if the Discord desktop app is running (not web, not mobile). The PreMiD extension must be active on the Movix tab. In private browsing, the extension is disabled by default — you have to explicitly allow it in the browser settings."
+    }
+   ]
+  },
+  {
+   "slug": "app-mobile",
+   "title": "Android mobile app",
+   "detail": "Movix as an Android app with cast, embedded extension and 1.1.1.1 DNS toggle.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "The Android Movix app is a WebView that loads Movix with a few native integrations: Chromecast, embedded Movix extension (no Tampermonkey needed), 1.1.1.1 DNS toggle (local VPN that only redirects DNS queries to bypass ISP blocking), and automatic update popup. Everything is centralized on the /app page."
+    },
+    {
+     "kind": "title",
+     "text": "Download the APK"
+    },
+    {
+     "kind": "text",
+     "text": "The APK is distributed directly by Movix (not on the Play Store — Google doesn't accept streaming apps that aggregate third-party sources). Direct download on the /app page, which fetches movix-android.apk from the official GitHub repo."
+    },
+    {
+     "kind": "title",
+     "text": "Install"
+    },
+    {
+     "kind": "step",
+     "text": "Download the APK file from the /app page."
+    },
+    {
+     "kind": "step",
+     "text": "In Android Settings → Security → Allow unknown sources for your browser (one-time step per browser)."
+    },
+    {
+     "kind": "step",
+     "text": "Open the downloaded APK, tap 'Install'. The Movix icon appears in the drawer."
+    },
+    {
+     "kind": "title",
+     "text": "Updates"
+    },
+    {
+     "kind": "text",
+     "text": "On every launch, the app checks the online version. A 'New version available' popup appears when an update is ready. Tap to download, install over the existing app. No reconfig needed."
+    },
+    {
+     "kind": "title",
+     "text": "iOS?"
+    },
+    {
+     "kind": "text",
+     "text": "No iOS app for the same reasons: Apple doesn't allow third-party streaming apps. Workaround: install Movix as a PWA from Safari (see the 'Install PWA' tutorial)."
+    }
+   ]
+  },
+  {
+   "slug": "open-source",
+   "title": "Movix is open-source",
+   "detail": "All the code lives on GitHub — front, API, extensions, app, WASM.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix is published open-source on GitHub under the CC BY-NC 4.0 license (Creative Commons Attribution-NonCommercial). In practice: the code is free to read, modify, host, and redistribute — as long as you credit Movix and don't use it commercially. No hidden trackers, no silent telemetry: everything the client and the server do is verifiable."
+    },
+    {
+     "kind": "title",
+     "text": "What's in the repo?"
+    },
+    {
+     "kind": "text",
+     "text": "The MovixOpenSource monorepo contains everything: the React/Vite frontend (src/ folder), the Node.js and Python APIs (API/ folder — Express for the main one, aiohttp for the embed proxies, Socket.IO for WatchParty), the Chrome MV3 / Firefox MV2 / Tampermonkey userscript extensions (extension/ and userscript/ folders), the Android WebView app (app/ folder), the WatchParty sync engine written in Rust compiled to WebAssembly (wasm/watchparty-sync/ folder), the Cloudflare Workers for CORS relays (cloudflareproxy/ folder), and the Discord Rich Presence plugin (PreMid/ folder)."
+    },
+    {
+     "kind": "title",
+     "text": "Why open-source?"
+    },
+    {
+     "kind": "text",
+     "text": "Transparency first: you can verify what your browser runs and what the server stores. Your BIP39 account (12-word seed) is handled client-side — the server never sees your seed, and you can go read the code to prove it. Resilience next: if the main domain goes down or if Movix disappears, anyone can clone, build, and host. The project doesn't depend on any proprietary service to run. Trust last: many streaming platforms are closed and opaque — here everything is auditable, and every commit is public."
+    },
+    {
+     "kind": "title",
+     "text": "Self-host your own instance"
+    },
+    {
+     "kind": "text",
+     "text": "You can clone the repo and run Movix locally or on your own server. The README and CLAUDE.md at the root document the stack, env vars (~100 for the main API), commands (npm run dev for the frontend on :3000, node server.js for the main API on :25565, python server.py for the embed proxies on :25569, etc.) and the service architecture. You'll need MySQL, Redis, and TMDB / Turnstile / Discord&Google OAuth keys depending on what you enable. The instance you spin up is fully independent of {{currentDomain}} — your users, your database, your control."
+    },
+    {
+     "kind": "title",
+     "text": "Contribute"
+    },
+    {
+     "kind": "text",
+     "text": "PRs are welcome on the GitHub repo. Bugs, translations (especially English — French is the primary language, many EN strings still need polish), new sources, UX improvements, new tutorials to add to the hub: all helpful. For small fixes, PR directly. For big architecture changes, open an issue first so we can talk it through before you spend three days on it."
+    },
+    {
+     "kind": "title",
+     "text": "What the license does NOT allow"
+    },
+    {
+     "kind": "text",
+     "text": "The CC BY-NC 4.0 license forbids commercial use. In practice: no reselling access, no monetization via aggressive ads, no disguised clone behind a paywall. Free self-hosting for you and your friends: yes. Paid self-hosting to make money: no. Attribution (\"based on Movix, link to the repo\") is also mandatory — silent forks are forbidden."
+    }
+   ]
+  },
+  {
+   "slug": "vip",
+   "title": "Become VIP",
+   "detail": "Donate from €5 (gift card, bank card or crypto) and get VIP as a thank-you: ad-free players, debrider.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix is free. Donations pay for servers, metadata APIs, paid sources and development. To thank you, every donation gives you VIP, which unlocks exclusive features. Everything happens on the /vip page."
+    },
+    {
+     "kind": "title",
+     "text": "What your VIP unlocks"
+    },
+    {
+     "kind": "text",
+     "text": "Ad-free players (no more pre-roll iframe ads), new WatchParty-compatible Nexus and Bravo players, more content requests to the team, VIP badge in comments, and the built-in Debrid service to generate direct 1fichier links with no wait and no captcha (subject to availability)."
+    },
+    {
+     "kind": "title",
+     "text": "How much VIP for your donation?"
+    },
+    {
+     "kind": "text",
+     "text": "The rule is simple: €5 = 1 year of VIP. Give any amount you like; the duration is counted in whole months (rounded up). The current rule is always shown on the donation page. It's a one-time donation, not a subscription."
+    },
+    {
+     "kind": "row",
+     "text": "Your donation",
+     "more": "VIP thank-you"
+    },
+    {
+     "kind": "row",
+     "text": "€5",
+     "more": "1 year"
+    },
+    {
+     "kind": "row",
+     "text": "€7",
+     "more": "17 months"
+    },
+    {
+     "kind": "row",
+     "text": "€10",
+     "more": "2 years"
+    },
+    {
+     "kind": "row",
+     "text": "€15",
+     "more": "3 years"
+    },
+    {
+     "kind": "row",
+     "text": "€20",
+     "more": "4 years"
+    },
+    {
+     "kind": "title",
+     "text": "Ways to donate"
+    },
+    {
+     "kind": "text",
+     "text": "Gift card: no bank card needed, the accepted cards are listed on the donation page (see below). Bank card: through CryptoGate (card, Apple Pay, Google Pay or crypto). An email is required for the receipt; it isn't linked to your Movix account. Bitcoin (BTC) and Litecoin (LTC): sent straight from your wallet. The available options may change from time to time."
+    },
+    {
+     "kind": "title",
+     "text": "How to donate"
+    },
+    {
+     "kind": "step",
+     "text": "Go to /vip and pick an amount: the page instantly shows the VIP you get as a thank-you."
+    },
+    {
+     "kind": "step",
+     "text": "Pick « For me » or « To offer », then how to donate (gift card, bank card, BTC or LTC)."
+    },
+    {
+     "kind": "step",
+     "text": "By bank card, you finish on CryptoGate's secure page. In BTC or LTC, scan the QR code or copy the address and the exact amount."
+    },
+    {
+     "kind": "step",
+     "text": "Your follow-up page updates on its own. As soon as the donation arrives (instantly by card, after 1 to 3 confirmations in crypto), your VIP key shows up there: just activate it."
+    },
+    {
+     "kind": "title",
+     "text": "Donate with a gift card (no bank card)"
+    },
+    {
+     "kind": "text",
+     "text": "The accepted gift cards (listed on the donation page) are sold almost everywhere: tobacco shops, supermarkets, petrol stations or online. For Paysafecard, buy it in a shop or on another website, but not on paysafecard.com: a card bought there can only be used by your own Paysafecard account. Buy a card of any amount, then send us its code through one of the contacts shown on the /vip page (email, Discord, Telegram or Matrix). We check the card by hand, then email you your VIP key as a thank-you. Gift cards are for your own VIP: to offer VIP, use a bank card or crypto. Never send a card code anywhere other than these contacts."
+    },
+    {
+     "kind": "title",
+     "text": "Offer VIP to someone"
+    },
+    {
+     "kind": "text",
+     "text": "On the /vip page, choose « To offer », then a bank card or crypto (gift cards aren't offered for this): instead of a key for you, Movix gives you a gift link to send. The person opens the link, unseals their gift card and gets their VIP key. Handy to offer VIP without knowing their Movix account."
+    },
+    {
+     "kind": "title",
+     "text": "My donations"
+    },
+    {
+     "kind": "text",
+     "text": "All your donations show up on /vip/invoices: amount, date, method, status and a link to their follow-up page. Keep that link: it's where your key appears, and it's your proof if you contact support."
+    },
+    {
+     "kind": "title",
+     "text": "Refunds"
+    },
+    {
+     "kind": "text",
+     "text": "A donation is final: there are no refunds, by card or in crypto. If it's your first time, start with €5 to check that VIP activates properly on your account. Rather try first? Write to us on Matrix: we can enable a free trial of about 3 days."
+    }
+   ]
+  },
+  {
+   "slug": "debrid",
+   "title": "Debrid 1fichier links",
+   "detail": "VIP feature: direct, full-speed downloads with no wait, no captcha — via Real-Debrid / Deepbrid / DebridR.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "The Movix debrider takes a 1fichier link (the kind that normally forces you to wait 30 seconds + solve a captcha + download at 200 KB/s without a premium account) and returns a full-speed direct download link. Movix doesn't resell premium access — we relay your request to multiple debrider services (Real-Debrid, Deepbrid, DebridR) and return the best result."
+    },
+    {
+     "kind": "title",
+     "text": "Prerequisite: VIP access"
+    },
+    {
+     "kind": "text",
+     "text": "The debrider is a VIP-exclusive feature. No VIP = greyed-out button + 'Become VIP' popup. The Real-Debrid / Deepbrid API keys Movix uses are paid server-side, and debriding consumes quota — that's why it's limited to accounts that support the project."
+    },
+    {
+     "kind": "title",
+     "text": "Supported hosts"
+    },
+    {
+     "kind": "text",
+     "text": "Only 1fichier is currently supported on Movix (it's the most common in the download-link ecosystem). The backend providers can technically handle Uptobox, Rapidgator, Turbobit, Nitroflare, Mega, etc., but the Movix UI currently only exposes 1fichier. Hosts like Dropgalaxy, Fileal, Filedot, Filespace, Gigapeta, Katfile, Worldbytez are NOT supported (quotas exhausted or unreliable)."
+    },
+    {
+     "kind": "title",
+     "text": "Picking a provider"
+    },
+    {
+     "kind": "text",
+     "text": "The enabled debriders appear in the list: Real-Debrid (link generated Movix proxy-side — the most stable), Deepbrid (alternate fallback) and DebridR. If one crashes (exhausted quota, expired key), try the others: they often use different account pools."
+    },
+    {
+     "kind": "title",
+     "text": "How to debrid"
+    },
+    {
+     "kind": "step",
+     "text": "Go to /debrid from the menu or from a 'Debrid' button on the download page."
+    },
+    {
+     "kind": "step",
+     "text": "Paste your 1fichier link (e.g. https://1fichier.com/?abc123) into the field."
+    },
+    {
+     "kind": "step",
+     "text": "Pick a provider (Real-Debrid by default), then click 'Debrid'."
+    },
+    {
+     "kind": "step",
+     "text": "The direct link shows up in seconds — click 'Download the file' to start the full-speed download, or copy the link to pass it to your download manager (JDownloader, etc.)."
+    },
+    {
+     "kind": "title",
+     "text": "History"
+    },
+    {
+     "kind": "text",
+     "text": "The last 50 debrided links are stored locally (localStorage) — no server-side history, no tracking. You can re-debrid an old link (the direct link expires after a few hours provider-side; re-debriding regenerates a fresh one), remove it from history, or clear everything at once."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Direct links expire provider-side (typically 3-24h). Debriding consumes Movix-side quota — in case of abusive usage, a rate-limit may kick in. The provider can also temporarily crash if its upstream premium accounts run out of quota. If you hit a repeated error, wait 10 minutes and retry with another provider."
+    }
+   ]
+  },
+  {
+   "slug": "telechargement",
+   "title": "Download a movie / episode",
+   "detail": "Grab the download links from the detail page, with or without debrid.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "On a movie or show page, the 'Download' button takes you to a dedicated page (/download/movie/:id or /download/tv/:id) that aggregates links from multiple hosting providers (1fichier, Sendcm, DarkiBox, etc.) with quality, language, subtitles and size. It's complementary to streaming: useful for keeping a local copy, watching offline on a flight, or bypassing a stream issue."
+    },
+    {
+     "kind": "title",
+     "text": "How to download"
+    },
+    {
+     "kind": "step",
+     "text": "Go to a movie or show detail page, click the 'Download' button (down-arrow icon)."
+    },
+    {
+     "kind": "step",
+     "text": "For a series: pick the season then the episode. For a movie: the page shows the available links directly."
+    },
+    {
+     "kind": "step",
+     "text": "Pick a link based on quality (480p, 720p, 1080p, 4K), language (VF, VOSTFR, Multi) and host."
+    },
+    {
+     "kind": "step",
+     "text": "Click the link — you're redirected to the provider's download page. Follow its instructions (free wait, or premium/debrid access if you have VIP)."
+    },
+    {
+     "kind": "title",
+     "text": "Available hosts"
+    },
+    {
+     "kind": "text",
+     "text": "The main providers are 1fichier (very common, supports Movix debriding), Sendcm, DarkiBox, and occasionally others depending on the source. Availability depends on the original uploader — not every title is on every host."
+    },
+    {
+     "kind": "title",
+     "text": "Speed it up with VIP debrider"
+    },
+    {
+     "kind": "text",
+     "text": "For 1fichier links, if you're VIP, use the built-in 'Debrid' button: it turns the link into a full-speed direct download, with no 30-second wait and no captcha. See the debrider tutorial for details. For other hosts (Sendcm, DarkiBox), there's no Movix debriding — you go through the free wait or use an external premium account."
+    },
+    {
+     "kind": "title",
+     "text": "Series specifics"
+    },
+    {
+     "kind": "text",
+     "text": "For series, the page shows available seasons and episodes with their links. Each episode can have multiple qualities/languages. Recent seasons may be missing episodes — that just means the uploader hasn't published the release on tracked hosts yet."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Links can expire (file removed host-side, anti-piracy policy change). Some providers geoblock — a VPN solves that. Non-VIP users may have to watch an ad before decoded links are revealed."
+    }
+   ]
+  },
+  {
+   "slug": "miroirs",
+   "title": "The site won't open — which mirror?",
+   "detail": "How Movix auto-redirects you to an alive domain, and where to find the official list.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "French ISPs (Orange, SFR, Free, Bouygues) regularly block Movix domains on ARCOM orders. To keep you connected through blocks, Movix installs a service worker in your browser that detects network failure and automatically redirects you to a still-alive mirror — no manual URL lookup needed."
+    },
+    {
+     "kind": "title",
+     "text": "How the redirect works"
+    },
+    {
+     "kind": "text",
+     "text": "When you visit {{currentDomain}}, a service worker (a silent piece of code) installs in your browser. If {{currentDomain}} later becomes unreachable (3-second timeout or DNS error), the service worker fetches the alive-mirror list from an external non-blocked source (rentry.co/movix, a pastebin service hosted outside France) and redirects you to the first available mirror. Transparent, instant, zero config."
+    },
+    {
+     "kind": "title",
+     "text": "Where to see the official list"
+    },
+    {
+     "kind": "text",
+     "text": "Two places publish the canonical alive-mirror list: [movix.online](https://movix.online) (domain status with real-time up/down indicator) and [rentry.co/movix](https://rentry.co/movix) (raw list, edited by the Movix team, always current). If you doubt a URL claiming to be Movix, check it against one of these — anything NOT on the list is a fake (sacrificial domains designed to fool anti-piracy bots, or phishing attempts)."
+    },
+    {
+     "kind": "title",
+     "text": "New phone / new browser — the redirect doesn't kick in"
+    },
+    {
+     "kind": "text",
+     "text": "The service worker can only redirect you if it's been installed at least once before the block. On a brand-new device that has never visited {{currentDomain}}, if the domain is already ISP-blocked, you'll hit an ISP error page with no redirect. Solution: open movix.online or rentry.co/movix from any browser (those pages are hosted outside the ISP block), grab an alive mirror, and visit it. Or join [Matrix #groupe-ix](https://matrix.to/#/%23groupe-ix:matrix.org) where the list is always up to date."
+    },
+    {
+     "kind": "title",
+     "text": "How often things change"
+    },
+    {
+     "kind": "text",
+     "text": "A domain can go down overnight (new ARCOM order) or stay stable for months. The team rotates multiple domains in parallel — when one goes down, another takes over automatically. The rentry.co list is updated within 24h of any change."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "The service worker caches its internal config for 24h — so if you add a brand-new mirror on rentry, existing clients see it within 24h max. If your ISP ALSO blocks rentry.co or movix.online (rare but possible), the fallback breaks entirely: route through Matrix or use an alternate DNS like 1.1.1.1 (see the DNS tutorial). The service worker doesn't always work in private browsing — use a regular tab."
+    }
+   ]
+  },
+  {
+   "slug": "live-tv",
+   "title": "Live TV — channels and sports",
+   "detail": "Watch TF1, M6, BFM, live football matches and international sports sources.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "The Live TV page aggregates live television channels (generalist, news, cinema, sport, kids) and international sports streams (football, basketball, rugby, tennis, combat, motorsport). Some of it is free to all, the rest is VIP-gated depending on the source."
+    },
+    {
+     "kind": "title",
+     "text": "Available sources"
+    },
+    {
+     "kind": "text",
+     "text": "Northlive (free, generalist French channels + sport + cinema), Vavoo (free mix of international channels), Sports matches (catalog of live matches — football and other sports). They are open to everyone."
+    },
+    {
+     "kind": "title",
+     "text": "Channel categories"
+    },
+    {
+     "kind": "text",
+     "text": "Channels are grouped by category — you can filter in the catalog to find what you're looking for."
+    },
+    {
+     "kind": "row",
+     "text": "Category",
+     "more": "Example channels / content"
+    },
+    {
+     "kind": "row",
+     "text": "Generalist",
+     "more": "TF1, M6, France 2, France 3, northlive channels"
+    },
+    {
+     "kind": "row",
+     "text": "Cinema",
+     "more": "Ciné+, OCS, northlive cinema channels"
+    },
+    {
+     "kind": "row",
+     "text": "News",
+     "more": "BFMTV, CNews, LCI, France Info, Euronews"
+    },
+    {
+     "kind": "row",
+     "text": "Sports",
+     "more": "Football (Ligue 1, Champions League), basketball NBA/Euroleague, rugby, tennis, F1, MotoGP, boxing"
+    },
+    {
+     "kind": "row",
+     "text": "Kids",
+     "more": "Gulli, Tiji, Disney Channel, Cartoon Network, WiFlix kids"
+    },
+    {
+     "kind": "row",
+     "text": "Music",
+     "more": "MTV, M6 Music, NRJ Hits, Trace"
+    },
+    {
+     "kind": "row",
+     "text": "Documentaries",
+     "more": "RMC Découverte, Ushuaïa TV, Planète+, WiFlix documentary channels"
+    },
+    {
+     "kind": "title",
+     "text": "Live sport matches"
+    },
+    {
+     "kind": "text",
+     "text": "The LiveTV source publishes the day's matches with kickoff time, competition and a link to the live stream. A 'LIVE' badge appears when the match is in progress. Very useful for Ligue 1 or Champions League matches broadcast on paid channels (Canal+, DAZN, beIN). Quality and stability depend on the upstream provider — this is unofficial streaming, so sometimes unstable."
+    },
+    {
+     "kind": "title",
+     "text": "Favorites"
+    },
+    {
+     "kind": "text",
+     "text": "You can mark any channel or source as a favorite (star icon). The favorites list is stored locally in your browser (localStorage) — it doesn't sync across devices for now. Handy to quickly get back to your regular channels without re-searching."
+    },
+    {
+     "kind": "title",
+     "text": "Some sources require the extension"
+    },
+    {
+     "kind": "text",
+     "text": "A few Live TV sources (WiFlix and some LiveTV sport streams) require the Movix browser extension to extract the stream — otherwise the page shows an 'Extension required' message. The Android app already embeds the extension by default, nothing to install in that case."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Variable stability: live TV streams are relayed from third-party sources that can drop without notice. Quality ranges from 480p to 1080p depending on source. Some French channels (particularly sport) geoblock to France — no issue if you're in France. Outside, use a VPN or a DNS like 1.1.1.1. Channels have no age rating: Live TV is hidden for age-restricted profiles. Live matches can lag 10-60 seconds behind the official broadcast — that's the cost of rebroadcasting."
+    }
+   ]
+  },
+  {
+   "slug": "extraction",
+   "title": "Control the extractors",
+   "detail": "Disable individual m3u8 hosters (Voe, Uqload…) or Live TV sources.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix uses 'extractors' to fetch the video stream (m3u8) from each hoster — Voe, Uqload, Sibnet, Vidmoly, Vidzy, Fsvid, Doodstream, SeekStreaming — and from Live TV sources (Northlive, Vavoo, Sports matches). You can disable each one individually when an extractor breaks, slows down, or if you'd rather play that hoster as a plain iframe."
+    },
+    {
+     "kind": "title",
+     "text": "Where to find it"
+    },
+    {
+     "kind": "text",
+     "text": "Go to Settings → Extractors. Two distinct cards: m3u8 Extractors (movies & series) and Live TV Sources. Each card has a master toggle to enable/disable everything in one click, plus one toggle per service."
+    },
+    {
+     "kind": "title",
+     "text": "How it works"
+    },
+    {
+     "kind": "step",
+     "text": "Disable an extractor via its toggle. The site filters that extractor instantly — the next source attempt will skip it."
+    },
+    {
+     "kind": "step",
+     "text": "The Chrome / Firefox extension and the userscript receive the setting automatically (sync via postMessage). No need to configure each side separately."
+    },
+    {
+     "kind": "step",
+     "text": "The category-level master toggle lets you mass-switch — handy to test if an issue comes from the m3u8 category or the Live TV category."
+    },
+    {
+     "kind": "title",
+     "text": "Cache & session stats"
+    },
+    {
+     "kind": "text",
+     "text": "If the extension is installed, a counter shows the number of session extractions per hoster ('12 extractions') along with the cached entry count. The 'Clear cache' button purges the streams cached by the extension — useful if a stream broke and you want to force a fresh extraction."
+    },
+    {
+     "kind": "title",
+     "text": "If the extension isn't detected"
+    },
+    {
+     "kind": "text",
+     "text": "Toggles still work (they write to localStorage), but stats and cache are hidden. When you install the extension later, your preferences are automatically pushed back — nothing to reconfigure."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Disabling an extractor doesn't break anything as long as other sources are available: the player tries the next one. If you disable everything in a category and no alternative source works, the player shows 'no player available'. Extractions in flight at the moment of the toggle are not cancelled — the setting applies to the next one."
+    }
+   ]
+  },
+  {
+   "slug": "priorite-sources",
+   "title": "Source priority",
+   "detail": "Reorder sources and hosters, pin your favorites, create custom hosters.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and picks one: your preferred language first, then a source in 720p or higher. The source order breaks ties, and a pinned source goes first. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home."
+    },
+    {
+     "kind": "title",
+     "text": "Where to find it"
+    },
+    {
+     "kind": "text",
+     "text": "Go to Settings → Priority. Two tabs: Movies & Series on one side, Anime on the other (anime is sorted by language: VF, VOSTFR, VJ, VA…). Each tab has a Sources list (top-level) and a Hoster Order list (Voe, Uqload, etc.)."
+    },
+    {
+     "kind": "title",
+     "text": "The 4 main actions"
+    },
+    {
+     "kind": "step",
+     "text": "Drag-and-drop: grab the handle on the left of a source to move it up or down. Changes are saved instantly."
+    },
+    {
+     "kind": "step",
+     "text": "On/off toggle: completely disable a top-level source (FStream, Lynx, etc.) — it will never be tried. Individual hosters (Voe, Uqload…) are managed from Settings → Extractors, not here."
+    },
+    {
+     "kind": "step",
+     "text": "Pin : pin a source as #1. It moves to the top, and a snapshot of the pre-pin order is kept. Click again = unpin and restore order. Manual drag = pin auto-cleared."
+    },
+    {
+     "kind": "step",
+     "text": "Per-source override: click the icon on a source to open a modal that lets you define a hoster order specific to THAT source (e.g. 'in Lynx I prefer Uqload > Voe', but everywhere else keep the global order)."
+    },
+    {
+     "kind": "title",
+     "text": "The pin, cross-UI"
+    },
+    {
+     "kind": "text",
+     "text": "The pin doesn't only live in Settings: you'll find it directly in the player (on source selection buttons) and in the HLS player's Servers menu (on each hoster). Pinning from the player → the Settings page reflects immediately, and vice versa. Only one active pin per category (sources / hosters)."
+    },
+    {
+     "kind": "title",
+     "text": "Overrides — order per source"
+    },
+    {
+     "kind": "text",
+     "text": "Clicking opens a modal with a 'Use global order' switch. Disable it to define a custom hoster order for THIS context only. Concrete example: Uqload is faster than Voe on Lynx at home, but Voe is still better everywhere else → make a Lynx override without touching the global order."
+    },
+    {
+     "kind": "title",
+     "text": "Custom hosters & regex (advanced)"
+    },
+    {
+     "kind": "text",
+     "text": "Collapsible section at the bottom of the panel. Two capabilities: add domain patterns to built-in hosters (e.g. a brand-new Voe mirror on a new domain → add the regex and Movix detects it as Voe); create custom hosters with their name and regex patterns. A custom hoster without a backend extractor plays as an iframe (no extracted m3u8, no unified quality menu — [iframe] badge shown in the list). Limit: 20 patterns max per hoster, live regex validation."
+    },
+    {
+     "kind": "title",
+     "text": "Reset — per section or global"
+    },
+    {
+     "kind": "text",
+     "text": "Each sub-section has its own icon: Sources, Hoster Order, Overrides, Custom Hosters. The 'Reset all' button at the top of the panel resets everything after confirmation. Each reset triggers a Sonner toast with a 5s Undo button that exactly restores the pre-reset state — in case of a misclick."
+    },
+    {
+     "kind": "title",
+     "text": "Extension sync & multi-tab"
+    },
+    {
+     "kind": "text",
+     "text": "The order is automatically pushed to the Chrome / Firefox extension and the userscript via postMessage (SET\\_SOURCE\\_PRIORITY handler). Multi-tab: a change in one tab is reflected in the others via the 'storage' event. The Movix backend also syncs your preferences if you're logged in (generic /api/sync mechanism, nothing to configure)."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Live TV is not affected — channels have their own independent fallback logic. No priority per individual movie or episode: only one global order per category (Movies & Series / Anime). Custom hosters without a backend extractor only play as iframes (no Movix quality controls). An old extension without the SET\\_SOURCE\\_PRIORITY handler silently ignores the setting (backward compat OK)."
+    }
+   ]
+  },
+  {
+   "slug": "dernier-lecteur",
+   "title": "Remember the last player",
+   "detail": "Automatically reuse the player you just used on the next content.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "This option keeps track of the last player (Darkino, FStream, Lynx, Omega, Bravo, Viper, Vox, Frembed, Nexus, MP4, Movix Player…) that you manually picked from the source menu. When enabled, the next movie or episode tries to reuse that same player as long as it's available for the content — otherwise Movix falls back to your usual source priority order."
+    },
+    {
+     "kind": "title",
+     "text": "How to enable it"
+    },
+    {
+     "kind": "text",
+     "text": "Go to Settings → Source priority. The toggle labelled \"Remember last chosen player\" sits right above the priority panel. Flip it on and you're done: your selection is saved every time you change the player from the Servers menu. Off by default (opt-in)."
+    },
+    {
+     "kind": "title",
+     "text": "Priority over the source order"
+    },
+    {
+     "kind": "text",
+     "text": "When the option is enabled and a last player is remembered, it wins over the user-defined source order in the priority panel . So even if Darkino sits at the top of your list, if you just watched an episode with FStream and FStream is available on the next one, FStream is reused."
+    },
+    {
+     "kind": "title",
+     "text": "When the player isn't available"
+    },
+    {
+     "kind": "text",
+     "text": "If the remembered player isn't available for the new content (e.g. you were on Darkino but the movie has no Darkino version), Movix automatically falls back to your standard priority order — as if the option wasn't enabled for this specific content."
+    },
+    {
+     "kind": "title",
+     "text": "Limits"
+    },
+    {
+     "kind": "text",
+     "text": "Tracking only triggers when you manually pick a player from the Servers menu. Automatic fallbacks on error are NOT remembered — so Movix doesn't memorise a backup player that doesn't reflect your intent. The memory is global (not per movie): only one player is kept at a time, the most recent one. No hoster granularity (Voe / Uqload…): only the top-level player is remembered."
+    }
+   ]
+  },
+  {
+   "slug": "apparence",
+   "title": "Customize the appearance",
+   "detail": "Background style and color, smooth scroll, scroll memory, visual effects.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Settings → Appearance gathers all visual customization options for Movix. Everything is stored locally in your browser (localStorage) — nothing is sent to the server, so each device can have its own setup."
+    },
+    {
+     "kind": "title",
+     "text": "Background style"
+    },
+    {
+     "kind": "text",
+     "text": "Three modes: Combined (static background + light animations, default), Static (just the squares pattern, most performant), Animated (full animation, more demanding). If you feel micro-stutters on a modest device, switch to Static — it frees up significant GPU load."
+    },
+    {
+     "kind": "title",
+     "text": "Squares color & size"
+    },
+    {
+     "kind": "text",
+     "text": "You can customize the background accent color via a dedicated color picker, and adjust the squares size with a slider. The smaller the squares, the finer and denser the pattern. Useful to fit your screen (a fine pattern on a large screen, or chunkier squares on mobile)."
+    },
+    {
+     "kind": "title",
+     "text": "Smooth scroll"
+    },
+    {
+     "kind": "text",
+     "text": "Enables inertia on mouse scroll (powered by Lenis). Three intensities: Standard (fast response, little glide), Fluid (balanced), Ultra fluid (heavy inertia, 'cinematic' feel). If you don't enjoy the gliding feel, fully disable — Movix falls back to native scroll. Note: smooth scroll is disabled by default on the Settings page itself to avoid interfering with side navigation."
+    },
+    {
+     "kind": "title",
+     "text": "Preserve scroll position"
+    },
+    {
+     "kind": "text",
+     "text": "Two distinct toggles. 'Preserve between pages' keeps your scroll position when navigating from one page to another (instead of jumping to top on each transition). 'Preserve on back' keeps the scroll when you go back (history). Useful to resume a catalog browsing session without losing your place."
+    },
+    {
+     "kind": "title",
+     "text": "UI sounds"
+    },
+    {
+     "kind": "text",
+     "text": "Enables micro UI sounds (click, hover, transitions). Disabled by default. No aggressive notification sounds — only discreet feedback."
+    },
+    {
+     "kind": "title",
+     "text": "Hide comments"
+    },
+    {
+     "kind": "text",
+     "text": "Hides the comments section on movie / series / anime pages. Useful to avoid spoilers or if you find it weighs the page down."
+    },
+    {
+     "kind": "title",
+     "text": "Home hero banner"
+    },
+    {
+     "kind": "text",
+     "text": "Hides the large cinematic carousel at the top of the home page (the auto-scrolling 'hero' that cycles through movies / series). Recommended if you're on a TV (Android TV, slow browser), a low-power device, or if you find the banner distracting — it eases GPU load and prevents freezes during home load. You then drop straight into the Trending, Top, Continue rows on open."
+    },
+    {
+     "kind": "title",
+     "text": "Ambient effects"
+    },
+    {
+     "kind": "text",
+     "text": "Snow, autumn leaves, rain, cherry blossom, popcorn, Halloween (candy snow, pumpkins, ghosts): tick one or several in the settings to mix them. Whatever falls settles on posters and along the bottom of the screen. The cursor pushes piles aside; clicking the snow makes a snowball to throw. Intensity, opacity, surfaces and melting are set in the same place."
+    },
+    {
+     "kind": "title",
+     "text": "Screensaver"
+    },
+    {
+     "kind": "text",
+     "text": "Displays a cinematic screensaver after a period of inactivity (mouse / keyboard). Two settings: the delay (30 s, 1, 2, 5 or 10 min) and the style — Cinematic carousel (full-screen movie / series backdrops cycling), or Favorite mosaic (animated grid of your favorited movies and series). The slightest mouse motion or key press dismisses it instantly. Useful in demo mode or when leaving Movix open on a TV."
+    },
+    {
+     "kind": "title",
+     "text": "Intro animation"
+    },
+    {
+     "kind": "text",
+     "text": "Enables a short Movix logo animation (about 3 s) when the site loads: the brackets snap onto the word, then open like a curtain onto the site. It plays every time the site loads, never during in-app navigation."
+    },
+    {
+     "kind": "title",
+     "text": "Sidebar indicator (Settings page)"
+    },
+    {
+     "kind": "text",
+     "text": "On the Settings page, a small vertical indicator slides along the sidebar to point at the active section as you scroll. If you find it distracting, the drag-axis is locked (vertical only) and the indicator does a clean fade-out when you click to navigate elsewhere."
+    },
+    {
+     "kind": "title",
+     "text": "Persistence & sync"
+    },
+    {
+     "kind": "text",
+     "text": "All these settings are local (your browser's localStorage): they are not synced across devices. If you use Movix on desktop + mobile, configure each device separately. If you link an account (BIP39 or OAuth), a future generic sync may include these preferences — for now they remain local by design."
+    }
+   ]
+  },
+  {
+   "slug": "fire-tv",
+   "title": "Movix TV on Fire TV",
+   "detail": "Fire TV Stick and Fire TV Cube: install Movix TV with Downloader and fix common issues.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix TV, the Movix app for TVs, installs from its APK file with the free Downloader app. This guide follows the TV app page step by step, with fixes for when things get stuck."
+    },
+    {
+     "kind": "title",
+     "text": "Before you start"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV works on the Fire TV Stick 3rd generation, Fire TV Stick Lite, Fire TV Stick 4K, Fire TV Stick 4K Max and Fire TV Cube. It doesn't work on recent Fire TV devices running Vega OS, such as the Fire TV Stick 4K Select or the 2026 Fire TV Stick HD. It doesn't work on the Fire TV Stick 2nd generation or older either. You need Android 7.1 or later. Allow about ten minutes, and keep this page open on your phone to follow along."
+    },
+    {
+     "kind": "title",
+     "text": "Install the app"
+    },
+    {
+     "kind": "step",
+     "text": "On your Fire TV home screen, open the magnifying glass (Search). Look for “Downloader” and install the app with the orange icon, by AFTVnews."
+    },
+    {
+     "kind": "step",
+     "text": "Go to Settings › My Fire TV › About. Depending on the version, “My Fire TV” may be called “Device & Software”."
+    },
+    {
+     "kind": "step",
+     "text": "Highlight your device name, then press OK 7 times. A message confirms that developer mode is on."
+    },
+    {
+     "kind": "step",
+     "text": "Go back to the previous menu, then open Developer Options › Install unknown apps. Turn on Downloader."
+    },
+    {
+     "kind": "step",
+     "text": "Open Downloader. On first launch, allow access to files."
+    },
+    {
+     "kind": "step",
+     "text": "In the field, type the Downloader code shown on the TV app page, or, failing that, the APK address. Press “Go”."
+    },
+    {
+     "kind": "step",
+     "text": "Once the file is downloaded, choose “Install”, then “Open”. Downloader then offers to delete the APK file: you can accept, the app stays installed."
+    },
+    {
+     "kind": "title",
+     "text": "Link your TV to your account"
+    },
+    {
+     "kind": "step",
+     "text": "On first launch, Movix TV shows a 5-character code and a QR code. If you choose “Later”, you'll find them in Settings › Account › “Connect my account”."
+    },
+    {
+     "kind": "step",
+     "text": "Scan the QR code with your phone, or type the code on the site's TV app page. Sign in to your account if the site asks you to."
+    },
+    {
+     "kind": "step",
+     "text": "Pick the profile to use on the TV, then tap “Connect the TV”. The code changes every 10 minutes: if it has expired, type the one shown now."
+    },
+    {
+     "kind": "text",
+     "text": "Once linked, the TV syncs resume points, history and watchlist with the site. It also imports the VIP status of the chosen profile. Without an account, the app works too. Another way to get VIP: enter a key in Settings › VIP key. To sign the TV out, remove it from your account sessions, in the site Settings. You can also choose “Log out” in Settings › Account on the TV."
+    },
+    {
+     "kind": "title",
+     "text": "Update the app"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV checks for updates on its own, at most once a day. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
+    },
+    {
+     "kind": "title",
+     "text": "Stuck?"
+    },
+    {
+     "kind": "text",
+     "text": "Find your problem or the message on screen: the fix is right below."
+    },
+    {
+     "kind": "title",
+     "text": "I can't find the options"
+    },
+    {
+     "kind": "text",
+     "text": "Depending on the version, “My Fire TV” may be called “Device & Software”. If “Developer Options” is missing, press OK 7 times again on the device name, in About. On older versions, turn on “Apps from Unknown Sources” instead."
+    },
+    {
+     "kind": "title",
+     "text": "The Downloader code doesn't work"
+    },
+    {
+     "kind": "text",
+     "text": "Type the APK address shown on the TV app page instead. Check every character: a single typo blocks the download."
+    },
+    {
+     "kind": "link",
+     "text": "Open the TV app page",
+     "url": "/app-tv#installer"
+    },
+    {
+     "kind": "title",
+     "text": "“There was a problem parsing the package”"
+    },
+    {
+     "kind": "text",
+     "text": "Either your Fire TV is too old: the app needs Android 7.1 or later, and doesn't work on the Fire TV Stick 2nd generation or older. Or the file is incomplete: delete it, then download it again with Downloader."
+    },
+    {
+     "kind": "title",
+     "text": "“App not installed”"
+    },
+    {
+     "kind": "text",
+     "text": "An older version of Movix TV may be installed with a different signature (the app's digital stamp). Uninstall it, then start the installation again. This message can also mean you're out of space: see the next point."
+    },
+    {
+     "kind": "title",
+     "text": "Not enough space"
+    },
+    {
+     "kind": "text",
+     "text": "A Fire TV Stick has little storage. Uninstall the apps you no longer use, then start the installation again. When Downloader offers to delete the APK file, accept: that frees up space too."
+    },
+    {
+     "kind": "title",
+     "text": "The video won't start"
+    },
+    {
+     "kind": "text",
+     "text": "In the player, open Settings › Source and pick another player. Do the same if you see “Unsupported format”. If nothing starts, choose “Open the web player”: it shows a mouse pointer you move with the arrow keys, and it blocks ads. With a VIP key, you also get the sources from the Movix server."
+    },
+    {
+     "kind": "link",
+     "text": "Become VIP",
+     "url": "/help/vip"
+    }
+   ]
+  },
+  {
+   "slug": "google-tv",
+   "title": "Movix TV on Google TV",
+   "detail": "Chromecast with Google TV and Google TV Streamer: install Movix TV and fix common issues.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix TV, the Movix app for TVs, installs outside the Play Store, from its APK file with the free Downloader app. This guide follows the TV app page step by step, with fixes for when things get stuck."
+    },
+    {
+     "kind": "title",
+     "text": "Before you start"
+    },
+    {
+     "kind": "text",
+     "text": "This guide covers the Chromecast with Google TV and the Google TV Streamer. A Chromecast without a remote can only cast: it can't install apps. For a branded TV running Google TV (Sony, TCL…), the menus differ a little: follow the Android TV guide instead. You need Android 7.1 or later. Allow about ten minutes, and keep this page open on your phone to follow along."
+    },
+    {
+     "kind": "title",
+     "text": "Install the app"
+    },
+    {
+     "kind": "step",
+     "text": "On the home screen, open Apps › Search for apps. Look for “Downloader” and install the app by AFTVnews."
+    },
+    {
+     "kind": "step",
+     "text": "Turn on developer mode: go to Settings › System › About, then press “Android TV OS build” 7 times. The name of this line can vary a little."
+    },
+    {
+     "kind": "step",
+     "text": "Go to Settings › Apps › Security & restrictions › Unknown sources, then turn on Downloader."
+    },
+    {
+     "kind": "step",
+     "text": "Open Downloader. On first launch, allow access to files."
+    },
+    {
+     "kind": "step",
+     "text": "In the field, type the Downloader code shown on the TV app page, or, failing that, the APK address. Press “Go”."
+    },
+    {
+     "kind": "step",
+     "text": "Once the file is downloaded, choose “Install”. If Play Protect shows “App blocked”, choose “More details”, then “Install anyway”."
+    },
+    {
+     "kind": "step",
+     "text": "Choose “Open”. Downloader then offers to delete the APK file: you can accept, the app stays installed."
+    },
+    {
+     "kind": "title",
+     "text": "Link your TV to your account"
+    },
+    {
+     "kind": "step",
+     "text": "On first launch, Movix TV shows a 5-character code and a QR code. If you choose “Later”, you'll find them in Settings › Account › “Connect my account”."
+    },
+    {
+     "kind": "step",
+     "text": "Scan the QR code with your phone, or type the code on the site's TV app page. Sign in to your account if the site asks you to."
+    },
+    {
+     "kind": "step",
+     "text": "Pick the profile to use on the TV, then tap “Connect the TV”. The code changes every 10 minutes: if it has expired, type the one shown now."
+    },
+    {
+     "kind": "text",
+     "text": "Once linked, the TV syncs resume points, history and watchlist with the site. It also imports the VIP status of the chosen profile. Without an account, the app works too. Another way to get VIP: enter a key in Settings › VIP key. To sign the TV out, remove it from your account sessions, in the site Settings. You can also choose “Log out” in Settings › Account on the TV."
+    },
+    {
+     "kind": "title",
+     "text": "Update the app"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV checks for updates on its own, at most once a day. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
+    },
+    {
+     "kind": "title",
+     "text": "Stuck?"
+    },
+    {
+     "kind": "text",
+     "text": "Find your problem or the message on screen: the fix is right below."
+    },
+    {
+     "kind": "title",
+     "text": "I can't find “Unknown sources”"
+    },
+    {
+     "kind": "text",
+     "text": "If the option is missing, turn on developer mode first: in Settings › System › About, press “Android TV OS build” 7 times, or a line with a similar name. Then go back to Settings › Apps › Security & restrictions."
+    },
+    {
+     "kind": "title",
+     "text": "The Downloader code doesn't work"
+    },
+    {
+     "kind": "text",
+     "text": "Type the APK address shown on the TV app page instead. Check every character: a single typo blocks the download."
+    },
+    {
+     "kind": "link",
+     "text": "Open the TV app page",
+     "url": "/app-tv#installer"
+    },
+    {
+     "kind": "title",
+     "text": "Play Protect shows “App blocked”"
+    },
+    {
+     "kind": "text",
+     "text": "That's normal for an app installed outside the Play Store. Choose “More details”, then “Install anyway”."
+    },
+    {
+     "kind": "title",
+     "text": "“There was a problem parsing the package”"
+    },
+    {
+     "kind": "text",
+     "text": "The file is probably incomplete: delete it, then download it again with Downloader. This message also shows up on devices running a version of Android older than 7.1."
+    },
+    {
+     "kind": "title",
+     "text": "“App not installed”"
+    },
+    {
+     "kind": "text",
+     "text": "An older version of Movix TV may be installed with a different signature (the app's digital stamp). Uninstall it, then start the installation again. This message can also mean you're out of space: uninstall the apps you no longer use."
+    },
+    {
+     "kind": "title",
+     "text": "The video won't start"
+    },
+    {
+     "kind": "text",
+     "text": "In the player, open Settings › Source and pick another player. Do the same if you see “Unsupported format”. If nothing starts, choose “Open the web player”: it shows a mouse pointer you move with the arrow keys, and it blocks ads. With a VIP key, you also get the sources from the Movix server."
+    },
+    {
+     "kind": "link",
+     "text": "Become VIP",
+     "url": "/help/vip"
+    }
+   ]
+  },
+  {
+   "slug": "android-tv",
+   "title": "Movix TV on Android TV",
+   "detail": "Sony, Philips, TCL and Xiaomi TVs, Android boxes: install Movix TV and fix common issues.",
+   "parts": [
+    {
+     "kind": "text",
+     "text": "Movix TV, the Movix app for TVs, installs outside the Play Store, from its APK file with the free Downloader app. This guide follows the TV app page step by step, with fixes for when things get stuck."
+    },
+    {
+     "kind": "title",
+     "text": "Before you start"
+    },
+    {
+     "kind": "text",
+     "text": "This guide covers TVs running Android TV or Google TV (Sony, Philips, TCL, Xiaomi…) and Android boxes: Mi Box, Nvidia Shield, Freebox Pop and Freebox Ultra. For a Chromecast with Google TV, follow the Google TV guide instead. You need Android 7.1 or later. Not compatible: Samsung (Tizen), LG (webOS), Hisense (VIDAA) and Panasonic (My Home Screen) TVs, Roku, Apple TV and game consoles. Menus change from brand to brand: if a path doesn't match, see “Stuck?” at the bottom. Allow about ten minutes, and keep this page open on your phone to follow along."
+    },
+    {
+     "kind": "title",
+     "text": "Install the app"
+    },
+    {
+     "kind": "step",
+     "text": "Open the Play Store on your TV or box. Look for “Downloader” and install the app by AFTVnews."
+    },
+    {
+     "kind": "step",
+     "text": "Go to Settings › Device Preferences › Security & restrictions › Unknown sources. It's the most common path on Android TV 8 to 10. Otherwise, see “Stuck?” below."
+    },
+    {
+     "kind": "step",
+     "text": "Turn on Downloader in the list."
+    },
+    {
+     "kind": "step",
+     "text": "Open Downloader. On first launch, allow access to files."
+    },
+    {
+     "kind": "step",
+     "text": "In the field, type the Downloader code shown on the TV app page, or, failing that, the APK address. Press “Go”."
+    },
+    {
+     "kind": "step",
+     "text": "Once the file is downloaded, choose “Install”. If Play Protect shows “App blocked”, choose “More details”, then “Install anyway”."
+    },
+    {
+     "kind": "step",
+     "text": "Choose “Open”. Downloader then offers to delete the APK file: you can accept, the app stays installed."
+    },
+    {
+     "kind": "title",
+     "text": "Link your TV to your account"
+    },
+    {
+     "kind": "step",
+     "text": "On first launch, Movix TV shows a 5-character code and a QR code. If you choose “Later”, you'll find them in Settings › Account › “Connect my account”."
+    },
+    {
+     "kind": "step",
+     "text": "Scan the QR code with your phone, or type the code on the site's TV app page. Sign in to your account if the site asks you to."
+    },
+    {
+     "kind": "step",
+     "text": "Pick the profile to use on the TV, then tap “Connect the TV”. The code changes every 10 minutes: if it has expired, type the one shown now."
+    },
+    {
+     "kind": "text",
+     "text": "Once linked, the TV syncs resume points, history and watchlist with the site. It also imports the VIP status of the chosen profile. Without an account, the app works too. Another way to get VIP: enter a key in Settings › VIP key. To sign the TV out, remove it from your account sessions, in the site Settings. You can also choose “Log out” in Settings › Account on the TV."
+    },
+    {
+     "kind": "title",
+     "text": "Update the app"
+    },
+    {
+     "kind": "text",
+     "text": "Movix TV checks for updates on its own, at most once a day. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
+    },
+    {
+     "kind": "title",
+     "text": "Stuck?"
+    },
+    {
+     "kind": "text",
+     "text": "Find your problem or the message on screen: the fix is right below."
+    },
+    {
+     "kind": "title",
+     "text": "I can't find “Unknown sources”"
+    },
+    {
+     "kind": "text",
+     "text": "The path depends on the brand. Try Settings › Apps › Security & restrictions, or Settings › Apps › Special app access › Install unknown apps. If the option is missing everywhere, turn on developer mode first: in About, press “Build” 7 times, then try again."
+    },
+    {
+     "kind": "title",
+     "text": "The Downloader code doesn't work"
+    },
+    {
+     "kind": "text",
+     "text": "Type the APK address shown on the TV app page instead. Check every character: a single typo blocks the download."
+    },
+    {
+     "kind": "link",
+     "text": "Open the TV app page",
+     "url": "/app-tv#installer"
+    },
+    {
+     "kind": "title",
+     "text": "Play Protect shows “App blocked”"
+    },
+    {
+     "kind": "text",
+     "text": "That's normal for an app installed outside the Play Store. Choose “More details”, then “Install anyway”."
+    },
+    {
+     "kind": "title",
+     "text": "“There was a problem parsing the package”"
+    },
+    {
+     "kind": "text",
+     "text": "Your TV or box may run a version of Android older than 7.1: check in About. Otherwise, the file is incomplete: delete it, then download it again with Downloader."
+    },
+    {
+     "kind": "title",
+     "text": "“App not installed”"
+    },
+    {
+     "kind": "text",
+     "text": "An older version of Movix TV may be installed with a different signature (the app's digital stamp). Uninstall it, then start the installation again. This message can also mean you're out of space: uninstall the apps you no longer use."
+    },
+    {
+     "kind": "title",
+     "text": "The video won't start"
+    },
+    {
+     "kind": "text",
+     "text": "In the player, open Settings › Source and pick another player. Do the same if you see “Unsupported format”. If nothing starts, choose “Open the web player”: it shows a mouse pointer you move with the arrow keys, and it blocks ads. With a VIP key, you also get the sources from the Movix server."
+    },
+    {
+     "kind": "link",
+     "text": "Become VIP",
+     "url": "/help/vip"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+name: controles-avant
+description: Partie de l’essai groupé
+runs:
+  using: composite
+  steps:
+    - name: Make sure a tvOS simulator exists
+      shell: bash
+      run: |
+        if ! xcrun simctl list runtimes available | grep -q tvOS; then
+          xcodebuild -downloadPlatform tvOS
+        fi
+        DEVICE="$(xcrun simctl list devices available | grep -m1 -E '^\s+Apple TV' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')"
+        if [ -z "$DEVICE" ]; then
+          RUNTIME="$(xcrun simctl list runtimes available | grep tvOS | tail -n 1 | sed -E 's/.* - (com\.apple\.CoreSimulator\.SimRuntime\.tvOS-[0-9-]+).*/\1/')"
+          DEVICE="$(xcrun simctl create 'Apple TV CI' com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$RUNTIME")"
+        fi
+        echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+
+    - name: Build and run the unit tests
+      working-directory: app-tvos
+      shell: bash
+      run: |
+        set -o pipefail
+        xcodebuild test \
+          -project MovixTV.xcodeproj \
+          -scheme MovixTV \
+          -destination "platform=tvOS Simulator,id=$DEVICE" \
+          -derivedDataPath build/DerivedData \
+          CODE_SIGNING_ALLOWED=NO
+
+    - name: Check that every string has an English translation
+      shell: bash
+      run: python3 app-tvos/scripts/check-strings.py app-tvos/build/DerivedData
+
+    - name: Check that the keyword list matches the site
+      shell: bash
+      run: |
+        python3 app-tvos/scripts/export-keywords.py
+        git diff --exit-code -- app-tvos/MovixTV/Resources/keywords.json
+

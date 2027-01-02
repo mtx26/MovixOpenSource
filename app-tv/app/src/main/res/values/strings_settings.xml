@@ -3,16 +3,17 @@
 <resources>
     <!-- Qui regarde ? -->
     <string name="profiles_title">Qui regarde ?</string>
-    <string name="profiles_body">Reprise, historique et Ma liste suivent le profil choisi.</string>
+    <string name="profiles_body">Reprise, historique et « À voir » suivent le profil choisi.</string>
     <string name="profiles_current">Profil actuel</string>
     <string name="profiles_loading">Chargement des profils…</string>
     <string name="profiles_switching">Changement de profil…</string>
-    <string name="profiles_error">Le serveur Movix ne répond pas. Vérifie la connexion.</string>
+    <string name="profiles_error">Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.</string>
+    <string name="profiles_switch_error">Le serveur Movix ne répond pas. Réessaie dans un instant.</string>
+    <string name="profiles_gone">Ton profil a été supprimé sur le site : choisis-en un autre.</string>
     <string name="profiles_retry">Réessayer</string>
     <string name="profiles_dont_ask">Ne plus demander au lancement</string>
 
     <!-- Onglets -->
-    <string name="settings_section_appearance">Apparence</string>
     <string name="settings_section_subtitles">Sous-titres</string>
     <string name="settings_section_home">Accueil</string>
     <string name="settings_section_rail">Menu de gauche</string>
@@ -22,17 +23,6 @@
     <string name="settings_account_switch">Changer de profil</string>
     <string name="settings_account_prompt">Demander « Qui regarde ? » au lancement</string>
     <string name="settings_account_prompt_body">Seulement si le compte a plusieurs profils.</string>
-
-    <!-- Apparence -->
-    <string name="settings_accent_title">Couleur d\'accent</string>
-    <string name="settings_accent_body">Crochets du focus, progression de lecture et repères du menu.</string>
-    <string name="accent_red">Rouge Movix</string>
-    <string name="accent_blue">Bleu</string>
-    <string name="accent_green">Vert</string>
-    <string name="accent_purple">Violet</string>
-    <string name="accent_orange">Orange</string>
-    <string name="accent_pink">Rose</string>
-    <string name="accent_yellow">Jaune</string>
 
     <!-- Sous-titres -->
     <string name="subs_body">S\'applique à toutes les vidéos.</string>
@@ -46,6 +36,7 @@
     <string name="subs_color_yellow">Jaune</string>
     <string name="subs_color_cyan">Cyan</string>
     <string name="subs_color_green">Vert</string>
+    <string name="subs_color_other">Autre</string>
     <string name="subs_font">Police</string>
     <string name="subs_font_standard">Standard</string>
     <string name="subs_font_atkinson">Atkinson Hyperlegible</string>
@@ -75,28 +66,50 @@
     <string name="home_screensaver_body">Après ce délai sans toucher la télécommande.</string>
     <string name="home_screensaver_off">Coupé</string>
     <string name="home_screensaver_min">%1$d min</string>
+    <string name="home_screensaver_sec">%1$d s</string>
 
     <!-- Menu de gauche -->
-    <string name="rail_body">Cache les entrées dont tu ne te sers pas. Réglages reste toujours là.</string>
+    <string name="rail_body">Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là.</string>
     <string name="rail_last">Il faut garder au moins une entrée.</string>
 
     <!-- Lecture -->
     <string name="playback_autoplay">Enchaîner l\'épisode suivant</string>
     <string name="playback_autoplay_body">À la fin d\'un épisode, le suivant démarre tout seul.</string>
+    <string name="playback_next">Proposer l\'épisode suivant</string>
+    <string name="playback_next_body">Sans générique connu, la télé utilise le temps choisi.</string>
+    <string name="playback_next_credits">Au générique</string>
+    <string name="playback_next_before">Avant la fin</string>
+    <string name="playback_next_after">Lancer après</string>
+    <string name="playback_next_never">Jamais</string>
+    <string name="spoiler_title">Anti-spoil</string>
+    <string name="spoiler_body">Masque les épisodes pas encore vus. Réglage suivi sur le site.</string>
+    <string name="spoiler_what">Ce qui est masqué</string>
+    <string name="spoiler_episodeNames">Noms des épisodes</string>
+    <string name="spoiler_episodeImages">Images des épisodes</string>
+    <string name="spoiler_episodeOverviews">Résumés des épisodes</string>
+    <string name="spoiler_nextEpisodeInfo">Infos prochain épisode</string>
     <string name="playback_dolby">Son 5.1 en Dolby Digital</string>
     <string name="playback_dolby_body">Pour une barre de son ou un ampli qui ne reçoit que de la stéréo. Pris en compte à la prochaine vidéo.</string>
     <string name="playback_dolby_auto">Auto (barre de son)</string>
     <string name="playback_dolby_always">Toujours</string>
     <string name="playback_dolby_never">Jamais</string>
     <string name="playback_prefs_title">Préférences de lecture</string>
-    <string name="playback_prefs_profile">Propres au profil %1$s sur cette télé.</string>
+    <string name="playback_prefs_profile">Propres au profil %1$s.</string>
     <string name="playback_prefs_device">Propres à cette télé.</string>
     <string name="playback_audio">Langue audio</string>
     <string name="playback_audio_body">Piste choisie d\'office quand la source en propose plusieurs.</string>
     <string name="playback_version">Version préférée</string>
     <string name="playback_version_body">Pour choisir la source au lancement d\'un film ou d\'un épisode.</string>
+    <string name="playback_quality">Choix de la source au lancement</string>
+    <string name="playback_quality_body">Ta version préférée d\'abord. Auto prend ensuite la plus haute qualité jusqu\'à 1080p ; la 4K ne se lance seule que s\'il n\'y a rien d\'autre.</string>
+    <string name="playback_quality_manual">Auto</string>
+    <string name="playback_quality_best">Meilleure qualité</string>
+    <string name="playback_quality_lowest">Plus basse qualité</string>
+    <string name="playback_max">Qualité maximale</string>
+    <string name="playback_max_body">Sur cette télé, pour tous les profils. Une image plus grande n\'est lancée que s\'il n\'y a rien d\'autre dans la version préférée.</string>
+    <string name="playback_max_none">Sans limite</string>
     <string name="playback_subs">Sous-titres</string>
-    <string name="playback_subs_body">Selon la version, cherchés dans la source, dans le flux puis en ligne. Auto : français d\'office sur une VOSTFR qui en fournit.</string>
+    <string name="playback_subs_body">Selon la version, cherchés dans la source, dans le flux puis en ligne. Auto : français d\'office sur une VOSTFR ou une VO qui en fournit.</string>
     <string name="playback_subs_vo">En VO</string>
     <string name="playback_subs_vostfr">En VOSTFR</string>
     <string name="playback_subs_vf">En VF</string>
@@ -105,4 +118,7 @@
     <string name="playback_remember">Retenir mes derniers choix</string>
     <string name="playback_remember_body">Sous-titres, langue audio et version choisis pendant la lecture deviennent les préférences.</string>
     <string name="playback_prefs_reset">Rétablir les préférences par défaut</string>
+    <string name="playback_prefs_reset_title">Rétablir les préférences de lecture ?</string>
+    <string name="playback_prefs_reset_body">Audio, version, qualité et sous-titres reviennent aux choix de départ pour ce profil.</string>
+    <string name="playback_prefs_reset_do">Rétablir</string>
 </resources>

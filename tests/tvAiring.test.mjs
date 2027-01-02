@@ -11,8 +11,8 @@ const load = (path, globals = {}) => {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
   }).outputText;
   const mod = { exports: {} };
-  // Les imports `@/…` du module visé sont chargés de la même façon.
-  const requireModule = (id) => (id.startsWith('@/') ? load(`src/${id.slice(2)}.ts`) : require(id));
+  // Les imports `@/…` et `../…` du module visé (dans `src/<dossier>/`) sont chargés de la même façon.
+  const requireModule = (id) => (/^(@|\.\.)\//.test(id) ? load(`src/${id.replace(/^(@|\.\.)\//, '')}.ts`) : require(id));
   new Function('require', 'module', 'exports', ...Object.keys(globals), js)(
     requireModule, mod, mod.exports, ...Object.values(globals),
   );

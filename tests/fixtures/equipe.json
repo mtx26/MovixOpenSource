@@ -1,0 +1,78 @@
+{
+ "crew": [
+  {
+   "name": "métiers réunis, ceux attendus d'abord, le reste dans l'ordre de TMDB",
+   "crew": [
+    {
+     "id": 1,
+     "name": "Ana",
+     "job": "Producer"
+    },
+    {
+     "id": 2,
+     "name": "Bob",
+     "job": "Editor"
+    },
+    {
+     "id": 3,
+     "name": "Cleo",
+     "job": "Director"
+    },
+    {
+     "id": 1,
+     "name": "Ana",
+     "job": "Screenplay"
+    },
+    {
+     "id": 4,
+     "name": "Dan",
+     "job": "Key Grip"
+    },
+    {
+     "id": 3,
+     "name": "Cleo",
+     "job": "Producer"
+    },
+    {
+     "id": 5,
+     "name": "Eve",
+     "job": "Casting"
+    }
+   ],
+   "ids": [
+    3,
+    1,
+    2,
+    4,
+    5
+   ]
+  },
+  {
+   "name": "sans nom, sans métier ou en double : une ligne au plus",
+   "crew": [
+    {
+     "id": 1,
+     "name": "",
+     "job": "Editor"
+    },
+    {
+     "id": 2,
+     "name": "Bob"
+    },
+    {
+     "id": 3,
+     "name": "Cleo",
+     "job": "Music"
+    },
+    {
+     "id": 3,
+     "name": "Cleo",
+     "job": "Music"
+    }
+   ],
+   "ids": [
+    3
+   ]
+  }
+ ]
+}

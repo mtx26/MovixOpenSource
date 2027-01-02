@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useProfile } from '../context/ProfileContext';
 import { useTurnstile } from '../context/TurnstileContext';
 import Counter from './ui/counter';
@@ -71,6 +73,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
   const { currentProfile } = useProfile();
   const instanceId = useRef(Symbol('likeDislike'));
   const sharedKey = voteKey(contentType, contentId, currentProfile?.id);
+  const { t } = useTranslation();
   const { isVerifying: verifying, resetToken: resetTurnstile, getValidToken } = useTurnstile();
   const [likes, setLikes] = useState(0);
   const [dislikes, setDislikes] = useState(0);
@@ -164,7 +167,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
     const profileId = currentProfile?.id;
 
     if (!authToken || !profileId) {
-      console.log('User must be authenticated and have a profile to vote');
+      toast.error(t('likes.signIn'));
       return;
     }
 
@@ -280,6 +283,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
       previousDislikes.current = oldDislikes;
       onStatsChange?.({ likes: oldLikes, dislikes: oldDislikes });
       publishVotes(sharedKey, { likes: oldLikes, dislikes: oldDislikes, userVote: oldUserVote }, instanceId.current);
+      toast.error(t('likes.failed'));
       // Si 403 (token Turnstile expiré/invalide), reset pour en obtenir un nouveau
       if (error?.response?.status === 403) {
         resetTurnstile();
@@ -365,13 +369,13 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
           initial={{ opacity: 0, y: -5 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-[14px] bg-white/10 text-gray-300 text-sm"
         >
           <svg className="animate-spin h-4 w-4 text-gray-300" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
-          On vérifie que vous n'êtes pas un robot...
+          On vérifie que tu n'es pas un robot...
         </motion.div>
       )}
       <div className={`flex items-center ${compact ? 'gap-2' : 'gap-3'}`}>
@@ -381,8 +385,8 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
         disabled={isLoading || verifying}
         data-halloween-frame="orange"
         data-christmas-holly="left"
-        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-lg'} transition-all duration-300 ${userVote === 'like'
-          ? 'bg-green-500/30 text-green-300 shadow-lg shadow-green-500/20'
+        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-[14px]'} transition-all duration-300 ${userVote === 'like'
+          ? 'bg-green-500/30 text-green-300 shadow-lg'
           : 'bg-white/10 text-gray-300 hover:bg-white/20 hover:text-white'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
         whileHover={{ scale: 1.05 }}
@@ -440,8 +444,8 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
         disabled={isLoading || verifying}
         data-halloween-frame="red"
         data-christmas-holly="right"
-        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-lg'} transition-all duration-300 ${userVote === 'dislike'
-          ? 'bg-red-500/30 text-red-300 shadow-lg shadow-red-500/20'
+        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-[14px]'} transition-all duration-300 ${userVote === 'dislike'
+          ? 'bg-red-600 text-white'
           : 'bg-white/10 text-gray-300 hover:bg-white/20 hover:text-white'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
         whileHover={{ scale: 1.05 }}
@@ -449,7 +453,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
         animate={{
           scale: animatingDislike ? [1, 1.2, 1] : 1,
           backgroundColor: userVote === 'dislike'
-            ? 'rgba(239, 68, 68, 0.3)'
+            ? 'rgba(220, 38, 38, 1)'
             : 'rgba(255, 255, 255, 0.1)',
         }}
         transition={{

@@ -7,27 +7,16 @@
 // invalide aux utilisateurs qui l'ont ajoutée dans leur store.
 
 import { statSync, writeFileSync } from 'node:fs';
-
-function fail(message) {
-  console.error(message);
-  process.exit(1);
-}
-
-function required(name) {
-  const value = process.env[name];
-  if (!value) {
-    fail(`${name} is required`);
-  }
-  return value;
-}
-
-function requiredHttps(name) {
-  const value = required(name);
-  if (!value.startsWith('https://')) {
-    fail(`${name} must be an https URL: ${value}`);
-  }
-  return value;
-}
+import {
+  appDescription,
+  fail,
+  required,
+  requiredHttps,
+  sourceDate,
+  subtitle,
+  tintColor,
+  website,
+} from './ios-source-common.mjs';
 
 const version = required('IOS_SOURCE_VERSION');
 if (!/^\d+\.\d+\.\d+$/.test(version)) {
@@ -61,28 +50,9 @@ const notesURL = requiredHttps('IOS_SOURCE_NOTES_URL');
 const outputPath = required('IOS_SOURCE_OUTPUT');
 const scarletOutputPath = required('IOS_SCARLET_OUTPUT');
 
-// Date de version : celle du commit taggé quand le workflow la fournit
-// (déterministe par tag), sinon la date du jour en UTC. Le push d'un tag
-// annoté arrive sans head_commit, d'où le repli.
-const rawDate = process.env.IOS_SOURCE_DATE ?? '';
-const date = /^\d{4}-\d{2}-\d{2}/.test(rawDate)
-  ? rawDate.slice(0, 10)
-  : new Date().toISOString().slice(0, 10);
-
-const subtitle = 'Films et séries en streaming.';
+const date = sourceDate();
 const versionDescription =
   `Version ${version} (build ${buildNumber}). Notes de version : ${notesURL}`;
-
-// Le domaine tourne sous blocage FAI : la liste vivante est celle de
-// VITE_MIRRORS_CONFIG_URL (rentry.co/movix), que l'app et le service worker
-// relisent au démarrage. On aligne ce lien à chaque rotation — il n'est lu que
-// par l'interface des stores, jamais par l'installation elle-même, donc un
-// domaine périmé ici n'empêche personne d'installer l'app.
-const website = 'https://movix.online';
-
-const appDescription =
-  "Application iOS officielle de Movix : navigation intégrée, lecture " +
-  "vidéo native, image dans l'image, Chromecast et DNS sécurisé.";
 
 // « identifier » (source) et « bundleIdentifier » (app) ne doivent JAMAIS
 // changer : AltStore et SideStore s'en servent comme clés primaires ; les
@@ -97,7 +67,7 @@ const source = {
     "Ajoutez-la pour installer l'application iOS et recevoir ses mises à jour.",
   iconURL,
   website,
-  tintColor: '#8b5cf6',
+  tintColor,
   apps: [
     {
       name: 'Movix',
@@ -109,7 +79,7 @@ const source = {
         "ou SideStore la signe automatiquement avec votre identifiant Apple " +
         "au moment de l'installation.",
       iconURL,
-      tintColor: '#8b5cf6',
+      tintColor,
       // L'IPA est compilée sans entitlements ni signature : la liste vide est
       // exacte, pas un oubli.
       appPermissions: { entitlements: [], privacy: {} },

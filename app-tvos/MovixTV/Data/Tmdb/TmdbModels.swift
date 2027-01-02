@@ -3,7 +3,7 @@ import Foundation
 // Réponses TMDB : seuls les champs lus sont déclarés. Port de
 // app-tv/.../data/tmdb/TmdbModels.kt.
 
-nonisolated enum MediaType: String, Codable, Sendable, Hashable {
+nonisolated enum MediaType: String, Codable, Sendable, Hashable, CaseIterable {
     case movie, tv
 
     /// Segment d'URL TMDB (`/movie/…`, `/tv/…`).
@@ -14,9 +14,11 @@ nonisolated struct TmdbPage: Decodable, Sendable {
     var page: Int = 1
     var results: [TmdbItem] = []
     var totalPages: Int = 1
+    var totalResults: Int?
 
     enum CodingKeys: String, CodingKey {
         case page, results
+        case totalResults = "total_results"
         case totalPages = "total_pages"
     }
 
@@ -26,6 +28,7 @@ nonisolated struct TmdbPage: Decodable, Sendable {
         // Un élément illisible (personne sans titre…) ne fait pas tomber la page.
         results = (try c.decodeIfPresent([Lenient<TmdbItem>].self, forKey: .results) ?? []).compactMap(\.value)
         totalPages = try c.decodeIfPresent(Int.self, forKey: .totalPages) ?? 1
+        totalResults = try c.decodeIfPresent(Int.self, forKey: .totalResults)
     }
 }
 
@@ -50,9 +53,14 @@ nonisolated struct TmdbItem: Decodable, Sendable {
     var releaseDate: String?
     var firstAirDate: String?
     var adult: Bool?
+    var popularity: Double?
+    var genreIds: [Int]?
+    var originCountry: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, adult
+        case id, title, name, overview, adult, popularity
+        case genreIds = "genre_ids"
+        case originCountry = "origin_country"
         case mediaType = "media_type"
         case posterPath = "poster_path"
         case backdropPath = "backdrop_path"
@@ -80,7 +88,8 @@ nonisolated struct TmdbItem: Decodable, Sendable {
             overview: overview ?? "",
             rating: voteAverage.flatMap { $0 > 0 ? $0 : nil },
             year: Self.year(releaseDate ?? firstAirDate),
-            adult: adult ?? false
+            adult: adult ?? false,
+            releasedOn: releaseDate ?? firstAirDate
         )
     }
 
@@ -99,17 +108,27 @@ nonisolated struct TmdbNamed: Decodable, Sendable {
 nonisolated struct TmdbSeasonSummary: Decodable, Sendable {
     var seasonNumber: Int
     var episodeCount: Int?
+    var airDate: String?
+    var name: String? = nil
 
     enum CodingKeys: String, CodingKey {
+        case name
         case seasonNumber = "season_number"
         case episodeCount = "episode_count"
+        case airDate = "air_date"
     }
 }
 
-nonisolated struct TmdbVideo: Decodable, Sendable {
-    var key: String?
-    var site: String?
-    var type: String?
+nonisolated struct TmdbLastEpisode: Decodable, Sendable {
+    var seasonNumber: Int
+    var episodeNumber: Int
+    var airDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case seasonNumber = "season_number"
+        case episodeNumber = "episode_number"
+        case airDate = "air_date"
+    }
 }
 
 nonisolated struct TmdbCast: Decodable, Sendable {
@@ -139,6 +158,12 @@ nonisolated struct TmdbReleaseDate: Decodable, Sendable {
     var certification: String?
     /// Type de sortie TMDB : 2 et 3 = en salle (préférées pour l'âge).
     var type: Int?
+    var day: String?
+
+    enum CodingKeys: String, CodingKey {
+        case certification, type
+        case day = "release_date"
+    }
 }
 
 nonisolated struct TmdbReleaseCountry: Decodable, Sendable {
@@ -166,24 +191,36 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var voteAverage: Double?
     var releaseDate: String?
     var firstAirDate: String?
+    var status: String?
+    var tagline: String?
+    var collection: TmdbSaga?
     var runtime: Int?
     var episodeRunTime: [Int]?
     var genres: [TmdbNamed]?
     var networks: [TmdbNamed]?
     var companies: [TmdbNamed]?
     var seasons: [TmdbSeasonSummary]?
-    var videos: TmdbResults<TmdbVideo>?
+    var lastEpisode: TmdbLastEpisode?
+    var nextEpisode: TmdbLastEpisode?
+    var videos: TmdbResults<TmdbVideoEntry>?
     var contentRatings: TmdbResults<TmdbRating>?
     var releaseDates: TmdbResults<TmdbReleaseCountry>?
     var credits: TmdbCreditsList?
+    /// Créateurs d'une série.
+    var createdBy: [TmdbCrew]?
     var recommendations: TmdbPage?
     var similar: TmdbPage?
     /// Film : `imdb_id` direct ; série : dans `external_ids`.
     var imdbId: String?
     var externalIds: TmdbExternalIds?
+    var originCountry: [String]?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, adult, runtime, genres, networks, seasons, videos, credits, recommendations, similar
+        case id, title, name, overview, tagline, adult, status, runtime, genres, networks, seasons, videos, credits, recommendations, similar
+        case createdBy = "created_by"
+        case originCountry = "origin_country"
+        case lastEpisode = "last_episode_to_air"
+        case nextEpisode = "next_episode_to_air"
         case imdbId = "imdb_id"
         case externalIds = "external_ids"
         case posterPath = "poster_path"
@@ -193,11 +230,12 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
         case firstAirDate = "first_air_date"
         case episodeRunTime = "episode_run_time"
         case companies = "production_companies"
+        case collection = "belongs_to_collection"
         case contentRatings = "content_ratings"
         case releaseDates = "release_dates"
     }
 
-    func toDetails(type: MediaType) -> Details {
+    func toDetails(type: MediaType, today: String = RowSpec.isoDay(Date())) -> Details {
         let item = MediaItem(
             id: id,
             type: type,
@@ -207,10 +245,20 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             overview: overview ?? "",
             rating: voteAverage.flatMap { $0 > 0 ? $0 : nil },
             year: TmdbItem.year(releaseDate ?? firstAirDate),
-            adult: adult ?? false
+            adult: adult ?? false,
+            releasedOn: releaseDate ?? firstAirDate
         )
-        // La saison 0 (« épisodes spéciaux ») est masquée, comme sur le site.
-        let seasonNumbers = Array(Set((seasons ?? []).map(\.seasonNumber).filter { $0 > 0 })).sorted()
+        // Ni la saison 0 (« épisodes spéciaux »), ni une saison annoncée sans épisode : cas communs dans `tests/fixtures/saisons.json`.
+        let shown = (seasons ?? []).filter { $0.seasonNumber > 0 && ($0.episodeCount ?? 0) > 0 }
+        let seasonNumbers = Set(shown.map(\.seasonNumber)).sorted()
+        let ended = status == "Ended" || status == "Canceled"
+        // Son premier épisode à venir l'emporte : la date de la saison est parfois plus tôt de deux jours.
+        let awaited = nextEpisode.flatMap { $0.episodeNumber == 1 && ($0.airDate ?? "") > today ? $0.seasonNumber : nil }
+        let started = shown.filter { season in
+            if season.seasonNumber == awaited { return false }
+            let day = season.airDate ?? ""
+            return (day.isEmpty ? ended : day <= today) || season.seasonNumber <= (lastEpisode?.seasonNumber ?? 0)
+        }
         let certification: String? = switch type {
         case .tv:
             contentRatings?.results?.first { $0.country == "FR" }?.rating
@@ -218,37 +266,85 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             releaseDates?.results?.first { $0.country == "FR" }?
                 .dates?.first { !($0.certification ?? "").isEmpty }?.certification
         }
-        let youtube = (videos?.results ?? []).filter { $0.site == "YouTube" && !($0.key ?? "").isEmpty }
-        let trailer = (youtube.first { $0.type == "Trailer" } ?? youtube.first)?.key
         let pool = (recommendations?.results ?? []).isEmpty ? (similar?.results ?? []) : (recommendations?.results ?? [])
         var seenSimilar = Set<String>()
         let similarItems = pool
             .compactMap { $0.toMediaItem(fallback: type) }
             .filter { $0.id != id && $0.posterPath != nil && seenSimilar.insert($0.key).inserted }
-        let cast = (credits?.cast ?? [])
+        // Qui a fait le titre d'abord, puis les acteurs, comme sur les autres télés ; une personne n'est là qu'une fois.
+        var people = Set<Int>()
+        let role = type == .movie ? String(localized: "Réalisation", bundle: L10n.bundle) : String(localized: "Création", bundle: L10n.bundle)
+        // « Création · Nate Jacobs » : qui a fait le titre peut aussi y jouer.
+        func played(_ id: Int?) -> String? {
+            (credits?.cast ?? []).filter { $0.id == id }.compactMap(\.character).first { !$0.isEmpty }
+        }
+        let makers = (type == .movie ? (credits?.crew ?? []).filter { $0.job == "Director" } : createdBy ?? [])
+            .filter { !($0.name ?? "").isEmpty && people.insert($0.id ?? 0).inserted }
+            .map { CastMember(id: $0.id ?? 0, name: $0.name ?? "", character: [role, played($0.id)].compactMap { $0 }.joined(separator: " · "), profilePath: $0.profilePath) }
+        var kept = Set<Int>()
+        let actors = (credits?.cast ?? [])
             .sorted { ($0.order ?? 999) < ($1.order ?? 999) }
-            .filter { !($0.name ?? "").isEmpty }
-            .prefix(20)
+            .filter { !($0.name ?? "").isEmpty && kept.insert($0.id ?? 0).inserted }
             .map { CastMember(id: $0.id ?? 0, name: $0.name ?? "", character: $0.character.flatMap { $0.isEmpty ? nil : $0 }, profilePath: $0.profilePath) }
+        let cast = Array(actors.filter { people.insert($0.id).inserted }.prefix(20))
         return Details(
             item: item,
-            genres: (genres ?? []).compactMap(\.name).filter { !$0.isEmpty },
+            genres: (genres ?? []).map { GenreNames.name($0.id, tmdb: $0.name) }.filter { !$0.isEmpty },
             runtime: runtime ?? episodeRunTime?.first,
             seasonNumbers: seasonNumbers,
+            startedSeasons: Set(started.map(\.seasonNumber)),
             studio: (networks?.first ?? companies?.first)?.name,
             certification: certification.flatMap { $0.isEmpty ? nil : $0 },
-            trailerKey: trailer,
+            trailerKey: VideoClips.trailer(in: VideoClips.sorted(videos?.results ?? []))?.key,
             similar: Array(similarItems.prefix(20)),
-            cast: Array(cast),
+            recommended: !(recommendations?.results ?? []).isEmpty,
+            cast: makers + cast,
+            makers: makers.map(\.name),
+            actors: actors,
+            crew: CrewJobs.people(credits?.crew ?? []),
+            tagline: tagline.flatMap { $0.isEmpty ? nil : $0 },
             age: age(type: type),
             imdbId: [imdbId, externalIds?.imdbId].compactMap { $0 }.first { !$0.isEmpty },
             animation: (genres ?? []).contains { $0.id == 16 },
-            episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first })
+            category: CalendarCategory(type, genres: (genres ?? []).compactMap(\.id), countries: originCountry ?? []),
+            episodeCounts: Dictionary((seasons ?? []).map { ($0.seasonNumber, $0.episodeCount ?? 0) }, uniquingKeysWith: { first, _ in first }),
+            seasonNames: Dictionary((seasons ?? []).compactMap { season in season.name.flatMap { $0.isEmpty ? nil : (season.seasonNumber, $0) } }, uniquingKeysWith: { first, _ in first }),
+            lastAired: lastEpisode.flatMap { $0.seasonNumber > 0 ? ($0.seasonNumber, $0.episodeNumber) : nil },
+            airedCount: airedCount(started.map(\.seasonNumber), shown: shown, today: today),
+            ended: ended,
+            status: type == .tv ? status : nil,
+            saga: collection?.saga,
+            releases: type == .movie ? ReleaseAlerts.days(releaseDates?.results ?? [], primary: releaseDate) : [:],
+            next: nextEpisode.flatMap { next in
+                (next.airDate ?? "").isEmpty ? nil : DatedEpisode(season: next.seasonNumber, episode: next.episodeNumber, airDate: next.airDate ?? "")
+            },
+            tvdbId: externalIds?.tvdbId
         )
     }
 }
 
 extension TmdbDetails {
+    /// Épisodes sortis des saisons commencées. Une saison finie compte en entier ; celle en cours s'arrête au
+    /// dernier épisode diffusé, ou au prochain dès le jour de sa sortie. Même règle que `tvSeasons.ts` du site ;
+    /// cas communs : `tests/fixtures/episodes-sortis.json`.
+    nonisolated private func airedCount(_ started: [Int], shown: [TmdbSeasonSummary], today: String) -> Int {
+        started.reduce(0) { total, season in
+            let size = shown.first { $0.seasonNumber == season }?.episodeCount ?? 0
+            // Certaines séries numérotent sans repartir à 1 : One Piece, saison 23, épisode 1180.
+            let before = shown.filter { $0.seasonNumber < season }.reduce(0) { $0 + ($1.episodeCount ?? 0) }
+            func rank(_ episode: Int) -> Int { episode > size ? episode - before : episode }
+            var known: [Int] = []
+            if let last = lastEpisode, last.seasonNumber == season { known.append(rank(last.episodeNumber)) }
+            if let next = nextEpisode, next.seasonNumber == season {
+                let day = next.airDate ?? ""
+                known.append(rank(next.episodeNumber) - (!day.isEmpty && day <= today ? 0 : 1))
+            }
+            let aired = known.max() ?? 0
+            // Rien de connu sur cette saison, ou un numéro qui ne va pas avec elle : la saison entière.
+            return total + (aired > 0 && aired < size ? aired : size)
+        }
+    }
+
     /// Âge du titre pour les profils enfant, lu dans toutes ses classifications
     /// (pas seulement la française affichée) ; `nil` : aucune que l'on sache lire.
     nonisolated func age(type: MediaType) -> Int? {
@@ -261,8 +357,63 @@ extension TmdbDetails {
     }
 }
 
+nonisolated struct TmdbCrew: Decodable, Sendable {
+    var id: Int?
+    var name: String?
+    var job: String?
+    var profilePath: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, job
+        case profilePath = "profile_path"
+    }
+}
+
+/// Équipe d'un titre, comme « Toute la distribution et l'équipe » du site (`credits.ts`, `jobs.ts`).
+nonisolated enum CrewJobs {
+    /// Métiers attendus en premier ; les autres gardent l'ordre de TMDB.
+    private static let first = ["Director", "Screenplay", "Writer", "Director of Photography", "Original Music Composer", "Music", "Editor"]
+
+    static func people(_ crew: [TmdbCrew], bundle: Bundle = L10n.bundle) -> [CastMember] {
+        var order: [Int] = [], jobs: [Int: [String]] = [:], known: [Int: TmdbCrew] = [:]
+        for member in crew {
+            guard let id = member.id, let job = member.job, !(member.name ?? "").isEmpty else { continue }
+            if known[id] == nil { order.append(id); known[id] = member }
+            if jobs[id]?.contains(job) != true { jobs[id, default: []].append(job) }
+        }
+        func rank(_ id: Int) -> Int { (jobs[id] ?? []).compactMap(first.firstIndex).min() ?? first.count }
+        return order.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.compactMap { _, id in
+            guard let member = known[id] else { return nil }
+            var names: [String] = []
+            for name in (jobs[id] ?? []).map({ label($0, bundle: bundle) }) where !names.contains(name) { names.append(name) }
+            return CastMember(id: id, name: member.name ?? "", character: names.joined(separator: ", "), profilePath: member.profilePath)
+        }
+    }
+
+    /// Nom du métier ; un métier inconnu garde le mot de TMDB, comme sur le site.
+    static func label(_ job: String, bundle: Bundle = L10n.bundle) -> String {
+        switch job {
+        case "Director": String(localized: "Réalisation", bundle: bundle)
+        case "Screenplay", "Writer": String(localized: "Scénario", bundle: bundle)
+        case "Story": String(localized: "Idée originale", bundle: bundle)
+        case "Characters": String(localized: "Personnages", bundle: bundle)
+        case "Director of Photography": String(localized: "Image", bundle: bundle)
+        case "Original Music Composer", "Music": String(localized: "Musique", bundle: bundle)
+        case "Sound": String(localized: "Son", bundle: bundle)
+        case "Editor": String(localized: "Montage", bundle: bundle)
+        case "Producer": String(localized: "Production", bundle: bundle)
+        case "Executive Producer": String(localized: "Production exécutive", bundle: bundle)
+        case "Production Design", "Art Direction": String(localized: "Direction artistique", bundle: bundle)
+        case "Set Decoration": String(localized: "Décors", bundle: bundle)
+        case "Costume Design": String(localized: "Costumes", bundle: bundle)
+        default: job
+        }
+    }
+}
+
 nonisolated struct TmdbCreditsList: Decodable, Sendable {
     var cast: [TmdbCast]?
+    var crew: [TmdbCrew]?
 }
 
 nonisolated struct TmdbEpisode: Decodable, Sendable {
@@ -271,9 +422,11 @@ nonisolated struct TmdbEpisode: Decodable, Sendable {
     var overview: String?
     var stillPath: String?
     var runtime: Int?
+    var airDate: String?
 
     enum CodingKeys: String, CodingKey {
         case name, overview, runtime
+        case airDate = "air_date"
         case episodeNumber = "episode_number"
         case stillPath = "still_path"
     }
@@ -295,6 +448,8 @@ nonisolated struct MediaItem: Hashable, Sendable, Identifiable {
     var rating: Double?
     var year: String?
     var adult: Bool = false
+    /// Jour de sortie (`AAAA-MM-JJ`), quand TMDB le donne avec la liste.
+    var releasedOn: String?
 
     /// Clé stable des listes : un film et une série peuvent partager un id TMDB.
     var key: String { "\(type.path):\(id)" }
@@ -306,6 +461,8 @@ nonisolated struct Episode: Hashable, Sendable, Identifiable {
     var overview: String
     var stillPath: String?
     var runtime: Int?
+    /// Jour de diffusion (`AAAA-MM-JJ`).
+    var airDate: String?
 
     var id: Int { number }
 }
@@ -321,44 +478,96 @@ nonisolated struct Details: Sendable {
     var item: MediaItem
     var genres: [String]
     var runtime: Int?
+    /// Saisons montrées : celles dont des épisodes sont connus.
     var seasonNumbers: [Int]
+    /// Celles qui ont commencé : seules comptées dans « 2 saisons ».
+    var startedSeasons: Set<Int> = []
+    var upcomingSeasons: Set<Int> { Set(seasonNumbers).subtracting(startedSeasons) }
     var studio: String?
     var certification: String?
     var trailerKey: String?
     var similar: [MediaItem]
+    /// `similar` vient des recommandations de TMDB, pas de ses titres « similaires ».
+    var recommended = false
+    /// « Tu pourrais aimer », à la fin d'un film : les trois premières recommandations de TMDB, comme sur le site.
+    var ideas: [MediaItem] { recommended && item.type == .movie ? Array(similar.prefix(3)) : [] }
     var cast: [CastMember]
+    /// Réalisateurs d'un film, créateurs d'une série.
+    var makers: [String] = []
+    /// Tous les acteurs ; `cast` s'arrête aux vingt premiers.
+    var actors: [CastMember] = []
+    /// Toute l'équipe, chaque personne une fois avec ses métiers.
+    var crew: [CastMember] = []
+    /// Phrase d'accroche.
+    var tagline: String? = nil
     /// Âge du titre (profils enfant) ; `nil` : sans classification lisible.
     var age: Int? = nil
     /// Identifiant IMDb (« tt… »), pour les sous-titres d'OpenSubtitles.
     var imdbId: String? = nil
     /// Genre « Animation » : seuls ces titres sont cherchés sur anime-sama.
     var animation = false
+    /// Catégorie dans le calendrier.
+    var category = CalendarCategory.other
     /// Épisodes de chaque saison TMDB, pour retrouver l'épisode d'anime-sama.
     var episodeCounts: [Int: Int] = [:]
+    /// Épisodes spéciaux (saison 0), montrés après les saisons.
+    var specials: Bool { (episodeCounts[0] ?? 0) > 0 }
+    var listedSeasons: [Int] { seasonNumbers + (specials ? [0] : []) }
+    /// Noms donnés par TMDB, « Saison N » compris.
+    var seasonNames: [Int: String] = [:]
+    /// Dernier épisode diffusé, hors épisodes spéciaux ; `nil` : inconnu.
+    var lastAired: (season: Int, episode: Int)?
+    /// Épisodes déjà sortis, hors épisodes spéciaux.
+    var airedCount = 0
+    /// Série terminée ou annulée : aucun épisode à venir.
+    var ended = false
+    /// Statut de la série sur TMDB (« Returning Series »).
+    var status: String? = nil
+    /// Saga du film, sans la liste de ses films.
+    var saga: Saga?
+    /// Jours de sortie d'un film, pour son alerte ; absente : inconnue.
+    var releases: [MovieRelease: String] = [:]
+    /// Prochain épisode daté d'une série, pour son alerte.
+    var next: DatedEpisode?
+    var tvdbId: Int?
+    /// Listes d'épisodes de la série et celle montrée ; absentes : TMDB seul.
+    var lists: EpisodeLists?
+    var listKind = EpisodeLists.Kind.tmdb
 }
 
 nonisolated struct TmdbExternalIds: Decodable, Sendable {
     var imdbId: String?
+    var tvdbId: Int?
 
     enum CodingKeys: String, CodingKey {
-        case imdbId = "imdb_id"
+        case imdbId = "imdb_id", tvdbId = "tvdb_id"
     }
 }
 
 /// Tailles d'image TMDB : jamais `original` dans une liste (mémoire de la télé).
 nonisolated enum TmdbImage {
     private static let base = "https://image.tmdb.org/t/p/"
+    /// « economy » ou « high », les mots du site ; rien : les tailles d'ici.
+    static let qualityKey = "settings_image_quality"
+    private static let smaller = ["w342": "w185", "w780": "w300", "w1280": "w780", "w500": "w300"]
+    private static let larger = ["w342": "w500", "w780": "w1280"]
 
     static func poster(_ path: String?) -> URL? { url("w342", path) }
     static func landscape(_ path: String?) -> URL? { url("w780", path) }
     static func backdrop(_ path: String?) -> URL? { url("w1280", path) }
-    static func still(_ path: String?) -> URL? { url("w500", path) }
+    /// Une image de TVmaze a déjà son adresse entière.
+    static func still(_ path: String?) -> URL? { path?.hasPrefix("https://") == true ? path.flatMap { URL(string: $0) } : url("w500", path) }
     static func profile(_ path: String?) -> URL? { url("w185", path) }
     /// Photo d'une personne en grand (en-tête de sa filmographie).
     static func portrait(_ path: String?) -> URL? { url("h632", path) }
 
     private static func url(_ size: String, _ path: String?) -> URL? {
         guard let path, path.hasPrefix("/") else { return nil }
-        return URL(string: base + size + path)
+        let chosen = switch UserDefaults.standard.string(forKey: qualityKey) {
+        case "economy": smaller[size]
+        case "high": larger[size]
+        default: String?.none
+        }
+        return URL(string: base + (chosen ?? size) + path)
     }
 }

@@ -1,66 +1,80 @@
 import Foundation
 
-/// « Vérifier la qualité » : qualité d'image réelle de chaque source du menu,
-/// gardée jusqu'au changement d'épisode. Repris de `checkQuality` d'Android TV.
+/// Qualité d'image réelle des sources : chacune est mesurée une fois, et son
+/// résultat gardé jusqu'au changement d'épisode. Repris d'Android TV.
 final class QualityChecker {
-    /// Sondes à la fois.
-    private static let probes = 3
+    typealias Measure = @MainActor (PlaybackSource) async -> QualityResult
+
+    /// Mesures à la fois pendant la lecture : la vidéo garde la connexion.
+    private static let atOnce = 2
 
     /// Résultat par source (`PlaybackSource.id`).
     private(set) var results: [String: QualityResult] = [:]
-    /// `nil` tant que la vérification n'a pas été lancée sur cet épisode.
-    private(set) var progress: QualityProgress?
-    private var task: Task<Void, Never>?
+    private var tasks: [Task<Void, Never>] = []
+    private var queue: [PlaybackSource] = []
+    private var running = 0
 
-    /// Une vérification tourne.
-    var isRunning: Bool { task != nil }
+    /// Notes des sources déjà mesurées, pour les ranger.
+    var ratings: [String: SourceSelector.Rating] { results.compactMapValues(\.rating) }
 
-    /// Autre épisode : tout repart de zéro.
+    /// Autre épisode, ou lecteur fermé : tout s'arrête et repart de zéro.
     func reset() {
-        cancel()
-        task = nil
-        results = [:]
-        progress = nil
+        tasks.forEach { $0.cancel() }
+        (tasks, queue, running, results) = ([], [], 0, [:])
     }
 
-    func cancel() { task?.cancel() }
-
-    /// Mesure `targets`, quelques-unes à la fois ; chaque résultat est annoncé
-    /// (`onChange`) dès qu'il arrive. S'arrête quand `isCurrent` devient faux.
-    func run(
-        _ targets: [PlaybackSource],
-        isCurrent: @escaping @MainActor () -> Bool,
-        measure: @escaping @MainActor (PlaybackSource) async -> QualityResult,
-        onChange: @escaping @MainActor () -> Void,
-        onEnd: @escaping @MainActor () -> Void
-    ) {
-        results = [:]
-        for s in targets { results[s.id] = .checking }
-        progress = QualityProgress(done: 0, total: targets.count)
-        onChange()
-        guard !targets.isEmpty else { return }
-        task = Task {
-            await withTaskGroup(of: (String, QualityResult).self) { group in
-                var pending = targets[...]
-                func launchNext() {
-                    guard let s = pending.popFirst() else { return }
-                    group.addTask { await (s.id, measure(s)) }
-                }
-                for _ in 0..<Self.probes { launchNext() }
-                while let (id, result) = await group.next() {
-                    guard !Task.isCancelled, isCurrent() else {
-                        group.cancelAll()
-                        return
-                    }
-                    results[id] = result
-                    progress?.done += 1
-                    onChange()
-                    launchNext()
-                }
-            }
-            guard !Task.isCancelled, isCurrent() else { return }
-            task = nil
-            onEnd()
+    /// Avant le lancement : toutes ensemble. Rend la main après `wait` au plus ;
+    /// un lien lent reste inconnu et sa mesure continue derrière.
+    func first(_ sources: [PlaybackSource], wait: Duration = .seconds(4), measure: @escaping Measure, onChange: @escaping @MainActor () -> Void) async {
+        let asked = adopt(sources)
+        for s in asked {
+            tasks.append(Task { [weak self] in
+                let result = await measure(s)
+                guard !Task.isCancelled else { return }
+                self?.results[s.id] = result
+                onChange()
+            })
         }
+        let clock = ContinuousClock()
+        let deadline = clock.now + wait
+        while asked.contains(where: { results[$0.id] == .checking }), clock.now < deadline, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    /// Pendant la lecture : celles qui ne le sont pas encore, quelques-unes à la fois.
+    func rest(_ sources: [PlaybackSource], measure: @escaping Measure, onChange: @escaping @MainActor () -> Void) {
+        let asked = adopt(sources)
+        guard !asked.isEmpty else { return }
+        queue += asked
+        onChange()
+        while running < Self.atOnce {
+            running += 1
+            tasks.append(Task { [weak self] in
+                while let s = self?.next() {
+                    let result = await measure(s)
+                    guard !Task.isCancelled else { return }
+                    self?.results[s.id] = result
+                    onChange()
+                }
+            })
+        }
+    }
+
+    /// Celles à mesurer, marquées « en cours ». Une source à la demande
+    /// (VoltaFlux) garde sa qualité annoncée : la sonder brûlerait son URL.
+    private func adopt(_ sources: [PlaybackSource]) -> [PlaybackSource] {
+        let new = sources.filter { !$0.onDemand && results[$0.id] == nil }
+        for s in new { results[s.id] = .checking }
+        return new
+    }
+
+    private func next() -> PlaybackSource? {
+        guard !Task.isCancelled else { return nil }
+        guard !queue.isEmpty else {
+            running -= 1
+            return nil
+        }
+        return queue.removeFirst()
     }
 }
