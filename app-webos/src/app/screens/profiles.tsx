@@ -291,7 +291,6 @@ export function ProfilesScreen({ manage, code: given }: { manage?: boolean; code
         {list.length > 0 && (
           <Button
             auto={aim === 'manage'}
-            icon={managing ? 'check' : undefined}
             label={t(managing ? 'profiles_manage_done' : 'profiles_manage')}
             onOk={() => (managing ? stopManaging() : !busy && unlocked(() => setManaging(true)))}
           />

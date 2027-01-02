@@ -111,6 +111,8 @@ export class Player {
   episodeTitle = '';
   /** Pourquoi aucune source ne se lance. */
   reason = '';
+  /** Aucune source, mais réessayer peut suffire. */
+  retryable = false;
   ended = false;
   /** Épisodes enchaînés sans toucher la télécommande. */
   chained = 0;
@@ -568,6 +570,8 @@ export class Player {
   private async fail(run: number): Promise<void> {
     const reason = await this.whyNone();
     if (run !== this.run) return;
+    // Pas encore sorti ou introuvable : réessayer n'y changerait rien.
+    this.retryable = !this.info || reason === t('player_no_source') || reason === t('player_players_down');
     this.reason = reason;
     this.phase = 'none';
   }

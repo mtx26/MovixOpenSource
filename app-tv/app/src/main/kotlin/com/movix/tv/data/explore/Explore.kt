@@ -105,6 +105,8 @@ data class SagaProgress(val watched: List<Int>, val next: Int?)
 data class CalendarEvent(
     val day: String, val type: MediaType, val id: Int, val kind: Kind, val mine: Boolean,
     val season: Int? = null, val episode: Int? = null, val last: Int? = null, val anime: AnimeRelease? = null,
+    /** Vrai nom de l'épisode, pas « Épisode 5 ». */
+    val name: String? = null,
 ) {
     enum class Kind { CINEMA, DIGITAL, SERIES, EPISODE, ANIME }
 

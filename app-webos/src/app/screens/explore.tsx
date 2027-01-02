@@ -12,6 +12,7 @@ import { finished, progress, progressKey } from '../lib/library';
 import * as nav from '../lib/nav';
 import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, TOP_SORTS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
+import { hides } from '../lib/spoiler';
 import { start } from '../lib/start';
 import * as store from '../lib/store';
 import { image, Item, keyOf } from '../lib/tmdb';
@@ -241,7 +242,10 @@ const SCOPES: { [scope: string]: [string, (e: Release) => boolean] } = {
 };
 /** « S2 É4 », « Au cinéma », ou « 17:30 · Épisode 5 · VOSTFR · Reporté » pour un animé. */
 const eventText = (e: Release) => {
-  if (e.kind === 'episode') return t('player_episode_short', e.season!, e.episode!) + (e.last ? `–${t('episode_short', e.last)}` : '');
+  if (e.kind === 'episode') {
+    const name = e.last || hides('episodeNames', e.id, e.season!, e.episode!) ? '' : e.name;
+    return t('player_episode_short', e.season!, e.episode!) + (e.last ? `–${t('episode_short', e.last)}` : '') + (name ? ` · ${name}` : '');
+  }
   if (e.kind !== 'anime') return t(`calendar_${e.kind}`);
   return [e.time, e.label, e.lang, e.delayed ? t('calendar_delayed') : '', e.estimated ? t('calendar_estimated') : ''].filter(Boolean).join(' · ');
 };

@@ -62,6 +62,8 @@ const say: Translate = (key, values = {}) => {
 export const titleOf = (z: MapZone, m: CineMap) => zoneTitle(say as any, z, m);
 export const aboutOf = (z: MapZone, m: CineMap) => zoneDescription(say as any, z, m);
 export const chipOf = (i: MapItem) => reasonChip(say as any, i);
+/** « A, B et C », comme sur le site. */
+export const names = (all: string[]) => (all.length < 2 ? all.join('') : t('cinegraph_and', all.slice(0, -1).join(', '), all[all.length - 1]));
 export const whyOf = (i: MapItem, m: CineMap) => reasonLines(say as any, i, m).map((l) => l.text);
 
 /** Quatre dernières étapes qui ont mené à la carte affichée ; revenir sur une étape coupe la suite, comme sur le site. */
@@ -75,4 +77,12 @@ export const trail = (): string[] => {
     if (r.name === 'cinemap') steps.push(c);
   });
   return steps.slice(-4).map((s) => s.title);
+};
+/** Déjà sur le chemin parcouru : on y revient, et Retour ne repasse pas par la suite. */
+export const openMap = (center: Center) => {
+  const all = nav.routes();
+  let at = all.length - 1;
+  while (at >= 0 && /^cine(map|why)$/.test(all[at].name) && !(all[at].name === 'cinemap' && all[at].props.center.type === center.type && all[at].props.center.id === center.id)) at--;
+  if (at < 0 || all[at].name !== 'cinemap') nav.open('cinemap', { center });
+  else if (at < all.length - 1) nav.leave(all[at + 1].key);
 };

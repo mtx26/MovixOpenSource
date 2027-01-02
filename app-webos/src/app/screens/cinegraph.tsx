@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { ZONE_COLORS } from '../../../../src/components/cinegraph/zones';
 import { CineMap, MapEntity, MapItem, MapZone, ZoneKind } from '../../../../src/services/cineGraph/types';
 import { limit } from '../lib/age';
-import { aboutOf, Center, chipOf, cineMap, cineSearch, cineTrending, Hit, titleOf, trail, whyOf } from '../lib/cinegraph';
+import { aboutOf, Center, chipOf, cineMap, cineSearch, cineTrending, Hit, names, openMap, titleOf, trail, whyOf } from '../lib/cinegraph';
 import { failure, stars, t } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { bgImage, Brackets, Button, F, Field, Icon, IconButton, Message, Spinner, Starred, useFirstCard, useLoad } from '../ui/parts';
@@ -12,7 +12,6 @@ const ICONS: Record<ZoneKind, string> = { team: 'people', saga: 'layers', direct
 /** Chemin TMDB d'une image complète. */
 const pathOf = (img?: string) => (img ? img.replace(/^.*\/t\/p\/\w+/, '') : null);
 const centerOf = (e: MapEntity): Center => ({ type: e.type, id: e.tmdbId, title: e.title });
-const openMap = (center: Center) => nav.open('cinemap', { center });
 const openPage = (e: MapEntity) => (e.type === 'person' ? nav.open('person', { id: e.tmdbId, name: e.title, photo: pathOf(e.img) }) : nav.open('details', { type: e.type, id: e.tmdbId }));
 
 /** Bouton de la fiche d'un titre ou d'un artiste vers sa carte ; un profil limité ne l'a pas. */
@@ -162,7 +161,7 @@ export function CineWhyScreen({ map, start }: { map: CineMap; start: string }) {
   const color = ZONE_COLORS[item.zone];
   const people = reason.type === 'sameDirector' || reason.type === 'sharedCast' ? reason.people.slice(0, 4) : [];
   const works = reason.type === 'together' ? reason.works.slice(0, 4) : [];
-  const word = people.length ? people.map((p) => p.name).join(', ')
+  const word = people.length ? names(people.map((p) => p.name))
     : works.length ? ''
       : reason.type === 'plays' ? reason.character || chipOf(item)
         : reason.type === 'themes' ? reason.keywords[0] || reason.genres[0] : chipOf(item);
@@ -196,7 +195,7 @@ export function CineWhyScreen({ map, start }: { map: CineMap; start: string }) {
           ))}
           {item.overview && <p class="body clamp three">{item.overview}</p>}
           <div class="btns" data-row>
-            <Button auto label={t('cinegraph_explore')} onOk={() => (nav.close(), openMap(centerOf(item)))} />
+            <Button auto icon="graph" label={t('cinegraph_explore')} onOk={() => (nav.close(), openMap(centerOf(item)))} />
             <Button label={t(item.type === 'person' ? 'cinegraph_open_person' : 'cinegraph_open_title')} onOk={() => (nav.close(), openPage(item))} />
           </div>
         </div>

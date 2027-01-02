@@ -66,4 +66,5 @@
     <string name="parental_wrong">That isn\'t the right code.</string>
     <string name="parental_wait">Too many attempts: wait one minute.</string>
     <string name="parental_differ">The two codes don\'t match. Start again.</string>
+    <string name="parental_off_account">Without a code, a child can lift their age limit or switch profiles. The code applies to every device on the account.</string>
 </resources>

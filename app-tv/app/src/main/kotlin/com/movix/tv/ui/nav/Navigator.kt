@@ -19,7 +19,8 @@ enum class Section { SEARCH, HOME, MOVIES, SERIES, ANIME, EXPLORE, LIVE, PARTY, 
 enum class ExplorePage { TOPTEN, UHD, SAGAS, CALENDAR, SURPRISE, CINEGRAPH, SHARED, YEAR, REQUESTS }
 
 sealed interface Route {
-    data class Main(val section: Section) : Route
+    /** [vip] : réglages ouverts sur leur partie VIP, et à quel moment. */
+    data class Main(val section: Section, val vip: Long? = null) : Route
     /** `preview` : ce qu'on sait déjà du titre, affiché tout de suite pendant le chargement de la fiche. */
     data class Details(val type: MediaType, val id: Int, val preview: MediaItem? = null) : Route
     /** Acteur ouvert depuis une fiche : nom et photo déjà connus, montrés pendant le chargement. */
@@ -81,10 +82,17 @@ class Navigator {
         if (stack.last() != route) stack.add(route)
     }
 
+    /** Carte CinéGraph ; déjà sur le chemin parcouru, on y revient, et Retour ne repasse pas par la suite. */
+    fun openMap(map: Route.CineMap) {
+        val start = stack.indexOfLast { it !is Route.CineMap && it !is Route.CineWhy } + 1
+        val at = stack.indexOfLast { it is Route.CineMap && it.kind == map.kind && it.id == map.id }
+        if (at < start) push(map) else while (stack.lastIndex > at) stack.removeAt(stack.lastIndex)
+    }
+
     /** Change de section sans empiler : le rail remplace l'écran principal. */
-    fun select(section: Section) {
+    fun select(section: Section, vip: Boolean = false) {
         stack.clear()
-        stack.add(Route.Main(section))
+        stack.add(Route.Main(section, if (vip) System.nanoTime() else null))
     }
 
     /** `false` s'il n'y a plus rien à dépiler (l'appelant décide de quitter). */

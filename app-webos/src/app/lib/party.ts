@@ -87,7 +87,8 @@ const REACTION_MS = 3000;
 /** Une réaction par seconde au plus, comme sur le site. */
 const REACT_EVERY_MS = 1000;
 /** Places d'un salon, comme sur le site et le serveur. */
-const SEATS = [2, 50];
+/** Places proposées par l'hôte ; le serveur en accepte 2 à 50. */
+export const SEATS = [2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50];
 export const EMOJIS = ['😂', '❤️', '🔥', '👏', '😍', '🥳'];
 
 /** Page du titre sur le site, donnée aux invités quand aucun flux ne se partage. */
@@ -114,7 +115,7 @@ const lastSeat = (): LastSeat | null => {
 const post = (path: string, body: any) => getJson(SERVICE + path, { method: 'POST', body });
 export const publicRooms = async (): Promise<PublicRoom[]> => (await getJson(`${SERVICE}public`)).rooms || [];
 /** Ce que passe le salon [code], avant d'y entrer. */
-export const roomInfo = async (code: string): Promise<{ title: string; mediaType?: string }> => (await getJson(`${SERVICE}info/${code}`)).room;
+export const roomInfo = async (code: string): Promise<{ title: string; mediaType?: string; participantCount: number; maxParticipants: number }> => (await getJson(`${SERVICE}info/${code}`)).room;
 export const join = (roomCode: string, nickname: string): Promise<Ticket> => post('join', { roomCode, nickname, token: (lastSeat() || ({} as any)).token });
 export const create = (nickname: string, media: any, syncMode: SyncMode, isPublic: boolean): Promise<Ticket> =>
   post('create', { nickname, media, syncMode, isPublic, maxParticipants: 10 });
@@ -497,7 +498,7 @@ export class Party {
     this.changed();
   };
   setSeats = (wanted: number) => {
-    const max = Math.max(SEATS[0], this.members.length, Math.min(SEATS[1], wanted));
+    const max = Math.max(SEATS[0], this.members.length, Math.min(SEATS[SEATS.length - 1], wanted));
     this.emit('room:setMaxParticipants', { max });
     this.room = { ...this.room, maxParticipants: max };
     this.changed();

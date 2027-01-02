@@ -9,7 +9,7 @@
     <string name="year_off_body">Active-la dans les paramètres du site Movix pour avoir ton bilan.</string>
     <string name="year_need_minutes">Temps regardé</string>
     <string name="year_need_titles">Titres uniques</string>
-    <string name="year_need_sessions">Sessions</string>
+    <string name="year_need_sessions">Séances</string>
     <string name="year_need_days">Jours actifs</string>
     <string name="year_persona_default">L’amoureux des histoires</string>
     <string name="year_persona_horror">L’accro aux frissons</string>
@@ -70,7 +70,7 @@
     <string name="requests_votes_desc">Les plus demandées</string>
     <string name="requests_date_desc">Les plus récentes</string>
     <string name="requests_any">Tous les statuts</string>
-    <string name="requests_empty">Aucune demande. Une demande se fait sur le site Movix.</string>
+    <string name="requests_empty">Aucune demande pour le moment.</string>
     <string name="requests_no_match">Aucune demande ne correspond à ce filtre.</string>
     <string name="requests_error">Demandes injoignables</string>
     <string name="title_unknown">Inconnu</string>
@@ -107,4 +107,6 @@
     <string name="year_card_body">Ton temps passé, ton n° 1, tes genres.</string>
     <string name="year_card_open">Voir mon année</string>
     <string name="year_card_close">Ne plus afficher</string>
+    <string name="requests_empty_made">Tu n\'as pas encore fait de demande.</string>
+    <string name="requests_empty_voted">Tu n\'as pas encore voté pour une demande.</string>
 </resources>

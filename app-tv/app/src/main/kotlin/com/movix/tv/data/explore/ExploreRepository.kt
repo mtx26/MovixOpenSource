@@ -9,6 +9,7 @@ import com.movix.tv.data.local.Shelves
 import com.movix.tv.data.movix.MovixApi
 import com.movix.tv.data.tmdb.CatalogRepository
 import com.movix.tv.data.tmdb.MediaItem
+import com.movix.tv.data.tmdb.PLACEHOLDER_EPISODE
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbApi
 import com.movix.tv.data.tmdb.TmdbItem
@@ -203,7 +204,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
             // Une quotidienne remplirait la page.
             api.season(id, n).episodes.filter { it.airDate != null && it.airDate in from..to }.take(MAX_EPISODES).map { n to it }
         }.flatten()
-            .map { (n, e) -> CalendarEvent(e.airDate!!, MediaType.TV, show.item.id, Kind.EPISODE, mine, n, e.episodeNumber) to show.item }
+            .map { (n, e) -> CalendarEvent(e.airDate!!, MediaType.TV, show.item.id, Kind.EPISODE, mine, n, e.episodeNumber, name = e.name?.takeUnless { it.isBlank() || PLACEHOLDER_EPISODE.matches(it.trim()) }) to show.item }
     }.flatten()
 
     private suspend fun <T> extra(work: suspend () -> List<T>): List<T>? = try {

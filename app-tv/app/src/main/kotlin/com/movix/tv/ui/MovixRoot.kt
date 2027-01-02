@@ -255,7 +255,7 @@ fun MovixRoot(onExit: () -> Unit) {
                 val contentModifier = Modifier.fillMaxSize().focusRequester(contentRequester).focusRestorer().focusGroup()
                 val enterContent = { runCatching { contentRequester.requestFocus() }; Unit }
                 // Réglages : sans titre, leur état ne dépend pas du profil.
-                saveable.SaveableStateProvider(if (route.section == Section.SETTINGS) route.section.name else "${route.section.name}|$age") {
+                saveable.SaveableStateProvider(if (route.section == Section.SETTINGS) "${route.section.name}${route.vip ?: ""}" else "${route.section.name}|$age") {
                     when (route.section) {
                         Section.SEARCH -> SearchScreen(
                             onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
@@ -268,6 +268,7 @@ fun MovixRoot(onExit: () -> Unit) {
                             modifier = contentModifier.padding(start = 60.dp),
                             onSwitchProfile = { picker = ProfilePickerFrom.SETTINGS },
                             onManageProfiles = { pickerManage = true; pickerCode = it; picker = ProfilePickerFrom.SETTINGS },
+                            vip = route.vip != null,
                         )
                         Section.WATCHLIST -> LibraryScreen(
                             onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
@@ -386,7 +387,7 @@ fun MovixRoot(onExit: () -> Unit) {
                 val go = { next: Route -> if (nav.current == route) { nav.pop(); nav.push(next) } }
                 CineWhyScreen(
                     route.map, route.start,
-                    onExplore = { go(Route.CineMap(it.kind, it.id, it.title)) },
+                    onExplore = { if (nav.current == route) { nav.pop(); nav.openMap(Route.CineMap(it.kind, it.id, it.title)) } },
                     onOpen = { go(it.page) },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -429,7 +430,7 @@ fun MovixRoot(onExit: () -> Unit) {
             }
             Route.Link -> LinkScreen(
                 onLinked = { nav.pop() },
-                onUseVipKey = { nav.select(Section.SETTINGS) },
+                onUseVipKey = { nav.select(Section.SETTINGS, vip = true) },
                 onLater = { nav.pop() },
             )
         }

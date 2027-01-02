@@ -9,7 +9,7 @@ import { api } from './service';
 import { PROVIDERS, SAGAS } from './rows';
 import * as shelves from './shelves';
 import { tmdbLang } from './i18n';
-import { allowed, Item, keyOf, tmdb, toItem } from './tmdb';
+import { allowed, Item, keyOf, placeholder, tmdb, toItem } from './tmdb';
 
 /** Données d'« Explorer », lues sur TMDB et la Main API ; un titre refusé par la limite d'âge n'en sort jamais. */
 export interface Saga {
@@ -99,7 +99,7 @@ async function episodes(shows: number[], from: string, to: string, mine: boolean
       (((s && s.episodes) || []) as any[])
         .filter((e) => e.air_date >= from && e.air_date <= to)
         .slice(0, MAX_EPISODES)
-        .forEach((e) => out.push({ day: e.air_date, type: 'tv', id, item, kind: 'episode', season: e.season_number || s.season_number, episode: e.episode_number, mine })),
+        .forEach((e) => out.push({ day: e.air_date, type: 'tv', id, item, kind: 'episode', season: e.season_number || s.season_number, episode: e.episode_number, name: placeholder(e.name || '') ? '' : e.name || '', mine })),
     );
     return out;
   });

@@ -19,8 +19,8 @@ import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
-import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, row as titles, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
-import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, Menu, Message, placeholder, Poster, SeeAll, Starred, Strip, Spinner } from '../ui/parts';
+import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, row as titles, Page, placeholder, RowSpec, tmdb, toItem } from '../lib/tmdb';
+import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, Menu, Message, Poster, SeeAll, Starred, Strip, Spinner } from '../ui/parts';
 
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
 /** Affiche d'un titre : OK ouvre sa fiche, l'appui long son menu. */

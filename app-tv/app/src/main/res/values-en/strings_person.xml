@@ -55,4 +55,7 @@
     <string name="crew_art_direction">Art direction</string>
     <string name="crew_set_decoration">Set decoration</string>
     <string name="crew_costume_design">Costume design</string>
+    <string name="person_seen_one">1 of %d movies watched</string>
+    <string name="person_seen">%1$d of %2$d movies watched</string>
+    <string name="person_bio_english">No biography in your language: here is the English one.</string>
 </resources>

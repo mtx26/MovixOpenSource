@@ -148,7 +148,7 @@ internal fun KidsPane(
         Spacer(Modifier.height(20.dp))
         PaneHeader(
             stringResource(R.string.parental_title),
-            stringResource(if (!hasCode) R.string.parental_off else if (ofAccount) R.string.parental_on_account else R.string.parental_on),
+            stringResource(if (!hasCode) (if (account != null) R.string.parental_off_account else R.string.parental_off) else if (ofAccount) R.string.parental_on_account else R.string.parental_on),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(

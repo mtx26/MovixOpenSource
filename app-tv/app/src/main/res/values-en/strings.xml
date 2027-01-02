@@ -173,7 +173,7 @@
     <string name="player_extracting_short">extracting…</string>
     <string name="player_extract_failed">This player couldn\'t be extracted. Pick another one.</string>
     <string name="player_loading">Looking for sources…</string>
-    <string name="player_no_source">No playable source for this title.</string>
+    <string name="player_no_source">No playable source for this title. Try again later, or watch it on the website.</string>
     <string name="player_source_failed">This source doesn\'t work, trying the next one…</string>
     <string name="player_language_missing">No %1$s, playing in %2$s.</string>
     <string name="player_translate_failed">Translation isn\'t available right now.</string>
@@ -242,4 +242,5 @@
     <string name="search_error">Search failed</string>
     <string name="episode_seen">%d watched</string>
     <string name="episodes_seen">%d watched</string>
+    <string name="link_site">the Movix website</string>
 </resources>

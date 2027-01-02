@@ -6,7 +6,7 @@ import { focusDefault, KEY, onKeys, untouched } from '../lib/focus';
 import { duration, scheduled, t } from '../lib/i18n';
 import * as library from '../lib/library';
 import { hides } from '../lib/spoiler';
-import { Episode, image, Item } from '../lib/tmdb';
+import { Episode, image, Item, placeholder } from '../lib/tmdb';
 
 /** Mêmes tracés que `Icons.kt`, `PlayerIcons.kt` et `ProfileIcons`. */
 const ICONS: { [name: string]: string } = {
@@ -246,8 +246,6 @@ export const Landscape = ({ src, title, sub, ratio, kind, badge, watched, masked
   </F>
 );
 
-/** Titres d'épisode bouche-trous de TMDB (« Épisode 3 »). */
-export const placeholder = (name?: string | null) => !name || /^[ÉéEe]pisode\s*\d+$/.test(name.trim());
 export const ContinueCard = ({ entry, item, far, ...p }: FocusProps & { entry: library.Continue; item: Item | null; /** Loin du focus : pas d'image, pour ménager la mémoire. */ far?: boolean }) => {
   const left = Math.max(1, Math.floor((entry.progress.duration - entry.progress.position) / 60));
   const known = entry.progress.duration > 0;

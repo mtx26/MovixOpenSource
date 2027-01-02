@@ -134,8 +134,8 @@ class CineText(private val map: CineMap, private val say: (Int, Array<out Any>) 
 
     /** Mot écrit entre le centre et l'élément ; vide quand des affiches le disent déjà. */
     fun link(item: CineItem): String = when (val r = item.reasons.first()) {
-        is CineReason.SameDirector -> r.people.take(4).joinToString(", ") { it.title }
-        is CineReason.SharedCast -> r.people.take(4).joinToString(", ") { it.title }
+        is CineReason.SameDirector -> names(r.people.take(4).map { it.title })
+        is CineReason.SharedCast -> names(r.people.take(4).map { it.title })
         is CineReason.Together -> ""
         is CineReason.Plays -> r.character?.ifEmpty { null } ?: chip(item)
         is CineReason.Themes -> r.keywords.firstOrNull() ?: named(r.genres).firstOrNull().orEmpty()

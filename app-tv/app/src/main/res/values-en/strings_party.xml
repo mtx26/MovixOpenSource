@@ -48,7 +48,7 @@
     <string name="party_you">You</string>
     <string name="party_settings">Room settings</string>
     <string name="party_mode">Mode</string>
-    <string name="party_max">Maximum participants: %1$d</string>
+    <string name="party_max">Maximum participants</string>
     <string name="party_shared">Everyone has control</string>
     <string name="party_visible">Listed in public rooms</string>
     <string name="party_chat">Chat open</string>

@@ -34,10 +34,10 @@ export function open(name: string, props: any = {}): void {
   update();
 }
 /** Page du menu : la pile repart de zéro. */
-export function root(name: string): void {
+export function root(name: string, props: any = {}): void {
   if (stack.length === 1 && stack[0].name === name) return;
   // Seule la page du menu change : les écrans du dessus se ferment.
-  stack = [{ name, props: {}, key: ++seq }];
+  stack = [{ name, props, key: ++seq }];
   update();
 }
 export function close(): boolean {

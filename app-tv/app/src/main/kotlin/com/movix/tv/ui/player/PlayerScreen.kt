@@ -388,7 +388,7 @@ fun PlayerScreen(target: PlayTarget, onExit: () -> Unit, onOpen: (MediaItem) -> 
             // Rien de lisible nativement mais des lecteurs embed : on propose le lecteur web.
             PlayerPhase.NO_SOURCE -> c.webSources.firstOrNull()?.let { web ->
                 Waiting(target, stringResource(R.string.player_web_offer), action = stringResource(R.string.player_web_open), onAction = { c.openWeb(web) })
-            } ?: Waiting(c.target, c.reason(LocalContext.current), site = watchPage(site, c.target.request), action = stringResource(R.string.player_back), onAction = onExit)
+            } ?: Waiting(c.target, c.reason(LocalContext.current), site = watchPage(site, c.target.request), action = stringResource(R.string.player_back), onAction = onExit, onRetry = c::retry.takeIf { c.retryable })
             PlayerPhase.PLAYING -> Unit
         }
 
@@ -545,7 +545,7 @@ private fun watchPage(host: String?, r: PlayRequest): String =
     "https://${host ?: "movix.online"}/watch/" + if (r.isTv) "tv/${r.tmdbId}/s/${r.season ?: 1}/e/${r.episode ?: 1}" else "movie/${r.tmdbId}"
 
 @Composable
-private fun Waiting(target: PlayTarget, message: String, action: String? = null, site: String? = null, onAction: () -> Unit = {}) {
+private fun Waiting(target: PlayTarget, message: String, action: String? = null, site: String? = null, onAction: () -> Unit = {}, onRetry: (() -> Unit)? = null) {
     val requester = remember { FocusRequester() }
     Box(Modifier.fillMaxSize()) {
         TmdbImage(TmdbImage.backdrop(target.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
@@ -556,7 +556,10 @@ private fun Waiting(target: PlayTarget, message: String, action: String? = null,
             Text(message, style = MovixType.Body)
             if (action != null) {
                 Spacer(Modifier.height(18.dp))
-                PillButton(action, onAction, Modifier.focusRequester(requester))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (onRetry != null) PillButton(stringResource(R.string.action_retry), onRetry, Modifier.focusRequester(requester))
+                    PillButton(action, onAction, if (onRetry == null) Modifier.focusRequester(requester) else Modifier)
+                }
                 LaunchedEffect(Unit) { delay(32); runCatching { requester.requestFocus() } }
             } else {
                 Spacer(Modifier.height(18.dp))

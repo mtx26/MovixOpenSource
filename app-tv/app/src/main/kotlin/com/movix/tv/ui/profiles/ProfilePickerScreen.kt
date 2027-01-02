@@ -426,7 +426,6 @@ fun ProfilePickerScreen(onDone: () -> Unit, onBack: () -> Unit, modifier: Modifi
                             stringResource(if (managing) R.string.profiles_manage_done else R.string.profiles_manage),
                             { ifUnlocked { setManaging(!managing) } },
                             Modifier.focusRequester(manageRequester),
-                            icon = if (managing) MovixIcons.Check else null,
                         )
                     }
                     if (!managing) {

@@ -1,7 +1,6 @@
 package com.movix.tv.ui.party
 
 import com.movix.tv.ui.components.Spinner
-import com.movix.tv.data.party.PartyMedia
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -121,7 +120,7 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
     val field = remember { FocusRequester() }
     val typed = PartySync.codeIn(code)
     /** Ce que passe le salon dont le code est tapé. */
-    val found by produceState<PartyMedia?>(null, typed) {
+    val found by produceState<PublicParty?>(null, typed) {
         value = null
         if (typed != null) value = try { container.party.info(typed) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
     }
@@ -203,6 +202,7 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
                         buildAnnotatedString {
                             append(stringResource(if (it.mediaType == "tv") R.string.badge_tv else R.string.badge_movie) + " · ")
                             withStyle(SpanStyle(color = MovixColors.Text, fontWeight = FontWeight.SemiBold)) { append(it.title) }
+                            append(" · " + if (it.isFull) stringResource(R.string.party_full) else stringResource(R.string.party_seats, it.participantCount, it.maxParticipants))
                         },
                         style = MovixType.Body, modifier = Modifier.padding(top = 10.dp),
                     )

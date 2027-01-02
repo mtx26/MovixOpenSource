@@ -76,6 +76,8 @@ data class PersonPage(
     val name: String,
     val profilePath: String?,
     val biography: String,
+    /** Biographie absente dans la langue de la télé. */
+    val biographyIsEnglish: Boolean,
     val birthday: LocalDate?,
     val deathday: LocalDate?,
     /** Métier principal selon TMDB (« Acting »), et son genre pour l'accorder. */
@@ -110,13 +112,15 @@ fun TmdbPerson.toPersonPage(): PersonPage {
     val roles = merge(combinedCredits?.cast.orEmpty().mapNotNull { it.toRole(name) })
     val made = merge(combinedCredits?.crew.orEmpty().filter { it.makes }.mapNotNull { it.toRole(name) })
     val known = compareByDescending<Role> { it.votes }.thenByDescending { it.popularity }
+    val own = biography?.trim().orEmpty()
+    // Biographie souvent absente en français : l'anglais, déjà reçu, la remplace.
+    val english = if (own.isNotEmpty()) "" else translations?.translations.orEmpty().firstOrNull { it.language == "en" }?.data?.biography?.trim().orEmpty()
     return PersonPage(
         id = id,
         name = name,
         profilePath = profilePath,
-        // Biographie souvent absente en français : l'anglais, déjà reçu, la remplace.
-        biography = biography?.trim().takeUnless { it.isNullOrEmpty() }
-            ?: translations?.translations.orEmpty().firstOrNull { it.language == "en" }?.data?.biography?.trim().orEmpty(),
+        biography = own.ifEmpty { english },
+        biographyIsEnglish = english.isNotEmpty(),
         birthday = birthday.day(),
         deathday = deathday.day(),
         department = department?.takeIf { it.isNotBlank() },

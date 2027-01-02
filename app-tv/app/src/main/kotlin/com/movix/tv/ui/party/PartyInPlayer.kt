@@ -66,13 +66,13 @@ import com.movix.tv.ui.profiles.NameField
 import com.movix.tv.ui.profiles.tryFocus
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
-import kotlin.math.abs
 import kotlinx.coroutines.delay
 
 /** Pages de « Regarder ensemble » ; Retour ramène à [parent], ou ferme. */
 enum class PartyPage(val title: Int, val parent: PartyPage?) {
     MAIN(R.string.party_together, null), REACT(R.string.party_react, MAIN), WRITE(R.string.party_write, MAIN),
-    PEOPLE(R.string.party_people, MAIN), PAUSE(R.string.party_pause, MAIN), REMOVE(R.string.party_remove_ask, PEOPLE), SETTINGS(R.string.party_settings, MAIN)
+    PEOPLE(R.string.party_people, MAIN), PAUSE(R.string.party_pause, MAIN), REMOVE(R.string.party_remove_ask, PEOPLE), SETTINGS(R.string.party_settings, MAIN),
+    SEATS(R.string.party_max, SETTINGS)
 }
 
 private val SyncMode.label get() = when (this) {
@@ -176,10 +176,11 @@ fun PartyPanel(
             PartyPage.WRITE -> party.canChat
             PartyPage.PAUSE -> party.canPause || party.vote == null
             PartyPage.REMOVE -> party.isHost && leaving != null
+            PartyPage.SEATS -> party.isHost
         }
     }
     var last by remember { mutableStateOf<PartyPage?>(null) }
-    if (sub != null) last = if (sub == PartyPage.REMOVE) PartyPage.PEOPLE else sub
+    if (sub != null) last = if (sub == PartyPage.REMOVE) PartyPage.PEOPLE else if (sub == PartyPage.SEATS) PartyPage.SETTINGS else sub
     LaunchedEffect(sub) { if (sub == null && page != PartyPage.MAIN) onPage(PartyPage.MAIN) }
     val opened = remember { FocusRequester() }
     var inside by remember { mutableStateOf(true) }
@@ -217,7 +218,10 @@ fun PartyPanel(
                             Option(context.getString(R.string.party_cancel), onClick = { onPage(PartyPage.PEOPLE) }),
                             Option(context.getString(R.string.party_remove), danger = true, onClick = { party.remove(leaving!!.id); onPage(PartyPage.PEOPLE) }),
                         )
-                        else -> settings(party, context)
+                        PartyPage.SEATS -> WatchParty.SEATS.map { n ->
+                            Option("$n", selected = n == party.room.maxParticipants, enabled = n >= party.members.size, onClick = { party.setSeats(n); onPage(PartyPage.SETTINGS) })
+                        }
+                        else -> settings(party, context) { onPage(PartyPage.SEATS) }
                     },
                     side,
                     // « Reprendre les commandes » disparaît sous le focus.
@@ -278,23 +282,21 @@ private fun people(party: WatchParty, context: Context, onRemove: (String) -> Un
     )
 }
 
-private fun settings(party: WatchParty, context: Context): List<Option> {
+private fun settings(party: WatchParty, context: Context, onSeats: () -> Unit): List<Option> {
     val shared = party.room.controlMode == "democratic"
     fun switch(title: Int, on: Boolean, group: String? = null, set: (Boolean) -> Unit) =
         Option(context.getString(title), switch = on, group = group, onClick = { set(!on) })
     // Classique n'est plus proposé : il reste le secours, montré quand le salon y est.
     val now = party.room.mode
     val modes = if (!party.isHost) listOf(now) else listOf(SyncMode.FLUID, SyncMode.SYNCHRO) + listOf(SyncMode.CLASSIC).filter { it == now }
-    val seats = party.room.maxParticipants
     return modes.mapIndexed { i, m ->
         Option(
             context.getString(m.label), context.getString(m.hint), selected = m == now,
             group = if (i == 0) context.getString(R.string.party_mode) else null, onClick = { if (party.isHost && m != now) party.setMode(m) },
         )
-    } + if (!party.isHost) emptyList() else listOf(-5, -1, 1, 5).mapIndexed { i, n ->
-        Option("${if (n > 0) "+" else "−"}${abs(n)}", group = if (i == 0) context.getString(R.string.party_max, seats) else null, key = "seats:$n", onClick = { party.setSeats(seats + n) })
-    } + listOf(
-        switch(R.string.party_shared, shared, "", party::shareControl),
+    } + if (!party.isHost) emptyList() else listOf(
+        Option(context.getString(R.string.party_max), "${party.room.maxParticipants}", group = "", onClick = onSeats),
+        switch(R.string.party_shared, shared, set = party::shareControl),
         switch(R.string.party_visible, party.room.isPublic, set = party::setPublic),
         switch(R.string.party_chat, party.room.chatEnabled, set = party::setChat),
     )

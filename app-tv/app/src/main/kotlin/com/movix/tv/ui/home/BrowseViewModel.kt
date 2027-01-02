@@ -75,7 +75,9 @@ data class ContinueRowState(val limit: Int?, val entries: List<ContinueEntry>)
  * la suite ensuite ([RowRegistry.waves]) ; l'assemblage (doublons, rangées trop
  * courtes) est refait à chaque étape dans l'ordre d'affichage.
  */
-class BrowseViewModel(private val container: AppContainer, private var specs: List<RowSpec>, withContinue: Boolean) : ViewModel() {
+class BrowseViewModel(private val container: AppContainer, specs: List<RowSpec>, withContinue: Boolean) : ViewModel() {
+    var specs = specs
+        private set
     private val _state = MutableStateFlow(BrowseState())
     val state: StateFlow<BrowseState> = _state.asStateFlow()
 

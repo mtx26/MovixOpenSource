@@ -175,7 +175,7 @@
     <string name="player_extracting_short">extraction…</string>
     <string name="player_extract_failed">Ce lecteur n\'a pas pu être extrait. Choisis-en un autre.</string>
     <string name="player_loading">Recherche des sources…</string>
-    <string name="player_no_source">Aucune source lisible pour ce titre.</string>
+    <string name="player_no_source">Aucune source lisible pour ce titre. Réessaie plus tard, ou regarde-le sur le site.</string>
     <string name="player_source_failed">Cette source ne marche pas, essai de la suivante…</string>
     <string name="player_language_missing">Pas de %1$s, lecture en %2$s.</string>
     <string name="player_translate_failed">Traduction impossible pour le moment.</string>
@@ -244,4 +244,5 @@
     <string name="search_error">Recherche impossible</string>
     <string name="episode_seen">%d vu</string>
     <string name="episodes_seen">%d vus</string>
+    <string name="link_site">le site Movix</string>
 </resources>

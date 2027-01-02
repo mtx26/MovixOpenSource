@@ -405,7 +405,7 @@ private fun options(
             onClick = { onPage(PanelPage.SUBTITLE_LANG) },
         ))
         add(Option(
-            context.getString(R.string.player_translate), c.translateTo?.let { langName(it, context) } ?: context.getString(R.string.player_off),
+            context.getString(R.string.player_translate), c.translateTo?.let { langName(it, context) } ?: context.getString(R.string.player_translate_none),
             onClick = { onPage(PanelPage.SUBTITLE_TRANSLATE) },
         ))
         c.current?.subtitles?.filter { keep(it.lang) }?.forEach { t ->
@@ -436,7 +436,7 @@ private fun options(
             }
     }
     PanelPage.SUBTITLE_TRANSLATE ->
-        listOf(Option(context.getString(R.string.player_off), selected = c.translateTo == null, onClick = { c.setTranslation(null); onPage(PanelPage.SUBTITLES) })) +
+        listOf(Option(context.getString(R.string.player_translate_none), selected = c.translateTo == null, onClick = { c.setTranslation(null); onPage(PanelPage.SUBTITLES) })) +
             com.movix.tv.data.subs.SubtitleTranslator.TARGETS.map { code ->
                 Option(langName(code, context), selected = c.translateTo == code, onClick = { c.setTranslation(code); onPage(PanelPage.SUBTITLES) })
             }

@@ -80,7 +80,7 @@ export function LinkScreen() {
             <span>1</span>
             <div>
               {t('link_step1_before')}
-              <b>{link ? link.verificationUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, '') : '…'}</b>
+              <b>{link ? link.verificationUrl.replace(/^https?:\/\//, '').replace(/\?.*$/, '') : t('link_site')}</b>
               {t('link_step1_after')}
             </div>
           </li>
@@ -100,7 +100,7 @@ export function LinkScreen() {
         {link ? <div class="qr" key="qr" dangerouslySetInnerHTML={{ __html: qr(link.verificationUrl) }} /> : <div class="qr soon" key="soon"><Spinner /></div>}
         <div class="mt">{t('link_scan')}</div>
         <div class="btns" data-row>
-          <Button label={t('link_use_vip')} onOk={() => nav.root('settings')} />
+          <Button label={t('link_use_vip')} onOk={() => nav.root('settings', { tab: 'settings_vip_title' })} />
           <Button auto label={t('link_later')} onOk={leave} />
         </div>
       </div>

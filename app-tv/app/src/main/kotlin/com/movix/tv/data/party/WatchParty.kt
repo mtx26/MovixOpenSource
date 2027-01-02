@@ -391,7 +391,7 @@ class WatchParty(
         emit("reaction:send", buildJsonObject { put("emoji", emoji) })
     }
     fun setSeats(wanted: Int) {
-        val max = maxOf(wanted.coerceIn(SEATS), members.size)
+        val max = maxOf(wanted.coerceIn(SEATS.first(), SEATS.last()), members.size)
         emit("room:setMaxParticipants", buildJsonObject { put("max", max) })
         room = room.copy(maxParticipants = max)
     }
@@ -766,7 +766,8 @@ class WatchParty(
         /** Une réaction par seconde au plus, comme sur le site. */
         private const val REACT_EVERY_MS = 1000L
         /** Places d'un salon, comme sur le site et le serveur. */
-        private val SEATS = 2..50
+        /** Places proposées par l'hôte ; le serveur en accepte 2 à 50. */
+        val SEATS = listOf(2, 3, 4, 5, 6, 8, 10, 15, 20, 30, 50)
         /** Le serveur garde un salon vide cinq minutes. */
         private const val MAX_RETRIES = 20
         const val MAX_MESSAGE = 500

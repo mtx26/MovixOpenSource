@@ -24,10 +24,12 @@ const Author = ({ c }: { c: Comment }) => (
 );
 const Counts = ({ c }: { c: Comment }) => (
   <div class="by1">
-    <span class="line">
-      <Icon name="heart" />
-      {c.likes}
-    </span>
+    {c.likes > 0 && (
+      <span class="line">
+        <Icon name="heart" />
+        {c.likes}
+      </span>
+    )}
     {c.replies > 0 && <span>{repliesText(c.replies)}</span>}
   </div>
 );
@@ -64,6 +66,7 @@ function Thread({ c, onClose }: { c: Comment; onClose: () => void }) {
           <F key={r.id} class="opt" onOk={() => setShown(shown.concat(r.id))}>
             <Author c={r} />
             {r.spoiler && shown.indexOf(r.id) < 0 ? <Hidden /> : <Words text={r.text} />}
+            <Counts c={r} />
           </F>
         ))}
       </div>

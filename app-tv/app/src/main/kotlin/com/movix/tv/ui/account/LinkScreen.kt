@@ -123,7 +123,7 @@ fun LinkScreen(onLinked: () -> Unit, onUseVipKey: () -> Unit, onLater: () -> Uni
             Text(stringResource(R.string.link_title), style = MovixType.Title)
             Spacer(Modifier.height(24.dp))
             Step(1, buildAnnotatedString {
-                val site = start?.verificationUrl?.substringAfter("://")?.substringBefore("?") ?: "…"
+                val site = start?.verificationUrl?.substringAfter("://")?.substringBefore("?") ?: stringResource(R.string.link_site)
                 append(stringResource(R.string.link_step1_before))
                 withStyle(SpanStyle(color = MovixColors.Text, fontWeight = FontWeight.Bold)) { append(site) }
                 append(stringResource(R.string.link_step1_after))

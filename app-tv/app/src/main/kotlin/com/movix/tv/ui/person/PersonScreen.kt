@@ -48,8 +48,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.movix.tv.R
 import com.movix.tv.container
+import com.movix.tv.data.local.Shelf
+import com.movix.tv.data.local.Shelves
+import com.movix.tv.data.local.toShelfEntry
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.PersonCredit
 import com.movix.tv.data.tmdb.PersonPage
@@ -219,6 +223,18 @@ fun PersonScreen(
 /** Devant la clé d'un titre ouvert depuis « Réalisation et scénario ». */
 private const val MADE = "made|"
 
+/** « 3 films vus sur 41 ». */
+@Composable
+private fun seenText(page: PersonPage): String? {
+    val values by LocalContext.current.container.store.values.collectAsStateWithLifecycle()
+    val seen = page.movies.count { Shelves.has(values, Shelf.WATCHED, it.item.toShelfEntry()) }
+    return when (seen) {
+        0 -> null
+        1 -> stringResource(R.string.person_seen_one, page.movies.size)
+        else -> stringResource(R.string.person_seen, seen, page.movies.size)
+    }
+}
+
 /** Photo ronde (comme la carte de la distribution), nom, dates et lieu de naissance, biographie. */
 @Composable
 private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?, onCineGraph: (String) -> Unit) {
@@ -240,7 +256,7 @@ private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?, 
                 Spacer(Modifier.height(4.dp))
                 Text(profession, style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val meta = listOfNotNull(page?.let { PersonWords.life(context, it) }, page?.age?.let { stringResource(R.string.person_age, it) }, page?.placeOfBirth).joinToString(" · ")
+            val meta = listOfNotNull(page?.let { PersonWords.life(context, it) }, page?.age?.let { stringResource(R.string.person_age, it) }, page?.placeOfBirth, page?.let { seenText(it) }).joinToString(" · ")
             if (meta.isNotEmpty()) {
                 Spacer(Modifier.height(if (profession != null) 4.dp else 8.dp))
                 Text(meta, style = MovixType.Meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -248,6 +264,7 @@ private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?, 
             val bio = page?.biography.orEmpty()
             if (bio.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
+                if (page?.biographyIsEnglish == true) Text(stringResource(R.string.person_bio_english), style = MovixType.Meta, modifier = Modifier.padding(bottom = 4.dp))
                 Text(bio, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             if (page != null && rememberAgeLimit() == 0) IconPill(MovixIcons.Graph, stringResource(R.string.cinegraph_title), { onCineGraph(name) }, Modifier.padding(top = 14.dp))

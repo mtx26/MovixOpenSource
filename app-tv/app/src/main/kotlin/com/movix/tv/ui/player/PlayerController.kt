@@ -199,6 +199,8 @@ class PlayerController(
     var choosingEpisode = false
     /** Pourquoi aucune source ne se lance ; lu en [PlayerPhase.NO_SOURCE]. */
     var reason by mutableStateOf<(Context) -> String>({ it.getString(com.movix.tv.R.string.player_no_source) }); private set
+    /** Pas encore sorti ou introuvable : réessayer n'y changerait rien. */
+    var retryable by mutableStateOf(false); private set
     var buffering by mutableStateOf(true); private set
     var positionMs by mutableLongStateOf(0L); private set
     var durationMs by mutableLongStateOf(0L); private set
@@ -438,6 +440,9 @@ class PlayerController(
         }
 
     // ---------- chargement ----------
+
+    /** « Réessayer », quand aucune source n'a marché. */
+    fun retry() = load()
 
     private fun load() {
         loadJob?.cancel()
@@ -820,6 +825,7 @@ class PlayerController(
 
     /** Rien à lancer : la vraie raison, comme sur le site. */
     private suspend fun fail() {
+        retryable = false
         reason = whyNone()
         phase = PlayerPhase.NO_SOURCE
     }
@@ -827,9 +833,10 @@ class PlayerController(
     private suspend fun whyNone(): (Context) -> String {
         val req = target.request
         fun say(res: Int, vararg args: Any): (Context) -> String = { it.getString(res, *args) }
+        fun down(res: Int) = say(res).also { retryable = true }
         val show = attempt { if (req.isTv && !req.isAnimeMode) container.catalog.series(req.tmdbId) else container.catalog.info(req.type, req.tmdbId) }
-            ?: return { "${it.getString(com.movix.tv.R.string.error_title)}. ${com.movix.tv.ui.components.failureText(it)}" }
-        if (!req.isTv) return show.item.date.let { day -> if (EpisodeDates.upcoming(day) != null) ({ EpisodeDates.releasing(it, day).orEmpty() }) else say(com.movix.tv.R.string.player_no_source) }
+            ?: return { c: Context -> "${c.getString(com.movix.tv.R.string.error_title)}. ${com.movix.tv.ui.components.failureText(c)}" }.also { retryable = true }
+        if (!req.isTv) return show.item.date.let { day -> if (EpisodeDates.upcoming(day) != null) ({ EpisodeDates.releasing(it, day).orEmpty() }) else down(com.movix.tv.R.string.player_no_source) }
         val season = req.season ?: 1
         val episode = req.episode ?: 1
         val episodes = episodesOf(season)
@@ -839,7 +846,7 @@ class PlayerController(
             mine == null && season !in seasons -> say(com.movix.tv.R.string.player_season_missing, season)
             mine == null && episodes.isNotEmpty() -> say(com.movix.tv.R.string.player_episode_missing, episode, season)
             EpisodeDates.upcoming(mine?.airDate) != null -> ({ EpisodeDates.label(it, mine?.airDate).orEmpty() })
-            else -> say(if (req.isAnimeMode) com.movix.tv.R.string.player_players_down else com.movix.tv.R.string.player_no_source)
+            else -> down(if (req.isAnimeMode) com.movix.tv.R.string.player_players_down else com.movix.tv.R.string.player_no_source)
         }
     }
 

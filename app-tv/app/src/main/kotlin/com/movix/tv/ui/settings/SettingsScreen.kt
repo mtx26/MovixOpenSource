@@ -119,8 +119,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onSwitchProfile: () -> Unit = {},
     onManageProfiles: (String?) -> Unit = {},
+    /** Ouvre la partie VIP d'abord. */
+    vip: Boolean = false,
 ) {
-    var pane by rememberSaveable { mutableStateOf(Pane.ACCOUNT) }
+    var pane by rememberSaveable { mutableStateOf(if (vip) Pane.VIP else Pane.ACCOUNT) }
     val selectedTab = remember { FocusRequester() }
     val paneRequester = remember { FocusRequester() }
     val enterPane = { runCatching { paneRequester.requestFocus() }; Unit }

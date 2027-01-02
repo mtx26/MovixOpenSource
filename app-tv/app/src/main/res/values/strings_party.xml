@@ -49,7 +49,7 @@
     <string name="party_you">Toi</string>
     <string name="party_settings">Paramètres du salon</string>
     <string name="party_mode">Mode</string>
-    <string name="party_max">Participants maximum : %1$d</string>
+    <string name="party_max">Participants maximum</string>
     <string name="party_shared">Tout le monde commande</string>
     <string name="party_visible">Visible dans les salons publics</string>
     <string name="party_chat">Chat ouvert</string>

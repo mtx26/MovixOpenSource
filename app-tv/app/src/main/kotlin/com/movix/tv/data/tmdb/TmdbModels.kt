@@ -182,6 +182,9 @@ data class TmdbExternalIds(
     @SerialName("tvdb_id") val tvdbId: Int? = null,
 )
 
+/** « Épisode 5 » : le nom que TMDB donne à un épisode qui n'en a pas. */
+val PLACEHOLDER_EPISODE = Regex("""^[ÉéEe]pisode\s*\d+$""")
+
 @Serializable
 data class TmdbEpisode(
     @SerialName("episode_number") val episodeNumber: Int,

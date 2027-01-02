@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +85,7 @@ import com.movix.tv.data.tmdb.CatalogRow
 import com.movix.tv.data.tmdb.Details
 import com.movix.tv.data.tmdb.Genres
 import com.movix.tv.data.tmdb.MediaItem
+import com.movix.tv.data.tmdb.PLACEHOLDER_EPISODE
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.RowLayout
 import com.movix.tv.data.tmdb.RowRegistry
@@ -419,6 +422,8 @@ fun BrowseScreen(
                                 }
                             }
                         }
+                        // Attente : titres et cases vides des premières rangées, comme sur LG.
+                        if (state.status == BrowseStatus.Loading && state.rows.isEmpty() && !showGrid) items(vm.specs.filter { it.kind == null }.take(2), key = { "wait:${it.id}" }) { WaitingRow(it.titleIn(language)) }
                         if (!showGrid) itemsIndexed(state.rows, key = { _, r -> r.spec.id }, contentType = { _, r -> r.spec.kind?.takeIf { r.items.isEmpty() } ?: r.spec.layout }) { index, row ->
                             CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                                 val first = if (index == 0 && year == null && continueRow.isEmpty() && !focusedOnce) firstCard else null
@@ -682,13 +687,18 @@ private fun ContinueRow(
     }
 }
 
+@Composable
+private fun WaitingRow(title: String) = Column {
+    Text(title, style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, bottom = 10.dp))
+    Row(Modifier.padding(start = ContentStart, top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        repeat(8) { Box(Modifier.size(92.dp, 138.dp).background(MovixColors.Panel, RoundedCornerShape(6.dp))) }
+    }
+}
+
 private const val CONTINUE_PREFIX = "continue|"
 
 /** Une carte par titre : elle reste la même quand l'épisode avance. */
 private val ContinueEntry.card: String get() = "$CONTINUE_PREFIX${type.path}|$id"
-
-/** Titres d'épisode génériques que TMDB met quand il n'en a pas de vrai (« Épisode 3 », « Episode 3 »). */
-private val PLACEHOLDER_EPISODE = Regex("""^[ÉéEe]pisode\s*\d+$""")
 
 /** Anti-spoil de l'épisode à reprendre, pas encore vu. */
 private fun hides(e: ContinueEntry, context: android.content.Context, what: (AntiSpoiler) -> Boolean): Boolean {

@@ -94,6 +94,8 @@ export interface Event {
   kind: 'cinema' | 'digital' | 'series' | 'episode' | 'anime';
   season?: number;
   episode?: number;
+  /** Vrai nom de l'épisode, pas « Épisode 5 ». */
+  name?: string;
   /** Dernier épisode, quand plusieurs d'une même saison sortent le même jour. */
   last?: number;
   /** Sortie d'un animé : heure d'ici, épisode et langue. */

@@ -142,7 +142,7 @@ const Parental = () => {
     }, 0);
   return (
     <div style={{ margin: '40px 0 60px' }}>
-      <Head title={t('parental_title')} body={t(!has ? 'parental_off' : parental.ofAccount() ? 'parental_on_account' : 'parental_on')} />
+      <Head title={t('parental_title')} body={t(!has ? (account.account() ? 'parental_off_account' : 'parental_off') : parental.ofAccount() ? 'parental_on_account' : 'parental_on')} />
       <div class="btns" data-row>
         <Button class="pcode" label={t(has ? 'parental_change' : 'parental_create')} onOk={() => withCode(has, create)} />
         {has && <Button label={t('parental_remove')} onOk={() => withCode(true, remove)} />}
@@ -555,9 +555,10 @@ const TABS: Array<[string, () => any]> = [
   ['settings_section_rail', RailPane], ['settings_section_playback', Playback], ['settings_vip_title', VipPane], ['settings_tmdb_title', TmdbPane], ['settings_language', Language], ['update_title', Update], ['settings_more', More], ['settings_about', About],
 ];
 
-export function SettingsScreen() {
+/** [tab] : partie ouverte d'abord. */
+export function SettingsScreen({ tab: start = 'settings_account_title' }: { tab?: string }) {
   store.useStore();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(() => TABS.findIndex(([name]) => name === start));
   const Pane = TABS[tab][1];
   return (
     <div class="page">

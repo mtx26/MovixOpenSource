@@ -544,7 +544,8 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
   const known = p && ((made && p.made[0]) || p.movies[0] || p.series[0]);
   const crew = (auto: boolean) => p && p.made.length > 0 && <Credits title={t('person_made', p.made.length)} list={p.made} auto={auto} />;
   const job = p && profession(p);
-  const meta = [p && life(p), p && p.age ? t('person_age', p.age) : '', p && p.place].filter(Boolean).join(' · ');
+  const seen = p ? p.movies.filter((m) => shelves.has('watched', m)).length : 0;
+  const meta = [p && life(p), p && p.age ? t('person_age', p.age) : '', p && p.place, seen ? t(seen === 1 ? 'person_seen_one' : 'person_seen', ...(seen === 1 ? [] : [seen]), p!.movies.length) : ''].filter(Boolean).join(' · ');
   const face = (p && p.photo) || photo;
   const who = (p && p.name) || name;
   const say = (text: string, action: string, onOk: () => void, title?: string) => (
@@ -565,6 +566,7 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
           <h1 class="tt clamp two">{who}</h1>
           {job && <div class="mt">{job}</div>}
           {meta && <div class="mt clamp two">{meta}</div>}
+          {p && p.bioEnglish && <div class="mt">{t('person_bio_english')}</div>}
           {p && p.bio && <p class="body clamp three">{p.bio}</p>}
           {p && (
             <div class="btns" data-row>

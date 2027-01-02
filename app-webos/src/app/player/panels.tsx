@@ -344,7 +344,7 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
       return ([
         { label: t('player_off'), on: sub.kind === 'off', onOk: () => p.setSub({ kind: 'off' }) },
         { label: t('player_subtitle_lang'), note: p.subLang ? langName(p.subLang) : t('player_lang_all'), onOk: () => open('subs/lang') },
-        { label: t('player_translate'), note: p.translateTo ? langName(p.translateTo) : t('player_off'), onOk: () => open('subs/to') },
+        { label: t('player_translate'), note: p.translateTo ? langName(p.translateTo) : t('player_translate_none'), onOk: () => open('subs/to') },
       ] as Line[]).concat(
         own.filter((s) => keep(s.lang)).map((s) => ({ key: s.url, label: s.label, note: (s.format || '').toUpperCase(), on: isFile(s.url), onOk: () => p.setSub({ kind: 'file', track: s }) })),
         inside.filter((s) => keep(s.lang)).map((s) => ({ key: `s${s.id}`, label: s.name, on: sub.kind === 'stream' && sub.id === s.id, onOk: () => p.setSub({ kind: 'stream', id: s.id }) })),
@@ -371,7 +371,7 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
         p.setTranslation(l);
         open('subs');
       };
-      return [{ label: t('player_off'), on: !p.translateTo, onOk: pick(null) } as Line].concat(LANGUAGE_CODES.map((l) => ({ key: l, label: langName(l), on: p.translateTo === l, onOk: pick(l) })));
+      return [{ label: t('player_translate_none'), on: !p.translateTo, onOk: pick(null) } as Line].concat(LANGUAGE_CODES.map((l) => ({ key: l, label: langName(l), on: p.translateTo === l, onOk: pick(l) })));
     }
     if (page === 'style') return (['size', 'color', 'font', 'background', 'position', 'outline'] as const).map((k) => ({ label: t(TITLES[`style/${k}`]), note: styleName(k, style[k]), onOk: () => open(`style/${k}`) }));
     if (page.indexOf('style/') === 0) {

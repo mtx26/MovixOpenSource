@@ -70,7 +70,7 @@
     <string name="requests_votes_desc">Most requested</string>
     <string name="requests_date_desc">Most recent</string>
     <string name="requests_any">All statuses</string>
-    <string name="requests_empty">No requests. Requests are made on the Movix website.</string>
+    <string name="requests_empty">No requests yet.</string>
     <string name="requests_no_match">No request matches this filter.</string>
     <string name="requests_error">Requests unavailable</string>
     <string name="title_unknown">Unknown</string>
@@ -106,4 +106,6 @@
     <string name="year_card_body">Your watch time, your #1, your genres.</string>
     <string name="year_card_open">See my year</string>
     <string name="year_card_close">Don\'t show again</string>
+    <string name="requests_empty_made">You haven\'t made a request yet.</string>
+    <string name="requests_empty_voted">You haven\'t voted for a request yet.</string>
 </resources>

@@ -390,10 +390,14 @@ export function mergeSearch(query: string, popular: any[], found: any[]): { item
 export interface Credit extends Item {
   role: string;
 }
+/** Titres d'épisode bouche-trous de TMDB (« Épisode 3 »). */
+export const placeholder = (name?: string | null) => !name || /^[ÉéEe]pisode\s*\d+$/.test(name.trim());
 export interface Person {
   name: string;
   photo: string | null;
   bio: string;
+  /** Biographie absente dans la langue de la télé. */
+  bioEnglish: boolean;
   /** Jours complets, `AAAA-MM-JJ`. */
   born: string;
   died: string;
@@ -468,8 +472,10 @@ export async function person(id: number): Promise<Person> {
   const films = (await allowed(some(played.filter((i) => i.type === 'movie')))) as Credit[];
   const shows = (await allowed(some(played.filter((i) => i.type === 'tv')))) as Credit[];
   const english = ((p.translations && p.translations.translations) || []).filter((x: any) => x.iso_639_1 === 'en')[0];
+  const bio = (p.biography || '').trim();
+  const other = bio ? '' : ((english && english.data && english.data.biography) || '').trim();
   return {
-    name: p.name || '', photo: p.profile_path, bio: (p.biography || (english && english.data && english.data.biography) || '').trim(),
+    name: p.name || '', photo: p.profile_path, bio: bio || other, bioEnglish: !!other,
     born: p.birthday || '', died: p.deathday || '', department: p.known_for_department || '', gender: p.gender || 0, place: (p.place_of_birth || '').trim(), age: ageOf(p.birthday, p.deathday),
     movies: films, series: shows, made: (await allowed(some(made))) as Credit[], madeFirst,
   };

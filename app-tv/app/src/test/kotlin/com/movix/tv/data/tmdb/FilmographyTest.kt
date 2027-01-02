@@ -166,8 +166,10 @@ class FilmographyTest {
                 TmdbPersonTranslation("en", TmdbPersonTranslationData("English bio")),
             ),
         )
-        assertEquals("English bio", TmdbPerson(id = 1, name = "A", biography = " ", translations = translations).toPersonPage().biography)
-        assertEquals("Bio FR", TmdbPerson(id = 1, name = "A", biography = "Bio FR", translations = translations).toPersonPage().biography)
+        val other = TmdbPerson(id = 1, name = "A", biography = " ", translations = translations).toPersonPage()
+        assertEquals("English bio" to true, other.biography to other.biographyIsEnglish)
+        val own = TmdbPerson(id = 1, name = "A", biography = "Bio FR", translations = translations).toPersonPage()
+        assertEquals("Bio FR" to false, own.biography to own.biographyIsEnglish)
     }
 }
 

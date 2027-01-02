@@ -368,7 +368,7 @@ fun CineWhyScreen(map: CineMap, start: String, onExplore: (CineEntity) -> Unit, 
                     }
                     if (e.overview.isNotBlank()) Text(e.overview, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp).width(580.dp))
                     Row(Modifier.padding(top = 22.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PillButton(stringResource(R.string.cinegraph_explore), { onExplore(e) }, focus.at("explore", default = true))
+                        PillButton(stringResource(R.string.cinegraph_explore), { onExplore(e) }, focus.at("explore", default = true), icon = MovixIcons.Graph)
                         PillButton(stringResource(openLabel(e)), { onOpen(e) }, focus.at("open"))
                     }
                 }

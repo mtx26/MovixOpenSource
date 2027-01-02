@@ -43,7 +43,9 @@ import com.movix.tv.data.explore.MovieRelease
 import com.movix.tv.data.explore.ReleaseAlerts
 import com.movix.tv.data.explore.readAlerts
 import com.movix.tv.data.explore.Explore
+import com.movix.tv.data.local.AntiSpoiler
 import com.movix.tv.data.local.ContinueHidden
+import com.movix.tv.data.local.Library
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
@@ -100,6 +102,8 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
     val context = LocalContext.current
     val container = context.container
     var scope by rememberSaveable { mutableStateOf(Scope.ALL) }
+    val values by container.store.values.collectAsStateWithLifecycle()
+    val spoiler = remember(values[AntiSpoiler.KEY]) { AntiSpoiler.read(values) }
     val load = rememberLoad("calendar", openedAt, rememberAgeLimit()) {
         container.store.values.value.let { releases(it, ContinueHidden.read(it, container.accounts.current?.profileId)) }
     }
@@ -139,7 +143,7 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
                             Text(item.title, style = MovixType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
                             Text(
                                 when (e.kind) {
-                                    CalendarEvent.Kind.EPISODE -> stringResource(R.string.player_episode_short, e.season!!, e.episode!!) + (e.last?.let { "–" + stringResource(R.string.episode_short, it) } ?: "")
+                                    CalendarEvent.Kind.EPISODE -> stringResource(R.string.player_episode_short, e.season!!, e.episode!!) + (e.last?.let { "–" + stringResource(R.string.episode_short, it) } ?: e.name?.takeUnless { spoiler.hides(spoiler.episodeNames, Library.watchedEpisodes(values, e.id), e.season, e.episode) }?.let { " · $it" } ?: "")
                                     CalendarEvent.Kind.CINEMA -> stringResource(R.string.calendar_cinema)
                                     CalendarEvent.Kind.DIGITAL -> stringResource(R.string.calendar_digital)
                                     CalendarEvent.Kind.SERIES -> stringResource(R.string.calendar_series)

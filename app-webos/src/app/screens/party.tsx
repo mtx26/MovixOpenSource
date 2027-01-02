@@ -6,7 +6,7 @@ import { limit } from '../lib/age';
 import { current, focus, focusDefault } from '../lib/focus';
 import { failure, t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
-import { EMOJIS, join, Member, Party, publicRooms, Room, roomInfo, roomOf, Ticket } from '../lib/party';
+import { EMOJIS, join, Member, Party, publicRooms, Room, roomInfo, roomOf, Ticket, SEATS } from '../lib/party';
 import { codeIn, gapText, PAUSES, plain, requestOf } from '../lib/partyRules';
 import { HttpError, siteNow } from '../lib/service';
 import { partyName as chosenName, setPartyName } from '../lib/store';
@@ -79,7 +79,7 @@ function Rooms() {
       </div>
       {found && typed && (
         <p class="body">
-          {t(found.mediaType === 'tv' ? 'badge_tv' : 'badge_movie')} · <b>{found.title}</b>
+          {t(found.mediaType === 'tv' ? 'badge_tv' : 'badge_movie')} · <b>{found.title}</b> · {found.participantCount >= found.maxParticipants ? t('party_full') : t('party_seats', found.participantCount, found.maxParticipants)}
         </p>
       )}
       {wrong && <p class="body err">{wrong}</p>}
@@ -227,7 +227,6 @@ const LastMessages = ({ party: r }: { party: Party }) => {
 
 /** Classique n'est plus proposé : il reste le secours, montré quand le salon y est. */
 const MODES: SyncMode[] = ['pro', 'lossless'];
-const SEAT_STEPS = [-5, -1, 1, 5];
 const TITLES: { [page: string]: string } = { react: 'party_react', write: 'party_write', people: 'party_people', pause: 'party_pause', settings: 'party_settings' };
 
 interface PanelProps {
@@ -247,10 +246,11 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
   const sub = r && (asked === 'write' ? r.canChat : asked && TITLES[asked]) ? asked : '';
   /** Personne à retirer, après confirmation. */
   const leaving = r && r.isHost && sub === 'people' ? r.others.filter((m) => m.id === who)[0] : undefined;
+  const seats = r && r.isHost && sub === 'settings' && who === 'seats';
   const rowOf = (name: string) => main.current && main.current.querySelector<HTMLElement>(`[data-page="${name}"]`);
   const { main, side } = useSides(sub ? page : 'party', open, () => rowOf(sub));
   const from = useState({ name: '' })[0];
-  const detail = leaving ? `${sub}/${leaving.id}` : sub;
+  const detail = leaving ? `${sub}/${leaving.id}` : seats ? 'seats' : sub;
   useEffect(() => {
     if (sub) focusDefault(side.current!);
     else focus(rowOf(from.name)) || focusDefault(main.current!);
@@ -272,7 +272,7 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
       <div class="pv" />
       {r && sub && (
         <div class="side s" data-col ref={side} key={detail}>
-          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : sub === 'people' ? t('party_people_count', r.members.length, r.room.maxParticipants) : t(sub === 'pause' && !r.canPause ? 'party_pause_ask' : TITLES[sub])}</div>
+          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : seats ? t('party_max') : sub === 'people' ? t('party_people_count', r.members.length, r.room.maxParticipants) : t(sub === 'pause' && !r.canPause ? 'party_pause_ask' : TITLES[sub])}</div>
           <div class="list" data-sy>
             {sub === 'react' &&
               EMOJIS.map((e) => (
@@ -300,7 +300,8 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
                   <Row bad label={t('party_remove')} onOk={() => open(`party/people/${m.id}`)} />
                 </div>
               )))}
-            {sub === 'settings' && (
+            {seats && SEATS.map((n) => <Row key={n} label={String(n)} on={n === r.room.maxParticipants} off={n < r.members.length} onOk={() => n >= r.members.length && (r.setSeats(n), open('party/settings'))} />)}
+            {sub === 'settings' && !seats && (
               <div>
                 <Group>{t('party_mode')}</Group>
                 {(r.isHost ? MODES.concat(syncMode === 'classic' ? syncMode : []) : [syncMode!]).map((m) => (
@@ -308,11 +309,8 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
                 ))}
                 {r.isHost && (
                   <div>
-                    <Group>{t('party_max', r.room.maxParticipants)}</Group>
-                    {SEAT_STEPS.map((n) => (
-                      <Row key={n} label={`${n > 0 ? '+' : '−'}${Math.abs(n)}`} onOk={() => r.setSeats(r.room.maxParticipants + n)} />
-                    ))}
                     <Group />
+                    <Row label={t('party_max')} note={String(r.room.maxParticipants)} onOk={() => open('party/settings/seats')} />
                     <Switch label={t('party_shared')} on={controlMode === 'democratic'} onOk={() => r.shareControl(controlMode !== 'democratic')} />
                     <Switch label={t('party_visible')} on={isPublic} onOk={() => r.setPublic(!isPublic)} />
                     <Switch label={t('party_chat')} on={chatEnabled} onOk={() => r.setChat(!chatEnabled)} />

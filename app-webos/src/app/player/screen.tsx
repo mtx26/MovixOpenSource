@@ -413,7 +413,12 @@ export function PlayerScreen({ target, seat }: { target: Target; seat?: Seat }) 
           <div>
             <h1 class="tt">{p.target.title}</h1>
             <p class="body">{p.phase === 'none' ? p.reason : t(p.loadingText)}</p>
-            {p.phase === 'none' ? <Button auto label={t('player_back')} onOk={() => nav.close()} /> : <div class="spin" />}
+            {p.phase === 'none' ? (
+              <div class="btns" data-row>
+                {p.retryable && <Button auto label={t('action_retry')} onOk={() => p.open(p.target)} />}
+                <Button auto={!p.retryable} label={t('player_back')} onOk={() => nav.close()} />
+              </div>
+            ) : <div class="spin" />}
           </div>
           {p.phase === 'none' && (
             <div class="qrs">

@@ -24,8 +24,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 @Serializable
 data class PublicParty(
-    val code: String,
+    /** Absent de l'aperçu demandé par code. */
+    val code: String = "",
     val title: String = "",
+    val mediaType: String? = null,
     val participantCount: Int = 0,
     val maxParticipants: Int = 0,
     val seasonNumber: Int? = null,
@@ -79,7 +81,7 @@ class PartyApi(
         json.decodeFromJsonElement(kotlinx.serialization.builtins.ListSerializer(PublicParty.serializer()), call("public")["rooms"] ?: JsonArray(emptyList()))
 
     /** Ce que passe le salon [code], avant d'y entrer. */
-    suspend fun info(code: String): PartyMedia = json.decodeFromJsonElement(PartyMedia.serializer(), call("info/$code").getValue("room"))
+    suspend fun info(code: String): PublicParty = json.decodeFromJsonElement(PublicParty.serializer(), call("info/$code").getValue("room"))
 
     suspend fun join(code: String, nickname: String): PartyTicket =
         ticket(call("join", buildJsonObject { put("roomCode", code); put("nickname", nickname); lastSeat?.let { put("token", it.token) } }), "token", code, nickname)

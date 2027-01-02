@@ -55,4 +55,7 @@
     <string name="crew_art_direction">Direction artistique</string>
     <string name="crew_set_decoration">Décors</string>
     <string name="crew_costume_design">Costumes</string>
+    <string name="person_seen_one">1 film vu sur %d</string>
+    <string name="person_seen">%1$d films vus sur %2$d</string>
+    <string name="person_bio_english">Pas de biographie en français : voici celle en anglais.</string>
 </resources>

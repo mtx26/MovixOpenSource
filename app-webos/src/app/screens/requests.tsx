@@ -100,7 +100,7 @@ export function RequestsScreen() {
       )}
       {!first && !l.error && <Spinner />}
       {l.error && <Message title={t('requests_error')} body={failure(true)} action={t('action_retry')} onOk={l.retry} />}
-      {first && !all.length && <p class="body none">{t(scope === 'all' && status ? 'requests_no_match' : 'requests_empty')}</p>}
+      {first && !all.length && <p class="body none">{t(scope === 'made' ? 'requests_empty_made' : scope === 'voted' ? 'requests_empty_voted' : status ? 'requests_no_match' : 'requests_empty')}</p>}
       <div class="grid named rqg">
         {all.map((r, n) => (
           <Card key={r.id} r={r} onFocus={() => n > all.length - 15 && more()} />
