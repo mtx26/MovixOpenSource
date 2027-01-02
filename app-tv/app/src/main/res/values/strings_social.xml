@@ -84,4 +84,18 @@
     <string name="request_reason">Raison du refus</string>
     <string name="request_note">Note de l\'équipe</string>
     <string name="request_history">Historique</string>
+
+    <!-- Commentaires d'une fiche, en lecture seule. -->
+    <string name="comments_title">Commentaires</string>
+    <string name="comments_spoiler">Contenu spoiler</string>
+    <string name="comments_reveal">OK pour le révéler</string>
+    <string name="comments_reply_one">1 réponse</string>
+    <string name="comments_replies">%d réponses</string>
+    <string name="comments_error">Les réponses n’ont pas pu être chargées.</string>
+    <string name="comments_vip">VIP</string>
+    <string name="comments_admin">Admin</string>
+    <string name="ago_now">à l’instant</string>
+    <string name="ago_minutes">il y a %d min</string>
+    <string name="ago_hours">il y a %d h</string>
+    <string name="ago_days">il y a %d j</string>
 </resources>

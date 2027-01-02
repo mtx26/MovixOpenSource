@@ -133,6 +133,7 @@ class AppContainer(context: Context) {
     /** « Mon année » et « Demandes ». */
     val members = com.movix.tv.data.explore.MembersApi(http, json, movix.baseUrl)
     val sharedLists = com.movix.tv.data.explore.SharedLists(movix, json)
+    val comments = com.movix.tv.data.explore.Comments(movix, json)
     val cineGraph = com.movix.tv.data.cinegraph.CineGraphRepository(tmdb) {
         json.decodeFromString(context.assets.open("cinegraph/keywords.json").bufferedReader().use { it.readText() })
     }

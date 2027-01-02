@@ -139,6 +139,7 @@ struct DetailsScreen: View {
             }
             .focusSection()
         }
+        CommentsRow(item: item)
     }
 
     // MARK: En-tête

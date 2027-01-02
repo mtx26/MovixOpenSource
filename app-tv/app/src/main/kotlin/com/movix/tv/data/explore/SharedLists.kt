@@ -37,7 +37,7 @@ data class SharedList(
         private fun text(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it.isString }?.content
         private fun number(e: JsonElement?): Int? = (e as? JsonPrimitive)?.contentOrNull?.toDoubleOrNull()?.toInt()?.takeIf { it != 0 }
         private fun poster(e: JsonElement?) = text(e)?.takeIf { POSTER.matches(it) }
-        private fun avatar(e: JsonElement?) = text(e)?.takeIf { AVATAR.matches(it) && ".." !in it && it.none(Char::isSurrogate) }
+        internal fun avatar(e: JsonElement?) = text(e)?.takeIf { AVATAR.matches(it) && ".." !in it && it.none(Char::isSurrogate) }
 
         fun of(r: JsonObject): SharedList? = SharedList(
             code = (r["shareCode"] as? JsonPrimitive)?.contentOrNull?.ifEmpty { null } ?: return null,

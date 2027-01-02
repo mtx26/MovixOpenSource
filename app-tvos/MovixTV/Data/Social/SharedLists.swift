@@ -29,7 +29,7 @@ nonisolated extension SharedList: Decodable {
         path.flatMap { $0.wholeMatch(of: #/\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|svg)/#) == nil ? nil : $0 }
     }
 
-    private static func avatar(_ path: String?) -> String? {
+    static func avatar(_ path: String?) -> String? {
         path.flatMap { $0.contains("..") || $0.contains("\u{FFFD}") || $0.wholeMatch(of: #/\/avatars\/[^"\\<>?\#]+\.(png|jpg|jpeg|webp|gif|svg)/#.ignoresCase()) == nil ? nil : $0 }
     }
 

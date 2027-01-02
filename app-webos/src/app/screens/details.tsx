@@ -24,6 +24,7 @@ import { Credit, Details, details, Episode, episodes, image, Item, keyOf, person
 import { CineButton } from './cinegraph';
 import { bgImage, Button, CastCard, Chip, EpisodeCard, IconButton, Landscape, Menu, Message, Spinner, Strip, useLoad } from '../ui/parts';
 import { Badge, openItem, TitlePoster } from './browse';
+import { Comments } from './comments';
 import { BANNER_MS, outOn, SagaRow } from './explore';
 
 const VIDEO_TYPES: { [type: string]: string } = {
@@ -288,6 +289,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           ))}
         </Strip>
       )}
+      <Comments type={type} id={id} />
       <div style={{ height: '96px' }} />
       {held && (
         <Menu

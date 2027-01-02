@@ -84,4 +84,17 @@
     <string name="request_reason">Reason for declining</string>
     <string name="request_note">Note from the team</string>
     <string name="request_history">History</string>
+
+    <string name="comments_title">Comments</string>
+    <string name="comments_spoiler">Spoiler content</string>
+    <string name="comments_reveal">Press OK to reveal it</string>
+    <string name="comments_reply_one">1 reply</string>
+    <string name="comments_replies">%d replies</string>
+    <string name="comments_error">The replies couldn’t be loaded.</string>
+    <string name="comments_vip">VIP</string>
+    <string name="comments_admin">Admin</string>
+    <string name="ago_now">just now</string>
+    <string name="ago_minutes">%d min ago</string>
+    <string name="ago_hours">%d h ago</string>
+    <string name="ago_days">%d d ago</string>
 </resources>
