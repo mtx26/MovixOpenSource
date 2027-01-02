@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { parseDateKey, toDateKey } from '../../../../src/utils/calendarEntries';
 import { localDay } from '../../../../src/utils/tvSeasons';
 import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/utils/sagaInfo';
@@ -8,15 +8,14 @@ import { limit } from '../lib/age';
 import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, SHOW_ALERTS, showAlerts, shows, SORTS, withType } from '../lib/explore';
 import { current, focus } from '../lib/focus';
 import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
-import { canWatchlist } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, TOP_SORTS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import * as store from '../lib/store';
-import { image, Item, keyOf, list } from '../lib/tmdb';
+import { image, Item, keyOf } from '../lib/tmdb';
 import { bgImage, Brackets, Button, Chip, F, Icon, IconButton, Message, Poster, Spinner, Strip, useFirstCard, useLoad } from '../ui/parts';
-import { Badge, openItem, PosterGrid, ProviderCard, SagaCard, TitlePoster, usePages, Watched } from './browse';
+import { PosterGrid, ProviderCard, SagaCard, TitlePoster, usePages, Watched } from './browse';
 
 const PAGES: Array<[string, string]> = [['topten', 'trophy'], ['sagas', 'layers'], ['calendar', 'cal'], ['surprise', 'dice'], ['discover', 'sliders'],
   ['cinegraph', 'graph'], ['shared', 'people'], ['year', 'chart'], ['requests', 'listplus']];
