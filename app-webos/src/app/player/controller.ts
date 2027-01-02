@@ -755,10 +755,11 @@ export class Player {
     this.open({ ...this.target, season, episode });
   }
   playNext(manual: boolean): void {
-    if (!this.next) return;
+    const film = this.film;
+    if (!this.next && !film) return;
     this.save();
     this.chained = manual ? 0 : this.chained + 1;
-    this.open({ ...this.target, ...this.next });
+    this.open(film ? { type: 'movie', id: film.id, title: film.title, backdrop: film.backdrop } : { ...this.target, ...this.next });
   }
 
   /** hls.js réduit `maxMaxBufferLength` quand la mémoire de la télé est pleine. */
@@ -971,6 +972,8 @@ export class Player {
   private autoSkipped: { [start: number]: true } = {};
   /** Salon conduit par quelqu'un d'autre : rien à sauter ici. */
   guided = false;
+  /** Salon en cours, quel que soit son meneur. */
+  together = false;
 
   private async loadSegments(): Promise<void> {
     this.asked = true;
@@ -1001,6 +1004,10 @@ export class Player {
   private get passage(): Segment | null {
     return this.segments.filter((s) => this.position >= s.start && this.position < s.end - 1)[0] || null;
   }
+  /** Film à proposer à la fin de celui-ci ; jamais dans un salon, qui choisit ensemble. */
+  get film(): tmdb.Item | null {
+    return this.target.type === 'movie' && !this.together && this.info ? this.info.suggestion : null;
+  }
   /** Passage en cours à proposer de sauter. */
   get segment(): Segment | null {
     const s = this.passage;
@@ -1021,9 +1028,9 @@ export class Player {
     else this.seek(s.end);
     return true;
   }
-  /** Fin d'épisode : générique annoncé, sinon les 25 dernières secondes. */
+  /** Fin de la vidéo, s'il y a une suite à proposer : générique annoncé, sinon les 25 dernières secondes. */
   get nearEnd(): boolean {
-    if (!this.next || !this.started || this.duration < 60) return false;
+    if ((!this.next && !this.film) || !this.started || this.duration < 60) return false;
     const credits = this.creditsStart;
     return this.position >= (credits === null ? this.duration - 25 : credits);
   }

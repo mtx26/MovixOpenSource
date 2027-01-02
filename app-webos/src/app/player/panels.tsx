@@ -7,7 +7,7 @@ import { codecName, declaredHeight, quality } from '../lib/select';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
 import { langOf } from '../lib/subs';
-import { Episode, image } from '../lib/tmdb';
+import { Episode, image, Item } from '../lib/tmdb';
 import { Bar, bgImage, Brackets, Chip, F, Icon, Masked } from '../ui/parts';
 import { setSub, SUB_CHOICES } from '../screens/settings';
 import { Player } from './controller';
@@ -44,17 +44,29 @@ export function NextInfo({ player: p }: { player: Player }) {
     </div>
   );
 }
-/** Carte de fin d'épisode : le bouton se remplit pendant le compte à rebours. */
+/** Film proposé : image, année et titre. */
+function FilmInfo({ film }: { film: Item }) {
+  return (
+    <div class="inf">
+      <div class="im" style={bgImage(image(film.backdrop || film.poster, 'w300'))} />
+      <div>
+        <div class="kick">{[t('player_next_film'), film.year].filter(Boolean).join(' · ')}</div>
+        <div class="nmb clamp">{film.title}</div>
+      </div>
+    </div>
+  );
+}
+/** Carte de fin : l'épisode suivant, dont le bouton se remplit pendant le compte à rebours, ou le film proposé, sans compte à rebours. */
 export function NextCard({ player: p, count, total, onOk }: { player: Player; count: number | null; total: number; onOk: () => void }) {
   const label = (
     <span>
       <Icon name="next" />
-      {count === null ? t('player_next_episode') : t('player_next_in', Math.max(0, count))}
+      {p.film ? t('player_next_film') : count === null ? t('player_next_episode') : t('player_next_in', Math.max(0, count))}
     </span>
   );
   return (
     <F class="corner nx" auto onOk={onOk}>
-      <NextInfo player={p} />
+      {p.film ? <FilmInfo film={p.film} /> : <NextInfo player={p} />}
       <div class="go2">
         {label}
         <b style={{ width: count === null ? '100%' : `${((total - count) / total) * 100}%` }}>{label}</b>

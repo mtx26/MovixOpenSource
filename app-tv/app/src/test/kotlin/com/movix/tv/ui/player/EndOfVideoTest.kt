@@ -15,7 +15,7 @@ class EndOfVideoTest {
     fun `fin de video - cas communs`() {
         val file = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "tests/fixtures/fin-video.json") }.first { it.exists() }
         Json.parseToJsonElement(file.readText()).jsonArray.map { it.jsonObject }.forEach { c ->
-            val end = EndOfVideo.of(c.getValue("next").jsonPrimitive.boolean, c.getValue("autoplay").jsonPrimitive.boolean)
+            val end = EndOfVideo.of(c.getValue("next").jsonPrimitive.boolean, c.getValue("autoplay").jsonPrimitive.boolean, c["film"]?.jsonPrimitive?.boolean == true)
             assertEquals(c.getValue("name").jsonPrimitive.content, c.getValue("expected").jsonPrimitive.content, end.name.lowercase())
         }
     }

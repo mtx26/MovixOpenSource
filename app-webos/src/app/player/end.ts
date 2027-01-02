@@ -1,2 +1,2 @@
-/** Vidéo au bout : lancer la suite, laisser sa carte, ou fermer. Cas communs aux télés : `tests/fixtures/fin-video.json`. */
-export const endOfVideo = (next: boolean, autoplay: boolean): 'suite' | 'carte' | 'ferme' => (!next ? 'ferme' : autoplay ? 'suite' : 'carte');
+/** Vidéo au bout : lancer la suite, laisser sa carte (toujours pour un film proposé), ou fermer. Cas communs aux télés : `tests/fixtures/fin-video.json`. */
+export const endOfVideo = (next: boolean, autoplay: boolean, film = false): 'suite' | 'carte' | 'ferme' => (next ? (autoplay ? 'suite' : 'carte') : film ? 'carte' : 'ferme');

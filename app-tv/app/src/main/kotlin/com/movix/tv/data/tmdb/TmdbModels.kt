@@ -265,6 +265,8 @@ data class Details(
     val imdbId: String? = null,
     /** Rangées du bas de la fiche : titres similaires, distribution, vidéos YouTube. */
     val similar: List<MediaItem> = emptyList(),
+    /** [similar] vient des recommandations de TMDB, pas de ses titres « similaires ». */
+    val recommended: Boolean = false,
     /** Réalisateurs d'un film, créateurs d'une série, puis les acteurs dans l'ordre de TMDB ; chaque personne une fois. */
     val cast: List<CastMember> = emptyList(),
     /** Noms des réalisateurs ou des créateurs. */
@@ -295,7 +297,10 @@ data class Details(
     val releases: Map<MovieRelease, String?> = emptyMap(),
     /** Prochain épisode daté d'une série, pour son alerte. */
     val next: NextEpisode? = null,
-)
+) {
+    /** Proposé à la fin d'un film : la première recommandation de TMDB, comme sur le site. */
+    val suggestion: MediaItem? get() = similar.firstOrNull()?.takeIf { recommended && item.type == MediaType.MOVIE }
+}
 
 @Immutable
 data class CastMember(
@@ -361,6 +366,7 @@ fun TmdbDetails.toDetails(type: MediaType, language: String = "fr"): Details {
         // Recommandations TMDB, sinon titres « similaires » ; sans le titre lui-même.
         similar = (recommendations?.results.orEmpty().ifEmpty { similar?.results.orEmpty() })
             .mapNotNull { it.toMediaItem(type) }.filter { it.id != id && it.posterPath != null }.take(20),
+        recommended = !recommendations?.results.isNullOrEmpty(),
         cast = made.map { it.member(if (type == MediaType.TV) R.string.cast_created else R.string.search_job_directing) } +
             played.filter { p -> made.none { it.id == p.id } }.take(20).map { it.member() },
         makers = made.map { it.name },
