@@ -95,7 +95,7 @@ nonisolated struct FollowedSettings: Codable, Equatable, Sendable {
         let quality = change.quality == now.quality ? nil : change.quality
         let version = change.version == now.version || change.version == "VO" ? nil : change.version?.lowercased()
         // Format plus récent que l'appli : jamais modifié.
-        guard quality != nil || version != nil, sourcesVersion(object(account[sourcesKey])) <= 5 else { return out }
+        guard quality != nil || version != nil, sourcesVersion(object(account[sourcesKey])) <= 6 else { return out }
         var sources = sources(account[sourcesKey]) ?? noSources
         var categories = sources["categories"] as? [String: Any] ?? [:]
         var movies = Self.movies(sources) ?? [:]
@@ -175,7 +175,7 @@ nonisolated struct FollowedSettings: Codable, Equatable, Sendable {
 
     /// Sources lisibles par l'appli ; `nil` : rien, ou un format plus récent.
     private static func sources(_ raw: String?) -> [String: Any]? {
-        guard let s = object(raw), (1...5).contains(sourcesVersion(s)), movies(s) != nil,
+        guard let s = object(raw), (1...6).contains(sourcesVersion(s)), movies(s) != nil,
               (s["categories"] as? [String: Any])?["anime"] is [String: Any] else { return nil }
         return s
     }

@@ -98,7 +98,7 @@ function writeSubtitles(old: Json, next: SubStyle): Json {
 /** Sources lisibles par l'appli ; `undefined` : format plus récent, à ne pas toucher ; `null` : rien. */
 function sources(raw: string | undefined): Json {
   const s = object(raw);
-  if (s && s.version > 5) return undefined;
+  if (s && s.version > 6) return undefined;
   return s && s.version >= 1 && isObject(s.categories) && isObject(s.categories.moviesTv) && isObject(s.categories.anime) ? s : null;
 }
 const order = (movies: Json): Json[] => (Array.isArray(movies.languageOrder) ? movies.languageOrder : []);

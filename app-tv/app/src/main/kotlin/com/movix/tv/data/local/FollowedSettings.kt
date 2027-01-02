@@ -97,7 +97,7 @@ data class FollowedSettings(
 
         /** Sources lisibles par l'appli ; `null` : rien, ou un format plus récent. */
         private fun sources(raw: String?): JsonObject? =
-            parse(raw)?.takeIf { sourcesVersion(it) in 1.0..5.0 && it.movies() != null && (it["categories"] as JsonObject)["anime"] is JsonObject }
+            parse(raw)?.takeIf { sourcesVersion(it) in 1.0..6.0 && it.movies() != null && (it["categories"] as JsonObject)["anime"] is JsonObject }
 
         private fun order(movies: JsonObject): List<JsonObject> = (movies["languageOrder"] as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty()
 
@@ -130,7 +130,7 @@ data class FollowedSettings(
             val quality = change.quality?.takeIf { it != now.quality }
             val version = change.version?.takeIf { it != now.version && it != "VO" }?.lowercase()
             // Format plus récent que l'appli : jamais modifié.
-            if ((quality == null && version == null) || sourcesVersion(parse(account[SOURCES])) > 5) return@buildMap
+            if ((quality == null && version == null) || sourcesVersion(parse(account[SOURCES])) > 6) return@buildMap
             val old = sources(account[SOURCES]) ?: Json.parseToJsonElement(NO_SOURCES).jsonObject
             val movies = LinkedHashMap<String, JsonElement>(old.movies()!!)
             if (quality != null) movies["qualitySort"] = JsonPrimitive(quality)
