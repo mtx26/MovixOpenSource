@@ -47,8 +47,21 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     var origin: DiscoverOrigin?
     /// Plateforme de streaming (identifiant TMDB), en France.
     var provider: Int?
+    /// Langue d'origine (`fr`) et pays (`KR`), au choix.
+    var language: String?
+    var country: String?
+    /// Acteur ou réalisateur : TMDB ne cherche ainsi que les films.
+    var person: Person?
+    var votes: Int?
+    /// Durée en minutes, bornes comprises.
+    var runtime: ClosedRange<Int>?
     /// Animés, comme sur le site : le genre Animation seul compte aussi les dessins animés d'ailleurs.
     var anime = false
+
+    struct Person: Hashable, Sendable {
+        var id: Int
+        var name: String
+    }
 
     static let rowID = "discover"
 
@@ -80,6 +93,14 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
         }
         if anime { p["with_keywords"] = Self.animeKeyword }
         if let origin { p.merge(origin.params) { $1 } }
+        if let language { p["with_original_language"] = language }
+        if let country { p["with_origin_country"] = country }
+        if let person, type == .movie { p["with_people"] = String(person.id) }
+        if let votes { p["vote_count.gte"] = String(votes) }
+        if let runtime {
+            p["with_runtime.gte"] = String(runtime.lowerBound)
+            p["with_runtime.lte"] = String(runtime.upperBound)
+        }
         if let provider {
             p["with_watch_providers"] = String(provider)
             p["watch_region"] = "FR"
@@ -99,6 +120,7 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     func with(type: MediaType) -> DiscoverFilter {
         var next = self
         next.type = type
+        if type == .tv { next.person = nil }
         next.genres = Set(genres.compactMap { Self.genre($0, in: type) })
         return next
     }

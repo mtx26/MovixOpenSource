@@ -24,7 +24,7 @@ enum CalendarScope: CaseIterable, Hashable {
     }
 }
 
-/// Sorties des trente prochains jours, lues par étapes : la page se montre dès la première.
+/// Sorties des trente prochains jours, ou d'un mois entier, lues par étapes : la page se montre dès la première.
 @Observable
 final class CalendarFeed {
     enum LoadState { case loading, done, failed }
@@ -34,9 +34,17 @@ final class CalendarFeed {
     /// Une source n'a pas répondu : il manque ses lignes.
     private(set) var partial = false
 
-    var window: (from: String, to: String) {
-        (RowSpec.isoDay(Date()), RowSpec.isoDay(Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400)))
+    /// Mois montré ; `nil` : les trente prochains jours.
+    var month: Date?
+
+    private var span: (from: Date, to: Date) {
+        guard let month, let whole = Calendar.current.dateInterval(of: .month, for: month) else {
+            return (Date(), Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400))
+        }
+        return (whole.start, whole.end.addingTimeInterval(-1))
     }
+
+    var window: (from: String, to: String) { (RowSpec.isoDay(span.from), RowSpec.isoDay(span.to)) }
 
     func days(_ scope: CalendarScope) -> [(day: String, events: [CalendarEvent])] {
         ReleaseCalendar.merge(lists.map { $0.filter(scope.keeps) }, from: window.from, to: window.to)
@@ -44,7 +52,7 @@ final class CalendarFeed {
 
     func load(_ model: AppModel) async {
         (state, partial) = (.loading, false)
-        let (from, to) = window
+        let (from, to) = window, days = span
         let shows = model.followedShows
         async let episodes = model.catalog.upcomingEpisodes(shows, from: from, to: to)
         do {
@@ -53,7 +61,7 @@ final class CalendarFeed {
             guard !Task.isCancelled else { return }
             lists = [mine] + releases
             state = .done
-            await loadMore(model, shows, from: from, to: to)
+            await loadMore(model, shows, from: from, to: to, days)
         } catch {
             let mine = await episodes
             guard !Task.isCancelled else { return }
@@ -61,19 +69,19 @@ final class CalendarFeed {
             guard !mine.isEmpty else { return state = .failed }
             // Les épisodes suivis suffisent ; la page dit qu'il manque le reste.
             (state, partial) = (.done, true)
-            await loadMore(model, shows, from: from, to: to)
+            await loadMore(model, shows, from: from, to: to, days)
         }
     }
 
     /// Le plus long, une fois la page déjà montrée : alertes, animés et séries populaires non suivies.
-    private func loadMore(_ model: AppModel, _ shows: [Int], from: String, to: String) async {
+    private func loadMore(_ model: AppModel, _ shows: [Int], from: String, to: String, _ days: (from: Date, to: Date)) async {
         let alerted = await model.catalog.alertedEpisodes(Library.alerts(model.store.values), from: from, to: to)
         let movies = await model.catalog.alertedMovies(model.store[ReleaseAlerts.moviesKey], from: from, to: to)
         guard !Task.isCancelled else { return }
         lists.append(alerted)
         // En premier : la sortie attendue passe avant une autre sortie du même film.
         lists.insert(movies, at: 0)
-        let planned = await model.movix.animePlanning(from: Date(), to: Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400))
+        let planned = await model.movix.animePlanning(from: days.from, to: days.to)
         let animes = await marked(model.catalog.animeReleases(planned ?? [], from: from, to: to), model)
         guard !Task.isCancelled else { return }
         lists.append(animes)

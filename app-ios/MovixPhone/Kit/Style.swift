@@ -108,6 +108,38 @@ struct ChipRow<Content: View>: View {
     }
 }
 
+/// Onglets d'une fiche : le choisi est souligné en rouge.
+struct TabRow<Value: Hashable>: View {
+    let values: [Value]
+    let selected: Value
+    let label: (Value) -> Text
+    let action: (Value) -> Void
+
+    var body: some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 22) {
+                    ForEach(values, id: \.self) { value in
+                        let on = value == selected
+                        Button { action(value) } label: {
+                            label(value).font(.subheadline.weight(.semibold)).foregroundStyle(on ? .white : Ink.muted)
+                                .frame(minHeight: 46)
+                                .overlay(alignment: .bottom) { if on { Capsule().fill(Theme.accent).frame(height: 3) } }
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .id(value)
+                    }
+                }
+                .padding(.horizontal, Ink.side)
+            }
+            .onChange(of: selected) { withAnimation { scroll.scrollTo(selected, anchor: .center) } }
+        }
+        .overlay(alignment: .bottom) { Ink.line.frame(height: 0.5) }
+    }
+}
+
 /// Petite étiquette (« FILM », « 2026 », « 12+ »).
 struct Tag: View {
     let text: Text
@@ -204,6 +236,8 @@ struct StateView: View {
 struct Page<Content: View>: View {
     let title: LocalizedStringKey
     var subtitle: Text?
+    /// Première page d'un onglet : le titre prend la place du bouton Retour.
+    var root = false
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -219,7 +253,7 @@ struct Page<Content: View>: View {
         .scrollDismissesKeyboard(.interactively)
         .background(Ink.background)
         .navigationTitle(Text(title))
-        .navigationBarTitleDisplayMode(.large)
+        .toolbarTitleDisplayMode(root ? .inlineLarge : .large)
     }
 }
 

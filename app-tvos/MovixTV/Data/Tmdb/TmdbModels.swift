@@ -14,9 +14,11 @@ nonisolated struct TmdbPage: Decodable, Sendable {
     var page: Int = 1
     var results: [TmdbItem] = []
     var totalPages: Int = 1
+    var totalResults: Int?
 
     enum CodingKeys: String, CodingKey {
         case page, results
+        case totalResults = "total_results"
         case totalPages = "total_pages"
     }
 
@@ -26,6 +28,7 @@ nonisolated struct TmdbPage: Decodable, Sendable {
         // Un élément illisible (personne sans titre…) ne fait pas tomber la page.
         results = (try c.decodeIfPresent([Lenient<TmdbItem>].self, forKey: .results) ?? []).compactMap(\.value)
         totalPages = try c.decodeIfPresent(Int.self, forKey: .totalPages) ?? 1
+        totalResults = try c.decodeIfPresent(Int.self, forKey: .totalResults)
     }
 }
 

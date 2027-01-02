@@ -41,6 +41,16 @@ final class PlayerController {
     /// La source en cours a commencé à défiler : jusque-là, AVPlayer prêt
     /// ne montre qu'un écran noir et l'attente reste affichée.
     private(set) var started = false
+    /// Réponse d'un site pendant la recherche ; `found` absent : il cherche encore.
+    struct SiteAnswer: Identifiable, Equatable {
+        var provider: Provider
+        var found: Int?
+        var ready = 0
+        var id: Provider { provider }
+    }
+    private(set) var answers: [SiteAnswer] = []
+    /// « Lancer maintenant » : sans attendre les autres sites.
+    @ObservationIgnored var launchesNow = false
     private(set) var segments: [MediaSegment] = []
     private(set) var position: Double = 0
     private(set) var duration: Double = 0
@@ -293,6 +303,9 @@ final class PlayerController {
             await client.resolve(tmdbId: request.tmdbId, season: season, episode: episode, index: index)
                 .map { (url: $0.url, quality: $0.quality) }
         }
+        launchesNow = false
+        var asked = Set<Provider>()
+        answers = model.sources.providers(lookup).filter { asked.insert($0).inserted }.map { SiteAnswer(provider: $0) }
         await gather(parts, for: request, prefer: prefer, byQuality: byQuality)
         guard !Task.isCancelled, request == target.request else { return }
         let taken = arrived.count
@@ -381,6 +394,10 @@ final class PlayerController {
             for await part in parts {
                 guard let self, !Task.isCancelled, request == self.target.request else { return }
                 self.arrived.append(part)
+                if let index = self.answers.firstIndex(where: { $0.provider == part.provider }) {
+                    self.answers[index].found = (self.answers[index].found ?? 0) + part.sources.count
+                    self.answers[index].ready += part.sources.filter(\.playable).count
+                }
                 if self.listed { await self.addLate(part.sources, for: request) }
             }
             guard let self, !Task.isCancelled, request == self.target.request else { return }
@@ -391,6 +408,7 @@ final class PlayerController {
         let clock = ContinuousClock()
         let earliest = clock.now + SourceSelector.launchDelay(byQuality: byQuality)
         while !gathered, !Task.isCancelled, request == target.request {
+            if launchesNow, arrived.contains(where: { $0.sources.contains(where: \.playable) }) { return }
             if clock.now >= earliest, SourceSelector.ready(arrived.flatMap(\.sources), prefer: prefer, isTv: request.isTv) { return }
             try? await Task.sleep(for: .milliseconds(100))
         }

@@ -16,7 +16,7 @@ final class TourTests: XCTestCase {
     private func tab(_ name: String) { app.buttons["tab-\(name)"].firstMatch.tap() }
 
     /// Touche un bouton, en descendant dans la page s'il le faut ; absent, l'essai le dit et continue.
-    private func open(_ label: String, as name: String) {
+    private func open(_ label: String, as name: String, wait: TimeInterval = 4) {
         func find() -> XCUIElement? {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT identifier BEGINSWITH 'tab-'", label)).allElementsBoundByIndex.first { $0.isHittable }
         }
@@ -27,7 +27,7 @@ final class TourTests: XCTestCase {
         }
         guard let button else { return XCTFail("« \(label) » introuvable") }
         button.tap()
-        snapshot(name)
+        snapshot(name, wait: wait)
     }
 
     private func back() {
@@ -51,10 +51,21 @@ final class TourTests: XCTestCase {
 
         tab("explore")
         snapshot("t03-explorer")
-        for (index, page) in ["Films", "Séries", "Top 10 de Movix", "Calendrier", "Au hasard", "Sagas", "CinéGraph", "Filtrer", "TV en direct"].enumerated() {
+        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct"].enumerated() {
             open(page, as: "t1\(index)-\(page)")
             back()
         }
+
+        open("Films", as: "t20-films", wait: 1)
+        app.navigationBars.buttons["Filtres"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.buttons["Filtres"].firstMatch.tap()
+        snapshot("t21-filtres", wait: 2)
+        open("Genre", as: "t22-filtre-genre", wait: 1)
+        app.buttons["Fermer"].firstMatch.tap()
+        Thread.sleep(forTimeInterval: 1)
+        back()
+        back()
 
         tab("library")
         snapshot("t30-ma-liste")
@@ -62,13 +73,13 @@ final class TourTests: XCTestCase {
 
         tab("profile")
         snapshot("t40-profil")
-        for (index, page) in ["Mes alertes", "Téléchargements"].enumerated() {
+        for (index, page) in ["Téléchargements", "Mes alertes"].enumerated() {
             open(page, as: "t4\(index + 1)-\(page)")
             back()
         }
 
         tab("search")
-        let field = app.textFields["search-field"]
+        let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         snapshot("t50-recherche", wait: 2)
@@ -76,10 +87,12 @@ final class TourTests: XCTestCase {
         snapshot("t51-resultats", wait: 6)
         app.buttons.matching(identifier: "poster").firstMatch.tap()
         snapshot("t52-fiche", wait: 6)
-        app.buttons["Distribution"].firstMatch.swipeLeft()
-        open("Commentaires", as: "t53-commentaires")
+        snapshot("t53-fiche-onglets", wait: 1)
         app.swipeUp()
         snapshot("t54-fiche-bas", wait: 2)
+        app.swipeDown()
+        app.swipeDown()
+        open("Télécharger", as: "t55-telecharger")
     }
 
     /// Ce qui demande un compte : liaison, profils, réglages, pages des membres et TV en direct.
@@ -118,7 +131,7 @@ final class TourTests: XCTestCase {
         }
 
         tab("explore")
-        for (index, page) in ["WatchParty", "Listes partagées", "Demandes", "Mon année"].enumerated() {
+        for (index, page) in ["Wrapped", "WatchParty", "Listes partagées", "Greenlight"].enumerated() {
             open(page, as: "u3\(index)-\(page)")
             back()
         }
@@ -127,5 +140,10 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(channel.waitForExistence(timeout: 10), app.debugDescription)
         channel.tap()
         snapshot("u41-lecteur-direct", wait: 8)
+        // La chaîne se réduit comme un film, et la page revient dessous.
+        if !app.buttons["Réduire"].firstMatch.exists { app.otherElements["Vidéo"].firstMatch.tap() }
+        app.buttons["Réduire"].firstMatch.tap()
+        snapshot("u42-direct-reduit", wait: 2)
+        XCTAssertTrue(channel.isHittable, "La liste revient sous la fenêtre")
     }
 }

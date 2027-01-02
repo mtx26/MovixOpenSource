@@ -118,7 +118,7 @@ struct RowsScreen: View {
         HStack {
             Image("MovixWordmark").resizable().scaledToFit().frame(height: 26).accessibilityLabel(Text(verbatim: "Movix"))
             Spacer()
-            RoundButton(title: "Mes alertes", icon: "bell", badge: !Library.alerts(model.store.values).isEmpty) { router.push(.alerts) }
+            RoundButton(title: "Mes alertes", icon: "bell", badge: model.alertCount > 0) { router.push(.alerts) }
             if let account = model.accounts.account {
                 Button { router.overlay = .profiles } label: {
                     ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar),
@@ -339,6 +339,15 @@ private struct ContinueButton: View {
         }
         .buttonStyle(PressStyle())
         .continueMenu(entry, item: item)
+        .overlay(alignment: .topTrailing) {
+            Button { withAnimation { model.hideFromContinue(entry) } } label: {
+                Image(systemName: "minus").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 26, height: 26).background(Theme.accent, in: Circle())
+                    .frame(width: 44, height: 44).contentShape(.rect)
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(Text("Retirer de « Reprendre »"))
+        }
         .task(id: "\(entry.mediaKey)|\(model.catalogRevision)") {
             found = (try? await model.catalog.details(type: entry.type, id: entry.id))?.item
         }

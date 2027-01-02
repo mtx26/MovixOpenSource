@@ -27,7 +27,7 @@ private struct LiveList: View {
     var body: some View {
         let shown = guide.shown, favorites = guide.favorites(in: shown), genres = guide.genres
         let apart = Set(favorites.map(\.id)), others = shown.filter { !apart.contains($0.id) }
-        Page(title: "TV en direct") {
+        Page(title: "TV en direct", subtitle: Text("Regarde tes chaînes en direct.")) {
             ChipRow {
                 ForEach(guide.tabs) { tab in
                     Chip(label: Text(verbatim: tab.label(model.language.locale)), selected: tab == guide.catalog) { guide.open(tab) }
@@ -48,33 +48,26 @@ private struct LiveList: View {
             } else if shown.isEmpty {
                 StateView(icon: "tv", title: guide.emptyMessage)
             }
-            if guide.showsFavoriteHint {
-                Label("Appui long sur une chaîne pour l'ajouter aux favoris.", systemImage: "star")
-                    .font(.footnote).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side)
-            }
             if !favorites.isEmpty {
                 BlockTitle("Favoris").padding(.horizontal, Ink.side)
-                grid(favorites, in: shown)
+                rows(favorites, in: shown)
                 if !others.isEmpty { BlockTitle("Autres chaînes").padding(.horizontal, Ink.side) }
             }
-            if !others.isEmpty { grid(others, in: shown) }
+            if !others.isEmpty { rows(others, in: shown) }
         }
-        .searchable(text: $guide.query, prompt: Text("Rechercher une chaîne…"))
+        .searchable(text: $guide.query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Rechercher une chaîne…"))
         .refreshable { guide.retry() }
         .task(id: "\(guide.attempt)|\(model.vip.activeKey != nil)") { await guide.loadCatalogs() }
         .task(id: guide.loadKey) { await guide.followChannels() }
     }
 
-    private func grid(_ channels: [LiveChannel], in list: [LiveChannel]) -> some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12, alignment: .top)], spacing: 16) {
-            ForEach(channels) { LiveCard(channel: $0, list: list) }
-        }
-        .padding(.horizontal, Ink.side)
+    private func rows(_ channels: [LiveChannel], in list: [LiveChannel]) -> some View {
+        LazyVStack(spacing: 10) { ForEach(channels) { LiveRow(channel: $0, list: list) } }.padding(.horizontal, Ink.side)
     }
 }
 
-/// Carte d'une chaîne ; appui long : favori.
-private struct LiveCard: View {
+/// Ligne d'une chaîne : toucher la lance, l'étoile en fait un favori.
+private struct LiveRow: View {
     let channel: LiveChannel
     let list: [LiveChannel]
     @Environment(AppModel.self) private var model
@@ -82,27 +75,46 @@ private struct LiveCard: View {
 
     var body: some View {
         let favorite = Library.isLiveFavorite(model.store.values, channel)
-        Button { router.watch(LiveTarget(channels: list.filter(\.playable), channel: channel)) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                Ink.card
-                    .aspectRatio(16 / 9, contentMode: .fit)
-                    .overlay { LiveLogo(channel: channel) }
-                    .overlay(alignment: .topTrailing) { if favorite { Image(systemName: "star.fill").font(.footnote).foregroundStyle(Ink.star).padding(9) } }
-                    .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: channel.name).font(.subheadline.weight(.semibold)).lineLimit(channel.event == nil ? 1 : 2)
-                    if let event = channel.event { EventLine(event: event) }
+        HStack(spacing: 10) {
+            Button { router.watch(LiveTarget(channels: list.filter(\.playable), channel: channel)) } label: {
+                HStack(spacing: 14) {
+                    Color(hex: 0x2A2A2A)
+                        .frame(width: 84, height: 64)
+                        .overlay { LiveLogo(channel: channel, small: true) }
+                        .clipShape(RoundedRectangle(cornerRadius: 9))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: channel.name).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                        if let event = channel.event { EventLine(event: event) } else if let genre = channel.genre { LiveGenre.label(genre).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                    if let event = channel.event, event.live || event.start != nil {
+                        Text(event.live ? "En direct" : "Imminent").textCase(.uppercase).font(.caption2.weight(.bold))
+                            .padding(.horizontal, 8).frame(minHeight: 22)
+                            .background(event.live ? Theme.accent : Color(hex: 0x3F3F46), in: Capsule())
+                    }
                 }
+                .opacity(channel.playable ? 1 : 0.45)
+                .contentShape(.rect)
             }
-            .foregroundStyle(.white)
-            .opacity(channel.playable ? 1 : 0.45)
-            .contentShape(.rect)
+            .disabled(!channel.playable)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("channel")
+            if channel.event == nil {
+                Button { model.store.setAll(Library.toggleLiveFavorite(model.store.values, channel)) } label: {
+                    Image(systemName: favorite ? "star.fill" : "star").font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(favorite ? Ink.star : .white)
+                        .frame(width: 32, height: 32).background(.black.opacity(0.5), in: Circle()).frame(width: 44, height: 44).contentShape(.rect)
+                }
+                .accessibilityLabel(Text(favorite ? "Retirer des favoris" : "Favori"))
+                .sensoryFeedback(.impact(weight: .light), trigger: favorite)
+            }
         }
+        .foregroundStyle(.white)
         .buttonStyle(PressStyle())
-        .disabled(!channel.playable)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(favorite ? Text("\(channel.name), favori") : Text(verbatim: channel.name))
-        .accessibilityIdentifier("channel")
+        .padding(8)
+        .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+        .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
         .contextMenu { if channel.event == nil { LiveFavoriteButton(channel: channel) } }
     }
 }
@@ -122,16 +134,18 @@ struct LiveFavoriteButton: View {
 /// Logo d'une chaîne ; sans logo, ou s'il est introuvable, son nom.
 struct LiveLogo: View {
     let channel: LiveChannel
+    var small = false
     @State private var missing: URL?
 
     var body: some View {
         let logo = channel.logo.flatMap(URL.init(string:))
         if let logo, logo != missing {
-            RemoteImage(url: logo, maxPixel: 400, placeholder: .clear, fit: true) { missing = logo }.padding(16)
+            RemoteImage(url: logo, maxPixel: 400, placeholder: .clear, fit: true) { missing = logo }.padding(small ? 8 : 16)
         } else {
             VStack(spacing: 6) {
                 if channel.event != nil { Image(systemName: LiveGenre.sportIcon(channel.catalog)).font(.title2).foregroundStyle(Ink.muted) }
-                Text(verbatim: channel.name).font(.headline).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                if !small { Text(verbatim: channel.name).font(.headline).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7) }
+                if small, channel.event == nil { Image(systemName: "tv").font(.title2) }
             }
             .foregroundStyle(Ink.soft)
             .padding(10)
@@ -147,7 +161,6 @@ private struct EventLine: View {
     var body: some View {
         HStack(spacing: 6) {
             if event.live {
-                Text("En direct").foregroundStyle(Theme.accent)
                 if let score = event.score { Text(verbatim: score).foregroundStyle(Theme.accent) }
             } else if let start = event.start {
                 Text(verbatim: start.formatted((Calendar.current.isDateInToday(start) ? Date.FormatStyle.dateTime : .dateTime.day().month())

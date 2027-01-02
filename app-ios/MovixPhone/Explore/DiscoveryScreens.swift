@@ -75,7 +75,7 @@ struct SurpriseScreen: View {
     @State private var drag: CGFloat = 0
 
     var body: some View {
-        Page(title: "Au hasard") {
+        Page(title: "Roulette") {
             Picker("Type", selection: $kind) { ForEach(SurpriseKind.allCases, id: \.self) { Text($0.label).tag($0) } }
                 .pickerStyle(.segmented).padding(.horizontal, Ink.side)
             if failure == .nothing {
@@ -140,62 +140,206 @@ struct SurpriseScreen: View {
     }
 }
 
-/// Calendrier des trente prochains jours ; l'appui long pose une alerte ou range le titre.
+/// Calendrier d'un mois : un jour à la fois, ou tout le mois d'un coup d'œil. La cloche pose l'alerte.
 struct CalendarScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @State private var scope = CalendarScope.all
     @State private var feed = CalendarFeed()
+    @State private var month = Calendar.current.startOfMonth(.now)
+    @State private var day = RowSpec.isoDay(.now)
+    @State private var grid = false
+    @State private var query = ""
+
+    private struct LoadKey: Equatable {
+        var month: Date
+        var revision: Int
+    }
+
+    private var today: String { RowSpec.isoDay(.now) }
+
+    private var monthDays: [Date] {
+        let calendar = Calendar.current
+        return (calendar.range(of: .day, in: .month, for: month) ?? 1..<2).compactMap { calendar.date(byAdding: .day, value: $0 - 1, to: month) }
+    }
+
+    private var monthName: String { month.formatted(.dateTime.month(.wide).year().locale(model.language.locale)).capitalizedFirst }
 
     var body: some View {
         let days = feed.days(scope)
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Une recherche regarde tout le mois ; sinon, le jour choisi.
+        let shown = text.isEmpty ? days.filter { $0.day == day }
+            : days.map { ($0.day, $0.events.filter { $0.item.title.localizedStandardContains(text) }) }.filter { !$0.1.isEmpty }.map { (day: $0.0, events: $0.1) }
         Page(title: "Calendrier") {
-            ChipRow { ForEach(CalendarScope.allCases, id: \.self) { value in Chip(label: Text(value.label), selected: value == scope) { scope = value } } }
+            HStack(spacing: 10) {
+                RoundButton(title: "Mois précédent", icon: "chevron.left") { move(-1) }
+                Text(verbatim: monthName).font(.headline).frame(maxWidth: .infinity)
+                RoundButton(title: "Mois suivant", icon: "chevron.right") { move(1) }
+                Menu {
+                    Picker("Filtres", selection: $scope) { ForEach(CalendarScope.allCases, id: \.self) { Text($0.label).tag($0) } }
+                } label: {
+                    Label("Filtres", systemImage: "slider.horizontal.3").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                        .padding(.horizontal, 14).frame(minHeight: 44)
+                        .background(scope == .all ? Ink.card : Theme.accent, in: Capsule())
+                }
+            }
+            .padding(.horizontal, Ink.side)
+            HStack(spacing: 8) {
+                Chip(label: Text("Agenda"), selected: !grid) { grid = false }
+                Chip(label: Text("Mois"), selected: grid) { grid = true }
+            }
+            .padding(.horizontal, Ink.side)
+            if grid { monthGrid(Set(days.map(\.day))) } else { strip }
             if feed.partial {
                 Text("Certaines sorties n'ont pas pu être chargées.").font(.footnote).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side)
             }
-            if days.isEmpty {
+            if shown.isEmpty {
                 switch feed.state {
                 case .loading: ProgressView().frame(maxWidth: .infinity).padding(60)
                 case .failed: StateView(icon: "wifi.slash", title: "Calendrier injoignable", action: "Réessayer") { Task { await feed.load(model) } }
-                case .done: StateView(icon: "calendar", title: "Rien de prévu dans les trente prochains jours.")
+                case .done: StateView(icon: "calendar", title: text.isEmpty ? "Rien de prévu ce jour-là" : "Aucun résultat pour « \(text) »")
                 }
             }
-            LazyVStack(alignment: .leading, spacing: 26) {
-                ForEach(days, id: \.day) { day, events in
-                    VStack(alignment: .leading, spacing: 12) {
-                        (day == feed.window.from ? Text("Aujourd'hui") : Text(verbatim: ReleaseCalendar.label(day, locale: model.language.locale)))
-                            .font(.headline)
-                            .foregroundStyle(day == feed.window.from ? Theme.accent : .white)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(events) { row($0) }
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(shown, id: \.day) { one in
+                    if !text.isEmpty {
+                        Text(verbatim: ReleaseCalendar.label(one.day, locale: model.language.locale)).font(.headline).foregroundStyle(.white)
+                            .padding(.top, 16).accessibilityAddTraits(.isHeader)
+                    }
+                    ForEach(one.events) { event in
+                        row(event)
+                        Ink.line.frame(height: 0.5)
                     }
                 }
             }
             .padding(.horizontal, Ink.side)
         }
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Rechercher dans le calendrier"))
+        .sensoryFeedback(.selection, trigger: day)
         .refreshable { await feed.load(model) }
-        .task(id: model.catalogRevision) { await feed.load(model) }
+        .task(id: LoadKey(month: month, revision: model.catalogRevision)) {
+            feed.month = month
+            await feed.load(model)
+        }
+    }
+
+    private func move(_ step: Int) {
+        guard let next = Calendar.current.date(byAdding: .month, value: step, to: month) else { return }
+        month = next
+        day = Calendar.current.isDate(next, equalTo: .now, toGranularity: .month) ? today : RowSpec.isoDay(next)
+    }
+
+    private var strip: some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(monthDays, id: \.self) { date in
+                        let id = RowSpec.isoDay(date)
+                        Button { day = id } label: {
+                            VStack(spacing: 4) {
+                                Text(verbatim: date.formatted(.dateTime.weekday(.abbreviated).locale(model.language.locale))).font(.caption)
+                                Text(verbatim: date.formatted(.dateTime.day().locale(model.language.locale))).font(.headline)
+                            }
+                            .foregroundStyle(.white)
+                            .frame(width: 54, height: 64)
+                            .background(id == day ? Theme.accent : Ink.card, in: RoundedRectangle(cornerRadius: 10))
+                            .overlay { if id == today, id != day { RoundedRectangle(cornerRadius: 10).stroke(Theme.accent) } }
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityAddTraits(id == day ? .isSelected : [])
+                        .id(id)
+                    }
+                }
+                .padding(.horizontal, Ink.side)
+            }
+            .onAppear { scroll.scrollTo(day, anchor: .leading) }
+            .onChange(of: month) { scroll.scrollTo(day, anchor: .leading) }
+        }
+    }
+
+    /// Le mois entier ; un point sous les jours qui ont une sortie.
+    private func monthGrid(_ busy: Set<String>) -> some View {
+        let calendar = Calendar.current
+        let first = (calendar.component(.weekday, from: month) - calendar.firstWeekday + 7) % 7
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
+            ForEach(0..<7, id: \.self) { index in
+                if monthDays.count >= 14 {
+                    Text(verbatim: monthDays[(index - first + 7) % 7].formatted(.dateTime.weekday(.narrow).locale(model.language.locale)))
+                        .font(.caption).foregroundStyle(Ink.muted)
+                }
+            }
+            ForEach(0..<first, id: \.self) { Color.clear.frame(height: 44).id("vide-\($0)") }
+            ForEach(monthDays, id: \.self) { date in
+                let id = RowSpec.isoDay(date)
+                Button { day = id } label: {
+                    VStack(spacing: 3) {
+                        Text(verbatim: date.formatted(.dateTime.day().locale(model.language.locale))).font(.subheadline.weight(id == today ? .bold : .regular))
+                        Circle().fill(id == day ? .white : Theme.accent).frame(width: 5, height: 5).opacity(busy.contains(id) ? 1 : 0)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(id == day ? Theme.accent : Ink.card, in: RoundedRectangle(cornerRadius: 8))
+                }
+                .buttonStyle(PressStyle())
+                .accessibilityAddTraits(id == day ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, Ink.side)
     }
 
     private func row(_ event: CalendarEvent) -> some View {
-        Button { router.open(event.item) } label: {
-            HStack(spacing: 14) {
-                RemoteImage(url: TmdbImage.poster(event.item.posterPath), maxPixel: 342, placeholder: Ink.card)
-                    .frame(width: 54, height: 81).clipShape(RoundedRectangle(cornerRadius: 8))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(verbatim: event.item.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                    event.detail.font(.caption).foregroundStyle(Ink.muted)
+        HStack(spacing: 14) {
+            Button { router.open(event.item) } label: {
+                HStack(spacing: 14) {
+                    RemoteImage(url: TmdbImage.poster(event.item.posterPath), maxPixel: 342, placeholder: Ink.card)
+                        .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(verbatim: event.item.title).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
+                        event.detail.font(.footnote).foregroundStyle(Ink.muted)
+                    }
+                    Spacer(minLength: 0)
                 }
-                Spacer(minLength: 0)
-                if event.mine { Image(systemName: "bookmark.fill").foregroundStyle(Theme.accent).accessibilityLabel(Text("Mes titres")) }
+                .contentShape(.rect)
             }
-            .foregroundStyle(.white)
-            .padding(8)
-            .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
-            .contentShape(.rect)
+            bell(event)
         }
+        .foregroundStyle(.white)
         .buttonStyle(PressStyle())
+        .padding(.vertical, 10)
         .titleMenu(event.item)
     }
+
+    /// Une alerte pour ce qui n'est pas encore sorti : un épisode, ou la sortie d'un film.
+    @ViewBuilder
+    private func bell(_ event: CalendarEvent) -> some View {
+        if event.day > today {
+            switch event.kind {
+            case .episode(let season, let number, let name, _):
+                bellButton(model.hasAlert(event.item, season: season, episode: number)) {
+                    model.toggleAlert(event.item, season: season, episode: Episode(number: number, title: name, overview: "", airDate: event.day))
+                }
+            case .cinema, .digital:
+                let raw = model.store[ReleaseAlerts.moviesKey], on = ReleaseAlerts.has(raw, event.item.id)
+                bellButton(on) {
+                    model.store.set(ReleaseAlerts.moviesKey, on ? ReleaseAlerts.remove(raw, event.item.id)
+                        : ReleaseAlerts.add(raw, movie: event.item, release: event.kind == .cinema ? .cinema : .home, airDate: event.day, daysBefore: 1))
+                }
+            case .series, .anime: EmptyView()
+            }
+        }
+    }
+
+    private func bellButton(_ on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: on ? "bell.fill" : "bell").font(.system(size: 19)).foregroundStyle(on ? Theme.accent : Ink.soft)
+                .frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .accessibilityLabel(Text(on ? "Alerte activée" : "M'alerter"))
+        .sensoryFeedback(.success, trigger: on) { _, new in new }
+    }
+}
+
+private extension Calendar {
+    func startOfMonth(_ date: Date) -> Date { dateInterval(of: .month, for: date)?.start ?? date }
 }

@@ -2,7 +2,7 @@ import AVKit
 import SwiftUI
 
 /// Fiche d'un film ou d'une série. Mêmes règles que celle de l'Apple TV, disposée pour le pouce :
-/// affiche et bouton principal en haut, puis un onglet à la fois.
+/// affiche, boutons et résumé en haut, puis un onglet à la fois.
 struct DetailsScreen: View {
     let item: MediaItem
 
@@ -29,16 +29,19 @@ struct DetailsScreen: View {
     @State private var trailer: VideoClip?
     @State private var part: Part = .overview
     @State private var unfolded = false
-    /// L'en-tête est passé sous la barre du haut : elle prend un fond et le titre.
+    /// L'en-tête est passé sous la barre du haut : elle prend un fond, le titre et le bouton principal.
     @State private var scrolled = false
+    /// « En cours » d'après le compte ; `nil` : inconnu, l'iPhone décide.
+    @State private var inProgress: Bool?
+    @State private var refused = false
 
     enum Part: CaseIterable, Hashable {
-        case episodes, overview, cast, videos, comments, facts
+        case episodes, overview, cast, videos, facts, comments
 
         var title: LocalizedStringKey {
             switch self {
             case .episodes: "Épisodes"
-            case .overview: "Aperçu"
+            case .overview: "Similaires"
             case .cast: "Distribution"
             case .videos: "Vidéos"
             case .comments: "Commentaires"
@@ -55,34 +58,28 @@ struct DetailsScreen: View {
     private var shown: MediaItem { details?.item ?? item }
 
     var body: some View {
-        ScrollView {
-            if case .blocked(let age, let limit)? = blocked {
-                StateView(icon: "lock", title: "Contenu restreint", detail: .blocked(age: age, limit: limit)).padding(.top, 180)
-            } else if failed {
-                StateView(icon: "wifi.slash", title: "Catalogue injoignable", detail: "Vérifie ta connexion, puis réessaie.",
-                          action: "Réessayer") { Task { await load() } }.padding(.top, 180)
-            } else if details != nil || model.accounts.ageLimit == 0 {
-                content
-            } else {
-                // Sous une limite d'âge, rien du titre avant sa vérification.
-                ProgressView().padding(.top, 300)
+        GeometryReader { screen in
+            ScrollViewReader { scroll in
+                ScrollView {
+                    if case .blocked(let age, let limit)? = blocked {
+                        StateView(icon: "lock", title: "Contenu restreint", detail: .blocked(age: age, limit: limit)).padding(.top, 120)
+                    } else if failed {
+                        StateView(icon: "wifi.slash", title: "Catalogue injoignable", detail: "Vérifie ta connexion, puis réessaie.",
+                                  action: "Réessayer") { Task { await load() } }.padding(.top, 120)
+                    } else if details != nil || model.accounts.ageLimit == 0 {
+                        content(scroll, top: screen.safeAreaInsets.top)
+                    } else {
+                        // Sous une limite d'âge, rien du titre avant sa vérification.
+                        ProgressView().padding(.top, 240)
+                    }
+                }
+                .toolbar { if blocked == nil { bar(scroll) } }
             }
         }
-        .ignoresSafeArea(edges: .top)
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)
         .navigationTitle(Text(verbatim: scrolled ? shown.title : ""))
         .toolbarBackground(scrolled ? .visible : .hidden, for: .navigationBar)
-        .toolbar {
-            if blocked == nil, details != nil {
-                Button { openURL(SiteLink.page("download/\(item.type.path)/\(item.id)", host: model.accounts.siteHost)) } label: {
-                    Label("Télécharger sur le site", systemImage: "arrow.down.to.line")
-                }
-            }
-            if blocked == nil {
-                ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
-            }
-        }
         // Autre profil pendant que la fiche est ouverte : la restriction est revérifiée.
         .task(id: model.catalogRevision) { await load() }
         .task(id: SeasonKey(season: season, anime: animeMode)) { await loadEpisodes() }
@@ -90,29 +87,63 @@ struct DetailsScreen: View {
             clips = (try? await model.api.videos(type: item.type, id: item.id, language: Settings.language.tmdbCode)) ?? []
         }
         .task(id: model.accounts.account?.token) { await votes.load(item, accounts: model.accounts) }
+        .task(id: model.accounts.account?.profileId) {
+            inProgress = nil
+            inProgress = await model.isInProgress(item)
+        }
         .overlay(alignment: .top) {
-            if let problem = votes.problem {
-                Notice(text: Text(problem == .signedOut ? "Connecte-toi pour voter." : "Ton vote n'est pas passé. Réessaie."))
-            }
+            if votes.problem == .signedOut { Notice(text: Text("Connecte-toi pour voter.")) }
         }
         .animation(.default, value: votes.problem)
+        .onChange(of: votes.problem) { if votes.problem == .refused { refused = true } }
+        // Le serveur demande un contrôle anti-robot que seul le site sait passer.
+        .alert("Ton vote n'est pas passé", isPresented: $refused) {
+            Button("Annuler", role: .cancel) {}
+            Button("Voter sur le site") { openURL(SiteLink.title(item, host: model.accounts.siteHost)) }
+        } message: { Text("Movix vérifie les votes sur son site. Tu peux voter là-bas, le résultat s'affichera ici.") }
         .sensoryFeedback(.success, trigger: votes.votes?.mine) { _, new in new != nil }
         .fullScreenCover(item: $trailer) { clip in
             TrailerScreen(clip: clip, title: shown.title).environment(\.locale, model.language.locale)
         }
     }
 
-    private var content: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            header.onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).maxY < 230 } action: { scrolled = $0 }
-            VStack(alignment: .leading, spacing: 14) {
-                playButton
-                if let details {
-                    HStack(spacing: 10) {
-                        if let clip = trailerClip(details) {
-                            Button { trailer = clip } label: { Label("Bande-annonce", systemImage: "film") }
-                                .buttonStyle(WideButtonStyle(primary: false))
+    @ToolbarContentBuilder
+    private func bar(_ scroll: ScrollViewProxy) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if scrolled, let details {
+                Button { playMain(details) } label: { Label { playLabel } icon: { Image(systemName: "play.fill") } }
+                    .tint(Theme.accent)
+            } else {
+                if details != nil {
+                    Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") }
+                }
+                ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
+            }
+        }
+    }
+
+    private func openComments(_ scroll: ScrollViewProxy) {
+        part = .comments
+        withAnimation { scroll.scrollTo(Self.tabsId, anchor: .top) }
+    }
+
+    private static let tabsId = "tabs"
+
+    private func content(_ scroll: ScrollViewProxy, top: CGFloat) -> some View {
+        LazyVStack(alignment: .leading, spacing: 20, pinnedViews: .sectionHeaders) {
+            VStack(alignment: .leading, spacing: 16) {
+                header(top).onGeometryChange(for: Bool.self) { $0.frame(in: .global).maxY < top + 10 } action: { scrolled = $0 }
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(verbatim: facts).font(.subheadline).foregroundStyle(Ink.soft)
+                    playButton
+                    if let details {
+                        HStack(spacing: 12) {
+                            if let clip = trailerClip(details) {
+                                Button { trailer = clip } label: { Label("Bande-annonce", systemImage: "video") }
+                            }
+                            Button { router.push(.download(mainTarget(details))) } label: { Label("Télécharger", systemImage: "arrow.down.to.line") }
                         }
+                        .buttonStyle(WideButtonStyle(primary: false))
                         if anime != nil {
                             Button { switchAnimeMode(details) } label: {
                                 Label("Mode animés", systemImage: animeMode ? "checkmark" : "sparkles")
@@ -120,20 +151,25 @@ struct DetailsScreen: View {
                             .buttonStyle(WideButtonStyle(primary: false))
                             .accessibilityAddTraits(animeMode ? .isSelected : [])
                         }
+                        actions(details, scroll)
+                        summary
+                        voteRow(details.item)
                     }
-                    actions(details.item)
-                    voteRow(details.item)
                 }
+                .padding(.horizontal, Ink.side)
             }
-            .padding(.horizontal, Ink.side)
+            .background(alignment: .top) { tint(top) }
             if let details {
-                VStack(alignment: .leading, spacing: 20) {
-                    ChipRow {
-                        ForEach(parts(details), id: \.self) { value in
-                            Chip(label: Text(value.title), selected: value == current(details)) { part = value }
-                        }
-                    }
+                SwiftUI.Section {
                     section(current(details), details)
+                } header: {
+                    TabRow(values: parts(details), selected: current(details)) { Text($0.title) } action: { value in
+                        part = value
+                        // Un onglet plus court ne laisse pas la page au milieu de nulle part.
+                        if scrolled { scroll.scrollTo(Self.tabsId, anchor: .top) }
+                    }
+                    .background(scrolled ? Ink.background : .clear)
+                    .id(Self.tabsId)
                 }
                 .sensoryFeedback(.selection, trigger: part)
             } else {
@@ -143,42 +179,49 @@ struct DetailsScreen: View {
         .padding(.bottom, Ink.tabBar + 24)
     }
 
+    /// Couleur de l'image, étalée derrière le haut de la fiche.
+    private func tint(_ top: CGFloat) -> some View {
+        RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 64, placeholder: .clear)
+            .blur(radius: 50, opaque: true)
+            .opacity(0.45)
+            .overlay { LinearGradient(colors: [.clear, .black.opacity(0.4), .black], startPoint: .top, endPoint: .bottom) }
+            .padding(.top, -top)
+            .accessibilityHidden(true)
+    }
+
     // MARK: En-tête
 
-    private var header: some View {
+    private func header(_ top: CGFloat) -> some View {
         Color.clear
-            .frame(height: 420)
+            .frame(height: 300)
             .overlay(alignment: .top) {
-                // Étirée quand on tire la page vers le bas.
+                // Sous la barre du haut, et étirée quand on tire la page vers le bas.
                 GeometryReader { area in
-                    let pull = max(0, area.frame(in: .scrollView).minY)
-                    RemoteImage(url: TmdbImage.backdrop(shown.backdropPath), maxPixel: 1280, placeholder: Ink.card)
-                        .frame(width: area.size.width, height: 330 + pull)
-                        .overlay {
-                            LinearGradient(stops: [.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 0.3),
-                                                   .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom)
-                        }
-                        .offset(y: -pull)
+                    let above = max(top, area.frame(in: .global).minY)
+                    RemoteImage(url: TmdbImage.backdrop(shown.backdropPath), maxPixel: 1280, placeholder: .clear)
+                        .frame(width: area.size.width, height: 250 + above)
+                        .overlay { LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .center) }
+                        .mask { LinearGradient(stops: [.init(color: .black, location: 0.45), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) }
+                        .offset(y: -above)
                 }
                 .accessibilityHidden(true)
             }
             .overlay(alignment: .bottomLeading) {
                 HStack(alignment: .bottom, spacing: 14) {
                     RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 513, placeholder: Ink.card)
-                        .frame(width: 108, height: 162)
+                        .frame(width: 117, height: 176)
                         .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
                         .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 8) {
+                    VStack(alignment: .leading, spacing: 9) {
                         Text(verbatim: shown.title).font(.title2.bold()).lineLimit(3).minimumScaleFactor(0.8)
                             .accessibilityAddTraits(.isHeader)
-                        Text(verbatim: facts).font(.subheadline).foregroundStyle(Ink.soft)
                         HStack(spacing: 6) {
+                            if let year = shown.year { Tag(text: Text(verbatim: year)) }
+                            if let age = details?.certification, !age.isEmpty { Tag(text: Text(verbatim: age)) }
                             if let rating = shown.rating, rating > 0 {
                                 Tag(text: Text(verbatim: Format.rating(rating, locale: model.language.locale)), icon: "star.fill", color: Ink.star)
                             }
-                            if let age = details?.certification, !age.isEmpty { Tag(text: Text(verbatim: age)) }
-                            if model.isIn(.watched, shown) { Tag(text: Text("Vu"), icon: "checkmark") }
                         }
                     }
                 }
@@ -187,8 +230,30 @@ struct DetailsScreen: View {
             }
     }
 
+    private var summary: some View {
+        let hidden = item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview
+        return Group {
+            if !shown.overview.isEmpty {
+                Button { unfolded.toggle() } label: {
+                    VStack(alignment: .leading, spacing: 8) {
+                        (hidden && !unfolded ? Text("Résumé caché") : Text(verbatim: shown.overview))
+                            .font(.subheadline).lineSpacing(3).foregroundStyle(Ink.soft).lineLimit(unfolded ? nil : 3).multilineTextAlignment(.leading)
+                        HStack(spacing: 5) {
+                            Text(unfolded ? "Réduire" : "Lire la suite")
+                            Image(systemName: unfolded ? "chevron.up" : "chevron.down").font(.caption.bold())
+                        }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
     private var facts: String {
-        var facts = [shown.year]
+        var facts: [String?] = [String(localized: item.type == .tv ? "Série" : "Film", bundle: L10n.bundle)]
         if let details {
             if item.type == .tv {
                 let count = animeMode ? anime?.seasons.count ?? 0 : details.startedSeasons.count
@@ -196,7 +261,7 @@ struct DetailsScreen: View {
             } else {
                 facts.append(details.runtime.map(Format.duration(minutes:)))
             }
-            facts += details.genres.prefix(2).map { $0 }
+            facts.append(details.genres.prefix(2).joined(separator: ", "))
         }
         // Insécable avant le point : il ne commence jamais une ligne.
         return facts.compactMap(\.self).joined(separator: "\u{00A0}· ")
@@ -226,14 +291,14 @@ struct DetailsScreen: View {
     /// Comme sur le site : la barre de ce qui est déjà vu est dans le bouton.
     private var playButton: some View {
         Button { if let details { playMain(details) } } label: {
-            VStack(spacing: 2) {
+            HStack(spacing: 12) {
                 Label { playLabel } icon: { Image(systemName: "play.fill") }
                 if let progress {
-                    Text("Il reste \(Format.duration(minutes: max(1, Int(progress.duration - progress.position) / 60)))")
-                        .font(.caption.weight(.medium)).opacity(0.85)
+                    Color.white.opacity(0.4).frame(width: 1, height: 20)
+                    Text("il reste \(Format.duration(minutes: max(1, Int(progress.duration - progress.position) / 60)))")
+                        .font(.footnote.weight(.medium)).opacity(0.9)
                 }
             }
-            .padding(.vertical, progress == nil ? 0 : 6)
         }
         .buttonStyle(WideButtonStyle())
         .overlay(alignment: .bottom) {
@@ -249,39 +314,41 @@ struct DetailsScreen: View {
         return progress == nil ? Text("Regarder") : Text("Reprendre")
     }
 
-    private func actions(_ item: MediaItem) -> some View {
+    private func actions(_ details: Details, _ scroll: ScrollViewProxy) -> some View {
+        let item = details.item
         let wanted = model.isIn(.watchlist, item), favorite = model.isIn(.favorites, item), watched = model.isIn(.watched, item)
         let listed = model.customLists.contains { $0.contains(id: item.id, type: item.type.path) }
         return HStack(alignment: .top, spacing: 0) {
-            action("À voir", icon: wanted ? "checkmark" : "plus", on: wanted) { model.toggle(.watchlist, item) }
-            action("Favori", icon: favorite ? "heart.fill" : "heart", on: favorite) { model.toggle(.favorites, item) }
-            action("Vu", icon: watched ? "eye.fill" : "eye", on: watched) { model.toggle(.watched, item) }
-            action("Listes", icon: listed ? "bookmark.fill" : "bookmark", on: listed) { router.overlay = .lists(item.listItem) }
-            if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
-                action("CinéGraph", icon: "point.3.connected.trianglepath.dotted", on: false) {
-                    router.push(.explore(.cineGraph(CineEntity(item))))
+            // En cours ou vu : le titre ne va plus dans « À voir ».
+            action("À voir", icon: wanted ? "bookmark.fill" : "bookmark", on: wanted) { model.toggle(.watchlist, item) }
+                .disabled(!model.canWatchlist(item, inProgress: inProgress))
+            action("Favoris", icon: favorite ? "heart.fill" : "heart", on: favorite) { model.toggle(.favorites, item) }
+            action("Vu", icon: "checkmark", on: watched) { model.toggle(.watched, item) }
+            action("Liste", icon: "text.badge.plus", on: listed) { router.overlay = .lists(item.listItem) }
+            Menu {
+                MovieAlertMenu(item: item, releases: details.releases)
+                Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") }
+                if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
+                    Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
                 }
-            }
+                if model.accounts.ageLimit == 0 {
+                    Button { router.push(.parties) } label: { Label("WatchParty", systemImage: "person.2") }
+                }
+                ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
+            } label: { actionLabel("Plus", icon: "ellipsis", on: false) }
         }
+        .padding(.vertical, 4)
         .sensoryFeedback(.impact(weight: .light), trigger: [wanted, favorite, watched])
     }
 
     private func action(_ title: LocalizedStringKey, icon: String, on: Bool, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            VStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(on ? Theme.accent : .white)
-                    .frame(width: 50, height: 50)
-                    .background(Ink.card, in: Circle())
-                    .overlay(Circle().stroke(on ? Theme.accent.opacity(0.6) : Ink.line))
-                Text(title).font(.caption).foregroundStyle(Ink.soft).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityAddTraits(on ? .isSelected : [])
+        Button(action: perform) { actionLabel(title, icon: icon, on: on) }
+            .buttonStyle(PressStyle())
+            .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func actionLabel(_ title: LocalizedStringKey, icon: String, on: Bool) -> some View {
+        ActionLabel(title: title, icon: icon, on: on)
     }
 
     private func voteRow(_ item: MediaItem) -> some View {
@@ -294,39 +361,43 @@ struct DetailsScreen: View {
     private func voteButton(_ vote: MovixVotes.Vote, _ title: LocalizedStringKey, icon: String, count: Int?, _ item: MediaItem) -> some View {
         let mine = votes.votes?.mine == vote
         return Button { Task { await votes.vote(vote, on: item, accounts: model.accounts) } } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: 10) {
                 Image(systemName: mine ? icon + ".fill" : icon).foregroundStyle(mine ? Theme.accent : .white)
-                Text(title).lineLimit(1).minimumScaleFactor(0.8)
-                if let count { Text(verbatim: "\(count)").foregroundStyle(Ink.muted) }
+                Text(verbatim: "\(count ?? 0)").foregroundStyle(Ink.soft)
             }
             .font(.subheadline.weight(.medium))
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(Ink.card, in: RoundedRectangle(cornerRadius: 10))
+            .padding(.horizontal, 18)
+            .frame(minHeight: 44)
+            .background(.white.opacity(0.1), in: Capsule())
+            .overlay(Capsule().stroke(Ink.line))
         }
         .buttonStyle(PressStyle())
+        .accessibilityLabel(Text(title))
+        .accessibilityValue(Text(verbatim: "\(count ?? 0)"))
         .accessibilityAddTraits(mine ? .isSelected : [])
     }
 
     /// Lire : l'épisode à reprendre, sinon le premier de la première saison ; le film sinon.
-    private func playMain(_ details: Details) {
+    private func playMain(_ details: Details) { router.launch(mainTarget(details), model: model) }
+
+    private func mainTarget(_ details: Details) -> PlayTarget {
         guard item.type == .tv else {
-            return router.launch(PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id), title: details.item.title,
-                                            backdropPath: details.item.backdropPath), model: model)
+            return PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id), title: details.item.title, backdropPath: details.item.backdropPath)
         }
         let season = resume?.season ?? seasonNumbers(details).first ?? 1
         let first = animeMode ? anime.flatMap { AnimeMode.episodes($0, season: season).first?.number } : nil
-        launch(details, season: season, episode: resume?.episode ?? first ?? 1)
+        return target(details, season: season, episode: resume?.episode ?? first ?? 1)
     }
 
-    private func launch(_ details: Details, season: Int, episode: Int) {
+    private func target(_ details: Details, season: Int, episode: Int) -> PlayTarget {
         let title = season == self.season ? episodes.first { $0.number == episode }?.title : nil
-        router.launch(PlayTarget(
+        return PlayTarget(
             // Œuvre pas encore reçue : le lecteur décidera du mode.
             request: PlayRequest(type: .tv, tmdbId: item.id, season: season, episode: episode, anime: animePending ? nil : animeMode),
             title: details.item.title, backdropPath: details.item.backdropPath,
             episodeTitle: title?.isEmpty == false ? title : nil, seasons: seasonNumbers(details)
-        ), model: model)
+        )
     }
 
     private func trailerClip(_ details: Details) -> VideoClip? {
@@ -339,7 +410,8 @@ struct DetailsScreen: View {
         Part.allCases.filter { part in
             switch part {
             case .episodes: item.type == .tv && !seasonNumbers(details).isEmpty
-            case .overview, .comments, .facts: true
+            case .overview: details.saga != nil || !details.similar.isEmpty
+            case .comments, .facts: true
             case .cast: !details.cast.isEmpty
             case .videos: !clips.isEmpty
             }
@@ -369,23 +441,8 @@ struct DetailsScreen: View {
         }
     }
 
-    @ViewBuilder
     private func overview(_ details: Details) -> some View {
-        let hidden = item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview
         VStack(alignment: .leading, spacing: 30) {
-            if !shown.overview.isEmpty {
-                Button { unfolded.toggle() } label: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        (hidden && !unfolded ? Text("Résumé caché") : Text(verbatim: shown.overview))
-                            .font(.body).foregroundStyle(Ink.soft).lineLimit(unfolded ? nil : 4).multilineTextAlignment(.leading)
-                        Text(unfolded ? "Réduire" : "Lire la suite").font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .padding(.horizontal, Ink.side)
-            }
             if let saga = details.saga { SagaFilmsStrip(saga: saga, current: item.id) }
             if !details.similar.isEmpty {
                 Strip(title: Text("Titres similaires"), icon: "sparkles") {
@@ -473,7 +530,7 @@ struct DetailsScreen: View {
                 ForEach(episodes) { episode in
                     let seen = watched.contains("S\(number)E\(episode.number)")
                     let progress = Library.progress(model.store.values, Library.episodeProgressKey(item.id, season: number, episode: episode.number))
-                    let row = Button { launch(details, season: number, episode: episode.number) } label: {
+                    let row = Button { router.launch(target(details, season: number, episode: episode.number), model: model) } label: {
                         EpisodeRow(episode: animeMode ? episode : spoiler.masked(episode, watched: seen), watched: seen,
                                    ratio: progress.map { $0.duration > 0 ? $0.position / $0.duration : 0 },
                                    show: TmdbImage.landscape(details.item.backdropPath),
@@ -572,6 +629,7 @@ private struct EpisodeRow: View {
                     .font(.subheadline.weight(.semibold)).lineLimit(2)
                 let summary = Format.episodeSummary(episode, hidden: hidesOverview)
                 if !summary.isEmpty { Text(verbatim: summary).font(.caption).foregroundStyle(Ink.muted).lineLimit(3) }
+                if watched { state("Vu", "checkmark") } else if let ratio, ratio > 0 { state("En cours", "play.fill") }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
@@ -580,6 +638,65 @@ private struct EpisodeRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityValue(watched ? Text("Vu") : Text(verbatim: ""))
+    }
+}
+
+private extension EpisodeRow {
+    func state(_ title: LocalizedStringKey, _ icon: String) -> some View {
+        Label(title, systemImage: icon).labelStyle(TightLabel()).font(.caption2.weight(.semibold)).foregroundStyle(Ink.soft)
+    }
+}
+
+/// Icône et nom d'une action de la fiche.
+private struct ActionLabel: View {
+    let title: LocalizedStringKey
+    let icon: String
+    let on: Bool
+    @Environment(\.isEnabled) private var enabled
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 20, weight: .medium)).foregroundStyle(on ? Theme.accent : .white).frame(height: 24)
+            Text(title).font(.caption).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, minHeight: 52)
+        .opacity(enabled ? 1 : 0.35)
+        .contentShape(.rect)
+    }
+}
+
+/// « M'alerter » pour un film pas encore sorti : la sortie attendue, puis le délai. Rien pour un film sorti.
+private struct MovieAlertMenu: View {
+    let item: MediaItem
+    let releases: [MovieRelease: String]
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let raw = model.store[ReleaseAlerts.moviesKey]
+        let awaited = ReleaseAlerts.awaited(releases)
+        if item.type == .movie, ReleaseAlerts.has(raw, item.id) {
+            Button { model.store.set(ReleaseAlerts.moviesKey, ReleaseAlerts.remove(raw, item.id)) } label: { Label("Alerte activée", systemImage: "bell.fill") }
+        } else if item.type == .movie, !awaited.isEmpty {
+            Menu {
+                ForEach(awaited, id: \.self) { release in
+                    Menu {
+                        Button("Le jour même") { add(release, 0) }
+                        Button("1 jour avant") { add(release, 1) }
+                        Button("7 jours avant") { add(release, 7) }
+                    } label: { named(release) }
+                }
+            } label: { Label("M'alerter", systemImage: "bell") }
+        }
+    }
+
+    private func add(_ release: MovieRelease, _ days: Int) {
+        model.store.set(ReleaseAlerts.moviesKey, ReleaseAlerts.add(model.store[ReleaseAlerts.moviesKey], movie: item, release: release,
+                                                                  airDate: releases[release], daysBefore: days))
+    }
+
+    private func named(_ release: MovieRelease) -> Text {
+        let day = ReleaseCalendar.shortDate(releases[release], after: "", locale: L10n.locale) ?? String(localized: "Date à venir", bundle: L10n.bundle)
+        return release == .home ? Text("Sortie à la maison · \(day)") : Text("Sortie au cinéma · \(day)")
     }
 }
 

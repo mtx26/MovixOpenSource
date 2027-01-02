@@ -25,7 +25,7 @@ struct DownloadsScreen: View {
         .background(Ink.background)
         .overlay {
             if items.isEmpty {
-                StateView(icon: "arrow.down.circle", title: "Rien sur l'iPhone", detail: "Pendant la lecture, touche « Garder » sous la vidéo : le titre se regarde ensuite sans connexion.")
+                StateView(icon: "arrow.down.circle", title: "Rien sur l'iPhone", detail: "Touche « Télécharger » sur une fiche : le titre se regarde ensuite sans connexion.")
             }
         }
         .navigationTitle(Text("Téléchargements"))

@@ -56,6 +56,8 @@ struct RootScreen: View {
         .environment(router)
         .sensoryFeedback(.selection, trigger: router.tab)
         .task { await start() }
+        // Aussi juste après la connexion : les avatars se lisent à l'adresse du site.
+        .task(id: model.accounts.account?.token) { await model.accounts.refreshSiteHost() }
         .onChange(of: model.accounts.ageLimit) {
             model.accountChanged()
             if model.accounts.ageLimit != 0 { router.leaveClosedPages() }
@@ -98,6 +100,7 @@ struct RootScreen: View {
         case .live: LiveScreen()
         case .alerts: AlertsScreen()
         case .downloads: DownloadsScreen()
+        case .download(let target): DownloadScreen(target: target)
         }
     }
 
@@ -105,9 +108,7 @@ struct RootScreen: View {
         guard !started else { return }
         started = true
         model.sync.onForeground()
-        guard model.accounts.account != nil else { return }
-        if model.profilePrompt, model.accounts.profiles.count > 1, router.playing == nil { router.overlay = .profiles }
-        await model.accounts.refreshSiteHost()
+        if model.accounts.account != nil, model.profilePrompt, model.accounts.profiles.count > 1, router.playing == nil { router.overlay = .profiles }
     }
 }
 

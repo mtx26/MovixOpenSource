@@ -22,10 +22,7 @@ struct PlayerControls: View {
     let onMinimize: () -> Void
     let onClose: () -> Void
 
-    private enum Mode { case seek, down, brightness, volume, none }
-
     @Environment(AppModel.self) private var model
-    @State private var mode: Mode?
     @State private var origin = 0.0
     /// Côté du dernier double toucher, le temps de le montrer.
     @State private var jumped: Double?
@@ -40,10 +37,10 @@ struct PlayerControls: View {
                     .contentShape(.rect)
                     .gesture(taps(area.size))
                     .simultaneousGesture(hold)
-                    .simultaneousGesture(drags(area.size), including: deck.locked ? .none : .all)
-                    .simultaneousGesture(MagnifyGesture().onEnded { if !deck.locked { deck.fills = $0.magnification > 1 } })
+                    .modifier(VideoSlides(deck: deck, lying: lying, size: area.size, active: !holding && (controller.phase == .playing || controller.phase == .loading),
+                                          pull: $pull, onMinimize: onMinimize, seek: seeking))
                     .accessibilityHidden(true)
-                if deck.locked { unlock } else if controller.phase == .playing {
+                if deck.locked { UnlockButton(deck: deck) } else if controller.phase == .playing {
                     if deck.controls { bars.transition(.opacity) }
                     hints
                     messages
@@ -100,44 +97,17 @@ struct PlayerControls: View {
             }
     }
 
-    private func drags(_ size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 14, coordinateSpace: .global)
-            .onChanged { value in
-                guard !holding, controller.phase == .playing || controller.phase == .loading else { return }
-                let move = value.translation
-                if mode == nil {
-                    // Les bords appartiennent à l'iPhone : centre de contrôle et retour à l'accueil.
-                    let edge = lying && (value.startLocation.y < 24 || value.startLocation.y > size.height - 24)
-                    if edge { mode = Mode.none } else if abs(move.width) > abs(move.height) {
-                        mode = controller.duration > 0 ? .seek : Mode.none
-                        origin = controller.position
-                    } else if lying, value.startLocation.x < size.width * 0.3 {
-                        mode = .brightness
-                        origin = UIScreen.main.brightness
-                    } else if lying, value.startLocation.x > size.width * 0.7 {
-                        mode = .volume
-                        origin = Double(AVAudioSession.sharedInstance().outputVolume)
-                    } else { mode = move.height > 0 ? .down : Mode.none }
-                }
-                let level: Double = min(max(origin - Double(move.height / size.height) / 0.7, 0), 1)
-                switch mode {
-                // Toute la largeur : 3 minutes, pour viser juste.
-                case .seek: deck.scrub = min(max(origin + Double(move.width / size.width) * 180, 0), controller.duration)
-                case .down: pull = max(0, move.height)
-                case .brightness: deck.setBrightness(level)
-                case .volume: deck.setVolume(level)
-                default: break
-                }
-            }
-            .onEnded { value in
-                if mode == .seek, let at = deck.scrub { deck.seek(to: at) }
-                if mode == .down {
-                    if value.predictedEndTranslation.height > 160 { onMinimize() } else { withAnimation(.spring(response: 0.3)) { pull = 0 } }
-                }
-                deck.scrub = nil
-                deck.gauge = nil
-                mode = nil
-            }
+    private var seeking: VideoSlides.Seek {
+        VideoSlides.Seek(start: {
+            origin = controller.position
+            return controller.duration > 0
+        }, move: {
+            // Toute la largeur : 3 minutes, pour viser juste.
+            deck.scrub = min(max(origin + $0 * 180, 0), controller.duration)
+        }, end: {
+            if let at = deck.scrub { deck.seek(to: at) }
+            deck.scrub = nil
+        })
     }
 
     // MARK: Barres
@@ -233,19 +203,6 @@ struct PlayerControls: View {
         .accessibilityLabel(Text(title))
     }
 
-    @ViewBuilder
-    private var unlock: some View {
-        if deck.controls {
-            Button {
-                deck.locked = false
-                deck.controls = true
-            } label: {
-                Label("Déverrouiller", systemImage: "lock.fill").font(.subheadline.weight(.semibold))
-                    .padding(.horizontal, 18).frame(minHeight: 46).background(.black.opacity(0.6), in: Capsule())
-            }
-        }
-    }
-
     // MARK: Retours et propositions
 
     @ViewBuilder
@@ -258,13 +215,7 @@ struct PlayerControls: View {
             .padding(.horizontal, 18).padding(.vertical, 10)
             .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: Ink.corner))
         } else if let gauge = deck.gauge {
-            HStack(spacing: 12) {
-                Image(systemName: gauge.icon)
-                WatchBar(ratio: gauge.value, color: .white).frame(width: 120)
-            }
-            .padding(14)
-            .background(.black.opacity(0.6), in: Capsule())
-            .frame(maxHeight: .infinity, alignment: .top).padding(.top, 24)
+            GaugeHint(icon: gauge.icon, value: gauge.value)
         } else if deck.fast {
             Label { Text(verbatim: "×2") } icon: { Image(systemName: "forward.fill") }
                 .font(.subheadline.bold()).padding(.horizontal, 14).frame(minHeight: 34).background(.black.opacity(0.6), in: Capsule())
@@ -293,6 +244,105 @@ struct PlayerControls: View {
                 .padding(.bottom, deck.controls ? (lying ? 92 : 46) : 8)
         }
         .padding(edges)
+    }
+}
+
+/// Écran verrouillé : un toucher montre le seul bouton qui le rouvre.
+struct UnlockButton: View {
+    let deck: VideoDeck
+
+    var body: some View {
+        if deck.controls {
+            Button {
+                deck.locked = false
+                deck.controls = true
+            } label: {
+                Label("Déverrouiller", systemImage: "lock.fill").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 18).frame(minHeight: 46).background(.black.opacity(0.6), in: Capsule())
+            }
+        }
+    }
+}
+
+/// Luminosité ou volume, pendant le geste.
+struct GaugeHint: View {
+    let icon: String
+    let value: Double
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+            WatchBar(ratio: value, color: .white).frame(width: 120)
+        }
+        .padding(14)
+        .background(.black.opacity(0.6), in: Capsule())
+        .frame(maxHeight: .infinity, alignment: .top).padding(.top, 24)
+    }
+}
+
+/// Glissés et pincement communs aux films et au direct : avancer (`seek`), réduire, luminosité, volume, remplir l'écran.
+struct VideoSlides: ViewModifier {
+    struct Seek {
+        /// Faux : la vidéo ne s'avance pas.
+        var start: () -> Bool
+        /// Part de la largeur parcourue.
+        var move: (Double) -> Void
+        var end: () -> Void
+    }
+
+    private enum Mode { case seek, down, brightness, volume, none }
+
+    let deck: VideoDeck
+    let lying: Bool
+    let size: CGSize
+    let active: Bool
+    @Binding var pull: CGFloat
+    let onMinimize: () -> Void
+    var seek: Seek?
+    @State private var mode: Mode?
+    @State private var origin = 0.0
+
+    func body(content: Content) -> some View {
+        content
+            .simultaneousGesture(drags, including: deck.locked ? .none : .all)
+            .simultaneousGesture(MagnifyGesture().onEnded { if !deck.locked { deck.fills = $0.magnification > 1 } })
+    }
+
+    private var drags: some Gesture {
+        DragGesture(minimumDistance: 14, coordinateSpace: .global)
+            .onChanged { value in
+                guard active else { return }
+                let move = value.translation
+                if mode == nil {
+                    // Les bords appartiennent à l'iPhone : centre de contrôle et retour à l'accueil.
+                    let edge = lying && (value.startLocation.y < 24 || value.startLocation.y > size.height - 24)
+                    if edge { mode = Mode.none } else if abs(move.width) > abs(move.height) {
+                        mode = seek?.start() == true ? .seek : Mode.none
+                    } else if lying, value.startLocation.x < size.width * 0.3 {
+                        mode = .brightness
+                        origin = UIScreen.main.brightness
+                    } else if lying, value.startLocation.x > size.width * 0.7 {
+                        mode = .volume
+                        origin = Double(AVAudioSession.sharedInstance().outputVolume)
+                    } else { mode = move.height > 0 ? .down : Mode.none }
+                }
+                let level: Double = min(max(origin - Double(move.height / size.height) / 0.7, 0), 1)
+                switch mode {
+                case .seek: seek?.move(Double(move.width / size.width))
+                case .down: pull = max(0, move.height)
+                case .brightness: deck.setBrightness(level)
+                case .volume: deck.setVolume(level)
+                default: break
+                }
+            }
+            .onEnded { value in
+                if mode == .seek { seek?.end() }
+                if mode == .down {
+                    if value.predictedEndTranslation.height > 160 { onMinimize() } else { withAnimation(.spring(response: 0.3)) { pull = 0 } }
+                }
+                deck.gauge = nil
+                mode = nil
+            }
     }
 }
 

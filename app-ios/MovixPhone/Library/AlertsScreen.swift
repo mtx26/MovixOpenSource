@@ -1,7 +1,28 @@
 import SwiftUI
 import UserNotifications
 
-/// Épisodes attendus : la même liste que « Mes alertes » du site.
+/// Film attendu ; sans `airDate`, sa date n'est pas encore connue.
+struct MovieAlert: Identifiable, Hashable {
+    var id: Int
+    var title: String
+    var release: MovieRelease
+    var airDate: String?
+    var daysBefore: Int
+
+    static func all(_ raw: String?) -> [MovieAlert] {
+        Library.alertMap(raw).values.compactMap { alert in
+            guard let id = Library.int(alert["movieId"]) else { return nil }
+            return MovieAlert(id: id, title: alert["title"] as? String ?? "", release: MovieRelease(rawValue: alert["release"] as? String ?? "") ?? .home,
+                              airDate: (alert["airDate"] as? String).map { String($0.prefix(10)) }, daysBefore: Library.int(alert["notifyBeforeDays"]) ?? 0)
+        }.sorted { ($0.airDate ?? "9", $0.id) < ($1.airDate ?? "9", $1.id) }
+    }
+}
+
+extension AppModel {
+    var alertCount: Int { Library.alerts(store.values).count + MovieAlert.all(store[ReleaseAlerts.moviesKey]).count }
+}
+
+/// Épisodes et films attendus : la même liste que « Mes alertes » du site.
 struct AlertsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
@@ -9,7 +30,7 @@ struct AlertsScreen: View {
     @State private var refused = false
 
     var body: some View {
-        let alerts = Library.alerts(model.store.values)
+        let alerts = Library.alerts(model.store.values), movies = MovieAlert.all(model.store[ReleaseAlerts.moviesKey])
         List {
             if refused {
                 Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
@@ -18,68 +39,91 @@ struct AlertsScreen: View {
                 .listRowBackground(Ink.card)
             }
             ForEach(alerts) { alert in
-                Button { router.open(MediaItem(id: alert.showId, type: .tv, title: alert.showName, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)) } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bell.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: alert.showName).font(.headline)
-                            Text("S\(alert.season) É\(alert.episode) \(ReleaseCalendar.outOn(alert.airDate))").font(.subheadline).foregroundStyle(Ink.muted)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(Ink.muted).accessibilityHidden(true)
-                    }
-                    .foregroundStyle(.white)
-                    .contentShape(.rect)
-                }
-                .listRowBackground(Ink.card)
+                row(.tv, alert.showId, alert.showName, Text("S\(alert.season) É\(alert.episode) \(ReleaseCalendar.outOn(alert.airDate))"))
                 .swipeActions { Button("Supprimer", role: .destructive) { model.store.setAll(Library.removeAlert(model.store.values, alert.id)) } }
+            }
+            ForEach(movies) { alert in
+                row(.movie, alert.id, alert.title, alert.airDate.map { Text("Film \(ReleaseCalendar.outOn($0))") } ?? Text("Date à venir"))
+                    .swipeActions {
+                        Button("Supprimer", role: .destructive) {
+                            model.store.set(ReleaseAlerts.moviesKey, ReleaseAlerts.remove(model.store[ReleaseAlerts.moviesKey], alert.id))
+                        }
+                    }
             }
         }
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, Ink.tabBar, for: .scrollContent)
         .background(Ink.background)
         .overlay {
-            if alerts.isEmpty {
-                StateView(icon: "bell", title: "Aucune alerte", detail: "Appui long sur un épisode à venir, puis « Me prévenir de la sortie » : l'iPhone t'avertit la veille de sa sortie.")
+            if alerts.isEmpty, movies.isEmpty {
+                StateView(icon: "bell", title: "Aucune alerte", detail: "Sur la fiche d'un film à venir, touche « Plus » puis « M'alerter ». Pour un épisode à venir, appuie longtemps dessus.")
             }
         }
         .navigationTitle(Text("Mes alertes"))
-        .task { refused = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied && !alerts.isEmpty }
+        .task { refused = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied && model.alertCount > 0 }
+    }
+
+    private func row(_ type: MediaType, _ id: Int, _ title: String, _ detail: Text) -> some View {
+        Button { router.open(MediaItem(id: id, type: type, title: title, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil)) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bell.fill").foregroundStyle(Theme.accent).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: title).font(.headline)
+                    detail.font(.subheadline).foregroundStyle(Ink.muted)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").foregroundStyle(Ink.muted).accessibilityHidden(true)
+            }
+            .foregroundStyle(.white)
+            .contentShape(.rect)
+        }
+        .listRowBackground(Ink.card)
     }
 }
 
-/// Alertes du compte posées en notifications de l'iPhone : la veille, comme sur le site, et même appli fermée.
+/// Alertes du compte posées en notifications de l'iPhone, même appli fermée : la veille pour un épisode, au délai choisi pour un film.
 enum AlertNotifications {
-    private static let prefix = "episode-"
+    private static let prefix = "episode-", moviePrefix = "movie-"
     /// Le système garde 64 notifications en attente au plus.
     private static let most = 60
     /// Heure de la notification.
     private static let hour = 10
 
     /// `asking` : une alerte vient d'être ajoutée, c'est le moment de demander l'autorisation.
-    static func plan(_ alerts: [EpisodeAlert], asking: Bool) async {
+    static func plan(_ alerts: [EpisodeAlert], _ movies: [MovieAlert], asking: Bool) async {
         let center = UNUserNotificationCenter.current()
         if asking { _ = try? await center.requestAuthorization(options: [.alert, .sound]) }
-        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) || $0.hasPrefix(moviePrefix) }
         center.removePendingNotificationRequests(withIdentifiers: old)
-        for alert in alerts.prefix(most) {
+        var waiting: [(due: Date, request: UNNotificationRequest)] = []
+        for alert in alerts {
             guard let due = moment(alert.airDate) else { continue }
-            let content = UNMutableNotificationContent()
-            content.title = alert.showName
-            content.body = String(localized: "S\(alert.season) É\(alert.episode) \(ReleaseCalendar.outOn(alert.airDate, now: due))", bundle: L10n.bundle)
-            content.sound = .default
-            content.userInfo = ["link": DeepLink.title(.tv, alert.showId).url.absoluteString]
-            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour], from: due)
-            try? await center.add(UNNotificationRequest(identifier: prefix + alert.id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)))
+            waiting.append((due, request(prefix + alert.id, alert.showName,
+                                         String(localized: "S\(alert.season) É\(alert.episode) \(ReleaseCalendar.outOn(alert.airDate, now: due))", bundle: L10n.bundle),
+                                         .title(.tv, alert.showId), due)))
         }
+        for movie in movies {
+            guard let day = movie.airDate, let due = moment(day, before: movie.daysBefore) else { continue }
+            waiting.append((due, request(moviePrefix + String(movie.id), movie.title,
+                                         String(localized: "Film \(ReleaseCalendar.outOn(day, now: due))", bundle: L10n.bundle), .title(.movie, movie.id), due)))
+        }
+        for one in waiting.sorted(by: { $0.due < $1.due }).prefix(most) { try? await center.add(one.request) }
     }
 
-    /// La veille, sinon le jour même ; `nil` : trop tard.
-    static func moment(_ day: String, now: Date = .now, calendar: Calendar = .current) -> Date? {
+    private static func request(_ id: String, _ title: String, _ body: String, _ link: DeepLink, _ due: Date) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        (content.title, content.body, content.sound) = (title, body, .default)
+        content.userInfo = ["link": link.url.absoluteString]
+        let parts = Calendar.current.dateComponents([.year, .month, .day, .hour], from: due)
+        return UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+    }
+
+    /// `before` jours avant, sinon le jour même ; `nil` : trop tard.
+    static func moment(_ day: String, before: Int = 1, now: Date = .now, calendar: Calendar = .current) -> Date? {
         let numbers = day.split(separator: "-").compactMap { Int($0) }
         guard numbers.count == 3,
               let out = calendar.date(from: DateComponents(year: numbers[0], month: numbers[1], day: numbers[2], hour: hour)) else { return nil }
-        return [calendar.date(byAdding: .day, value: -1, to: out), out].compactMap(\.self).first { $0 > now }
+        return [calendar.date(byAdding: .day, value: -before, to: out), out].compactMap(\.self).first { $0 > now }
     }
 }
 
@@ -106,12 +150,13 @@ private struct AlertPlanner: ViewModifier {
     func body(content: Content) -> some View {
         content
             .modifier(AlertBanner(active: true))
-            .task(id: model.store[Library.alertsKey]) {
-                let alerts = Library.alerts(model.store.values), ids = Set(alerts.map(\.id))
+            .task(id: [model.store[Library.alertsKey], model.store[ReleaseAlerts.moviesKey]]) {
+                let alerts = Library.alerts(model.store.values), movies = MovieAlert.all(model.store[ReleaseAlerts.moviesKey])
+                let ids = Set(alerts.map(\.id) + movies.map { "movie_\($0.id)" })
                 // Rien demandé à l'ouverture de l'appli : seulement quand une alerte s'ajoute.
                 let added = known.map { !ids.subtracting($0).isEmpty } ?? false
                 known = ids
-                await AlertNotifications.plan(alerts, asking: added)
+                await AlertNotifications.plan(alerts, movies, asking: added)
             }
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Recherche : le champ est en bas, près du pouce et du clavier.
+/// Recherche : le champ d'Apple en haut, les recherches récentes et les genres en couleur.
 struct SearchScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
@@ -13,7 +13,7 @@ struct SearchScreen: View {
     @State private var kind: MediaType?
     @State private var recent: [String] = []
     @State private var status: Status = .idle
-    @FocusState private var typing: Bool
+    @State private var typing = false
 
     private enum Status { case idle, searching, done, missingKey, failed }
 
@@ -37,12 +37,18 @@ struct SearchScreen: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.bottom, Ink.tabBar + 24)
         }
         .scrollDismissesKeyboard(.immediately)
         .background(Ink.background)
         .navigationTitle(Text("Recherche"))
-        .safeAreaInset(edge: .bottom) { field.padding(.bottom, typing ? 8 : Ink.tabBar - 14) }
+        .toolbarTitleDisplayMode(.inlineLarge)
+        .searchable(text: $query, isPresented: $typing, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Film, série, acteur, saga"))
+        .autocorrectionDisabled()
+        .onSubmit(of: .search, remember)
+        .toolbar {
+            Button { router.push(.explore(.discover(DiscoverFilter()))) } label: { Label("Filtres", systemImage: "slider.horizontal.3") }
+        }
         .task(id: "\(model.catalogRevision)|\(query)") { await search() }
         .onChange(of: model.catalogRevision) { clear() }
         .task(id: scope) { recent = SearchHistory.recent(scope: scope) }
@@ -51,32 +57,10 @@ struct SearchScreen: View {
         .onChange(of: router.paths[.search]?.count ?? 0) { old, new in if new > old { remember() } }
     }
 
-    private var field: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "magnifyingglass").foregroundStyle(Ink.muted)
-            TextField(text: $query) { Text("Film, série, personne…") }
-                .focused($typing)
-                .submitLabel(.search)
-                .autocorrectionDisabled()
-                .onSubmit(remember)
-                .accessibilityIdentifier("search-field")
-            if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Ink.muted).frame(width: 44, height: 44) }
-                    .accessibilityLabel(Text("Effacer"))
-            }
-        }
-        .padding(.leading, 18)
-        .padding(.trailing, query.isEmpty ? 18 : 4)
-        .frame(minHeight: 52)
-        .background(.ultraThinMaterial, in: Capsule())
-        .overlay(Capsule().stroke(Ink.line))
-        .padding(.horizontal, 20)
-    }
-
     @ViewBuilder
     private var idle: some View {
         if !recent.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     BlockTitle("Recherches récentes")
                     Spacer()
@@ -85,36 +69,30 @@ struct SearchScreen: View {
                         SearchHistory.save([], scope: scope)
                     }
                     .font(.subheadline)
+                    .foregroundStyle(.white)
                     .frame(minHeight: 44)
                 }
-                ForEach(recent, id: \.self) { text in
-                    Button { query = text } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: "clock.arrow.circlepath").foregroundStyle(Ink.muted)
-                            Text(verbatim: text).lineLimit(1)
-                            Spacer()
+                .padding(.horizontal, Ink.side)
+                ChipRow {
+                    ForEach(recent, id: \.self) { text in
+                        Button { query = text } label: {
+                            Label { Text(verbatim: text).lineLimit(1) } icon: { Image(systemName: "clock") }
+                                .font(.subheadline.weight(.medium)).foregroundStyle(.white)
+                                .padding(.horizontal, 16).frame(minHeight: 44)
+                                .background(Ink.card, in: Capsule())
                         }
-                        .foregroundStyle(.white)
-                        .frame(minHeight: 46)
-                        .contentShape(.rect)
+                        .buttonStyle(PressStyle())
                     }
                 }
             }
-            .padding(.horizontal, Ink.side)
         }
-        genres("Genres de films", .movie)
-        genres("Genres de séries", .tv)
-    }
-
-    private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            BlockTitle(title).padding(.horizontal, Ink.side)
-            ChipRow {
-                ForEach(GenreNames.sorted(type)) { genre in
-                    Chip(label: Text(verbatim: genre.name)) { router.push(.explore(.discover(DiscoverFilter(type: type, genres: [genre.id])))) }
-                }
+        VStack(alignment: .leading, spacing: 14) {
+            BlockTitle("Tout parcourir")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+                ForEach(Array(DoorTile.all.enumerated()), id: \.offset) { DoorTile(door: $1, color: DoorTile.colors[$0 % DoorTile.colors.count]) }
             }
         }
+        .padding(.horizontal, Ink.side)
     }
 
     @ViewBuilder
@@ -182,6 +160,67 @@ struct SearchScreen: View {
             guard !Task.isCancelled else { return }
             clear()
             if case TmdbError.missingKey = error { status = .missingKey } else { status = .failed }
+        }
+    }
+}
+
+/// « Tout parcourir » : un genre, les séries ou les animés, avec l'affiche d'un de leurs titres.
+private struct DoorTile: View {
+    enum Door: Hashable { case genre(Int), series, anime }
+
+    static let all: [Door] = [28, 12, 16, 35, 80, 18, 878].map(Door.genre) + [.series]
+        + [10751, 14, 27, 9648, 10749, 53, 99, 10752, 36, 10402, 37].map(Door.genre) + [.anime]
+    static let colors: [Color] = [0x991B1B, 0xB45309, 0x9F1239, 0xA16207, 0x3F3F46, 0x7F1D1D, 0x44403C, 0x44403C].map { Color(hex: $0) }
+
+    let door: Door
+    let color: Color
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var poster: String?
+
+    private var name: Text {
+        switch door {
+        case .genre(let id): Text(verbatim: GenreNames.name(id))
+        case .series: Text("Séries")
+        case .anime: Text("Animés")
+        }
+    }
+
+    private var filter: DiscoverFilter {
+        switch door {
+        case .genre(let id): DiscoverFilter(genres: [id])
+        case .series: DiscoverFilter(type: .tv)
+        case .anime: DiscoverFilter(type: .tv, genres: [16], anime: true)
+        }
+    }
+
+    var body: some View {
+        Button {
+            switch door {
+            case .genre: router.push(.explore(.discover(filter)))
+            case .series: router.push(.browse(.series))
+            case .anime: router.push(.browse(.anime))
+            }
+        } label: {
+            color.frame(height: 96)
+                .overlay(alignment: .bottomTrailing) {
+                    RemoteImage(url: TmdbImage.poster(poster), maxPixel: 342, placeholder: .clear)
+                        .frame(width: 58, height: 87).clipShape(RoundedRectangle(cornerRadius: 6))
+                        .rotationEffect(.degrees(14)).offset(x: 8, y: 14)
+                        .accessibilityHidden(true)
+                }
+                .overlay(alignment: .topLeading) {
+                    name.font(.headline).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading).padding(13).padding(.trailing, 52)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
+        }
+        .buttonStyle(PressStyle())
+        .task(id: model.catalogRevision) {
+            poster = nil
+            // Un titre tiré des premiers : deux genres voisins n'ont pas la même affiche.
+            let found = (try? await model.catalog.page(filter.spec, page: 1))?.items.filter { $0.posterPath != nil } ?? []
+            let place = DoorTile.all.firstIndex(of: door) ?? 0
+            if !found.isEmpty, !Task.isCancelled { poster = found[place % min(found.count, 7)].posterPath }
         }
     }
 }

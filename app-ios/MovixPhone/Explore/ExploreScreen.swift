@@ -21,87 +21,54 @@ struct ExploreDestination: View {
     }
 }
 
-/// « Explorer » : tout ce qui n'est pas une rangée de l'accueil.
+/// « Explorer » : toutes les pages, par groupes.
 struct ExploreScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @State private var providers: [StreamingProvider] = []
-
-    private static let pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] = [
-        (.topTen, "Top 10 de Movix", "trophy"),
-        (.calendar, "Calendrier", "calendar"),
-        (.surprise, "Au hasard", "dice"),
-        (.sagas, "Sagas", "square.stack.3d.up"),
-        (.cineGraph(nil), "CinéGraph", "point.3.connected.trianglepath.dotted"),
-        (.sharedLists, "Listes partagées", "person.2"),
-        (.requests, "Demandes", "text.badge.plus"),
-        (.year, "Mon année", "chart.bar"),
-    ]
 
     var body: some View {
-        Page(title: "Explorer") {
-            TileGrid {
+        let free = model.accounts.ageLimit == 0
+        Page(title: "Explorer", root: true) {
+            group("Catalogue") {
                 Tile(title: "Films", icon: "film") { router.push(.browse(.movies)) }
                 Tile(title: "Séries", icon: "tv") { router.push(.browse(.series)) }
-                Tile(title: "Animés", icon: "sparkles.tv") { router.push(.browse(.anime)) }
-                Tile(title: "Filtrer", icon: "slider.horizontal.3") { router.push(.explore(.discover(DiscoverFilter()))) }
-                if model.accounts.ageLimit == 0 {
-                    Tile(title: "TV en direct", icon: "tv.and.mediabox") { router.push(.live) }
-                    Tile(title: "WatchParty", icon: "person.2.wave.2") { router.push(.parties) }
-                }
-                ForEach(Array(Self.pages.enumerated()), id: \.offset) { _, entry in
-                    if entry.page.isOpen(ageLimit: model.accounts.ageLimit) {
-                        Tile(title: entry.title, icon: entry.icon) { router.push(.explore(entry.page)) }
-                    }
-                }
+                Tile(title: "Animés", icon: "sparkles") { router.push(.browse(.anime)) }
+                page(.sagas, "Sagas", "square.stack.3d.up")
             }
-            .padding(.horizontal, Ink.side)
-            if !providers.isEmpty {
-                Strip(title: Text("Plateformes"), icon: "play.tv") { ForEach(providers) { ProviderButton(provider: $0) } }
+            group("Découvrir") {
+                page(.topTen, "Top 10", "trophy")
+                page(.surprise, "Roulette", "dice")
+                page(.cineGraph(nil), "CinéGraph", "point.3.connected.trianglepath.dotted")
+                page(.year, "Wrapped", "gift")
             }
-            genres("Genres de films", .movie)
-            genres("Genres de séries", .tv)
-            row("Origines") {
-                ForEach(DiscoverOrigin.allCases, id: \.self) { origin in
-                    Chip(label: Text(origin.label)) { open(DiscoverFilter(type: .tv, origin: origin)) }
+            if free {
+                group("Communauté") {
+                    Tile(title: "WatchParty", icon: "person.2") { router.push(.parties) }
+                    page(.sharedLists, "Listes partagées", "list.and.film")
+                    page(.requests, "Greenlight", "hand.thumbsup")
                 }
             }
-        }
-        // Sans réseau, les pages du haut restent ouvertes.
-        .task(id: model.catalogRevision) { providers = (try? await model.api.providers()) ?? [] }
-    }
-
-    private func open(_ filter: DiscoverFilter) { router.push(.explore(.discover(filter))) }
-
-    private func genres(_ title: LocalizedStringKey, _ type: MediaType) -> some View {
-        row(title) {
-            ForEach(GenreNames.sorted(type)) { genre in
-                Chip(label: Text(verbatim: genre.name)) { open(DiscoverFilter(type: type, genres: [genre.id])) }
+            group("En direct et à venir") {
+                if free { Tile(title: "TV en direct", icon: "antenna.radiowaves.left.and.right") { router.push(.live) } }
+                page(.calendar, "Calendrier", "calendar")
+            }
+            group("Outils et aide") {
+                Tile(title: "Paramètres", icon: "gearshape") { router.push(.settings(nil)) }
             }
         }
     }
 
-    private func row<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+    private func group<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            BlockTitle(title).padding(.horizontal, Ink.side)
-            ChipRow { content() }
+            BlockTitle(title)
+            TileGrid { content() }
         }
+        .padding(.horizontal, Ink.side)
     }
-}
 
-/// Logo d'une plateforme : ouvre ses titres.
-struct ProviderButton: View {
-    let provider: StreamingProvider
-    @Environment(Router.self) private var router
-
-    var body: some View {
-        Button { router.push(.explore(.discover(DiscoverFilter(provider: provider.id)))) } label: {
-            RemoteImage(url: TmdbImage.profile(provider.logoPath), maxPixel: 185, placeholder: Ink.card)
-                .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel(Text(verbatim: provider.name))
+    @ViewBuilder
+    private func page(_ page: ExplorePage, _ title: LocalizedStringKey, _ icon: String) -> some View {
+        if page.isOpen(ageLimit: model.accounts.ageLimit) { Tile(title: title, icon: icon) { router.push(.explore(page)) } }
     }
 }
 
@@ -129,6 +96,11 @@ struct DiscoverScreen: View {
         if filter.minRating > 0 { all.append((Text(verbatim: "★ \(filter.minRating)+"), { $0.minRating = 0 })) }
         if let provider = providers.first(where: { $0.id == filter.provider }) { all.append((Text(verbatim: provider.name), { $0.provider = nil })) }
         if let origin = filter.origin { all.append((Text(origin.label), { $0.origin = nil })) }
+        if let language = filter.language { all.append((Text(verbatim: FilterNames.language(language)), { $0.language = nil })) }
+        if let country = filter.country { all.append((Text(verbatim: FilterNames.country(country)), { $0.country = nil })) }
+        if let person = filter.person { all.append((Text(verbatim: person.name), { $0.person = nil })) }
+        if let votes = filter.votes { all.append((Text("\(votes) votes et plus"), { $0.votes = nil })) }
+        if let runtime = filter.runtime { all.append((FilterNames.runtime(runtime), { $0.runtime = nil })) }
         return all
     }
 
@@ -156,8 +128,10 @@ struct DiscoverScreen: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $choosing) {
-            FilterSheet(filter: $filter, providers: providers)
-                .presentationDetents([.medium, .large])
+            FilterSheet(filter: $filter, providers: providers, count: chosen.count)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .environment(model)
                 .environment(\.locale, model.language.locale)
                 .preferredColorScheme(.dark)
         }
@@ -175,47 +149,195 @@ struct DiscoverScreen: View {
     }
 }
 
-/// Tous les filtres, appliqués dès qu'on les touche.
+/// Noms des choix des filtres, dans la langue de l'appli.
+enum FilterNames {
+    static let languages = ["fr", "en", "ja", "ko", "es", "it", "de", "zh", "hi", "pt", "tr", "ru", "ar", "sv", "da", "no", "nl", "pl", "th"]
+    static let countries = ["FR", "US", "GB", "JP", "KR", "ES", "IT", "DE", "BE", "CA", "CN", "HK", "IN", "TR", "TH", "BR", "MX", "AU", "SE", "DK", "NO"]
+    static let runtimes = [1...60, 61...90, 91...120, 121...180, 181...600]
+
+    static func language(_ code: String) -> String { (L10n.locale.localizedString(forLanguageCode: code) ?? code).capitalizedFirst }
+    static func country(_ code: String) -> String { L10n.locale.localizedString(forRegionCode: code) ?? code }
+
+    static func runtime(_ range: ClosedRange<Int>) -> Text {
+        if range.lowerBound <= 1 { return Text("Jusqu'à \(Format.duration(minutes: range.upperBound))") }
+        if range.upperBound >= 600 { return Text("Plus de \(Format.duration(minutes: range.lowerBound - 1))") }
+        return Text(verbatim: "\(Format.duration(minutes: range.lowerBound - 1)) – \(Format.duration(minutes: range.upperBound))")
+    }
+}
+
+/// Tous les filtres, une ligne chacun ; toucher une ligne ouvre ses choix dessous, une seule à la fois.
 private struct FilterSheet: View {
     @Binding var filter: DiscoverFilter
     let providers: [StreamingProvider]
+    /// Filtres posés.
+    let count: Int
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var opened: Row?
+    @State private var total: Int?
+    @State private var name = ""
+    @State private var people: [TmdbPersonHit] = []
+
+    private enum Row: CaseIterable { case genre, rating, sort, year, language, country, provider, person, more }
+
+    private var rows: [Row] { Row.allCases.filter { $0 != .person || filter.type == .movie } }
 
     var body: some View {
-        NavigationStack {
-            Form {
-                SwiftUI.Section("Genres") {
-                    ChipRow {
-                        ForEach(GenreNames.sorted(filter.type)) { genre in
-                            Chip(label: Text(verbatim: genre.name), selected: filter.genres.contains(genre.id)) { filter.genres.formSymmetricDifference([genre.id]) }
-                        }
-                    }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                }
-                Picker("Tri", selection: $filter.sort) { ForEach(DiscoverSort.allCases, id: \.self) { Text($0.label).tag($0) } }
-                Picker("Année", selection: $filter.years) {
-                    Text("Toutes").tag(ClosedRange<Int>?.none)
-                    ForEach(DiscoverFilter.yearChoices, id: \.self) { DiscoverScreen.years($0).tag(Optional($0)) }
-                }
-                Picker("Note", selection: $filter.minRating) {
-                    Text("Toutes").tag(0)
-                    ForEach([5, 6, 7, 8], id: \.self) { Text(verbatim: "★ \($0)+").tag($0) }
-                }
-                Picker("Plateforme", selection: $filter.provider) {
-                    Text("Toutes").tag(Int?.none)
-                    ForEach(providers) { Text(verbatim: $0.name).tag(Optional($0.id)) }
-                }
-                Picker("Origine", selection: $filter.origin) {
-                    Text("Toutes").tag(DiscoverOrigin?.none)
-                    ForEach(DiscoverOrigin.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
-                }
+        VStack(spacing: 0) {
+            HStack {
+                Text("Filtres").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                Spacer()
+                RoundButton(title: "Fermer", icon: "xmark") { dismiss() }
             }
-            .navigationTitle(Text("Filtres"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Tout effacer") { filter = DiscoverFilter(type: filter.type) } }
-                ToolbarItem(placement: .confirmationAction) { Button("Terminé") { dismiss() } }
+            .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 10)
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(rows, id: \.self) { row in
+                        line(row)
+                        if opened == row { choices(row).padding(.bottom, 14).transition(.opacity) }
+                        if row != rows.last { Ink.line.frame(height: 1) }
+                    }
+                }
+                .background(Color(hex: 0x2A2A2A), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ink.line))
+                .padding(.horizontal, 16)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            HStack(spacing: 10) {
+                Button { withAnimation { filter = DiscoverFilter(type: filter.type, anime: filter.anime) } } label: { Text("Effacer (\(count))") }
+                    .buttonStyle(WideButtonStyle(primary: false)).disabled(count == 0)
+                Button { dismiss() } label: { seeLabel }.buttonStyle(WideButtonStyle())
+            }
+            .padding(16)
+        }
+        .foregroundStyle(.white)
+        .presentationBackground(Ink.card)
+        .sensoryFeedback(.selection, trigger: filter)
+        .task(id: filter) { await countTitles() }
+        .task(id: name) { await findPeople() }
+    }
+
+    /// Le total de TMDB ne tient pas compte d'une restriction d'âge.
+    private var seeLabel: Text {
+        guard let total, model.accounts.ageLimit == 0 else { return filter.type == .movie ? Text("Voir les films") : Text("Voir les séries") }
+        return filter.type == .movie ? Text("Voir \(total) films") : Text("Voir \(total) séries")
+    }
+
+    private func line(_ row: Row) -> some View {
+        Button { withAnimation(.easeOut(duration: 0.2)) { opened = opened == row ? nil : row } } label: {
+            HStack(spacing: 10) {
+                title(row).font(.body)
+                Spacer(minLength: 12)
+                value(row).font(.subheadline).foregroundStyle(Ink.soft).lineLimit(1)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.muted)
+                    .rotationEffect(.degrees(opened == row ? 90 : 0))
+            }
+            .padding(.horizontal, 16).frame(minHeight: 54).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(opened == row ? Text("Ouvert") : Text(verbatim: ""))
+    }
+
+    private func title(_ row: Row) -> Text {
+        switch row {
+        case .genre: Text("Genre")
+        case .rating: Text("Note minimum")
+        case .sort: Text("Trier par")
+        case .year: Text("Année")
+        case .language: Text("Langue")
+        case .country: Text("Pays")
+        case .provider: Text("Plateforme")
+        case .person: Text("Acteur, réalisateur")
+        case .more: Text("Plus d'options")
+        }
+    }
+
+    private func value(_ row: Row) -> Text {
+        switch row {
+        case .genre:
+            let names = GenreNames.sorted(filter.type).filter { filter.genres.contains($0.id) }.map(\.name)
+            return names.isEmpty ? Text("Tous") : Text(verbatim: names.joined(separator: ", "))
+        case .rating: return filter.minRating > 0 ? Text("\(filter.minRating) et plus") : Text("Toutes")
+        case .sort: return Text(filter.sort.label)
+        case .year: return filter.years.map(DiscoverScreen.years) ?? Text("Toutes")
+        case .language: return filter.language.map { Text(verbatim: FilterNames.language($0)) } ?? Text("Toutes")
+        case .country: return filter.country.map { Text(verbatim: FilterNames.country($0)) } ?? Text("Tous")
+        case .provider: return providers.first { $0.id == filter.provider }.map { Text(verbatim: $0.name) } ?? Text("Toutes")
+        case .person: return filter.person.map { Text(verbatim: $0.name) } ?? Text("Aucun")
+        case .more:
+            let chosen = [filter.votes, filter.runtime?.lowerBound].compactMap(\.self).count
+            return chosen == 0 ? Text(verbatim: "") : Text(verbatim: "\(chosen)")
+        }
+    }
+
+    @ViewBuilder
+    private func choices(_ row: Row) -> some View {
+        switch row {
+        case .genre:
+            chips(GenreNames.sorted(filter.type).map(\.id), { Text(verbatim: GenreNames.name($0)) }, on: { filter.genres.contains($0) }) { filter.genres.formSymmetricDifference([$0]) }
+        case .rating: pick(\.minRating, [0, 5, 6, 7, 8]) { $0 == 0 ? Text("Toutes") : Text("\($0) et plus") }
+        case .sort: pick(\.sort, DiscoverSort.allCases) { Text($0.label) }
+        case .year: pick(\.years, [nil] + DiscoverFilter.yearChoices.map(Optional.some)) { $0.map(DiscoverScreen.years) ?? Text("Toutes") }
+        case .language: pick(\.language, [nil] + FilterNames.languages.map(Optional.some)) { $0.map { Text(verbatim: FilterNames.language($0)) } ?? Text("Toutes") }
+        case .country: pick(\.country, [nil] + FilterNames.countries.map(Optional.some)) { $0.map { Text(verbatim: FilterNames.country($0)) } ?? Text("Tous") }
+        case .provider:
+            pick(\.provider, [nil] + providers.map { Optional($0.id) }) { id in
+                providers.first { $0.id == id }.map { Text(verbatim: $0.name) } ?? Text("Toutes")
+            }
+        case .person: person
+        case .more:
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Nombre minimum de votes").font(.subheadline.weight(.semibold)).padding(.horizontal, 16)
+                pick(\.votes, [nil, 50, 100, 500, 1000]) { $0.map { Text(verbatim: "\($0)") } ?? Text("Sans minimum") }
+                Text("Durée").font(.subheadline.weight(.semibold)).padding(.horizontal, 16)
+                pick(\.runtime, [nil] + FilterNames.runtimes.map(Optional.some)) { $0.map(FilterNames.runtime) ?? Text("Toutes") }
             }
         }
+    }
+
+    private func pick<Value: Hashable>(_ path: WritableKeyPath<DiscoverFilter, Value>, _ values: [Value], label: @escaping (Value) -> Text) -> some View {
+        chips(values, label, on: { filter[keyPath: path] == $0 }) { filter[keyPath: path] = $0 }
+    }
+
+    private func chips<Value: Hashable>(_ values: [Value], _ label: @escaping (Value) -> Text, on: @escaping (Value) -> Bool,
+                                        action: @escaping (Value) -> Void) -> some View {
+        ChipRow { ForEach(values, id: \.self) { value in Chip(label: label(value), selected: on(value)) { action(value) } } }
+    }
+
+    private var person: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField(text: $name) { Text("Nom de la personne") }
+                .autocorrectionDisabled()
+                .padding(.horizontal, 14).frame(minHeight: 46)
+                .background(.black.opacity(0.35), in: RoundedRectangle(cornerRadius: 10))
+                .padding(.horizontal, 16)
+            if let person = filter.person {
+                ChipRow { Chip(label: Text(verbatim: person.name), icon: "xmark", selected: true) { filter.person = nil } }
+            } else if !people.isEmpty {
+                ChipRow {
+                    ForEach(people, id: \.id) { found in
+                        Chip(label: Text(verbatim: found.name ?? "")) { filter.person = .init(id: found.id, name: found.name ?? "") }
+                    }
+                }
+            }
+        }
+    }
+
+    private func findPeople() async {
+        let text = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard text.count >= 2 else { return people = [] }
+        try? await Task.sleep(for: .milliseconds(350))
+        guard !Task.isCancelled else { return }
+        let found = (try? await model.catalog.searchPeople(text)) ?? []
+        if !Task.isCancelled { people = Array(found.prefix(10)) }
+    }
+
+    private func countTitles() async {
+        total = nil
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        let spec = filter.spec
+        let found = try? await model.api.list(path: spec.path, params: spec.resolvedParams()).totalResults
+        if !Task.isCancelled { total = found }
     }
 }

@@ -13,9 +13,6 @@ struct PlayerScreen: View {
     @State private var deck: PlayerDeck?
     /// Glissé vers le bas qui réduit le lecteur.
     @State private var pull: CGFloat = 0
-    /// Coin de la fenêtre flottante, et son glissé.
-    @State private var corner = UnitPoint.bottomTrailing
-    @State private var drag = CGSize.zero
     @AppStorage("movix_party_chat") private var chat = PartyChatPlace.over
 
     var body: some View {
@@ -46,14 +43,15 @@ struct PlayerScreen: View {
         let lying = full.width > full.height && !router.minimized
         let side = lying && chat == .side && model.party != nil
         let chatWidth: CGFloat = 300
-        let frame = videoFrame(full, safe, lying: lying, width: side ? full.width - chatWidth - safe.trailing : full.width)
+        let width = side ? full.width - chatWidth - safe.trailing : full.width
+        let bottom = VideoPlace.bottom(full, safe)
         ZStack(alignment: .topLeading) {
             if !router.minimized {
                 Color.black.opacity(1 - min(pull / 500, 0.6))
                 if let deck, !lying {
                     PlayerPage(deck: deck, bottom: safe.bottom)
-                        .frame(width: full.width, height: max(0, full.height - frame.maxY))
-                        .offset(y: frame.maxY + pull)
+                        .frame(width: full.width, height: max(0, full.height - bottom))
+                        .offset(y: bottom + pull)
                 }
                 if let party = model.party, side {
                     PartyChat(party: party)
@@ -64,11 +62,8 @@ struct PlayerScreen: View {
                 }
             }
             stage(lying: lying, safe: safe)
-                .frame(width: frame.width, height: frame.height)
-                .clipShape(RoundedRectangle(cornerRadius: router.minimized ? Ink.corner : 0))
-                .shadow(color: .black.opacity(router.minimized ? 0.6 : 0), radius: 14, y: 6)
-                .offset(x: frame.minX + drag.width, y: frame.minY + pull + drag.height)
-                .gesture(floating(full), including: router.minimized ? .all : .subviews)
+                .modifier(VideoPlace(full: full, safe: safe, lying: lying, width: width, pull: pull))
+            if let deck, !router.minimized, !lying, deck.controller.phase == .loading { LaunchScreen(deck: deck, top: safe.top, bottom: safe.bottom, onMinimize: minimize) }
             if let deck, !router.minimized { NextScreen(deck: deck, lying: lying, onClose: close) }
         }
         .frame(width: full.width, height: full.height, alignment: .topLeading)
@@ -76,17 +71,6 @@ struct PlayerScreen: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.86), value: side)
         .statusBarHidden(lying)
         .persistentSystemOverlays(lying && deck?.controls == false ? .hidden : .automatic)
-    }
-
-    private func videoFrame(_ full: CGSize, _ safe: EdgeInsets, lying: Bool, width: CGFloat) -> CGRect {
-        if router.minimized {
-            let size = CGSize(width: 208, height: 117)
-            return CGRect(x: corner.x == 0 ? 12 : full.width - size.width - 12,
-                          y: corner.y == 0 ? safe.top + 56 : full.height - safe.bottom - Ink.tabBar - size.height,
-                          width: size.width, height: size.height)
-        }
-        if lying { return CGRect(x: 0, y: 0, width: width, height: full.height) }
-        return CGRect(x: 0, y: safe.top, width: full.width, height: full.width * 9 / 16)
     }
 
     @ViewBuilder
@@ -104,7 +88,7 @@ struct PlayerScreen: View {
                     PlayerStatus(deck: deck, onClose: close)
                 }
                 if router.minimized {
-                    FloatingControls(deck: deck, onOpen: { router.minimized = false }, onClose: close)
+                    FloatingControls(deck: deck, ratio: deck.controller.duration > 0 ? deck.controller.position / deck.controller.duration : nil, onOpen: { router.minimized = false }, onClose: close)
                 } else {
                     PlayerControls(deck: deck, lying: lying, insets: lying ? safe : EdgeInsets(), chat: $chat, pull: $pull, onMinimize: minimize, onClose: close)
                 }
@@ -158,18 +142,6 @@ struct PlayerScreen: View {
         pull = 0
         deck?.panel = nil
         router.minimized = true
-    }
-
-    /// La fenêtre suit le doigt, puis rejoint le coin le plus proche de là où il l'envoie.
-    private func floating(_ full: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 8, coordinateSpace: .global)
-            .onChanged { drag = $0.translation }
-            .onEnded { value in
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                    corner = UnitPoint(x: value.predictedEndLocation.x < full.width / 2 ? 0 : 1, y: value.predictedEndLocation.y < full.height / 2 ? 0 : 1)
-                    drag = .zero
-                }
-            }
     }
 
     /// Limite d'âge changée pendant la lecture : la vidéo laisse place à l'explication si le profil n'y a plus droit.
@@ -273,9 +245,134 @@ private struct ScaledSubtitles: View {
     }
 }
 
-/// Fenêtre flottante : toucher la rouvre, la croix ferme le film.
-private struct FloatingControls: View {
+/// Place de la vidéo : en haut de la page, plein écran couchée, ou petite fenêtre qui va d'un coin à l'autre.
+struct VideoPlace: ViewModifier {
+    let full: CGSize
+    let safe: EdgeInsets
+    let lying: Bool
+    let width: CGFloat
+    let pull: CGFloat
+    @Environment(Router.self) private var router
+    @State private var corner = UnitPoint.bottomTrailing
+    @State private var drag = CGSize.zero
+
+    /// Bas de la vidéo, debout.
+    static func bottom(_ full: CGSize, _ safe: EdgeInsets) -> CGFloat { safe.top + full.width * 9 / 16 }
+
+    private var frame: CGRect {
+        if router.minimized {
+            let size = CGSize(width: 208, height: 117)
+            return CGRect(x: corner.x == 0 ? 12 : full.width - size.width - 12,
+                          y: corner.y == 0 ? safe.top + 56 : full.height - safe.bottom - Ink.tabBar - size.height,
+                          width: size.width, height: size.height)
+        }
+        if lying { return CGRect(x: 0, y: 0, width: width, height: full.height) }
+        return CGRect(x: 0, y: safe.top, width: full.width, height: full.width * 9 / 16)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: frame.width, height: frame.height)
+            .clipShape(RoundedRectangle(cornerRadius: router.minimized ? Ink.corner : 0))
+            .shadow(color: .black.opacity(router.minimized ? 0.6 : 0), radius: 14, y: 6)
+            .offset(x: frame.minX + drag.width, y: frame.minY + pull + drag.height)
+            .gesture(floating, including: router.minimized ? .all : .subviews)
+    }
+
+    /// La fenêtre suit le doigt, puis rejoint le coin le plus proche de là où il l'envoie.
+    private var floating: some Gesture {
+        DragGesture(minimumDistance: 8, coordinateSpace: .global)
+            .onChanged { drag = $0.translation }
+            .onEnded { value in
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
+                    corner = UnitPoint(x: value.predictedEndLocation.x < full.width / 2 ? 0 : 1, y: value.predictedEndLocation.y < full.height / 2 ? 0 : 1)
+                    drag = .zero
+                }
+            }
+    }
+}
+
+/// Lancement d'un titre : les sites qui répondent, un par un, et « Lancer maintenant ».
+private struct LaunchScreen: View {
     let deck: PlayerDeck
+    let top: CGFloat
+    let bottom: CGFloat
+    let onMinimize: () -> Void
+    @Environment(AppModel.self) private var model
+    @State private var rating: Double?
+    @State private var asked = false
+
+    private var controller: PlayerController { deck.controller }
+
+    private var facts: String {
+        let request = controller.target.request
+        let place = request.isTv ? [String(localized: "Saison \(request.season ?? 1)", bundle: L10n.bundle), String(localized: "Épisode \(request.episode ?? 1)", bundle: L10n.bundle)] : []
+        return (place + [rating.map { "★ " + Format.rating($0, locale: model.language.locale) }].compactMap(\.self)).joined(separator: " · ")
+    }
+
+    var body: some View {
+        let answers = controller.answers
+        let ready = answers.reduce(0) { $0 + $1.ready }, found = answers.reduce(0) { $0 + ($1.found ?? 0) }
+        let searching = answers.count { $0.found == nil }
+        VStack(spacing: 16) {
+            RoundButton(title: "Réduire", icon: "chevron.down", action: onMinimize).frame(maxWidth: .infinity, alignment: .leading)
+            Color.clear.aspectRatio(16 / 9, contentMode: .fit)
+                .overlay { RemoteImage(url: TmdbImage.backdrop(controller.target.backdropPath), maxPixel: 1280, placeholder: Ink.card) }
+                .overlay { Color.black.opacity(0.35) }
+                .overlay { Text(verbatim: controller.target.title).font(.largeTitle.bold()).multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.6).padding(20) }
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+            if !facts.isEmpty { Text(verbatim: facts).font(.subheadline).foregroundStyle(Ink.soft) }
+            VStack(spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(ready, format: .number).font(.system(size: 44, weight: .bold)).foregroundStyle(Theme.accent).contentTransition(.numericText())
+                    Text("lecteurs prêts").font(.headline)
+                }
+                Group {
+                    if controller.extracting { Text("Extraction du lecteur sur l'iPhone…") } else { Text("\(found) trouvés · \(searching) sites en recherche") }
+                }
+                .font(.footnote).foregroundStyle(Ink.muted)
+            }
+            .accessibilityElement(children: .combine)
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(answers) { answer in
+                        HStack {
+                            Text(verbatim: answer.provider.label)
+                            Spacer()
+                            if let count = answer.found { Text(count, format: .number) } else { Text(verbatim: "…").accessibilityLabel(Text("Recherche des sources…")) }
+                        }
+                        .font(.subheadline).foregroundStyle(answer.found == nil ? Ink.muted : .white)
+                        .frame(minHeight: 40)
+                        Ink.line.frame(height: 0.5)
+                    }
+                }
+            }
+            Button {
+                asked = true
+                controller.launchesNow = true
+            } label: { if asked { ProgressView() } else { Text("Lancer maintenant") } }
+                .buttonStyle(WideButtonStyle())
+                .disabled(ready == 0 || asked)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 20)
+        .padding(.top, top + 8)
+        .padding(.bottom, bottom + 12)
+        .background(.black)
+        .animation(.easeOut(duration: 0.2), value: answers)
+        .onChange(of: controller.target.request) { asked = false }
+        .task(id: controller.target.request.tmdbId) {
+            let request = controller.target.request
+            rating = (try? await model.catalog.details(type: request.type, id: request.tmdbId))?.item.rating
+        }
+    }
+}
+
+/// Fenêtre flottante : toucher la rouvre, la croix ferme la vidéo.
+struct FloatingControls: View {
+    let deck: VideoDeck
+    /// Avancée du film ; absente pour une chaîne.
+    var ratio: Double?
     let onOpen: () -> Void
     let onClose: () -> Void
 
@@ -292,9 +389,7 @@ private struct FloatingControls: View {
             }
             .accessibilityLabel(Text("Fermer"))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            if deck.controller.duration > 0 {
-                WatchBar(ratio: deck.controller.position / deck.controller.duration).frame(maxHeight: .infinity, alignment: .bottom)
-            }
+            if let ratio { WatchBar(ratio: ratio).frame(maxHeight: .infinity, alignment: .bottom) }
         }
         .foregroundStyle(.white)
     }

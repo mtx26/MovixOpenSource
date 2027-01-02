@@ -4,6 +4,8 @@ import SwiftUI
 enum LibraryPart: Hashable {
     case shelf(Shelf)
     case watching
+    /// Toutes les listes perso, puis l'une d'elles.
+    case lists
     case list(String)
 }
 
@@ -19,6 +21,8 @@ struct LibraryScreen: View {
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting = false
+    /// « En cours » ; `nil` : pas encore lu.
+    @State private var loaded: AppModel.InProgress?
 
     private enum Naming { case new, rename }
 
@@ -27,7 +31,13 @@ struct LibraryScreen: View {
         var keys: [String]
     }
 
+    private struct StartedKey: Equatable {
+        var open: Bool
+        var profileId: String?
+    }
+
     private var part: LibraryPart { router.libraryPart }
+    private var started: [ContinueEntry] { part == .watching ? loaded.map(model.stillInProgress) ?? [] : [] }
 
     private var list: CustomList? {
         guard case .list(let id) = part else { return nil }
@@ -43,7 +53,8 @@ struct LibraryScreen: View {
         var seen = Set<String>()
         let all: [MediaItem] = switch part {
         case .shelf(let shelf): model.entries(shelf).compactMap { item($0.id, $0.type, $0.title, $0.poster_path) }
-        case .watching: model.continueWatching.map(\.placeholderItem)
+        case .watching: started.compactMap { item($0.id, $0.type.path, $0.meta?.title ?? "", $0.posterPath) }
+        case .lists: []
         case .list: (list?.items ?? []).compactMap { item($0.id, $0.type, $0.title, $0.posterPath) }
         }
         return all.filter { seen.insert($0.key).inserted }.map { filled[$0.key] ?? $0 }
@@ -53,7 +64,7 @@ struct LibraryScreen: View {
     private var sagas: [Saga] {
         guard model.accounts.ageLimit == 0 else { return [] }
         return switch part {
-        case .shelf(.watched), .watching: []
+        case .shelf(.watched), .watching, .lists: []
         case .shelf(let shelf): Library.sagas(model.store.values, shelf)
         case .list: (list?.items ?? []).filter { $0.type == "collection" }.map { Saga(id: $0.id, name: $0.title, posterPath: $0.posterPath) }
         }
@@ -62,34 +73,71 @@ struct LibraryScreen: View {
     var body: some View {
         let all = stored
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
-        let items = model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
-        Page(title: "Ma liste") {
-            ChipRow {
-                chip(.shelf(.watchlist), Text("À voir"), "bookmark")
-                chip(.watching, Text("En cours"), "play")
-                chip(.shelf(.watched), Text("Vu"), "eye")
-                chip(.shelf(.favorites), Text("Favoris"), "heart")
-                ForEach(model.customLists) { chip(.list($0.id), Text(verbatim: $0.name), "list.bullet") }
-                Chip(label: Text("Nouvelle liste"), icon: "plus") { ask(.new, "") }
-            }
-            if let list {
-                HStack(spacing: 10) {
-                    Button { ask(.rename, list.name) } label: { Label("Renommer", systemImage: "pencil") }
-                    Button { deleting = true } label: { Label("Supprimer", systemImage: "trash") }
+        let waiting = part == .watching && loaded == nil
+        let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
+        let entries = Dictionary(started.map { ($0.mediaKey, $0) }) { first, _ in first }
+        // Une vraie liste : le balayage pour retirer vient du système.
+        List {
+            Group {
+                ChipRow {
+                    chip(.shelf(.watchlist), Text("À voir"))
+                    chip(.watching, Text("En cours"))
+                    chip(.shelf(.watched), Text("Vu"))
+                    chip(.shelf(.favorites), Text("Favoris"))
+                    Chip(label: Text("Listes"), selected: part == .lists || list != nil) { router.libraryPart = .lists }
                 }
-                .buttonStyle(WideButtonStyle(primary: false))
-                .padding(.horizontal, Ink.side)
-            }
-            if let items {
-                if items.isEmpty, sagas.isEmpty {
-                    StateView(icon: "bookmark", title: all.isEmpty ? "C'est vide pour l'instant" : "Rien pour ce profil ici",
-                              detail: all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
+                if let list {
+                    VStack(alignment: .leading, spacing: 12) {
+                        BlockTitle(verbatim: list.name)
+                        HStack(spacing: 10) {
+                            Button { ask(.rename, list.name) } label: { Label("Renommer", systemImage: "pencil") }
+                            Button { deleting = true } label: { Label("Supprimer", systemImage: "trash") }
+                        }
+                        .buttonStyle(WideButtonStyle(primary: false))
+                    }
+                    .padding(.horizontal, Ink.side)
                 }
-                if !sagas.isEmpty { Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(sagas) { SagaButton(saga: $0) } } }
-                if part == .watching { watching(items) } else { PosterGrid(items: items) }
+                if part == .lists {
+                    Button { ask(.new, "") } label: { Label("Nouvelle liste", systemImage: "plus") }
+                        .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
+                } else if let items {
+                    if items.isEmpty, sagas.isEmpty {
+                        StateView(icon: "bookmark", title: all.isEmpty ? "C'est vide pour l'instant" : "Rien pour ce profil ici",
+                                  detail: all.isEmpty ? emptyMessage : "Les titres de ta liste ne sont pas disponibles pour ce profil.")
+                    }
+                    if !sagas.isEmpty { Strip(title: Text("Sagas"), icon: "square.stack.3d.up") { ForEach(sagas) { SagaButton(saga: $0) } } }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(40)
+                }
+            }
+            .listRowSeparator(.hidden)
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 10, trailing: 0))
+            .listRowBackground(Color.clear)
+            if part == .lists {
+                ForEach(model.customLists) { listRow($0) }
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(40)
+                ForEach(items ?? [], id: \.key) { item in
+                    LibraryRow(item: item, entry: entries[item.key])
+                        .listRowInsets(EdgeInsets(top: 10, leading: Ink.side, bottom: 10, trailing: Ink.side))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparatorTint(Ink.line)
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                        .swipeActions { Button("Retirer", systemImage: "trash", role: .destructive) { remove(item, entries[item.key]) } }
+                }
             }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, Ink.tabBar + 24, for: .scrollContent)
+        .background(Ink.background)
+        .navigationTitle(Text("Ma liste"))
+        .toolbarTitleDisplayMode(.inlineLarge)
+        .task { model.tidyWatchlist() }
+        .task(id: StartedKey(open: part == .watching, profileId: model.accounts.account?.profileId)) {
+            loaded = nil
+            guard part == .watching else { return }
+            let found = await model.loadInProgress()
+            if !Task.isCancelled { loaded = found }
         }
         .task(id: key) {
             await fill(all)
@@ -108,33 +156,41 @@ struct LibraryScreen: View {
         .confirmationDialog("Supprimer cette liste ?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Supprimer", role: .destructive) {
                 guard let list else { return }
-                router.libraryPart = .shelf(.watchlist)
+                router.libraryPart = .lists
                 model.deleteList(list.id)
             }
         } message: { Text("« \(list?.name ?? "") » sera supprimée partout.") }
         // Autre profil, ou liste supprimée ailleurs.
         .onChange(of: model.customLists.map(\.id)) {
-            if case .list = part, list == nil { router.libraryPart = .shelf(.watchlist) }
+            if case .list = part, list == nil { router.libraryPart = .lists }
         }
     }
 
-    private func chip(_ value: LibraryPart, _ label: Text, _ icon: String) -> some View {
-        Chip(label: label, icon: icon, selected: part == value) { router.libraryPart = value }
+    private func chip(_ value: LibraryPart, _ label: Text) -> some View {
+        Chip(label: label, selected: part == value) { router.libraryPart = value }
     }
 
-    private func watching(_ items: [MediaItem]) -> some View {
-        let byKey = Dictionary(items.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 14) {
-            ForEach(model.continueWatching.filter { byKey[$0.placeholderItem.key] != nil }) { entry in
-                let item = byKey[entry.placeholderItem.key] ?? entry.placeholderItem
-                Button { router.launch(entry, model: model) } label: {
-                    PosterCard(item: item, width: nil, ratio: entry.ratio, footnote: Format.continueSubtitle(entry))
-                }
-                .buttonStyle(PressStyle())
-                .continueMenu(entry, item: item)
+    private func listRow(_ list: CustomList) -> some View {
+        Button { router.libraryPart = .list(list.id) } label: {
+            HStack {
+                Text(verbatim: list.name).font(.headline).lineLimit(1)
+                Spacer()
+                Text(verbatim: "\(list.items.count)").foregroundStyle(Ink.muted)
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(Ink.muted)
             }
+            .foregroundStyle(.white).frame(minHeight: 48).contentShape(.rect)
         }
-        .padding(.horizontal, Ink.side)
+        .listRowBackground(Color.clear)
+        .listRowSeparatorTint(Ink.line)
+    }
+
+    private func remove(_ item: MediaItem, _ entry: ContinueEntry?) {
+        switch part {
+        case .shelf(let shelf): model.toggle(shelf, item)
+        case .watching: if let entry { model.hideFromContinue(entry) }
+        case .list(let id): model.toggle(item.listItem, inList: id)
+        case .lists: break
+        }
     }
 
     private var emptyMessage: LocalizedStringKey {
@@ -143,7 +199,8 @@ struct LibraryScreen: View {
         case .watching: "Ce que tu commences arrive ici tout seul."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films et les séries vus en entier arrivent ici."
-        case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »."
+        case .lists: ""
+        case .list: "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Liste »."
         }
     }
 
@@ -179,6 +236,57 @@ struct LibraryScreen: View {
             guard !Task.isCancelled else { return }
             for item in found { filled[item.key] = item }
         }
+    }
+}
+
+/// Un titre de « Ma liste » : toucher ouvre la fiche, le rond lance la lecture, appui long ouvre le menu.
+private struct LibraryRow: View {
+    let item: MediaItem
+    /// Titre en cours : où il en est.
+    let entry: ContinueEntry?
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var details: Details?
+
+    private var shown: MediaItem { details?.item ?? item }
+
+    private var facts: String {
+        let runtime = item.type == .movie ? details?.runtime.flatMap { $0 > 0 ? Format.duration(minutes: $0) : nil } : nil
+        return [String(localized: item.type == .tv ? "Série" : "Film", bundle: L10n.bundle), shown.year, runtime].compactMap(\.self).joined(separator: " · ")
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Button { router.open(shown) } label: {
+                HStack(spacing: 14) {
+                    RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 342, placeholder: Ink.card)
+                        .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: shown.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
+                        Text(verbatim: facts).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1)
+                        if let entry {
+                            Text(verbatim: Format.continueSubtitle(entry) ?? "").font(.footnote).foregroundStyle(Ink.soft).lineLimit(1)
+                            if entry.ratio > 0 { WatchBar(ratio: entry.ratio).clipShape(Capsule()).frame(maxWidth: 150).padding(.top, 3) }
+                        } else if let rating = shown.rating, rating > 0 {
+                            Label { Text(verbatim: Format.rating(rating, locale: model.language.locale)) } icon: { Image(systemName: "star.fill") }
+                                .labelStyle(TightLabel()).font(.footnote).foregroundStyle(Ink.star)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .accessibilityIdentifier("poster")
+            Button { if let entry { router.launch(entry, model: model) } else { router.launch(shown, model: model) } } label: {
+                Image(systemName: "play.fill").foregroundStyle(.white).frame(width: 44, height: 44).background(Ink.card, in: Circle())
+            }
+            .accessibilityLabel(Text(entry == nil ? "Regarder" : "Reprendre"))
+        }
+        // Deux boutons dans une ligne : sans style, la ligne entière les toucherait ensemble.
+        .buttonStyle(PressStyle())
+        .titleMenu(shown, started: entry)
+        .task(id: model.catalogRevision) { details = try? await model.catalog.details(type: item.type, id: item.id) }
     }
 }
 

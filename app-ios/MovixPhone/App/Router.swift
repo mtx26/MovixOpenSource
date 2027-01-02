@@ -36,6 +36,7 @@ enum Route: Hashable {
     case parties
     case live
     case alerts, downloads
+    case download(PlayTarget)
 }
 
 /// Feuilles par-dessus la page.
@@ -149,7 +150,7 @@ final class Router {
 
     /// Profil devenu limité : quitte la première page qui lui est fermée, et celles ouvertes depuis elle.
     func leaveClosedPages() {
-        live = nil
+        if live != nil { (live, minimized) = (nil, false) }
         for (tab, path) in paths {
             let closed = path.firstIndex { route in
                 if route == .parties || route == .live { return true }

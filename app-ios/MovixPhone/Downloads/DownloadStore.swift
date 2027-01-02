@@ -91,11 +91,11 @@ final class DownloadStore: NSObject {
         return items.first { $0.key == key }
     }
 
-    /// Garde la source en cours de lecture.
-    func keep(_ controller: PlayerController, profile: String, limit: Int) async {
+    /// Garde la source choisie ; par défaut, celle en cours de lecture.
+    func keep(_ controller: PlayerController, source chosen: PlaybackSource? = nil, profile: String, limit: Int) async {
         let target = controller.target
         let old = self.item(target, profile: profile)
-        guard let source = controller.current, old?.state != .loading else { return }
+        guard let source = chosen ?? controller.current, old?.state != .loading else { return }
         if let old { remove(old.id) }
         let request = target.request
         var item = Download(key: Self.key(target, profile: profile), type: request.type, tmdbId: request.tmdbId, season: request.season, episode: request.episode, anime: request.anime,

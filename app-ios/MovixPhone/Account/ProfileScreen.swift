@@ -9,22 +9,21 @@ struct ProfileScreen: View {
 
     var body: some View {
         Page(title: "Profil") {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 28) {
                 if let account = model.accounts.account {
-                    Button { router.overlay = .profiles } label: {
-                        HStack(spacing: 16) {
-                            ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar), siteHost: model.accounts.siteHost, size: 72).accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(verbatim: account.profileName).font(.title2.bold()).lineLimit(1)
-                                Text("Changer de profil").font(.subheadline).foregroundStyle(Ink.muted)
+                    HStack(spacing: 16) {
+                        ProfileAvatar(profile: LinkedProfile(id: account.profileId, name: account.profileName, avatar: account.avatar), siteHost: model.accounts.siteHost, size: 76).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(verbatim: account.profileName).font(.title2.bold()).lineLimit(1)
+                            Button { router.overlay = .profiles } label: {
+                                Label("Changer de profil", systemImage: "person.2").font(.subheadline.weight(.semibold))
+                                    .padding(.horizontal, 16).frame(minHeight: 44).background(Ink.card, in: Capsule())
                             }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(Ink.muted)
+                            .buttonStyle(PressStyle())
+                            .accessibilityLabel(Text("Changer de profil, \(account.profileName)"))
                         }
-                        .foregroundStyle(.white)
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(PressStyle())
+                    .foregroundStyle(.white)
                 } else {
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Connecte-toi pour retrouver ta liste et tes reprises sur tous tes appareils.").font(.subheadline).foregroundStyle(Ink.soft)
@@ -33,18 +32,33 @@ struct ProfileScreen: View {
                     .padding(16)
                     .background(Ink.card, in: RoundedRectangle(cornerRadius: 16))
                 }
-                TileGrid {
-                    Tile(title: "À voir", icon: "bookmark", count: model.entries(.watchlist).count) { router.openLibrary(.shelf(.watchlist)) }
-                    Tile(title: "En cours", icon: "play", count: model.continueWatching.count) { router.openLibrary(.watching) }
-                    Tile(title: "Vu", icon: "eye", count: model.entries(.watched).count) { router.openLibrary(.shelf(.watched)) }
-                    Tile(title: "Favoris", icon: "heart", count: model.entries(.favorites).count) { router.openLibrary(.shelf(.favorites)) }
-                    if ExplorePage.year.isOpen(ageLimit: model.accounts.ageLimit) { Tile(title: "Mon année", icon: "chart.bar") { router.push(.explore(.year)) } }
-                    Tile(title: "Calendrier", icon: "calendar") { router.push(.explore(.calendar)) }
-                    Tile(title: "Mes alertes", icon: "bell", count: Library.alerts(model.store.values).count) { router.push(.alerts) }
-                    Tile(title: "Téléchargements", icon: "arrow.down.circle") { router.push(.downloads) }
+                let watched = model.entries(.watched)
+                HStack(spacing: 12) {
+                    figure(watched.count { $0.type == MediaType.movie.path }, "films vus")
+                    figure(watched.count { $0.type == MediaType.tv.path }, "séries")
                 }
-                Button { router.push(.settings(nil)) } label: { Label("Paramètres", systemImage: "gearshape") }
-                    .buttonStyle(WideButtonStyle(primary: false))
+                if model.accounts.ageLimit == 0, let entry = model.continueWatching.first {
+                    VStack(alignment: .leading, spacing: 12) {
+                        BlockTitle("Tu en étais là")
+                        LastSeen(entry: entry)
+                    }
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    BlockTitle("Ta bibliothèque")
+                    TileGrid {
+                        Tile(title: "À voir", icon: "bookmark") { router.openLibrary(.shelf(.watchlist)) }
+                        Tile(title: "En cours", icon: "play") { router.openLibrary(.watching) }
+                        Tile(title: "Favoris", icon: "heart") { router.openLibrary(.shelf(.favorites)) }
+                        Tile(title: "Vu", icon: "checkmark") { router.openLibrary(.shelf(.watched)) }
+                        Tile(title: "Mes listes", icon: "list.and.film", count: model.customLists.count) { router.openLibrary(.lists) }
+                        Tile(title: "Téléchargements", icon: "arrow.down.to.line", count: kept) { router.push(.downloads) }
+                        Tile(title: "Mes alertes", icon: "bell", count: model.alertCount) { router.push(.alerts) }
+                        Tile(title: "Paramètres", icon: "gearshape") { router.push(.settings(nil)) }
+                    }
+                }
+                if ExplorePage.year.isOpen(ageLimit: model.accounts.ageLimit) {
+                    Button { router.push(.explore(.year)) } label: { Label("Wrapped", systemImage: "gift") }.buttonStyle(WideButtonStyle(primary: false))
+                }
                 if model.accounts.account != nil {
                     Button { leave() } label: { Label("Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right") }
                         .buttonStyle(WideButtonStyle(primary: false))
@@ -52,15 +66,65 @@ struct ProfileScreen: View {
             }
             .padding(.horizontal, Ink.side)
         }
+        .toolbar(.hidden, for: .navigationBar)
         .confirmationDialog("Se déconnecter de cet appareil ?", isPresented: $leaving, titleVisibility: .visible) {
             Button("Se déconnecter", role: .destructive) { Task { await model.sync.signOut() } }
         } message: { Text("L'historique et les listes seront effacés de cet iPhone, pas de ton compte. La clé VIP est retirée de l'iPhone.") }
         .parentalGate($parentalRequest)
     }
 
+    private var kept: Int {
+        DownloadStore.shared.items.count { $0.isOpen(profile: model.downloadProfile, limit: model.accounts.ageLimit) }
+    }
+
+    private func figure(_ value: Int, _ label: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(value, format: .number).font(.title3.bold())
+            Text(label).font(.caption).foregroundStyle(Ink.muted)
+        }
+        .foregroundStyle(.white)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+        .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
+        .accessibilityElement(children: .combine)
+    }
+
     /// Profil limité : le code parental d'abord, comme sur les télés.
     private func leave() {
         guard model.accounts.parental.locks(limit: model.accounts.ageLimit) else { return leaving = true }
         parentalRequest = ParentalRequest(kind: .verify) { _ in leaving = true }
+    }
+}
+
+/// Dernière lecture : toucher la relance.
+private struct LastSeen: View {
+    let entry: ContinueEntry
+    @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
+    @State private var found: MediaItem?
+
+    var body: some View {
+        let item = found ?? entry.placeholderItem
+        Button { router.launch(entry, model: model) } label: {
+            HStack(spacing: 14) {
+                RemoteImage(url: TmdbImage.backdrop(entry.meta?.backdropPath ?? item.backdropPath), maxPixel: 400, placeholder: Color(hex: 0x2A2A2A))
+                    .frame(width: 112, height: 70).clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
+                    if let season = entry.season, let episode = entry.episode { Text("Saison \(season), épisode \(episode)") }
+                    if entry.progress.duration > 0 { Text("Il reste \(Format.duration(minutes: max(1, entry.remainingSeconds / 60)))") }
+                }
+                .font(.footnote).foregroundStyle(Ink.muted)
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+            .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .continueMenu(entry, item: item)
+        .task(id: "\(entry.mediaKey)|\(model.catalogRevision)") { found = (try? await model.catalog.details(type: entry.type, id: entry.id))?.item }
     }
 }
