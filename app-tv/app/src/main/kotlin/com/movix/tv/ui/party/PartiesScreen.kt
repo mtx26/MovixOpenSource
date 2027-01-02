@@ -181,7 +181,7 @@ private fun Rooms(onJoin: (PlayTarget, PartySeat) -> Unit, modifier: Modifier) {
 
     fun LazyGridScope.line(key: String, content: @Composable () -> Unit) = item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
     LazyVerticalGrid(
-        GridCells.Fixed(3), modifier.fillMaxSize(),
+        GridCells.FixedSize(250.dp), modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 24.dp, end = 48.dp, top = 40.dp, bottom = 60.dp),
         horizontalArrangement = Arrangement.spacedBy(22.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
