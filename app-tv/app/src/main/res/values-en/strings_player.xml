@@ -36,4 +36,16 @@
     <string name="player_season_missing">Season %1$d not found.</string>
     <string name="player_episode_missing">Episode %1$d not found in season %2$d.</string>
     <string name="player_players_down">This episode\'s players are not responding right now. Try again in a minute.</string>
+    <string name="player_loop">Loop playback</string>
+    <string name="player_loop_on">On</string>
+    <string name="player_loop_off">Off</string>
+    <string name="player_reset">Reset progress</string>
+    <string name="player_reset_episode">This episode</string>
+    <string name="player_reset_episode_note">The episode starts over</string>
+    <string name="player_reset_show">Whole series</string>
+    <string name="player_reset_show_note">You’ll be asked to confirm</string>
+    <string name="player_reset_ask">Reset the whole series?</string>
+    <string name="player_reset_do">Reset</string>
+    <string name="player_reset_do_note">The progress of every episode is erased.</string>
+    <string name="player_reset_done">Progress erased</string>
 </resources>

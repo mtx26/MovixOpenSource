@@ -212,11 +212,11 @@ const FORMATS: Array<[Player['format'], string]> = [['contain', 'player_format_f
 /** Mêmes vitesses que le lecteur du site. */
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 const TITLES: { [page: string]: string } = {
-  source: 'player_source', quality: 'player_quality', audio: 'player_audio', subs: 'player_subtitles', style: 'player_st_title', offset: 'player_offset', speed: 'player_speed', format: 'player_format',
+  source: 'player_source', quality: 'player_quality', audio: 'player_audio', subs: 'player_subtitles', style: 'player_st_title', offset: 'player_offset', speed: 'player_speed', format: 'player_format', loop: 'player_loop', reset: 'player_reset', 'reset/show': 'player_reset_ask',
   'subs/lang': 'player_subtitle_lang', 'subs/to': 'player_translate', 'style/size': 'player_st_size', 'style/color': 'player_st_color', 'style/font': 'subs_font', 'style/background': 'player_st_background',
   'style/position': 'player_st_position', 'style/outline': 'player_st_outline',
 };
-const ROOTS = ['source', 'quality', 'audio', 'subs', 'style', 'offset', 'speed', 'format'];
+const ROOTS = ['source', 'quality', 'audio', 'subs', 'style', 'offset', 'speed', 'format', 'loop', 'reset'];
 const speedName = (n: number) => (n === 1 ? t('player_normal') : `×${comma(n)}`);
 const offsetName = (n: number) => `${n > 0 ? '+' : ''}${comma(n.toFixed(1))} s`;
 const styleName = (key: string, v: any): string => {
@@ -242,7 +242,8 @@ export function useSides(page: string, open: (page: string | null) => void, open
     }
     if (code !== KEY.right) return false;
     if (inSide) focus(opened() as HTMLElement);
-    else if (el && el.classList.contains('orow')) el.click();
+    // Une action sans page à ouvrir se fait avec OK seulement.
+    else if (el && el.classList.contains('orow') && !el.classList.contains('act')) el.click();
     return true;
   };
   useEffect(() => onKeys((code) => latest.current(code)), []);
@@ -282,7 +283,16 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
     offset: offsetName(p.subOffset),
     speed: speedName(p.speed),
     format: t(FORMATS.filter((f) => f[0] === p.format)[0][1]),
+    loop: t(p.loops ? 'player_loop_on' : 'player_loop_off'),
+    reset: '',
   };
+  const tv = p.target.type === 'tv';
+  const reset = (show?: boolean) => () => {
+    p.reset(show);
+    open(null);
+  };
+  /** Lignes qui agissent tout de suite. */
+  const acts: { [root: string]: () => void } = { loop: () => p.setLoop(!p.loops), ...(tv ? {} : { reset: reset() }) };
 
   const sourceLine = (s: Source, device: boolean, group?: string): Line => {
     const on = !!cur && cur.id === s.id;
@@ -365,6 +375,16 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
     if (page === 'offset') return ([-3, -0.5, 0.5, 3].map((n) => ({ label: offsetName(n), onOk: () => p.setOffset(p.subOffset + n) })) as Line[]).concat({ label: t('player_offset_reset'), onOk: () => p.setOffset(0) });
     if (page === 'speed') return SPEEDS.map((n) => ({ label: speedName(n), on: p.speed === n, onOk: () => p.setSpeed(n) }));
     if (page === 'format') return FORMATS.map(([f, name]) => ({ label: t(name), on: p.format === f, onOk: () => p.setFormat(f) }));
+    if (page === 'reset')
+      return [
+        { label: t('player_reset_episode'), note: t('player_reset_episode_note'), onOk: reset() },
+        { label: t('player_reset_show'), note: t('player_reset_show_note'), onOk: () => open('reset/show') },
+      ];
+    if (page === 'reset/show')
+      return [
+        { label: t('list_cancel'), onOk: () => open('reset') },
+        { label: t('player_reset_do'), note: t('player_reset_do_note'), onOk: reset(true) },
+      ];
     return [];
   };
   const shown = lines();
@@ -398,10 +418,10 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
       <div class="side m" data-col ref={main}>
         <div class="pt">{t('player_settings')}</div>
         {ROOTS.map((name) => (
-          <F class={name === root ? 'orow on' : 'orow'} key={name} onOk={() => open(name)}>
+          <F class={`orow ${name === root ? 'on' : ''} ${acts[name] ? 'act' : ''}`} key={name} onOk={acts[name] || (() => open(name))}>
             <span class="nmb">{t(TITLES[name])}</span>
             <span class="v cut">{values[name]}</span>
-            <Icon name="chevron" />
+            {name !== 'loop' && name !== 'reset' && <Icon name="chevron" />}
           </F>
         ))}
       </div>

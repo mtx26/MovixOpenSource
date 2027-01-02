@@ -29,4 +29,5 @@
     <string name="list_add_title">Add to a list</string>
     <string name="list_done">Done</string>
     <string name="list_remove_title">Remove from list</string>
+    <string name="library_channels">TV channels</string>
 </resources>

@@ -41,7 +41,7 @@ const Logo = ({ channel }: { channel: Channel }) => {
     );
   return <b class="clamp three">{channel.name}</b>;
 };
-const ChannelCard = ({ channel: c, onOk, onFocus }: { channel: Channel; onOk: () => void; onFocus: () => void }) => (
+export const ChannelCard = ({ channel: c, onOk, onFocus }: { channel: Channel; onOk: () => void; onFocus?: () => void }) => (
   <F class={c.playable ? 'card tvc' : 'card tvc lost'} onOk={() => c.playable && onOk()} onHold={c.event || live.isWebOnly(c.catalog) ? undefined : () => live.toggleFavorite(c)} onFocus={onFocus}>
     <div class="fw">
       <div class="im">

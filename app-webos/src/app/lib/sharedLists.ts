@@ -1,5 +1,6 @@
 import { api } from './service';
 import * as shelves from './shelves';
+import * as store from './store';
 import { keyOf } from './tmdb';
 
 /** Liste perso publiée par un membre (`sharedListsRoutes.js`) ; partager demande la vérification du site, absente ici. */
@@ -31,6 +32,13 @@ export const catalog = (all: any[]): SharedList[] =>
 export const sharedLists = async (): Promise<SharedList[]> => catalog((await api('api/shared-lists/catalog?limit=60')).lists || []);
 export const sharedList = async (code: string) => toShared(await api(`api/shared-lists/list/${encodeURIComponent(code)}`));
 
+/** Listes d'autres membres suivies sur le site (`shared_list_favorites`) ; une liste retirée ou injoignable n'est pas montrée. */
+export const followedCodes = (): string[] => {
+  const raw = store.json<any>('shared_list_favorites', []);
+  return (Array.isArray(raw) ? raw : []).filter((f) => f && typeof f.shareCode === 'string').map((f) => f.shareCode as string);
+};
+export const followedLists = async (): Promise<SharedList[]> =>
+  (await Promise.all(followedCodes().map((code) => sharedList(code).catch(() => null)))).filter((l): l is SharedList => !!l);
 /** Films, séries et sagas de la liste, une fois chacun. */
 export function titles(l: SharedList): shelves.Entry[] {
   const seen = new Set<string>();

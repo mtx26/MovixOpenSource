@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { limit } from '../lib/age';
 import { failure, t } from '../lib/i18n';
@@ -11,8 +12,8 @@ import { bgImage, Brackets, Button, F, Field, Icon, Message, Spinner, useFirstCa
 import { EntryPoster, isSaga, toCard } from './library';
 
 const open = (list: SharedList) => nav.open('sharedlist', { list });
-const Card = ({ l, auto }: { l: SharedList; auto: boolean }) => (
-  <div>
+const Cover = ({ l, auto }: { l: SharedList; auto?: boolean }) => (
+  <Fragment>
     <F class="card" auto={auto} onOk={() => open(l)}>
       <div class="fw">
         <div class="im">
@@ -24,6 +25,17 @@ const Card = ({ l, auto }: { l: SharedList; auto: boolean }) => (
       </div>
     </F>
     <div class="ct cut">{l.name}</div>
+  </Fragment>
+);
+/** Liste suivie, dans l'onglet « Favoris ». */
+export const SmallCard = ({ l }: { l: SharedList }) => (
+  <div class="sh4">
+    <Cover l={l} />
+  </div>
+);
+const Card = ({ l, auto }: { l: SharedList; auto: boolean }) => (
+  <div>
+    <Cover l={l} auto={auto} />
     <div class="by1">
       <Face id={l.author} name={l.author} avatar={l.avatar} />
       <span class="cut">{l.author}</span>

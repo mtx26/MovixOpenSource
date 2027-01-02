@@ -168,4 +168,7 @@
     <string name="topten_menu">Top 10</string>
     <string name="surprise_all">All</string>
     <string name="saga_resume">Resume %s</string>
+    <string name="calendar_documentary">Documentary</string>
+    <string name="calendar_other">Other</string>
+    <string name="calendar_own_anime">Anime</string>
 </resources>

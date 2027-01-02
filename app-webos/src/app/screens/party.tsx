@@ -6,12 +6,13 @@ import { limit } from '../lib/age';
 import { current, focus, focusDefault } from '../lib/focus';
 import { failure, t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
-import { EMOJIS, join, Member, Party, publicRooms, Room, roomInfo, roomOf, Ticket, SEATS } from '../lib/party';
+import { EMOJIS, join, Member, Party, publicRooms, Room, roomInfo, roomOf, roomPoster, Ticket, SEATS } from '../lib/party';
 import { codeIn, gapText, PAUSES, plain, requestOf } from '../lib/partyRules';
 import { HttpError, siteNow } from '../lib/service';
 import { partyName as chosenName, setPartyName } from '../lib/store';
+import { image } from '../lib/tmdb';
 import { useSides } from '../player/panels';
-import { Brackets, Button, F, Field, Icon, Message, Spinner, useLoad } from '../ui/parts';
+import { bgImage, Brackets, Button, F, Field, Icon, Message, Spinner, useLoad } from '../ui/parts';
 import { qr } from './account';
 
 /** Place prise dans un salon, à occuper dans le lecteur. */
@@ -98,11 +99,14 @@ function Rooms() {
           <F key={r.code} class="card prm" onOk={() => enter(r.code)}>
             <div class="fw">
               <div class={joining === r.code ? 'im lost' : 'im'}>
-                <div class="nmb clamp">{r.title}</div>
-                <div class="mt">
-                  <Icon name="people" />
-                  <span>{r.participantCount >= r.maxParticipants ? t('party_full') : t('party_seats', r.participantCount, r.maxParticipants)}</span>
-                  {typeof r.seasonNumber === 'number' && typeof r.episodeNumber === 'number' && <span>{t('party_episode', r.seasonNumber, r.episodeNumber)}</span>}
+                <div class="ps" style={bgImage(image(roomPoster(r.poster), 'w342'))} />
+                <div class="tx">
+                  <div class="nmb clamp">{r.title}</div>
+                  <div class="mt">
+                    <Icon name="people" />
+                    <span>{r.participantCount >= r.maxParticipants ? t('party_full') : t('party_seats', r.participantCount, r.maxParticipants)}</span>
+                    {typeof r.seasonNumber === 'number' && typeof r.episodeNumber === 'number' && <span>{t('party_episode', r.seasonNumber, r.episodeNumber)}</span>}
+                  </div>
                 </div>
               </div>
               {joining === r.code && (

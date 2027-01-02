@@ -5,7 +5,7 @@ import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/ut
 import type { MovieAlert, ShowAlert } from '../../../../src/types/alerts';
 import { MediaType } from '../../shared/types';
 import { limit } from '../lib/age';
-import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, SHOW_ALERTS, showAlerts, shows, SORTS, withType } from '../lib/explore';
+import { Alert, ALERTS, alerts, calendar, discover, dueAlerts, Filter, GENRES, isAbout, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, SHOW_ALERTS, showAlerts, shows, SORTS, withType } from '../lib/explore';
 import { current, focus } from '../lib/focus';
 import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
 import { finished, progress, progressKey } from '../lib/library';
@@ -237,18 +237,25 @@ export const outOn = (day: string) => {
 const SCOPES: { [scope: string]: [string, (e: Release) => boolean] } = {
   all: ['calendar_all', () => true],
   mine: ['calendar_mine', (e) => e.mine],
-  movie: ['nav_movies', (e) => e.type === 'movie'],
-  tv: ['nav_series', (e) => e.type === 'tv'],
+  movie: ['nav_movies', (e) => isAbout(e, 'movie')],
+  tv: ['nav_series', (e) => isAbout(e, 'tv')],
 };
+const OWN = { movie: 'badge_movie', tv: 'badge_tv', anime: 'calendar_own_anime', documentary: 'calendar_documentary', other: 'calendar_other' };
 /** « S2 É4 », « Au cinéma », ou « 17:30 · Épisode 5 · VOSTFR · Reporté » pour un animé. */
 const eventText = (e: Release) => {
   if (e.kind === 'episode') {
     const name = e.last || hides('episodeNames', e.id, e.season!, e.episode!) ? '' : e.name;
     return t('player_episode_short', e.season!, e.episode!) + (e.last ? `–${t('episode_short', e.last)}` : '') + (name ? ` · ${name}` : '');
   }
+  if (e.kind === 'own') return [e.time, e.custom || t(OWN[e.category!])].filter(Boolean).join(' · ');
   if (e.kind !== 'anime') return t(`calendar_${e.kind}`);
   return [e.time, e.label, e.lang, e.delayed ? t('calendar_delayed') : '', e.estimated ? t('calendar_estimated') : ''].filter(Boolean).join(' · ');
 };
+const Mine = () => (
+  <span class="mine">
+    <Icon name="mark" full />
+  </span>
+);
 /** Trente prochains jours : titres suivis, sorties, épisodes des séries du moment et animés. */
 export function CalendarScreen() {
   const [scope, setScope] = useState('all');
@@ -278,13 +285,8 @@ export function CalendarScreen() {
             <div class="strip" data-row data-pin data-sx="168">
               {events.map((e) => (
                 <div class="nc" key={`${keyOf(e.item)}${e.season}${e.episode}${e.label}${e.lang}`}>
-                  <TitlePoster item={e.item}>
-                    {e.mine && (
-                      <span class="mine">
-                        <Icon name="mark" full />
-                      </span>
-                    )}
-                  </TitlePoster>
+                  {/* Date sans fiche liée : rien à ouvrir. */}
+                  {e.id ? <TitlePoster item={e.item}>{e.mine && <Mine />}</TitlePoster> : <Poster item={e.item}><Mine /></Poster>}
                   <div class="ct cut">{e.item.title}</div>
                   <div class="cs cut">{eventText(e)}</div>
                 </div>

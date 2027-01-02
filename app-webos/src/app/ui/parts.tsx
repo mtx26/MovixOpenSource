@@ -101,8 +101,8 @@ export const F = ({ onOk, onFocus, onHold, auto, current, children, ...rest }: F
 /** `PillButton` ; [on] : choix actif ; [lit] : icône rouge ; [busy] : l'action est en route. */
 /** « il reste 42 min ». */
 export const timeLeft = (p: library.Progress) => t('time_left', duration(Math.max(1, Math.floor((p.duration - p.position) / 60))));
-/** [progress] : lecture à reprendre, avec le temps restant et sa barre. */
-export const Button = ({ icon, label, full, lit, on, busy, progress, class: extra, ...p }: FocusProps & { icon?: string; label: string; full?: boolean; lit?: boolean; on?: boolean; busy?: boolean; progress?: library.Progress | null }) => (
+/** [progress] : lecture à reprendre, avec le temps restant et sa barre ; [note] : texte discret après le nom. */
+export const Button = ({ icon, label, full, lit, on, busy, progress, note, class: extra, ...p }: FocusProps & { icon?: string; label: string; note?: string; full?: boolean; lit?: boolean; on?: boolean; busy?: boolean; progress?: library.Progress | null }) => (
   <F {...p} class={`btn ${on ? 'on' : ''} ${extra || ''}`}>
     {busy ? <div class="spin mini" /> : icon && <Icon name={icon} full={full} lit={lit} />}
     {progress ? (
@@ -112,7 +112,10 @@ export const Button = ({ icon, label, full, lit, on, busy, progress, class: extr
         <Bar ratio={library.ratio(progress)} />
       </div>
     ) : (
-      <span class="cut">{label}</span>
+      <span class="cut">
+        {label}
+        {note && <small class="est">{note}</small>}
+      </span>
     )}
   </F>
 );

@@ -116,6 +116,8 @@ export class Player {
   /** Aucune source, mais réessayer peut suffire. */
   retryable = false;
   ended = false;
+  /** Le titre recommence à la fin ; propre à cette lecture. */
+  loops = false;
   /** Épisodes enchaînés sans toucher la télécommande. */
   chained = 0;
 
@@ -702,6 +704,10 @@ export class Player {
   private onEnded = () => {
     // Fin annoncée trop tôt : flux coupé, pas la fin du film.
     if (this.duration > 0 && this.video.currentTime < this.duration * 0.9) return this.broken();
+    if (this.loops && !this.together) {
+      this.seek(0);
+      return this.resume();
+    }
     this.position = this.duration;
     this.save(true);
     this.ended = true;
@@ -746,6 +752,17 @@ export class Player {
     // Un salon impose la sienne : elle n'est pas gardée.
     if (!this.together) set(SPEED, n === 1 ? null : String(n));
     this.changed();
+  }
+  setLoop(on: boolean): void {
+    this.loops = on;
+    this.changed();
+  }
+  /** Efface la progression du titre ou, avec [show], de toute la série, et repart du début. */
+  reset(show = false): void {
+    const { type, id, season, episode } = this.target;
+    library.resetProgress(type, id, season, episode, show);
+    this.seek(0);
+    this.say(t('player_reset_done'));
   }
   setFormat(f: Player['format']): void {
     this.format = f;
@@ -1049,7 +1066,7 @@ export class Player {
   }
   /** Fin de l'épisode, s'il y en a un autre : générique annoncé, sinon le temps réglé. */
   get nearEnd(): boolean {
-    if (!this.next || !this.started || this.duration < 60) return false;
+    if (!this.next || !this.started || this.duration < 60 || (this.loops && !this.together)) return false;
     return isNextContentDue(nextContent(), this.creditsStart, this.position, this.duration);
   }
 }

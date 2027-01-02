@@ -7,9 +7,12 @@ import { PartySocket } from './partySocket';
 import { address, getJson, siteNow } from './service';
 
 /** Salon WatchParty (port de `WatchParty.swift`) : chacun lit sa source, seule la position est commune. */
+/** Affiche envoyée par l'hôte : seules les images de TMDB sont chargées. */
+export const roomPoster = (raw: unknown): string | null => (/^(?:https:\/\/image\.tmdb\.org\/t\/p\/\w+)?(\/[\w-]+\.(?:jpg|jpeg|png|webp))$/.exec(typeof raw === 'string' ? raw : '') || [])[1] || null;
 export interface PublicRoom {
   code: string;
   title: string;
+  poster?: string | null;
   participantCount: number;
   maxParticipants: number;
   seasonNumber?: number | null;

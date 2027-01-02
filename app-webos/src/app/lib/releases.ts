@@ -4,7 +4,7 @@ import { nextInSaga, sagaOrder } from '../../../../src/utils/sagaInfo';
 import { AIRING_GENRES_EXCLUDED, airingShows, hasLatinTitle, NEW_SHOW_GENRES_EXCLUDED, releaseRegion } from '../../../../src/utils/calendarRules';
 import { readReleaseDates, withReleaseDate } from '../../../../src/utils/releaseAlerts';
 import * as store from './store';
-import { ALERTS, alertEvents, alerts, animeEvents, CALENDAR_DAYS, Event, followedShows, MOVIE_ALERTS, movieAlerts, SHOW_ALERTS, showAlerts } from './explore';
+import { ALERTS, alertEvents, alerts, animeEvents, CALENDAR_DAYS, Event, followedShows, MOVIE_ALERTS, movieAlerts, ownEvents, SHOW_ALERTS, showAlerts } from './explore';
 import { api } from './service';
 import { PROVIDERS, SAGAS } from './rows';
 import * as shelves from './shelves';
@@ -163,9 +163,14 @@ export async function releases(now = new Date()): Promise<{ from: string; to: st
     ]).catch(() => ((partial = true), null)),
     Promise.all([extra(airing(from, to)), extra(animes(from, to, now))]),
   ]);
-  if (!all && !mine.length) throw new Error('calendrier');
+  const mark = ({ title, poster, ...e }: ReturnType<typeof ownEvents>[0]): Release => ({ ...e, item: { id: e.id, type: e.type, title, poster, overview: '', backdrop: null, year: '', rating: 0 } });
+  const noted = ownEvents(from, to).map(mark);
+  // Sans fiche liée, rien à vérifier : c'est le texte du profil.
+  const linked = new Set(await permitted(noted.filter((e) => e.id)));
+  const own = noted.filter((e) => !e.id || linked.has(e));
+  if (!all && !mine.length && !own.length) throw new Error('calendrier');
   const followed = new Set(shelves.entries('watchlist').map(keyOf));
-  return { from, to, partial, lists: [mine].concat((all || ([] as Release[][])).concat(more).map((l) => l.map((e) => ({ ...e, mine: followed.has(keyOf(e)) })))) };
+  return { from, to, partial, lists: [own, mine].concat((all || ([] as Release[][])).concat(more).map((l) => l.map((e) => ({ ...e, mine: followed.has(keyOf(e)) })))) };
 }
 
 let datesReadAt = 0;

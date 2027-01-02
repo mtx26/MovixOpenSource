@@ -1,3 +1,4 @@
+import { Fragment } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { ReleaseAlert } from '../../../../src/types/alerts';
 import { isMovieAlert, isShowAlert } from '../../../../src/utils/releaseAlerts';
@@ -6,15 +7,19 @@ import { limit } from '../lib/age';
 import { alertList, daysUntil, editAlert } from '../lib/explore';
 import { t } from '../lib/i18n';
 import { Continue, historyDisabled, ratio, tidyWatchlist } from '../lib/library';
+import * as live from '../lib/live';
 import * as nav from '../lib/nav';
+import { followedCodes, followedLists } from '../lib/sharedLists';
 import * as shelves from '../lib/shelves';
 import { Entry, Shelf, SHELVES } from '../lib/shelves';
 import { useStore } from '../lib/store';
 import { allowed, image, Item, keyOf, tmdb } from '../lib/tmdb';
-import { Bar, Button, Chip, F, Field, Icon, Menu, Poster, Spinner, useLoad } from '../ui/parts';
+import { Bar, Button, Chip, F, Field, Icon, Menu, Poster, Spinner, Strip, useLoad } from '../ui/parts';
 import { openItem, ResumeMenu, SagaPoster, TitlePoster } from './browse';
 import { HoldHint } from './details';
 import { outOnShort } from './explore';
+import { ChannelCard } from './live';
+import { SmallCard } from './shared';
 
 /** Les trois états d'un titre, puis les favoris. « En cours » n'est pas une étagère : le serveur le calcule. */
 type Tab = Shelf | 'in_progress' | 'alerts';
@@ -86,6 +91,36 @@ const AlertCard = ({ alert, item, onOk }: { alert: ReleaseAlert; item: Entry; on
     </div>
   );
 };
+
+const otherFavorites = () => (!limit() && live.hasFavorites()) || followedCodes().length > 0;
+/** Chaînes et listes partagées favorites, sous les titres ; les chaînes n'existent pas sous une limite d'âge. */
+function OtherFavorites() {
+  useStore();
+  const channels = limit() ? [] : live.favorites([]);
+  const ids = channels.map((c) => c.id).join();
+  // Avec leurs autres serveurs, quand la télé en direct répond.
+  const known = useLoad(async () => (ids ? live.loadChannels(live.FAVORITES) : []), [ids]).value;
+  const shown = known && known.length ? known.filter(live.isFavorite) : channels;
+  const lists = useLoad(followedLists, [followedCodes().join()]).value || [];
+  return (
+    <Fragment>
+      {channels.length > 0 && (
+        <Strip title={t('library_channels')} kind="also">
+          {shown.map((c) => (
+            <ChannelCard key={c.id} channel={c} onOk={() => nav.open('channel', { channels: shown.filter((x) => x.playable), channel: c })} />
+          ))}
+        </Strip>
+      )}
+      {lists.length > 0 && (
+        <Strip title={t('shared_title')} kind="also">
+          {lists.map((l) => (
+            <SmallCard key={l.code} l={l} />
+          ))}
+        </Strip>
+      )}
+    </Fragment>
+  );
+}
 
 /** « Ma liste » : étagères et listes perso, un onglet chacune. */
 export function LibraryScreen() {
@@ -173,8 +208,9 @@ export function LibraryScreen() {
           })}
         </div>
         {!shown && <Spinner />}
+        {shelf === 'favorites' && shown && <OtherFavorites />}
         {shown && !shown.length && all.length > 0 && <h2>{t('age_page_empty_title')}</h2>}
-        {shown && !shown.length && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : now && historyDisabled() ? 'library_history_off' : EMPTY[shelf!])}</p>}
+        {shown && !shown.length && !(shelf === 'favorites' && !all.length && otherFavorites()) && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : now && historyDisabled() ? 'library_history_off' : EMPTY[shelf!])}</p>}
       </div>
       {asked && askedItem && (
         <Menu

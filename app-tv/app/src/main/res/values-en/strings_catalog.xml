@@ -36,4 +36,5 @@
     <string name="genre_10767">Talk show</string>
     <string name="genre_10770">TV movie</string>
     <string name="grid_no_match">No titles. Try other filters.</string>
+    <string name="progress_estimated">≈ %1$d%% · estimated</string>
 </resources>

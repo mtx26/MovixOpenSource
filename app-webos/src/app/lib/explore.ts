@@ -1,5 +1,6 @@
 import type { MovieAlert, MovieAlertRelease, NextEpisode, NotifyBeforeDays, ReleaseAlert, ShowAlert } from '../../../../src/types/alerts';
-import { toDateKey } from '../../../../src/utils/calendarEntries';
+import type { CalendarCategory } from '../../../../src/types/calendar';
+import { CALENDAR_ENTRIES_STORAGE_KEY, expandCalendarEntries, sanitizeCalendarEntries, toDateKey } from '../../../../src/utils/calendarEntries';
 import { animeReleaseAt } from '../../../../src/utils/calendarRules';
 import { hasOwnAlert, isMovieAlert, isShowAlert, newShowAlert, showAlertId } from '../../../../src/utils/releaseAlerts';
 import { MediaType } from '../../shared/types';
@@ -91,7 +92,7 @@ export interface Event {
   day: string;
   type: MediaType;
   id: number;
-  kind: 'cinema' | 'digital' | 'series' | 'episode' | 'anime';
+  kind: 'cinema' | 'digital' | 'series' | 'episode' | 'anime' | 'own';
   season?: number;
   episode?: number;
   /** Vrai nom de l'épisode, pas « Épisode 5 ». */
@@ -104,10 +105,22 @@ export interface Event {
   lang?: string;
   delayed?: boolean;
   estimated?: boolean;
+  /** Date personnelle : sa catégorie, et son nom libre. */
+  category?: CalendarCategory;
+  custom?: string;
   /** Titre suivi : « À voir », alertes ou « Reprendre ». */
   mine: boolean;
 }
 export const CALENDAR_DAYS = 30;
+/** Dates ajoutées sur le site ou l'iPhone ; sans fiche liée, `id` vaut 0. */
+export function ownEvents(from: string, to: string): Array<Event & { title: string; poster: string | null }> {
+  return expandCalendarEntries(sanitizeCalendarEntries(store.json<any>(CALENDAR_ENTRIES_STORAGE_KEY, [])), from, to).map((o) => {
+    const [, type, id] = (o.href || '/movie/0').split('/');
+    return { day: o.date, type: type as MediaType, id: Number(id), kind: 'own', label: o.key, time: o.time, category: o.category, custom: o.customCategory, mine: true, title: o.title, poster: o.posterPath || null };
+  });
+}
+/** Filtres « Films » et « Séries » : une date personnelle suit sa catégorie. */
+export const isAbout = (e: Event, type: MediaType): boolean => (e.kind === 'own' ? (e.category === 'anime' ? 'tv' : e.category) : e.type) === type;
 /** Planning d'anime-sama, lu par la Main API ; sans fiche TMDB, une sortie ne mène nulle part. */
 export function animeEvents(entries: any[], from: string, to: string): Array<Event & { title: string; poster: string | null }> {
   const out: Array<Event & { title: string; poster: string | null }> = [];
@@ -129,8 +142,8 @@ export function calendar<T extends Event>(lists: T[][], from: string, to: string
   lists.forEach((l) => l.forEach((e) => (e.kind === 'episode' || e.kind === 'anime') && told.add(`${e.day}:${e.type}:${e.id}`)));
   lists.forEach((l) =>
     l.forEach((e) => {
-      const key = [e.type, e.id].concat(e.kind === 'episode' ? [e.season!, e.episode!] : e.kind === 'anime' ? ['anime', e.day, e.label!, e.lang!] : ([] as any[])).join(':');
-      if (e.kind !== 'episode' && e.kind !== 'anime' && told.has(`${e.day}:${e.type}:${e.id}`)) return;
+      const key = [e.type, e.id].concat(e.kind === 'episode' ? [e.season!, e.episode!] : e.kind === 'anime' ? ['anime', e.day, e.label!, e.lang!] : e.kind === 'own' ? [e.label!] : ([] as any[])).join(':');
+      if (e.kind !== 'episode' && e.kind !== 'anime' && e.kind !== 'own' && told.has(`${e.day}:${e.type}:${e.id}`)) return;
       if (e.day < from || e.day > to || seen.has(key)) return;
       seen.add(key);
       const day = (days[e.day] = days[e.day] || []);

@@ -402,6 +402,7 @@ const Links = ({ row, auto, onFocus }: { row: Row; auto: boolean; onFocus: () =>
     {(row.sagas || []).map((s, k) => (
       <SagaCard key={s.id} s={s} auto={auto && k === 0} onFocus={onFocus} />
     ))}
+    {row.sagas && <SeeAll onFocus={onFocus} onOk={() => nav.open('sagas')} />}
   </>
 );
 /** Un groupe recommandé peut être court : le serveur en donne trois titres au moins. */

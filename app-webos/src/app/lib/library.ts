@@ -2,7 +2,7 @@ import { nextPointer, returningEpisode } from '../../../../API/Mainapi/utils/his
 import { isTitleInProgress, markTitle, seenEpisodes, settleWatchlist } from '../../../../src/components/profile/watchMarks';
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import type { TitleHistory } from '../../../../src/services/historyService';
-import { seriesResume } from '../../../../src/utils/titleHistoryMerge';
+import { movieResume, seriesResume } from '../../../../src/utils/titleHistoryMerge';
 import { positionToSave } from '../../../../src/utils/watchProgress';
 import { MediaType } from '../../shared/types';
 import * as shelves from './shelves';
@@ -47,6 +47,14 @@ export const progress = (key: string) => store.json<Progress | null>(key, null);
 export const finished = (p: Progress | null) => !!p && p.duration > 0 && p.position / p.duration >= FINISHED;
 export const ratio = (p: Progress | null) => (p && p.duration > 0 ? Math.min(1, p.position / p.duration) : 0);
 
+/** Pourcentage estimé par le compte (lecteur web du site) du film, ou de l'épisode [at] ; rien si la télé a sa propre position : elle gagne. */
+export function estimate(type: MediaType, id: number, server: TitleHistory | null, at: { season: number; episode: number } | null = null): number | null {
+  if (!server || !server.estimated || progress(progressKey(type, id, at ? at.season : undefined, at ? at.episode : undefined))) return null;
+  if (type === 'tv' && (!at || at.season !== server.season || at.episode !== server.episode)) return null;
+  const point = movieResume(null, server);
+  return point && Math.round((point.position / point.duration) * 100);
+}
+
 /** Réglage « désactiver l'historique » du site. */
 export const historyDisabled = () => store.get('settings_disable_history') === 'true';
 
@@ -63,6 +71,11 @@ export function saveProgress(type: MediaType, id: number, s: number | undefined,
     const change = markTitle(store.get, 'movie', { id, title, posterPath: null }, p.timestamp);
     if (change) Object.keys(change.after).forEach((k) => store.set(k, change.after[k]));
   } else store.setJson(`watched_episodes_tv_${id}`, { ...store.json(`watched_episodes_tv_${id}`, {}), [`S${s}E${e}`]: true });
+}
+/** Progression d'un film ou d'un épisode ; [show] : de tous les épisodes de la série. */
+export function resetProgress(type: MediaType, id: number, s: number | undefined, e: number | undefined, show = false): void {
+  const keys = show ? Object.keys(store.all()).filter((k) => k.startsWith(`progress_tv_${id}_s`)) : [progressKey(type, id, s, e)];
+  keys.forEach((k) => store.set(k, null));
 }
 /** Sans tenir compte de la casse : d'anciennes versions du site écrivaient « s1e3 ». */
 export function watched(id: number, s: number, e: number): boolean {
