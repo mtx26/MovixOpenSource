@@ -25,7 +25,7 @@ export function resolveAgeLimit({ profile, hasAccount, selectedId, remembered }:
 }
 
 /** Compte, réglages, aide : aucun titre n'y est proposé. */
-const AGE_FREE_PATHS = /^\/(settings|auth|oauth|login-bip39|create-account|link-bip39|tv|tv-login|profile-selection|profile-management|vip|about|help|privacy|terms|terms-of-service|frais|extension|app|app-tv|admin)(\/|$)/;
+const AGE_FREE_PATHS = /^\/(settings|auth|oauth|login-bip39|create-account|link-bip39|tv|tv-login|profile-selection|profile-management|vip|about|help|privacy|terms|terms-of-service|frais|extension|app|app-check|app-tv|admin)(\/|$)/;
 const TV_DETAILS = /^\/tv\/./;
 
 export const isAgeFreePath = (path: string): boolean => AGE_FREE_PATHS.test(path) && !TV_DETAILS.test(path);

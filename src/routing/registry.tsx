@@ -130,6 +130,7 @@ export const ROUTES: RouteEntry[] = [
   { path: '/suggestion',              loader: lz(() => import('../pages/SuggestionPage')) },
   { path: '/extension',               loader: lz(() => import('../pages/ExtensionPage')) },
   { path: '/app',                     loader: lz(() => import('../pages/AppDownloadPage')) },
+  { path: '/app-check',               loader: lz(() => import('../pages/AppCheckPage')), tvExcluded: true },
   { path: '/app-tv',                  loader: lz(() => import('../pages/TvAppPage')) },
 ];
 
