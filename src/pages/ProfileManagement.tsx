@@ -285,8 +285,8 @@ const ProfileManagementPage: React.FC = () => {
 
       <ConfirmDialog
         isOpen={showDeleteConfirm !== null}
-        title={t('profile.deleteProfile')}
-        message={t('profile.deleteProfileWarning')}
+        title={t('profile.deleteProfileConfirm')}
+        message={t('profile.deleteProfileWarning', { name: profiles.find((profile) => profile.id === showDeleteConfirm)?.name ?? '' })}
         confirmLabel={t('common.delete')}
         variant="destructive"
         busy={isSaving}

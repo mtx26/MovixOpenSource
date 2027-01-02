@@ -7,6 +7,7 @@ import Header from './components/Header';
 import Home from './pages/Home';
 import DnsBlockBanner from './components/DnsBlockBanner';
 import DomainMovedNotice from './components/DomainMovedNotice';
+import SessionEndedNotice from './components/SessionEndedNotice';
 import WatchPartyMediaChangeNotice from './components/WatchPartyMediaChangeNotice';
 import { AgeBlocked } from './components/AgeBlocked';
 import { WatchAgeGate } from './routing/WatchAgeGate';
@@ -52,7 +53,7 @@ import { ChristmasAtmosphere } from './components/ChristmasAtmosphere';
 import { useIdleTimer } from './hooks/useIdleTimer';
 import { startVipVerification, VIP_KEY_REFUSED_EVENT } from './utils/vipUtils';
 import { readLocalStorage, readSessionStorage } from './utils/browserStorage';
-import { endSession, getResolvedAccountContext } from './utils/accountAuth';
+import { getResolvedAccountContext, leaveEndedSession } from './utils/accountAuth';
 import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS } from './utils/syncStorage';
 import { computeObjectPatch, computeSyncOps } from './utils/syncOps';
 import { leftWatchlistWrites, serverMarkWrites, serverStorageWrites } from './components/profile/watchMarks';
@@ -113,10 +114,7 @@ detectInitialLanguage();
 
         // N'appliquer le clear/redirect que pour le domaine API configuré et pas pour /api/admin/check
         if (API_HOSTNAME && hostname === API_HOSTNAME && !isAdminCheckRoute) {
-          try { endSession(); } catch { }
-          try { sessionStorage.clear(); } catch { }
-
-          window.location.href = '/';
+          leaveEndedSession();
         }
       }
       return Promise.reject(error);
@@ -2009,6 +2007,7 @@ function App() {
                       <Toaster position="bottom-right" />
                       <DnsBlockBanner />
                       <DomainMovedNotice />
+                      <SessionEndedNotice />
                       <WatchPartyMediaChangeNotice />
                       <RequireUsernameChange />
                       <ReferralManager />

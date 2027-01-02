@@ -530,6 +530,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
       }
     } catch (error) {
       console.error('Erreur partage liste:', error);
+      toast.error(t('profilePage.sharing.failed'));
     } finally {
       // Un jeton Turnstile ne sert qu'une fois ; un dispensé n'a rien à réinitialiser.
       if (turnstileBypass === 'challenge') setTurnstileReset((value) => value + 1);
@@ -553,6 +554,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
       });
     } catch (error) {
       console.error('Erreur suppression partage:', error);
+      toast.error(t('profilePage.sharing.failed'));
     } finally {
       setSharingListId(null);
     }
@@ -828,7 +830,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
           </div>
 
           {/* Widget Turnstile du partage — masqué pour les dispensés */}
-          {TURNSTILE_SITE_KEY && turnstileBypass === 'challenge' && (
+          {ageUnrestricted && TURNSTILE_SITE_KEY && turnstileBypass === 'challenge' && (
             <div className="max-w-full overflow-hidden [&_iframe]:max-w-full">
               <TurnstileWidget
                 onTokenChange={setTurnstileToken}
@@ -841,6 +843,8 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
           <div className="flex flex-wrap gap-2">
             {shareInfo ? (
               <>
+                {ageUnrestricted && (
+                <>
                 <Button variant="default" onClick={() => copyShareLink(shareInfo.shareCode)}>
                   <Link2 className="h-4 w-4" aria-hidden="true" />
                   {t('profilePage.sharing.copyLink')}
@@ -855,12 +859,14 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
                     : <Globe className="h-4 w-4" aria-hidden="true" />)}
                   {shareInfo.isPublicInCatalog ? t('profilePage.sharing.switchToPrivate') : t('profilePage.sharing.publishToCatalog')}
                 </Button>
+                </>
+                )}
                 <Button onClick={() => unshareList(list.id)} disabled={isSharing}>
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   {t('profilePage.sharing.removeSharing')}
                 </Button>
               </>
-            ) : (
+            ) : ageUnrestricted && (
               <>
                 <Button variant="default" onClick={() => shareList(list.id, false)} disabled={!canShare} loading={isSharing}>
                   {!isSharing && <Share2 className="h-4 w-4" aria-hidden="true" />}
@@ -985,7 +991,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
                 <Pencil className="h-4 w-4" aria-hidden="true" />
                 {t('profilePage.customLists.rename')}
               </DropdownMenuItem>
-              {shareInfo ? (
+              {ageUnrestricted && (shareInfo ? (
                 <DropdownMenuItem className={MENU_ITEM_CLASS} onSelect={() => { void copyShareLink(shareInfo.shareCode); }}>
                   <Link2 className="h-4 w-4" aria-hidden="true" />
                   {t('profilePage.sharing.copyLink')}
@@ -1004,7 +1010,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                   {sharingListId === list.id ? t('profilePage.sharing.sharingInProgress') : t('profilePage.sharing.shareByCode')}
                 </DropdownMenuItem>
-              )}
+              ))}
               <DropdownMenuSeparator className="bg-white/10" />
               <DropdownMenuItem
                 className="gap-2 text-red-300 focus:bg-red-600 focus:text-white"

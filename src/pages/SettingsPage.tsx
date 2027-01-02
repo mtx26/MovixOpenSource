@@ -35,8 +35,11 @@ import {
 import { isExtensionAvailable, fetchFromExtension } from '../utils/extensionProxy';
 import { isUserVip } from '../utils/authUtils';
 import { copyText } from '../utils/clipboard';
+import { limitOf, loosens } from '../utils/parentalCode';
+import { useProfile } from '../context/ProfileContext';
+import { useParentalCode } from '../context/ParentalCodeContext';
 import { unsubscribeFromPush } from '../services/pushNotificationService';
-import { endSession, getResolvedAccountContext, sendPendingSync, setPendingAuthLink } from '../utils/accountAuth';
+import { endSession, getResolvedAccountContext, leaveEndedSession, sendPendingSync, setPendingAuthLink } from '../utils/accountAuth';
 import {
   formatStorageBytes,
   getAllLocalStorageEntries,
@@ -418,6 +421,8 @@ const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const contentRef = useRef<HTMLDivElement>(null);
   const { t, i18n } = useTranslation();
+  const { currentProfile } = useProfile();
+  const { hasCode, askCode } = useParentalCode();
   const movieReleaseWarningsEnabled = useMovieReleaseWarnings();
   const { effectivePrefs } = useLightMode();
   const {
@@ -879,9 +884,7 @@ const SettingsPage: React.FC = () => {
       setCurrentSessionId(storedSessionId);
     } catch (err: unknown) {
       if (axios.isAxiosError(err) && err.response?.status === 401) {
-        endSession();
-        sessionStorage.clear();
-        window.location.href = '/';
+        leaveEndedSession();
         return;
       }
       console.error('Error loading sessions:', err);
@@ -1108,9 +1111,10 @@ const SettingsPage: React.FC = () => {
     window.dispatchEvent(new CustomEvent('screensaver_settings_changed'));
   };
 
-  const handleDataCollectionToggle = () => {
+  const handleDataCollectionToggle = async () => {
     if (dataCollection) {
-      // Disabling → show confirmation
+      // Efface le Wrapped de tout le compte : profil limité, code parental d'abord.
+      if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
       setShowDataCollectionConfirm(true);
     } else {
       // Re-enabling

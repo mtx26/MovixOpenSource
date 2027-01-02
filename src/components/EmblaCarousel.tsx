@@ -7,7 +7,7 @@ import useEmblaCarousel, {
   reInitMountedEmblaKeepingLocation,
   watchMountedEmblaResize,
 } from '@/hooks/useFlexGapEmblaCarousel';
-import { Star, Calendar, Minus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Bookmark, Star, Calendar, Minus, Trash2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -390,7 +390,7 @@ export const CarouselCard = React.memo<{
             title={preview ? undefined : starred ? t('profile.removeFromWatchlist') : t('profile.addToWatchlist')}
             aria-label={preview ? undefined : starred ? t('profile.removeFromWatchlist') : t('profile.addToWatchlist')}
             aria-hidden={preview ? true : undefined}
-            className={`absolute top-2 right-2 z-20 p-2 rounded-full active:scale-[0.7] transition-[opacity,background-color,transform] duration-200 ${hoverVisibility} ${starred ? 'bg-yellow-500/25 border border-yellow-400/50' : 'bg-black/65 hover:bg-black/80'}`}
+            className={`absolute top-2 right-2 z-20 p-2 rounded-full active:scale-[0.7] transition-[opacity,background-color,transform] duration-200 ${hoverVisibility} ${starred ? 'bg-black/65' : 'bg-black/65 hover:bg-black/80'}`}
           >
             {/* initial={false} : pas de spring au mount (jusqu'à 30 cards par row révélée
                 au scroll) ; le pop ne joue qu'au passage à starred via les keyframes */}
@@ -399,8 +399,8 @@ export const CarouselCard = React.memo<{
               animate={starred ? { scale: [0.3, 1], rotate: [-45, 0] } : { scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 15 }}
             >
-              <Star
-                className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-yellow-400' : 'text-white'}`}
+              <Bookmark
+                className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-red-500' : 'text-white'}`}
                 fill={starred ? 'currentColor' : 'none'}
               />
             </motion.div>

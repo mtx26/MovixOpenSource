@@ -1,4 +1,8 @@
 {
+  "likes": {
+    "failed": "Ton vote n'est pas passé. Réessaie.",
+    "signIn": "Connecte-toi pour voter."
+  },
   "movieVersions": {
     "encore": "Encore",
     "watchVersion": "Regarder la version {{version}}",
@@ -2598,6 +2602,7 @@
     "searchError": "La recherche n'a pas abouti. Réessaie dans un instant."
   },
   "auth": {
+    "sessionEnded": "Ta session a été supprimée ou a expiré. Reconnecte-toi.",
     "login": "Connexion",
     "register": "Inscription",
     "logout": "Déconnexion",
@@ -2809,7 +2814,7 @@
     "serverSilent": "Le serveur Movix ne répond pas. Réessaie dans un instant.",
     "loadingProfiles": "Chargement des profils...",
     "deleteProfileConfirm": "Supprimer ce profil ?",
-    "deleteProfileWarning": "Es-tu sûr de vouloir supprimer ce profil ? Cette action est irréversible.",
+    "deleteProfileWarning": "« {{name}} », son historique et ses listes seront effacés partout.",
     "profilePhoto": "Photo de profil",
     "username": "Nom d'utilisateur",
     "enterName": "Entre un nom",
@@ -2837,8 +2842,8 @@
       "subtitles": "Sous-titres",
       "performance": "Performance",
       "language": "Langue",
-      "vip": "VIP",
-      "sessions": "Sessions",
+      "vip": "Clé VIP",
+      "sessions": "Sessions actives",
       "accounts": "Comptes liés",
       "privacy": "Confidentialité",
       "data": "Données",
@@ -3163,11 +3168,11 @@
     "disableHistory": "Désactiver l'historique de visionnage",
     "disableHistoryDesc": "Empêcher l'enregistrement automatique des films et séries que tu regardes dans ton historique.",
     "disableHistoryConfirmTitle": "Désactiver l'historique ?",
-    "disableHistoryConfirmDesc": "Attention : cette action supprimera définitivement tout ton historique de visionnage actuel. Cette action est irréversible.",
-    "disableHistoryConfirm": "Supprimer et désactiver",
+    "disableHistoryConfirmDesc": "Ta liste « Reprendre » est effacée, et tes prochaines lectures ne sont plus retenues.",
+    "disableHistoryConfirm": "Effacer et désactiver",
     "disableHistoryCancel": "Annuler",
     "returnFinishedSeries": "Faire revenir les séries terminées",
-    "returnFinishedSeriesDesc": "Quand un nouvel épisode d'une série vue jusqu'au bout est diffusé, la série revient dans « Ton historique » sur la page d'accueil et n'est plus marquée « Vu ».",
+    "returnFinishedSeriesDesc": "Quand un nouvel épisode d'une série vue jusqu'au bout est diffusé, la série revient dans « Reprendre » sur la page d'accueil et n'est plus marquée « Vu ».",
     "disableNotifications": "Désactiver la boîte de réception",
     "disableNotificationsDesc": "Ne plus recevoir de notifications dans ta boîte de réception Movix (likes, commentaires, réponses, signalements, etc.).",
     "hideCommentsSection": "Masquer la section commentaires",
@@ -3942,6 +3947,7 @@
     "wrapped": "Le bilan de l'année n'a pas de restriction d'âge : il est masqué pour les profils limités."
   },
   "watchParty": {
+    "kickConfirm": "Retirer {{name}} du salon ?",
     "title": "WatchParty",
     "create": "Créer une WatchParty",
     "join": "Rejoindre",
@@ -4145,7 +4151,7 @@
     "connectionError": "Impossible de se connecter au serveur ({{message}}). Tentative de reconnexion... Si ça continue, va sur movix.online.",
     "hostRole": "Hôte",
     "coHostRole": "Co-Hôte",
-    "revokeControl": "Révoquer le contrôle",
+    "revokeControl": "Reprendre les commandes",
     "linkCopiedSuccess": "Lien copié avec succès !",
     "inviteFriends": "Inviter des amis",
     "pauseTimerChooseDuration": "Chaque participant choisit une durée, et la pause sera fixée à la médiane des votes.",
@@ -4184,7 +4190,7 @@
     "yourMessage": "Ton message...",
     "invitationCode": "Code d'invitation",
     "youLabel": "(Toi)",
-    "kickFromParty": "Retirer de la WatchParty",
+    "kickFromParty": "Retirer du salon",
     "openChat": "Ouvrir le chat",
     "pauseTimerTitle": "Minuterie de pause",
     "pauseHostDesc": "Choisis la durée de la pause. La vidéo reprendra automatiquement.",
@@ -4290,7 +4296,7 @@
     "server": "Serveur",
     "castToChromecast": "Diffuser sur Chromecast",
     "castViaAirplay": "Diffuser via AirPlay",
-    "watchFavoriteChannels": "Regarde tes chaînes préférées en direct",
+    "watchFavoriteChannels": "Regarde tes chaînes en direct.",
     "streamDisclaimer": "On n'héberge pas et on ne contrôle pas ces flux — pas la peine de nous hurler dessus si ça lag 😅",
     "searchChannel": "Rechercher une chaîne...",
     "countries": {
@@ -7428,6 +7434,7 @@
       "viewAllMovies": "Voir tous les films"
     },
     "sharing": {
+      "failed": "Ça n'est pas passé. Réessaie.",
       "publicCatalog": "Catalogue public",
       "sharedByCode": "Partagée par code",
       "copied": "Copié !",
@@ -7439,7 +7446,7 @@
       "shareByCode": "Partager par code",
       "delete": "Supprimer",
       "listEmpty": "Cette liste est vide",
-      "listEmptyDesc": "Ajoute des films, séries et sagas à cette liste pour les retrouver ici."
+      "listEmptyDesc": "Ajoute un titre depuis sa fiche, avec le bouton « Liste »."
     },
     "customLists": {
       "title": "Mes listes",
@@ -8690,7 +8697,7 @@
     "title": "Connecter ta télé",
     "subtitle": "Relie l'appli Movix TV à ton compte.",
     "backHome": "Retour à l'accueil",
-    "defaultDeviceName": "ta télé",
+    "defaultDeviceName": "ton appareil",
     "footer": "Le code s'affiche sur ta télé, dans Paramètres > Compte. Il change toutes les 10 minutes.",
     "tv": {
       "title": "Connecter cette TV",
@@ -8709,15 +8716,15 @@
     },
     "codeBoxLabel": "Caractère {{index}} sur {{total}}",
     "login": {
-      "description": "Connecte-toi d'abord à ton compte Movix. Ensuite, tu reviens ici pour relier ta télé.",
+      "description": "Connecte-toi d'abord à ton compte Movix. Ensuite, tu reviens ici pour relier ton appareil.",
       "codeKept": "Code gardé :",
       "discord": "Se connecter avec Discord",
       "google": "Se connecter avec Google",
       "bip39": "Phrase secrète"
     },
     "code": {
-      "label": "Code de la télé",
-      "prompt": "Tape le code affiché sur ta télé.",
+      "label": "Code de l'appareil",
+      "prompt": "Tape le code affiché sur l'appareil à relier.",
       "hint": "5 caractères, lettres et chiffres.",
       "checking": "Vérification du code…",
       "expiresIn_one": "Code valable encore {{count}} minute.",
@@ -8725,21 +8732,21 @@
     },
     "confirm": {
       "question": "Connecter {{name}} ?",
-      "profileLabel": "Profil à utiliser sur la télé",
+      "profileLabel": "Profil à utiliser sur cet appareil",
       "profilesLoading": "Chargement des profils…",
       "noProfiles": "Aucun profil trouvé sur ce compte.",
-      "cta": "Connecter la télé",
+      "cta": "Connecter",
       "linking": "Connexion en cours…"
     },
     "success": {
-      "title": "Ta télé est connectée.",
-      "subtitle": "Tu peux reposer ton téléphone.",
-      "sessionsHint": "Elle apparaît dans tes sessions, dans Paramètres. Supprime-la là-bas pour la déconnecter.",
+      "title": "C'est connecté.",
+      "subtitle": "Retourne sur l'appareil que tu viens de relier.",
+      "sessionsHint": "Il apparaît dans tes sessions actives, dans Paramètres. Supprime-le là-bas pour le déconnecter.",
       "home": "Retour à l'accueil",
-      "another": "Connecter une autre télé"
+      "another": "Connecter un autre appareil"
     },
     "errors": {
-      "code_invalid": "Ce code est invalide ou a expiré. Vérifie le code affiché sur ta télé.",
+      "code_invalid": "Ce code est invalide ou a expiré. Vérifie le code affiché sur l'appareil.",
       "profile_not_owned": "Ce profil n'est pas sur ton compte. Choisis-en un autre.",
       "too_many_attempts": "Trop d'essais. Attends quelques minutes, puis réessaie.",
       "unauthorized": "Ta session a expiré. Reconnecte-toi pour continuer.",

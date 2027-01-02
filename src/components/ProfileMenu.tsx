@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence } from 'framer-motion';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeftRight, Check, ChevronDown, Crown, KeyRound, List, LogOut, Settings, Shield, Smartphone, Star, User } from 'lucide-react';
+import { ArrowLeftRight, Bookmark, Check, ChevronDown, Crown, Heart, KeyRound, LogOut, Settings, Shield, Smartphone, User } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { cn } from '@/lib/utils';
 import { isHiddenOnTv } from '@/routing/registry';
@@ -343,8 +343,8 @@ const ProfileMenu: React.FC = () => {
 
   const navLinks = [
     { to: '/profile', label: t('profile.title'), Icon: User },
-    { to: '/profile?tab=watchlist', label: t('profile.watchlist'), Icon: List },
-    { to: '/profile?tab=favorites', label: t('common.favorites'), Icon: Star },
+    { to: '/profile?tab=watchlist', label: t('profile.watchlist'), Icon: Bookmark },
+    { to: '/profile?tab=favorites', label: t('common.favorites'), Icon: Heart },
     { to: '/profile?tab=watched', label: t('profile.watched'), Icon: Check },
   ];
 

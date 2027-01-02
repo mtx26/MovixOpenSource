@@ -3,7 +3,7 @@ import i18n from '@/i18n';
 import React, { useState, useCallback } from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { useTranslation } from 'react-i18next';
-import { Star, Calendar } from 'lucide-react';
+import { Bookmark, Star, Calendar } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { Tooltip, TooltipTrigger, TooltipContent } from './ui/tooltip';
@@ -184,7 +184,7 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
                     <motion.button
                         onClick={toggle}
                         whileTap={{ scale: 0.7 }}
-                        className={`absolute top-2 right-2 z-20 p-2 rounded-full transition-all duration-200 md:opacity-0 md:group-hover:opacity-100 md:group-has-[:focus-visible]:opacity-100 ${starred ? 'bg-yellow-500/25 border border-yellow-400/30' : 'bg-black/55 hover:bg-black/70'}`}
+                        className={`absolute top-2 right-2 z-20 p-2 rounded-full transition-all duration-200 md:opacity-0 md:group-hover:opacity-100 md:group-has-[:focus-visible]:opacity-100 ${starred ? 'bg-black/65' : 'bg-black/55 hover:bg-black/70'}`}
                     >
                         <motion.div
                             key={starred ? 'on' : 'off'}
@@ -192,8 +192,8 @@ export const SearchGridCard: React.FC<GridCardProps> = React.memo(({ item, index
                             animate={{ scale: 1, rotate: 0 }}
                             transition={{ type: 'spring', stiffness: 500, damping: 15 }}
                         >
-                            <Star
-                                className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-yellow-400' : 'text-white'}`}
+                            <Bookmark
+                                className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-red-500' : 'text-white'}`}
                                 fill={starred ? 'currentColor' : 'none'}
                             />
                         </motion.div>
@@ -354,7 +354,7 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                                 <motion.button
                                     onClick={toggle}
                                     whileTap={{ scale: 0.85 }}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] transition-all duration-200 relative z-10 ${starred ? 'bg-yellow-500/10 border border-yellow-400/20' : 'bg-white/5 hover:bg-white/10'}`}
+                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] transition-all duration-200 relative z-10 ${starred ? 'bg-white/10' : 'bg-white/5 hover:bg-white/10'}`}
                                 >
                                     <motion.div
                                         key={starred ? 'on' : 'off'}
@@ -362,12 +362,12 @@ export const SearchListCard: React.FC<ListCardProps> = React.memo(({ item, index
                                         animate={{ scale: 1, rotate: 0 }}
                                         transition={{ type: 'spring', stiffness: 500, damping: 15 }}
                                     >
-                                        <Star
-                                            className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-yellow-400' : 'text-white opacity-60'}`}
+                                        <Bookmark
+                                            className={`w-4 h-4 transition-colors duration-150 ${starred ? 'text-red-500' : 'text-white opacity-60'}`}
                                             fill={starred ? 'currentColor' : 'none'}
                                         />
                                     </motion.div>
-                                    <span className={`text-xs hidden md:inline transition-colors duration-150 ${starred ? 'text-yellow-400/80' : 'text-white/60'}`}>
+                                    <span className={`text-xs hidden md:inline transition-colors duration-150 ${starred ? 'text-white/80' : 'text-white/60'}`}>
                                         {starred ? removeLabel : watchlistLabel}
                                     </span>
                                 </motion.button>

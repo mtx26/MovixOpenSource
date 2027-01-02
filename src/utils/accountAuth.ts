@@ -469,6 +469,31 @@ export function endSession(): void {
   broadcastAuthChange();
 }
 
+const SESSION_ENDED_KEY = 'movix_session_ended';
+
+/** Session refusée par le serveur (supprimée ailleurs ou expirée) : déconnecte et le dit à l'arrivée sur l'accueil. */
+export function leaveEndedSession(): void {
+  // Plusieurs requêtes sont souvent refusées ensemble : la première a déjà retiré le jeton.
+  const hadSession = Boolean(localStorage.getItem('auth_token')) || sessionStorage.getItem(SESSION_ENDED_KEY) !== null;
+  try { endSession(); } catch { /* rien à faire */ }
+  try {
+    sessionStorage.clear();
+    if (hadSession) sessionStorage.setItem(SESSION_ENDED_KEY, '1');
+  } catch { /* rien à faire */ }
+  window.location.href = '/';
+}
+
+/** Vrai une seule fois après `leaveEndedSession`. */
+export function takeSessionEnded(): boolean {
+  try {
+    const ended = sessionStorage.getItem(SESSION_ENDED_KEY) !== null;
+    sessionStorage.removeItem(SESSION_ENDED_KEY);
+    return ended;
+  } catch {
+    return false;
+  }
+}
+
 export function broadcastAuthChange() {
   window.dispatchEvent(new Event('storage'));
   window.dispatchEvent(new Event('auth_changed'));

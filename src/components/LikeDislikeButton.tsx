@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { useProfile } from '../context/ProfileContext';
 import { useTurnstile } from '../context/TurnstileContext';
 import Counter from './ui/counter';
@@ -71,6 +73,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
   const { currentProfile } = useProfile();
   const instanceId = useRef(Symbol('likeDislike'));
   const sharedKey = voteKey(contentType, contentId, currentProfile?.id);
+  const { t } = useTranslation();
   const { isVerifying: verifying, resetToken: resetTurnstile, getValidToken } = useTurnstile();
   const [likes, setLikes] = useState(0);
   const [dislikes, setDislikes] = useState(0);
@@ -164,7 +167,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
     const profileId = currentProfile?.id;
 
     if (!authToken || !profileId) {
-      console.log('User must be authenticated and have a profile to vote');
+      toast.error(t('likes.signIn'));
       return;
     }
 
@@ -280,6 +283,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
       previousDislikes.current = oldDislikes;
       onStatsChange?.({ likes: oldLikes, dislikes: oldDislikes });
       publishVotes(sharedKey, { likes: oldLikes, dislikes: oldDislikes, userVote: oldUserVote }, instanceId.current);
+      toast.error(t('likes.failed'));
       // Si 403 (token Turnstile expiré/invalide), reset pour en obtenir un nouveau
       if (error?.response?.status === 403) {
         resetTurnstile();

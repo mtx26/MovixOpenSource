@@ -8,7 +8,7 @@ import { LogOut, Monitor, Smartphone, Tablet, Tv } from 'lucide-react';
 import ConfirmDialog from '@/components/ui/confirm-dialog';
 import { useParentalCode } from '@/context/ParentalCodeContext';
 import { useProfile } from '@/context/ProfileContext';
-import { endSession, getResolvedAccountContext, sendPendingSync } from '@/utils/accountAuth';
+import { endSession, getResolvedAccountContext, leaveEndedSession, sendPendingSync } from '@/utils/accountAuth';
 import { limitOf, loosens } from '@/utils/parentalCode';
 import {
   getSessionBrowserLabel,
@@ -40,13 +40,10 @@ function hasServerSessions(): boolean {
 }
 
 /** Déconnexion locale complète, comme les autres chemins de sortie du site. */
-function logoutEverywhere(clearSessionStorage: boolean) {
+function logoutEverywhere() {
   try {
     endSession();
   } catch { /* rien à faire */ }
-  if (clearSessionStorage) {
-    try { sessionStorage.clear(); } catch { /* rien à faire */ }
-  }
   window.location.href = '/';
 }
 
@@ -80,7 +77,7 @@ export default function SessionsTab() {
       setCurrentSessionId(localStorage.getItem('session_id'));
     } catch (error) {
       if (isUnauthorized(error)) {
-        logoutEverywhere(true);
+        leaveEndedSession();
         return;
       }
       console.error('Erreur lors du chargement des sessions :', error);
@@ -104,11 +101,11 @@ export default function SessionsTab() {
       if (response.data?.success) {
         setSessions((prev) => prev.filter((session) => session.id !== sessionId));
         // Fermer la session en cours revient à se déconnecter.
-        if (sessionId === currentSessionId) logoutEverywhere(false);
+        if (sessionId === currentSessionId) logoutEverywhere();
       }
     } catch (error) {
       if (isUnauthorized(error)) {
-        logoutEverywhere(true);
+        leaveEndedSession();
         return;
       }
       console.error('Erreur lors de la suppression de la session :', error);
