@@ -263,15 +263,20 @@ nonisolated struct DebridItem: Codable, Sendable, Identifiable, Equatable {
 
     var id: String { "\(service.rawValue)|\(source)" }
 
-    static let key = "debrid_history"
+    private static let prefix = "debrid_history|"
     private static let limit = 50
 
-    static func read(_ defaults: UserDefaults = .standard) -> [DebridItem] {
-        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([DebridItem].self, from: $0) } ?? []
+    static func read(profile: String, _ defaults: UserDefaults = .standard) -> [DebridItem] {
+        defaults.data(forKey: prefix + profile).flatMap { try? JSONDecoder().decode([DebridItem].self, from: $0) } ?? []
     }
 
-    static func write(_ items: [DebridItem], _ defaults: UserDefaults = .standard) {
-        defaults.set(try? JSONEncoder().encode(Array(items.prefix(limit))), forKey: key)
+    static func write(_ items: [DebridItem], profile: String, _ defaults: UserDefaults = .standard) {
+        defaults.set(try? JSONEncoder().encode(Array(items.prefix(limit))), forKey: prefix + profile)
+    }
+
+    /// Compte quitté : aucun lien ne reste sur l'iPhone.
+    static func forgetAll(_ defaults: UserDefaults = .standard) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) { defaults.removeObject(forKey: key) }
     }
 }
 
@@ -291,7 +296,7 @@ struct DebridScreen: View {
     @State private var loading = true
     @State private var busy = false
     @State private var problem: Text?
-    @State private var history = DebridItem.read()
+    @State private var history: [DebridItem] = []
     @State private var copied: String?
 
     private var link: String { input.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -322,18 +327,23 @@ struct DebridScreen: View {
             } else {
                 VipNotice(detail: "Le débrideur est réservé au VIP.")
             }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    BlockTitle("Historique")
-                    Spacer()
-                    if !history.isEmpty { Button("Tout effacer") { save([]) }.foregroundStyle(Theme.accent).frame(minHeight: 44) }
-                }
-                if history.isEmpty { Text("Tes liens débridés s'affichent ici.").font(.subheadline).foregroundStyle(Ink.muted) }
-                ForEach(history) { row($0) }
-            }
-            .padding(.horizontal, Ink.side)
+            if model.vip.activeKey != nil { past }
         }
         .sensoryFeedback(.success, trigger: copied) { _, new in new != nil }
+        .onChange(of: model.downloadProfile, initial: true) { history = DebridItem.read(profile: model.downloadProfile) }
+    }
+
+    private var past: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                BlockTitle("Historique")
+                Spacer()
+                if !history.isEmpty { Button("Tout effacer") { save([]) }.foregroundStyle(Theme.accent).frame(minHeight: 44) }
+            }
+            if history.isEmpty { Text("Tes liens débridés s'affichent ici.").font(.subheadline).foregroundStyle(Ink.muted) }
+            ForEach(history) { row($0) }
+        }
+        .padding(.horizontal, Ink.side)
     }
 
     private func row(_ item: DebridItem) -> some View {
@@ -357,8 +367,8 @@ struct DebridScreen: View {
     }
 
     private func save(_ items: [DebridItem]) {
-        DebridItem.write(items)
-        history = DebridItem.read()
+        DebridItem.write(items, profile: model.downloadProfile)
+        history = DebridItem.read(profile: model.downloadProfile)
     }
 
     private func loadServices(_ key: String) async {
@@ -371,7 +381,7 @@ struct DebridScreen: View {
 
     private func unlock(_ key: String) async {
         guard !busy, !link.isEmpty, services.contains(service) else { return }
-        let source = link, service = service
+        let source = link, service = service, profile = model.downloadProfile
         (busy, problem) = (true, nil)
         defer { busy = false }
         let body = try? JSONEncoder().encode(["link": source, "provider": service.rawValue])
@@ -382,6 +392,8 @@ struct DebridScreen: View {
               address.scheme == "http" || address.scheme == "https" else {
             return problem = answer?.error.map { Text(verbatim: $0) } ?? Text("Le lien n'a pas pu être débridé. Réessaie.")
         }
+        // Profil changé pendant l'attente : ce lien n'est pas le sien.
+        guard profile == model.downloadProfile else { return }
         if service == .realdebrid { address.scheme = "https" }
         let item = DebridItem(source: source, link: address.string ?? found.link, filename: found.filename ?? "", size: found.filesize ?? 0, service: service)
         save([item] + history.filter { $0.id != item.id })

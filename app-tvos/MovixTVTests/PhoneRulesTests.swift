@@ -62,6 +62,22 @@ struct PhoneRulesTests {
         #expect(read.map(\.id) == ["a"] && read[0].kind == .other && read[0].time == "20:30")
         #expect(CalendarEntry.read(CalendarEntry.write(read)) == read)
         #expect(CalendarEntry.read("oups").isEmpty)
+        // Suit le compte, et part de l'appareil avec lui.
+        #expect(SyncMerge.isSynced(CalendarEntry.key))
+    }
+
+    @Test func datesAddedOnTwoDevicesAreBothKept() throws {
+        let phone = try #require(CalendarEntry.write([CalendarEntry(id: "a", title: "A", date: "2027-01-05")]))
+        let site = try #require(CalendarEntry.write([CalendarEntry(id: "b", title: "B", date: "2027-01-06")]))
+        #expect(Set(CalendarEntry.read(SyncMerge.union(phone, site)).map(\.id)) == ["a", "b"])
+    }
+
+    @Test func unlockedLinksStayInTheirProfile() throws {
+        let defaults = try #require(UserDefaults(suiteName: "debrid-\(UUID().uuidString)"))
+        DebridItem.write([DebridItem(source: "s", link: "l", filename: "f", size: 1, service: .deepbrid)], profile: "p1", defaults)
+        #expect(DebridItem.read(profile: "p1", defaults).count == 1 && DebridItem.read(profile: "p2", defaults).isEmpty)
+        DebridItem.forgetAll(defaults)
+        #expect(DebridItem.read(profile: "p1", defaults).isEmpty)
     }
 
     @Test func suggestionsSearchTheMostQuotedGenres() {

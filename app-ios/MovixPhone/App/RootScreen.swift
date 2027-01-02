@@ -58,6 +58,7 @@ struct RootScreen: View {
         .task { await start() }
         // Aussi juste après la connexion : les avatars se lisent à l'adresse du site.
         .task(id: model.accounts.account?.token) { await model.accounts.refreshSiteHost() }
+        .onChange(of: model.accounts.account == nil) { _, gone in if gone { DebridItem.forgetAll() } }
         .onChange(of: model.accounts.ageLimit) {
             model.accountChanged()
             if model.accounts.ageLimit != 0 { router.leaveClosedPages() }
