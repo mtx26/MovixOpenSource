@@ -263,9 +263,6 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
     if (page) focusDefault(side.current!);
     else focus(rowOf(from.current) as HTMLElement);
   }, [page]);
-  useEffect(() => {
-    if (page === 'source') p.checkDevice();
-  }, [page, p.device.length]);
 
   const audios = p.audios();
   // Piste seule et sans langue : celle de la source.
@@ -289,41 +286,28 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
 
   const sourceLine = (s: Source, device: boolean, group?: string): Line => {
     const on = !!cur && cur.id === s.id;
-    const q = p.qualities[s.id];
-    const rating = typeof q === 'object' ? q : null;
-    const h = (on && p.height) || (rating || p.ratings[s.id] || { height: null }).height || declaredHeight(s);
+    const rating = p.ratings[s.id];
+    const waiting = p.checking.has(s.id);
+    const h = (on && p.height) || (rating && rating.height) || declaredHeight(s);
     const lost = p.failed.has(s.id);
     const ready = !device || !!s.extracted;
+    const down = lost || (!!rating && !!rating.dead);
     const state =
       p.extracting === s.id ? t('player_extracting_short')
         : lost && p.gone.has(s.id) ? t('source_gone')
-          : lost || q === 'down' ? t('player_quality_down')
-            : q === 'checking' || p.checking.has(s.id) ? t('player_quality_pending')
-              : rating && rating.missing.length ? t('player_quality_unreadable', rating.missing.map(codecName).join(' + '))
-                : q === 'unknown' || (rating && !rating.height) ? t('player_quality_unknown')
-                  : t(device ? 'player_device' : 'player_server');
+          : down ? t('player_quality_down')
+            : rating && rating.missing.length ? t('player_quality_unreadable', rating.missing.map(codecName).join(' + '))
+              : t(device ? 'player_device' : 'player_server');
     const version = s.shownLang || s.langTag || (s.language === 'UNKNOWN' ? '' : s.language);
     const best = p.bestQuality();
     return {
       key: s.id, label: s.label, on, group, lost, badge: best && best.ids.indexOf(s.id) >= 0 ? t('player_quality_best') : undefined,
-      note: [version, h ? quality(h) : s.quality, state].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '),
+      note: [version, waiting && !(on && p.height) ? '…' : down ? '' : h ? quality(h) : s.quality, state].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '),
       onOk: () => {
         p.choose(s);
         if (ready) open(null);
       },
     };
-  };
-  const checkLine = (): Line => {
-    const c = p.qualityCheck;
-    const best = p.bestQuality();
-    const [label, note] = !c
-      ? [t('player_quality_check'), t('player_quality_check_body')]
-      : !c.total
-        ? [t('player_quality_check'), t('player_quality_nothing')]
-        : c.running
-          ? [t('player_quality_checking', c.done, c.total), best ? t('player_quality_best_so_far', best.name) : t('player_quality_checking_body')]
-          : [t('player_quality_again'), best ? t('player_quality_best_is', best.name) : t('player_quality_none')];
-    return { key: 'check', label, note, onOk: () => p.checkQuality() };
   };
   const own = (cur && cur.subtitles) || [];
   const lines = (): Line[] => {
@@ -332,7 +316,7 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
       return groups(p.sources.filter((s) => !s.extracted).concat(device), store.prefs().maxQuality).reduce(
         (all, g) => all.concat(g.sources.map((s, i) =>
           sourceLine(s, device.indexOf(s) >= 0, i ? undefined : t(PLAYERS.indexOf(g.provider) < 0 ? 'player_group_provider' : 'player_group_players', PROVIDER[g.provider], g.sources.length)))),
-        [checkLine()],
+        [] as Line[],
       );
     }
     if (page === 'quality')

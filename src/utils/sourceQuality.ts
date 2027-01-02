@@ -23,25 +23,50 @@ export function getMaxQuality(): MaxQuality {
   }
 }
 
-/** Hauteurs lues dans le flux lui-même : elles priment sur le libellé du site. */
-const measuredHeights = new Map<string, number>();
+/**
+ * Ce qu'on sait d'un lien : mesure en cours, muet, illisible par cet appareil,
+ * ou les hauteurs lues dans le flux (vide : elles n'y sont pas écrites).
+ */
+export type Measure = 'pending' | 'dead' | 'unreadable' | number[];
+const measures = new Map<string, Measure>();
+const listeners = new Set<() => void>();
 
-export const isHeightMeasured = (url: string): boolean => measuredHeights.has(url);
+export const getMeasure = (url: string): Measure | undefined => measures.get(url);
+
+/** `undefined` oublie le lien : il pourra être mesuré à nouveau. */
+export function setMeasure(url: string, measure: Measure | undefined): void {
+  if (measure) measures.set(url, measure);
+  else measures.delete(url);
+  listeners.forEach((listener) => listener());
+}
+
+/** Oublie ce qui n'a rien donné : mesures coupées et liens muets. */
+export function forgetUnknownMeasures(): void {
+  for (const [url, measure] of measures) {
+    if (measure === 'pending' || measure === 'dead' || measure.length === 0) measures.delete(url);
+  }
+  listeners.forEach((listener) => listener());
+}
+
+export function onMeasure(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+/** Hauteur mesurée, selon la limite de l'appareil : 0 = muet ou illisible, `undefined` = inconnue. */
+export function measuredHeight(url?: string | null): number | undefined {
+  const measure = measures.get(url ?? '');
+  if (measure === 'dead' || measure === 'unreadable') return 0;
+  return Array.isArray(measure) && measure.length > 0 ? playedHeight(measure) : undefined;
+}
 
 export function setMaxQuality(quality: MaxQuality): void {
   if (quality) localStorage.setItem(MAX_QUALITY_KEY, String(quality));
   else localStorage.removeItem(MAX_QUALITY_KEY);
-  // Un flux à plusieurs hauteurs est noté selon la limite.
-  measuredHeights.clear();
 }
 
 /** Hauteur que le lecteur choisira dans un flux, sur cet appareil. */
 export const playedHeight = (heights: number[]): number => playedHeightUnder(heights, getMaxQuality());
-
-/** `0` = lien illisible ou muet : son libellé ne compte plus. */
-export const rememberHeight = (url: string, height: number): void => {
-  measuredHeights.set(url, height);
-};
 
 /** Hauteur annoncée par un texte (« 4K », « WEB-DL 1080p »), 0 si aucune. */
 export function heightOf(quality: unknown): number {
@@ -51,8 +76,9 @@ export function heightOf(quality: unknown): number {
   return match ? Number(match[1]) : 0;
 }
 
+/** La hauteur mesurée prime sur le libellé du site. */
 function sourceHeight(item: QualityItem): number {
-  return measuredHeights.get(item.url ?? '')
+  return measuredHeight(item.url)
     ?? (heightOf(item.quality) || heightOf(item.label));
 }
 
@@ -88,20 +114,10 @@ export const compareLanguages = (
   a: QualityItem, b: QualityItem, languages: readonly string[],
 ): number => languageRank(a, languages) - languageRank(b, languages);
 
-/** Faut-il mesurer les sources avant d'en lancer une ? */
-export const isQualityActive = (sort: QualitySort): boolean => sort !== 'manual' || getMaxQuality() !== 0;
-
 export const isItemOverLimit = (item: QualityItem): boolean => isOverLimit(sourceHeight(item), getMaxQuality());
 
-/**
- * En « Auto », seules reculent les sources sous 720p, au-dessus de la limite ou illisibles.
- * Le site n'y mesure rien : une hauteur non annoncée n'est pas un défaut, la source garde sa place.
- */
 export function compareHeights(a: QualityItem, b: QualityItem, sort: QualitySort): number {
-  const [[rankA, valueA], [rankB, valueB]] = [a, b].map((item) => {
-    const dead = measuredHeights.get(item.url ?? '') === 0;
-    if (sort === 'manual' && !dead && !sourceHeight(item)) return [0, 0];
-    return qualityKey(sourceHeight(item), dead, sort, getMaxQuality());
-  });
+  const [[rankA, valueA], [rankB, valueB]] = [a, b].map((item) =>
+    qualityKey(sourceHeight(item), measuredHeight(item.url) === 0, sort, getMaxQuality()));
   return rankA - rankB || valueA - valueB;
 }

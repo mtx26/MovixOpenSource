@@ -263,7 +263,7 @@ const Profile: React.FC = () => {
       }
       return <LibraryGrid items={filtered} listType={activeTab} onRemove={(item) => removeItem(item, activeTab)} />;
     }
-    if (activeTab === 'in-progress') return <HistoryTab onCountChange={setInProgressCount} />;
+    if (activeTab === 'in-progress') return <HistoryTab watched={library.watched} onCountChange={setInProgressCount} />;
     if (activeTab === 'alerts') return <AlertsTab onCountChange={setAlertCount} />;
     if (activeTab === 'custom-lists') {
       return <CustomListsTab lists={customLists.lists} saveLists={customLists.saveLists} loading={customLists.loading} />;

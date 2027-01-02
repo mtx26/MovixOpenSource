@@ -32,6 +32,7 @@ import { historyRowKey, pageCount } from './historyFormat';
 import { fetchAiredEpisodes } from './seriesMarks';
 import { fetchTmdb } from './storage';
 import RequestFailureDetail from '@/components/RequestFailureDetail';
+import type { WatchItem } from './types';
 import { Button, EmptyState } from './ui';
 import {
   applyValues,
@@ -78,7 +79,7 @@ function hasSession(): boolean {
 }
 
 
-export default function HistoryTab({ onCountChange }: { onCountChange: (count: number) => void }) {
+export default function HistoryTab({ watched, onCountChange }: { watched: WatchItem[]; onCountChange: (count: number) => void }) {
   const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion();
   const [page, setPage] = useState(1);
@@ -508,7 +509,7 @@ export default function HistoryTab({ onCountChange }: { onCountChange: (count: n
         </div>
       ) : (
         <div className="space-y-5">
-          <HistoryStats data={data} />
+          <HistoryStats watched={watched} />
 
           <div
             ref={listRef}

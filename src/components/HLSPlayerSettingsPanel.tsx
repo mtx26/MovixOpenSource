@@ -6,7 +6,7 @@ import { CHOICE_BADGE, CHOICE_OFF, CHOICE_ON } from './playerChoice';
 import { SwitchMark } from '@/components/ui/switch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLightMode } from '../context/LightModeContext';
-import { ChevronRight, ExternalLink, Gauge, Loader2 } from 'lucide-react';
+import { ChevronRight, ExternalLink } from 'lucide-react';
 import { SmoothRange } from '@/components/ui/SmoothRange';
 import { Tabs } from '@/components/ui/Tabs';
 import ReactCountryFlag from 'react-country-flag';
@@ -169,8 +169,6 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
     handleSourceChange,
     renderSourceQualityMeta,
     renderCopySourceButton,
-    hlsQualityScan,
-    runHlsQualityScan,
     showDarkinoMenu,
     showOmegaMenu,
     showCoflixMenu,
@@ -609,23 +607,6 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                       <div key={`group_${groupIndex}`} className="mb-6">
                         <div className="flex items-center justify-between gap-2 mb-2 px-2">
                           <h4 className="text-gray-400 text-xs uppercase tracking-wider">{group.title}</h4>
-                          {group.type === 'hls' && (
-                            hlsQualityScan?.status === 'running' ? (
-                              <span className="flex items-center gap-1.5 text-xs text-gray-400 whitespace-nowrap">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                {hlsQualityScan.done}/{hlsQualityScan.total}
-                              </span>
-                            ) : (
-                              <button
-                                onClick={runHlsQualityScan}
-                                title={t('watch.qualityCheckTitle')}
-                                className="flex items-center gap-1 text-xs px-2 py-1 rounded-[10px] bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white whitespace-nowrap"
-                              >
-                                <Gauge className="w-3.5 h-3.5" />
-                                {t('watch.qualityCheck')}
-                              </button>
-                            )
-                          )}
                         </div>
 
                         {group.sources.map(source => {
@@ -837,7 +818,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                             >
                                               <div className="min-w-0 flex flex-1 flex-col">
                                                 <span>
-                                              🚀 {nexusSource.label || `Nexus HLS ${index + 1}`}
+                                              {nexusSource.label || `Nexus HLS ${index + 1}`}
                                               {pinnedHosterId === nexusSource.type && nexusSource.type !== 'unknown' && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
                                               )}

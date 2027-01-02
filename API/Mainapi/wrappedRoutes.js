@@ -21,6 +21,7 @@ const { normalizeViewing, normalizePage, resolveTrackPeriod } = require('./utils
 const { getWrappedPercentile } = require('./utils/wrappedPercentile');
 const { genreName } = require('./utils/genreNames');
 const { createGate } = require('./utils/concurrencyGate');
+const parental = require('./utils/parentalCode');
 const { creditRefereeWatch } = require('./utils/referralProgress');
 const { normalizeHeatTarget, normalizeHeatBuckets, recordWatchHeat } = require('./utils/watchHeat');
 
@@ -732,7 +733,8 @@ async function deleteAccountRows(table, userId) {
  * DELETE /api/wrapped/data
  * Efface toutes les données Wrapped du compte du jeton (tous ses profils, toutes
  * les années), puis les récaps déjà calculés en cache. C'est la promesse faite
- * par les réglages quand le membre coupe la collecte.
+ * par les réglages quand le membre coupe la collecte. Comme supprimer un profil,
+ * cela demande le code parental du compte (`parentalCode`) s'il en a un.
  */
 router.delete('/data', verifyToken, deleteRateLimit, async (req, res) => {
     if (!pool) {
@@ -744,6 +746,12 @@ router.delete('/data', verifyToken, deleteRateLimit, async (req, res) => {
     }
 
     try {
+        // Données illisibles : on ne sait pas s'il y a un code, donc rien n'est effacé.
+        const account = { userType: req.user.userType || 'oauth', userId };
+        const userData = await getSyncModule().readUserData(account.userType, userId);
+        const refused = await parental.refusal(account, userData, req.body?.parentalCode);
+        if (refused) return res.status(refused.status).json({ success: false, code: refused.code, error: refused.error });
+
         const viewing = await deleteAccountRows('wrapped_viewing_data', userId);
         const pages = await deleteAccountRows('wrapped_pages_data', userId);
 

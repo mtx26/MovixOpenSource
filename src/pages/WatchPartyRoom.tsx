@@ -7,6 +7,7 @@ import io, { Socket } from 'socket.io-client';
 import { Copy, Share2, MessageSquare, Users, X, Send, Clipboard, Check, AlertTriangle, Trash2, UserX, Maximize, Minimize, Hand, Clock, CheckCircle2, XCircle, RefreshCw, Settings, Info } from 'lucide-react';
 import ChangeMediaModal from '../components/ChangeMediaModal';
 import ReusableModal from '../components/ui/reusable-modal';
+import ConfirmDialog from '../components/ui/confirm-dialog';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { RoomSeatsRange, RoomVisibilityChoice } from '../components/WatchPartyRoomFields';
@@ -312,6 +313,7 @@ const WatchPartyRoom: React.FC = () => {
   // New feature states
   const [controlMode, setControlMode] = useState<'host-only' | 'democratic'>('host-only');
   const [coHosts, setCoHosts] = useState<string[]>([]);
+  const [participantToRemove, setParticipantToRemove] = useState<{ id: string; nickname: string } | null>(null);
   const [pendingRequests, setPendingRequests] = useState<ControlRequest[]>([]);
   const [pauseTimer, setPauseTimer] = useState<PauseTimer | null>(null);
   const [pauseCountdown, setPauseCountdown] = useState<number>(0);
@@ -1980,8 +1982,10 @@ const WatchPartyRoom: React.FC = () => {
     }
   }, [isCurrentUserHost, socketState]);
 
-  const handleKickParticipant = (participantId: string) => {
-    if (socketRef.current && isCurrentUserHost && socketState === SocketState.CONNECTED) {
+  const handleKickParticipant = () => {
+    const participantId = participantToRemove?.id;
+    setParticipantToRemove(null);
+    if (participantId && socketRef.current && isCurrentUserHost && socketState === SocketState.CONNECTED) {
       socketRef.current.emit('participant:kick', { participantId });
     }
   };
@@ -2865,7 +2869,7 @@ const WatchPartyRoom: React.FC = () => {
                     {/* Role badges and actions */}
                     {participant.id === roomInfo.hostId ? (
                       <Badge variant="secondary">{t('watchParty.hostRole')}</Badge>
-                    ) : coHosts.includes(participant.id) ? (
+                    ) : coHosts.includes(participant.id) && (
                       <div className="flex items-center gap-1">
                         <Badge variant="secondary">{t('watchParty.coHostRole')}</Badge>
                         {isCurrentUserHost && (
@@ -2878,9 +2882,10 @@ const WatchPartyRoom: React.FC = () => {
                           </button>
                         )}
                       </div>
-                    ) : isCurrentUserHost && participant.id !== userId && (
+                    )}
+                    {isCurrentUserHost && participant.id !== userId && participant.id !== roomInfo.hostId && (
                       <button
-                        onClick={() => handleKickParticipant(participant.id)}
+                        onClick={() => setParticipantToRemove({ id: participant.id, nickname: participant.nickname })}
                         className="p-1.5 text-white/60 hover:text-red-400 hover:bg-white/10 rounded-full transition-colors"
                         title={t('watchParty.kickFromParty')}
                       >
@@ -2894,6 +2899,16 @@ const WatchPartyRoom: React.FC = () => {
           </ReusableModal>
         )}
       </div>
+
+      <ConfirmDialog
+        isOpen={participantToRemove !== null}
+        title={t('watchParty.kickConfirm', { name: participantToRemove?.nickname ?? '' })}
+        message={null}
+        confirmLabel={t('watchParty.kickFromParty')}
+        variant="destructive"
+        onConfirm={handleKickParticipant}
+        onCancel={() => setParticipantToRemove(null)}
+      />
 
       {/* Floating chat button - shown when chat is hidden */}
       {/* z-[45] : au-dessus de la barre de controles du lecteur (z-40), sinon le bouton

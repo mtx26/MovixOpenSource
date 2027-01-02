@@ -10,6 +10,9 @@ const settle = (ms: number) => new Promise((r) => wait(r, ms));
 
 let found: any[] = [];
 let renewed = 0;
+/** Réponse de chaque lien à une mesure, et liens mesurés. */
+let measures: { [url: string]: any } = {};
+let measured: string[] = [];
 (globalThis as any).location = { search: '' };
 (globalThis as any).fetch = (address: string, o: any) => {
   const body = JSON.parse(o.body);
@@ -20,7 +23,10 @@ let renewed = 0;
   if (address.endsWith('/extract')) return new Promise(() => {});
   if (address.endsWith('/voltaflux')) return json({ url: `https://exemple.test/${++renewed}.mp4` });
   if (address.endsWith('/open')) return json({ path: `/${body.url.split('/').pop()}` });
-  if (address.endsWith('/probe')) return json({});
+  if (address.endsWith('/probe')) {
+    body.items.forEach((i: any) => measured.push(`${i.url.split('/').pop()}${body.waitMs < 12000 ? '' : ' après'}`));
+    return json(Object.fromEntries(body.items.map((i: any) => [i.id, body.waitMs < 12000 && measures[i.url] && measures[i.url].slow ? { state: 'pending' } : measures[i.url]])));
+  }
   return Promise.reject(new Error('hors ligne'));
 };
 class Video extends EventTarget {
@@ -72,4 +78,26 @@ test('adresse à usage unique expirée : une neuve à la même position, puis la
   // Deux pannes au même endroit : l'adresse n'y est pour rien.
   same(await read(2405), ['autre.mp4', 2405]);
   player.close();
+});
+
+const size = (height: number, slow = false) => ({ state: 'found', slow, variants: [{ height, codecs: [] }] });
+test('qualité : mesurée et écrite toute seule, une fois par source ; la 4K et un lien muet ne sont pas lancés', async () => {
+  const at = (name: string) => `https://exemple.test/${name}`;
+  found = ['4k', 'muet', 'hd', 'lent'].map((name) => source({ language: 'VF', streamUrl: at(name) })).concat(source({ language: 'VOSTFR', streamUrl: at('vo') }));
+  measures = { [at('4k')]: size(2160), [at('muet')]: { state: 'unreachable' }, [at('hd')]: size(1080), [at('lent')]: size(720, true), [at('vo')]: size(480) };
+  measured = [];
+  const { player, video } = open();
+  while (player.phase === 'loading') await settle(2);
+  same(player.current!.streamUrl, at('hd'));
+  ok(!player.ratings[at('vo')], 'les autres langues attendent la vidéo');
+  video.say('playing');
+  while (player.checking.size) await settle(2);
+  video.say('playing');
+  await settle(5);
+  same(measured.sort(), ['4k', 'hd', 'lent', 'lent après', 'muet', 'vo après']);
+  same([at('lent'), at('vo')].map((id) => player.ratings[id].height), [720, 480]);
+  same(player.ratings[at('muet')].dead, true);
+  same(player.bestQuality(), { name: '4K', ids: [at('4k')] });
+  player.close();
+  measures = {};
 });

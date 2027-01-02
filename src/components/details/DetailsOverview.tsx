@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -64,6 +65,8 @@ export interface DetailsSynopsisBlockProps {
   id: string | null;
   tagline?: string;
   text: string;
+  /** Affiché à la place du texte et du slogan, quand l'anti-spoil les masque. */
+  hidden?: ReactNode;
 }
 
 /**
@@ -71,15 +74,19 @@ export interface DetailsSynopsisBlockProps {
  * dans la ligne d'infos du haut. Sous 768 px le synopsis se lit dans l'image
  * du haut (« Lire la suite ») : le bloc est masqué.
  */
-export function DetailsSynopsisBlock({ mediaType, id, tagline, text }: DetailsSynopsisBlockProps): JSX.Element {
+export function DetailsSynopsisBlock({ mediaType, id, tagline, text, hidden }: DetailsSynopsisBlockProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <div className="hidden md:block">
       <DetailsSectionHeader title={t('details.synopsisTitle')} />
-      {tagline && <p className="mb-3 text-[19px] italic text-white/70">{tagline}</p>}
-      <p className="max-w-[66ch] text-pretty text-[17px] leading-[1.65] text-white/[.88] 2xl:text-[19px]">
-        {text}
-      </p>
+      {hidden ?? (
+        <>
+          {tagline && <p className="mb-3 text-[19px] italic text-white/70">{tagline}</p>}
+          <p className="max-w-[66ch] text-pretty text-[17px] leading-[1.65] text-white/[.88] 2xl:text-[19px]">
+            {text}
+          </p>
+        </>
+      )}
       <DetailsTmdbNote mediaType={mediaType} id={id} className="mt-5" />
     </div>
   );

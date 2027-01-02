@@ -5,15 +5,16 @@ export const LIVE_TV_LAST_CATALOG_KEY = 'movix_live_tv_last_catalog';
 export const withoutFavorites = <T extends { key: string }>(favorites: readonly T[], removed: readonly string[]): T[] =>
   favorites.filter((favorite) => !removed.includes(favorite.key));
 
-/** Liste montrée à l'ouverture : la dernière regardée, sinon la première gratuite, sinon la première. */
+/** Liste montrée à l'ouverture : la dernière regardée, sinon celle du pays, sinon la première accessible. */
 export function startCatalog<T extends { id: string }>(
   catalogs: readonly T[],
   last: string | null,
   isAccessible: (id: string) => boolean,
-  isFree: (id: string) => boolean,
+  home: string,
 ): T | undefined {
   return catalogs.find((catalog) => catalog.id === last && isAccessible(catalog.id))
-    ?? catalogs.find((catalog) => isFree(catalog.id))
+    ?? catalogs.find((catalog) => catalog.id === home)
+    ?? catalogs.find((catalog) => isAccessible(catalog.id))
     ?? catalogs[0];
 }
 

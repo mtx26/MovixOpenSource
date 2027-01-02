@@ -5,6 +5,8 @@ import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Network, Play, Shar
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MotionConfig } from 'framer-motion';
+import { toast } from 'sonner';
+import { episodesUpTo } from '@/components/profile/watchMarks';
 import AddToListMenu from '../components/AddToListMenu';
 import DetailsSkeleton from '../components/skeletons/DetailsSkeleton';
 import { Select } from '@/components/ui/select';
@@ -44,7 +46,7 @@ import {
   DetailsFacts, DetailsHero, DetailsImagesGallery, DetailsInlineLinks, DetailsKeyFigures, DetailsMediaPreview,
   DetailsMetaLine, DetailsMovixRatingValue, DETAILS_CAROUSEL_ALIGN, DETAILS_CAROUSEL_TITLE,
   DetailsPeopleList, DetailsPeopleRow, DetailsPill, DetailsSection, DetailsSectionHeader, DetailsSectionNav,
-  DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
+  DetailsHiddenSynopsis, DetailsStickyBar, DetailsSynopsis, DetailsSynopsisBlock, DetailsTitle, DetailsTmdbNote, DetailsVideoGallery, sortDetailsVideos,
   DetailsVideoModal, DetailsLoadError,
   detailsClassificationPill, detailsHeroImages, detailsImageStats, formatDetailsClock, formatDetailsCount,
   formatDetailsLongDate, formatDetailsRating, scrollToDetailsSection, toDetailsPeople,
@@ -112,7 +114,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { schedule: airingSchedule, now: airingNow } = airing;
   const lists = useTvEpisodeLists(id, tvShow, details.tmdbSeasonsDetails, airing);
   const { seasonsDetails, seasonCards, availableEpisodes, availableSeasons, defaultStartSeason, episodeListKind } = lists;
-  const { watchStatus, toggleSeries, toggleEpisode } = useTvWatchStatus(id, tvShow);
+  const { watchStatus, toggleSeries, toggleEpisode, setEpisodesWatched } = useTvWatchStatus(id, tvShow);
   const anime = useTvAnime({
     id,
     tvShow,
@@ -137,6 +139,8 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const [showMovixRatingInfo, setShowMovixRatingInfo] = useState(false);
   const [showAntiSpoilerModal, setShowAntiSpoilerModal] = useState(false);
   const [showAddToList, setShowAddToList] = useState(false);
+  /** Série dont le résumé masqué a été demandé. */
+  const [shownSynopsisId, setShownSynopsisId] = useState<string | null>(null);
   const [financialStatsMode, setFinancialStatsMode] = useState<'simple' | 'advanced'>('simple');
   const trailerModal = useDetailsModal();
   const videoModal = useDetailsModal<DetailsVideo>();
@@ -364,9 +368,10 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     tvShow.in_production === false && tvShow.status !== 'Ended' && tvShow.status !== 'Canceled' && t('details.productionEndedNote'),
   ].filter(Boolean).join(' ');
   const firstAirDateLong = formatDetailsLongDate(tvShow.first_air_date, language);
-  const synopsisText = shouldHide('episodeOverviews')
-    ? getMaskedContent(tvShow.overview || t('details.noSynopsis'), 'episodeOverviews')
-    : (tvShow.overview || t('details.noSynopsis'));
+  const synopsisText = tvShow.overview || t('details.noSynopsis');
+  const hiddenSynopsis = tvShow.overview && shouldHide('episodeOverviews') && shownSynopsisId !== id
+    ? <DetailsHiddenSynopsis onShow={() => setShownSynopsisId(id)} />
+    : undefined;
 
   // Bouton principal : « Regarder », puis « Reprendre », même pour l'épisode suivant.
   const resumeNames = { episode: resumeData.episodeNumber, season: getSeasonDisplayName(resumeData.seasonNumber, t) };
@@ -447,6 +452,27 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     episode.episode_number,
     tvEpisodeWatchState(id, selectedSeason, episode.episode_number, watchStatus, serverEpisodes),
   ]));
+  // Un épisode à venir ne peut pas être vu. Sans date, il est sorti si la série est terminée.
+  const showEnded = tvShow.status === 'Ended' || tvShow.status === 'Canceled';
+  /** `null` : la saison n'a pas pu être chargée. */
+  const airedOf = (season: number) => {
+    const episodes = seasonsDetails[season]?.episodes;
+    if (!episodes?.length) return null;
+    return episodes.map((episode) => episode.episode_number).filter((number) => {
+      const { kind, date, timestamp } = getEpisodeAiring(season, number);
+      return kind === 'aired' || (showEnded && !date && timestamp === null);
+    });
+  };
+  const airedNumbers = (!animeSeasons && selectedSeason !== null && airedOf(selectedSeason)) || [];
+  const cardNumbers = seasonCards.map((season) => season.season_number);
+  const canMarkUpTo = (episode: number) => selectedSeason !== null && selectedSeason > 0 && airedNumbers.includes(episode)
+    && (airedNumbers.some((number) => number < episode) || cardNumbers.some((number) => number > 0 && number < selectedSeason));
+  const markUpTo = (episode: number) => {
+    const refs = selectedSeason === null ? [] : episodesUpTo(cardNumbers, airedOf, { season: selectedSeason, episode });
+    if (refs) setEpisodesWatched(refs, true);
+    else toast.error(t('details.markSeenUpToFailed'));
+  };
+  const seasonSeen = airedNumbers.length > 0 && airedNumbers.every((number) => watchStates.get(number)?.seen);
   const seenCount = Array.from(watchStates.values()).filter((state) => state.seen).length;
 
   // En grille, la taille de la vignette attend la mesure du conteneur.
@@ -459,14 +485,13 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const episodeItems: TvEpisodeItem[] = effectiveView === 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.slice(0, episodeLimit).map((episode) => toAnimeEpisodeItem(episode, selectedSeason, selectedEpisode, t))
-      : standardEpisodes.slice(0, episodeLimit).map((episode) => toTvEpisodeItem(episode, {
+      : standardEpisodes.slice(0, episodeLimit).map((episode) => ({ ...toTvEpisodeItem(episode, {
         id,
         showName: tvShow.name,
         showImage: tvShow.backdrop_path,
         season: selectedSeason ?? 0,
         selectedEpisode,
         watchState: watchStates.get(episode.episode_number)!,
-        watchStatus,
         airing: getEpisodeAiring(selectedSeason ?? 0, episode.episode_number),
         airingNow,
         antiSpoiler,
@@ -474,7 +499,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
         thumbCssWidth,
         language,
         t,
-      }));
+      }), canMarkUpTo: canMarkUpTo(episode.episode_number) }));
   const dropdownOptions = effectiveView !== 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.map((episode) => {
@@ -656,14 +681,14 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               </a>
             </p>
           ) : null}
-          synopsis={tvShow.overview ? (
+          synopsis={hiddenSynopsis ?? (tvShow.overview ? (
             <DetailsSynopsis
               text={synopsisText}
               tagline={tvShow.tagline}
               moreLabel={t('details.readMore')}
               lessLabel={t('details.collapse')}
             />
-          ) : null}
+          ) : null)}
           actions={(
             <div className="flex flex-col gap-2.5 md:flex-row md:flex-wrap md:gap-3">
               <DetailsButton
@@ -845,6 +870,20 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 </div>
               )}
 
+              {selectedSeason !== null && airedNumbers.length > 0 && (
+                <DetailsButton
+                  size="compact"
+                  icon={<Check aria-hidden="true" className="size-4" />}
+                  onClick={() => setEpisodesWatched(
+                    (seasonSeen ? standardEpisodes.map((episode) => episode.episode_number) : airedNumbers).map((episode) => ({ season: selectedSeason, episode })),
+                    !seasonSeen,
+                  )}
+                  className="mb-1 mt-1.5 md:mb-5 md:mt-0"
+                >
+                  {t(seasonSeen ? 'details.unmarkSeasonSeen' : 'details.markSeasonSeen')}
+                </DetailsButton>
+              )}
+
               {selectedSeason !== null && (episodeCount === 0 ? (
                 <p className="mt-3 rounded-xl border border-white/10 bg-white/[.04] p-4 text-center text-sm text-white/70">
                   {t('details.noEpisodesForSeason')}
@@ -873,8 +912,8 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   expanded={expandedCards}
                   onExpandedChange={(key, open) => setExpandedCards((previous) => ({ ...previous, [key]: open }))}
                   onPlay={(episode) => playEpisode(episode.number)}
-                  onToggleWatched={(episode) => toggleEpisode('episodeWatched', episode.key)}
-                  onToggleWatchlist={(episode) => toggleEpisode('episodeWatchlist', episode.key)}
+                  onToggleWatched={(episode) => toggleEpisode(episode.key)}
+                  onMarkUpTo={(episode) => markUpTo(episode.number)}
                   remaining={Math.max(0, episodeCount - episodeLimit)}
                   onShowMore={() => setEpisodeLimit((limit) => limit + EPISODE_PAGE_SIZE)}
                   backdropUrl={hero.backdropUrl}
@@ -896,7 +935,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
           {/* Aperçu */}
           <DetailsSection id={SECTION.overview}>
             <div className="grid gap-9 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] lg:items-start lg:gap-[72px]">
-              <DetailsSynopsisBlock mediaType="tv" id={id} tagline={tvShow.tagline} text={synopsisText} />
+              <DetailsSynopsisBlock mediaType="tv" id={id} tagline={tvShow.tagline} text={synopsisText} hidden={hiddenSynopsis} />
               <div>
                 <DetailsSectionHeader title={t('details.overviewTab')} className="md:hidden" />
                 <DetailsFacts

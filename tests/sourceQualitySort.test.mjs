@@ -50,20 +50,28 @@ const sortNexus = (items) => mod.sortHostersByPriority(
   { category: 'moviesTv', topLevel: 'nexus_hls' },
 ).map((item) => item.url);
 
-beforeEach(() => store.clear());
+beforeEach(() => { store.clear(); mod.forgetUnknownMeasures(); });
 
-test('« Auto » par défaut : 720p ou plus d’abord, puis l’ordre enregistré', () => {
+test('« Auto » par défaut : la plus haute jusqu’à 1080p, puis l’ordre enregistré', () => {
   assert.equal(currentSort(), 'manual');
   assert.equal(mod.pickAutoSelectedSource(available), 'nexus_hls');
   assert.deepEqual(sortNexus([
     { url: 'a', label: '480p' }, { url: 'b', label: '720p' }, { url: 'c', label: '1080p' }, { url: 'x' },
-  ]), ['b', 'c', 'x', 'a']);
+  ]), ['c', 'b', 'a', 'x']);
   const pick = (...items) => mod.pickAutoSelectedSource(items);
   const low = source('nexus_hls', { language: 'VF', label: '480p' });
   assert.equal(pick(low, source('darkino', { language: 'VF', quality: '1080p' })), 'darkino');
   assert.equal(pick(low, source('darkino', { language: 'VOSTFR', quality: '1080p' })), 'nexus_hls');
   assert.equal(pick(source('nexus_hls', { language: 'VOSTFR', label: '1080p' }), source('darkino', { language: 'VF', quality: '720p' })), 'darkino');
-  // Rien d’annoncé : la première source garde sa place.
+  // La langue écrite dans le libellé seul passe aussi avant la qualité.
+  assert.deepEqual(sortNexus([{ url: 'vostfr', label: 'Ibdov VOSTFR 1080p' }, { url: 'vf', label: 'Ibdov VF 720p' }]), ['vf', 'vostfr']);
+  // La langue de la première n’est pas annoncée : elle garde la main, sauf mauvaise image.
+  const direct = (id, label) => source(id, { url: id, label });
+  const vf = source('darkino', { language: 'VF', quality: '1080p' });
+  assert.equal(pick(direct('nexus_hls', '720p'), vf), 'nexus_hls');
+  assert.equal(pick(direct('nexus_hls', '720p'), direct('mp4', '1080p'), vf), 'mp4');
+  assert.equal(pick(direct('nexus_hls', '480p'), vf), 'darkino');
+  assert.equal(pick(direct('nexus_hls', '4K'), vf), 'darkino');
   assert.equal(pick(source('vodix', { url: 'v' }), source('darkino', { language: 'VF', quality: '1080p' })), 'vodix');
   mod.pinSource('nexus_hls');
   assert.equal(pick(low, source('darkino', { language: 'VF', quality: '1080p' })), 'nexus_hls');
@@ -95,8 +103,8 @@ test('une langue non annoncée passe après la langue préférée, avant une lan
 
 test('la hauteur mesurée prime sur le libellé, un lien illisible passe après', () => {
   setSort('best');
-  mod.rememberHeight('faux-4k', 480);
-  mod.rememberHeight('mort', 0);
+  mod.setMeasure('faux-4k', [480]);
+  mod.setMeasure('mort', 'dead');
   assert.deepEqual(sortNexus([
     { url: 'mort', label: '2160p' }, { url: 'faux-4k', label: '4K' }, { url: 'vrai', label: '720p' },
   ]), ['vrai', 'faux-4k', 'mort']);
@@ -143,7 +151,7 @@ test('qualité maximale : la meilleure sous la limite, sinon la plus basse au-de
   setSort('best');
   mod.setMaxQuality(1080);
   assert.equal(mod.pickAutoSelectedSource(available), 'nexus_hls');
-  mod.rememberHeight('mort', 0);
+  mod.setMeasure('mort', 'dead');
   assert.deepEqual(sortNexus([
     { url: 'mort', label: '1080p' }, { url: '4k', label: '4K' }, { url: '2k', label: '1440p' }, { url: 'x' },
     { url: 'a', label: '720p' }, { url: 'b', label: '1080p' },
@@ -168,6 +176,11 @@ test('un flux à plusieurs hauteurs compte pour celle que la limite laisse lire'
   mod.setMaxQuality(1080);
   assert.equal(mod.playedHeight([480, 2160, 1088]), 1088);
   assert.equal(mod.playedHeight([2160, 1440]), 1440);
+  // Mesuré une seule fois : la limite peut changer ensuite.
+  mod.setMeasure('multi', [480, 1080, 2160]);
+  assert.equal(mod.measuredHeight('multi'), 1080);
+  mod.setMaxQuality(0);
+  assert.equal(mod.measuredHeight('multi'), 2160);
 });
 
 test('la limite reste sur l’appareil et une valeur inconnue est ignorée', () => {
@@ -184,7 +197,7 @@ test('cas partagés avec les applis télé', () => {
     setSort(c.quality);
     mod.setMaxQuality(c.max);
     const items = c.sources.map(({ id, language, height, dead }) => {
-      if (height || dead) mod.rememberHeight(id, dead ? 0 : height);
+      mod.setMeasure(id, dead ? 'dead' : height ? [height] : undefined);
       return { url: id, language: language === 'UNKNOWN' ? undefined : language };
     });
     assert.deepEqual(sortNexus(items), c.expected, c.name);

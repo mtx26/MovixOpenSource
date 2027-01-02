@@ -64,7 +64,6 @@ interface EpisodeItemContext {
   season: number;
   selectedEpisode: number | null;
   watchState: TvEpisodeWatchState;
-  watchStatus: TvWatchStatus;
   airing: EpisodeAiring;
   airingNow: number;
   antiSpoiler: AntiSpoiler;
@@ -77,7 +76,7 @@ interface EpisodeItemContext {
 
 /** Épisode TMDB (ou TVmaze) prêt pour `TvEpisodeList`, anti-spoil appliqué. */
 export function toTvEpisodeItem(episode: TvEpisode, context: EpisodeItemContext): TvEpisodeItem {
-  const { id, showName, showImage, season, selectedEpisode, watchState: state, watchStatus, airing, airingNow, antiSpoiler, sizing, thumbCssWidth, language, t } = context;
+  const { id, showName, showImage, season, selectedEpisode, watchState: state, airing, airingNow, antiSpoiler, sizing, thumbCssWidth, language, t } = context;
   const hideNames = antiSpoiler.shouldHide('episodeNames', state.seen);
   // `still_url` : image TVmaze complète, laissée telle quelle.
   const still = episode.still_path || episode.still_url || showImage;
@@ -114,7 +113,6 @@ export function toTvEpisodeItem(episode: TvEpisode, context: EpisodeItemContext)
     status: state.seen ? 'seen' : state.current ? 'current' : null,
     selected: selectedEpisode === episode.episode_number,
     watched: state.seen,
-    inWatchlist: Boolean(watchStatus.episodeWatchlist[state.key]),
     // Ne pas proposer un rappel dont l'instant est déjà passé.
     alert: reminderAt > airingNow && airing.date && id && showName ? (
       <AlertButton

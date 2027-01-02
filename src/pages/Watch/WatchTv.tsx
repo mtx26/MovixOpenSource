@@ -17,7 +17,7 @@ import { findNextEpisode } from '../../services/nextEpisode';
 import { extractM3u8FromEmbed, extractUqloadFile, extractVidzyM3u8, extractFsvidM3u8, registerServerResolvedSources, type M3u8Result } from '../../utils/extractM3u8';
 import type { SeekStreamingHlsSource } from '../../utils/seekStreamingCandidates';
 import { runExtractionPass, type ExtractionPassResult } from '../../utils/runExtractionPass';
-import { isQualityActive } from '../../utils/sourceQuality';
+import { useBackgroundMeasures } from '../../hooks/useSourceMeasures';
 import { useEnterResume } from '../../hooks/useEnterResume';
 import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
 import { sortByQuality, sortSourcesByQuality } from '../../utils/sourceQualitySort';
@@ -924,6 +924,14 @@ const WatchTv: React.FC = () => {
     missingLanguage,
     !isLoading && !loadingScreenOpen && !showUnreleasedScreen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
   );
+  useBackgroundMeasures([
+    ...(adFreeM3u8Url ? [{ url: adFreeM3u8Url }] : []),
+    ...mp4Sources.map(({ url }) => ({ url, isFile: true })),
+    ...nexusHlsSources.map(({ url }) => ({ url })),
+    ...nexusFileSources.map(({ url }) => ({ url, isFile: true })),
+    ...(canUseBravo ? purstreamSources : []).map(({ url }) => ({ url })),
+    ...darkinoSources.map(({ m3u8 }) => ({ url: m3u8 })),
+  ], !loadingExtractions, videoSource);
   useEnterResume(id, Boolean(embedUrl) && !isLoading && !loadingScreenOpen && !showUnreleasedScreen, seasonNumber, episodeNumber);
 
   // Movix Wrapped 2026 - Track TV viewing time
@@ -2519,10 +2527,7 @@ const WatchTv: React.FC = () => {
                 })),
                 { category: 'moviesTv', topLevel: 'bravo' },
               );
-              const allUnknownBv = !isQualityActive(qualitySort) && sortedBravo.every((s: any) => s.type === 'unknown');
-              const bestBravo = allUnknownBv
-                ? localBravoSources[localBravoSources.length - 1]
-                : sortedBravo[0];
+              const bestBravo = sortedBravo[0];
               console.log(`✅ Selecting BRAVO as default source (HLS) → ${bestBravo.label}`);
               setSelectedSource('bravo');
               setVideoSource(bestBravo.url);
@@ -2782,7 +2787,7 @@ const WatchTv: React.FC = () => {
         };
 
         const { qualitySort } = getSourcePriorityPrefs().categories.moviesTv;
-        const measuring = !isQualityActive(qualitySort) ? null : sortSourcesByQuality({
+        const measuring = sortSourcesByQuality({
           nexus_hls: finalHlsSources,
           bravo: canUseBravo ? localBravoSources : [],
           mp4: fetchedMp4Sources,
@@ -2802,19 +2807,17 @@ const WatchTv: React.FC = () => {
           vodixPromiseRef.current,
           new Promise<VodixSource[]>((resolve) => { window.setTimeout(() => resolve(vodixSourcesRef.current), 4000); }),
         ]);
-        if (measuring) {
-          const sorted = await measuring;
-          finalHlsSources = sorted.nexus_hls;
-          setNexusHlsSources(finalHlsSources);
-          if (canUseBravo) {
-            localBravoSources = sorted.bravo;
-            setPurstreamSources(localBravoSources);
-          }
-          fetchedMp4Sources = sorted.mp4;
-          setMp4Sources(fetchedMp4Sources);
-          vodixSourcesRef.current = sortByQuality(vodixSourcesRef.current, 'vodix');
-          setVodixSources(vodixSourcesRef.current);
+        const sorted = await measuring;
+        finalHlsSources = sorted.nexus_hls;
+        setNexusHlsSources(finalHlsSources);
+        if (canUseBravo) {
+          localBravoSources = sorted.bravo;
+          setPurstreamSources(localBravoSources);
         }
+        fetchedMp4Sources = sorted.mp4;
+        setMp4Sources(fetchedMp4Sources);
+        vodixSourcesRef.current = sortByQuality(vodixSourcesRef.current, 'vodix');
+        setVodixSources(vodixSourcesRef.current);
         const vodixAvailable = vodixReady.length > 0 && vodixSourcesRef.current.length > 0;
 
         let uqloadPromoted = false;

@@ -4,6 +4,7 @@ import * as http from 'http';
 import * as os from 'os';
 import * as path from 'path';
 import { AddressInfo } from 'net';
+import { Probe } from '../shared/types';
 import { ApiHostResolver } from './apiHost';
 import { ExtractorRuntime, ExtractorScripts } from './extractor';
 import { CookieJar, currentUrl, fetchAll, setUrlRewriter, text } from './http';
@@ -61,6 +62,10 @@ function readJson(req: http.IncomingMessage): Promise<any> {
 
 type Handler = (body: any, res: http.ServerResponse, prefix: string) => Promise<any>;
 
+/** Au-delà, un lien ne répond pas. */
+const LINK_MS = 12000;
+const probing: { [url: string]: Promise<Probe> } = {};
+
 const handlers: { [name: string]: Handler } = {
   /** [accepted] : domaines acceptés sur la télé. `proposed` : domaine inconnu, à accepter ou non. */
   ping: async (b) => {
@@ -103,9 +108,15 @@ const handlers: { [name: string]: Handler } = {
 
   voltaflux: async (b) => ({ url: await resolveVoltaflux(b.request, String(b.deviceId || 'webos')) }),
 
+  // Un lien plus lent que l'attente reste `pending` : sa mesure continue, et la demande suivante la rejoint.
   probe: async (b) => {
     const out: any = {};
-    await Promise.all((b.items || []).map(async (i: any) => (out[i.id] = await probe(i.url, i.headers || {}, i.kind, b.timeoutMs || 3500))));
+    await Promise.all((b.items || []).map(async (i: any) => {
+      const job = probing[i.url] || (probing[i.url] = probe(i.url, i.headers || {}, i.kind, LINK_MS));
+      const done = () => delete probing[i.url];
+      job.then(done, done);
+      out[i.id] = await Promise.race([job, new Promise((ok) => setTimeout(() => ok({ state: 'pending' }), b.waitMs || LINK_MS + 1000))]);
+    }));
     return out;
   },
 

@@ -34,9 +34,12 @@ import {
 } from '../utils/extractionPrefs';
 import { isExtensionAvailable, fetchFromExtension } from '../utils/extensionProxy';
 import { isUserVip } from '../utils/authUtils';
+import { toast } from 'sonner';
 import { copyText } from '../utils/clipboard';
+import { problemOf } from '../utils/parentalCode';
+import { useParentalCode } from '../context/ParentalCodeContext';
 import { unsubscribeFromPush } from '../services/pushNotificationService';
-import { endSession, getResolvedAccountContext, sendPendingSync, setPendingAuthLink } from '../utils/accountAuth';
+import { endSession, getResolvedAccountContext, leaveEndedSession, sendPendingSync, setPendingAuthLink } from '../utils/accountAuth';
 import {
   formatStorageBytes,
   getAllLocalStorageEntries,
@@ -418,6 +421,8 @@ const SettingsPage: React.FC = () => {
   const navigate = useNavigate();
   const contentRef = useRef<HTMLDivElement>(null);
   const { t, i18n } = useTranslation();
+  const { hasCode, setHasCode, askCode } = useParentalCode();
+  const collectionCode = useRef<string>();
   const movieReleaseWarningsEnabled = useMovieReleaseWarnings();
   const { effectivePrefs } = useLightMode();
   const {
@@ -879,9 +884,7 @@ const SettingsPage: React.FC = () => {
       setCurrentSessionId(storedSessionId);
     } catch (err: unknown) {
       if (axios.isAxiosError(err) && err.response?.status === 401) {
-        endSession();
-        sessionStorage.clear();
-        window.location.href = '/';
+        leaveEndedSession();
         return;
       }
       console.error('Error loading sessions:', err);
@@ -1108,9 +1111,12 @@ const SettingsPage: React.FC = () => {
     window.dispatchEvent(new CustomEvent('screensaver_settings_changed'));
   };
 
-  const handleDataCollectionToggle = () => {
+  const handleDataCollectionToggle = async () => {
     if (dataCollection) {
-      // Disabling → show confirmation
+      // Efface le Wrapped de tout le compte : le serveur demande le code parental.
+      const code = hasCode ? await askCode() : undefined;
+      if (code === null) return;
+      collectionCode.current = code;
       setShowDataCollectionConfirm(true);
     } else {
       // Re-enabling
@@ -1120,24 +1126,32 @@ const SettingsPage: React.FC = () => {
   };
 
   const confirmDisableDataCollection = async () => {
-    setDataCollection(false);
-    localStorage.setItem('privacy_data_collection', 'false');
-    setRecommendationsDisabled(true);
-    localStorage.setItem('settings_disable_recommendations', 'true');
     setShowDataCollectionConfirm(false);
 
     // Delete wrapped data on the backend
     try {
       const authToken = localStorage.getItem('auth_token');
       if (authToken) {
-        await fetch(`${API_URL}/api/wrapped/data`, {
-          method: 'DELETE',
-          headers: { 'Authorization': `Bearer ${authToken}` },
+        await axios.delete(`${API_URL}/api/wrapped/data`, {
+          headers: { Authorization: `Bearer ${authToken}` },
+          data: { parentalCode: collectionCode.current },
         });
       }
-    } catch {
+    } catch (error) {
+      const refused = axios.isAxiosError(error) ? String(error.response?.data?.code ?? '') : '';
+      if (refused.startsWith('PARENTAL_')) {
+        // Code créé depuis sur un autre appareil : le prochain essai le demandera.
+        if (refused === 'PARENTAL_CODE_REQUIRED') setHasCode(true);
+        toast.error(t(problemOf(error)));
+        return;
+      }
       // Silent fail — non-critical
     }
+
+    setDataCollection(false);
+    localStorage.setItem('privacy_data_collection', 'false');
+    setRecommendationsDisabled(true);
+    localStorage.setItem('settings_disable_recommendations', 'true');
   };
 
   const handleHistoryToggle = () => {

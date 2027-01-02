@@ -101,7 +101,7 @@
     <string name="playback_version">Preferred version</string>
     <string name="playback_version_body">Used to pick the source when a movie or an episode starts.</string>
     <string name="playback_quality">How the source is picked at launch</string>
-    <string name="playback_quality_body">Best and Lowest first measure the sources of the preferred version.</string>
+    <string name="playback_quality_body">Your preferred version first. Auto then takes the highest quality up to 1080p; 4K only starts by itself when there is nothing else.</string>
     <string name="playback_quality_manual">Auto</string>
     <string name="playback_quality_best">Best quality</string>
     <string name="playback_quality_lowest">Lowest quality</string>

@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { useTranslation } from 'react-i18next';
 import axios from 'axios';
-import { Dices, Star, Calendar, RotateCcw, Info, ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
+import { Bookmark, Dices, Star, Calendar, RotateCcw, Info, ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
 import type confettiType from 'canvas-confetti';
 import { toast } from 'sonner';
@@ -1301,10 +1301,10 @@ const RoulettePage: React.FC = () => {
 
                       <motion.button whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} onClick={toggleWatchlist}
                         className={`flex items-center gap-2 px-4 py-2.5 rounded-[14px] transition-all ${starred
-                          ? 'bg-yellow-500/10 border border-yellow-400/20 text-yellow-400'
+                          ? 'bg-white/10 border border-white/10 text-white'
                           : 'bg-white/5 border border-white/10 text-white/60 hover:bg-white/10'}`}>
                         <motion.div key={starred ? 'on' : 'off'} initial={{ scale: 0.3, rotate: -45 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 500, damping: 15 }}>
-                          <Star className={`w-4 h-4 transition-[color,opacity] ${(starred ? "text-yellow-400 opacity-100" : "text-white opacity-60")}`} fill={starred ? 'currentColor' : 'none'} />
+                          <Bookmark className={`w-4 h-4 transition-[color,opacity] ${(starred ? "text-red-500 opacity-100" : "text-white opacity-60")}`} fill={starred ? 'currentColor' : 'none'} />
                         </motion.div>
                       </motion.button>
 

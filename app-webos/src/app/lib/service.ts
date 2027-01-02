@@ -145,8 +145,8 @@ export const address = async (url: string) => (await call<{ url: string }>('addr
 export const embedTypes = (urls: string[]) => call<{ [url: string]: string }>('embedTypes', { urls });
 export const extract = (url: string) => call<ExtractionResult>('extract', { url });
 export const voltaflux = (request: SourceRequest, deviceId: string) => call<{ url: string | null }>('voltaflux', { request, deviceId });
-export const probe = (items: Array<{ id: string; url: string; headers: any; kind: string }>, timeoutMs: number) =>
-  call<{ [id: string]: Probe }>('probe', { items, timeoutMs });
+export const probe = (items: Array<{ id: string; url: string; headers: any; kind: string }>, waitMs: number) =>
+  call<{ [id: string]: Probe }>('probe', { items, waitMs });
 export const openMedia = async (url: string, headers: any, kind: string) => base + (await call<{ path: string }>('open', { url, headers, kind })).path;
 export const subtitleText = async (url: string, headers: any) => (await call<{ text: string }>('subtitles', { url, headers })).text;
 export const trailerUrl = async (key: string) => `${await connect()}/trailer/${key}`;

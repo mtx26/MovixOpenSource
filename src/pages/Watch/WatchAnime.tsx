@@ -22,7 +22,8 @@ import { playerNotice } from '../../utils/playerNotice';
 import { isLanguageMissing } from '../../utils/missingLanguage';
 import type { MissingLanguage } from '../../utils/sourceAutoSelect';
 import { useMissingLanguageNotice } from '../../hooks/useMissingLanguageNotice';
-import { measureDirectSources } from '../../utils/sourceQualitySort';
+import { directAnimeProbes, measureDirectSources } from '../../utils/sourceQualitySort';
+import { useBackgroundMeasures, useMeasuredQuality } from '../../hooks/useSourceMeasures';
 import { nextAnimeSource, orderAnimeSources } from '../../utils/animeSources';
 import { pickAutoSelectedLanguage, sortHostersByPriority } from '../../utils/sourceAutoSelect';
 import { detectHoster, toCanonicalHosterDomain, getHosterDisplayName } from '../../utils/hosterRegistry';
@@ -213,6 +214,12 @@ const calculateTitleSimilarity = (title1: string, title2: string): number => {
 };
 
 /** Le tri par qualité vaut pour tout ce qui se regarde, comme sur les télés. */
+/** Qualité mesurée, sinon celle annoncée ; « Auto » n'annonce rien. */
+const AnimeQuality = ({ source }: { source: VideoSource }) => {
+  const quality = useMeasuredQuality(source.url) ?? (source.quality === 'Auto' ? null : source.quality);
+  return quality ? <> • {quality}</> : null;
+};
+
 const animeQualitySort = () => getSourcePriorityPrefs().categories.moviesTv.qualitySort;
 
 const WatchAnime: React.FC = () => {
@@ -338,6 +345,7 @@ const WatchAnime: React.FC = () => {
   const [missingLanguage, setMissingLanguage] = useState<MissingLanguage | null>(null);
   useMissingLanguageNotice(missingLanguage, !loading && !loadingScreenOpen);
 
+  useBackgroundMeasures(directAnimeProbes(videoSources), !isInitialLoad, hlsPlayerSrc);
   useEnterResume(id, Boolean(embedUrl) && !showHLSPlayer && !loading, Number(season), Number(episode));
 
   // Movix Wrapped 2026 - Track anime viewing time
@@ -1469,7 +1477,7 @@ const WatchAnime: React.FC = () => {
                                 {selectedSource.player}
                               </p>
                               <p className="text-gray-400 text-xs">
-                                {selectedSource.language?.toUpperCase()} • {selectedSource.quality}
+                                {selectedSource.language?.toUpperCase()}<AnimeQuality source={selectedSource} />
                                 {selectedSource.isM3u8 && <span className="ml-1 text-green-400">• HLS</span>}
                               </p>
                             </div>
@@ -1504,7 +1512,7 @@ const WatchAnime: React.FC = () => {
                                   {source.player}
                                 </span>
                                 <span className="text-xs text-gray-400">
-                                  {source.language?.toUpperCase()} • {source.quality}
+                                  {source.language?.toUpperCase()}<AnimeQuality source={source} />
                                   {source.isM3u8 && <span className="ml-1 text-green-400">HLS</span>}
                                 </span>
                               </div>

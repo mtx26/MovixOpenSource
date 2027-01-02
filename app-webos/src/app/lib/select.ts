@@ -70,11 +70,7 @@ export function groups(list: Source[], limit: MaxQuality = 0): Array<{ provider:
   }).filter((g) => g.sources.length);
 }
 
-/** Classe de qualité la plus proche : 972 → 1080p, 2160 → 4K. */
-export function quality(h: number): string {
-  const c = [2160, 1440, 1080, 720, 576, 480, 360, 240].reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));
-  return c === 2160 ? '4K' : `${c}p`;
-}
+export { qualityName as quality } from '../../../../src/utils/qualityRule';
 /** Nom courant d'un codec, pour les messages. */
 export function codecName(codec: string): string {
   const names: Array<[RegExp, string]> = [[/^(hvc|hev)/, 'HEVC'], [/^avc/, 'H.264'], [/^(dvh|dva)/, 'Dolby Vision'], [/^av01/, 'AV1'], [/^vp0?9/, 'VP9'], [/^ac-3/, 'Dolby Digital'], [/^ec-3/, 'Dolby Digital Plus'], [/^dts/i, 'DTS'], [/^mp4a/, 'AAC']];
@@ -114,10 +110,7 @@ export function rate(p: Probe | undefined, ok: (codec: string) => boolean = supp
   const height = heights.length ? playedHeight(heights, good.length ? limit : 0) : null;
   return { height, missing: good.length ? [] : missing(p.variants[0]) };
 }
-/**
- * Même langue : 720p et plus d'abord, qualité inconnue, basse qualité, puis ce que la télé ne sait pas lire.
- * `best` ou `lowest` rangent toutes les hauteurs connues ; au-dessus de [limit], la plus basse d'abord, après les autres.
- */
+/** La langue, puis la qualité selon [quality] et [limit] (`qualityRule.ts`) ; ce que la télé ne sait pas lire en dernier. */
 export function byQuality(list: Source[], ratings: { [id: string]: Rating }, prefer: Lang, quality: QualitySort = 'manual', limit: MaxQuality = 0): Source[] {
   return sortBy(list, (s) => {
     const r = ratings[s.id];

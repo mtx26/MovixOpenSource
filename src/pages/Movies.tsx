@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import HeroSlider from '../components/HeroSlider';
 import CatalogRows from '../components/CatalogRows';
 import CatalogSkeleton from '../components/skeletons/CatalogSkeleton';
+import CatalogFiltersButton from '../components/CatalogFiltersButton';
 import EmblaCarouselGenres from '../components/EmblaCarouselGenres';
 import CarouselTitle from '../components/CarouselTitle';
 import { Compass, WifiOff } from 'lucide-react';
@@ -158,6 +159,7 @@ const Movies = () => {
       </div>
 
       <div className={`w-full bg-black py-6 relative mt-8 z-[20] ${DETAILS_GRID}`}>
+        <CatalogFiltersButton mediaType="movie" />
         <EmblaCarouselGenres title={genresTitle} items={genreItems.map((genre) => ({ ...genre, name: genreName(t, genre.id) }))} />
       </div>
 

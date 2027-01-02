@@ -1,4 +1,8 @@
 {
+  "likes": {
+    "failed": "Your vote didn't go through. Try again.",
+    "signIn": "Sign in to vote."
+  },
   "movieVersions": {
     "encore": "Encore",
     "watchVersion": "Watch the {{version}} version",
@@ -1054,6 +1058,10 @@
     }
   },
   "details": {
+    "markSeenUpToFailed": "A season couldn't be loaded. Nothing was marked.",
+    "markSeenUpTo": "Mark watched up to here",
+    "unmarkSeasonSeen": "Mark season as unwatched",
+    "markSeasonSeen": "Mark season as watched",
     "person": {
       "about": "About",
       "knownFor": "Known for",
@@ -1981,11 +1989,6 @@
     "voSubtitledFr": "OV Subtitled FR",
     "unknownLang": "Unknown",
     "sourcesPremiumHLS": "Premium HLS Sources",
-    "qualityCheck": "Check quality",
-    "qualityCheckTitle": "Check the quality of all links",
-    "qualityCheckWarning": "This can take a while",
-    "qualityCheckConfirm": "Confirm",
-    "qualityCheckDone": "Quality check complete",
     "streamQuality": "Video quality",
     "qualityAuto": "Auto",
     "qualityPlaying": "Playing: {{quality}}",
@@ -1994,6 +1997,7 @@
     "seekStreamingNumber": "SeekStreaming {{number}}",
     "serverNumber": "Server {{number}}",
     "sourceFailed": "This source doesn't work, trying the next one…",
+    "sourceNotResponding": "Not responding",
     "embedPlayers": "Embed Players",
     "voVostfrPlayer": "VO/VOSTFR Player {{n}}",
     "voVostfrPlayers": "VO/VOSTFR Players",
@@ -2411,23 +2415,23 @@
     "episodeNotFoundInSeason": "Episode {{episode}} not found in season {{season}}. This season has {{maxEpisodes}} episodes.",
     "seasonNotFound": "Season {{season}} not found. Available seasons: {{availableSeasons}}",
     "estimatedBitrateTooltip": "Bitrate is estimated from file size (content-length) and stream duration. This is an approximate value.",
-    "lumediaAdFreeSource": "🔥 Lumedia (ad-free)",
-    "lumediaAdFreePlayer": "✅ Lumedia player (ad-free)",
-    "nightflixSource": "🔥 Nightflix ({{count}})",
-    "nexusSource": "🚀 Nexus ({{count}})",
-    "bravoSource": "🎬 Bravo ({{count}})",
+    "lumediaAdFreeSource": "Lumedia (ad-free)",
+    "lumediaAdFreePlayer": "Lumedia player (ad-free)",
+    "nightflixSource": "Nightflix ({{count}})",
+    "nexusSource": "Nexus ({{count}})",
+    "bravoSource": "Bravo ({{count}})",
     "vodixSource": "Vodix ({{count}})",
-    "frembedPlayer": "🎬 Frembed player",
-    "movixPlayer": "🌟 Movix player {{n}}",
-    "movixPlayerDomain": "🌟 {{domain}} · Movix player {{n}}",
-    "seekStreamingPlayer": "🌟 SeekStreaming {{n}}",
-    "omegaPlayers": "🎬 Omega players ({{count}})",
-    "multiPlayers": "🎬 Multi players ({{count}})",
-    "fstreamPlayers": "🎬 FStream players ({{count}})",
-    "lynxPlayers": "🦁 Lynx players ({{count}})",
-    "j1fPlayers": "🎬 1jour1film players ({{count}})",
-    "swiftflowPlayers": "⚡ SwiftFlow players ({{count}})",
-    "swiftfluxSource": "⚡ SwiftFlux",
+    "frembedPlayer": "Frembed player",
+    "movixPlayer": "Movix player {{n}}",
+    "movixPlayerDomain": "{{domain}} · Movix player {{n}}",
+    "seekStreamingPlayer": "SeekStreaming {{n}}",
+    "omegaPlayers": "Omega players ({{count}})",
+    "multiPlayers": "Multi players ({{count}})",
+    "fstreamPlayers": "FStream players ({{count}})",
+    "lynxPlayers": "Lynx players ({{count}})",
+    "j1fPlayers": "1jour1film players ({{count}})",
+    "swiftflowPlayers": "SwiftFlow players ({{count}})",
+    "swiftfluxSource": "SwiftFlux",
     "swiftflux": {
       "adTitle": "This player needs one more ad",
       "adDescription": "SwiftFlux comes from a partner that requires an extra ad to open. Open it, then come back here: playback unlocks right after.",
@@ -2589,6 +2593,7 @@
     "searchError": "The search didn't go through. Try again in a moment."
   },
   "auth": {
+    "sessionEnded": "Your session was removed or has expired. Sign in again.",
     "login": "Login",
     "register": "Sign Up",
     "logout": "Logout",
@@ -2800,7 +2805,7 @@
     "serverSilent": "The Movix server isn't responding. Try again in a moment.",
     "loadingProfiles": "Loading profiles...",
     "deleteProfileConfirm": "Delete this profile?",
-    "deleteProfileWarning": "Are you sure you want to delete this profile? This action is irreversible.",
+    "deleteProfileWarning": "“{{name}}”, its history and lists will be erased everywhere.",
     "profilePhoto": "Profile photo",
     "username": "Username",
     "enterName": "Enter a name",
@@ -2828,8 +2833,8 @@
       "subtitles": "Subtitles",
       "performance": "Performance",
       "language": "Language",
-      "vip": "VIP",
-      "sessions": "Sessions",
+      "vip": "VIP key",
+      "sessions": "Active sessions",
       "accounts": "Linked accounts",
       "privacy": "Privacy",
       "data": "Data",
@@ -3154,11 +3159,11 @@
     "disableHistory": "Disable watch history",
     "disableHistoryDesc": "Prevent automatic saving of movies and shows you watch to your history.",
     "disableHistoryConfirmTitle": "Disable history?",
-    "disableHistoryConfirmDesc": "Warning: this action will permanently delete all your current watch history. This cannot be undone.",
-    "disableHistoryConfirm": "Delete and disable",
+    "disableHistoryConfirmDesc": "Your “Continue watching” list is cleared, and what you watch next is no longer remembered.",
+    "disableHistoryConfirm": "Clear and turn off",
     "disableHistoryCancel": "Cancel",
     "returnFinishedSeries": "Bring back finished shows",
-    "returnFinishedSeriesDesc": "When a new episode of a show you watched to the end airs, the show comes back to “Your History” on the home page and is no longer marked as watched.",
+    "returnFinishedSeriesDesc": "When a new episode of a show you watched to the end airs, the show comes back to “Continue watching” on the home page and is no longer marked as watched.",
     "disableNotifications": "Disable inbox",
     "disableNotificationsDesc": "Stop receiving notifications in your Movix inbox (likes, comments, replies, reports, etc.).",
     "hideCommentsSection": "Hide comments section",
@@ -3471,7 +3476,7 @@
         "lowest": "Lowest quality"
       },
       "qualitySortHint": {
-        "manual": "Your preferred version first, then a source in 720p or higher. The source order below breaks ties.",
+        "manual": "Your preferred version first, then the highest quality up to 1080p. The source order below breaks ties.",
         "best": "Best and Lowest first measure the sources of the preferred version.",
         "lowest": "Best and Lowest first measure the sources of the preferred version."
       },
@@ -3578,6 +3583,9 @@
     }
   },
   "lists": {
+    "copyFailed": "Couldn't copy the list.",
+    "copiedToMine": "Added",
+    "copyToMine": "Copy to my lists",
     "unreachable": "Can't load lists",
     "addToList": "Add to a list",
     "removeFromList": "Remove from list",
@@ -3933,6 +3941,7 @@
     "wrapped": "The year in review has no age ratings, so it's hidden for restricted profiles."
   },
   "watchParty": {
+    "kickConfirm": "Remove {{name}} from the room?",
     "title": "WatchParty",
     "create": "Create a WatchParty",
     "join": "Join",
@@ -4136,7 +4145,7 @@
     "connectionError": "Unable to connect to server ({{message}}). Attempting to reconnect... If it keeps happening, go to movix.online.",
     "hostRole": "Host",
     "coHostRole": "Co-Host",
-    "revokeControl": "Revoke control",
+    "revokeControl": "Take back the controls",
     "linkCopiedSuccess": "Link copied successfully!",
     "inviteFriends": "Invite friends",
     "pauseTimerChooseDuration": "Each participant chooses a duration, and the pause will be set to the median of votes.",
@@ -4175,7 +4184,7 @@
     "yourMessage": "Your message...",
     "invitationCode": "Invite code",
     "youLabel": "(You)",
-    "kickFromParty": "Remove from WatchParty",
+    "kickFromParty": "Remove from the room",
     "openChat": "Open chat",
     "pauseTimerTitle": "Pause timer",
     "pauseHostDesc": "Choose the pause duration. The video will resume automatically.",
@@ -4281,7 +4290,7 @@
     "server": "Server",
     "castToChromecast": "Cast to Chromecast",
     "castViaAirplay": "Cast via AirPlay",
-    "watchFavoriteChannels": "Watch your favorite channels live",
+    "watchFavoriteChannels": "Watch your channels live.",
     "streamDisclaimer": "We don't host or control these streams — no need to yell at us if it lags 😅",
     "searchChannel": "Search a channel...",
     "countries": {
@@ -4313,7 +4322,7 @@
     "noServersFound": "No servers available at the moment.",
     "upcomingServersNote": "Streaming servers will be available a few minutes before the match starts.",
     "freeSource": "🆓 northlive (Free)",
-    "freeModeOtherSources": "Northlive, Vavoo and the embedded Streamed player are free. Other players require VIP, the extension or the mobile app.",
+    "freeModeOtherSources": "Channels by country, Northlive and the embedded Streamed player are free. Other players require VIP, the extension or the mobile app.",
     "mobileApp": "App",
     "matchesCatalogSource": "👑 Matches catalog",
     "loadChannelsError": "Channels unavailable",
@@ -6926,6 +6935,7 @@
     "fullSeasonBadge": "Full season"
   },
   "antiSpoiler": {
+    "showOverview": "Show overview",
     "title": "Anti-Spoiler Settings",
     "enable": "Enable anti-spoiler",
     "description": "Hides information about unwatched episodes",
@@ -7198,19 +7208,12 @@
     },
     "history": {
       "stats": {
-        "inProgress": "In progress",
-        "finished": "Watched",
-        "watched": "Watch time",
-        "movies": "Movies seen",
-        "episodes": "Episodes seen",
-        "fromPositions": "{{time}} based on where you stopped"
-      },
-      "watchedInfo": {
-        "open": "How this time is counted",
-        "title": "Two ways to count",
-        "tracked": "The big number is the real time spent in the player.",
-        "positions": "The small one adds up where you stopped in each movie and episode: it grows when you skip ahead or resume somewhere else, and doesn't count rewatches.",
-        "ok": "Got it"
+        "moviesSeen_one": "movie watched",
+        "moviesSeen_other": "movies watched",
+        "series_one": "series",
+        "series_other": "series",
+        "hours": "{{hours}} h",
+        "inYear": "in {{year}}"
       },
       "untitled": "Unknown title",
       "watchedMark": "Watched",
@@ -7416,6 +7419,7 @@
       "viewAllMovies": "View all movies"
     },
     "sharing": {
+      "failed": "That didn't work. Try again.",
       "publicCatalog": "Public catalog",
       "sharedByCode": "Shared by code",
       "copied": "Copied!",
@@ -7427,7 +7431,7 @@
       "shareByCode": "Share by code",
       "delete": "Delete",
       "listEmpty": "This list is empty",
-      "listEmptyDesc": "Add movies, TV shows and sagas to this list to find them here."
+      "listEmptyDesc": "Add a title from its page, with the “List” button."
     },
     "customLists": {
       "title": "My lists",
@@ -8678,7 +8682,7 @@
     "title": "Connect your TV",
     "subtitle": "Link the Movix TV app to your account.",
     "backHome": "Back to home",
-    "defaultDeviceName": "your TV",
+    "defaultDeviceName": "your device",
     "footer": "The code is shown on your TV, in Settings > Account. It changes every 10 minutes.",
     "tv": {
       "title": "Connect this TV",
@@ -8697,15 +8701,15 @@
     },
     "codeBoxLabel": "Character {{index}} of {{total}}",
     "login": {
-      "description": "Sign in to your Movix account first. Then come back here to link your TV.",
+      "description": "Sign in to your Movix account first. Then you come back here to link your device.",
       "codeKept": "Code saved:",
       "discord": "Sign in with Discord",
       "google": "Sign in with Google",
       "bip39": "Secret phrase"
     },
     "code": {
-      "label": "TV code",
-      "prompt": "Enter the code shown on your TV.",
+      "label": "Device code",
+      "prompt": "Type the code shown on the device to link.",
       "hint": "5 characters, letters and numbers.",
       "checking": "Checking the code…",
       "expiresIn_one": "Code valid for {{count}} more minute.",
@@ -8713,21 +8717,21 @@
     },
     "confirm": {
       "question": "Connect {{name}}?",
-      "profileLabel": "Profile to use on the TV",
+      "profileLabel": "Profile to use on this device",
       "profilesLoading": "Loading profiles…",
       "noProfiles": "No profile found on this account.",
-      "cta": "Connect the TV",
+      "cta": "Connect",
       "linking": "Connecting…"
     },
     "success": {
-      "title": "Your TV is connected.",
-      "subtitle": "You can put your phone down.",
-      "sessionsHint": "It shows up in your sessions, in Settings. Remove it there to sign it out.",
+      "title": "You're connected.",
+      "subtitle": "Go back to the device you just linked.",
+      "sessionsHint": "It appears in your active sessions, in Settings. Remove it there to disconnect it.",
       "home": "Back to home",
-      "another": "Connect another TV"
+      "another": "Connect another device"
     },
     "errors": {
-      "code_invalid": "This code is invalid or has expired. Check the code shown on your TV.",
+      "code_invalid": "This code is invalid or has expired. Check the code shown on the device.",
       "profile_not_owned": "This profile isn't on your account. Pick another one.",
       "too_many_attempts": "Too many attempts. Wait a few minutes, then try again.",
       "unauthorized": "Your session has expired. Sign in again to continue.",
@@ -9745,7 +9749,7 @@
     "prioriteSources": {
       "title": "Source priority",
       "heroSub": "Reorder sources and hosters, pin your favorites, create custom hosters with regex.",
-      "introBody": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and picks one: your preferred language first, then a source in 720p or higher. The source order breaks ties, and a pinned source goes first. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home.",
+      "introBody": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and picks one: your preferred language first, then the highest quality up to 1080p. The source order breaks ties, and a pinned source goes first. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home.",
       "whereTitle": "Where to find it",
       "whereBody": "Go to Settings → Priority. Two tabs: Movies & Series on one side, Anime on the other (anime is sorted by language: VF, VOSTFR, VJ, VA…). Each tab has a Sources list (top-level) and a Hoster Order list (Voe, Uqload, etc.).",
       "stepsTitle": "The 4 main actions",

@@ -1,7 +1,7 @@
 import Hls from 'hls.js';
 import { playheadPosition } from '../../../../src/utils/playheadPosition';
 import { AnimeTarget, Lang, MediaType, Source, SourceRequest, Subtitle } from '../../shared/types';
-import { playedHeight } from '../../../../src/utils/qualityRule';
+import { launchLimit, playedHeight } from '../../../../src/utils/qualityRule';
 import * as account from '../lib/account';
 import * as anime from '../lib/anime';
 import { allows, limit } from '../lib/age';
@@ -46,11 +46,13 @@ export interface Segment {
 export type SubChoice = { kind: 'off' } | { kind: 'file'; track: Subtitle } | { kind: 'stream'; id: number };
 
 /** Mesure de la qualité d'une source ; `down` : ne répond pas, `unknown` : non annoncée. */
-export type Quality = 'checking' | 'down' | 'unknown' | select.Rating;
 
 /** Décalage des sous-titres gardé pour la dernière vidéo réglée, comme sur le site. */
 const OFFSET = 'tv_sub_offset';
 const START_MS = 45000;
+/** Attente au plus avant de lancer la vidéo, puis par lien : les mêmes que sur le site. */
+const LAUNCH_MS = 4000;
+const LINK_MS = 12000;
 /** Deux pannes plus proches que ça (secondes) : c'est la source, pas son adresse. */
 const RENEW_GAP = 30;
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -75,8 +77,6 @@ export class Player {
   phase: 'loading' | 'playing' | 'none' | 'blocked' | 'unchecked' = 'loading';
   /** Codecs que la télé ne sait pas lire dans la source lancée. */
   unsupported: string[] = [];
-  qualities: { [id: string]: Quality } = {};
-  qualityCheck: { running: boolean; done: number; total: number } | null = null;
   /** Langue des sous-titres listés ; `null` : toutes. */
   subLang: string | null = null;
   translateTo: string | null = null;
@@ -87,8 +87,10 @@ export class Player {
   failed = new Set<string>();
   /** Parmi elles, celles dont la vidéo n'existe plus chez l'hébergeur. */
   gone = new Set<string>();
-  /** Lecteurs en cours de vérification, liste des sources ouverte. */
+  /** Sources dont la mesure est en cours ou attend son tour. */
   checking = new Set<string>();
+  private toMeasure: Source[] = [];
+  private measuring = 0;
   extracting: string | null = null;
   current: Source | null = null;
   notice = '';
@@ -258,7 +260,7 @@ export class Player {
     Object.assign(this, {
       target, phase: 'loading', loadingText: 'player_loading', sources: [], device: [], ratings: {}, failed: new Set(), gone: new Set(), checking: new Set(), current: null, position: 0, duration: 0, buffered: 0,
       subtitle: '', sub: { kind: 'off' }, subOffset: this.keptOffset(target), searched: [], segments: [], next: null, volume: null, episodeTitle: '', ended: false, asked: false, subManual: false, subKept: null, cues: [], height: 0, extracting: null,
-      reason: '', picked: null, unsupported: [], qualities: {}, qualityCheck: null,
+      reason: '', picked: null, unsupported: [], toMeasure: [], measuring: 0,
     });
     this.extractions.clear();
     this.changed();
@@ -326,28 +328,26 @@ export class Player {
 
     const list = select.playable(all, this.prefer);
     await this.setDevice(all);
-    const candidates = select.toProbe(list, tv);
-    const probes = candidates.length
-      ? await service.probe(candidates.map((s) => ({ id: s.id, url: s.streamUrl!, headers: s.headers, kind: s.kind })), 3000).catch(() => ({} as any))
-      : {};
+    const late = await this.measure(select.toProbe(list, tv), LAUNCH_MS);
     if (!alive()) return;
-    candidates.forEach((s) => {
-      const p = probes[s.id];
-      const r = byQuality && (!p || p.state === 'unreachable') ? { height: null, missing: [], dead: true } : select.rate(p, undefined, max);
-      if (r) this.ratings[s.id] = r;
+    late.forEach((s) => this.checking.add(s.id));
+    this.measure(late, LINK_MS).then(() => {
+      if (!alive()) return;
+      late.forEach((s) => this.checking.delete(s.id));
+      this.changed();
     });
     this.sources = select.byQuality(list, this.ratings, this.prefer, quality, max);
     const saved = library.progress(this.key);
     const start = saved && !library.finished(saved) ? saved.position : 0;
     const first = select.pick(this.sources, tv);
-    const lang = first && select.extractFirst(first.language, select.overLimit(first, this.ratings, max), this.prefer, this.device.map((s) => s.language));
+    const lang = first && select.extractFirst(first.language, select.overLimit(first, this.ratings, launchLimit(quality, max)), this.prefer, this.device.map((s) => s.language));
     if (first && !(lang && (await this.playExtracted(start, (s) => s.language === lang, 1)))) {
       if (alive()) this.play(first, start);
     } else if (!first && !(await this.playExtracted(start))) {
       await loading;
       if (!alive() || this.phase === 'playing') return;
-      const late = select.pick(this.sources, tv);
-      if (late) this.play(late, start);
+      const found = select.pick(this.sources, tv);
+      if (found) this.play(found, start);
       else await this.fail(run);
       this.changed();
     }
@@ -370,7 +370,10 @@ export class Player {
   private addLate(l: Source[]): void {
     const known = new Set(this.sources.map((s) => s.id));
     this.sources = this.sources.concat(l.filter((s) => select.isPlayable(s) && !known.has(s.id)));
-    this.setDevice(l).then(this.changed);
+    this.setDevice(l).then(() => {
+      this.measureRest();
+      this.changed();
+    });
     this.changed();
   }
 
@@ -555,9 +558,9 @@ export class Player {
     const run = this.run;
     this.failed.add(s.id);
     this.say(t('player_source_failed'));
-    const left = this.sources.filter((x) => !this.failed.has(x.id));
-    // Les sources arrivées après le lancement sont en fin de liste : elles passent avant une image trop grande.
-    const following = left.filter((x) => x.language === left[0].language && !select.overLimit(x, this.ratings, prefs().maxQuality))[0] || left[0];
+    // Rangées de nouveau : des sources sont arrivées ou ont été mesurées depuis le lancement.
+    const left = select.byQuality(this.sources.filter((x) => !this.failed.has(x.id)), this.ratings, this.prefer, playback().quality, prefs().maxQuality);
+    const following = select.pick(left, this.target.type === 'tv');
     if (following) return this.play(following, at);
     this.playing++;
     this.stop();
@@ -625,25 +628,6 @@ export class Player {
     return false;
   }
 
-  /** Essaie d'avance les lecteurs de la liste : les vidéos disparues se voient avant d'être choisies. */
-  async checkDevice(): Promise<void> {
-    const run = this.run;
-    const left = () => this.device.filter((s) => !this.extractions.has(s.id) && !this.failed.has(s.id));
-    const worker = async () => {
-      for (let s = left()[0]; s && run === this.run; s = left()[0]) {
-        this.checking.add(s.id);
-        const job = this.extract(s);
-        this.changed();
-        const ok = await job;
-        if (run !== this.run) return;
-        this.checking.delete(s.id);
-        if (!ok) this.failed.add(s.id);
-        this.changed();
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
-  }
-
   /** Source choisie à la main. Un lecteur à extraire ne coupe la vidéo qu'une fois prêt. */
   async choose(s: Source): Promise<void> {
     if (this.current && s.id === this.current.id) return;
@@ -701,6 +685,7 @@ export class Player {
       const { type, id, season, episode, title, backdrop } = this.target;
       library.touch(type, id, season, episode, { title, backdrop, episodeName: this.episodeTitle || null });
     }
+    this.measureRest();
     clearTimeout(this.watch);
     this.paused = this.waiting = false;
     this.changed();
@@ -928,48 +913,50 @@ export class Player {
 
   // ---------- vraie qualité des sources ----------
 
-  async checkQuality(): Promise<void> {
-    if (this.qualityCheck && this.qualityCheck.running) return;
-    const run = this.run;
-    const server = this.sources.filter((s) => !s.extracted);
-    const list = server.concat(this.deviceRows());
-    const state = (this.qualityCheck = { running: list.length > 0, done: 0, total: list.length });
-    this.qualities = {};
-    list.forEach((s) => (this.qualities[s.id] = 'checking'));
-    this.changed();
-    const queue = list.slice();
-    const measure = async (s: Source): Promise<Quality> => {
-      if (s.onDemand) return 'unknown';
-      const ready = select.isPlayable(s) ? s : await this.extract(s);
-      if (!ready) return 'down';
-      const probes = await service.probe([{ id: s.id, url: ready.streamUrl!, headers: ready.headers, kind: ready.kind }], 8000);
-      const rating = select.rate(probes[s.id]);
-      if (rating) this.ratings[s.id] = select.rate(probes[s.id], undefined, prefs().maxQuality)!;
-      return rating || (probes[s.id] && probes[s.id].state === 'found' ? 'unknown' : 'down');
-    };
-    const worker = async () => {
-      for (let s = queue.shift(); s && run === this.run; s = queue.shift()) {
-        const q = await measure(s).catch(() => 'down' as const);
-        if (run !== this.run) return;
-        this.qualities[s.id] = q;
-        state.done++;
-        this.changed();
-      }
-    };
-    await Promise.all([worker(), worker(), worker(), worker()]);
-    if (run !== this.run) return;
-    state.running = false;
-    this.changed();
+  /** Une fois la vidéo lancée : les sources pas encore mesurées, deux à la fois pour ne pas gêner la lecture. */
+  private measureRest(): void {
+    if (!this.started) return;
+    this.sources.filter((s) => !s.extracted).concat(this.deviceRows()).forEach((s) => {
+      // Sans adresse avant la lecture : la qualité annoncée reste.
+      if (s.onDemand || this.ratings[s.id] || this.checking.has(s.id) || this.failed.has(s.id)) return;
+      this.checking.add(s.id);
+      this.toMeasure.push(s);
+    });
+    while (this.measuring < 2 && this.toMeasure.length) this.measureNext();
   }
-  /** Meilleure classe de qualité lisible ici, et les sources qui l'ont. */
+  private async measureNext(): Promise<void> {
+    const run = this.run;
+    this.measuring++;
+    for (let s = this.toMeasure.shift(); s; s = this.toMeasure.shift()) {
+      const ready = select.isPlayable(s) ? s : await this.extract(s);
+      if (run !== this.run) return;
+      if (ready) await this.measure([ready], LINK_MS);
+      else this.failed.add(s.id);
+      if (run !== this.run) return;
+      this.checking.delete(s.id);
+      this.changed();
+    }
+    this.measuring--;
+  }
+  /** Mesure ces liens ; rend ceux qui n'ont pas encore répondu après [waitMs], et qui continuent. */
+  private async measure(list: Source[], waitMs: number): Promise<Source[]> {
+    if (!list.length) return [];
+    const run = this.run;
+    const probes = await service.probe(list.map((s) => ({ id: s.id, url: s.streamUrl!, headers: s.headers, kind: s.kind })), waitMs).catch(() => ({} as { [id: string]: undefined }));
+    if (run !== this.run) return [];
+    return list.filter((s) => {
+      const p = probes[s.id];
+      if (p && p.state === 'pending') return true;
+      this.ratings[s.id] = select.rate(p, undefined, prefs().maxQuality) || { height: null, missing: [], dead: !!p && p.state === 'unreachable' };
+      return false;
+    });
+  }
+  /** Meilleure classe de qualité lisible ici, et les sources qui l'ont ; `null` tant que tout n'est pas mesuré. */
   bestQuality(): { name: string; ids: string[] } | null {
-    const good = Object.keys(this.qualities)
-      .map((id) => ({ id, q: this.qualities[id] }))
-      .filter((x) => typeof x.q === 'object' && x.q.height && !x.q.missing.length)
-      .map((x) => ({ id: x.id, height: (x.q as select.Rating).height! }));
-    if (!good.length) return null;
-    const name = select.quality(Math.max(...good.map((g) => g.height)));
-    return { name, ids: good.filter((g) => select.quality(g.height) === name).map((g) => g.id) };
+    const good = Object.keys(this.ratings).filter((id) => this.ratings[id].height && !this.ratings[id].missing.length);
+    if (this.checking.size || !good.length) return null;
+    const name = select.quality(Math.max(...good.map((id) => this.ratings[id].height!)));
+    return { name, ids: good.filter((id) => select.quality(this.ratings[id].height!) === name) };
   }
   /** Lecteurs extraits sur la télé, dans l'ordre où ils ont été trouvés. */
   deviceRows(): Source[] {

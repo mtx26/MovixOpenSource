@@ -49,7 +49,9 @@ const movixSources = () => [
 test('sans le réglage, SeekStreaming reste en tête', () => {
   store.clear();
   mod.setLastPlayer('nexus_hls', 'label:lulu');
-  const sorted = mod.sortHostersByPriority(movixSources(), { category: 'moviesTv', topLevel: 'nexus_hls' });
+  // À qualité égale : une qualité connue passerait avant une qualité inconnue.
+  const sources = movixSources().map((source) => ({ ...source, label: source.label.replace(' 1080p', '') }));
+  const sorted = mod.sortHostersByPriority(sources, { category: 'moviesTv', topLevel: 'nexus_hls' });
   assert.equal(sorted[0].label, 'SeekStreaming');
 });
 
