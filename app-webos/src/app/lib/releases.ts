@@ -3,6 +3,7 @@ import { MediaType } from '../../shared/types';
 import { nextInSaga, sagaOrder } from '../../../../src/utils/sagaInfo';
 import { AIRING_GENRES_EXCLUDED, airingShows, hasLatinTitle, NEW_SHOW_GENRES_EXCLUDED, releaseRegion } from '../../../../src/utils/calendarRules';
 import { readReleaseDates, withReleaseDate } from '../../../../src/utils/releaseAlerts';
+import { movieReleaseDays, parseMovieReleases } from '../../../../src/utils/movieRelease';
 import * as store from './store';
 import { ALERTS, alertEvents, alerts, animeEvents, CALENDAR_DAYS, Event, followedShows, MOVIE_ALERTS, movieAlerts, ownEvents, SHOW_ALERTS, showAlerts } from './explore';
 import { api } from './service';
@@ -85,6 +86,8 @@ async function permitted(list: Release[]): Promise<Release[]> {
 }
 /** Épisodes retenus par série et par saison : une quotidienne remplirait la page. */
 const MAX_EPISODES = 12;
+/** Films d'« À voir » lus, comme sur le site. */
+const MAX_FILMS = 100;
 /** Prochains épisodes de [shows] ; une série illisible est ignorée. */
 async function episodes(shows: number[], from: string, to: string, mine: boolean): Promise<Release[]> {
   const found = await each(shows, 6, async (id) => {
@@ -112,7 +115,17 @@ async function upcoming(from: string, to: string): Promise<Release[]> {
     const item = toItem(await tmdb(`/${e.type}/${e.id}`), e.type);
     return item ? [{ ...e, item }] : [];
   });
-  return permitted(alerted.reduce<Release[]>((all, l) => all.concat(l || []), found));
+  // Films d'« À voir », même peu connus : la liste des sorties n'a que les plus populaires.
+  const films = shelves.entries('watchlist').filter((e) => e.type === 'movie').slice(0, MAX_FILMS);
+  const awaited = await each(films, 6, async ({ id }) => {
+    const d = await tmdb(`/movie/${id}`, { append_to_response: 'release_dates' });
+    const item = toItem(d, 'movie');
+    const days = movieReleaseDays(parseMovieReleases(d.release_dates, d.release_date));
+    return (['cinema', 'home'] as const)
+      .filter((r) => item && days[r] && days[r]! >= from && days[r]! <= to)
+      .map((r): Release => ({ day: days[r]!, type: 'movie', id, item: item!, kind: r === 'cinema' ? 'cinema' : 'digital', mine: true }));
+  });
+  return permitted(alerted.concat(awaited).reduce<Release[]>((all, l) => all.concat(l || []), found));
 }
 /** Épisodes des séries du moment, même non suivies : TMDB ne cherche que les séries, pas leurs épisodes. */
 async function airing(from: string, to: string): Promise<Release[]> {

@@ -37,11 +37,9 @@ data class PublicParty(
     val isFull: Boolean get() = participantCount >= maxParticipants
     /** Affiche envoyée par l'hôte : seules les images de TMDB sont chargées. */
     val posterPath: String? get() = poster?.let { TMDB_IMAGE.matchEntire(it) }?.groupValues?.get(1)
-
-    private companion object {
-        val TMDB_IMAGE = Regex("""(?:https://image\.tmdb\.org/t/p/\w+)?(/[\w-]+\.(?:jpg|jpeg|png|webp))""")
-    }
 }
+
+private val TMDB_IMAGE = Regex("""(?:https://image\.tmdb\.org/t/p/\w+)?(/[\w-]+\.(?:jpg|jpeg|png|webp))""")
 
 /** Place prise dans un salon, à occuper dans le lecteur. */
 data class PartySeat(val ticket: PartyTicket, val room: PartyRoom)

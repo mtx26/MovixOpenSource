@@ -2,6 +2,7 @@ import './setup';
 import { deepStrictEqual as same, rejects } from 'node:assert';
 import { test } from 'node:test';
 import { releases } from '../src/app/lib/releases';
+import * as store from '../src/app/lib/store';
 
 /** Adresses en panne pour l'essai en cours ; le reste répond par une liste vide. */
 let down = /^$/;
@@ -24,4 +25,16 @@ test('Calendrier sans les épisodes du moment : une partie manque', async () => 
 test('Calendrier sans aucune sortie ni titre suivi : panne', async () => {
   down = /./;
   await rejects(releases(new Date(2030, 0, 4, 12)));
+});
+test('Calendrier : un film d\'« À voir » peu connu y est, à sa date', async () => {
+  down = /^$/;
+  const plain = globalThis.fetch;
+  (globalThis as any).fetch = async (a: string, o: any) =>
+    /\/movie\/7\b/.test(JSON.parse(o.body).url)
+      ? { ok: true, json: async () => ({ status: 200, body: JSON.stringify({ id: 7, title: 'Peu connu', overview: '', poster_path: '/q.jpg', release_date: '2030-02-10' }) }) }
+      : (plain as any)(a, o);
+  store.set('watchlist_movie', JSON.stringify([{ id: 7, type: 'movie', title: 'Peu connu' }]));
+  const { lists } = await releases(new Date(2030, 1, 5, 12));
+  const found = lists.reduce((all, l) => all.concat(l), []).filter((e) => e.id === 7);
+  same(found.map((e) => [e.day, e.kind, e.mine]), [['2030-02-10', 'cinema', true]]);
 });

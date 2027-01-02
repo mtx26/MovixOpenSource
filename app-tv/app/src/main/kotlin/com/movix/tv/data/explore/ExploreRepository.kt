@@ -44,6 +44,9 @@ class Releases(val from: String, val to: String, val lists: List<List<CalendarEv
 /** Épisodes retenus par saison. */
 private const val MAX_EPISODES = 12
 
+/** Films d'« À voir » lus, comme sur le site. */
+private const val MAX_FILMS = 100
+
 /** Sorties d'animés annoncées (`/anime/planning`) ; sans fiche TMDB, une sortie ne mène nulle part. */
 @Serializable
 internal class AnimePlanning(private val entries: List<Entry> = emptyList()) {
@@ -172,7 +175,8 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         // Une source en panne ne retire que ses lignes ; la page le dit.
         val airing = async { extra { upcoming(airing(from, to), from, to, mine = false) } }
         val anime = async { extra { animes(from, to, now) } }
-        val mine = async { upcoming(Explore.followedShows(values, hidden), from, to, mine = true) + alerted(Explore.alertEvents(values).filter { it.day in from..to }) }
+        val mine = async { upcoming(Explore.followedShows(values, hidden), from, to, mine = true) + alerted(Explore.alertEvents(values).filter { it.day in from..to }) +
+                awaited(Shelves.entries(values, Shelf.WATCHLIST).filter { it.type == MediaType.MOVIE.path }.take(MAX_FILMS).map { it.id }, from, to) }
         val own = OwnDates.events(values[OwnDates.KEY], from, to)
         val all = try {
             coroutineScope {
@@ -237,6 +241,14 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         val body = movix.getSource("anime/planning", dates)?.body ?: throw IOException("planning absent")
         return json.decodeFromString<AnimePlanning>(body).events(from, to)
     }
+
+    /** Films d'« À voir » qui sortent, même peu connus : la liste des sorties n'a que les plus populaires. */
+    private suspend fun awaited(films: List<Int>, from: String, to: String): List<Pair<CalendarEvent, MediaItem>> = each(films, 6) { id ->
+        val film = catalog.info(MediaType.MOVIE, id)
+        listOf(MovieRelease.CINEMA to Kind.CINEMA, MovieRelease.HOME to Kind.DIGITAL).mapNotNull { (release, kind) ->
+            film.releases[release]?.takeIf { it in from..to }?.let { CalendarEvent(it, MediaType.MOVIE, id, kind, true) to film.item }
+        }
+    }.flatten()
 
     private suspend fun alerted(events: List<CalendarEvent>): List<Pair<CalendarEvent, MediaItem>> = each(events, 6) { it to catalog.info(it.type, it.id).item }
 
