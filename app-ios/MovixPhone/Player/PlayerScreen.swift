@@ -199,18 +199,16 @@ private struct PlayerStatus: View {
             Text(title).font(.headline)
             if !router.minimized {
                 Text(detail).font(.footnote).foregroundStyle(Ink.soft).lineLimit(4).minimumScaleFactor(0.85)
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     if retry { Chip(label: Text("Réessayer"), selected: true) { Task { await deck.controller.start() } } }
-                    if site, let url = siteURL { Chip(label: Text("Regarder sur le site"), icon: "safari") { openURL(url) } }
-                    Chip(label: Text("Fermer"), action: onClose)
+                    if site, let url = siteURL { Chip(label: Text("Sur le site"), icon: "safari") { openURL(url) } }
+                    Chip(label: Text("Fermer"), action: onClose).accessibilityIdentifier("failed-close")
                 }
                 .padding(.top, 4)
             }
         }
         .multilineTextAlignment(.center)
-        .padding(.horizontal, 24)
-        // Au-dessus des commandes, qui se taisent hors de la lecture.
-        .zIndex(1)
+        .padding(.horizontal, 12)
     }
 
     private func reason(_ why: PlayerController.NoSource) -> LocalizedStringKey {

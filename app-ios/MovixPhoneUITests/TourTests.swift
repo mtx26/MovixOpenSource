@@ -131,7 +131,7 @@ final class TourTests: XCTestCase {
         app.swipeDown()
         app.swipeDown()
         open("Télécharger", as: "t55-telecharger")
-        open("Garder sur l'iPhone", as: "t56-telechargement-lance")
+        open("Télécharger sur l'iPhone", as: "t56-telechargement-lance")
         XCTAssertTrue(app.navigationBars["Téléchargements"].exists, "Lancer un téléchargement ouvre « Téléchargements »")
         let cancel = app.buttons["cancel-download"].firstMatch
         XCTAssertTrue(cancel.waitForExistence(timeout: 5), "Un téléchargement s'annule")

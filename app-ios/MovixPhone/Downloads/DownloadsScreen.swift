@@ -79,7 +79,7 @@ private struct DownloadRow: View {
     }
 }
 
-/// « Garder » sous la vidéo : la source en cours, telle quelle.
+/// « Télécharger » sous la vidéo : la source en cours, telle quelle.
 struct KeepChip: View {
     let controller: PlayerController
     @Environment(AppModel.self) private var model
@@ -93,7 +93,7 @@ struct KeepChip: View {
             case .ready: Chip(label: Text("Sur l'iPhone"), icon: "checkmark.circle.fill") { router.openDownloads() }
             case .loading: Chip(label: Text("\(Int((item?.ratio ?? 0) * 100)) %"), icon: "arrow.down.circle") { router.openDownloads() }
             case .failed, nil:
-                Chip(label: item == nil ? Text("Garder") : Text("Réessayer"), icon: "arrow.down.circle") {
+                Chip(label: item == nil ? Text("Télécharger") : Text("Réessayer"), icon: "arrow.down.circle") {
                     Task {
                         let target = controller.target
                         await DownloadStore.shared.keep(controller)

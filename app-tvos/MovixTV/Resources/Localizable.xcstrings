@@ -2062,6 +2062,16 @@
         }
       }
     },
+    "Pour une autre langue, change de source." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For another language, change source."
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {
@@ -10695,16 +10705,6 @@
         }
       }
     },
-    "Style des sous-titres" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subtitle style"
-          }
-        }
-      }
-    },
     "Lecture en boucle" : {
       "localizations" : {
         "en" : {
@@ -11595,16 +11595,6 @@
         }
       }
     },
-    "Pendant la lecture, touche « Garder » sous la vidéo : le titre se regarde ensuite sans connexion." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "While watching, tap “Keep” under the video: you can then watch the title offline."
-          }
-        }
-      }
-    },
     "%lld %% · garde Movix ouvert" : {
       "localizations" : {
         "en" : {
@@ -11631,16 +11621,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "On the iPhone"
-          }
-        }
-      }
-    },
-    "Garder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keep"
           }
         }
       }
@@ -12145,12 +12125,12 @@
         }
       }
     },
-    "Garder sur l'iPhone" : {
+    "Télécharger sur l'iPhone" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep on iPhone"
+            "value" : "Download to iPhone"
           }
         }
       }

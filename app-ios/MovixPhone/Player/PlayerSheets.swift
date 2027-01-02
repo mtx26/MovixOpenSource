@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 
-/// Feuille du lecteur : sources, sous-titres, réglages, épisodes ou salon.
+/// Feuille du lecteur : sources, langue, sous-titres, réglages, épisodes ou salon.
 struct PlayerSheet: View {
     let deck: PlayerDeck
     let panel: PlayerPanel
@@ -10,6 +10,7 @@ struct PlayerSheet: View {
     private var title: LocalizedStringKey {
         switch panel {
         case .sources: "Changer de source"
+        case .audio: "Langue audio"
         case .subtitles: "Sous-titres"
         case .settings: "Réglages"
         case .episodes: "Épisodes"
@@ -22,6 +23,7 @@ struct PlayerSheet: View {
             Group {
                 switch panel {
                 case .sources: SourceList(controller: deck.controller) { dismiss() }
+                case .audio: AudioList(controller: deck.controller)
                 case .subtitles: SubtitleList(controller: deck.controller)
                 case .settings: PlayerSettings(deck: deck)
                 case .episodes: ScrollView { EpisodeList(controller: deck.controller) { dismiss() }.padding(Ink.side) }
@@ -104,6 +106,41 @@ private struct SourceList: View {
     }
 }
 
+/// Langues contenues dans la source lue.
+private struct AudioList: View {
+    let controller: PlayerController
+    @Environment(AppModel.self) private var model
+    @State private var group: AVMediaSelectionGroup?
+    @State private var audio: Int?
+
+    var body: some View {
+        let _ = controller.menus.revision
+        List {
+            SwiftUI.Section {
+                if let group, group.options.count > 1 {
+                    ForEach(group.options.indices, id: \.self) { index in
+                        PickRow(title: Text(verbatim: group.options[index].displayName(with: model.language.locale)), chosen: index == audio) { choose(index) }
+                    }
+                } else {
+                    PickRow(title: controller.subtitles.version.label.map { Text(verbatim: $0) } ?? Text("Audio"), chosen: true) {}
+                }
+            } footer: { Text("Pour une autre langue, change de source.") }
+        }
+        .task(id: controller.current?.id) {
+            guard let item = controller.player.currentItem, let found = try? await item.asset.loadMediaSelectionGroup(for: .audible) else { return group = nil }
+            group = found
+            audio = item.currentMediaSelection.selectedMediaOption(in: found).flatMap(found.options.firstIndex(of:))
+        }
+    }
+
+    /// Le contrôleur voit le changement et retient la langue, comme depuis le menu du système sur la télé.
+    private func choose(_ index: Int) {
+        guard let group, let item = controller.player.currentItem else { return }
+        audio = index
+        item.select(group.options[index], in: group)
+    }
+}
+
 private struct SubtitleList: View {
     let controller: PlayerController
     @Environment(AppModel.self) private var model
@@ -148,12 +185,10 @@ private struct SubtitleList: View {
     }
 }
 
+/// Ce qui n'a pas déjà son bouton à côté : ni la langue, ni les sous-titres, ni la vitesse.
 private struct PlayerSettings: View {
     let deck: PlayerDeck
     @Environment(AppModel.self) private var model
-    @State private var group: AVMediaSelectionGroup?
-    @State private var audio: Int?
-    @State private var speed = PlayerController.savedSpeed
     @State private var autoplay = PlaybackSettings.autoplayNext()
     @State private var resetting = false
 
@@ -172,18 +207,6 @@ private struct PlayerSettings: View {
                 Text("Ajuster").tag(false)
                 Text("Remplir").tag(true)
             }
-            // Un salon impose sa vitesse.
-            if !controller.inParty {
-                Picker("Vitesse", selection: Binding(get: { speed }, set: { speed = $0; deck.setSpeed($0) })) {
-                    ForEach(PlayerMenuRules.speeds, id: \.self) { Text(verbatim: PlayerMenuRules.speedLabel($0, locale: model.language.locale)).tag($0) }
-                }
-            }
-            if let group, group.options.count > 1 {
-                Picker("Audio", selection: Binding(get: { audio }, set: { choose($0) })) {
-                    ForEach(group.options.indices, id: \.self) { Text(verbatim: group.options[$0].displayName(with: model.language.locale)).tag(Optional($0)) }
-                }
-            }
-            NavigationLink("Style des sous-titres") { SettingsDestination(page: .subtitles) }
             Toggle("Enchaîner l'épisode suivant", isOn: Binding(get: { autoplay }, set: {
                 autoplay = $0
                 PlaybackSettings.setAutoplayNext($0)
@@ -205,24 +228,12 @@ private struct PlayerSettings: View {
             Button("Annuler", role: .cancel) {}
             Button("Réinitialiser", role: .destructive) { restart(Library.seriesProgressKeys(model.store.values, tvId: controller.target.request.tmdbId)) }
         } message: { Text("La progression de tous les épisodes est effacée.") }
-        .task(id: controller.current?.id) {
-            guard let item = controller.player.currentItem, let found = try? await item.asset.loadMediaSelectionGroup(for: .audible) else { return group = nil }
-            group = found
-            audio = item.currentMediaSelection.selectedMediaOption(in: found).flatMap(found.options.firstIndex(of:))
-        }
     }
 
     private func restart(_ keys: [String]) {
         model.store.setAll(Dictionary(uniqueKeysWithValues: keys.map { ($0, String?.none) }))
         deck.seek(to: 0)
         controller.show(String(localized: "Progression effacée", bundle: L10n.bundle))
-    }
-
-    /// Le contrôleur voit le changement et retient la langue, comme depuis le menu du système sur la télé.
-    private func choose(_ index: Int?) {
-        guard let group, let index, let item = controller.player.currentItem else { return }
-        audio = index
-        item.select(group.options[index], in: group)
     }
 }
 

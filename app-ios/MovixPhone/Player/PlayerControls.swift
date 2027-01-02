@@ -33,12 +33,14 @@ struct PlayerControls: View {
     var body: some View {
         GeometryReader { area in
             ZStack {
-                Color.black.opacity(deck.controls && !deck.locked ? 0.45 : 0.001)
+                Color.black.opacity(deck.controls && !deck.locked && controller.phase == .playing ? 0.45 : 0.001)
                     .contentShape(.rect)
                     .gesture(taps(area.size))
                     .simultaneousGesture(hold)
                     .modifier(VideoSlides(deck: deck, lying: lying, size: area.size, active: !holding && (controller.phase == .playing || controller.phase == .loading),
                                           pull: $pull, onMinimize: onMinimize, seek: seeking))
+                    // Après un échec, les boutons sont dessous (`PlayerStatus`) : ce voile prendrait leurs touchers.
+                    .allowsHitTesting(controller.phase == .playing || controller.phase == .loading)
                     .accessibilityHidden(true)
                 if deck.locked { UnlockButton(deck: deck) } else if controller.phase == .playing {
                     if deck.controls { bars.transition(.opacity) }
@@ -150,7 +152,8 @@ struct PlayerControls: View {
             }
             Spacer(minLength: 0)
             if controller.phase == .playing {
-                if model.party != nil || model.accounts.ageLimit == 0 {
+                // Debout, le bouton est sous la vidéo.
+                if lying, model.party != nil || model.accounts.ageLimit == 0 {
                     button("WatchParty", model.party == nil ? "person.2" : "person.2.fill") { deck.panel = .party }
                 }
                 if lying, model.party != nil { button(chat.label, chat.icon) { chat = chat.next } }
@@ -181,8 +184,9 @@ struct PlayerControls: View {
     }
 
     private var bottomBar: some View {
-        HStack(spacing: 22) {
+        HStack(spacing: 18) {
             link("Sources", "server.rack") { deck.panel = .sources }
+            link("Audio", "waveform") { deck.panel = .audio }
             link("Sous-titres", "captions.bubble") { deck.panel = .subtitles }
             SpeedMenu(deck: deck) { Label("Vitesse", systemImage: "gauge.with.needle") }
             link("Réglages", "gearshape") { deck.panel = .settings }

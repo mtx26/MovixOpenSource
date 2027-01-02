@@ -6,7 +6,7 @@ import SwiftUI
 
 /// Feuilles ouvertes par-dessus la vidéo.
 enum PlayerPanel: String, Identifiable {
-    case sources, subtitles, settings, episodes, party
+    case sources, audio, subtitles, settings, episodes, party
     var id: String { rawValue }
 }
 

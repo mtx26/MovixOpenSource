@@ -50,6 +50,14 @@ final class WatchTests: XCTestCase {
             if !app.buttons[name].firstMatch.exists { playing.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap() }
             XCTAssertTrue(app.buttons[name].firstMatch.waitForExistence(timeout: 5), name)
         }
+        for (button, name) in [("VF", "4b-langue"), ("Sous-titres", "4c-sous-titres")] where app.buttons[button].firstMatch.exists {
+            app.buttons[button].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 2)
+            snapshot(name)
+            app.buttons["Fermer"].firstMatch.tap()
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertTrue(app.buttons["Télécharger"].firstMatch.exists, "Le bouton sous la vidéo dit « Télécharger »")
         reveal("Sources")
         app.buttons["Sources"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
@@ -72,5 +80,29 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(play.isHittable, "La page revient sous la fenêtre")
         app.buttons["Fermer"].firstMatch.tap()
         XCTAssertTrue(play.waitForExistence(timeout: 10))
+    }
+
+    /// Aucune source ne répond : les boutons de l'explication se touchent vraiment.
+    func testAFailedMovieCloses() {
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(fr)"]
+        app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1", "MOVIX_EMPTY_LIBRARY": "1", "MOVIX_FAKE_VIDEO": "http://127.0.0.1:9/absent.m3u8"]
+        app.launch()
+        let poster = app.buttons.matching(identifier: "poster").firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 30), app.debugDescription)
+        Thread.sleep(forTimeInterval: 4)
+        poster.tap()
+        let play = app.buttons["play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 15))
+        play.tap()
+        let close = app.buttons["failed-close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 120), app.debugDescription)
+        snapshot("8-echec")
+        app.buttons["Réessayer"].firstMatch.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "« Réessayer » relance la recherche")
+        XCTAssertTrue(close.waitForExistence(timeout: 120))
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "« Fermer » ferme le lecteur")
+        XCTAssertTrue(play.isHittable, "La fiche revient")
     }
 }

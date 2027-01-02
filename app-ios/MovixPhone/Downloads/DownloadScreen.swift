@@ -159,7 +159,7 @@ struct DownloadScreen: View {
                 case .ready: Label("Voir les téléchargements", systemImage: "checkmark")
                 case .loading: Text("\(Int((item?.ratio ?? 0) * 100)) % · Voir les téléchargements")
                 case .failed: Label("Réessayer", systemImage: "arrow.down.to.line")
-                case nil: Label("Garder sur l'iPhone", systemImage: "arrow.down.to.line")
+                case nil: Label("Télécharger sur l'iPhone", systemImage: "arrow.down.to.line")
                 }
             }
         }

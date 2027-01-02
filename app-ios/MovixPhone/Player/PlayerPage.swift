@@ -56,18 +56,19 @@ struct PlayerPage: View {
     }
 
     private var chips: some View {
-        ChipRow {
+        // La version lue et les pistes ne s'annoncent que par les menus.
+        let revision = controller.menus.revision
+        return ChipRow {
             Chip(label: Text("Sources"), icon: "server.rack") { deck.panel = .sources }
-            Chip(label: controller.subtitles.version.label.map { Text(verbatim: $0) } ?? Text("Audio"), icon: "waveform") { deck.panel = .settings }
+            Chip(label: controller.subtitles.version.label.map { Text(verbatim: $0) } ?? Text("Audio"), icon: "waveform") { deck.panel = .audio }
             Chip(label: Text("Sous-titres"), icon: "captions.bubble") { deck.panel = .subtitles }
+            SpeedMenu(deck: deck) { MenuLabel(Text("Vitesse")) }
             Chip(label: Text("Réglages"), icon: "gearshape") { deck.panel = .settings }
-            KeepChip(controller: controller)
+            KeepChip(controller: controller).id(revision)
             if model.party != nil || model.accounts.ageLimit == 0 {
                 Chip(label: Text(verbatim: "WatchParty"), icon: "person.2", selected: model.party != nil) { deck.panel = .party }
             }
         }
-        // La version lue et les pistes ne s'annoncent que par les menus.
-        .id(controller.menus.revision)
     }
 
     private var upNext: some View {
