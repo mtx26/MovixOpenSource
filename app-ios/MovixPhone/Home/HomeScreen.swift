@@ -25,7 +25,7 @@ struct BrowseScreen: View {
     var body: some View {
         RowsScreen(page: page, genre: $genre)
             .navigationTitle(Text(title))
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.large)
             .toolbar {
                 Button {
                     var filter = DiscoverFilter(type: page == .movies ? .movie : .tv)

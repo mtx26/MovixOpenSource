@@ -6,6 +6,12 @@ struct LiveScreen: View {
     @State private var opened: LiveGuide?
 
     var body: some View {
+        // Posé ici : la liste remplace la page vide, et son titre arriverait trop tard pour s'afficher en grand.
+        content.navigationTitle(Text("TV en direct")).toolbarTitleDisplayMode(.large)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if model.accounts.ageLimit == nil {
             StateView(icon: "lock", title: "Restriction d'âge inconnue",
                       detail: "Le serveur Movix ne répond pas : la restriction d'âge de ce profil ne peut pas être vérifiée, rien n'est affiché.",

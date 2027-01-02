@@ -136,7 +136,7 @@ struct DiscoverScreen: View {
         }
         .background(Ink.background)
         .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleDisplayMode(.large)
         .sheet(isPresented: $choosing) {
             FilterSheet(filter: $filter, providers: providers, count: chosen.count)
                 .presentationDetents([.large])

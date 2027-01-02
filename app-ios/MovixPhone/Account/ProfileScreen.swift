@@ -36,9 +36,9 @@ struct ProfileScreen: View {
                 }
                 let watched = model.entries(.watched)
                 HStack(spacing: 12) {
-                    figure(watched.count { $0.type == MediaType.movie.path }, "films vus")
-                    figure(watched.count { $0.type == MediaType.tv.path }, "séries")
-                    if let hours { figure(hours, "heures en \(String(YearAnswer.defaultYear()))") }
+                    figure(Text(watched.count { $0.type == MediaType.movie.path }, format: .number), "films vus")
+                    figure(Text(watched.count { $0.type == MediaType.tv.path }, format: .number), "séries")
+                    if let hours { figure(Text("\(hours) h"), "en \(String(YearAnswer.defaultYear()))") }
                 }
                 if model.accounts.ageLimit == 0, let entry = model.continueWatching.first {
                     VStack(alignment: .leading, spacing: 12) {
@@ -89,9 +89,9 @@ struct ProfileScreen: View {
         DownloadStore.shared.items.count { $0.isOpen(profile: model.downloadProfile, limit: model.accounts.ageLimit) }
     }
 
-    private func figure(_ value: Int, _ label: LocalizedStringKey) -> some View {
+    private func figure(_ value: Text, _ label: LocalizedStringKey) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(value, format: .number).font(.title3.bold())
+            value.font(.title3.bold())
             Text(label).font(.caption).foregroundStyle(Ink.muted)
         }
         .foregroundStyle(.white)

@@ -69,7 +69,7 @@ struct SettingsScreen: View {
 
     private func row(_ title: LocalizedStringKey, _ icon: String, _ end: String) -> some View {
         HStack {
-            Label { Text(title).foregroundStyle(.white) } icon: { Image(systemName: icon).foregroundStyle(Theme.accent) }
+            Label { Text(title).foregroundStyle(.white) } icon: { Image(systemName: icon).foregroundStyle(.white) }
             Spacer()
             Image(systemName: end).font(.footnote.weight(.semibold)).foregroundStyle(Ink.muted)
         }
@@ -104,9 +104,10 @@ private extension View {
     func settingsStyle(_ title: LocalizedStringKey) -> some View {
         scrollContentBackground(.hidden)
             .background(Ink.background)
+            .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, Ink.tabBar + 24, for: .scrollContent)
             .navigationTitle(Text(title))
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbarTitleDisplayMode(.large)
             .tint(Theme.accent)
     }
 }
