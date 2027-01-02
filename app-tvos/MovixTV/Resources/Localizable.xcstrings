@@ -4322,16 +4322,6 @@
         }
       }
     },
-    "Me prévenir de la sortie" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notify me when it's out"
-          }
-        }
-      }
-    },
     "Meilleure et Plus basse mesurent d'abord les sources de la version préférée." : {
       "localizations" : {
         "en" : {
