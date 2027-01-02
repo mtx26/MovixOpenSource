@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SettingsPage: Hashable, CaseIterable {
-    case playback, skips, subtitles, appearance, home, performance, spoiler, kids, vip, privacy, sessions, links, data, language, tmdb, about
+    case playback, skips, subtitles, appearance, home, performance, spoiler, kids, vip, referral, privacy, sessions, links, data, language, tmdb, about
 
     var title: String {
         switch self {
@@ -14,6 +14,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .spoiler: String(localized: "Anti-spoil", bundle: L10n.bundle)
         case .kids: String(localized: "Mode enfant", bundle: L10n.bundle)
         case .vip: String(localized: "Clé VIP", bundle: L10n.bundle)
+        case .referral: String(localized: "Parrainage", bundle: L10n.bundle)
         case .privacy: String(localized: "Confidentialité", bundle: L10n.bundle)
         case .sessions: String(localized: "Sessions actives", bundle: L10n.bundle)
         case .links: String(localized: "Comptes liés", bundle: L10n.bundle)
@@ -35,6 +36,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .spoiler: "eye.slash"
         case .kids: "figure.and.child.holdinghands"
         case .vip: "crown"
+        case .referral: "gift"
         case .privacy: "lock"
         case .sessions: "iphone"
         case .links: "link"
@@ -64,7 +66,7 @@ enum SettingsPage: Hashable, CaseIterable {
         case .data: [String(localized: "Mon identifiant", bundle: L10n.bundle), String(localized: "Exporter mes données", bundle: L10n.bundle),
                      String(localized: "Réinitialiser tous les réglages", bundle: L10n.bundle)]
         case .skips: [String(localized: "Intro", bundle: L10n.bundle), String(localized: "Générique de fin", bundle: L10n.bundle)]
-        case .home, .spoiler, .vip, .sessions, .links, .language, .tmdb, .about: []
+        case .home, .spoiler, .vip, .referral, .sessions, .links, .language, .tmdb, .about: []
         }
     }
 
@@ -144,6 +146,7 @@ struct SettingsDestination: View {
             case .spoiler: SpoilerForm()
             case .kids: KidsForm()
             case .vip: VipForm()
+            case .referral: ReferralForm()
             case .privacy: PrivacyForm()
             case .sessions: SessionsForm()
             case .links: LinksForm()

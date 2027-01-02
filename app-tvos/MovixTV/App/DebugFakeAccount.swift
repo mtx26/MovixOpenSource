@@ -183,6 +183,21 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             ] as [String: Any]]))
         case let path where path.hasPrefix("/api/likes/"):
             return (200, #"{"likes":103,"dislikes":3,"userVote":null}"#)
+        case "/api/comments/notifications":
+            let notices: [[String: Any]] = [
+                ["id": 1, "notification_type": "reply", "from_username": "Léa", "comment_preview": "Pareil !", "content_type": "movie", "content_id": "693134", "created_at": 1_798_700_000_000, "is_read": 0],
+                ["id": 2, "notification_type": "like", "from_username": "Camille", "comment_preview": "La fin m'a scotché.", "content_type": "movie", "content_id": "693134", "created_at": 1_798_600_000_000, "is_read": 1],
+            ]
+            return (200, json(["notifications": notices, "hasMore": false]))
+        case "/api/sessions":
+            let sessions = [("fake-session", "Safari", "iOS", "mobile"), ("other-session", "Chrome", "Windows", "desktop")].map {
+                ["id": $0.0, "deviceInfo": ["browser": $0.1, "operatingSystem": $0.2, "deviceType": $0.3], "createdAt": "2026-12-01T10:00:00.000Z", "accessedAt": "2026-12-31T10:00:00.000Z"] as [String: Any]
+            }
+            return (200, json(["success": true, "data": ["items": sessions]]))
+        case "/api/auth/links":
+            return (200, #"{"account":{"provider":"google"},"links":{"google":{"linked":true},"discord":{"linked":true},"bip39":{"linked":false}}}"#)
+        case "/api/referral/me":
+            return (200, #"{"success":true,"enabled":true,"code":"K7MP2QXA","codeActiveAt":null,"rewardDays":2,"requiredMinutes":60,"requiredDays":2,"stats":{"invited":3,"pending":2,"rewarded":1,"daysEarned":2},"referee":null,"canEnterCode":true,"claimDeadline":"2027-01-20T10:00:00.000Z","rewards":[]}"#)
         case let path where path.hasPrefix("/api/comments/"):
             let message: [String: Any] = ["id": 7, "username": "Léa", "content": "La fin m'a scotché.", "created_at": 1_771_615_839_615, "reactions": 8]
             guard path.hasSuffix("/replies") else { return (200, json(["comments": [message.merging(["repliesCount": 1]) { $1 }], "total": 1, "hasMore": false])) }

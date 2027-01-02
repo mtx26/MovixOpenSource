@@ -162,7 +162,14 @@ struct PhoneRulesTests {
                                     release: .cinema, airDate: "2030-01-10", daysBefore: 1)
         let alert = try #require(TitleAlert.all([ReleaseAlerts.moviesKey: raw]).first)
         let after = try #require(TitleAlert.all([ReleaseAlerts.moviesKey: alert.delayed(raw, by: 3)]).first)
-        #expect((after.daysBefore, after.airDate, after.name) == (3, "2030-01-10", "Film"))
+        #expect(after.daysBefore == 3 && after.airDate == "2030-01-10" && after.name == "Film")
+    }
+
+    /// Code de parrainage : mêmes formes acceptées que sur le site.
+    @Test func referralCode() {
+        #expect(Referral.code(" k7mp-2qxa ") == "K7MP2QXA")
+        #expect(Referral.code("https://movix.fake/?ref=K7MP2QXA&x=1") == "K7MP2QXA")
+        #expect(Referral.code("K7MP2QX") == nil && Referral.code("K7MP2QX0") == nil && Referral.code("") == nil)
     }
 }
 #endif

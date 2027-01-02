@@ -951,6 +951,356 @@
         }
       }
     },
+    "Parrainage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referrals"
+          }
+        }
+      }
+    },
+    "1 jour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 day"
+          }
+        }
+      }
+    },
+    "%lld jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld days"
+          }
+        }
+      }
+    },
+    "Ce code de parrainage n'est pas valide." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This referral code is not valid."
+          }
+        }
+      }
+    },
+    "Ce code de parrainage n'existe pas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This referral code doesn't exist."
+          }
+        }
+      }
+    },
+    "Tu ne peux pas utiliser ton propre code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can't use your own code."
+          }
+        }
+      }
+    },
+    "Ton compte a déjà un parrain." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account already has a referrer."
+          }
+        }
+      }
+    },
+    "Un code de parrainage se rentre seulement dans les jours qui suivent l'inscription." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A referral code can only be entered in the days after signing up."
+          }
+        }
+      }
+    },
+    "Ton parrain et toi devez utiliser des appareils et des connexions différents." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You and your referrer must use different devices and connections."
+          }
+        }
+      }
+    },
+    "Tu as déjà un filleul : tu ne peux plus entrer de code." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have a referred friend: you can no longer enter a code."
+          }
+        }
+      }
+    },
+    "Ce code ne marche pas encore : le compte de ton parrain est trop récent. Réessaie dans quelques jours." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This code doesn't work yet: your referrer's account is too new. Try again in a few days."
+          }
+        }
+      }
+    },
+    "Un code de parrainage a déjà été utilisé sur cet appareil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A referral code has already been used on this device."
+          }
+        }
+      }
+    },
+    "Trop de parrainages depuis cette connexion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many referrals from this connection."
+          }
+        }
+      }
+    },
+    "Le parrainage est fermé pour le moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referrals are closed for now."
+          }
+        }
+      }
+    },
+    "Trop d'essais. Réessaie dans quelques minutes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Too many attempts. Try again in a few minutes."
+          }
+        }
+      }
+    },
+    "Le parrainage n'a pas marché. Réessaie plus tard." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The referral didn't work. Try again later."
+          }
+        }
+      }
+    },
+    "Connecte-toi pour parrainer un ami." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to refer a friend."
+          }
+        }
+      }
+    },
+    "Tes jours de VIP ont été ajoutés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your VIP days were added."
+          }
+        }
+      }
+    },
+    "Rejoins-moi sur Movix avec mon lien : on gagne chacun %@ de VIP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join me on Movix with my link: we each get %@ of VIP."
+          }
+        }
+      }
+    },
+    "Ton code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your code"
+          }
+        }
+      }
+    },
+    "Invite un ami sur Movix. Quand il a regardé %@ de vidéo, sur %@ au moins, vous gagnez chacun %@ de VIP." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite a friend to Movix. Once they've watched %@ of video, over at least %@, you each get %@ of VIP."
+          }
+        }
+      }
+    },
+    "Ton code marchera à partir du %@ : il faut un compte de quelques jours pour parrainer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your code will work from %@: an account must be a few days old to refer someone."
+          }
+        }
+      }
+    },
+    "Amis invités" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Friends invited"
+          }
+        }
+      }
+    },
+    "Validés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed"
+          }
+        }
+      }
+    },
+    "Jours gagnés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days earned"
+          }
+        }
+      }
+    },
+    "Les jours gagnés s'ajoutent au VIP du profil ouvert." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earned days are added to the VIP of the open profile."
+          }
+        }
+      }
+    },
+    "Ton parrainage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your referral"
+          }
+        }
+      }
+    },
+    "Parrainage validé : tes jours de VIP ont été ajoutés." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referral completed: your VIP days were added."
+          }
+        }
+      }
+    },
+    "Ce parrainage a été annulé." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This referral was cancelled."
+          }
+        }
+      }
+    },
+    "Temps de visionnage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Watch time"
+          }
+        }
+      }
+    },
+    "Jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days"
+          }
+        }
+      }
+    },
+    "Code ou lien" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Code or link"
+          }
+        }
+      }
+    },
+    "Valider le code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use code"
+          }
+        }
+      }
+    },
+    "Un ami t'a invité ? Entre son code" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invited by a friend? Enter their code"
+          }
+        }
+      }
+    },
+    "Possible jusqu'au %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Possible until %@."
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {

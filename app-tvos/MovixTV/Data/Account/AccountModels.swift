@@ -7,6 +7,8 @@ nonisolated enum AccountError: Error, Equatable {
     case http(Int)
     /// Refus au sujet du code parental : `code` de la réponse.
     case parental(String)
+    /// Refus expliqué du parrainage : `code` de la réponse.
+    case refused(String)
     case badResponse
     /// Salon complet : le serveur répond 400, comme pour une demande mal écrite.
     case partyFull
