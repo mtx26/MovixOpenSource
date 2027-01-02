@@ -496,3 +496,13 @@ test('cas communs aux télés (vu-manuel.json) : marques et anti-spoil', () => {
     assert.equal(Boolean(marks.hidesSpoiler(c.saved, 'episodeNames', seen)), c.hidden, c.name);
   }
 });
+
+test('« Marquer vu jusqu’ici » : S3 É2 prend les saisons 1 et 2, puis S3 É1 et É2', () => {
+  const aired: Record<number, number[]> = { 0: [1, 2], 1: [1, 2], 2: [1, 2, 3], 3: [1, 2, 3] };
+  const names = (refs: Array<{ season: number; episode: number }> | null) => refs?.map(({ season, episode }) => `S${season}E${episode}`);
+  const upTo = (season: number, episode: number) => names(marks.episodesUpTo([0, 1, 2, 3, 4], (number) => aired[number] ?? null, { season, episode }));
+  assert.deepEqual(upTo(3, 2), ['S1E1', 'S1E2', 'S2E1', 'S2E2', 'S2E3', 'S3E1', 'S3E2']);
+  assert.deepEqual(upTo(2, 1), ['S1E1', 'S1E2', 'S2E1']);
+  // Saison d'avant pas chargée : rien.
+  assert.equal(marks.episodesUpTo([1, 2, 3], (number) => (number === 2 ? null : aired[number]), { season: 3, episode: 2 }), null);
+});

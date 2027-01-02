@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { settleStoredSeries } from '@/components/profile/seriesMarks';
-import { applyValues, leaveWatchlist, markEpisodes, seenEpisodes, unmarkEpisode, unmarkTitle } from '@/components/profile/watchMarks';
+import { applyValues, leaveWatchlist, markEpisodes, seenEpisodes, unmarkEpisode, unmarkTitle, type EpisodeRef } from '@/components/profile/watchMarks';
 import type { DetailsStoredMedia } from '../storedLists';
 
 export interface TvWatchStatus {
@@ -146,10 +146,9 @@ export function useTvWatchStatus(id: string | null, tvShow: { name: string; post
     if (type === 'episodeWatched') void settle();
   };
 
-  /** Marque ou démarque plusieurs épisodes d'une saison d'un coup. */
-  const setEpisodesWatched = (season: number, episodes: number[], value: boolean) => {
+  /** Marque ou démarque plusieurs épisodes d'un coup. */
+  const setEpisodesWatched = (refs: EpisodeRef[], value: boolean) => {
     if (!id) return;
-    const refs = episodes.map((episode) => ({ season, episode }));
     try {
       if (value) {
         applyValues(localStorage, markEpisodes(readLocal, Number(id), refs).change?.after ?? {});

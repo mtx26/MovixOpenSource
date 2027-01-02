@@ -5,6 +5,8 @@ import { Bookmark, Check, Download, EyeOff, Heart, ListPlus, Network, Play, Shar
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MotionConfig } from 'framer-motion';
+import { toast } from 'sonner';
+import { episodesUpTo } from '@/components/profile/watchMarks';
 import AddToListMenu from '../components/AddToListMenu';
 import DetailsSkeleton from '../components/skeletons/DetailsSkeleton';
 import { Select } from '@/components/ui/select';
@@ -449,10 +451,24 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   ]));
   // Un épisode à venir ne peut pas être vu. Sans date, il est sorti si la série est terminée.
   const showEnded = tvShow.status === 'Ended' || tvShow.status === 'Canceled';
-  const airedNumbers = standardEpisodes.map((episode) => episode.episode_number).filter((number) => {
-    const { kind, date, timestamp } = getEpisodeAiring(selectedSeason ?? 0, number);
-    return kind === 'aired' || (showEnded && !date && timestamp === null);
-  });
+  /** `null` : la saison n'a pas pu être chargée. */
+  const airedOf = (season: number) => {
+    const episodes = seasonsDetails[season]?.episodes;
+    if (!episodes?.length) return null;
+    return episodes.map((episode) => episode.episode_number).filter((number) => {
+      const { kind, date, timestamp } = getEpisodeAiring(season, number);
+      return kind === 'aired' || (showEnded && !date && timestamp === null);
+    });
+  };
+  const airedNumbers = (!animeSeasons && selectedSeason !== null && airedOf(selectedSeason)) || [];
+  const cardNumbers = seasonCards.map((season) => season.season_number);
+  const canMarkUpTo = (episode: number) => selectedSeason !== null && selectedSeason > 0 && airedNumbers.includes(episode)
+    && (airedNumbers.some((number) => number < episode) || cardNumbers.some((number) => number > 0 && number < selectedSeason));
+  const markUpTo = (episode: number) => {
+    const refs = selectedSeason === null ? [] : episodesUpTo(cardNumbers, airedOf, { season: selectedSeason, episode });
+    if (refs) setEpisodesWatched(refs, true);
+    else toast.error(t('details.markSeenUpToFailed'));
+  };
   const seasonSeen = airedNumbers.length > 0 && airedNumbers.every((number) => watchStates.get(number)?.seen);
   const seenCount = Array.from(watchStates.values()).filter((state) => state.seen).length;
 
@@ -481,7 +497,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
         thumbCssWidth,
         language,
         t,
-      }), canMarkUpTo: airedNumbers.includes(episode.episode_number) && airedNumbers.some((number) => number < episode.episode_number) }));
+      }), canMarkUpTo: canMarkUpTo(episode.episode_number) }));
   const dropdownOptions = effectiveView !== 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.map((episode) => {
@@ -856,7 +872,10 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 <DetailsButton
                   size="compact"
                   icon={<Check aria-hidden="true" className="size-4" />}
-                  onClick={() => setEpisodesWatched(selectedSeason, seasonSeen ? standardEpisodes.map((episode) => episode.episode_number) : airedNumbers, !seasonSeen)}
+                  onClick={() => setEpisodesWatched(
+                    (seasonSeen ? standardEpisodes.map((episode) => episode.episode_number) : airedNumbers).map((episode) => ({ season: selectedSeason, episode })),
+                    !seasonSeen,
+                  )}
                   className="mb-1 mt-1.5 md:mb-5 md:mt-0"
                 >
                   {t(seasonSeen ? 'details.unmarkSeasonSeen' : 'details.markSeasonSeen')}
@@ -893,7 +912,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   onPlay={(episode) => playEpisode(episode.number)}
                   onToggleWatched={(episode) => toggleEpisode('episodeWatched', episode.key)}
                   onToggleWatchlist={(episode) => toggleEpisode('episodeWatchlist', episode.key)}
-                  onMarkUpTo={(episode) => setEpisodesWatched(selectedSeason, airedNumbers.filter((number) => number <= episode.number), true)}
+                  onMarkUpTo={(episode) => markUpTo(episode.number)}
                   remaining={Math.max(0, episodeCount - episodeLimit)}
                   onShowMore={() => setEpisodeLimit((limit) => limit + EPISODE_PAGE_SIZE)}
                   backdropUrl={hero.backdropUrl}

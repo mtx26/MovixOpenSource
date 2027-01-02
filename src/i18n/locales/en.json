@@ -1058,6 +1058,7 @@
     }
   },
   "details": {
+    "markSeenUpToFailed": "A season couldn't be loaded. Nothing was marked.",
     "markSeenUpTo": "Mark watched up to here",
     "unmarkSeasonSeen": "Mark season as unwatched",
     "markSeasonSeen": "Mark season as watched",

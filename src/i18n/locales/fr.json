@@ -1058,6 +1058,7 @@
     }
   },
   "details": {
+    "markSeenUpToFailed": "Une saison n'a pas pu être chargée. Rien n'a été marqué.",
     "markSeenUpTo": "Marquer vu jusqu'ici",
     "unmarkSeasonSeen": "Marquer la saison comme non vue",
     "markSeasonSeen": "Marquer la saison comme vue",
