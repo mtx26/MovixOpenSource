@@ -28,6 +28,7 @@ import { detectHoster } from '../../utils/hosterRegistry';
 import { setLastPlayer } from '../../utils/lastPlayerPref';
 import { encodeId, getTmdbId } from '../../utils/idEncoder';
 import { buildWatchMoviePath, getMovieVersion, getVersionForRetiredId } from '../../config/movieVersions';
+import { useAfterFilm } from '../../hooks/useAfterFilm';
 import { useWrappedTracker } from '../../hooks/useWrappedTracker';
 import { useTmdbImages, withTmdbImageSize } from '../../hooks/useTmdbImages';
 import { isUserVip, getVipHeaders } from '../../utils/authUtils';
@@ -67,16 +68,6 @@ const normalizeUqloadEmbedUrl = (url: string): string => {
     .replace(/uqload\.[a-z0-9-]+/gi, 'uqload.is')
     .replace(/uqload%2e[a-z0-9-]+/gi, 'uqload%2eis');
 };
-
-interface NextMovieType {
-  id: number;
-  title: string;
-  overview: string;
-  release_date: string;
-  vote_average: number;
-  poster_path: string;
-  runtime: number;
-}
 
 interface OmegaMovieResponse {
   player_links: Array<{
@@ -480,8 +471,7 @@ const WatchMovie: React.FC = () => {
   const [swiftfluxGateOpen, setSwiftfluxGateOpen] = useState(false);
   const [watchProgress] = useState<number>(0);
   const [, setLoadingError] = useState<boolean>(false);
-  const [nextMovie, setNextMovie] = useState<NextMovieType | null>(null);
-  const [, setLoadingNextMovie] = useState<boolean>(false);
+  const { sequel, ideas } = useAfterFilm(id);
 
   // Nexus source states (Extracted)
   const [nexusHlsSources, setNexusHlsSources] = useState<SeekStreamingHlsSource[]>([]);
@@ -862,8 +852,6 @@ const WatchMovie: React.FC = () => {
       const getVideoSources = async () => {
         try {
           await fetchVideoSources();
-          // Fetch next movie after sources to avoid dependency issues
-          await fetchNextMovie();
         } catch (error) {
           setIsLoading(false);
         }
@@ -2412,13 +2400,6 @@ const WatchMovie: React.FC = () => {
       // Source choisie : l'écran de chargement peut partir, la popup pub suit.
       setLoadingExtractions(false);
 
-      // Fetch next movie after sources to avoid dependency issues
-      try {
-        await fetchNextMovie();
-      } catch (error) {
-        console.error('Error fetching next movie:', error);
-      }
-
       // setIsLoading(false); // This will be handled by the useEffect watching individual loading states
     } catch (error) {
       console.error('Error in fetchVideoSources:', error);
@@ -2440,43 +2421,6 @@ const WatchMovie: React.FC = () => {
       setIsLoading(false);
     }
   };
-
-  // Function to fetch next movie recommendation
-  const fetchNextMovie = useCallback(async () => {
-    if (!id) return;
-
-    try {
-      setLoadingNextMovie(true);
-      const response = await axios.get(
-        `https://api.themoviedb.org/3/movie/${id}/recommendations`,
-        {
-          params: {
-            api_key: TMDB_API_KEY,
-            language: getTmdbLanguage(),
-            page: 1
-          }
-        }
-      );
-
-      if (response.data.results && response.data.results.length > 0) {
-        // Ne plus vérifier la disponibilité sur frembed, prendre directement le premier film recommandé
-        const firstRecommendation = response.data.results[0];
-        setNextMovie({
-          id: firstRecommendation.id,
-          title: firstRecommendation.title,
-          overview: firstRecommendation.overview,
-          release_date: firstRecommendation.release_date,
-          vote_average: firstRecommendation.vote_average,
-          poster_path: firstRecommendation.poster_path,
-          runtime: 0 // Default value
-        });
-      }
-    } catch (error) {
-    } finally {
-      setLoadingNextMovie(false);
-    }
-  }, [id]);
-
 
   // Function to handle next movie navigation
   const handleNextMovie = async (movieId: number) => {
@@ -3215,7 +3159,8 @@ const WatchMovie: React.FC = () => {
             src={darkinoSources[selectedDarkinoSource]?.m3u8 || darkinoSources[0]?.m3u8 || ""}
             className="w-full h-full"
             autoPlay={true}
-            nextMovie={nextMovie}
+            nextMovie={sequel}
+            filmIdeas={ideas}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
@@ -3324,7 +3269,8 @@ const WatchMovie: React.FC = () => {
             disableCrossOrigin
             className="w-full h-full"
             autoPlay={true}
-            nextMovie={nextMovie}
+            nextMovie={sequel}
+            filmIdeas={ideas}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
@@ -3421,7 +3367,8 @@ const WatchMovie: React.FC = () => {
             src={videoSource || mp4Sources[selectedMp4Source]?.url || ""}
             className="w-full h-full"
             autoPlay={true}
-            nextMovie={nextMovie}
+            nextMovie={sequel}
+            filmIdeas={ideas}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
@@ -3520,7 +3467,8 @@ const WatchMovie: React.FC = () => {
             src={videoSource || nexusHlsSources[selectedNexusHlsSource]?.url || ""}
             className="w-full h-full"
             autoPlay={true}
-            nextMovie={nextMovie}
+            nextMovie={sequel}
+            filmIdeas={ideas}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
@@ -3622,7 +3570,8 @@ const WatchMovie: React.FC = () => {
             src={videoSource || nexusFileSources[selectedNexusFileSource]?.url || ""}
             className="w-full h-full"
             autoPlay={true}
-            nextMovie={nextMovie}
+            nextMovie={sequel}
+            filmIdeas={ideas}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
@@ -3724,7 +3673,8 @@ const WatchMovie: React.FC = () => {
             src={darkinoSources[selectedDarkinoSource]?.m3u8 || darkinoSources[0]?.m3u8 || ""}
             className="w-full h-full"
             autoPlay={true}
-            nextMovie={nextMovie}
+            nextMovie={sequel}
+            filmIdeas={ideas}
             onNextMovie={handleNextMovie}
             poster={playerPoster}
             backdrop={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : undefined}
