@@ -260,7 +260,7 @@ private struct SuggestionQuiz: View {
                     answers[question.id] = [option]
                     next()
                 } label: {
-                    AnswerCard(title: Self.labels["\(question.id)_\(option.value)"] ?? "", emoji: Self.emojis[question.id]?[index],
+                    AnswerCard(title: Self.labels["\(question.id)_\(option.value)"] ?? LocalizedStringKey(option.value), emoji: Self.emojis[question.id]?[index],
                                icon: option.length == "series" ? "tv" : question.id == "era" ? "calendar" : "clock")
                 }
                 .buttonStyle(CardButtonStyle())
