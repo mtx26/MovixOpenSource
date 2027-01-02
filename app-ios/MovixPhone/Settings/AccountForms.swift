@@ -45,6 +45,7 @@ struct PrivacyForm: View {
     @State private var busy = false
     @State private var problem: LocalizedStringKey?
     @State private var question: Question?
+    @State private var parentalRequest: ParentalRequest?
 
     var body: some View {
         Form {
@@ -54,7 +55,7 @@ struct PrivacyForm: View {
                 SwiftUI.Section {
                     if signedIn {
                         toggle("Collecte de données analytiques", collects) { on in
-                            if on { Task { await save([Library.dataCollectionKey: "true"]) } } else { question = .collection }
+                            if on { Task { await save([Library.dataCollectionKey: "true"]) } } else { askCollection() }
                         }
                         toggle("Recommandations personnalisées", values[Recommendations.disabledKey] != "true") { on in
                             Task { await save([Recommendations.disabledKey: "\(!on)"]) }
@@ -98,8 +99,15 @@ struct PrivacyForm: View {
             }
         } message: { asked in
             asked == .history ? Text("Ta liste « Reprendre » est effacée, et tes prochaines lectures ne sont plus retenues.")
-                : Text("Ton Wrapped est effacé, et les recommandations personnalisées s'arrêtent.")
+                : Text("Le Wrapped de tous les profils du compte est effacé, et les recommandations personnalisées de ce profil s'arrêtent.")
         }
+        .parentalGate($parentalRequest)
+    }
+
+    /// Le serveur efface le Wrapped de tout le compte : profil limité, code parental d'abord.
+    private func askCollection() {
+        guard model.accounts.parental.locks(limit: model.accounts.ageLimit) else { return question = .collection }
+        parentalRequest = ParentalRequest(kind: .verify) { _ in question = .collection }
     }
 
     private func toggle(_ title: LocalizedStringKey, _ on: Bool, _ change: @escaping (Bool) -> Void) -> some View {
@@ -205,6 +213,7 @@ struct SessionsForm: View {
     @State private var sessions: [AccountSession]?
     @State private var problem: LocalizedStringKey?
     @State private var closing: AccountSession?
+    @State private var parentalRequest: ParentalRequest?
 
     var body: some View {
         List {
@@ -223,6 +232,13 @@ struct SessionsForm: View {
                             titleVisibility: .visible, presenting: closing) { session in
             Button("Déconnecter", role: .destructive) { Task { await close(session) } }
         } message: { Text(verbatim: name($0)) }
+        .parentalGate($parentalRequest)
+    }
+
+    /// Profil limité : le code parental d'abord, comme pour se déconnecter.
+    private func ask(_ session: AccountSession) {
+        guard model.accounts.parental.locks(limit: model.accounts.ageLimit) else { return closing = session }
+        parentalRequest = ParentalRequest(kind: .verify) { _ in closing = session }
     }
 
     private func row(_ session: AccountSession) -> some View {
@@ -239,7 +255,7 @@ struct SessionsForm: View {
                 }
             }
             Spacer()
-            if !current { Button("Déconnecter", role: .destructive) { closing = session }.font(.subheadline).buttonStyle(.borderless).frame(minHeight: 44) }
+            if !current { Button("Déconnecter", role: .destructive) { ask(session) }.font(.subheadline).buttonStyle(.borderless).frame(minHeight: 44) }
         }
         .foregroundStyle(.white)
     }

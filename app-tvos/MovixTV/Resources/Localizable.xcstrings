@@ -291,12 +291,12 @@
         }
       }
     },
-    "Ton Wrapped est effacé, et les recommandations personnalisées s'arrêtent." : {
+    "Le Wrapped de tous les profils du compte est effacé, et les recommandations personnalisées de ce profil s'arrêtent." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your Wrapped is deleted, and personalized recommendations stop."
+            "value" : "The Wrapped of every profile on the account is erased, and personalized recommendations stop for this profile."
           }
         }
       }
