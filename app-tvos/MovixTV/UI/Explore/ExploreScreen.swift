@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Pages ouvertes depuis « Explorer ».
 enum ExplorePage: Hashable {
-    case topTen, sagas, calendar, surprise
+    case topTen, uhd, sagas, calendar, surprise
     case discover(DiscoverFilter)
     case saga(Saga)
     /// Carte des liens autour d'un titre ou d'un artiste ; `nil` : choix du point de départ.
@@ -20,7 +20,7 @@ enum ExplorePage: Hashable {
     var closedUnderLimit: Bool {
         switch self {
         case .sharedLists, .sharedList, .requests, .request, .cineGraph, .year: true
-        case .topTen, .sagas, .calendar, .surprise, .discover, .saga: false
+        case .topTen, .uhd, .sagas, .calendar, .surprise, .discover, .saga: false
         }
     }
 
@@ -34,6 +34,7 @@ struct ExploreDestination: View {
     var body: some View {
         switch page {
         case .topTen: TopTenScreen()
+        case .uhd: UhdScreen()
         case .sagas: SagasScreen()
         case .calendar: CalendarScreen()
         case .surprise: SurpriseScreen()
@@ -58,6 +59,7 @@ struct ExploreScreen: View {
 
     private static let pages: [(page: ExplorePage, title: LocalizedStringKey, icon: String)] = [
         (.topTen, "Top 10 de Movix", "trophy"),
+        (.uhd, "4K", "sparkles"),
         (.sagas, "Sagas", "square.stack.3d.up"),
         (.calendar, "Calendrier", "calendar"),
         (.surprise, "Au hasard", "dice"),

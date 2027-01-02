@@ -16,7 +16,7 @@ import com.movix.tv.ui.player.PlayTarget
 enum class Section { SEARCH, HOME, MOVIES, SERIES, ANIME, EXPLORE, LIVE, PARTY, WATCHLIST, SETTINGS }
 
 /** Pages d'« Explorer » ouvertes par ses tuiles (la grille filtrée a sa propre route). */
-enum class ExplorePage { TOPTEN, SAGAS, CALENDAR, SURPRISE, CINEGRAPH, SHARED, YEAR, REQUESTS }
+enum class ExplorePage { TOPTEN, UHD, SAGAS, CALENDAR, SURPRISE, CINEGRAPH, SHARED, YEAR, REQUESTS }
 
 sealed interface Route {
     data class Main(val section: Section) : Route

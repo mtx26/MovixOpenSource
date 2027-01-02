@@ -1,6 +1,216 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "4K" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4K"
+          }
+        }
+      }
+    },
+    "En %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In %@"
+          }
+        }
+      }
+    },
+    "Tout le catalogue" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole catalogue"
+          }
+        }
+      }
+    },
+    "Autres qualités" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other qualities"
+          }
+        }
+      }
+    },
+    "Autres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other"
+          }
+        }
+      }
+    },
+    "Films en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movies in %@"
+          }
+        }
+      }
+    },
+    "Séries en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Series in %@"
+          }
+        }
+      }
+    },
+    "Bientôt en %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming soon in %@"
+          }
+        }
+      }
+    },
+    "Bientôt disponibles" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming soon"
+          }
+        }
+      }
+    },
+    "Ces titres ne se regardent pas encore en %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can’t watch these in %@ yet."
+          }
+        }
+      }
+    },
+    "Ces titres ne se regardent pas encore." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can’t watch these yet."
+          }
+        }
+      }
+    },
+    "En préparation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting ready"
+          }
+        }
+      }
+    },
+    "En file d’attente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the queue"
+          }
+        }
+      }
+    },
+    "Prêt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready"
+          }
+        }
+      }
+    },
+    "Prêt dans %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready in %@"
+          }
+        }
+      }
+    },
+    "Prêt dans %lld jours" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready in %lld days"
+          }
+        }
+      }
+    },
+    "La 4K se regarde uniquement avec la source Vodix, notre propre source." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4K only plays with the Vodix source, our own source."
+          }
+        }
+      }
+    },
+    "Ces titres se regardent avec la source Vodix, notre propre source." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These titles play with the Vodix source, our own source."
+          }
+        }
+      }
+    },
+    "Ces titres n’existent pas encore en 4K ni en 1080p : 720p, SD ou qualité non indiquée. Ils se regardent avec la source Vodix." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These titles aren’t in 4K or 1080p yet: 720p, SD or unknown quality. They play with the Vodix source."
+          }
+        }
+      }
+    },
+    "Aucun titre en %@ pour le moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No titles in %@ yet."
+          }
+        }
+      }
+    },
+    "Aucun titre pour le moment." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No titles yet."
+          }
+        }
+      }
+    },
     "Questionnaire" : {
       "localizations" : {
         "en" : {

@@ -75,6 +75,7 @@ import com.movix.tv.ui.explore.ExploreScreen
 import com.movix.tv.ui.explore.SagaScreen
 import com.movix.tv.ui.explore.SagasScreen
 import com.movix.tv.ui.explore.SurpriseScreen
+import com.movix.tv.ui.explore.UhdScreen
 import com.movix.tv.ui.explore.TopTenScreen
 import com.movix.tv.ui.components.LocalTitleMenu
 import com.movix.tv.ui.components.TitleMenu
@@ -341,6 +342,7 @@ fun MovixRoot(onExit: () -> Unit) {
                 val open = { m: MediaItem -> if (nav.current == route) nav.push(Route.Details(m.type, m.id, m)) }
                 when (route.page) {
                     ExplorePage.TOPTEN -> TopTenScreen(route.openedAt, open, Modifier.fillMaxSize())
+                    ExplorePage.UHD -> UhdScreen(route.openedAt, open, Modifier.fillMaxSize())
                     ExplorePage.SAGAS -> SagasScreen({ if (nav.current == route) nav.push(Route.Saga(it)) }, Modifier.fillMaxSize())
                     ExplorePage.CALENDAR -> CalendarScreen(route.openedAt, open, Modifier.fillMaxSize())
                     ExplorePage.SURPRISE -> SurpriseScreen("${route.openedAt}|$age", open, Modifier.fillMaxSize())

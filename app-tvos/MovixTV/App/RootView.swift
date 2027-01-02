@@ -252,7 +252,7 @@ struct RootView: View {
             }
         }
         // `MOVIX_PAGE=year` : une page d'« Explorer » ; `MOVIX_PARTY=AB2CD3` : entre dans ce salon.
-        let pages: [String: ExplorePage] = ["cinegraph": .cineGraph(nil), "sharedLists": .sharedLists, "year": .year, "requests": .requests, "surprise": .surprise]
+        let pages: [String: ExplorePage] = ["cinegraph": .cineGraph(nil), "sharedLists": .sharedLists, "year": .year, "requests": .requests, "surprise": .surprise, "uhd": .uhd]
         if let page = pages[env["MOVIX_PAGE"] ?? ""] { router.path.append(.explore(page)) }
         if let code = env["MOVIX_PARTY"] {
             Task { if let target = try? await model.joinParty(code: code, name: "Télé") { router.play(target) } }

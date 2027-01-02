@@ -29,6 +29,7 @@ import { PLAYING, Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
 import { SettingsScreen } from './screens/settings';
 import { SharedListScreen, SharedListsScreen } from './screens/shared';
+import { UhdScreen } from './screens/uhd';
 import { UpdateScreen } from './screens/update';
 import { YearScreen } from './screens/year';
 import mark from './ui/mark.svg';
@@ -38,7 +39,7 @@ import './ui/style.css';
 const SCREENS: { [name: string]: (props: any) => any } = {
   search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
   code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
-  explore: ExploreScreen, topten: TopTenScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
+  explore: ExploreScreen, topten: TopTenScreen, uhd: UhdScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
   cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen, update: UpdateScreen,
 };
 /** Se posent sur l'écran qui les ouvre, visible derrière. */
