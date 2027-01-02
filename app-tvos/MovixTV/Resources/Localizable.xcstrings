@@ -741,16 +741,6 @@
         }
       }
     },
-    "En cours" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In progress"
-          }
-        }
-      }
-    },
     "Nouvelle saison" : {
       "localizations" : {
         "en" : {
@@ -9277,16 +9267,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Checking… %lld/%lld"
-          }
-        }
-      }
-    },
-    "Vérifie la connexion de la télé, puis réessaie." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check the TV's connection, then try again."
           }
         }
       }
