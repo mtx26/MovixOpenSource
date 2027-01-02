@@ -386,8 +386,12 @@ final class SubtitleController {
         }.prefix(24))
     }
 
+    /// Codes propres à OpenSubtitles, comme sur le site : une variante, que le système nomme sous un autre code.
+    private static let variants = ["ea": "es-419", "pb": "pt-BR", "zt": "zh-Hant", "ze": "zh"]
+
     static func title(_ t: SubtitleTrack) -> String {
-        let name = L10n.locale.localizedString(forLanguageCode: t.lang)?.capitalized(with: L10n.locale) ?? t.lang.uppercased()
+        let name = variants[t.lang].flatMap { L10n.locale.localizedString(forIdentifier: $0) }?.capitalizedFirst
+            ?? L10n.locale.localizedString(forLanguageCode: t.lang)?.capitalized(with: L10n.locale) ?? t.lang.uppercased()
         return t.source == nil && t.label != t.lang && t.label != t.lang.uppercased() ? t.label : name
     }
 }

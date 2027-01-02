@@ -207,6 +207,13 @@ struct PhoneRulesTests {
         #expect(params["with_watch_monetization_types"] == "rent" && params["watch_region"] == "FR")
     }
 
+    /// Codes propres à OpenSubtitles : un nom, jamais « EA », et le Brésil à part du Portugal.
+    @MainActor @Test func subtitleVariants() {
+        func title(_ lang: String) -> String { SubtitleController.title(SubtitleTrack(url: lang, label: lang, lang: lang, format: "srt", source: "OpenSubtitles")) }
+        #expect(title("ea").count > 2 && title("zt").count > 2)
+        #expect(title("pb") != title("pt"))
+    }
+
     /// Les styles du site gardent la taille et la police ; une couleur choisie s'écrit comme sur le site.
     @Test func subtitlePresets() {
         var style = SubtitleStyle()

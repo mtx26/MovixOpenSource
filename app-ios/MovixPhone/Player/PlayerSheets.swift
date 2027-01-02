@@ -153,13 +153,14 @@ private struct SubtitleList: View {
         let own = subtitles.tracks.filter { $0.embeddedIndex != nil || !found.contains($0.url) }
         let online = SubtitleController.shortlist(subtitles.searched)
         List {
+            // En premier : sous une longue liste de langues, personne ne le trouve.
+            SwiftUI.Section { NavigationLink { SettingsDestination(page: .subtitles) } label: { Label("Style du texte", systemImage: "textformat.size") } }
             SwiftUI.Section {
                 PickRow(title: Text("Désactivés"), chosen: subtitles.selected == nil) { subtitles.choose(nil) }
                 ForEach(Array(own.enumerated()), id: \.offset) { track($1) }
             }
             if subtitles.selected != nil, subtitles.selected?.embeddedIndex == nil { adjust }
             if !online.isEmpty { SwiftUI.Section("En ligne") { ForEach(Array(online.enumerated()), id: \.offset) { track($1) } } }
-            SwiftUI.Section { NavigationLink("Style du texte") { SettingsDestination(page: .subtitles) } }
         }
     }
 

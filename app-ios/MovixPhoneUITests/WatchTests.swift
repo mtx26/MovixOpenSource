@@ -54,6 +54,7 @@ final class WatchTests: XCTestCase {
             app.buttons[button].firstMatch.tap()
             Thread.sleep(forTimeInterval: 2)
             snapshot(name)
+            if button == "Sous-titres" { XCTAssertTrue(app.buttons["Style du texte"].firstMatch.isHittable, "Le style se voit sans défiler") }
             app.buttons["Fermer"].firstMatch.tap()
             Thread.sleep(forTimeInterval: 1)
         }
