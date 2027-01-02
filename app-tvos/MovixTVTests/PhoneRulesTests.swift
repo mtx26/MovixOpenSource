@@ -15,6 +15,55 @@ struct PhoneRulesTests {
         return calendar
     }
 
+    /// Mêmes règles que `spriteSheet.ts` du site.
+    @Test func seekCuesReadTheSheetOfTheirMoment() throws {
+        let base = try #require(URL(string: "https://v.test/jeton/seek.vtt"))
+        let cues = SeekCue.list("""
+        WEBVTT
+
+        00:00:10.000 --> 00:00:20.000
+        seek-000.jpg#xywh=320,0,320,180
+
+        00:00.000 --> 00:10.000
+        seek-000.jpg#xywh=0,0,320,180
+
+        01:00:00.000 --> 01:00:10.000
+        https://ailleurs.test/seek-001.jpg#xywh=0,0,320,180
+
+        01:00:10.000 --> 01:00:20.000
+        seek-001.jpg#xywh=0,0,0,180
+        """, base: base)
+        #expect(cues.map(\.start) == [0, 10])
+        #expect(cues.first?.url.absoluteString == "https://v.test/jeton/seek-000.jpg")
+        #expect(SeekCue.at(-1, in: cues)?.start == 0)
+        #expect(SeekCue.at(10, in: cues)?.box.minX == 320)
+        #expect(SeekCue.at(9_999, in: cues)?.start == 10)
+        #expect(SeekCue.at(1, in: []) == nil)
+    }
+
+    @Test func seekPreviewShowsTheRightSquare() async throws {
+        let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        // Deux cases de tailles différentes : la taille dit laquelle est montrée.
+        try UIGraphicsImageRenderer(size: CGSize(width: 100, height: 20), format: format).jpegData(withCompressionQuality: 1) { _ in }
+            .write(to: folder.appending(path: "seek-000.jpg"))
+        try Data("WEBVTT\n\n00:00.000 --> 00:10.000\nseek-000.jpg#xywh=0,0,30,20\n\n00:10.000 --> 00:20.000\nseek-000.jpg#xywh=30,0,70,20\n".utf8)
+            .write(to: folder.appending(path: "seek.vtt"))
+        let preview = SeekPreview()
+        preview.open(folder.appending(path: "seek.vtt"), headers: [:])
+        preview.show(12)
+        for _ in 0..<100 where preview.image == nil { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(preview.image?.width == 70)
+        // La planche est là : la case suit le doigt sans attendre.
+        preview.show(2)
+        #expect(preview.image?.width == 30)
+        preview.show(nil)
+        #expect(preview.image == nil)
+    }
+
     @Test func alertsComeTheDayBeforeOrTheSameDay() {
         func moment(_ now: String) -> Date? { AlertNotifications.moment("2027-01-12", now: date(now), calendar: utc) }
         #expect(moment("2027-01-05T08:00:00Z") == date("2027-01-11T10:00:00Z"))

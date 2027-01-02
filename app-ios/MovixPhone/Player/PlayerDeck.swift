@@ -158,7 +158,8 @@ final class PlayerDeck: VideoDeck {
     var loops = false
     var panel: PlayerPanel? { didSet { controller.barVisible = panel != nil } }
     /// Position montrée pendant qu'on glisse.
-    var scrub: Double?
+    var scrub: Double? { didSet { preview.show(scrub) } }
+    let preview = SeekPreview()
     private(set) var fast = false
 
     init(_ controller: PlayerController) {
@@ -170,6 +171,7 @@ final class PlayerDeck: VideoDeck {
             // Une adresse du relais local n'existe que sur l'iPhone : l'Apple TV ne saurait pas l'ouvrir.
             let host = (item?.asset as? AVURLAsset)?.url.host()
             self?.player.allowsExternalPlayback = host != nil && host != "127.0.0.1"
+            self?.preview.open(self?.controller.current)
         }.store(in: &observers)
     }
 

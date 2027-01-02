@@ -129,6 +129,8 @@ struct PlayerControls: View {
                 .accessibilityLabel(Text(deck.playing ? "Pause" : "Lecture"))
                 button("Avancer de 10 secondes", "goforward.10", size: 30) { jump(10) }
             }
+            // L'image et l'heure prennent leur place pendant qu'on avance.
+            .opacity(deck.scrub == nil ? 1 : 0)
             VStack(spacing: 0) {
                 topBar
                 Spacer(minLength: 0)
@@ -212,7 +214,16 @@ struct PlayerControls: View {
 
     @ViewBuilder
     private var hints: some View {
-        if let at = deck.scrub {
+        if let at = deck.scrub, let image = deck.preview.image {
+            GeometryReader { area in
+                let half = SeekBubble.width / 2 + 4
+                SeekBubble(image: image, time: at)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .position(x: min(max(area.size.width * at / max(controller.duration, 1), half), area.size.width - half), y: area.size.height / 2)
+            }
+            .padding(.bottom, lying ? 92 : 46)
+            .allowsHitTesting(false)
+        } else if let at = deck.scrub {
             VStack(spacing: 2) {
                 Text(verbatim: clock(at)).font(.title.bold().monospacedDigit())
                 Text(verbatim: (at >= controller.position ? "+" : "-") + clock(abs(at - controller.position))).font(.subheadline)
