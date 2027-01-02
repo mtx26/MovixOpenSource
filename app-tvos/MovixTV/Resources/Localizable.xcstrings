@@ -1301,6 +1301,16 @@
         }
       }
     },
+    "Apparence" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appearance"
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {
