@@ -1,20 +1,25 @@
 import SwiftUI
 
 enum SettingsPage: Hashable, CaseIterable {
-    case playback, subtitles, appearance, home, spoiler, kids, vip, language, tmdb, about
+    case playback, subtitles, appearance, home, performance, spoiler, kids, vip, privacy, sessions, links, data, language, tmdb, about
 
-    var title: LocalizedStringKey {
+    var title: String {
         switch self {
-        case .playback: "Lecture"
-        case .subtitles: "Sous-titres"
-        case .appearance: "Apparence"
-        case .home: "Accueil"
-        case .spoiler: "Anti-spoil"
-        case .kids: "Mode enfant"
-        case .vip: "Clé VIP"
-        case .language: "Langue"
-        case .tmdb: "Clé TMDB"
-        case .about: "À propos"
+        case .playback: String(localized: "Lecture", bundle: L10n.bundle)
+        case .subtitles: String(localized: "Sous-titres", bundle: L10n.bundle)
+        case .appearance: String(localized: "Apparence", bundle: L10n.bundle)
+        case .home: String(localized: "Accueil", bundle: L10n.bundle)
+        case .performance: String(localized: "Performance", bundle: L10n.bundle)
+        case .spoiler: String(localized: "Anti-spoil", bundle: L10n.bundle)
+        case .kids: String(localized: "Mode enfant", bundle: L10n.bundle)
+        case .vip: String(localized: "Clé VIP", bundle: L10n.bundle)
+        case .privacy: String(localized: "Confidentialité", bundle: L10n.bundle)
+        case .sessions: String(localized: "Sessions actives", bundle: L10n.bundle)
+        case .links: String(localized: "Comptes liés", bundle: L10n.bundle)
+        case .data: String(localized: "Données", bundle: L10n.bundle)
+        case .language: String(localized: "Langue", bundle: L10n.bundle)
+        case .tmdb: String(localized: "Clé TMDB", bundle: L10n.bundle)
+        case .about: String(localized: "À propos", bundle: L10n.bundle)
         }
     }
 
@@ -24,13 +29,46 @@ enum SettingsPage: Hashable, CaseIterable {
         case .subtitles: "captions.bubble"
         case .appearance: "paintpalette"
         case .home: "rectangle.grid.1x2"
+        case .performance: "gauge.with.dots.needle.50percent"
         case .spoiler: "eye.slash"
         case .kids: "figure.and.child.holdinghands"
         case .vip: "crown"
+        case .privacy: "lock"
+        case .sessions: "iphone"
+        case .links: "link"
+        case .data: "externaldrive"
         case .language: "globe"
         case .tmdb: "key"
         case .about: "info.circle"
         }
+    }
+
+    /// Réglages de la page, pour la recherche.
+    private var contents: [String] {
+        switch self {
+        case .playback: [String(localized: "Enchaîner l'épisode suivant", bundle: L10n.bundle), String(localized: "Langue audio", bundle: L10n.bundle),
+                         String(localized: "Version préférée", bundle: L10n.bundle), String(localized: "Source au lancement", bundle: L10n.bundle),
+                         String(localized: "Qualité maximale", bundle: L10n.bundle), String(localized: "Retenir mes derniers choix", bundle: L10n.bundle),
+                         String(localized: "DNS chiffré 1.1.1.1", bundle: L10n.bundle)]
+        case .subtitles: [String(localized: "Taille", bundle: L10n.bundle), String(localized: "Police", bundle: L10n.bundle),
+                          String(localized: "Position", bundle: L10n.bundle), String(localized: "Contour", bundle: L10n.bundle)]
+        case .appearance: [String(localized: "Couleur", bundle: L10n.bundle), String(localized: "Masquer la section commentaires", bundle: L10n.bundle)]
+        case .performance: [String(localized: "Qualité des images", bundle: L10n.bundle), String(localized: "Carrousels automatiques", bundle: L10n.bundle),
+                            String(localized: "Masquer le bandeau d'accueil", bundle: L10n.bundle)]
+        case .kids: [String(localized: "Limite d'âge", bundle: L10n.bundle), String(localized: "Code parental", bundle: L10n.bundle)]
+        case .privacy: [String(localized: "Collecte de données analytiques", bundle: L10n.bundle), String(localized: "Désactiver l'historique de visionnage", bundle: L10n.bundle),
+                        String(localized: "Faire revenir les séries terminées", bundle: L10n.bundle), String(localized: "Désactiver la boîte de réception", bundle: L10n.bundle),
+                        String(localized: "Recommandations personnalisées", bundle: L10n.bundle)]
+        case .data: [String(localized: "Mon identifiant", bundle: L10n.bundle), String(localized: "Exporter mes données", bundle: L10n.bundle),
+                     String(localized: "Réinitialiser tous les réglages", bundle: L10n.bundle)]
+        case .home, .spoiler, .vip, .sessions, .links, .language, .tmdb, .about: []
+        }
+    }
+
+    /// Ce que la recherche a trouvé dans la page ; `nil` : rien, vide : son titre.
+    func match(_ query: String) -> String? {
+        if title.localizedStandardContains(query) { return "" }
+        return contents.first { $0.localizedStandardContains(query) }
     }
 }
 
@@ -39,9 +77,10 @@ struct SettingsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
+    @State private var query = ""
 
     private static let sitePages: [(title: LocalizedStringKey, icon: String, path: String)] = [
-        ("Appareils connectés et confidentialité", "lock.shield", "/settings"),
+        ("Tous les réglages du site", "slider.horizontal.3", "/settings"),
         ("Relier une télé", "tv", "/tv-login"),
         ("Devenir VIP", "crown", "/vip"),
         ("Extension et autres applis", "puzzlepiece.extension", "/app"),
@@ -49,27 +88,36 @@ struct SettingsScreen: View {
     ]
 
     var body: some View {
+        let wanted = query.trimmingCharacters(in: .whitespaces)
+        let found = SettingsPage.allCases.compactMap { page in wanted.isEmpty ? (page, "") : page.match(wanted).map { (page, $0) } }
         List {
             SwiftUI.Section {
-                ForEach(SettingsPage.allCases, id: \.self) { page in
-                    Button { router.push(.settings(page)) } label: { row(page.title, page.icon, "chevron.right") }
+                ForEach(found, id: \.0) { page, detail in
+                    Button { router.push(.settings(page)) } label: { row(Text(verbatim: page.title), detail, page.icon, "chevron.right") }
                 }
             }
-            if let host = model.accounts.siteHost {
+            if wanted.isEmpty, let host = model.accounts.siteHost {
                 SwiftUI.Section("Sur le site") {
                     ForEach(Self.sitePages, id: \.path) { page in
-                        Button { if let url = URL(string: "https://\(host)\(page.path)") { openURL(url) } } label: { row(page.title, page.icon, "arrow.up.right") }
+                        Button { if let url = URL(string: "https://\(host)\(page.path)") { openURL(url) } } label: { row(Text(page.title), "", page.icon, "arrow.up.right") }
                             .accessibilityHint(Text("Ouvre Safari"))
                     }
                 }
             }
         }
-        .settingsStyle("Paramètres")
+        .overlay { if found.isEmpty { StateView(icon: "magnifyingglass", title: "Aucun paramètre ne correspond à ta recherche.") } }
+        .settingsStyle(Text("Paramètres"))
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Rechercher dans les paramètres"))
     }
 
-    private func row(_ title: LocalizedStringKey, _ icon: String, _ end: String) -> some View {
+    private func row(_ title: Text, _ detail: String, _ icon: String, _ end: String) -> some View {
         HStack {
-            Label { Text(title).foregroundStyle(.white) } icon: { Image(systemName: icon).foregroundStyle(.white) }
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    title.foregroundStyle(.white)
+                    if !detail.isEmpty { Text(verbatim: detail).font(.footnote).foregroundStyle(Ink.muted) }
+                }
+            } icon: { Image(systemName: icon).foregroundStyle(.white) }
             Spacer()
             Image(systemName: end).font(.footnote.weight(.semibold)).foregroundStyle(Ink.muted)
         }
@@ -88,25 +136,30 @@ struct SettingsDestination: View {
             case .subtitles: SubtitleForm()
             case .appearance: AppearanceForm()
             case .home: HomeRowsForm()
+            case .performance: PerformanceForm()
             case .spoiler: SpoilerForm()
             case .kids: KidsForm()
             case .vip: VipForm()
+            case .privacy: PrivacyForm()
+            case .sessions: SessionsForm()
+            case .links: LinksForm()
+            case .data: DataForm()
             case .language: LanguageForm()
             case .tmdb: TmdbForm()
             case .about: AboutForm()
             }
         }
-        .settingsStyle(page.title)
+        .settingsStyle(Text(verbatim: page.title))
     }
 }
 
 private extension View {
-    func settingsStyle(_ title: LocalizedStringKey) -> some View {
+    func settingsStyle(_ title: Text) -> some View {
         scrollContentBackground(.hidden)
             .background(Ink.background)
             .contentMargins(.top, 8, for: .scrollContent)
             .contentMargins(.bottom, Ink.tabBar + 24, for: .scrollContent)
-            .navigationTitle(Text(title))
+            .navigationTitle(title)
             .toolbarTitleDisplayMode(.large)
             .tint(Theme.accent)
     }
@@ -232,6 +285,7 @@ private struct SubtitleForm: View {
 
 private struct AppearanceForm: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(PhoneSettings.hideComments) private var hideComments = false
 
     var body: some View {
         Form {
@@ -249,6 +303,7 @@ private struct AppearanceForm: View {
                     .accessibilityAddTraits(model.accent == accent ? .isSelected : [])
                 }
             }
+            Toggle("Masquer la section commentaires", isOn: $hideComments)
         }
     }
 }

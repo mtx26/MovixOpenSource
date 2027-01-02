@@ -35,6 +35,21 @@ struct PhoneRulesTests {
         #expect(TitleAlert.announced(TitleAlert.all(values)).map(\.id) == ["7_s2_e1"])
     }
 
+    @Test func accountPagesReadTheServer() throws {
+        let sessions = Data(#"{"success":true,"data":{"count":1,"items":[{"id":"a1","userId":"4","userAgent":null,"deviceInfo":{"version":1,"browser":null,"browserVersion":null,"operatingSystem":"iOS","deviceType":"tv"},"createdAt":"2027-01-01T10:00:00.000Z","accessedAt":null}]}}"#.utf8)
+        let session = try #require(AccountSession.list(sessions).first)
+        #expect(session.id == "a1" && session.deviceInfo?.operatingSystem == "iOS")
+        #expect(AccountSession.date(session.createdAt) == date("2027-01-01T10:00:00Z") && AccountSession.date(session.accessedAt) == nil)
+        let links = Data(#"{"success":true,"account":{"provider":"google","authMethod":null},"links":{"google":{"linked":true,"linkedAt":null},"discord":{"linked":false}}}"#.utf8)
+        let found = try JSONDecoder().decode(AccountLinks.self, from: links)
+        #expect(found.account?.provider == "google" && found.links["google"]?.linked == true && found.links["discord"]?.linked == false)
+    }
+
+    @Test func exportKeepsOnlyTheLibrary() {
+        let values = ["watchlist_movie": "[]", "access_code": "VIP", "movix_tv_sync_outbox": "[]", "auth_token": "x"]
+        #expect(DataForm.exported(values) == ["watchlist_movie": "[]"])
+    }
+
     @Test func commentsAreReadAsTheServerSendsThem() throws {
         let data = Data(#"{"comments":[{"id":4,"profile_id":"p1","username":"Nina","avatar":null,"content":"Bien","is_spoiler":1,"is_vip":0,"is_admin":0,"is_edited":1,"created_at":1798800000000,"repliesCount":2,"reactions":3,"userReaction":true},{"id":5}],"total":2,"hasMore":true}"#.utf8)
         let page = try CommentPage(data, .comment)

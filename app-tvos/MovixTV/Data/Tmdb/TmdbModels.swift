@@ -472,6 +472,10 @@ nonisolated struct TmdbExternalIds: Decodable, Sendable {
 /// Tailles d'image TMDB : jamais `original` dans une liste (mémoire de la télé).
 nonisolated enum TmdbImage {
     private static let base = "https://image.tmdb.org/t/p/"
+    /// « economy » ou « high », les mots du site ; rien : les tailles d'ici.
+    static let qualityKey = "settings_image_quality"
+    private static let smaller = ["w342": "w185", "w780": "w300", "w1280": "w780", "w500": "w300"]
+    private static let larger = ["w342": "w500", "w780": "w1280"]
 
     static func poster(_ path: String?) -> URL? { url("w342", path) }
     static func landscape(_ path: String?) -> URL? { url("w780", path) }
@@ -483,6 +487,11 @@ nonisolated enum TmdbImage {
 
     private static func url(_ size: String, _ path: String?) -> URL? {
         guard let path, path.hasPrefix("/") else { return nil }
-        return URL(string: base + size + path)
+        let chosen = switch UserDefaults.standard.string(forKey: qualityKey) {
+        case "economy": smaller[size]
+        case "high": larger[size]
+        default: String?.none
+        }
+        return URL(string: base + (chosen ?? size) + path)
     }
 }

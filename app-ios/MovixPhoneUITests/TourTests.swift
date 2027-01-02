@@ -146,8 +146,9 @@ final class TourTests: XCTestCase {
         tab("profile")
         app.swipeUp()
         open("Paramètres", as: "u10-parametres")
-        for (index, page) in ["Lecture", "Sous-titres", "Apparence", "Accueil", "Anti-spoil", "Mode enfant", "Clé VIP", "Langue", "Clé TMDB", "À propos"].enumerated() {
-            open(page, as: "u1\(index + 1)-\(page)")
+        for (index, page) in ["Lecture", "Sous-titres", "Apparence", "Accueil", "Performance", "Anti-spoil", "Mode enfant", "Clé VIP", "Confidentialité",
+                                   "Sessions actives", "Comptes liés", "Données", "Langue", "Clé TMDB", "À propos"].enumerated() {
+            open(page, as: "u1\(String(UnicodeScalar(UInt8(97 + index))))-\(page)")
             back()
         }
 

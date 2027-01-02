@@ -43,6 +43,7 @@ struct RowsScreen: View {
 
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
+    @AppStorage(PhoneSettings.hideHero) private var hideHero = false
     @State private var state: LoadState = .loading
     @State private var loaded: LoadKey?
     /// « Reprendre » filtré pour un profil limité.
@@ -166,7 +167,7 @@ struct RowsScreen: View {
         case .empty:
             StateView(icon: "lock", title: "Rien pour ce profil ici", detail: "Les titres de cette page dépassent la restriction d'âge du profil (\(model.accounts.ageLimit ?? 0)+).")
         case .loaded(let rows):
-            if let first = rows.first(where: { !$0.items.isEmpty }) { HeroCarousel(items: Array(first.items.prefix(5))) }
+            if page != .home || !hideHero, let first = rows.first(where: { !$0.items.isEmpty }) { HeroCarousel(items: Array(first.items.prefix(5))) }
             if !continueEntries.isEmpty { ContinueStrip(entries: continueEntries) }
             ForEach(rows) { CatalogStrip(row: $0) }
         }
@@ -227,10 +228,12 @@ private struct HeroCarousel: View {
     let items: [MediaItem]
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
-    @Environment(\.accessibilityReduceMotion) private var calm
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage(PhoneSettings.steadyHero) private var steady = false
     @State private var shown: String?
     @State private var paused = false
 
+    private var calm: Bool { reduceMotion || steady }
     private var index: Int { items.firstIndex { $0.key == shown } ?? 0 }
 
     var body: some View {

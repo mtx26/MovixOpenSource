@@ -9,6 +9,7 @@ struct DetailsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
+    @AppStorage(PhoneSettings.hideComments) private var hideComments = false
 
     @State private var details: Details?
     @State private var failed = false
@@ -114,7 +115,7 @@ struct DetailsScreen: View {
                 Button { playMain(details) } label: { Label { playLabel } icon: { Image(systemName: "play.fill") } }
                     .tint(Theme.accent)
             } else {
-                if details != nil {
+                if details != nil, !hideComments {
                     Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") }
                 }
                 ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
@@ -328,7 +329,7 @@ struct DetailsScreen: View {
             Menu {
                 MovieAlertMenu(item: item, releases: details.releases)
                 ShowAlertMenu(details: details)
-                Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") }
+                if !hideComments { Button { openComments(scroll) } label: { Label("Commentaires", systemImage: "bubble.left.and.bubble.right") } }
                 if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
                     Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
                 }
@@ -412,7 +413,8 @@ struct DetailsScreen: View {
             switch part {
             case .episodes: item.type == .tv && !seasonNumbers(details).isEmpty
             case .overview: details.saga != nil || !details.similar.isEmpty
-            case .comments, .facts: true
+            case .facts: true
+            case .comments: !hideComments
             case .cast: !details.cast.isEmpty
             case .videos: !clips.isEmpty
             }
