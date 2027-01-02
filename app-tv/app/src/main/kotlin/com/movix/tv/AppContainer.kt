@@ -189,12 +189,6 @@ class AppContainer(context: Context) {
     val updates = com.movix.tv.data.update.UpdateManager(context.applicationContext, http, store, appScope, BuildConfig.VERSION_CODE)
 
     init {
-        // Couleur d'accent : suit le réglage, appliquée partout aussitôt.
-        appScope.launch {
-            store.values.collect { v ->
-                com.movix.tv.ui.theme.MovixColors.setAccent(androidx.compose.ui.graphics.Color(com.movix.tv.data.local.UiPrefs.accent(v).argb))
-            }
-        }
         // Compte et file d'envoi relus au démarrage, puis premier tirage du profil.
         appScope.launch {
             accounts.restore()

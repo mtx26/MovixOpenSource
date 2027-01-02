@@ -68,8 +68,6 @@ export function useStore(): void {
   }, []);
 }
 
-/** Couleurs d'accent, comme `AccentColor`. */
-export const ACCENTS: { [id: string]: string } = { red: '#dc2626', blue: '#2563eb', green: '#16a34a', purple: '#9333ea', orange: '#ea580c', pink: '#db2777', yellow: '#eab308' };
 export const SUB_STYLE = followed.TV_DEFAULTS.subtitles!;
 export const subColor = (c: string) => SUB_COLORS[c] || (c[0] === '#' ? c : '#ffffff');
 export const SUB_FONTS: { [id: string]: string } = {
@@ -78,7 +76,6 @@ export const SUB_FONTS: { [id: string]: string } = {
 /** Réglages de la télé (mêmes valeurs d'origine que `UiPrefs.kt`). */
 export interface Prefs {
   lang: 'fr' | 'en' | '';
-  accent: string;
   autoplay: boolean;
   banner: boolean;
   /** Minutes avant l'écran de veille ; 0 : coupé. */
@@ -94,7 +91,7 @@ export interface Prefs {
   maxQuality: MaxQuality;
   tmdbKey: string;
 }
-const DEFAULTS: Prefs = { lang: '', accent: 'red', autoplay: true, banner: true, saver: 5, prompt: true, railHidden: [], rowOrder: [], rowHidden: [], sub: SUB_STYLE, kids: 0, maxQuality: 0, tmdbKey: '' };
+const DEFAULTS: Prefs = { lang: '', autoplay: true, banner: true, saver: 5, prompt: true, railHidden: [], rowOrder: [], rowHidden: [], sub: SUB_STYLE, kids: 0, maxQuality: 0, tmdbKey: '' };
 /** Profil relié ; vide sans compte. */
 const owner = () => {
   const a = json<any>('tv_account', null);

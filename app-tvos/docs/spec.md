@@ -33,7 +33,7 @@ Hors périmètre : iPhone, iPad, Mac, App Store et TestFlight.
 - Projet Xcode à dossiers synchronisés : un fichier ajouté à `MovixTV/` ou aux
   tests est compilé sans toucher au projet.
 - Identité visuelle de la maquette : fond `#0A0A0A`, texte `#F4F4F0`, rouge
-  `#DC2626` (couleur d'accent réglable), Bricolage Grotesque et Instrument
+  `#DC2626`, Bricolage Grotesque et Instrument
   Sans, logo [M]. Le focus d'une carte = crochets rouges et léger zoom.
 - Textes en français avec accents, tutoiement, phrases courtes.
 
@@ -75,7 +75,7 @@ Ce que tvOS change par rapport à Android TV :
    modifier (avatar, nom, limite d'âge) ou supprimer ; « Ne plus demander au
    lancement ».
 9. **Réglages** : les sections à gauche, le contenu de celle qui a le focus à
-   droite ; compte, mode enfant, apparence, sous-titres, accueil, menu
+   droite ; compte, mode enfant, sous-titres, accueil, menu
    de gauche, lecture, clé VIP, clé TMDB, langue, mise à jour, à propos :
    l'ordre et les noms d'Android TV et LG.
 10. **Bande-annonce** : vidéo YouTube plein écran dans le lecteur du système.
@@ -124,7 +124,7 @@ plus attendre ». Règles communes à toutes les applis :
 se lance sur le site ; l'Apple TV peut voter et annuler la pause. Masquée pour
 un profil limité.
 
-**DNS chiffré** (Paramètres > Lecture) : l'appli passe par 1.1.1.1 et garde le DNS
+**DNS chiffré**, sans réglage : l'appli passe par 1.1.1.1 et garde le DNS
 du réseau tant que celui-ci ne répond pas (`Data/Net/EncryptedDns.swift`).
 AVPlayer n'en profite pas : une source qu'il ne joint pas est reprise par le relais.
 
@@ -281,7 +281,7 @@ Supprimée : pas de WebView sur tvOS.
 - Liens `movix://title/<movie|tv>/<id>` (fiche) et
   `movix://play/<movie|tv>/<id>[/<saison>/<épisode>]` (lecture).
 - Réglages repris d'Android avec les mêmes clés : style des sous-titres,
-  couleur d'accent, rangées de l'accueil, entrées du menu.
+  rangées de l'accueil, entrées du menu.
 - Fiche d'un acteur et rangée « Distribution », avec les règles de rôle
   d'Android (pas de talk-shows, d'images d'archive ni de narration seule).
 - Bandes-annonces : vidéos YouTube de TMDB (bande-annonce dans la langue de
@@ -306,6 +306,6 @@ une simple copie :
 Stockage : bibliothèque en JSON dans Caches, lue une fois au démarrage.
 Réglages dans UserDefaults, avec les clés d'Android quand le réglage existe
 des deux côtés (`movix_tv_playback`, `movix_tv_subtitle_style`,
-`movix_tv_accent`, `movix_tv_home_rows`, `movix_tv_rail_hidden`,
+`movix_tv_home_rows`, `movix_tv_rail_hidden`,
 `movix_tv_banner_video`…), suffixées par compte et profil quand elles en
 dépendent. Compte et jeton dans le Trousseau.

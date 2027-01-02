@@ -20,7 +20,7 @@ final class SettingsNavigationTests: XCTestCase {
         XCTAssertTrue(app.buttons["Compte"].waitForExistence(timeout: 20))
         Thread.sleep(forTimeInterval: 3)
         XCTAssertEqual(focused.label, "Compte")
-        for (index, name) in ["Mode enfant", "Apparence", "Sous-titres", "Accueil", "Menu de gauche",
+        for (index, name) in ["Mode enfant", "Sous-titres", "Accueil", "Menu de gauche",
                               "Lecture", "Clé VIP", "Clé TMDB", "Langue"].enumerated() {
             press(.down)
             XCTAssertEqual(focused.label, name)

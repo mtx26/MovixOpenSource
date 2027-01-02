@@ -78,16 +78,4 @@ struct HomePrefsTests {
         #expect(Section.firstVisible(hidden: Set(Section.hideable).subtracting([.search])) == .search)
         #expect(Section.firstVisible(hidden: Set(Section.hideable)) == .settings)
     }
-
-    @Test func accentReadsAndroidIdsAndForgetsRed() {
-        let d = defaults()
-        #expect(AccentColor.of(nil) == .red && AccentColor.of("inconnu") == .red)
-        let appearance = Appearance(defaults: d)
-        appearance.setAccent(.blue)
-        #expect(d.string(forKey: Appearance.accentKey) == "blue")
-        #expect(Appearance(defaults: d).accent == .blue)
-        appearance.setAccent(.red)
-        #expect(d.object(forKey: Appearance.accentKey) == nil)
-        #expect(AccentColor.purple.hex == 0x9333EA)
-    }
 }

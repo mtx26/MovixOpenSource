@@ -66,6 +66,7 @@ import com.movix.tv.data.live.LiveRules
 import com.movix.tv.ui.components.MovixIcons
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.Spinner
+import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.home.PlaybackActivity
 import com.movix.tv.ui.player.Chip
 import com.movix.tv.ui.player.CircleButton
@@ -207,7 +208,7 @@ private fun Waiting(c: LiveController, main: FocusRequester, onChannels: () -> U
     val failed = c.phase == LivePhase.FAILED
     // Opaque : la dernière image de la chaîne quittée ne reste pas dessous.
     Box(Modifier.fillMaxSize().background(MovixColors.Ink)) {
-        Column(Modifier.padding(start = 140.dp, top = 150.dp).width(560.dp)) {
+        Column(Modifier.padding(start = ContentStart, top = 150.dp).width(560.dp)) {
             Text(c.channel.name, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(stringResource(if (failed && c.opened) R.string.live_unreadable else if (failed) R.string.live_failed else R.string.live_loading), style = MovixType.Body, modifier = Modifier.padding(top = 14.dp, bottom = 18.dp))
             if (failed) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

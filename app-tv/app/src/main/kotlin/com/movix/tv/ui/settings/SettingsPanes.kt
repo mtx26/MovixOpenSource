@@ -2,7 +2,6 @@ package com.movix.tv.ui.settings
 
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.focus.onFocusChanged
 import com.movix.tv.data.local.AntiSpoiler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +41,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.movix.tv.R
 import com.movix.tv.container
-import com.movix.tv.data.local.AccentColor
 import com.movix.tv.data.local.FollowedSettings
 import com.movix.tv.data.local.HomeRows
 import com.movix.tv.data.local.PlaybackPrefs
@@ -90,42 +88,6 @@ private fun rememberFollow(): (FollowedSettings) -> Unit {
 private fun <T> List<Pair<T, String>>.withCurrent(value: T, name: String) = if (any { it.first == value }) this else this + (value to name)
 
 private val PaneScroll = Modifier.fillMaxSize()
-
-// ---------------------------------------------------------------- Apparence
-
-private val AccentNames = mapOf(
-    AccentColor.RED to R.string.accent_red,
-    AccentColor.BLUE to R.string.accent_blue,
-    AccentColor.GREEN to R.string.accent_green,
-    AccentColor.PURPLE to R.string.accent_purple,
-    AccentColor.ORANGE to R.string.accent_orange,
-    AccentColor.PINK to R.string.accent_pink,
-    AccentColor.YELLOW to R.string.accent_yellow,
-)
-
-@Composable
-internal fun AppearancePane() {
-    val (values, write) = rememberUiValues()
-    val current = UiPrefs.accent(values)
-    var focusedColor by remember { mutableStateOf<AccentColor?>(null) }
-    Column(PaneScroll.verticalScroll(rememberScrollState())) {
-        PaneHeader(stringResource(R.string.settings_section_appearance), stringResource(R.string.settings_accent_body))
-        Row(Modifier.onFocusChanged { if (!it.hasFocus) focusedColor = null }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AccentColor.entries.forEach { accent ->
-                ColorSwatch(
-                    color = Color(accent.argb),
-                    selected = accent == current,
-                    onClick = { write(UiKeys.ACCENT, if (accent == AccentColor.RED) null else accent.id) },
-                    onFocused = { focusedColor = accent },
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        // Nom de la pastille sous le focus, sinon celui de la couleur choisie.
-        val shown = focusedColor ?: current
-        Text(stringResource(AccentNames.getValue(shown)), style = MovixType.MetaStrong)
-    }
-}
 
 // ---------------------------------------------------------------- Sous-titres
 

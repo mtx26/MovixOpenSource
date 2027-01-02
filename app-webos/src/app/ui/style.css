@@ -70,8 +70,8 @@ svg.fill { fill: currentColor; stroke: none; }
 .card:focus { z-index: 1; }
 .card:focus > .fw { transform: scale(1.06); }
 .card.down > .fw { transform: scale(.986); transition-duration: .07s; }
-.btn, .chip, .cb, .key, .cast, .tile, .sw, .avt { transition: transform .22s cubic-bezier(.3,1.7,.6,1); }
-.btn.down, .chip.down, .cb.down, .key.down, .cast.down, .tile.down, .sw.down, .avt.down { transform: scale(.93); transition-duration: .07s; }
+.btn, .chip, .cb, .key, .cast, .tile, .avt { transition: transform .22s cubic-bezier(.3,1.7,.6,1); }
+.btn.down, .chip.down, .cb.down, .key.down, .cast.down, .tile.down, .avt.down { transform: scale(.95); transition-duration: .07s; }
 
 /* Menu */
 .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 120px; z-index: 5; display: flex; flex-direction: column; padding: 52px 0 48px; overflow: hidden; background: linear-gradient(90deg, rgba(10,10,10,.92), rgba(10,10,10,0)); }
@@ -171,7 +171,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .btn:focus { background: var(--text); color: var(--ink); }
 /* Sans effet pour l'instant : grisé, mais la télécommande passe toujours dessus. */
 .btn.no { color: var(--dim); }
-.msg { position: absolute; left: 280px; top: 300px; width: 1040px; z-index: 2; }
+.msg { position: absolute; left: 168px; top: 300px; width: 1040px; z-index: 2; }
 .msg .tt { font-size: 64px; line-height: 68px; }
 .msg .body { margin-top: 28px; }
 .msg .btn { display: inline-flex; margin-top: 44px; }
@@ -181,7 +181,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .ask .body { margin-top: 32px; }
 .ask .inf { margin-top: 40px; }
 .ask .btns { margin-top: 36px; }
-.ask.page { position: absolute; left: 280px; top: 300px; margin: 0; padding: 0; background: none; }
+.ask.page { position: absolute; left: 168px; top: 300px; margin: 0; padding: 0; background: none; }
 .ask.page .tt { font: 800 80px/84px Bricolage, sans-serif; letter-spacing: -.02em; }
 .ask.page .body { margin-top: 24px; }
 .ask.page .btns { margin-top: 48px; }
@@ -309,11 +309,6 @@ svg.fill { fill: currentColor; stroke: none; }
 .arr:focus { background: var(--text); color: var(--ink); }
 .arow { display: flex; align-items: center; }
 .arow .tog { flex: 1; min-width: 0; }
-.sws { display: flex; margin-bottom: 24px; }
-.sw { width: 104px; height: 104px; margin-right: 20px; border-radius: 50%; border: 6px solid transparent; padding: 6px; }
-.sw:focus { border-color: var(--text); transform: scale(1.12); }
-.sw div { width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; }
-.sw svg.i { width: 40px; height: 40px; }
 .prev { position: relative; height: 300px; margin-bottom: 24px; border-radius: 20px; overflow: hidden; background: linear-gradient(180deg, #3a4a5c, #1c232b, #2b2118); background-size: cover; background-position: center; }
 .prev .subt { left: 32px; right: 32px; line-height: 1.25; }
 .field { display: flex; align-items: center; width: 100%; height: 92px; border-radius: 20px; border: 4px solid var(--line); background: var(--panel); font: 600 30px/40px Instrument, sans-serif; padding: 0 28px; margin: 24px 0; }
@@ -421,7 +416,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .player video { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; background: #000; }
 .wait { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #0a0a0a center / cover; }
 .wait::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10,10,10,.78); }
-.wait > div { position: absolute; left: 280px; top: 300px; width: 1040px; }
+.wait > div { position: absolute; left: 168px; top: 300px; width: 1040px; }
 .wait > .qrs { left: auto; right: 160px; top: 260px; width: 400px; }
 .wait .qr { width: 400px; height: 400px; padding: 32px; border-radius: 32px; }
 .wait .qr svg { width: 336px; height: 336px; }
@@ -466,7 +461,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .corner .btn:focus { background: var(--text); }
 .okh { display: flex; align-items: center; padding: 12px 28px 12px 12px; border-radius: 60px; background: rgba(10,10,10,.85); font: 600 27px/34px Instrument, sans-serif; }
 .okh b { padding: 4px 14px; margin-right: 16px; border-radius: 40px; background: var(--text); color: var(--ink); font: 700 22px/28px Instrument, sans-serif; }
-.nx { width: 720px; padding: 20px; border-radius: 24px; background: rgba(10,10,10,.88); }
+.nx { width: 720px; padding: 20px; border-radius: 24px; background: rgba(10,10,10,.85); }
 .nx:focus { box-shadow: 0 0 0 4px var(--text); }
 .nx .inf, .ask .inf { display: flex; align-items: center; }
 .nx .im, .ask .im { flex: none; width: 256px; height: 144px; margin-right: 24px; border-radius: 14px; }
@@ -539,7 +534,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .hint b { padding: 4px 14px; margin: 0 12px; border-radius: 40px; background: var(--chip); color: var(--text); font: 700 20px/26px Instrument, sans-serif; }
 /* Sur l'écran qui l'ouvre, visible derrière : menu d'un titre, question. */
 .menu { position: fixed; background: rgba(10,10,10,.8); justify-content: center; }
-.mn { width: 800px; padding: 36px; border-radius: 32px; background: var(--panel); }
+.mn { width: 800px; padding: 36px; border-radius: 28px; background: var(--panel); }
 .mh { display: flex; align-items: center; margin-bottom: 24px; }
 .mh .im { flex: none; width: 214px; height: 120px; margin-right: 28px; border-radius: 14px; }
 .mh > div + div { min-width: 0; }
@@ -626,7 +621,7 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .pn b { margin-right: 16px; color: var(--red); font-weight: 600; }
 .pn .sys { color: var(--muted); }
 .pn .em { font-size: 36px; margin-right: 16px; }
-.inv { position: absolute; right: 96px; top: 56px; z-index: 7; width: 440px; padding: 36px; border-radius: 36px; background: rgba(10,10,10,.88); text-align: center; }
+.inv { position: absolute; right: 96px; top: 56px; z-index: 7; width: 440px; padding: 36px; border-radius: 28px; background: rgba(10,10,10,.85); text-align: center; }
 .inv .qr { width: 300px; height: 300px; margin: 24px auto; padding: 24px; border-radius: 24px; }
 .inv .qr svg { width: 252px; height: 252px; }
 .inv .cd { font: 800 60px/68px Bricolage, sans-serif; letter-spacing: .08em; margin-bottom: 14px; }

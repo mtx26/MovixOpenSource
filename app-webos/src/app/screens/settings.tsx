@@ -190,24 +190,6 @@ const Kids = () => {
   );
 };
 
-const Appearance = () => {
-  const { accent } = store.prefs();
-  const [at, setAt] = useState('');
-  return (
-    <Scroll>
-      <Head title={t('settings_section_appearance')} body={t('settings_accent_body')} />
-      <div class="sws" data-row onBlurCapture={() => setAt('')}>
-        {Object.keys(store.ACCENTS).map((id) => (
-          <F class="sw" key={id} current={id === accent} onFocus={() => setAt(id)} onOk={() => store.setPrefs({ accent: id })}>
-            <div style={{ background: store.ACCENTS[id], color: id === 'yellow' ? '#0a0a0a' : '#fff' }}>{id === accent && <Icon name="check" />}</div>
-          </F>
-        ))}
-      </div>
-      <div class="mts">{t(`accent_${at || accent}`)}</div>
-    </Scroll>
-  );
-};
-
 export const SUB_CHOICES = {
   size: () => [75, 100, 125, 150, 200].map((n) => [n, t('subs_percent', n)]) as Choices<number>,
   color: () => Object.keys(store.SUB_COLORS).map((c) => [c, t(`subs_color_${c}`)]) as Choices<string>,
@@ -525,7 +507,7 @@ const Update = () => (
 );
 
 const TABS: Array<[string, () => any]> = [
-  ['settings_account_title', Account], ['kids_title', Kids], ['settings_section_appearance', Appearance], ['settings_section_subtitles', Subtitles], ['settings_section_home', Home],
+  ['settings_account_title', Account], ['kids_title', Kids], ['settings_section_subtitles', Subtitles], ['settings_section_home', Home],
   ['settings_section_rail', RailPane], ['settings_section_playback', Playback], ['settings_vip_title', VipPane], ['settings_tmdb_title', TmdbPane], ['settings_language', Language], ['update_title', Update], ['settings_about', About],
 ];
 

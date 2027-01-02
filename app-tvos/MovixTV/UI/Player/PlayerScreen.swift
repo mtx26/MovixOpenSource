@@ -331,7 +331,7 @@ private struct NextCard: View {
             if let seconds { countdown(seconds) }
         }
         .padding(20)
-        .background(Theme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 24))
+        .background(Theme.background.opacity(0.85), in: RoundedRectangle(cornerRadius: 24))
         // Au-dessus des boutons et de la barre de lecture du système.
         .padding(.trailing, Theme.Layout.pageTrailing)
         .padding(.bottom, 248)

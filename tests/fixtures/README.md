@@ -34,7 +34,7 @@ Cas partagés : `reglages.json`. Code de LG : `app-webos/src/app/lib/followed.ts
 - Une télé réécrit seulement le champ changé, jamais un format plus récent qu'elle.
 - « Langue de la télé » : cet appareil ne suit pas la langue du compte, qui ne change pas.
 - « VO » n'existe pas sur le site : elle reste sur la télé.
-- Qualité maximale, son 5.1 et DNS chiffré restent sur l'appareil.
+- Qualité maximale et son 5.1 restent sur l'appareil.
 - Se déconnecter laisse les derniers réglages sur l'appareil, sauf le nom de WatchParty du compte : il partirait dans le compte suivant. Celui tapé sur l'appareil avant de relier un compte revient.
 
 ## « Vu » et reprise
