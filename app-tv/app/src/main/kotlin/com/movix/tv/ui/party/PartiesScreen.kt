@@ -240,7 +240,7 @@ private fun RoomCard(room: PublicParty, joining: Boolean, onClick: () -> Unit) {
                 .clickable(interactionSource = source, indication = null, onClick = onClick)
                 .size(250.dp, 84.dp).clip(RoundedCornerShape(6.dp)).background(MovixColors.Panel),
         ) {
-            TmdbImage(TmdbImage.poster(room.posterPath), 56.dp, 84.dp, Modifier.size(56.dp, 84.dp).background(MovixColors.Chip))
+            TmdbImage(TmdbImage.poster(room.posterPath), 56.dp, 84.dp, Modifier.size(56.dp, 84.dp), background = MovixColors.Chip)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 11.dp)) {
                 Text(room.title, style = MovixType.Button.copy(lineHeight = 17.sp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.padding(top = 9.dp).height(16.dp), verticalAlignment = Alignment.CenterVertically) {

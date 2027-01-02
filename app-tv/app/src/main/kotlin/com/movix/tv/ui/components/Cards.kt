@@ -72,7 +72,7 @@ private val CardShape = RoundedCornerShape(6.dp)
  * affiche décodée en pleine taille coûte dix fois plus que nécessaire.
  */
 @Composable
-fun TmdbImage(url: String?, width: Dp, height: Dp, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop) {
+fun TmdbImage(url: String?, width: Dp, height: Dp, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Crop, background: Color = MovixColors.Panel) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val request = remember(url, width, height) {
@@ -84,7 +84,7 @@ fun TmdbImage(url: String?, width: Dp, height: Dp, modifier: Modifier = Modifier
         model = request,
         contentDescription = null,
         contentScale = contentScale,
-        modifier = modifier.background(MovixColors.Panel),
+        modifier = modifier.background(background),
     )
 }
 
