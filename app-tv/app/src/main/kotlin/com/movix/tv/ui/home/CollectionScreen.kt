@@ -1,5 +1,6 @@
 package com.movix.tv.ui.home
 
+import com.movix.tv.ui.components.starred
 import com.movix.tv.ui.components.stars
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -150,6 +151,6 @@ private fun FocusedLine(item: MediaItem?) {
         Spacer(Modifier.width(10.dp))
         Text(item.title, style = MovixType.MetaStrong, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         item.year?.let { Text("  ·  $it", style = MovixType.Meta, maxLines = 1) }
-        item.rating?.let { Text("  ·  " + stars(LocalContext.current, it), style = MovixType.Meta, maxLines = 1) }
+        item.rating?.let { Text(starred("  ·  " + stars(LocalContext.current, it)), style = MovixType.Meta, maxLines = 1) }
     }
 }

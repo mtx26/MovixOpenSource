@@ -32,7 +32,7 @@ Hors périmètre : iPhone, iPad, Mac, App Store et TestFlight.
   dans les réglages passe devant.
 - Projet Xcode à dossiers synchronisés : un fichier ajouté à `MovixTV/` ou aux
   tests est compilé sans toucher au projet.
-- Identité visuelle de la maquette : fond `#0A0A0A`, texte `#F4F4F0`, rouge
+- Identité visuelle de la maquette : fond `#000000`, texte `#FFFFFF`, rouge
   `#DC2626`, Bricolage Grotesque et Instrument
   Sans, logo [M]. Le focus d'une carte = crochets rouges et léger zoom.
 - Textes en français avec accents, tutoiement, phrases courtes.
@@ -95,7 +95,8 @@ réglée. Les choix d'un filtre s'ouvrent en rangée sous les filtres.
 
 **TV en direct** : listes de `/api/livetv`. Les serveurs et qualités d'une même
 chaîne sont réunis ; muet ou coupé, un serveur laisse la place au suivant.
-Restent sur le site les listes qui n'ont qu'un lecteur web. Masquée pour un
+Les listes qui n'ont qu'un lecteur web sont en dernier : leurs chaînes portent
+« Seulement sur le site » et ne s'ouvrent pas. Masquée pour un
 profil limité en âge. Ces flux sont en HTTP simple sur des adresses IP : l'exception
 réseau de `Config/Info.plist` ne couvre qu'elles, les domaines restent en HTTPS.
 

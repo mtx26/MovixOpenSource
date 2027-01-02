@@ -42,7 +42,7 @@ const Logo = ({ channel }: { channel: Channel }) => {
   return <b class="clamp three">{channel.name}</b>;
 };
 const ChannelCard = ({ channel: c, onOk, onFocus }: { channel: Channel; onOk: () => void; onFocus: () => void }) => (
-  <F class={c.playable ? 'card tvc' : 'card tvc lost'} onOk={() => c.playable && onOk()} onHold={c.event ? undefined : () => live.toggleFavorite(c)} onFocus={onFocus}>
+  <F class={c.playable ? 'card tvc' : 'card tvc lost'} onOk={() => c.playable && onOk()} onHold={c.event || live.isWebOnly(c.catalog) ? undefined : () => live.toggleFavorite(c)} onFocus={onFocus}>
     <div class="fw">
       <div class="im">
         <Logo channel={c} />
@@ -60,6 +60,7 @@ const ChannelCard = ({ channel: c, onOk, onFocus }: { channel: Channel; onOk: ()
         {c.event.live ? <span class="red">{[t('live_now'), c.event.score].filter(Boolean).join(' ')}</span> : c.event.start && kickoff(c.event.start)} {c.event.competition}
       </div>
     )}
+    {live.isWebOnly(c.catalog) && <div class="cs cut">{t('live_web_only')}</div>}
   </F>
 );
 
@@ -155,7 +156,7 @@ function Channels() {
       )}
       {!failed && !channels && <Spinner />}
       {!failed && channels && !shown.length && <p class="body say">{t(live.isEvents(at) ? 'live_empty_events' : 'live_empty')}</p>}
-      {all.length > 0 && !live.isEvents(at) && !live.hasFavorites() && (
+      {all.length > 0 && !live.isEvents(at) && !live.isWebOnly(at) && !live.hasFavorites() && (
         <p class="mt say line">
           <Icon name="star" />
           <span>{t('live_hint')}</span>

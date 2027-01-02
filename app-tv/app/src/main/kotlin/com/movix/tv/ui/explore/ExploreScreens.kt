@@ -144,7 +144,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
         item(key = "pages") {
             Strip(18.dp, RailWidth) {
                 items(pages, key = { it.third }) { (page, icon, label) ->
-                    Tile(150.dp, 95.dp, 7.dp, { if (page == null) open(DiscoverFilter()) else onOpen(Route.Explore(page)) }, focus.at("page:$page", default = page == ExplorePage.TOPTEN)) {
+                    Tile(150.dp, 95.dp, 6.dp, { if (page == null) open(DiscoverFilter()) else onOpen(Route.Explore(page)) }, focus.at("page:$page", default = page == ExplorePage.TOPTEN)) {
                         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Image(rememberVectorPainter(icon), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(MovixColors.Red))
                             Text(stringResource(label), style = MovixType.Button.copy(fontSize = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -158,7 +158,7 @@ fun ExploreScreen(onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
                 Section(R.string.explore_providers)
                 Strip(18.dp, RailWidth) {
                     items(providers, key = { it.id }) { p ->
-                        Tile(70.dp, 70.dp, 7.dp, { open(DiscoverFilter(provider = p.id)) }, focus.at("provider:${p.id}")) {
+                        Tile(70.dp, 70.dp, 6.dp, { open(DiscoverFilter(provider = p.id)) }, focus.at("provider:${p.id}")) {
                             TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
                         }
                     }
@@ -314,7 +314,7 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
                 if (m.backdropPath != null) TmdbImage(TmdbImage.backdrop(m.backdropPath), 960.dp, 540.dp, Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0.04f to MovixColors.Ink, 0.30f to MovixColors.Ink.copy(alpha = 0.85f), 0.66f to MovixColors.Ink.copy(alpha = 0.10f))))
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to MovixColors.Ink.copy(alpha = 0f), 1f to MovixColors.Ink)))
-                if (m.backdropPath == null) TmdbImage(TmdbImage.poster(m.posterPath), 240.dp, 360.dp, Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 84.dp).size(240.dp, 360.dp).clip(RoundedCornerShape(7.dp)))
+                if (m.backdropPath == null) TmdbImage(TmdbImage.poster(m.posterPath), 240.dp, 360.dp, Modifier.align(Alignment.TopEnd).padding(top = 84.dp, end = 84.dp).size(240.dp, 360.dp).clip(RoundedCornerShape(6.dp)))
             }
         }
         if (pick == null && vm.failed == null) Spinner(Modifier.align(Alignment.Center))
@@ -323,7 +323,7 @@ fun SurpriseScreen(session: String, onOpen: (MediaItem) -> Unit, modifier: Modif
                 Badge(stringResource(if (pick.type == MediaType.TV) R.string.badge_tv else R.string.badge_movie))
                 Text(pick.title, style = MovixType.Hero, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 12.dp, bottom = 10.dp).width(560.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    pick.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.MetaStrong) }
+                    pick.rating?.let { Text(stars(LocalContext.current, it), style = MovixType.Rating) }
                     pick.year?.let { Text(it, style = MovixType.Meta) }
                 }
                 Text(pick.overview, style = MovixType.Body, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp).width(380.dp))
