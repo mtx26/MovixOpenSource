@@ -323,9 +323,7 @@ struct YearStoryView: View {
     }
 
     private var summary: String {
-        // L'accord au pluriel n'existe que dans un texte enrichi.
-        let titles = AttributedString(localized: "^[\(review.stats.uniqueTitles) titre](inflect: true)", bundle: L10n.bundle, locale: locale)
-        return "\(Format.duration(minutes: review.stats.totalMinutes)) · \(String(titles.characters))"
+        "\(Format.duration(minutes: review.stats.totalMinutes)) · \(L10n.plural("^[\(review.stats.uniqueTitles) titre](inflect: true)"))"
     }
 
     // MARK: graphiques

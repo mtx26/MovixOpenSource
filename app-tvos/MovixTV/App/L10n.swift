@@ -16,6 +16,11 @@ nonisolated enum L10n {
 
     static var locale: Locale { Settings.language.locale }
 
+    /// « 3 saisons » : l'accord au pluriel n'existe que dans un texte enrichi, `String(localized:)` laisse « ^[3 saison](inflect: true) ».
+    static func plural(_ key: String.LocalizationValue) -> String {
+        String(AttributedString(localized: key, bundle: bundle, locale: locale).characters)
+    }
+
     /// « A et B », « A, B et C ». L'anglais britannique n'a pas de virgule avant « and », comme sur les autres plateformes.
     static func names(_ list: [String], in language: AppLanguage = language) -> String {
         list.formatted(.list(type: .and).locale(Locale(identifier: language == .en ? "en_GB" : "fr")))
