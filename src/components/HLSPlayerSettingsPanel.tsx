@@ -837,7 +837,7 @@ const HLSPlayerSettingsPanel = (props: HLSPlayerSettingsPanelProps) => {
                                             >
                                               <div className="min-w-0 flex flex-1 flex-col">
                                                 <span>
-                                              🚀 {nexusSource.label || `Nexus HLS ${index + 1}`}
+                                              {nexusSource.label || `Nexus HLS ${index + 1}`}
                                               {pinnedHosterId === nexusSource.type && nexusSource.type !== 'unknown' && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
                                               )}

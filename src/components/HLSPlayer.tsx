@@ -3283,7 +3283,7 @@ const [, setIsBuffering] = useState(false);
         hlsSources.push({
           type: 'mp4',
           id: `mp4_${index}`,
-          label: `${source.isVip ? '🔥 ' : ''}${source.label || ''}`,
+          label: `${source.isVip ? 'VIP · ' : ''}${source.label || ''}`,
           url: source.url,
           quality: source.label || 'HD',
           language: source.language || 'FR'
@@ -3492,7 +3492,7 @@ const [, setIsBuffering] = useState(false);
     embedSources.push({
       type: 'vostfr_main',
       id: 'vostfr_main',
-      label: `🌎 ${t('watch.voVostfrPlayers')}`,
+      label: t('watch.voVostfrPlayers'),
       url: '#',
     });
 
@@ -10525,7 +10525,7 @@ const [, setIsBuffering] = useState(false);
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
                                             <span>
-                                          🚀 {seekStreamingLabel}
+                                          {seekStreamingLabel}
                                           {nexusHlsHosterId && nexusHlsHosterId !== 'unknown' && __pinnedHosterId === nexusHlsHosterId && (
                                             <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
                                           )}
@@ -10558,7 +10558,7 @@ const [, setIsBuffering] = useState(false);
                                         >
                                           <div className="min-w-0 flex flex-1 flex-col">
                                             <span>
-                                              🚀 {nexusSource.label || `Nexus HLS ${index + 1}`}
+                                              {nexusSource.label || `Nexus HLS ${index + 1}`}
                                               {nexusHlsHosterId && nexusHlsHosterId !== 'unknown' && __pinnedHosterId === nexusHlsHosterId && (
                                                 <span className="ml-2 text-xs text-amber-400 font-semibold">#1</span>
                                               )}
