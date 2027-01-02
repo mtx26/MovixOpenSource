@@ -197,7 +197,9 @@ final class AppModel {
     /// Ce que la fiche proposerait : le film, ou l'épisode à reprendre d'après l'historique, sinon le premier.
     func requestToPlay(_ item: MediaItem) async -> PlayRequest {
         // Le compte ne doit jamais retenir la lecture longtemps.
-        let history = await SourceRepository.withTimeout(.seconds(4)) { await self.titleHistory(item) } ?? nil
+        let account = accounts.account
+        let found = await SourceRepository.withTimeout(.seconds(4)) { await self.titleHistory(item) } ?? nil
+        let history = isCurrent(account) ? found : nil
         keep(history, for: item)
         guard item.type == .tv else { return PlayRequest(type: .movie, tmdbId: item.id) }
         let tvId = item.id
@@ -498,11 +500,17 @@ final class AppModel {
     func titleHistory(_ item: MediaItem) async -> TitleHistory? {
         guard let account = accounts.account else { return nil }
         do {
-            return try await accounts.api.titleHistory(token: account.token, profileId: account.profileId, type: item.type, id: item.id)
+            let found = try await accounts.api.titleHistory(token: account.token, profileId: account.profileId, type: item.type, id: item.id)
+            // Profil changé pendant la lecture : l'historique de l'ancien ne passe pas dans le nouveau.
+            return isCurrent(account) ? found : nil
         } catch {
             accounts.leaveIfRevoked(error, token: account.token)
             return nil
         }
+    }
+
+    private func isCurrent(_ account: Account?) -> Bool {
+        accounts.account?.token == account?.token && accounts.account?.profileId == account?.profileId
     }
 
     /// Position exacte d'un autre appareil : gardée ici sans la renvoyer au compte, qui l'a déjà.
