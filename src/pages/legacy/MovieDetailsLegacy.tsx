@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useParams, useNavigate, Navigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import axios from 'axios';
-import { Loader, Video, Star, Calendar, List, Check, ChevronRight, Play, Film, X, Building, MapPin, Languages, Library, Info, ArrowLeft, Image, Download, MessageSquare, AlertTriangle, Archive, CheckCircle } from 'lucide-react';
+import { Loader, Video, Star, Calendar, Check, ChevronRight, Play, Film, X, Building, MapPin, Languages, Library, Info, ArrowLeft, Image, Download, MessageSquare, AlertTriangle, Archive, CheckCircle, Bookmark, Heart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import AddToListButton from '@/components/AddToListButton';
@@ -1570,7 +1570,7 @@ const MovieDetails = (): JSX.Element => {
               animate={watchStatus.watchlist ? { rotate: [0, -15, 15, -5, 5, 0] } : {}}
               transition={{ duration: 0.5 }}
             >
-              <List className="w-4 h-4" />
+              <Bookmark className="w-4 h-4" />
             </motion.div>
             {t('details.toWatchBtn')}
           </motion.button>
@@ -1592,7 +1592,7 @@ const MovieDetails = (): JSX.Element => {
               }
               transition={{ duration: 0.5 }}
             >
-              <Star className="w-4 h-4" />
+              <Heart className="w-4 h-4" />
             </motion.div>
             {t('details.favoritesBtn')}
           </motion.button>

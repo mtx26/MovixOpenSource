@@ -214,7 +214,7 @@ function Hero({ isTV }: { isTV: boolean }) {
               <ActionButton label={t('details.toWatchBtn')} />
               <ActionButton label={t('details.favoritesBtn')} />
               <ActionButton label={t('details.watchedBtn')} />
-              <ActionButton label={t(isTV ? 'details.addToAList' : 'lists.addToList')} shortLabel={t('details.listShort')} />
+              <ActionButton label={t('details.addToAList')} shortLabel={t('details.listShort')} />
               {isTV && <ActionButton label={t('details.antiSpoil')} />}
               <ActionButton label={t('common.share')} />
             </div>

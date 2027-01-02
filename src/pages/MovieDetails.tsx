@@ -284,10 +284,8 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   {movixRatingLabel} Movix
                 </DetailsPill>
               )}
-              {!movieReleaseWarningsEnabled ? (
-                <DetailsPill dot={movieIsReleased ? 'on' : 'pending'}>
-                  {t(movieIsReleased ? 'details.releasedBadge' : 'details.notReleasedBadge')}
-                </DetailsPill>
+              {!movieReleaseWarningsEnabled ? !movieIsReleased && (
+                <DetailsPill dot="pending">{t('details.notReleasedBadge')}</DetailsPill>
               ) : (
                 <>
                   <DetailsPill
@@ -409,7 +407,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               />
               <DetailsActionButton
                 icon={ListPlus}
-                label={t('lists.addToList')}
+                label={t('details.addToAList')}
                 shortLabel={t('details.listShort')}
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}

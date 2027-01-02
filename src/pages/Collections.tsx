@@ -1,4 +1,5 @@
 import { EmptyState } from '@/components/profile/ui';
+import { LoadFailure } from '@/components/LoadFailure';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Film, Search } from 'lucide-react';
@@ -47,6 +48,8 @@ const Collections: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [searchLoading, setSearchLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState('');
@@ -93,6 +96,7 @@ const Collections: React.FC = () => {
     const fetchPopularContentAndCollections = async () => {
       try {
         setLoading(true);
+        setFailed(false);
 
         // Vérifier la dernière page découverte dans le cache
         const cachedLastPage = sessionStorage.getItem(CACHE_KEYS.lastPage);
@@ -222,6 +226,9 @@ const Collections: React.FC = () => {
           return scoreB - scoreA;
         })];
 
+        // Chaque requête avale sa propre erreur : aucune saga du tout veut dire que TMDB ne répond pas.
+        if (sortedCollections.length === 0) throw new Error('Aucune saga reçue');
+
         setCollections(sortedCollections);
         setFilteredCollections(sortedCollections);
         console.log(`${sortedCollections.length} collections récupérées`);
@@ -232,13 +239,14 @@ const Collections: React.FC = () => {
 
       } catch (error) {
         console.error('Erreur lors de la récupération des données:', error);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
     };
 
     fetchPopularContentAndCollections();
-  }, [API_KEY]);
+  }, [API_KEY, attempt]);
 
   // Fonction pour charger plus de collections
   const loadMoreCollections = async () => {
@@ -627,6 +635,7 @@ const Collections: React.FC = () => {
                 <div id="infinity-scroll-trigger" className="h-4" />
               </>
             ) : (
+              failed ? <LoadFailure title={t('collections.loadFailed')} onRetry={() => setAttempt((n) => n + 1)} /> :
               <EmptyState icon={<Film />} title={t(filteredCollections.length > 0 ? 'collections.emptyForProfile' : 'collections.noCollectionsAvailable')} />
             )}
           </section>

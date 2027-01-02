@@ -2219,7 +2219,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                     <button
                                         onClick={() => setShowSettings(true)}
                                         className="flex items-center gap-2 rounded-lg bg-black/50 p-2 text-white shadow-lg backdrop-blur-sm transition-colors hover:bg-black/70"
-                                        title={t('watch.sources')}
+                                        title={t('liveTV.server')}
                                         aria-expanded={showSettings}
                                     >
                                         <Settings size={18} />
@@ -2302,7 +2302,8 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                             className="rounded-[26px] border border-white/10 bg-black/80 px-6 py-5 shadow-2xl"
                         >
-                            <Loader2 size={48} className="animate-spin text-red-500" />
+                            <Loader2 size={48} className="mx-auto animate-spin text-red-500" />
+                            <p role="status" className="mt-3 text-sm text-white/80">{t('liveTV.opening')}</p>
                         </motion.div>
                     </motion.div>
                 )}
@@ -2394,7 +2395,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                                 : 'border-gray-600 text-gray-300 hover:bg-gray-700 hover:border-gray-500'
                                         }`}
                                     >
-                                        {stream.title || `${t('watch.source')} ${index + 1}`}
+                                        {stream.title || `${t('liveTV.server')} ${index + 1}`}
                                     </button>
                                 ))}
                             </div>
@@ -2506,7 +2507,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                     <button
                                         onClick={(e) => { e.stopPropagation(); setShowSettings(!showSettings); }}
                                         className="flex items-center gap-2 rounded-full p-2 text-white transition-colors hover:bg-white/10"
-                                        title={t('watch.sources')}
+                                        title={t('liveTV.server')}
                                         aria-expanded={showSettings}
                                     >
                                         <Settings size={24} className={`transition-transform duration-300 ${showSettings ? 'rotate-180' : ''}`} />
@@ -2663,7 +2664,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                     {index === currentStreamIndex && (
                                         <span className="w-2 h-2 bg-white rounded-full flex-shrink-0" />
                                     )}
-                                    <span className={index === currentStreamIndex ? '' : 'ml-4'}>{stream.title || `${t('watch.source')} ${index + 1}`}</span>
+                                    <span className={index === currentStreamIndex ? '' : 'ml-4'}>{stream.title || `${t('liveTV.server')} ${index + 1}`}</span>
                                     {index === currentStreamIndex && <span className="ml-auto text-white">✓</span>}
                                 </button>
                             ))}

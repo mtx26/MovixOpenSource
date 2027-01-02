@@ -32,6 +32,7 @@ import {
   type NextContentPrefs,
 } from '../utils/nextContentPrefs';
 import { useTmdbImages } from '../hooks/useTmdbImages';
+import { useConfirm } from '../hooks/useConfirm';
 import {
   deleteCommunitySegment,
   extractCommunityErrorCode,
@@ -10060,6 +10061,8 @@ const [, setIsBuffering] = useState(false);
     }
   }, [ownPlaybackSpeed, hasRoomPlaybackRate, videoRef]);
 
+  const [confirm, confirmDialog] = useConfirm();
+
   // Function to reset progress for the current item
   const resetCurrentProgress = () => {
     const video = videoRef.current;
@@ -10084,8 +10087,8 @@ const [, setIsBuffering] = useState(false);
 
   // Efface la progression de tous les épisodes de la série en cours, pour la
   // revoir depuis le début sans repasser épisode par épisode.
-  const resetSeriesProgress = () => {
-    if (!tvShowId) return;
+  const resetSeriesProgress = async () => {
+    if (!tvShowId || !(await confirm(t('watch.resetSeriesProgressConfirm')))) return;
     const prefix = `progress_tv_${tvShowId}_s`;
     const keys: string[] = [];
     try {
@@ -13285,7 +13288,7 @@ const [, setIsBuffering] = useState(false);
           logoUrl={nextMovieLogoUrl}
           showName={nextMovie.title}
           meta={nextMovie.vote_average ? `${formatRating(nextMovie.vote_average, i18n.language)}/10` : null}
-          primaryLabel={t('watch.playback')}
+          primaryLabel={t('watch.launchMovie')}
           secondaryLabel={t('watch.rewatch')}
           // Les deux actions étaient inversées : « Lecture » ouvrait la fiche
           // du film suivant et « Revoir » le lançait, au lieu de relire celui
@@ -13306,6 +13309,7 @@ const [, setIsBuffering] = useState(false);
           onDismiss={dismissEndedMovie}
         />
       )}
+      {confirmDialog}
       {/* Settings Panel - Moved outside the main controls conditional */}
       <AnimatePresence>
         {showSettings && (

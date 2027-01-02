@@ -3,7 +3,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import axios from 'axios';
-import { Loader, Video, Star, Calendar, List, Check, FolderPlus, ChevronRight, AlertTriangle, Play, X, MapPin, Languages, Building, ArrowLeft, Image, Download, Shield, EyeOff, MessageSquare, Archive, CheckCircle, Info } from 'lucide-react';
+import { Loader, Video, Star, Calendar, Check, FolderPlus, ChevronRight, AlertTriangle, Play, X, MapPin, Languages, Building, ArrowLeft, Image, Download, Shield, EyeOff, MessageSquare, Archive, CheckCircle, Info, Bookmark, Heart } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
@@ -2130,7 +2130,7 @@ const TVDetails: React.FC = () => {
               : 'bg-gray-800 hover:bg-gray-700'
               }`}
           >
-            <List className="w-4 h-4" />
+            <Bookmark className="w-4 h-4" />
             {t('details.watchlistBtn')}
           </motion.button>
 
@@ -2143,7 +2143,7 @@ const TVDetails: React.FC = () => {
               : 'bg-gray-800 hover:bg-gray-700'
               }`}
           >
-            <Star className="w-4 h-4" />
+            <Heart className="w-4 h-4" />
             {t('details.favoritesBtn')}
           </motion.button>
 
@@ -3098,7 +3098,7 @@ const TVDetails: React.FC = () => {
                                 className={`p-2 rounded ${watchStatus?.episodeWatchlist?.[episodeKey] ? 'text-red-600' : 'text-gray-400'} hover:bg-gray-800`}
                                 title={t('details.addToWatchlistTitle')}
                               >
-                                <List className="w-4 h-4" />
+                                <Bookmark className="w-4 h-4" />
                               </button>
                               <button
                                 onClick={(e) => {

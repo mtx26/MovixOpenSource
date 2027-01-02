@@ -395,7 +395,7 @@ const ProfileManagementPage: React.FC = () => {
             {t('common.cancel')}
           </Button>
           <Button onClick={handleSave} disabled={isSaving || !modalName.trim() || (!modalAvatar && isCreating)}>
-            {isCreating ? t('common.create') : t('common.save')}
+            {isCreating ? t('profile.create') : t('common.save')}
           </Button>
         </div>
       </ReusableModal>

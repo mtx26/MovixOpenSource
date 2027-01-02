@@ -889,6 +889,12 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
               {t('profilePage.sharing.delete')}
             </Button>
           </div>
+          {ageUnrestricted && (
+            <div className="space-y-1 text-xs text-white/50">
+              {!shareInfo?.isPublicInCatalog && <p>{t('profilePage.sharing.shareByCode')} : {t('profilePage.sharing.codeAudience')}</p>}
+              {(!shareInfo || shareInfo.isPublicInCatalog) && <p>{t('profilePage.sharing.publishToCatalog')} : {t('profilePage.sharing.catalogAudience')}</p>}
+            </div>
+          )}
         </div>
 
         {isFlat ? renderFlatBody(list) : renderItemsBody(list)}

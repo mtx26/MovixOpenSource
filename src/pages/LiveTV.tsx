@@ -6,7 +6,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useWindowVirtualizer } from '@tanstack/react-virtual';
 import { Tv, Radio, Search, Crown, Puzzle, Lock, Globe, Wifi, WifiOff, Star, Smartphone } from 'lucide-react';
 import { EmptyState } from '../components/profile/ui';
-import { toast } from 'sonner';
 
 
 import { useSearchParams } from 'react-router-dom';
@@ -623,7 +622,6 @@ const LiveTV: React.FC = () => {
     if (exists) {
       const nextFavorites = withoutFavorites(favoriteChannels, payload.serverIds.map((id) => buildLiveTvFavoriteKey(payload.source, id)));
       persistFavoriteChannels(nextFavorites);
-      toast.success(`${payload.name} ${t('liveTV.removedFromFavoritesToast')}`, { duration: 2000 });
       return;
     }
 
@@ -642,8 +640,7 @@ const LiveTV: React.FC = () => {
     ];
 
     persistFavoriteChannels(nextFavorites);
-    toast.success(`${payload.name} ${t('liveTV.addedToFavoritesToast')}`, { duration: 2000 });
-  }, [favoriteChannelKeys, favoriteChannels, persistFavoriteChannels, t]);
+  }, [favoriteChannelKeys, favoriteChannels, persistFavoriteChannels]);
 
   // API Base URL (utilise notre backend)
   const API_BASE = import.meta.env.VITE_MAIN_API || 'http://localhost:25565';
@@ -1410,7 +1407,7 @@ const LiveTV: React.FC = () => {
             <EmptyState
               icon={<WifiOff />}
               title={error}
-              description={t('common.checkConnection')}
+              description={t(navigator.onLine ? 'common.serverDown' : 'common.checkConnection')}
               action={{ label: t('common.retry'), onClick: retry }}
             />
           </div>

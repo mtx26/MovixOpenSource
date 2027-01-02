@@ -1273,8 +1273,8 @@ const Search: React.FC = () => {
                         <div className="py-10">
                             <EmptyState
                                 icon={<SearchIcon />}
-                                title={ageLimit > 0 ? (query ? t('search.noResultsForProfile', { query }) : t('collections.emptyForProfile')) : t('search.noResults')}
-                                description={maxPages > 1 ? t('search.emptyPageHint') : t('search.modifyCriteria')}
+                                title={ageLimit > 0 ? (query ? t('search.noResultsForProfile', { query }) : t('collections.emptyForProfile')) : t(query ? 'search.noResultsFor' : 'search.noResults', { query })}
+                                description={maxPages > 1 ? t('search.emptyPageHint') : t(query && ageLimit === 0 ? 'search.checkSpelling' : 'search.modifyCriteria')}
                             />
                             {/* Une page peut être vide après filtrage client (sans affiche,
                                 sans synopsis, non sorti) : on garde la pagination pour ne

@@ -32,6 +32,7 @@ import { enterPlayerFullscreen, exitPlayerFullscreen, getFullscreenElement } fro
 import { copyText } from '../utils/clipboard';
 import { encodeId } from '../utils/idEncoder';
 import { joinNames } from '../utils/joinNames';
+import { formatDuration } from '../utils/duration';
 import { loadVodixSources, isTitlePage, vodixCodeFromPartyRef, type VodixSource } from '../services/vodixService';
 import { FROM_ROOM_STATE_KEY, findNextAnimeEpisode, findRoomNextEpisode, hasChosenMedia, startMediaChange, takeMediaChange, watchPathFor, type MediaChangeTarget, type NextEpisode } from '../utils/watchPartyMediaChange';
 
@@ -264,7 +265,7 @@ const ChatMessageItem = React.memo<ChatMessageItemProps>(
 ChatMessageItem.displayName = 'ChatMessageItem';
 
 const WatchPartyRoom: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { roomId } = useParams<{ roomId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1783,7 +1784,7 @@ const WatchPartyRoom: React.FC = () => {
       // seul son chargement, ces sauts ne sont pas des gestes.
       else if (!detachedRef.current && !losslessWaitedRef.current) {
         rejoinRoom();
-        toast(t('watchParty.guided'), { id: 'watchparty-guided' });
+        toast(t(coHosts.length > 0 ? 'watchParty.guidedCoHosts' : 'watchParty.guided'), { id: 'watchparty-guided' });
       }
       return;
     }
@@ -2647,7 +2648,7 @@ const WatchPartyRoom: React.FC = () => {
                         <span className="text-xs text-white/80 font-bold">⏱️ {voteCountdown}s</span>
                       </div>
                       <p className="text-sm text-white/80 mb-3">
-                        <span className="text-white font-semibold">{activeVote.requestedByNickname}</span> {t('watchParty.requestsPauseOf', { nickname: '', duration: activeVote.requestedDuration })}
+                        <span className="text-white font-semibold">{activeVote.requestedByNickname}</span> {t('watchParty.requestsPauseOf', { duration: activeVote.requestedDuration < 60 ? `${activeVote.requestedDuration} s` : formatDuration(activeVote.requestedDuration / 60, i18n.language) })}
                       </p>
 
                       {/* Vote progress bar */}

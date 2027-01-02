@@ -341,6 +341,7 @@ const WishboardPage: React.FC = () => {
                                 variant="ghost"
                                 size="icon"
                                 className="rounded-full h-12 w-12 border border-white/10 text-white/50 hover:text-white group/icon"
+                                aria-label={t('greenlight.glossaryTitle')}
                                 onClick={() => setIsHelpOpen(true)}
                             >
                                 <HelpCircle className="h-5 w-5 text-white opacity-50 group-hover/icon:opacity-100 transition-[color,opacity] duration-200" />
@@ -558,6 +559,18 @@ const WishboardPage: React.FC = () => {
                                 <X className="h-4 w-4" /> {t('greenlight.statusNotFound')}
                             </h5>
                             <p className="text-xs text-white/60">{t('greenlight.statusNotFoundDesc')}</p>
+                        </div>
+                        <div className="p-4 rounded-xl bg-white/5 border border-white/5 hover:border-white/30 transition-colors">
+                            <h5 className="font-bold text-white/80 mb-1 flex items-center gap-2">
+                                <Clock className="h-4 w-4" /> {t('greenlight.statusTooRecent')}
+                            </h5>
+                            <p className="text-xs text-white/60">{t('greenlight.statusTooRecentDesc')}</p>
+                        </div>
+                        <div className="p-4 rounded-xl bg-white/5 border border-white/5 hover:border-white/30 transition-colors">
+                            <h5 className="font-bold text-white/80 mb-1 flex items-center gap-2">
+                                <X className="h-4 w-4" /> {t('greenlight.statusRejected')}
+                            </h5>
+                            <p className="text-xs text-white/60">{t('greenlight.statusRejectedDesc')}</p>
                         </div>
                     </div>
 

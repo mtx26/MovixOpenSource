@@ -457,6 +457,7 @@ const NotificationsPopup: React.FC<NotificationsPopupProps> = ({ onClose, onNoti
           <div data-sheet-item className="flex flex-col items-center gap-2 px-6 py-10 text-center">
             <Bell size={28} aria-hidden="true" className="text-white opacity-20" />
             <p className="text-sm text-white/50">{t('notifications.noNotifications')}</p>
+            <p className="text-xs text-white/50">{t('notifications.noNotificationsHint')}</p>
           </div>
         )}
 

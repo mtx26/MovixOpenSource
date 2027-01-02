@@ -107,6 +107,7 @@ const ProfileSelection: React.FC = () => {
               <h1 className="text-3xl font-bold text-white mb-2 xs:mb-4">
                 {t('profile.whoIsWatching')}
               </h1>
+              <p className="text-sm text-white/50">{t('profile.followsProfile')}</p>
             </div>
 
             {/* Profiles Grid */}
@@ -265,7 +266,7 @@ const ProfileSelection: React.FC = () => {
             {t('common.cancel')}
           </Button>
           <Button onClick={handleCreateProfile} disabled={isSaving || !newProfileName.trim() || !selectedAvatar}>
-            {t('common.create')}
+            {t('profile.create')}
           </Button>
         </div>
       </ReusableModal>
