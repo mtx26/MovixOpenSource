@@ -155,6 +155,7 @@ private struct PlayerSettings: View {
     @State private var audio: Int?
     @State private var speed = PlayerController.savedSpeed
     @State private var autoplay = PlaybackSettings.autoplayNext()
+    @State private var resetting = false
 
     private var controller: PlayerController { deck.controller }
 
@@ -188,8 +189,22 @@ private struct PlayerSettings: View {
                 PlaybackSettings.setAutoplayNext($0)
                 model.settings.save(FollowedSettings(autoplay: $0))
             }))
-            if !controller.inParty { Toggle("Lecture en boucle", isOn: Binding(get: { deck.loops }, set: { deck.loops = $0 })) }
+            if !controller.inParty {
+                Toggle("Lecture en boucle", isOn: Binding(get: { deck.loops }, set: { deck.loops = $0 }))
+                SwiftUI.Section {
+                    Button("Réinitialiser la progression") { restart([controller.target.progressKey]) }
+                } footer: { Text("Remet la lecture au début pour ce film ou cet épisode.") }
+                if controller.target.request.isTv {
+                    SwiftUI.Section {
+                        Button("Réinitialiser toute la série", role: .destructive) { resetting = true }
+                    } footer: { Text("Chaque épisode repartira du début.") }
+                }
+            }
         }
+        .alert("Réinitialiser toute la série ?", isPresented: $resetting) {
+            Button("Annuler", role: .cancel) {}
+            Button("Réinitialiser", role: .destructive) { restart(Library.seriesProgressKeys(model.store.values, tvId: controller.target.request.tmdbId)) }
+        } message: { Text("La progression de tous les épisodes est effacée.") }
         .task(id: controller.current?.id) {
             guard let item = controller.player.currentItem, let found = try? await item.asset.loadMediaSelectionGroup(for: .audible) else { return group = nil }
             group = found
@@ -197,10 +212,23 @@ private struct PlayerSettings: View {
         }
     }
 
+    private func restart(_ keys: [String]) {
+        model.store.setAll(Dictionary(uniqueKeysWithValues: keys.map { ($0, String?.none) }))
+        deck.seek(to: 0)
+        controller.show(String(localized: "Progression effacée", bundle: L10n.bundle))
+    }
+
     /// Le contrôleur voit le changement et retient la langue, comme depuis le menu du système sur la télé.
     private func choose(_ index: Int?) {
         guard let group, let index, let item = controller.player.currentItem else { return }
         audio = index
         item.select(group.options[index], in: group)
+    }
+}
+
+extension Library {
+    /// Progression de tous les épisodes d'une série ; une autre série dont le numéro commence pareil n'y est pas.
+    nonisolated static func seriesProgressKeys(_ values: [String: String], tvId: Int) -> [String] {
+        values.keys.filter { $0.hasPrefix("progress_tv_\(tvId)_s") }
     }
 }

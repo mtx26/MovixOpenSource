@@ -1359,6 +1359,23 @@
     "Seules les personnes qui ont le lien ou le code voient cette liste." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Only people with the link or the code can see this list."}}}},
     "On vérifie que tu n'es pas un robot. Ta liste est partagée juste après." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "We're checking that you're not a robot. Your list is shared right after."}}}},
     "Ta liste n'est pas encore enregistrée. Réessaie dans un instant." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Your list isn't saved yet. Try again in a moment."}}}},
+    "Rejoins la communauté" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Join the community"}}}},
+    "Toutes les annonces officielles, le support et les discussions sont sur **Matrix**." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "All official announcements, support and discussions are on **Matrix**."}}}},
+    "Rejoindre Matrix" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Join Matrix"}}}},
+    "Réinitialiser la progression" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Reset progress"}}}},
+    "Remet la lecture au début pour ce film ou cet épisode." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Takes this movie or episode back to the beginning."}}}},
+    "Réinitialiser toute la série" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Reset the whole series"}}}},
+    "Chaque épisode repartira du début." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Each episode will start from the beginning."}}}},
+    "Réinitialiser toute la série ?" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Reset the whole series?"}}}},
+    "La progression de tous les épisodes est effacée." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Progress is cleared for every episode."}}}},
+    "Progression effacée" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Progress cleared"}}}},
+    "Importer des données" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Import data"}}}},
+    "Un fichier exporté depuis cette page ou depuis le site." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "A file exported from this page or from the site."}}}},
+    "Importer ces données ?" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Import this data?"}}}},
+    "Importer" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Import"}}}},
+    "%lld éléments remplacent ceux de ce profil. Le reste ne change pas." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "%lld items replace the ones in this profile. Everything else stays the same."}}}},
+    "Ce fichier ne contient pas de données de Movix." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "This file doesn't contain any Movix data."}}}},
+    "Données importées." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Data imported."}}}},
     "7 jours avant" : {
       "localizations" : {
         "en" : {

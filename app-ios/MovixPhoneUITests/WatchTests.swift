@@ -59,6 +59,9 @@ final class WatchTests: XCTestCase {
         app.buttons["Réglages"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 2)
         snapshot("6-reglages")
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Réinitialiser la progression"].firstMatch.waitForExistence(timeout: 5), "La progression peut repartir de zéro")
+        snapshot("6b-reglages-bas")
         app.buttons["Fermer"].firstMatch.tap()
         Thread.sleep(forTimeInterval: 1)
 

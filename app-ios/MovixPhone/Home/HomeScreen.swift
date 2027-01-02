@@ -169,7 +169,11 @@ struct RowsScreen: View {
         case .loaded(let rows):
             if page != .home || !hideHero, let first = rows.first(where: { !$0.items.isEmpty }) { HeroCarousel(items: Array(first.items.prefix(5))) }
             if !continueEntries.isEmpty { ContinueStrip(entries: continueEntries) }
-            ForEach(rows) { CatalogStrip(row: $0) }
+            ForEach(rows) { row in
+                CatalogStrip(row: row)
+                if row.id == "tendances" { CommunityCard() }
+            }
+            if page != .home { CommunityCard() }
         }
     }
 
@@ -411,6 +415,30 @@ private struct CatalogStrip: View {
                 }
             }
         }
+    }
+}
+
+/// Canal officiel de Movix, à la même place que sur le site.
+private struct CommunityCard: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            BlockTitle("Rejoins la communauté")
+            Text("Toutes les annonces officielles, le support et les discussions sont sur **Matrix**.").font(.subheadline).foregroundStyle(Ink.muted)
+            Button { openURL(URL(string: "https://matrix.to/#/%23groupe-ix:matrix.org")!) } label: {
+                Text("Rejoindre Matrix").font(.subheadline.weight(.semibold)).foregroundStyle(.black)
+                    .padding(.horizontal, 20).frame(minHeight: 44)
+                    .background(.white, in: RoundedRectangle(cornerRadius: Ink.button))
+            }
+            .buttonStyle(PressStyle())
+            .padding(.top, 8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Ink.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay { RoundedRectangle(cornerRadius: 16).stroke(Ink.line) }
+        .padding(.horizontal, Ink.side)
     }
 }
 

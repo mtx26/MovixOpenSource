@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Réglages gardés sur cet iPhone.
 enum PhoneSettings {
@@ -469,6 +470,9 @@ struct DataForm: View {
     @State private var file: URL?
     @State private var copied = false
     @State private var resetting = false
+    @State private var picking = false
+    @State private var incoming: [String: String]?
+    @State private var importNote: LocalizedStringKey?
 
     var body: some View {
         Form {
@@ -485,10 +489,18 @@ struct DataForm: View {
                 if let file { ShareLink(item: file) { Text("Exporter mes données") } }
             } footer: { Text("Tes listes, ta progression et tes alertes, dans un fichier que le site sait importer. La clé VIP n'y est pas.") }
             SwiftUI.Section {
+                Button("Importer des données") { picking = true }
+            } footer: { Text(importNote ?? "Un fichier exporté depuis cette page ou depuis le site.") }
+            SwiftUI.Section {
                 Button("Réinitialiser tous les réglages", role: .destructive) { resetting = true }
             } footer: { Text("Tes listes, ta progression, tes clés et la limite d'âge ne changent pas.") }
         }
         .task { file = Self.export(model.store.values) }
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.json, .plainText]) { read($0) }
+        .alert("Importer ces données ?", isPresented: Binding(get: { incoming != nil }, set: { if !$0 { incoming = nil } }), presenting: incoming) { found in
+            Button("Annuler", role: .cancel) {}
+            Button("Importer") { add(found) }
+        } message: { Text("\($0.count) éléments remplacent ceux de ce profil. Le reste ne change pas.") }
         .alert("Réinitialiser tous les réglages ?", isPresented: $resetting) {
             Button("Annuler", role: .cancel) {}
             Button("Réinitialiser", role: .destructive) { reset() }
@@ -503,6 +515,33 @@ struct DataForm: View {
         guard let data = try? JSONSerialization.data(withJSONObject: exported(values), options: [.sortedKeys, .prettyPrinted]),
               (try? data.write(to: url, options: [.atomic, .completeFileProtection])) != nil else { return nil }
         return url
+    }
+
+    /// Le fichier du site ou de l'appli, sans ce qui n'est pas au compte ; `nil` : illisible.
+    static func imported(_ data: Data) -> [String: String]? {
+        guard let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return exported(all.compactMapValues { value in
+            if let text = value as? String { return text }
+            return (try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)).map { String(decoding: $0, as: UTF8.self) }
+        })
+    }
+
+    private func read(_ choice: Result<URL, any Error>) {
+        guard case .success(let url) = choice else { return }
+        let opened = url.startAccessingSecurityScopedResource()
+        defer { if opened { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url), let found = Self.imported(data), !found.isEmpty else {
+            return importNote = "Ce fichier ne contient pas de données de Movix."
+        }
+        (importNote, incoming) = (nil, found)
+    }
+
+    private func add(_ found: [String: String]) {
+        model.store.setAll(found.mapValues(Optional.some))
+        // Les réglages du fichier s'appliquent tout de suite, comme ceux reçus du compte.
+        model.settings.received(empty: false, pending: Set(found.keys))
+        file = Self.export(model.store.values)
+        importNote = "Données importées."
     }
 
     private func reset() {

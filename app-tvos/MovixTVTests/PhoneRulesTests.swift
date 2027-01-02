@@ -50,6 +50,17 @@ struct PhoneRulesTests {
         #expect(DataForm.exported(values) == ["watchlist_movie": "[]"])
     }
 
+    @Test func importKeepsOnlyTheLibrary() {
+        let file = Data(#"{"watchlist_movie":[{"id":1}],"progress_7":"{\"position\":5}","access_code":"VIP","auth_token":"x"}"#.utf8)
+        #expect(DataForm.imported(file) == ["watchlist_movie": #"[{"id":1}]"#, "progress_7": #"{"position":5}"#])
+        #expect(DataForm.imported(Data("[1]".utf8)) == nil && DataForm.imported(Data("rien".utf8)) == nil)
+    }
+
+    @Test func resettingASeriesLeavesTheOthers() {
+        let values = ["progress_tv_12_s1_e1": "{}", "progress_tv_12_s2_e3": "{}", "progress_tv_123_s1_e1": "{}", "progress_12": "{}"]
+        #expect(Library.seriesProgressKeys(values, tvId: 12).sorted() == ["progress_tv_12_s1_e1", "progress_tv_12_s2_e3"])
+    }
+
     @Test func commentsAreReadAsTheServerSendsThem() throws {
         let data = Data(#"{"comments":[{"id":4,"profile_id":"p1","username":"Nina","avatar":null,"content":"Bien","is_spoiler":1,"is_vip":0,"is_admin":0,"is_edited":1,"created_at":1798800000000,"repliesCount":2,"reactions":3,"userReaction":true},{"id":5}],"total":2,"hasMore":true}"#.utf8)
         let page = try CommentPage(data, .comment)
