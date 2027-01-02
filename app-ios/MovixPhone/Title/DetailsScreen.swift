@@ -293,9 +293,9 @@ struct DetailsScreen: View {
         if let details {
             if item.type == .tv {
                 let count = animeMode ? anime?.seasons.count ?? 0 : details.startedSeasons.count
-                if count > 0 { facts.append(String(localized: "^[\(count) saison](inflect: true)", bundle: L10n.bundle)) }
+                if count > 0 { facts.append(L10n.plural("^[\(count) saison](inflect: true)")) }
                 let aired = animeMode ? 0 : details.airedCount
-                if aired > 0 { facts.append(String(localized: "^[\(aired) épisode](inflect: true)", bundle: L10n.bundle)) }
+                if aired > 0 { facts.append(L10n.plural("^[\(aired) épisode](inflect: true)")) }
             } else {
                 facts.append(details.runtime.map(Format.duration(minutes:)))
             }

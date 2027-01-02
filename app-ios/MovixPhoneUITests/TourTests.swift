@@ -177,6 +177,7 @@ final class TourTests: XCTestCase {
         Thread.sleep(forTimeInterval: 6)
         app.buttons.matching(identifier: "poster").firstMatch.tap()
         Thread.sleep(forTimeInterval: 10)
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'inflect'")).firstMatch.exists, "pluriel affiché en brut")
         app.swipeUp(velocity: .slow)
         snapshot("t57-liste-episodes", wait: 2)
         if app.buttons["TMDB"].firstMatch.exists, open("TMDB", as: "t58-liste-tmdb", wait: 3) {
