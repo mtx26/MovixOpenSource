@@ -2071,6 +2071,16 @@
     "Masquer les titres non sortis" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Hide unreleased titles"}}}},
     "Masquer les titres sans résumé" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Hide titles with no summary"}}}},
     "Ignorer les notes avec peu de votes" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Ignore ratings with few votes"}}}},
+    "Année précise" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exact year"
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {

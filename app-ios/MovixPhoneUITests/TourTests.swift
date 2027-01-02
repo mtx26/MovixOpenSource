@@ -98,6 +98,8 @@ final class TourTests: XCTestCase {
         snapshot("t21-filtres", wait: 2)
         open("Plus d'options", as: "t21b-options", wait: 1)
         XCTAssertTrue(app.switches["Masquer les titres non sortis"].firstMatch.exists, "Les cases du site sont là")
+        open("Année", as: "t21c-annee", wait: 1)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Année précise'")).firstMatch.exists, "On choisit aussi une année précise")
         open("Genre", as: "t22-filtre-genre", wait: 1)
         open("Mots-clés", as: "t22b-mots-cles", wait: 1)
         XCTAssertTrue(app.searchFields["Chercher un mot-clé"].firstMatch.exists, "Les mots-clés se cherchent")

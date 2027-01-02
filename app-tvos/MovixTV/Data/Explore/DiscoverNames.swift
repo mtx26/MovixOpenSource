@@ -50,6 +50,9 @@ enum DiscoverPart: CaseIterable, Hashable {
 }
 
 extension DiscoverFilter {
+    /// Chaque année de sortie possible, jusqu'à l'an prochain.
+    static var everyYear: ClosedRange<Int> { 1900...(Calendar.current.component(.year, from: Date()) + 1) }
+
     /// Les cinq dernières années, puis les décennies.
     static var yearChoices: [ClosedRange<Int>] {
         let now = Calendar.current.component(.year, from: Date())

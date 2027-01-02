@@ -343,7 +343,15 @@ private struct FilterSheet: View {
         case .origin: pick(\.origin, [nil] + DiscoverOrigin.allCases.map(Optional.some)) { $0.map { Text($0.label) } ?? Text("Toutes") }
         case .rating: pick(\.minRating, [0, 5, 6, 7, 8]) { $0 == 0 ? Text("Toutes") : Text("\($0) et plus") }
         case .sort: pick(\.sort, DiscoverSort.site(filter.type)) { Text($0.label) }
-        case .year: pick(\.years, [nil] + DiscoverFilter.yearChoices.map(Optional.some)) { $0.map(DiscoverScreen.years) ?? Text("Toutes") }
+        case .year:
+            VStack(alignment: .leading, spacing: 10) {
+                pick(\.years, [nil] + DiscoverFilter.yearChoices.map(Optional.some)) { $0.map(DiscoverScreen.years) ?? Text("Toutes") }
+                Picker("Année précise", selection: exactYear) {
+                    Text("Aucune").tag(Int?.none)
+                    ForEach(DiscoverFilter.everyYear.reversed(), id: \.self) { Text(verbatim: String($0)).tag(Int?.some($0)) }
+                }
+                .font(.body).tint(Ink.soft).padding(.horizontal, 16)
+            }
         case .language: pick(\.language, [nil] + FilterNames.languages.map(Optional.some)) { $0.map { Text(verbatim: FilterNames.language($0)) } ?? Text("Toutes") }
         case .country: pick(\.country, [nil] + FilterNames.countries.map(Optional.some)) { $0.map { Text(verbatim: FilterNames.country($0)) } ?? Text("Tous") }
         case .provider:
@@ -368,6 +376,10 @@ private struct FilterSheet: View {
                 .font(.body).tint(Theme.accent).padding(.horizontal, 16)
             }
         }
+    }
+
+    private var exactYear: Binding<Int?> {
+        Binding(get: { filter.years.flatMap { $0.count == 1 ? $0.lowerBound : nil } }, set: { filter.years = $0.map { $0...$0 } })
     }
 
     private func hides(_ shows: WritableKeyPath<DiscoverFilter, Bool>) -> Binding<Bool> {
