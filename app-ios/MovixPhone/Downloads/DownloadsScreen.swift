@@ -69,7 +69,7 @@ private struct DownloadRow: View {
                     case .failed: Text("Le téléchargement a échoué. Touche pour réessayer.").foregroundStyle(Theme.error)
                     }
                 }
-                .font(.footnote).foregroundStyle(Ink.muted).lineLimit(2)
+                .font(.footnote).foregroundStyle(Ink.muted).lineLimit(3)
             }
             Spacer(minLength: 0)
         }
