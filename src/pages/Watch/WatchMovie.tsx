@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { getFrembedBase } from '../../utils/frembedConfig';
 import { openInNewTab } from '../../utils/openInNewTab';
 import { safeEmbedUrl } from '../../utils/safeEmbedUrl';

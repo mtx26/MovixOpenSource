@@ -9,6 +9,7 @@ import { localDay } from '@/utils/tvSeasons';
 
 export interface FilmIdea {
   id: number;
+  adult?: boolean;
   title: string;
   overview: string;
   release_date: string;
