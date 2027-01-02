@@ -103,7 +103,7 @@ struct DiscoverScreen: View {
         if filter.sort != .popular { all.append((Text(filter.sort.label), { $0.sort = .popular })) }
         if let years = filter.years { all.append((Self.years(years), { $0.years = nil })) }
         if filter.minRating > 0 { all.append((Text(verbatim: "★ \(filter.minRating)+"), { $0.minRating = 0 })) }
-        if let provider = providers.first(where: { $0.id == filter.provider }) { all.append((Text(verbatim: provider.name), { $0.provider = nil })) }
+        for provider in providers where filter.providers.contains(provider.id) { all.append((Text(verbatim: provider.name), { $0.providers.remove(provider.id) })) }
         if let origin = filter.origin { all.append((Text(origin.label), { $0.origin = nil })) }
         if let language = filter.language { all.append((Text(verbatim: FilterNames.language(language)), { $0.language = nil })) }
         if let country = filter.country { all.append((Text(verbatim: FilterNames.country(country)), { $0.country = nil })) }
@@ -112,6 +112,9 @@ struct DiscoverScreen: View {
         if let offer = filter.offer { all.append((FilterNames.offer(offer), { $0.offer = nil })) }
         if let votes = filter.votes { all.append((Text("\(votes) votes et plus"), { $0.votes = nil })) }
         if let runtime = filter.runtime { all.append((FilterNames.runtime(runtime), { $0.runtime = nil })) }
+        if filter.showsUpcoming { all.append((Text("Titres à venir"), { $0.showsUpcoming = false })) }
+        if filter.showsEmpty { all.append((Text("Titres sans résumé"), { $0.showsEmpty = false })) }
+        if filter.showsFewVotes { all.append((Text("Peu de votes"), { $0.showsFewVotes = false })) }
         return all
     }
 
@@ -210,8 +213,8 @@ private struct FilterSheetPresenter: ViewModifier {
 extension DiscoverFilter {
     /// Filtres posés.
     var count: Int {
-        let single: [Bool] = [sort != .popular, years != nil, minRating > 0, provider != nil, origin != nil, language != nil, country != nil, person != nil, votes != nil, runtime != nil, offer != nil]
-        return genres.count + keywords.count + single.count { $0 }
+        let single: [Bool] = [sort != .popular, years != nil, minRating > 0, showsUpcoming, showsEmpty, showsFewVotes, origin != nil, language != nil, country != nil, person != nil, votes != nil, runtime != nil, offer != nil]
+        return genres.count + keywords.count + providers.count + single.count { $0 }
     }
 }
 
@@ -321,11 +324,13 @@ private struct FilterSheet: View {
         case .year: return filter.years.map(DiscoverScreen.years) ?? Text("Toutes")
         case .language: return filter.language.map { Text(verbatim: FilterNames.language($0)) } ?? Text("Toutes")
         case .country: return filter.country.map { Text(verbatim: FilterNames.country($0)) } ?? Text("Tous")
-        case .provider: return providers.first { $0.id == filter.provider }.map { Text(verbatim: $0.name) } ?? Text("Toutes")
+        case .provider:
+            let names = providers.filter { filter.providers.contains($0.id) }.map(\.name)
+            return names.isEmpty ? Text("Toutes") : Text(verbatim: names.joined(separator: ", "))
         case .person: return filter.person.map { Text(verbatim: $0.name) } ?? Text("Aucun")
         case .keyword: return filter.keywords.isEmpty ? Text("Aucun") : Text(verbatim: filter.keywords.map(\.name).joined(separator: ", "))
         case .more:
-            let chosen = [filter.votes != nil, filter.runtime != nil, filter.offer != nil].count { $0 }
+            let chosen = [filter.votes != nil, filter.runtime != nil, filter.offer != nil, filter.showsUpcoming, filter.showsEmpty, filter.showsFewVotes].count { $0 }
             return chosen == 0 ? Text(verbatim: "") : Text(verbatim: "\(chosen)")
         }
     }
@@ -337,13 +342,14 @@ private struct FilterSheet: View {
             chips(GenreNames.sorted(filter.type).map(\.id), { Text(verbatim: GenreNames.name($0)) }, on: { filter.genres.contains($0) }) { filter.genres.formSymmetricDifference([$0]) }
         case .origin: pick(\.origin, [nil] + DiscoverOrigin.allCases.map(Optional.some)) { $0.map { Text($0.label) } ?? Text("Toutes") }
         case .rating: pick(\.minRating, [0, 5, 6, 7, 8]) { $0 == 0 ? Text("Toutes") : Text("\($0) et plus") }
-        case .sort: pick(\.sort, DiscoverSort.allCases) { Text($0.label) }
+        case .sort: pick(\.sort, DiscoverSort.site(filter.type)) { Text($0.label) }
         case .year: pick(\.years, [nil] + DiscoverFilter.yearChoices.map(Optional.some)) { $0.map(DiscoverScreen.years) ?? Text("Toutes") }
         case .language: pick(\.language, [nil] + FilterNames.languages.map(Optional.some)) { $0.map { Text(verbatim: FilterNames.language($0)) } ?? Text("Toutes") }
         case .country: pick(\.country, [nil] + FilterNames.countries.map(Optional.some)) { $0.map { Text(verbatim: FilterNames.country($0)) } ?? Text("Tous") }
         case .provider:
-            pick(\.provider, [nil] + providers.map { Optional($0.id) }) { id in
-                providers.first { $0.id == id }.map { Text(verbatim: $0.name) } ?? Text("Toutes")
+            chips([nil] + providers.map(Optional.some), { one in one.map { Text(verbatim: $0.name) } ?? Text("Toutes") },
+                  on: { one in one.map { filter.providers.contains($0.id) } ?? filter.providers.isEmpty }) { one in
+                if let one { filter.providers.formSymmetricDifference([one.id]) } else { filter.providers = [] }
             }
         case .person, .keyword: EmptyView()
         case .more:
@@ -354,8 +360,18 @@ private struct FilterSheet: View {
                 pick(\.runtime, [nil] + FilterNames.runtimes.map(Optional.some)) { $0.map(FilterNames.runtime) ?? Text("Toutes") }
                 Text("Type d'offre").font(.subheadline.weight(.semibold)).padding(.horizontal, 16)
                 pick(\.offer, [nil] + DiscoverFilter.offers.map(Optional.some)) { $0.map(FilterNames.offer) ?? Text("Toutes les offres") }
+                Group {
+                    Toggle("Masquer les titres non sortis", isOn: hides(\.showsUpcoming))
+                    Toggle("Masquer les titres sans résumé", isOn: hides(\.showsEmpty))
+                    Toggle("Ignorer les notes avec peu de votes", isOn: hides(\.showsFewVotes))
+                }
+                .font(.body).tint(Theme.accent).padding(.horizontal, 16)
             }
         }
+    }
+
+    private func hides(_ shows: WritableKeyPath<DiscoverFilter, Bool>) -> Binding<Bool> {
+        Binding(get: { !filter[keyPath: shows] }, set: { filter[keyPath: shows] = !$0 })
     }
 
     private func pick<Value: Hashable>(_ path: WritableKeyPath<DiscoverFilter, Value>, _ values: [Value], label: @escaping (Value) -> Text) -> some View {

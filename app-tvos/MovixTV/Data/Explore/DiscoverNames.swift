@@ -26,6 +26,9 @@ extension DiscoverSort {
         case .newest: "Plus récents"
         case .oldest: "Plus anciens"
         case .votes: "Plus votés"
+        case .leastPopular: "Moins populaires"
+        case .worstRated: "Moins bien notés"
+        case .revenue: "Plus grosses recettes"
         }
     }
 }

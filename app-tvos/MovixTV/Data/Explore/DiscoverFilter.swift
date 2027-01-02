@@ -2,6 +2,15 @@ import Foundation
 
 nonisolated enum DiscoverSort: String, CaseIterable, Sendable {
     case popular, rating, newest, oldest, votes
+    case leastPopular, worstRated, revenue
+
+    /// Les télés proposent les cinq premiers ; l'iPhone, tous ceux du site.
+    static let allCases: [DiscoverSort] = [.popular, .rating, .newest, .oldest, .votes]
+
+    /// Les recettes ne sont connues que pour les films.
+    static func site(_ type: MediaType) -> [DiscoverSort] {
+        allCases + [.leastPopular, .worstRated] + (type == .movie ? [.revenue] : [])
+    }
 
     func param(_ type: MediaType) -> String {
         let date = type == .movie ? "primary_release_date" : "first_air_date"
@@ -11,6 +20,9 @@ nonisolated enum DiscoverSort: String, CaseIterable, Sendable {
         case .newest: "\(date).desc"
         case .oldest: "\(date).asc"
         case .votes: "vote_count.desc"
+        case .leastPopular: "popularity.asc"
+        case .worstRated: "vote_average.asc"
+        case .revenue: "revenue.desc"
         }
     }
 }
@@ -45,8 +57,8 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     var years: ClosedRange<Int>?
     var minRating = 0
     var origin: DiscoverOrigin?
-    /// Plateforme de streaming (identifiant TMDB), en France.
-    var provider: Int?
+    /// Plateformes de streaming (identifiants TMDB), en France : le titre est sur l'une d'elles.
+    var providers: Set<Int> = []
     /// Langue d'origine (`fr`) et pays (`KR`), au choix.
     var language: String?
     var country: String?
@@ -61,6 +73,10 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     var runtime: ClosedRange<Int>?
     /// Animés, comme sur le site : le genre Animation seul compte aussi les dessins animés d'ailleurs.
     var anime = false
+    /// Cases du site, décochées : les titres à venir, sans résumé, ou notés par peu de votes restent montrés.
+    var showsUpcoming = false
+    var showsEmpty = false
+    var showsFewVotes = false
 
     struct Person: Hashable, Sendable {
         var id: Int
@@ -72,6 +88,8 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     static let offers = ["flatrate", "free", "ads", "rent", "buy"]
 
     static let rowID = "discover"
+    /// Même rangée, sans retirer les fiches sans résumé.
+    static let everyRowID = "discover-every"
 
     /// Mot-clé TMDB « anime ».
     private static let animeKeyword = "210024"
@@ -90,12 +108,13 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
         if let years {
             p["\(date).gte"] = "\(years.lowerBound)-01-01"
         }
-        // Jamais de titre pas encore sorti.
-        p["\(date).lte"] = years.map { "\($0.upperBound)-12-31" }.flatMap { $0 < RowSpec.isoDay(now) ? $0 : nil } ?? "-0"
+        let lastDay = years.map { "\($0.upperBound)-12-31" }
+        // Sans accord, jamais de titre pas encore sorti.
+        p["\(date).lte"] = showsUpcoming ? lastDay : lastDay.flatMap { $0 < RowSpec.isoDay(now) ? $0 : nil } ?? "-0"
         if minRating > 0 { p["vote_average.gte"] = String(minRating) }
-        if minRating > 0 || sort == .rating {
+        if !showsFewVotes, minRating > 0 || sort == .rating || sort == .worstRated {
             p["vote_count.gte"] = String(Self.minVotes)
-        } else if sort == .newest || sort == .oldest {
+        } else if !showsFewVotes, sort == .newest || sort == .oldest {
             // Un tri par date commence sinon par des fiches vides.
             p["vote_count.gte"] = "5"
         }
@@ -110,15 +129,15 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
             p["with_runtime.gte"] = String(runtime.lowerBound)
             p["with_runtime.lte"] = String(runtime.upperBound)
         }
-        if let provider {
-            p["with_watch_providers"] = String(provider)
+        if !providers.isEmpty {
+            p["with_watch_providers"] = providers.sorted().map(String.init).joined(separator: "|")
             p["watch_region"] = "FR"
         }
         if let offer {
             p["with_watch_monetization_types"] = offer
             p["watch_region"] = "FR"
         }
-        return RowSpec(id: Self.rowID, title: "", path: "/discover/\(type.path)", type: type, params: p)
+        return RowSpec(id: showsEmpty ? Self.everyRowID : Self.rowID, title: "", path: "/discover/\(type.path)", type: type, params: p)
     }
 
     /// Genre TMDB équivalent de l'autre type ; `nil` s'il n'existe pas.
@@ -133,13 +152,26 @@ nonisolated struct DiscoverFilter: Hashable, Sendable {
     func with(type: MediaType) -> DiscoverFilter {
         var next = self
         next.type = type
-        if type == .tv { next.person = nil }
+        if type == .tv {
+            next.person = nil
+            if sort == .revenue { next.sort = .popular }
+        }
         next.genres = Set(genres.compactMap { Self.genre($0, in: type) })
         return next
     }
 
     static let movieGenres = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 36, 27, 10402, 9648, 10749, 878, 53, 10752, 37, 10770]
     static let tvGenres = [10759, 16, 35, 80, 99, 18, 10751, 10762, 9648, 10764, 10765, 10766, 10768, 37, 10763, 10767]
+}
+
+nonisolated extension DiscoverFilter {
+    init(provider: Int) { self.init(providers: [provider]) }
+
+    /// Une seule plateforme à la fois, comme sur les télés.
+    var provider: Int? {
+        get { providers.count == 1 ? providers.first : nil }
+        set { providers = newValue.map { [$0] } ?? [] }
+    }
 }
 
 nonisolated struct Genre: Decodable, Sendable, Identifiable, Hashable {

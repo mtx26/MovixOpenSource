@@ -2062,6 +2062,15 @@
         }
       }
     },
+    "Moins populaires" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Least popular"}}}},
+    "Moins bien notés" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Lowest rated"}}}},
+    "Plus grosses recettes" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Highest revenue"}}}},
+    "Titres à venir" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Upcoming titles"}}}},
+    "Titres sans résumé" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Titles with no summary"}}}},
+    "Peu de votes" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Few votes"}}}},
+    "Masquer les titres non sortis" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Hide unreleased titles"}}}},
+    "Masquer les titres sans résumé" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Hide titles with no summary"}}}},
+    "Ignorer les notes avec peu de votes" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Ignore ratings with few votes"}}}},
     "7 jours avant" : {
       "localizations" : {
         "en" : {
