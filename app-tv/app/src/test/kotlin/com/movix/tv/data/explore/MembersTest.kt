@@ -49,6 +49,12 @@ class MembersTest {
     fun `rang en top`() = cases.each("topPercent") { c -> assertEquals(c.str("top")?.toInt(), YearReview.topPercent(c.str("percentile")?.toInt())) }
 
     @Test
+    fun devinette() = cases.each("quiz") { c ->
+        val answer = JsonObject(mapOf("wrapped" to JsonObject(mapOf("stats" to JsonObject(emptyMap()), "topContent" to c.getValue("topContent")))))
+        assertEquals(c.ints("order"), YearAnswer.of(answer).review!!.quiz)
+    }
+
+    @Test
     fun bilan() = cases.each("review") { c ->
         val got = YearAnswer.of(c.getValue("answer").jsonObject)
         assertEquals(c.int("percent"), got.percent)

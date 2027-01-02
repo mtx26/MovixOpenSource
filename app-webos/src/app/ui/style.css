@@ -332,6 +332,13 @@ svg.fill { fill: currentColor; stroke: none; }
 .qr.soon { position: relative; background: var(--panel); }
 .qr.soon .center { position: absolute; }
 .qr svg { width: 428px; height: 428px; display: block; }
+/* Paramètres, « Plus de réglages » */
+.more2 { display: flex; margin-top: 36px; }
+.more2 .qr { width: 380px; height: 380px; padding: 32px; border-radius: 32px; margin-bottom: 20px; }
+.more2 .qr svg { width: 316px; height: 316px; }
+.more2 .mts { text-align: center; }
+.more2 > div + div { width: 520px; margin-left: 64px; }
+.more2 .body { margin: 8px 0 32px; }
 .qrs .btns { justify-content: center; margin: 60px -100px 0; }
 .qrs .btn:last-child { margin-right: 0; }
 
@@ -782,6 +789,17 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 .yno .body { margin: 16px 0 28px; }
 .yno .sbar { width: 600px; margin-bottom: 28px; }
 .yno .ygn { width: 600px; margin-top: 14px; }
+
+.quiz .yno { margin-top: 36px; }
+.quiz .yno .body { margin-bottom: 0; }
+.quiz .kick { margin-bottom: 8px; }
+.qp { display: flex; margin: 40px 0 0 168px; }
+.qp .nc { width: 260px; margin-right: 44px; }
+.qp .off { opacity: .45; }
+.qp .card { margin: 0; }
+.qp .im { width: 260px; height: 390px; }
+.qp .miss { background: rgba(10,10,10,.85); }
+.quiz .btns { margin: 36px 0 0 168px; }
 
 /* Demandes */
 .sub > .rqf { margin-top: 12px; }

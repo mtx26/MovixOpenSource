@@ -1,9 +1,10 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { wrappedTopPercent } from '../../../../src/utils/wrappedRank';
 import { account } from '../lib/account';
+import { focus } from '../lib/focus';
 import { duration, failure, known, t, tmdbLang, uiLang } from '../lib/i18n';
-import { amount, axis, collectionOn, defaultYear, review, Review, years } from '../lib/members';
-import { Chip, F, Message, Poster, Spinner, useLoad } from '../ui/parts';
+import { amount, axis, collectionOn, defaultYear, endQuiz, quizDone, review, Review, years } from '../lib/members';
+import { Button, Chip, F, Message, Poster, Spinner, useLoad } from '../ui/parts';
 import { openItem } from './browse';
 
 /** Dans l'ordre de `needs`. */
@@ -111,6 +112,58 @@ const Content = ({ r, year }: { r: Review; year: number }) => {
   );
 };
 
+/** Devine ton numéro 1, avant le bilan. */
+const Quiz = ({ r, year, onEnd }: { r: Review; year: number; onEnd: () => void }) => {
+  const [picked, setPicked] = useState<number | null>(null);
+  const answered = picked !== null;
+  const result = picked === 0 ? 'right' : 'wrong';
+  const pick = (n: number) => {
+    if (answered) return;
+    endQuiz(year);
+    setPicked(n);
+    focus(document.querySelector<HTMLElement>('.quiz .btn'));
+  };
+  return (
+    <div class="quiz">
+      <div class="yno">
+        {!answered && <div class="kick">{t('year_quiz_kicker')}</div>}
+        <h2>{t(answered ? `year_quiz_${result}` : 'year_quiz_title')}</h2>
+        <p class="body">{answered ? t(`year_quiz_${result}_body`, r.top[0].title, time(r.top[0].minutes)) : t('year_quiz_body')}</p>
+      </div>
+      <div class="qp" data-row data-block>
+        {r.quiz.map((n) => (
+          <div class={answered && n ? 'nc off' : 'nc'} key={n}>
+            <Poster item={r.top[n]} onOk={() => pick(n)}>
+              {answered && n === 0 && <span class="next">{t('year_quiz_first')}</span>}
+              {n > 0 && n === picked && <span class="next miss">{t('year_quiz_missed')}</span>}
+            </Poster>
+            <div class="ct cut">{r.top[n].title}</div>
+          </div>
+        ))}
+      </div>
+      <div class="btns" data-row data-block>
+        <Button label={t(answered ? 'year_quiz_done' : 'year_quiz_skip')} onOk={onEnd} />
+      </div>
+    </div>
+  );
+};
+
+/** Le bilan, après la devinette la première fois. */
+const Bilan = ({ r, year }: { r: Review; year: number }) => {
+  const [quiz, setQuiz] = useState(() => r.quiz.length > 0 && !quizDone(year));
+  const [ended, setEnded] = useState(false);
+  // Le bouton est parti avec la devinette : la sélection revient sur l'année choisie.
+  useEffect(() => {
+    if (ended) focus(document.querySelector<HTMLElement>('.years .chip.on'));
+  }, [ended]);
+  const end = () => {
+    endQuiz(year);
+    setQuiz(false);
+    setEnded(true);
+  };
+  return quiz ? <Quiz r={r} year={year} onEnd={end} /> : <Content r={r} year={year} />;
+};
+
 /** « Mon année » : le bilan du site, sans son récit animé. */
 export function YearScreen() {
   const [year, setYear] = useState(defaultYear());
@@ -120,7 +173,7 @@ export function YearScreen() {
   return (
     <div class="scroll sub" data-sy="row" data-off="260">
       <h1 class="tt">{t('year_title')}</h1>
-      <div class="chips" data-row data-sx="24" data-block>
+      <div class="chips years" data-row data-sx="24" data-block>
         {years().map((y) => (
           <Chip key={y} label={String(y)} on={y === year} onOk={() => setYear(y)} />
         ))}
@@ -128,7 +181,7 @@ export function YearScreen() {
       {!a && <p class="body none">{t('year_none')}</p>}
       {a && !r && !l.error && <Spinner />}
       {l.error && <Message title={t('year_error')} body={failure(true)} action={t('action_retry')} onOk={l.retry} />}
-      {r && r.review && <Content r={r.review} year={year} />}
+      {r && r.review && <Bilan key={year} r={r.review} year={year} />}
       {r && !r.review && !collectionOn() && (
         <div class="yno">
           <h2>{t('year_off')}</h2>

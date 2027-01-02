@@ -2,6 +2,7 @@ package com.movix.tv.ui.settings
 
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.movix.tv.BuildConfig
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -49,12 +52,15 @@ import com.movix.tv.data.local.TvKeys
 import com.movix.tv.data.local.UiKeys
 import com.movix.tv.data.local.UiPrefs
 import com.movix.tv.data.movix.VipSubmitResult
+import com.movix.tv.data.party.PartyApi
+import com.movix.tv.ui.account.Qr
 import com.movix.tv.ui.components.AgeBadge
 import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.rememberAgeLimit
 import com.movix.tv.ui.components.rememberParentalGate
 import com.movix.tv.ui.library.ConfirmDialog
 import com.movix.tv.ui.profiles.NameField
+import com.movix.tv.ui.profiles.rememberSiteHost
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 import com.movix.tv.ui.theme.appLanguage
@@ -78,6 +84,7 @@ private enum class Pane(val label: Int) {
     TMDB(R.string.settings_tmdb_title),
     LANGUAGE(R.string.settings_language),
     UPDATE(R.string.update_title),
+    MORE(R.string.settings_more),
     ABOUT(R.string.settings_about),
 }
 
@@ -183,6 +190,7 @@ fun SettingsScreen(
                             LanguageRow()
                         }
                         Pane.UPDATE -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { UpdateSection() }
+                        Pane.MORE -> MorePane()
                         Pane.ABOUT -> Column {
                             PaneHeader(stringResource(R.string.settings_about), stringResource(R.string.settings_version, BuildConfig.VERSION_NAME))
                             Text(stringResource(R.string.settings_about_tmdb), style = MovixType.Body)
@@ -264,6 +272,30 @@ private fun AccountPane(
             )
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** Ce qui ne se règle que sur le site. */
+@Composable
+private fun MorePane() {
+    val account by LocalContext.current.container.accounts.state.collectAsStateWithLifecycle()
+    val page = "${rememberSiteHost() ?: PartyApi.SITE}/settings"
+    Column {
+        PaneHeader(stringResource(R.string.settings_more), stringResource(R.string.settings_more_body))
+        Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Qr("https://$page", Modifier.size(190.dp).background(MovixColors.Text, RoundedCornerShape(16.dp)).padding(16.dp))
+                Text(page, style = MovixType.Meta.copy(color = MovixColors.Text), modifier = Modifier.padding(top = 10.dp))
+            }
+            Column {
+                val name = MovixType.Row
+                Text(stringResource(R.string.settings_more_tv), style = name)
+                Text(stringResource(R.string.settings_more_tv_body), style = MovixType.Body, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+                Text(stringResource(R.string.settings_more_account), style = name)
+                Text(stringResource(R.string.settings_more_account_body), style = MovixType.Body, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
+                Text(account?.let { stringResource(R.string.settings_more_profile, it.profileName) } ?: stringResource(R.string.settings_more_link), style = MovixType.Meta)
+            }
+        }
     }
 }
 

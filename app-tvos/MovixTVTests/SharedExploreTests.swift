@@ -249,6 +249,14 @@ struct SharedMembersTests {
         #expect(try JSONDecoder().decode(SharedList.self, from: SharedList.repaired(raw)).name == "a\u{FFFD}b 😀 \\ud800")
     }
 
+    @Test func quiz() throws {
+        for c in try #require(try cases("annee-demandes.json")["quiz"]) {
+            let raw: [String: Any] = ["year": 2026, "stats": ["totalMinutes": 0, "uniqueTitles": 0], "topContent": try #require(c["topContent"])]
+            let review = try JSONDecoder().decode(YearReview.self, from: JSONSerialization.data(withJSONObject: raw))
+            #expect(review.quiz == c["order"] as? [Int], "\(c["name"] ?? "")")
+        }
+    }
+
     @Test func topPercent() throws {
         for c in try #require(try cases("annee-demandes.json")["topPercent"]) {
             let stats = YearReview.Stats(totalMinutes: 0, uniqueTitles: 0, percentile: c["percentile"] as? Int)

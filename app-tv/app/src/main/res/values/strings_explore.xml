@@ -45,6 +45,9 @@
     <string name="period_month">Mois</string>
     <string name="period_year">Année</string>
     <string name="period_all">Depuis toujours</string>
+    <string name="topten_viewers">Spectateurs uniques</string>
+    <string name="topten_hours">Heures visionnées</string>
+    <string name="topten_sessions">Vues (sessions)</string>
     <string name="topten_error">Classement injoignable</string>
     <string name="topten_empty">Pas encore de données disponibles pour cette catégorie. Le classement se remplit au fur et à mesure que la communauté regarde du contenu.</string>
     <string name="surprise_again">Relancer</string>

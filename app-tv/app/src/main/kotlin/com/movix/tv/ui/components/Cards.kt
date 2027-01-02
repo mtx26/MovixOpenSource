@@ -110,6 +110,7 @@ fun PosterCard(
     onHold: (() -> Unit)? = null,
     /** Titre écrit dans la carte quand l'affiche manque. */
     title: String? = null,
+    width: Dp = 92.dp,
     /** Marque posée en haut à droite de l'affiche. */
     corner: (@Composable BoxScope.() -> Unit)? = null,
 ) {
@@ -133,10 +134,10 @@ fun PosterCard(
                 .focusScale(progress)
                 .focusBrackets { progress.value }
                 .combinedClickable(interactionSource = source, indication = null, onLongClick = onHold, onClick = onClick)
-                .size(92.dp, 138.dp)
+                .size(width, width * 1.5f)
                 .clip(RoundedCornerShape(7.dp)),
         ) {
-            TmdbImage(imageUrl, 92.dp, 138.dp, Modifier.fillMaxSize())
+            TmdbImage(imageUrl, width, width * 1.5f, Modifier.fillMaxSize())
             if (imageUrl == null && title != null) {
                 Text(
                     title,
@@ -173,11 +174,11 @@ fun BoxScope.NewSeasonMark() = Text(
 
 /** « À suivre » ou « Actuel » : le prochain film d'une saga, ou celui dont la fiche est ouverte. */
 @Composable
-fun BoxScope.SagaMark(label: Int) = Text(
+fun BoxScope.SagaMark(label: Int, color: Color = MovixColors.Red) = Text(
     stringResource(label),
     style = MovixType.CardSub.copy(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MovixColors.Text),
     maxLines = 1,
-    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(MovixColors.Red, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
+    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(color, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
 )
 
 @Composable

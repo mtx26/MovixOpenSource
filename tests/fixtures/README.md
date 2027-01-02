@@ -251,6 +251,7 @@ Cas partagés : `annee-demandes.json`.
 - Mon année s'ouvre sur l'année en cours, et en janvier sur celle qui vient de finir. Première année : 2024.
 - Une année pas assez remplie montre l'avancement vers le bilan. Un chiffre absent n'est pas montré.
 - La TV en direct n'a pas de fiche : elle ne figure pas dans les titres de l'année.
+- Une devinette sur les trois premiers titres précède le bilan, une seule fois par profil et par année. Sous trois titres, pas de devinette.
 - Demandes : un état inconnu se lit « En attente », la saison 0 veut dire toute la série, une ligne abîmée est écartée.
 - Demander un titre et voter restent sur le site, qui vérifie que ce n'est pas un robot.
 

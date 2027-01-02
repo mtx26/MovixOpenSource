@@ -6,6 +6,7 @@ struct TopTenScreen: View {
     @Environment(Router.self) private var router
     @State private var kind = TopTen.Kind.movies
     @State private var period = TopTen.Period.week
+    @State private var sort = TopTen.Sort.viewers
     @State private var items: [MediaItem]?
     @State private var failed = false
     @FocusState private var tab: TopTen.Kind?
@@ -26,6 +27,12 @@ struct TopTenScreen: View {
                         Spacer().frame(width: 40)
                         ForEach(TopTen.Period.allCases, id: \.self) { value in
                             Button { period = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == period, compact: true))
+                        }
+                    }
+                    .focusSection()
+                    HStack(spacing: Theme.Layout.choiceSpacing) {
+                        ForEach(TopTen.Sort.allCases, id: \.self) { value in
+                            Button { sort = value } label: { Text(value.label) }.buttonStyle(PillButtonStyle(selected: value == sort, compact: true))
                         }
                     }
                     .focusSection()
@@ -60,7 +67,7 @@ struct TopTenScreen: View {
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         .opensOnTab(kind, $tab, failed: failed, loaded: items != nil)
-        .task(id: "\(kind)|\(period)|\(model.catalogRevision)") { await load() }
+        .task(id: "\(kind)|\(period)|\(sort)|\(model.catalogRevision)") { await load() }
     }
 
     private func load() async {
@@ -69,7 +76,7 @@ struct TopTenScreen: View {
         do {
             // Restriction illisible : une panne à dire, pas un classement vide.
             try await model.catalog.limitNow()
-            let found = try await model.movix.topTen(kind, period: period)
+            let found = try await model.movix.topTen(kind, period: period, sort: sort)
             let allowed = await model.catalog.allowedOnly(found) { TitleRef(type: $0.type, id: $0.id) }
             guard !Task.isCancelled else { return }
             items = allowed
@@ -85,6 +92,16 @@ extension TopTen.Kind {
         case .movies: "Films"
         case .tv: "Séries"
         case .anime: "Animés"
+        }
+    }
+}
+
+extension TopTen.Sort {
+    var label: LocalizedStringKey {
+        switch self {
+        case .viewers: "Spectateurs uniques"
+        case .hours: "Heures visionnées"
+        case .sessions: "Vues (sessions)"
         }
     }
 }

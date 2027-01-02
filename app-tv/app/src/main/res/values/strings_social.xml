@@ -51,6 +51,17 @@
     <string name="year_rank">des membres</string>
     <string name="year_top_percent">Top %d %%</string>
     <string name="year_top">Tes titres de l\'année</string>
+    <string name="year_quiz_kicker">Avant la révélation</string>
+    <string name="year_quiz_title">Devine ton numéro 1.</string>
+    <string name="year_quiz_body">Quel titre t\'a le plus accompagné cette année ?</string>
+    <string name="year_quiz_skip">Voir directement mon numéro 1</string>
+    <string name="year_quiz_right">Bien vu !</string>
+    <string name="year_quiz_right_body">%1$s est ton numéro 1, avec %2$s enregistrées.</string>
+    <string name="year_quiz_wrong">Raté !</string>
+    <string name="year_quiz_wrong_body">C\'était %1$s : %2$s enregistrées cette année.</string>
+    <string name="year_quiz_first">N° 1</string>
+    <string name="year_quiz_missed">Raté</string>
+    <string name="year_quiz_done">Voir mon année</string>
     <string name="year_months">Mois par mois</string>
     <string name="year_genres">Genres</string>
     <string name="requests_all">Toutes</string>

@@ -45,6 +45,9 @@
     <string name="period_month">Month</string>
     <string name="period_year">Year</string>
     <string name="period_all">All time</string>
+    <string name="topten_viewers">Unique viewers</string>
+    <string name="topten_hours">Hours watched</string>
+    <string name="topten_sessions">Views (sessions)</string>
     <string name="topten_error">Chart unavailable</string>
     <string name="topten_empty">No data available yet for this category. The ranking fills up as the community watches content.</string>
     <string name="surprise_again">Spin again</string>

@@ -55,6 +55,18 @@ nonisolated struct YearReview: Decodable, Sendable, Equatable {
     var topGenres: [Genre]
     var monthlyGraph: [Month]
 
+    /// Titres de l'année qui ont une fiche, le premier d'abord.
+    var top: [Title] { Array(topContent.filter { $0.item != nil }.prefix(5)) }
+
+    /// Places dans `top` des trois affiches de la devinette, vide sous trois titres. Ordre de `wrappedQuizOptions`
+    /// du site : stable pour un profil, autre d'un profil à l'autre.
+    var quiz: [Int] {
+        guard top.count >= 3 else { return [] }
+        let keys = top.prefix(3).map { "\($0.type):\($0.tmdbId ?? 0)" }.joined()
+        let shift = Int(keys.unicodeScalars.reduce(UInt32(0)) { $0 &* 31 &+ $1.value } % 3)
+        return (0..<3).map { ($0 + shift) % 3 }
+    }
+
     private enum CodingKeys: String, CodingKey { case year, stats, persona, topContent, topGenres, monthlyGraph }
 
     init(from decoder: Decoder) throws {

@@ -58,6 +58,7 @@ import com.movix.tv.data.local.toShelfEntry
 import com.movix.tv.data.explore.DiscoverOrigin
 import com.movix.tv.data.explore.TopKind
 import com.movix.tv.data.explore.TopPeriod
+import com.movix.tv.data.explore.TopSort
 import com.movix.tv.data.tmdb.CatalogRepository
 import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
@@ -189,6 +190,13 @@ private fun Section(title: Int) = Text(stringResource(title), style = MovixType.
 
 private val TopKind.label: Int
     get() = when (this) { TopKind.MOVIES -> R.string.nav_movies; TopKind.TV -> R.string.nav_series; TopKind.ANIME -> R.string.nav_anime }
+private val TopSort.label: Int
+    get() = when (this) {
+        TopSort.VIEWERS -> R.string.topten_viewers
+        TopSort.HOURS -> R.string.topten_hours
+        TopSort.SESSIONS -> R.string.topten_sessions
+    }
+
 private val TopPeriod.label: Int
     get() = when (this) {
         TopPeriod.DAY -> R.string.period_day
@@ -202,9 +210,10 @@ private val TopPeriod.label: Int
 fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier = Modifier) {
     var kind by rememberSaveable { mutableStateOf(TopKind.MOVIES) }
     var period by rememberSaveable { mutableStateOf(TopPeriod.WEEK) }
+    var sort by rememberSaveable { mutableStateOf(TopSort.VIEWERS) }
     val limit = rememberAgeLimit()
     val limited = limit != null && limit > 0
-    val top = rememberLoad("topten", openedAt, kind, period, limit) { topTen(kind, period) }
+    val top = rememberLoad("topten", openedAt, kind, period, sort, limit) { topTen(kind, period, sort) }
     val menu = LocalTitleMenu.current
     // Prêt avec la première réponse : au retour d'une fiche, elle est déjà là.
     val focus = rememberReturnFocus()
@@ -216,6 +225,11 @@ fun TopTenScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier
                 items(TopKind.entries, key = { it }) { k -> TabPill(stringResource(k.label), k == kind, { kind = k }, modifier = focus.at("$k", default = k == kind)) }
                 item(key = "gap") { Spacer(Modifier.width(14.dp)) }
                 items(TopPeriod.entries, key = { "p$it" }) { p -> TabPill(stringResource(p.label), p == period, { period = p }, modifier = focus.at("p$p")) }
+            }
+        }
+        item(key = "sorts") {
+            Strip(6.dp, inset = ContentStart - 12.dp) {
+                items(TopSort.entries, key = { it }) { s -> TabPill(stringResource(s.label), s == sort, { sort = s }, modifier = focus.at("s$s")) }
             }
         }
         val titles = top.value
