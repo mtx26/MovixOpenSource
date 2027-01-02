@@ -210,7 +210,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {video && <Button icon="film" label={t('action_trailer')} onOk={() => nav.open('trailer', { video: video.key, name: video.name })} />}
           <Button class={listable ? '' : 'no'} icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => listable && shelves.toggle('watchlist', d)} />
           {(filmAlert || awaited.length > 0) && (
-            <Button icon="bell" label={t(filmAlert ? 'alert_remove' : 'alert_add')} onOk={() => (filmAlert ? removeMovieAlert(id) : setAsking(awaited.length > 1 ? 'which' : awaited[0]))} />
+            <Button icon="bell" label={t(filmAlert ? 'alert_active' : 'alert_add')} onOk={() => (filmAlert ? removeMovieAlert(id) : setAsking(awaited.length > 1 ? 'which' : awaited[0]))} />
           )}
           <IconButton icon="heart" full={liked} label={t(liked ? 'action_favorite_remove' : 'action_favorite_add')} onOk={() => shelves.toggle('favorites', d)} />
           <IconButton
@@ -291,7 +291,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           onClose={() => setHeld(null)}
           actions={[
             ...(undated ? [] : [soon
-              ? { icon: 'bell', label: t(alerted ? 'alert_remove' : 'alert_add'), onOk: () => setJson(ALERTS, toggleAlert(alerts(), d, season, held, held.airDate!)) }
+              ? { icon: 'bell', label: t(alerted ? 'alert_active' : 'alert_add'), onOk: () => setJson(ALERTS, toggleAlert(alerts(), d, season, held, held.airDate!)) }
               : { icon: heldSeen ? 'eyeoff' : 'eye', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) }]),
             // Marqué par erreur avant sa sortie : la marque se retire.
             ...((soon || undated) && heldSeen ? [{ icon: 'eyeoff', label: t('action_watched_remove'), onOk: () => mark([held], false) }] : []),

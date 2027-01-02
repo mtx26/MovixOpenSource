@@ -75,7 +75,7 @@
     <string name="calendar_error">Calendar unavailable</string>
     <string name="calendar_partial">Some releases couldn\'t be loaded.</string>
     <string name="alert_add">Alert me</string>
-    <string name="alert_remove">Stop notifying me</string>
+    <string name="alert_active">Alert on</string>
     <string name="alert_tomorrow">out tomorrow</string>
     <string name="alert_on">out %s</string>
     <string name="alert_today">out today</string>
