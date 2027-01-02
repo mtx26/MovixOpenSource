@@ -2,37 +2,12 @@ import type { TFunction } from 'i18next';
 import { encodeId } from '@/utils/idEncoder';
 import { detailsJobLabel } from '../jobs';
 import { ACTING, type PersonCredit } from './personCredits';
+import { DEPARTMENT_KEYS, personGenderContext } from './personWords';
+
+export { personGenderContext };
 
 /** Lien vers la fiche d'un titre de la filmographie. */
 export const personCreditHref = (credit: PersonCredit) => `/${credit.media_type}/${encodeId(credit.id)}`;
-
-/** Départements TMDB traduits (`details.person.department.*`) ; les autres s'affichent tels quels. */
-const DEPARTMENT_KEYS: Record<string, string> = {
-  [ACTING]: 'acting',
-  Directing: 'directing',
-  Writing: 'writing',
-  Production: 'production',
-  Creator: 'creator',
-  Sound: 'sound',
-  Camera: 'camera',
-  Editing: 'editing',
-  Art: 'art',
-  'Costume & Make-Up': 'costume',
-  'Visual Effects': 'visualEffects',
-  Lighting: 'lighting',
-  Crew: 'crew',
-};
-
-/**
- * Contexte i18next du genre TMDB (1 femme, 2 homme, 3 non binaire) :
- * « Actrice », « Née le », « Interprète »… Genre inconnu (0) : le mot de base.
- */
-export function personGenderContext(gender: number): 'female' | 'male' | 'neutral' | undefined {
-  if (gender === 1) return 'female';
-  if (gender === 2) return 'male';
-  if (gender === 3) return 'neutral';
-  return undefined;
-}
 
 /** Nom d'un département dans les filtres de la filmographie (« Réalisation »). */
 export function personDepartmentLabel(department: string, t: TFunction): string {

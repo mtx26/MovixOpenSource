@@ -55,6 +55,8 @@ export interface SourceRequest {
   season?: number;
   episode?: number;
   imdbId?: string | null;
+  /** Autre version du film (`movieVersions.ts`) : seuls ses liens sont lus. */
+  linksId?: string;
   /** Numéros d'anime-sama : seules ses sources comptent. */
   animeMode?: boolean;
   anime?: AnimeTarget | null;

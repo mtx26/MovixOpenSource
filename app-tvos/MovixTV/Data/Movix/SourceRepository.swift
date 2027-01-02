@@ -45,6 +45,10 @@ nonisolated struct SourceRepository: Sendable {
 
     /// Les routes à appeler pour `req`, d'après le contrat relevé dans le code du site.
     func routes(_ req: PlayRequest) -> [Route] {
+        // Les catalogues cherchent par film TMDB : ils rendraient la version cinéma.
+        if let version = req.version {
+            return [Route(provider: .links, path: "api/links/movie/\(version.linksId)", parse: { SourceParsers.links($0) })]
+        }
         let id = req.tmdbId
         if !req.isTv {
             var list = [
@@ -91,41 +95,80 @@ nonisolated struct SourceRepository: Sendable {
         ]
     }
 
-    /// Toutes les sources de `req`. `vipKey` (clé vérifiée) ne part qu'aux
-    /// routes `Route.key`. Chaque route a `perRoute` pour répondre ; une réponse
-    /// « en préparation » (202 ou `pending: true`) est redemandée deux fois.
+    /// Toutes les sources de `req`, une fois toutes les routes finies, dans l'ordre des routes.
     func load(
         _ req: PlayRequest,
         vipKey: String?,
         perRoute: Duration = .seconds(35),
         swiftflux: SwiftFluxResolver? = nil
     ) async -> [PlaybackSource] {
+        var out: [Part] = []
+        for await part in parts(req, vipKey: vipKey, perRoute: perRoute, swiftflux: swiftflux) { out.append(part) }
+        return Self.joined(out)
+    }
+
+    /// Réponse d'une route ; `order` : sa place, quel que soit son temps de réponse.
+    struct Part: Sendable {
+        var order: Int
+        var sources: [PlaybackSource]
+        var provider: Provider?
+    }
+
+    /// Sites interrogés pour `req`, dans l'ordre des réponses de `parts`.
+    func providers(_ req: PlayRequest) -> [Provider] {
+        (req.isAnimeMode ? [] : routes(req).map(\.provider)) + (anime == nil || req.version != nil ? [] : [.anime]) + (vodix == nil || req.version != nil ? [] : [.vodix])
+    }
+
+    static func joined(_ parts: [Part]) -> [PlaybackSource] { parts.sorted { $0.order < $1.order }.flatMap(\.sources) }
+
+    /// Les sources de `req`, route par route, dès qu'elles répondent. `vipKey` (clé vérifiée) ne part qu'aux
+    /// routes `Route.key`. Chaque route a `perRoute` pour répondre ; une réponse
+    /// « en préparation » (202 ou `pending: true`) est redemandée deux fois.
+    func parts(
+        _ req: PlayRequest,
+        vipKey: String?,
+        perRoute: Duration = .seconds(35),
+        swiftflux: SwiftFluxResolver? = nil
+    ) -> AsyncStream<Part> {
+        AsyncStream { continuation in
+            let work = Task {
+                await fetchAll(req, vipKey: vipKey, perRoute: perRoute, swiftflux: swiftflux) { continuation.yield($0) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in work.cancel() }
+        }
+    }
+
+    private func fetchAll(
+        _ req: PlayRequest,
+        vipKey: String?,
+        perRoute: Duration,
+        swiftflux: SwiftFluxResolver?,
+        onPart: @escaping @Sendable (Part) -> Void
+    ) async {
         let log = Logger(subsystem: "com.movix.tvos", category: "sources")
         // Mode anime : numéros d'anime-sama, faux pour les routes TMDB.
         let routes = req.isAnimeMode ? [] : routes(req)
-        return await withTaskGroup(of: (Int, [PlaybackSource]).self) { group in
+        await withTaskGroup(of: Void.self) { group in
             for (index, route) in routes.enumerated() {
                 group.addTask {
                     let started = ContinuousClock.now
                     let fetched = await Self.withTimeout(perRoute) { await fetch(route, vipKey: vipKey) } ?? []
                     let result = await Self.resolveMp4(fetched, swiftflux: swiftflux)
                     log.info("\(route.provider.label, privacy: .public) : \(result.count) source(s), \(result.filter(\.playable).count) jouable(s), \(Self.millis(since: started)) ms")
-                    return (index, result)
+                    onPart(Part(order: index, sources: result))
                 }
             }
             for (offset, extra) in [(Provider.anime, anime), (Provider.vodix, vodix)].enumerated() {
-                guard let load = extra.1 else { continue }
+                guard let load = extra.1, req.version == nil else { continue }
                 let provider = extra.0
                 group.addTask {
                     let started = ContinuousClock.now
                     let result = await Self.withTimeout(perRoute) { await load(req) } ?? []
                     log.info("\(provider.label, privacy: .public) : \(result.count) source(s), \(Self.millis(since: started)) ms")
-                    return (routes.count + offset, result)
+                    onPart(Part(order: routes.count + offset, sources: result))
                 }
             }
-            var out: [(Int, [PlaybackSource])] = []
-            for await part in group { out.append(part) }
-            return out.sorted { $0.0 < $1.0 }.flatMap(\.1)
         }
     }
 

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Types de passage de `api/segments` (Main API, `mediaSegments/constants.js`).
-nonisolated enum SegmentKind: String, Sendable {
+nonisolated enum SegmentKind: String, CaseIterable, Sendable {
     case intro, recap, outro, credits, preview
 
     /// Générique de fin (outro ou crédits) : mène à l'épisode suivant.
@@ -19,26 +19,14 @@ nonisolated struct MediaSegment: Sendable, Equatable {
 
 /// Règles du lecteur, reprises de `PlayerController.kt` d'Android TV.
 nonisolated enum PlaybackRules {
-    /// Passages de la réponse `api/segments`, pour un flux de `duration` secondes.
-    /// Un relevé fait sur une autre version (intro d'une heure, passage qui
-    /// couvre la moitié du flux) est écarté.
-    static func segments(from data: Data, duration: Double) -> [MediaSegment] {
-        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let list = root["segments"] as? [[String: Any]] else { return [] }
-        var found: [MediaSegment] = []
-        for seg in list {
-            guard let type = seg["type"] as? String, let kind = SegmentKind(rawValue: type),
-                  let start = number(seg["start"]), let end = number(seg["end"]), end > start else { continue }
-            if (kind == .intro || kind == .recap) && end - start > 600 { continue }
-            if duration > 0 && end - start > duration / 2 { continue }
-            found.append(MediaSegment(kind: kind, start: start, end: end))
-        }
-        return found.sorted { $0.start < $1.start }
-    }
-
     /// Générique de fin (pas celui d'ouverture) : il commence dans la seconde moitié.
     static func isClosing(_ s: MediaSegment, duration: Double) -> Bool {
         s.kind.isEnd && duration > 0 && s.start >= duration / 2
+    }
+
+    /// Début du générique de fin, s'il est annoncé.
+    static func creditsStart(_ segments: [MediaSegment], duration: Double) -> Double? {
+        segments.first { isClosing($0, duration: duration) }?.start
     }
 
     /// Passage en cours à proposer de sauter, s'il en reste plus d'une seconde.
@@ -46,31 +34,77 @@ nonisolated enum PlaybackRules {
         segments.first { $0.contains(t) && $0.end - t > 1 }
     }
 
-    /// Fin d'épisode : générique de fin annoncé, ou à défaut les 25 dernières secondes.
-    static func nearEnd(_ segments: [MediaSegment], at t: Double, duration: Double) -> Bool {
+    /// Fin d'épisode : générique de fin annoncé, ou à défaut le temps réglé.
+    static func nearEnd(_ segments: [MediaSegment], at t: Double, duration: Double, settings: NextContent) -> Bool {
         guard duration > 0, duration - t > 1 else { return false }
-        if let outro = segments.first(where: { isClosing($0, duration: duration) }) { return t >= outro.start }
-        return duration - t <= 25
+        return settings.due(creditsStart: creditsStart(segments, duration: duration), at: t, duration: duration)
+    }
+}
+
+/// Au bout de la vidéo, hors salon : mêmes cas que les autres télés (`tests/fixtures/fin-video.json`).
+nonisolated enum VideoEnd: String, Sendable {
+    /// Lancer l'épisode suivant.
+    case advance = "suite"
+    /// Garder une carte à l'écran : suite automatique coupée, ou fin d'un film (suite de sa saga, « Tu pourrais aimer »), où rien ne part seul.
+    case card = "carte"
+    /// Rien après : fermer le lecteur.
+    case close = "ferme"
+
+    init(hasNext: Bool, autoplay: Bool, film: Bool = false) {
+        self = hasNext ? (autoplay ? .advance : .card) : film ? .card : .close
+    }
+}
+
+/// Suite automatique : décompte au générique, puis « Tu regardes toujours ? »
+/// après plusieurs épisodes sans toucher la télécommande.
+nonisolated struct NextUp: Equatable, Sendable {
+    static let stillWatchingAfter = 3
+
+    /// Secondes avant l'épisode suivant ; nil : pas de décompte.
+    private(set) var countdown: Int?
+    private(set) var stillWatching = false
+    /// « Regarder le générique » : plus de décompte pour cette fin d'épisode.
+    private(set) var creditsKept = false
+    /// Épisodes lancés sans toucher la télécommande.
+    private var chained = 0
+
+    /// Appelé chaque seconde. Vrai quand le décompte est fini.
+    /// `choosing` : commandes ou menu des épisodes à l'écran, le décompte attend.
+    /// `after` : durée du décompte ; 0 : aucun, la suite attend un choix ou la fin de la vidéo.
+    mutating func second(ending: Bool, playing: Bool, autoplay: Bool, choosing: Bool = false, after: Int = 10) -> Bool {
+        guard ending, autoplay, after > 0, !creditsKept, !stillWatching else {
+            countdown = nil
+            return false
+        }
+        guard let left = countdown else {
+            countdown = after
+            return false
+        }
+        if playing, !choosing { countdown = max(0, left - 1) }
+        return countdown == 0
     }
 
-    /// Épisode qui suit `episode` de `season` : le suivant de la saison, sinon
-    /// le premier de la saison suivante qui en a. `episodes` donne les numéros
-    /// d'une saison (déjà chargés ou demandés à TMDB).
-    static func nextEpisode(season: Int, episode: Int, seasons: [Int],
-                            episodes: (Int) async -> [Int]) async -> (season: Int, episode: Int)? {
-        let current = await episodes(season)
-        if let next = current.sorted().first(where: { $0 > episode }) { return (season, next) }
-        for s in seasons.sorted() where s > season {
-            if let first = await episodes(s).sorted().first { return (s, first) }
+    /// Fin du décompte ou de la vidéo. Vrai : lancer la suite ; faux : la question est posée.
+    mutating func advance() -> Bool {
+        countdown = nil
+        guard chained < Self.stillWatchingAfter else {
+            stillWatching = true
+            return false
         }
-        return nil
+        chained += 1
+        return true
     }
 
-    private static func number(_ value: Any?) -> Double? {
-        switch value {
-        case let n as NSNumber: n.doubleValue
-        case let s as String: Double(s)
-        default: nil
-        }
+    mutating func keepCredits() {
+        creditsKept = true
+        countdown = nil
     }
+
+    /// Télécommande touchée.
+    mutating func touched() { chained = 0 }
+
+    mutating func episodeStarted() { self = NextUp(chained: chained) }
+
+    init() {}
+    private init(chained: Int) { self.chained = chained }
 }

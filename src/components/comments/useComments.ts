@@ -11,6 +11,7 @@ import { TURNSTILE_SITE_KEY } from '@/utils/turnstileKeys';
 import { getVipHeaders } from '@/utils/vipUtils';
 import { readLocalStorage } from '@/utils/browserStorage';
 import type { Comment, Reply } from './types';
+import { timeAgo } from '@/utils/timeAgo';
 
 const MAIN_API = import.meta.env.VITE_MAIN_API;
 
@@ -972,24 +973,13 @@ export function useComments(contentType: 'movie' | 'tv', contentId: string) {
 
   // Format de la date
   const formatDate = (timestamp: number) => {
-    const date = new Date(timestamp);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const seconds = Math.floor(diff / 1000);
-    const minutes = Math.floor(seconds / 60);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
-
-    if (days > 7) {
-      return date.toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' });
-    } else if (days > 0) {
-      return t('time.daysAgo', { count: days });
-    } else if (hours > 0) {
-      return t('time.hoursAgo', { count: hours });
-    } else if (minutes > 0) {
-      return t('time.minutesAgo', { count: minutes });
-    } else {
-      return t('time.justNow');
+    const { unit, count } = timeAgo(timestamp);
+    switch (unit) {
+      case 'date': return new Date(timestamp).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' });
+      case 'days': return t('time.daysAgo', { count });
+      case 'hours': return t('time.hoursAgo', { count });
+      case 'minutes': return t('time.minutesAgo', { count });
+      default: return t('time.justNow');
     }
   };
 
