@@ -26,7 +26,7 @@ Hors périmètre : Tizen, webOS, Roku, Apple TV, consoles, Fire TV sous Vega OS.
   compte, de la saisie utilisateur, ou de `local.properties` en développement.
 - Perf mesurée en **release** avec Baseline Profile. Objectif : démarrage à
   froid < 1,5 s et défilement des rangées sans saccade sur Fire TV Stick Lite.
-- Identité visuelle : la maquette. Fond `#0A0A0A`, texte `#F4F4F0`, rouge
+- Identité visuelle : la maquette. Fond `#000000`, texte `#FFFFFF`, rouge
   `#DC2626` (barres de progression, crochets du focus), polices Bricolage
   Grotesque (titres) et Instrument Sans (texte), logo [M] de `brand/`.
   Le focus d'une carte = les crochets rouges du logo + léger zoom ; le focus

@@ -299,7 +299,7 @@ private struct CineCard: View {
                 Text(verbatim: entity.title)
                     .font(Theme.body(24, weight: .semibold))
                     .foregroundStyle(state.focused ? Theme.text : Theme.text.opacity(0.85))
-                Text(verbatim: caption).font(Theme.body(22, weight: .medium)).foregroundStyle(color)
+                Text(Format.starred(caption)).font(Theme.body(22, weight: .medium)).foregroundStyle(color)
             }
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -330,7 +330,7 @@ private struct CineMeta: View {
                     Image(systemName: "star.fill").font(.system(size: 22))
                     Text(verbatim: Format.rating(rating, locale: locale))
                 }
-                .foregroundStyle(Theme.text)
+                .foregroundStyle(Theme.star)
             }
             if !genres.isEmpty { Text(verbatim: MetaLine.genres(genres)).lineLimit(1) }
         }

@@ -263,7 +263,7 @@ private struct StillWatching: View {
         .padding(.leading, Theme.Layout.message.x)
         .padding(.top, Theme.Layout.message.y)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.background.opacity(0.8))
+        .background(Theme.background.opacity(0.85))
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
         .task {

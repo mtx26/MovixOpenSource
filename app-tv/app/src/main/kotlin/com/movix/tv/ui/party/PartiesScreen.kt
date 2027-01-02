@@ -236,7 +236,7 @@ private fun RoomCard(room: PublicParty, joining: Boolean, onClick: () -> Unit) {
             Modifier.alpha(if (joining) 0.45f else 1f)
                 .focusScale(progress).focusBrackets { progress.value }
                 .clickable(interactionSource = source, indication = null, onClick = onClick)
-                .size(250.dp, 85.dp).clip(RoundedCornerShape(7.dp)).background(MovixColors.Panel)
+                .size(250.dp, 85.dp).clip(RoundedCornerShape(6.dp)).background(MovixColors.Panel)
                 .padding(horizontal = 14.dp, vertical = 13.dp),
         ) {
             Text(room.title, style = MovixType.Button.copy(lineHeight = 17.sp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)

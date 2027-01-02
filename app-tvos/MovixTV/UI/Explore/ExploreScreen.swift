@@ -176,7 +176,7 @@ struct ProviderCard: View {
     var body: some View {
         RemoteImage(url: TmdbImage.profile(provider.logoPath), maxPixel: 185)
             .frame(width: 140, height: 140)
-            .clipShape(RoundedRectangle(cornerRadius: 28))
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
             .cardFocusEffect(state)
             .accessibilityLabel(Text(verbatim: provider.name))
     }

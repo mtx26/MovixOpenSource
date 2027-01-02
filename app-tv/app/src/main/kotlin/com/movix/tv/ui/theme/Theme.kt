@@ -19,14 +19,14 @@ import androidx.tv.material3.darkColorScheme
 import com.movix.tv.R
 
 /**
- * Couleurs de la maquette. Le rouge ne marque que deux choses : la progression
+ * Mêmes noirs, blanc et jaune que le site. Le rouge ne marque que deux choses : la progression
  * de lecture et les crochets du focus (repris du logo [M]).
  */
 object MovixColors {
-    val Ink = Color(0xFF0A0A0A)
-    val Panel = Color(0xFF151515)
+    val Ink = Color(0xFF000000)
+    val Panel = Color(0xFF1F1F1F)
     val Line = Color(0xFF2A2A2A)
-    val Text = Color(0xFFF4F4F0)
+    val Text = Color(0xFFFFFFFF)
     val Soft = Color(0xFFD2D2CE)
     val Muted = Color(0xFFA1A1A1)
     val Dim = Color(0xFF6B6B6B)
@@ -38,7 +38,7 @@ object MovixColors {
 
     val Gold = Color(0xFFE8C468)
 
-    /** Étoile des chaînes favorites, comme sur le site. */
+    /** Note, et étoile des chaînes favorites. */
     val Star = Color(0xFFFACC15)
     val Chip = Color(0x1FFFFFFF)
     val Track = Color(0x40FFFFFF)
@@ -97,6 +97,7 @@ object MovixType {
     val Body = TextStyle(fontFamily = Instrument, fontSize = 13.5.sp, lineHeight = 21.sp, color = MovixColors.Soft)
     val Meta = TextStyle(fontFamily = Instrument, fontWeight = FontWeight.Medium, fontSize = 12.5.sp, color = MovixColors.Muted)
     val MetaStrong = Meta.copy(fontWeight = FontWeight.SemiBold, color = MovixColors.Text)
+    val Rating = MetaStrong.copy(color = MovixColors.Star)
     val Kicker = TextStyle(fontFamily = Instrument, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = MovixColors.Muted)
     val Button = TextStyle(fontFamily = Instrument, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp, color = MovixColors.Text)
     val CardTitle = TextStyle(fontFamily = Instrument, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = MovixColors.Text)

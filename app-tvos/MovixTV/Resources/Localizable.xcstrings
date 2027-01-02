@@ -6324,6 +6324,16 @@
         }
       }
     },
+    "Seulement sur le site" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only on the website"
+          }
+        }
+      }
+    },
     "Son historique, sa reprise et « À voir » seront effacés pour de bon, sur la télé comme sur le site. Ça ne pourra pas être annulé." : {
       "localizations" : {
         "en" : {

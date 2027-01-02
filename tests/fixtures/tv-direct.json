@@ -1,20 +1,39 @@
 {
   "catalogs": [
     {
-      "name": "Sans clé VIP : seulement les chaînes par pays",
+      "name": "Sans clé VIP : les chaînes par pays, puis les listes à lecteur web, sans leur emoji",
       "vip": false,
-      "answer": { "catalogs": [{ "id": "vavoo_france", "name": "France" }, { "id": "northlive_sport", "name": "Sport" }, { "id": "matches_football", "name": "Football" }, null] },
-      "expected": ["vavoo_france"]
+      "answer": { "catalogs": [{ "id": "northlive_sport", "name": "⚽ Sport" }, { "id": "vavoo_france", "name": "France" }, { "id": "matches_football", "name": "Football" }, null] },
+      "expected": ["vavoo_france", "northlive_sport"],
+      "names": ["France", "Sport"]
     },
     {
-      "name": "Avec une clé VIP : les rencontres en plus, jamais les lecteurs web",
+      "name": "Avec une clé VIP : les rencontres en plus ; des lecteurs web, la liste entière seulement",
       "vip": true,
-      "answer": { "catalogs": [{ "id": "vavoo_france", "name": "France" }, { "id": "streamed_all", "name": "X" }, { "id": "matches_football", "name": "Football" }] },
-      "expected": ["vavoo_france", "matches_football"]
+      "answer": { "catalogs": [{ "id": "vavoo_france", "name": "France" }, { "id": "streamed_all", "name": "Tous les sports" }, { "id": "streamed_golf", "name": "Golf" }, { "id": "matches_football", "name": "Football" }] },
+      "expected": ["vavoo_france", "matches_football", "streamed_all"],
+      "names": ["France", "Football", "Tous les sports"]
     },
-    { "name": "Réponse inattendue : aucune liste", "vip": true, "answer": {}, "expected": [] }
+    { "name": "Réponse inattendue : aucune liste", "vip": true, "answer": {}, "expected": [], "names": [] }
   ],
   "channels": [
+    {
+      "name": "Lecteur web : chaque chaîne telle quelle, jamais lancée",
+      "catalog": "northlive_sport",
+      "answer": { "metas": [{ "id": "northlive_une", "name": "Sport Une HD", "poster": null }, { "id": "northlive_deux", "name": "Sport Une FHD", "poster": null }] },
+      "expected": [
+        { "id": "northlive_une", "name": "Sport Une HD", "logo": null, "genre": null, "servers": [], "catalog": "northlive_sport", "event": null, "playable": false },
+        { "id": "northlive_deux", "name": "Sport Une FHD", "logo": null, "genre": null, "servers": [], "catalog": "northlive_sport", "event": null, "playable": false }
+      ]
+    },
+    {
+      "name": "Rencontre d'un lecteur web : son heure et son direct, jamais lancée",
+      "catalog": "streamed_all",
+      "answer": { "metas": [{ "id": "streamed_1", "name": "Nord vs Sud", "poster": "https://logos.test/match.png", "_timestamp": 1798583400000, "_isLive": true, "_emoji": "⚽", "_serverCount": 3 }] },
+      "expected": [
+        { "id": "streamed_1", "name": "Nord vs Sud", "logo": "https://logos.test/match.png", "genre": null, "servers": [], "catalog": "streamed_all", "event": { "start": 1798583400000, "competition": "", "live": true, "score": null, "emoji": "⚽" }, "playable": false }
+      ]
+    },
     {
       "name": "Serveurs d'une chaîne réunis, le meilleur d'abord, chaînes avec logo devant",
       "catalog": "vavoo_france",

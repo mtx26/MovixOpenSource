@@ -12,6 +12,7 @@
     <string name="live_blocked_body">Live TV has no age ratings, so it\'s hidden for restricted profiles.</string>
 
     <string name="live_now">Live</string>
+    <string name="live_web_only">Only on the website</string>
     <string name="live_back_to_live">Back to live</string>
     <string name="live_loading">Opening the channel…</string>
     <string name="live_failed">No server is responding for this channel.</string>

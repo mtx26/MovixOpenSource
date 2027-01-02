@@ -32,7 +32,10 @@ class LiveRulesTest {
     }
 
     @Test
-    fun `listes proposées`() = cases.each("catalogs") { c -> assertEquals(c.texts("expected"), LiveRules.catalogs(c["answer"], c.str("vip") == "true").map { it.id }) }
+    fun `listes proposées`() = cases.each("catalogs") { c ->
+        val found = LiveRules.catalogs(c["answer"], c.str("vip") == "true")
+        assertEquals(c.texts("expected") to c.texts("names"), found.map { it.id } to found.map { it.name })
+    }
 
     @Test
     fun `chaînes d'une liste`() = cases.each("channels") { c -> assertEquals(c.list("expected").map(::full), LiveRules.channels(c["answer"], c.str("catalog")!!)) }

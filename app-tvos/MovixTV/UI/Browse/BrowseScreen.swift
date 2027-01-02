@@ -578,7 +578,7 @@ struct MetaLine: View {
                 certification
                 rating
                 if let movixRating {
-                    Text(verbatim: "★ \(Format.rating(movixRating, locale: locale)) Movix").foregroundStyle(Theme.text)
+                    Text(verbatim: "★ \(Format.rating(movixRating, locale: locale)) Movix").foregroundStyle(Theme.star)
                 }
             } else {
                 year
@@ -620,7 +620,7 @@ struct MetaLine: View {
                 Image(systemName: "star.fill").font(.system(size: 22))
                 Text(verbatim: Format.rating(rating, locale: locale))
             }
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(Theme.star)
         }
     }
 

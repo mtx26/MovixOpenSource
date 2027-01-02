@@ -189,7 +189,7 @@ function SearchBox({ query, results, searching, failed, open, compact, container
                   <span className="cinegraph-search-result-info">
                     <span className="cinegraph-search-result-title">{hit.title}</span>
                     <span className="cinegraph-search-result-meta">
-                      <span className={`cinegraph-type-badge ${hit.type}`}>{t(typeLabelKey[hit.type])}</span>
+                      <span className="cinegraph-type-badge">{t(typeLabelKey[hit.type])}</span>
                       {hit.year && <span>{hit.year}</span>}
                       {!!hit.rating && hit.rating > 0 && (
                         <span className="cg-search-rating">

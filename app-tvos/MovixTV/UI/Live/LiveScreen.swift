@@ -43,7 +43,7 @@ struct LiveScreen: View {
 
     /// L'appui long ne se devine pas : dit tant qu'aucune chaîne n'est en favori.
     private var showsFavoriteHint: Bool {
-        channels?.isEmpty == false && catalog?.isEvents == false && Library.liveFavorites(model.store.values).isEmpty
+        channels?.isEmpty == false && catalog?.isEvents == false && catalog?.isWebOnly == false && Library.liveFavorites(model.store.values).isEmpty
     }
 
     /// Genres de la liste ouverte, les plus fournis d'abord.
@@ -226,7 +226,7 @@ private struct LiveCardButton: View {
         }
         .buttonStyle(CardButtonStyle())
         .contextMenu {
-            if channel.event == nil {
+            if channel.event == nil, !channel.webOnly {
                 Button {
                     model.store.setAll(Library.toggleLiveFavorite(model.store.values, channel))
                 } label: {
@@ -257,6 +257,7 @@ struct LiveCard: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
+            .opacity(channel.playable ? 1 : 0.45)
             .cardFocusEffect(state)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: channel.name)
@@ -264,12 +265,13 @@ struct LiveCard: View {
                     .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
                     .lineLimit(channel.event == nil ? 1 : 2)
                 if let event = channel.event { EventLine(event: event) }
+                if channel.webOnly { Text("Seulement sur le site").font(Theme.body(20)).foregroundStyle(Theme.textMuted) }
             }
             .frame(width: Self.size.width, alignment: .leading)
         }
-        .opacity(channel.playable ? 1 : 0.45)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(favorite ? Text("\(channel.name), favori") : Text(verbatim: channel.name))
+        .accessibilityValue(channel.webOnly ? Text("Seulement sur le site") : Text(verbatim: ""))
     }
 }
 

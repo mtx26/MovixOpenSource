@@ -83,12 +83,12 @@ const CHANNEL_NAMES: Record<string, string> = {
   'okoo': 'Okoo',
 };
 
-const CSA_INFO: Record<string, { label: string; color: string; desc: string }> = {
-  'TP': { label: 'Tout public', color: 'bg-green-600', desc: 'Tous âges' },
-  '10': { label: '-10 ans', color: 'bg-yellow-500', desc: 'Déconseillé aux moins de 10 ans' },
-  '12': { label: '-12 ans', color: 'bg-orange-500', desc: 'Déconseillé aux moins de 12 ans' },
-  '16': { label: '-16 ans', color: 'bg-red-500', desc: 'Déconseillé aux moins de 16 ans' },
-  '18': { label: '-18 ans', color: 'bg-red-700', desc: 'Interdit aux moins de 18 ans' },
+const CSA_INFO: Record<string, { label: string; desc: string }> = {
+  'TP': { label: 'Tout public', desc: 'Tous âges' },
+  '10': { label: '-10 ans', desc: 'Déconseillé aux moins de 10 ans' },
+  '12': { label: '-12 ans', desc: 'Déconseillé aux moins de 12 ans' },
+  '16': { label: '-16 ans', desc: 'Déconseillé aux moins de 16 ans' },
+  '18': { label: '-18 ans', desc: 'Interdit aux moins de 18 ans' },
 };
 
 // ─── Helpers ────────────────────────────────────────────────────────────────────
@@ -209,12 +209,12 @@ const FranceTVInfo: React.FC = () => {
               {/* Channel + CSA badges */}
               <div className="flex items-center gap-2 mb-3">
                 {data.channel && (
-                  <span className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold uppercase">
+                  <span className="px-3 py-1 rounded-lg bg-gray-700 text-white text-xs font-semibold uppercase">
                     {CHANNEL_NAMES[data.channel] || data.channel}
                   </span>
                 )}
                 {data.csa && CSA_INFO[data.csa] && (
-                  <span className={`px-3 py-1 rounded-lg text-white text-xs font-semibold ${CSA_INFO[data.csa].color}`}>
+                  <span className="px-3 py-1 rounded-lg bg-gray-700 text-white text-xs font-semibold">
                     {CSA_INFO[data.csa].label}
                   </span>
                 )}
@@ -339,7 +339,7 @@ const FranceTVInfo: React.FC = () => {
                   {t('francetv.series')}
                 </span>
                 {data.channel && (
-                  <span className="px-3 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold uppercase">
+                  <span className="px-3 py-1 rounded-lg bg-gray-700 text-white text-xs font-semibold uppercase">
                     {CHANNEL_NAMES[data.channel] || data.channel}
                   </span>
                 )}

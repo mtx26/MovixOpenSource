@@ -2362,7 +2362,7 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                                     });
                                 }}
                             >
-                                <Play size={16} className="mr-2 text-orange-500" /> {t('liveTV.openInVlc')}
+                                <Play size={16} className="mr-2" /> {t('liveTV.openInVlc')}
                             </Button>
                         )}
                     </div>
