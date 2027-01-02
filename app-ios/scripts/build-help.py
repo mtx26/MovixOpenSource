@@ -24,6 +24,11 @@ TOKEN = re.compile(
     r"|labelKey: '(?P<label>[\w.]+)',\s*href: (?P<href>[^,}\n]+)|render: (?P<render>\w+)", re.S)
 LINK = re.compile(r"(\d+): \(?\s*(?:<a\s+href=(?P<a>\"[^\"]+\"|\{[^}]+\})|(?P<call>\w+)\('(?P<url>[^']+)'\))")
 KEY = re.compile(r"'([\w.]+\.[\w.]+)'")
+# France TV n'existe que sur le site : ses phrases ne vont pas dans l'appli.
+SITE_ONLY = [
+    (", et France TV (toutes les chaînes France Télévisions + replay). France TV exige un compte VIP ; les autres sont ouvertes à tous.", ". Elles sont ouvertes à tous."),
+    (", and France TV (all France Télévisions channels + replay). France TV requires a VIP account; the others are open to everyone.", ". They are open to everyone."),
+]
 
 
 def text(lang, key):
@@ -116,7 +121,11 @@ def build():
                     parts.append({"kind": kind, "text": plain(text(lang, key), extra or {})})
             assert parts, page
             out[lang].append({"slug": slug, "title": text(lang, title), "detail": text(lang, sub), "parts": parts})
-    return json.dumps(out, ensure_ascii=False, indent=1) + "\n"
+    made = json.dumps(out, ensure_ascii=False, indent=1) + "\n"
+    for theirs, ours in SITE_ONLY:
+        made = made.replace(theirs, ours)
+    assert "France TV" not in made, "Phrase du site sur France TV à ajouter dans SITE_ONLY"
+    return made
 
 
 made = build()
