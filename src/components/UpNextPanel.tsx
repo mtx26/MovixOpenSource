@@ -30,8 +30,8 @@ import { Play, X, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button';
 import { useLightMode } from '../context/LightModeContext';
-import { readViewportShape, resolveUpNextShape } from '../utils/playerPromptOffset';
-import type { ViewportShape } from '../utils/playerPromptOffset';
+import { useViewportShape } from '../hooks/useViewportShape';
+import { resolveUpNextShape } from '../utils/playerPromptOffset';
 import type { NextContentDisplay } from '../utils/nextContentPrefs';
 
 /**
@@ -97,30 +97,6 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 function upscaleLogo(url: string | null | undefined): string | null {
   if (!url) return null;
   return url.replace('/t/p/w300/', '/t/p/w500/');
-}
-
-/**
- * Forme du lecteur, relue sur événement seulement.
- *
- * La lire à chaque rendu forcerait un recalcul de style plusieurs fois par
- * seconde pendant la lecture.
- */
-export function useViewportShape(): ViewportShape {
-  const [shape, setShape] = useState<ViewportShape>(readViewportShape);
-
-  useEffect(() => {
-    const update = () => setShape(readViewportShape());
-    window.addEventListener('resize', update);
-    window.addEventListener('orientationchange', update);
-    document.addEventListener('fullscreenchange', update);
-    return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('orientationchange', update);
-      document.removeEventListener('fullscreenchange', update);
-    };
-  }, []);
-
-  return shape;
 }
 
 const CountdownRing: React.FC<{ remaining: number; total: number; animated: boolean }> = ({

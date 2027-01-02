@@ -5,7 +5,7 @@ import React, { memo, useEffect, useRef, useState } from 'react';
 import { Star, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from './ui/button';
-import { useViewportShape } from './UpNextPanel';
+import { useViewportShape } from '../hooks/useViewportShape';
 import { fetchTmdb } from './profile/storage';
 import type { FilmIdea } from '../hooks/useAfterFilm';
 import { ageCertification, getClassificationLabel, pickMovieCertification, type TmdbReleaseRegion } from '../utils/certificationUtils';
@@ -68,7 +68,7 @@ const FilmIdeasPanel: React.FC<FilmIdeasPanelProps> = ({ films, selected, onSele
         if (event.detail > 0 && chosenBefore.current !== index) onSelect(index);
         else onOpen(idea);
       }}
-      className={`shrink-0 overflow-hidden rounded-xl bg-gray-800 outline outline-2 outline-offset-[3px] ${drawer ? 'w-[calc((100%-24px)/3)]' : 'w-[clamp(84px,24vh,150px)]'} ${index === selected ? 'outline-white' : 'outline-transparent'}`}
+      className={`shrink-0 self-start overflow-hidden rounded-xl bg-gray-800 outline outline-2 outline-offset-[3px] ${drawer ? 'w-[calc((100%-24px)/3)]' : 'w-[clamp(84px,24vh,150px)]'} ${index === selected ? 'outline-white' : 'outline-transparent'}`}
     >
       <img src={`https://image.tmdb.org/t/p/w342${idea.poster_path}`} alt="" className="aspect-[2/3] w-full object-cover" />
     </button>
