@@ -262,7 +262,7 @@ struct DetailsScreen: View {
             } else {
                 facts.append(details.runtime.map(Format.duration(minutes:)))
             }
-            facts.append(details.genres.prefix(2).joined(separator: ", "))
+            facts.append(details.genres.prefix(item.type == .tv ? 2 : 3).joined(separator: ", "))
         }
         // Insécable avant le point : il ne commence jamais une ligne.
         return facts.compactMap(\.self).joined(separator: "\u{00A0}· ")
