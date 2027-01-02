@@ -128,7 +128,7 @@ Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.t
 - Dans une même version : d'abord les sources sous la qualité maximale, puis celles de hauteur inconnue, puis celles au-dessus (la plus basse d'abord), enfin les liens muets ou illisibles.
 - « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
 - En « Auto », dans la langue préférée, la plus haute qualité jusqu'à 1080p passe d'abord (1080 et 1088 lignes se valent) ; l'ordre des sources départage. La 4K passe après les hauteurs inconnues, et un lien muet en dernier.
-  Les télés mesurent les sources ; le site lit la qualité annoncée, et une source qui n'annonce rien garde sa place.
+  Toutes les plateformes mesurent les sources. Sur le site, si la première source de l'ordre n'annonce pas sa langue, les sources sans langue gardent la main, sauf si la meilleure est sous 720p, trop grande ou muette.
 - La qualité maximale (sans limite, 1080p, 720p, 480p) est propre à l'appareil et n'est jamais synchronisée. Elle borne aussi l'image d'un flux à plusieurs définitions. Un choix fait dans le lecteur l'emporte.
 
 ## Favoris et listes
