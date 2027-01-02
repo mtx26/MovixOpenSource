@@ -1058,6 +1058,9 @@
     }
   },
   "details": {
+    "markSeenUpTo": "Mark watched up to here",
+    "unmarkSeasonSeen": "Mark season as unwatched",
+    "markSeasonSeen": "Mark season as watched",
     "person": {
       "about": "About",
       "knownFor": "Known for",
@@ -3583,6 +3586,9 @@
     }
   },
   "lists": {
+    "copyFailed": "Couldn't copy the list.",
+    "copiedToMine": "Added",
+    "copyToMine": "Copy to my lists",
     "unreachable": "Can't load lists",
     "addToList": "Add to a list",
     "removeFromList": "Remove from list",

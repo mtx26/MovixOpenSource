@@ -1058,6 +1058,9 @@
     }
   },
   "details": {
+    "markSeenUpTo": "Marquer vu jusqu'ici",
+    "unmarkSeasonSeen": "Marquer la saison comme non vue",
+    "markSeasonSeen": "Marquer la saison comme vue",
     "person": {
       "about": "À propos",
       "knownFor": "Connu pour",
@@ -3592,6 +3595,9 @@
     }
   },
   "lists": {
+    "copyFailed": "Copie impossible.",
+    "copiedToMine": "Ajoutée",
+    "copyToMine": "Copier dans mes listes",
     "unreachable": "Listes injoignables",
     "addToList": "Ajouter à une liste",
     "removeFromList": "Retirer de la liste",

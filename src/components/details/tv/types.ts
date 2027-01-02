@@ -47,6 +47,8 @@ export interface TvEpisodeItem {
   selected?: boolean;
   /** Coche « vu » allumée. */
   watched?: boolean;
+  /** Épisode sorti, avec d'autres avant lui : « Marquer vu jusqu'ici » est proposé. */
+  canMarkUpTo?: boolean;
   /** Dans la liste « à voir » des épisodes. */
   inWatchlist?: boolean;
   /** Cloche d'alerte d'un épisode à venir (`AlertButton`). */

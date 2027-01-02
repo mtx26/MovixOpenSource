@@ -112,7 +112,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const { schedule: airingSchedule, now: airingNow } = airing;
   const lists = useTvEpisodeLists(id, tvShow, details.tmdbSeasonsDetails, airing);
   const { seasonsDetails, seasonCards, availableEpisodes, availableSeasons, defaultStartSeason, episodeListKind } = lists;
-  const { watchStatus, toggleSeries, toggleEpisode } = useTvWatchStatus(id, tvShow);
+  const { watchStatus, toggleSeries, toggleEpisode, setEpisodesWatched } = useTvWatchStatus(id, tvShow);
   const anime = useTvAnime({
     id,
     tvShow,
@@ -447,6 +447,13 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     episode.episode_number,
     tvEpisodeWatchState(id, selectedSeason, episode.episode_number, watchStatus, serverEpisodes),
   ]));
+  // Un épisode à venir ne peut pas être vu. Sans date, il est sorti si la série est terminée.
+  const showEnded = tvShow.status === 'Ended' || tvShow.status === 'Canceled';
+  const airedNumbers = standardEpisodes.map((episode) => episode.episode_number).filter((number) => {
+    const { kind, date, timestamp } = getEpisodeAiring(selectedSeason ?? 0, number);
+    return kind === 'aired' || (showEnded && !date && timestamp === null);
+  });
+  const seasonSeen = airedNumbers.length > 0 && airedNumbers.every((number) => watchStates.get(number)?.seen);
   const seenCount = Array.from(watchStates.values()).filter((state) => state.seen).length;
 
   // En grille, la taille de la vignette attend la mesure du conteneur.
@@ -459,7 +466,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const episodeItems: TvEpisodeItem[] = effectiveView === 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.slice(0, episodeLimit).map((episode) => toAnimeEpisodeItem(episode, selectedSeason, selectedEpisode, t))
-      : standardEpisodes.slice(0, episodeLimit).map((episode) => toTvEpisodeItem(episode, {
+      : standardEpisodes.slice(0, episodeLimit).map((episode) => ({ ...toTvEpisodeItem(episode, {
         id,
         showName: tvShow.name,
         showImage: tvShow.backdrop_path,
@@ -474,7 +481,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
         thumbCssWidth,
         language,
         t,
-      }));
+      }), canMarkUpTo: airedNumbers.includes(episode.episode_number) && airedNumbers.some((number) => number < episode.episode_number) }));
   const dropdownOptions = effectiveView !== 'dropdown' ? []
     : animeSeasons
       ? animeEpisodes.map((episode) => {
@@ -845,6 +852,17 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 </div>
               )}
 
+              {selectedSeason !== null && airedNumbers.length > 0 && (
+                <DetailsButton
+                  size="compact"
+                  icon={<Check aria-hidden="true" className="size-4" />}
+                  onClick={() => setEpisodesWatched(selectedSeason, seasonSeen ? standardEpisodes.map((episode) => episode.episode_number) : airedNumbers, !seasonSeen)}
+                  className="mb-1 mt-1.5 md:mb-5 md:mt-0"
+                >
+                  {t(seasonSeen ? 'details.unmarkSeasonSeen' : 'details.markSeasonSeen')}
+                </DetailsButton>
+              )}
+
               {selectedSeason !== null && (episodeCount === 0 ? (
                 <p className="mt-3 rounded-xl border border-white/10 bg-white/[.04] p-4 text-center text-sm text-white/70">
                   {t('details.noEpisodesForSeason')}
@@ -875,6 +893,7 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   onPlay={(episode) => playEpisode(episode.number)}
                   onToggleWatched={(episode) => toggleEpisode('episodeWatched', episode.key)}
                   onToggleWatchlist={(episode) => toggleEpisode('episodeWatchlist', episode.key)}
+                  onMarkUpTo={(episode) => setEpisodesWatched(selectedSeason, airedNumbers.filter((number) => number <= episode.number), true)}
                   remaining={Math.max(0, episodeCount - episodeLimit)}
                   onShowMore={() => setEpisodeLimit((limit) => limit + EPISODE_PAGE_SIZE)}
                   backdropUrl={hero.backdropUrl}

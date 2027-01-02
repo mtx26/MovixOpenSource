@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { useParams } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
-import { ArrowLeft, List, Film, Tv, Library, Share2, Copy, ExternalLink, Flag } from 'lucide-react';
+import { ArrowLeft, Check, ListPlus, List, Film, Tv, Library, Share2, Copy, ExternalLink, Flag } from 'lucide-react';
 import axios from 'axios';
 import { toast } from 'sonner';
 import { SquareBackground } from '../components/ui/square-background';
@@ -26,6 +26,8 @@ import {
   writeSharedListFavorites,
   type SharedListFavorite,
 } from '../utils/sharedListFavorites';
+import { readCustomLists, writeCustomLists } from '@/components/profile/storage';
+import type { CustomListItem } from '@/components/profile/types';
 import { copyText } from '@/utils/clipboard';
 import ReportDialog from '@/components/ReportDialog';
 
@@ -281,6 +283,19 @@ const SharedListPage: React.FC = () => {
       if (!copied) return;
       toast.success(t('common.linkCopied'));
     });
+  };
+
+  const [copiedToMine, setCopiedToMine] = useState(false);
+  const handleCopyToMine = () => {
+    if (!listData || copiedToMine) return;
+    try {
+      const addedAt = new Date().toISOString();
+      const items: CustomListItem[] = listData.items.map((item) => ({ ...item, addedAt: item.addedAt ?? addedAt }));
+      writeCustomLists([...readCustomLists(), { id: Date.now(), name: listData.listName, items }]);
+      setCopiedToMine(true);
+    } catch {
+      toast.error(t('lists.copyFailed'));
+    }
   };
 
   const handleToggleFavorite = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
@@ -547,6 +562,19 @@ const SharedListPage: React.FC = () => {
               <Copy className="w-4 h-4 text-white opacity-60 group-hover/icon:opacity-100 transition-[color,opacity]" />
               <span>{t('common.copyLink')}</span>
             </button>
+            {listData && listData.items.length > 0 && (
+              <button
+                type="button"
+                onClick={handleCopyToMine}
+                aria-disabled={copiedToMine}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-[14px] bg-white/5 border border-white/10 hover:border-white/30 hover:bg-white/15 transition-all text-sm text-white/60 hover:text-white group/icon"
+              >
+                {copiedToMine
+                  ? <Check className="w-4 h-4 text-white" aria-hidden="true" />
+                  : <ListPlus className="w-4 h-4 text-white opacity-60 group-hover/icon:opacity-100 transition-[color,opacity]" aria-hidden="true" />}
+                <span aria-live="polite">{copiedToMine ? t('lists.copiedToMine') : t('lists.copyToMine')}</span>
+              </button>
+            )}
             {shareCode && (
               <LikeDislikeButton contentType="shared-list" contentId={shareCode} />
             )}
@@ -600,6 +628,7 @@ const SharedListPage: React.FC = () => {
                       <div className="relative rounded-xl overflow-hidden bg-white/5 border border-white/10 group-hover:border-white/30 transition-colors shadow-lg group-hover:shadow-black/20">
                         {canWatchlistMedia && (
                           <FavoriteStarIconButton
+                            watchlist
                             active={isWatchlistMedia}
                             activeLabel={t('common.removeFromWatchlist')}
                             inactiveLabel={t('common.addToWatchlist')}
