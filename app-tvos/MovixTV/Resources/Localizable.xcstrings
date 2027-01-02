@@ -3031,6 +3031,16 @@
         }
       }
     },
+    "À venir · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upcoming · %@"
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {
@@ -5564,16 +5574,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cyan"
-          }
-        }
-      }
-    },
-    "Diffusion prévue le %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scheduled for %@"
           }
         }
       }

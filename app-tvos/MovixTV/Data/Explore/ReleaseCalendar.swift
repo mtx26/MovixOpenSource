@@ -118,9 +118,9 @@ nonisolated enum ReleaseCalendar {
         return String(localized: "sort le \(name)", bundle: bundle)
     }
 
-    /// « Diffusion prévue le 13 janv. 2027 » ; `nil` pour un épisode sorti (dès le jour même) ou sans date lisible.
+    /// « À venir · 13 janv. 2027 » ; `nil` pour un épisode sorti (dès le jour même) ou sans date lisible.
     static func scheduled(_ day: String?, today: String = RowSpec.isoDay(Date()), locale: Locale = L10n.locale, bundle: Bundle = L10n.bundle) -> String? {
-        shortDate(day, after: today, locale: locale).map { String(localized: "Diffusion prévue le \($0)", bundle: bundle) }
+        shortDate(day, after: today, locale: locale).map { String(localized: "À venir · \($0)", bundle: bundle) }
     }
 
     /// « Sortie prévue le 13 janv. 2027 » ; `nil` pour un film sorti ou sans date lisible.
