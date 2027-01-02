@@ -50,7 +50,7 @@ private struct SagaNext: View {
                 if let year = film.year { Text(verbatim: year).font(.subheadline).foregroundStyle(Ink.muted) }
                 Button(action: onPlay) { Label("Lancer le film", systemImage: "play.fill") }.buttonStyle(WideButtonStyle()).padding(.top, 8)
                 Button("Revoir", action: onReplay).buttonStyle(WideButtonStyle(primary: false))
-                Button("Fermer le lecteur", action: onClose).font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                Button("Fermer le lecteur", action: onClose).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
