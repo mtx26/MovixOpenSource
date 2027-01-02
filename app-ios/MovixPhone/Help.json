@@ -333,7 +333,7 @@
     },
     {
      "kind": "text",
-     "text": "Si tu cherches la meilleure qualité : privilégie un lecteur HLS. Parmi les embeds, Doodstream / Seekstream / Vidplay sont les meilleurs plafonds (1080p). Uqload et Sibnet sont à éviter si tu vises 1080p."
+     "text": "Si tu cherches la meilleure qualité : privilégie un lecteur HLS. Parmi les embeds, Doodstream / Seekstream / Vidplay sont les meilleurs plafonds (1080p). Uqload et Sibnet sont à éviter si tu vises 1080p. Connexion lente ou petit écran ? Choisis une « Qualité maximale » dans Paramètres → Priorité. Elle vaut pour cet appareil seulement."
     }
    ]
   },
@@ -356,7 +356,7 @@
     },
     {
      "kind": "text",
-     "text": "Ouvre le menu engrenage, va dans la section « Sous-titres ». Tu trouves toutes les pistes natives du flux + celles téléchargées depuis les sources externes. Clique sur une piste pour l'activer. Clique à nouveau pour désactiver."
+     "text": "Ouvre le menu engrenage, va dans la section « Sous-titres ». Tu trouves toutes les pistes natives du flux + celles téléchargées depuis les sources externes. Clique sur une piste pour l'activer. Clique à nouveau pour désactiver. Sans choix de ta part, Movix active les sous-titres français quand le son est étranger, et les cherche en ligne si la source n'en a pas (sauf en VOSTFR)."
     },
     {
      "kind": "title",
@@ -657,7 +657,7 @@
     },
     {
      "kind": "text",
-     "text": "Pas de PIN / mot de passe par profil pour l'instant : n'importe qui ayant accès au compte peut switcher vers n'importe quel profil. Si tu as besoin de vraiment bloquer l'accès à un profil (ex : un enfant curieux), crée un compte séparé pour lui. Les restrictions d'âge protègent contre l'affichage accidentel, pas contre un utilisateur déterminé."
+     "text": "Un code parental à 4 chiffres, facultatif, protège les limites d'âge. Crée-le dans « Gérer les profils ». Il est demandé sur tous les appareils du compte pour lever une limite, ajouter ou supprimer un profil, ou passer sur un profil moins limité. Sans code, toute personne qui a accès au compte peut changer de profil. Code oublié : reconnecte-toi au compte pour en choisir un autre."
     }
    ]
   },
@@ -1407,7 +1407,7 @@
     },
     {
      "kind": "text",
-     "text": "Stabilité variable : les flux TV en direct sont repris de sources tierces qui peuvent tomber sans préavis. La qualité va de 480p à 1080p selon la source. Certaines chaînes françaises (notamment sport) appliquent un géoblocage France — pas de souci si tu es en France. En dehors, utilise un VPN ou un DNS 1.1.1.1. Les chaînes enfants n'ont pas de contrôle parental dédié sur Live TV (utilise un profil adulte/enfant Movix séparé). Les matchs en direct peuvent avoir 10-60 secondes de décalage par rapport à la diffusion officielle — c'est le coût de la rediffusion."
+     "text": "Stabilité variable : les flux TV en direct sont repris de sources tierces qui peuvent tomber sans préavis. La qualité va de 480p à 1080p selon la source. Certaines chaînes françaises (notamment sport) appliquent un géoblocage France — pas de souci si tu es en France. En dehors, utilise un VPN ou un DNS 1.1.1.1. Les chaînes n'ont pas de classification d'âge : Live TV est masquée pour un profil limité. Les matchs en direct peuvent avoir 10-60 secondes de décalage par rapport à la diffusion officielle — c'est le coût de la rediffusion."
     }
    ]
   },
@@ -1477,7 +1477,7 @@
    "parts": [
     {
      "kind": "text",
-     "text": "Quand tu lances un film ou un épisode, Movix essaie plusieurs sources en parallèle (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) et auto-sélectionne la première disponible. Par défaut l'ordre est figé. Cette section te permet de définir TON ordre — pour favoriser les sources que tu trouves les plus fiables ou les plus rapides chez toi."
+     "text": "Quand tu lances un film ou un épisode, Movix essaie plusieurs sources en parallèle (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) et en choisit une : ta langue préférée d'abord, puis une source en 720p ou plus. L'ordre des sources départage, et une source épinglée passe devant. Cette section te permet de définir TON ordre — pour favoriser les sources que tu trouves les plus fiables ou les plus rapides chez toi."
     },
     {
      "kind": "title",
@@ -1782,7 +1782,7 @@
     },
     {
      "kind": "text",
-     "text": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
+     "text": "Movix TV cherche seule les mises à jour, au plus une fois par jour. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
     },
     {
      "kind": "title",
@@ -1927,7 +1927,7 @@
     },
     {
      "kind": "text",
-     "text": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
+     "text": "Movix TV cherche seule les mises à jour, au plus une fois par jour. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
     },
     {
      "kind": "title",
@@ -2072,7 +2072,7 @@
     },
     {
      "kind": "text",
-     "text": "Movix TV cherche seule les mises à jour, au plus une fois toutes les 12 heures. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
+     "text": "Movix TV cherche seule les mises à jour, au plus une fois par jour. Quand une version sort, un bandeau s'affiche. Tu peux aussi vérifier dans Paramètres › Mise à jour › « Rechercher une mise à jour ». La première fois, la télé ouvre un écran pour autoriser Movix à installer des applis. Active l'option, reviens dans Movix, puis appuie de nouveau sur « Installer »."
     },
     {
      "kind": "title",
@@ -2477,7 +2477,7 @@
     },
     {
      "kind": "text",
-     "text": "Want the best quality? Go HLS. Among embeds, Doodstream / Seekstream / Vidplay are the best ceilings (1080p). Avoid Uqload and Sibnet if you're targeting 1080p."
+     "text": "Want the best quality? Go HLS. Among embeds, Doodstream / Seekstream / Vidplay are the best ceilings (1080p). Avoid Uqload and Sibnet if you're targeting 1080p. Slow connection or small screen? Pick a \"Maximum quality\" in Settings → Priority. It only applies to this device."
     }
    ]
   },
@@ -2500,7 +2500,7 @@
     },
     {
      "kind": "text",
-     "text": "Open the gear menu, go to the 'Subtitles' section. You get every native track in the stream plus anything downloaded from external sources. Click a track to activate, click again to turn off."
+     "text": "Open the gear menu, go to the 'Subtitles' section. You get every native track in the stream plus anything downloaded from external sources. Click a track to activate, click again to turn off. If you don't choose, Movix turns on French subtitles when the audio is foreign, and looks online if the source has none (except for VOSTFR)."
     },
     {
      "kind": "title",
@@ -2801,7 +2801,7 @@
     },
     {
      "kind": "text",
-     "text": "No per-profile PIN / password yet: anyone with account access can switch to any profile. If you really need to block access to a profile (e.g. a curious child), create a separate account for them. Age restrictions protect against accidental display, not against a determined user."
+     "text": "An optional 4-digit parental code protects age limits. Create it in \"Manage Profiles\". It is asked on every device of the account to lift a limit, add or delete a profile, or switch to a less restricted one. Without a code, anyone with access to the account can switch profiles. Forgot it? Sign in to the account again to choose a new one."
     }
    ]
   },
@@ -3551,7 +3551,7 @@
     },
     {
      "kind": "text",
-     "text": "Variable stability: live TV streams are relayed from third-party sources that can drop without notice. Quality ranges from 480p to 1080p depending on source. Some French channels (particularly sport) geoblock to France — no issue if you're in France. Outside, use a VPN or a DNS like 1.1.1.1. Kids channels have no dedicated parental control on Live TV (use a separate adult/kids Movix profile). Live matches can lag 10-60 seconds behind the official broadcast — that's the cost of rebroadcasting."
+     "text": "Variable stability: live TV streams are relayed from third-party sources that can drop without notice. Quality ranges from 480p to 1080p depending on source. Some French channels (particularly sport) geoblock to France — no issue if you're in France. Outside, use a VPN or a DNS like 1.1.1.1. Channels have no age rating: Live TV is hidden for age-restricted profiles. Live matches can lag 10-60 seconds behind the official broadcast — that's the cost of rebroadcasting."
     }
    ]
   },
@@ -3621,7 +3621,7 @@
    "parts": [
     {
      "kind": "text",
-     "text": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and auto-selects the first available one. By default the order is fixed. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home."
+     "text": "When you launch a movie or episode, Movix tries multiple sources in parallel (FStream, Lynx, Nightflix, Omega, Multi, Frembed, Viper, Vox, Nexus, Bravo…) and picks one: your preferred language first, then a source in 720p or higher. The source order breaks ties, and a pinned source goes first. This section lets you define YOUR order — to favor sources you find most reliable or fastest at home."
     },
     {
      "kind": "title",
@@ -3926,7 +3926,7 @@
     },
     {
      "kind": "text",
-     "text": "Movix TV checks for updates on its own, at most once every 12 hours. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
+     "text": "Movix TV checks for updates on its own, at most once a day. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
     },
     {
      "kind": "title",
@@ -4071,7 +4071,7 @@
     },
     {
      "kind": "text",
-     "text": "Movix TV checks for updates on its own, at most once every 12 hours. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
+     "text": "Movix TV checks for updates on its own, at most once a day. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
     },
     {
      "kind": "title",
@@ -4216,7 +4216,7 @@
     },
     {
      "kind": "text",
-     "text": "Movix TV checks for updates on its own, at most once every 12 hours. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
+     "text": "Movix TV checks for updates on its own, at most once a day. When a new version is out, a banner appears. You can also check in Settings › Update › “Check for updates”. The first time, the TV opens a screen to allow Movix to install apps. Turn the option on, come back to Movix, then press “Install” again."
     },
     {
      "kind": "title",
