@@ -438,7 +438,7 @@ struct CalendarScreen: View {
 
     private func bellButton(_ on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: on ? "bell.fill" : "bell").font(.system(size: 19)).foregroundStyle(on ? Theme.accent : Ink.soft)
+            Image(systemName: on ? "bell.fill" : "bell").font(.system(size: 19)).foregroundStyle(on ? .white : Ink.soft)
                 .frame(width: 44, height: 44).contentShape(.rect)
         }
         .accessibilityLabel(Text(on ? "Alerte activée" : "M'alerter"))

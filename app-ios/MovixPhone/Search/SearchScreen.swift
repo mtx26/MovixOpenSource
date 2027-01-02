@@ -211,7 +211,7 @@ private struct DoorTile: View {
             }
         } label: {
             color.frame(height: 96)
-                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.45), .black.opacity(0.86)], startPoint: .topLeading, endPoint: .bottomTrailing) }
+                .overlay { LinearGradient(stops: [.init(color: .white.opacity(0.06), location: 0), .init(color: .black.opacity(0.45), location: 0.55), .init(color: .black.opacity(0.86), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing) }
                 .overlay(alignment: .bottomTrailing) {
                     RemoteImage(url: TmdbImage.poster(poster), maxPixel: 342, placeholder: .clear)
                         .frame(width: 58, height: 87).clipShape(RoundedRectangle(cornerRadius: 6))
