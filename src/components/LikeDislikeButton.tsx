@@ -369,7 +369,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
           initial={{ opacity: 0, y: -5 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/10 text-gray-300 text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-[14px] bg-white/10 text-gray-300 text-sm"
         >
           <svg className="animate-spin h-4 w-4 text-gray-300" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -385,7 +385,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
         disabled={isLoading || verifying}
         data-halloween-frame="orange"
         data-christmas-holly="left"
-        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-[10px]'} transition-all duration-300 ${userVote === 'like'
+        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-[14px]'} transition-all duration-300 ${userVote === 'like'
           ? 'bg-green-500/30 text-green-300 shadow-lg'
           : 'bg-white/10 text-gray-300 hover:bg-white/20 hover:text-white'
           } disabled:opacity-50 disabled:cursor-not-allowed`}
@@ -444,7 +444,7 @@ const LikeDislikeButton: React.FC<LikeDislikeButtonProps> = ({ contentType, cont
         disabled={isLoading || verifying}
         data-halloween-frame="red"
         data-christmas-holly="right"
-        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-[10px]'} transition-all duration-300 ${userVote === 'dislike'
+        className={`${compact ? 'flex h-10 items-center gap-1.5 rounded-full px-3.5 text-sm' : 'flex items-center gap-2 px-4 py-2 rounded-[14px]'} transition-all duration-300 ${userVote === 'dislike'
           ? 'bg-red-600 text-white'
           : 'bg-white/10 text-gray-300 hover:bg-white/20 hover:text-white'
           } disabled:opacity-50 disabled:cursor-not-allowed`}

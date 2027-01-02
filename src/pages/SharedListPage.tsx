@@ -589,7 +589,7 @@ const SharedListPage: React.FC = () => {
               </button>
             )}
             {reported && (
-              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-orange-500/10 border border-orange-500/20 text-sm text-orange-400/70">
+              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-[14px] bg-orange-500/10 border border-orange-500/20 text-sm text-orange-400/70">
                 <Flag className="w-4 h-4 text-orange-400 opacity-70" />
                 <span>{t('comments.reported', 'Signalé')}</span>
               </span>
