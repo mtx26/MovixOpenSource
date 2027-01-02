@@ -1,0 +1,26 @@
+{
+  "lire": [
+    {"name": "Rien de réglé : au générique, sinon 25 s avant la fin, lancé après 10 s", "stored": null, "expected": {"trigger": "segment", "thresholdMode": "timeBeforeEnd", "percentage": 99, "timeBeforeEnd": 25, "autoplaySeconds": 10}},
+    {"name": "Réglé sur le site : repris tel quel", "stored": {"trigger": "threshold", "thresholdMode": "percentage", "percentage": 90, "timeBeforeEnd": 120, "display": "card", "autoplaySeconds": 20}, "expected": {"trigger": "threshold", "thresholdMode": "percentage", "percentage": 90, "timeBeforeEnd": 120, "autoplaySeconds": 20}},
+    {"name": "« Jamais » : gardé", "stored": {"autoplaySeconds": 0}, "expected": {"trigger": "segment", "thresholdMode": "timeBeforeEnd", "percentage": 99, "timeBeforeEnd": 25, "autoplaySeconds": 0}},
+    {"name": "Hors limites : ramené à la plus proche", "stored": {"percentage": 10, "timeBeforeEnd": 900, "autoplaySeconds": 1}, "expected": {"trigger": "segment", "thresholdMode": "timeBeforeEnd", "percentage": 50, "timeBeforeEnd": 300, "autoplaySeconds": 3}},
+    {"name": "Valeurs inconnues : choix d'origine", "stored": {"trigger": "demain", "thresholdMode": "au hasard"}, "expected": {"trigger": "segment", "thresholdMode": "timeBeforeEnd", "percentage": 99, "timeBeforeEnd": 25, "autoplaySeconds": 10}},
+    {"name": "Pas un réglage : choix d'origine", "stored": [1], "expected": {"trigger": "segment", "thresholdMode": "timeBeforeEnd", "percentage": 99, "timeBeforeEnd": 25, "autoplaySeconds": 10}}
+  ],
+  "moment": [
+    {"name": "Générique connu, pas encore là", "stored": null, "creditsStart": 2600, "position": 2599, "duration": 2700, "due": false},
+    {"name": "Début du générique", "stored": null, "creditsStart": 2600, "position": 2600, "duration": 2700, "due": true},
+    {"name": "Générique inconnu : 26 s avant la fin, rien", "stored": null, "creditsStart": null, "position": 2674, "duration": 2700, "due": false},
+    {"name": "Générique inconnu : 25 s avant la fin", "stored": null, "creditsStart": null, "position": 2675, "duration": 2700, "due": true},
+    {"name": "« Avant la fin » : le générique ne compte plus", "stored": {"trigger": "threshold", "timeBeforeEnd": 60}, "creditsStart": 2600, "position": 2630, "duration": 2700, "due": false},
+    {"name": "« Avant la fin », 1 min", "stored": {"trigger": "threshold", "timeBeforeEnd": 60}, "creditsStart": null, "position": 2640, "duration": 2700, "due": true},
+    {"name": "Avant le générique, même si le temps choisi est atteint", "stored": {"timeBeforeEnd": 300}, "creditsStart": 2600, "position": 2500, "duration": 2700, "due": false},
+    {"name": "Pourcentage du site, pas atteint", "stored": {"trigger": "threshold", "thresholdMode": "percentage", "percentage": 90}, "creditsStart": null, "position": 2429, "duration": 2700, "due": false},
+    {"name": "Pourcentage du site, atteint", "stored": {"trigger": "threshold", "thresholdMode": "percentage", "percentage": 90}, "creditsStart": null, "position": 2430, "duration": 2700, "due": true},
+    {"name": "Durée inconnue : rien", "stored": null, "creditsStart": null, "position": 0, "duration": 0, "due": false}
+  ],
+  "ecrire": [
+    {"name": "Premier choix fait sur la télé", "stored": null, "changes": {"trigger": "threshold"}, "saved": {"trigger": "threshold"}},
+    {"name": "Le reste du réglage du site est gardé", "stored": {"trigger": "segment", "display": "card", "percentage": 90}, "changes": {"autoplaySeconds": 0}, "saved": {"trigger": "segment", "display": "card", "percentage": 90, "autoplaySeconds": 0}}
+  ]
+}

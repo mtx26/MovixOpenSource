@@ -1,0 +1,73 @@
+name: captures
+on:
+  push:
+    branches: ['wip/captures-**']
+permissions:
+  contents: read
+jobs:
+  captures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { MOVIX_TMDB_KEY: fictive, LANGUE: fr-FR }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with: { node-version: '22' }
+      - name: Préparer
+        run: |
+          mkdir -p sortie/images "$RUNNER_TEMP/deps"; echo "IMAGES=$PWD/sortie/images" >> "$GITHUB_ENV"; echo "DEPS=$RUNNER_TEMP/deps" >> "$GITHUB_ENV"
+          mkdir -p ~/.config/fontconfig; sudo apt-get install -y -qq fonts-roboto >/dev/null 2>&1 || true
+          echo '<fontconfig><alias binding="same"><family>system-ui</family><prefer><family>Roboto</family></prefer></alias><alias binding="same"><family>sans-serif</family><prefer><family>Roboto</family></prefer></alias></fontconfig>' > ~/.config/fontconfig/fonts.conf
+          echo '{}' > "$RUNNER_TEMP/deps/package.json"; npm install --no-audit --no-fund --prefix "$RUNNER_TEMP/deps" express@4.22.3 playwright-core@1.66.0 >/dev/null
+      - name: Construire l'appli
+        run: |
+          cd app-tv; K=app/src/main/kotlin
+          sed -i 's#https://api.movix.men/#http://10.0.2.2:8099/#' $K/com/movix/tv/data/movix/MovixApi.kt
+          sed -i 's#https://watchparty.movix.men/#http://10.0.2.2:8099/#' $K/com/movix/tv/data/party/PartyApi.kt
+          grep -rlE 'https://(api.themoviedb.org/3/|image.tmdb.org/t/p/)' $K | xargs sed -i -E 's#https://(api.themoviedb.org|image.tmdb.org)/#http://10.0.2.2:8099/#g'
+          # Le banc parle en http : l'appli d'essai doit l'autoriser.
+          grep -qE 'networkSecurityConfig|usesCleartextTraffic' app/src/main/AndroidManifest.xml || sed -i 's#android:allowBackup="false"#& android:usesCleartextTraffic="true"#' app/src/main/AndroidManifest.xml
+          grep -qE 'networkSecurityConfig|usesCleartextTraffic' app/src/main/AndroidManifest.xml
+          grep -q 10.0.2.2 $K/com/movix/tv/data/movix/MovixApi.kt $K/com/movix/tv/data/tmdb/TmdbApi.kt
+          JAVA_HOME=$JAVA_HOME_17_X64 sh ./gradlew --no-daemon --console=plain -q :app:assembleDebug
+          APK=$(find "$PWD/app/build/outputs/apk" -name '*x86-debug.apk' | head -1); test -n "$APK"; echo "APK=$APK" >> "$GITHUB_ENV"
+      - name: Démarrer Google TV
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          S=$ANDROID_HOME; I='system-images;android-34;google-tv;x86'; echo "$S/platform-tools" >> "$GITHUB_PATH"
+          (yes || true) | $S/cmdline-tools/latest/bin/sdkmanager --install emulator platform-tools "$I" >/dev/null
+          export ANDROID_AVD_HOME=$RUNNER_TEMP/avd; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | $S/cmdline-tools/latest/bin/avdmanager create avd -n tv -k "$I" -d tv_1080p
+          nohup $S/emulator/emulator -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect -memory 3072 -cores 4 -change-locale fr-FR > "$RUNNER_TEMP/emu.log" 2>&1 &
+      - name: Démarrer les données
+        env: { TMDB_KEY: '${{ secrets.TMDB_KEY }}' }
+        run: |
+          cle=; if [ -n "$TMDB_KEY" ]; then cle=$(umask 077; mktemp "$RUNNER_TEMP/cle.XXXXXX"); printf %s "$TMDB_KEY" > "$cle"; export MOCK_TMDB_KEY_FILE=$cle; echo "vraies fiches TMDB" > sortie/catalogue.txt
+          else echo "catalogue inventé : le secret TMDB_KEY n'existe pas" > sortie/catalogue.txt; fi
+          unset TMDB_KEY; export MOCK_TMDB_CACHE=$RUNNER_TEMP/cache-tmdb; mkdir -p "$MOCK_TMDB_CACHE"; cp .github/captures/listes/*.json "$MOCK_TMDB_CACHE/" 2>/dev/null || true
+          nohup node tools/mock/server.mjs 8098 > "$RUNNER_TEMP/mock.log" 2>&1 &
+          ok=; for i in $(seq 90); do curl -so /dev/null http://localhost:8098/ && { ok=1; break; }; sleep 1; done
+          [ -z "$cle" ] || rm -f "$cle"
+          [ -n "$ok" ] || { echo "le mock ne démarre pas"; exit 1; }
+      - name: Démarrer le banc
+        run: |
+          NODE_PATH=$DEPS/node_modules nohup node .github/captures/banc.cjs > "$RUNNER_TEMP/banc.log" 2>&1 &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8099/etat/p1 >/dev/null && exit 0; sleep 1; done; cat "$RUNNER_TEMP/banc.log"; exit 1
+      - name: Tour
+        run: |
+          set +e; bash .github/captures/android.sh > sortie/tour.txt 2>&1; c=$?; cat sortie/tour.txt; echo $c > sortie/code.txt; exit $c
+      - if: failure()
+        run: tail -20 "$RUNNER_TEMP/emu.log" 2>/dev/null | tee -a sortie/tour.txt; true
+      # Rendues : les seules listes de TMDB nouvelles (réponses publiques, sans la clé), pour les figer partout.
+      - if: always()
+        run: |
+          curl -s http://127.0.0.1:8099/bilan > "$RUNNER_TEMP/bilan.json" && jq -c .listes "$RUNNER_TEMP/bilan.json" > sortie/listes.json && jq -e '.rates==0' "$RUNNER_TEMP/bilan.json" >/dev/null || { [ -s "$RUNNER_TEMP/bilan.json" ] && jq -r '"\(.rates) images ratées"' "$RUNNER_TEMP/bilan.json" >> sortie/incomplet.txt; } || true
+          grep -v '^GET /t/p/' "$RUNNER_TEMP/banc.log" > sortie/banc.txt 2>/dev/null || true
+          mkdir -p sortie/listes; for f in "$RUNNER_TEMP"/cache-tmdb/*.json; do [ -e ".github/captures/listes/${f##*/}" ] || { jq -r .body "$f" | base64 -d | jq -e 'has("page") and has("results")' >/dev/null 2>&1 && cp "$f" sortie/listes/; }; done; true
+      - if: always()
+        run: grep -h 'non simulé' "$RUNNER_TEMP/mock.log" 2>/dev/null | sort -u | head -30 | tee sortie/non-simule.txt || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: captures, path: sortie, retention-days: 1 }

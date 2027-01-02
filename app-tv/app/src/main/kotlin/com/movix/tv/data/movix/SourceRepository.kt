@@ -41,6 +41,8 @@ class SourceRepository(
 
     /** Les routes à appeler pour [req], d'après le contrat relevé dans le code du site TV. */
     internal fun routes(req: PlayRequest): List<Route> {
+        // Les catalogues cherchent par film TMDB : ils rendraient la version cinéma.
+        req.linksId?.let { return listOf(Route(Provider.LINKS, "api/links/movie/$it", parse = SourceParsers::links)) }
         val id = req.tmdbId
         if (!req.isTv) {
             return listOfNotNull(
@@ -83,32 +85,34 @@ class SourceRepository(
      * Toutes les sources de [req]. Aucune ne demande de clé VIP : [vipKey]
      * (clé vérifiée) ne part qu'aux routes [Route.key]. Chaque route a
      * [perRouteMs] pour répondre ; une réponse « en préparation » (202 ou
-     * `pending:true`) est redemandée deux fois.
+     * `pending:true`) est redemandée deux fois. [onFound] reçoit les sources de
+     * chaque route dès sa réponse, sans attendre les autres.
      */
     suspend fun load(
         req: PlayRequest,
         vipKey: String?,
         perRouteMs: Long = 35_000,
         swiftflux: (suspend (index: Int) -> Pair<String, String?>?)? = null,
+        onFound: (List<PlaybackSource>) -> Unit = {},
     ): List<PlaybackSource> = coroutineScope {
-        val animeJob = anime?.let { load ->
+        val animeJob = anime?.takeIf { req.linksId == null }?.let { load ->
             async {
                 val started = System.currentTimeMillis()
                 val result = withTimeoutOrNull(perRouteMs) { runCatching { load(req) }.getOrNull() }.orEmpty()
                 runCatching {
                     Log.i("MovixSources", "${Provider.ANIME} : ${result.size} source(s), ${result.count { it.playable }} jouable(s), ${System.currentTimeMillis() - started} ms")
                 }
-                result
+                result.also(onFound)
             }
         }
-        val vodixJob = vodix?.let { load ->
+        val vodixJob = vodix?.takeIf { req.linksId == null }?.let { load ->
             async {
                 val started = System.currentTimeMillis()
                 val result = withTimeoutOrNull(perRouteMs) { runCatching { load(req) }.getOrNull() }.orEmpty()
                 runCatching {
                     Log.i("MovixSources", "${Provider.VODIX} : ${result.size} source(s), ${System.currentTimeMillis() - started} ms")
                 }
-                result
+                result.also(onFound)
             }
         }
         // Mode anime : numéros d'anime-sama, faux pour les routes TMDB. Comme
@@ -121,7 +125,7 @@ class SourceRepository(
                 runCatching {
                     Log.i("MovixSources", "${route.provider} : ${result.size} source(s), ${result.count { it.playable }} jouable(s), ${System.currentTimeMillis() - started} ms")
                 }
-                result
+                result.also(onFound)
             }
         }
         (fromRoutes + listOfNotNull(animeJob, vodixJob)).awaitAll().flatten()

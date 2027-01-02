@@ -1,9 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import { DETAILS_GRID } from '@/components/details/layout';
+import { formatRating } from '@/components/sagas/sagaFormat';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import axios from 'axios';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
+import { useAgeLimit } from '../hooks/useAgeUnrestricted';
+import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
+import { filterContentByAge } from '../utils/contentAgeFilter';
 import { encodeId } from '../utils/idEncoder';
+import { questions, suggestionSearches } from '../utils/suggestionQuiz';
 import { ArrowLeft, Shuffle, ClipboardList, Sparkles, RefreshCw, ArrowRight, Star, Users, Calendar, Film, Tv, ChevronLeft, ChevronRight } from 'lucide-react';
 import { getTmdbLanguage } from '../i18n';
 import { SquareBackground } from '../components/ui/square-background';
@@ -12,95 +18,16 @@ import ShinyText from '../components/ui/shiny-text';
 import AnimatedBorderCard from '../components/ui/animated-border-card';
 import { Button } from '../components/ui/button';
 
-// Questions for the questionnaire mode - labels are i18n keys
-const questions = [
-  {
-    id: 'mood',
-    textKey: 'suggestionPage.q.mood',
-    options: [
-      { value: 'happy', labelKey: 'suggestionPage.q.moodHappy', genres: [35, 12, 16] },
-      { value: 'sad', labelKey: 'suggestionPage.q.moodSad', genres: [18, 10749] },
-      { value: 'relaxed', labelKey: 'suggestionPage.q.moodRelaxed', genres: [35, 10751, 99] },
-      { value: 'excited', labelKey: 'suggestionPage.q.moodExcited', genres: [28, 12, 53] },
-    ],
-  },
-  {
-    id: 'company',
-    textKey: 'suggestionPage.q.company',
-    options: [
-      { value: 'alone', labelKey: 'suggestionPage.q.companyAlone', genres: [53, 9648, 27, 878] },
-      { value: 'partner', labelKey: 'suggestionPage.q.companyPartner', genres: [10749, 35, 18] },
-      { value: 'friends', labelKey: 'suggestionPage.q.companyFriends', genres: [35, 28, 12, 27] },
-      { value: 'family', labelKey: 'suggestionPage.q.companyFamily', genres: [10751, 16, 12, 14] },
-    ],
-  },
-  {
-    id: 'genres',
-    textKey: 'suggestionPage.q.genres',
-    multiSelect: true,
-    options: [
-      { value: 'action', labelKey: 'suggestionPage.q.genreAction', genres: [28] },
-      { value: 'adventure', labelKey: 'suggestionPage.q.genreAdventure', genres: [12] },
-      { value: 'animation', labelKey: 'suggestionPage.q.genreAnimation', genres: [16] },
-      { value: 'comedy', labelKey: 'suggestionPage.q.genreComedy', genres: [35] },
-      { value: 'crime', labelKey: 'suggestionPage.q.genreCrime', genres: [80] },
-      { value: 'documentary', labelKey: 'suggestionPage.q.genreDocumentary', genres: [99] },
-      { value: 'drama', labelKey: 'suggestionPage.q.genreDrama', genres: [18] },
-      { value: 'family', labelKey: 'suggestionPage.q.genreFamily', genres: [10751] },
-      { value: 'fantasy', labelKey: 'suggestionPage.q.genreFantasy', genres: [14] },
-      { value: 'history', labelKey: 'suggestionPage.q.genreHistory', genres: [36] },
-      { value: 'horror', labelKey: 'suggestionPage.q.genreHorror', genres: [27] },
-      { value: 'music', labelKey: 'suggestionPage.q.genreMusic', genres: [10402] },
-      { value: 'mystery', labelKey: 'suggestionPage.q.genreMystery', genres: [9648] },
-      { value: 'romance', labelKey: 'suggestionPage.q.genreRomance', genres: [10749] },
-      { value: 'scifi', labelKey: 'suggestionPage.q.genreScifi', genres: [878] },
-      { value: 'thriller', labelKey: 'suggestionPage.q.genreThriller', genres: [53] },
-      { value: 'war', labelKey: 'suggestionPage.q.genreWar', genres: [10752] },
-      { value: 'western', labelKey: 'suggestionPage.q.genreWestern', genres: [37] },
-    ],
-  },
-  {
-    id: 'duration',
-    textKey: 'suggestionPage.q.duration',
-    options: [
-      { value: 'any', labelKey: 'suggestionPage.q.durationAny', preference: 'any' },
-      { value: 'short', labelKey: 'suggestionPage.q.durationShort', preference: 'short' },
-      { value: 'medium', labelKey: 'suggestionPage.q.durationMedium', preference: 'medium' },
-      { value: 'long', labelKey: 'suggestionPage.q.durationLong', preference: 'long' },
-      { value: 'series', labelKey: 'suggestionPage.q.durationSeries', preference: 'series' },
-    ],
-  },
-  {
-    id: 'era',
-    textKey: 'suggestionPage.q.era',
-    options: [
-      { value: 'recent', labelKey: 'suggestionPage.q.eraRecent', yearRange: { min: 2020, max: 2024 } },
-      { value: 'modern', labelKey: 'suggestionPage.q.eraModern', yearRange: { min: 2010, max: 2019 } },
-      { value: '2000s', labelKey: 'suggestionPage.q.era2000s', yearRange: { min: 2000, max: 2009 } },
-      { value: '90s', labelKey: 'suggestionPage.q.era90s', yearRange: { min: 1990, max: 1999 } },
-      { value: '80s', labelKey: 'suggestionPage.q.era80s', yearRange: { min: 1980, max: 1989 } },
-      { value: 'classic', labelKey: 'suggestionPage.q.eraClassic', yearRange: { min: 1900, max: 1979 } },
-      { value: 'any', labelKey: 'suggestionPage.q.eraAny', yearRange: null },
-    ],
-  },
-  {
-    id: 'intention',
-    textKey: 'suggestionPage.q.intention',
-    options: [
-      { value: 'learn', labelKey: 'suggestionPage.q.intentionLearn', genres: [99, 36, 878] },
-      { value: 'escape', labelKey: 'suggestionPage.q.intentionEscape', genres: [14, 12, 878, 10752] },
-      { value: 'laugh', labelKey: 'suggestionPage.q.intentionLaugh', genres: [35, 10402] },
-      { value: 'netflix', labelKey: 'suggestionPage.q.intentionChill', genres: [10749, 18, 53] },
-    ],
-  },
-];
-
 const SuggestionPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [mode, setMode] = useState<'initial' | 'random' | 'questionnaire'>('initial');
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<Record<string, any>>({});
-  const [suggestion, setSuggestion] = useState<any>(null);
+  const ageRestriction = useAgeLimit();
+  const [picked, setSuggestion] = useState<any>(null);
+  // Revérifié si la limite du profil change, page ouverte.
+  const pickedList = useMemo(() => (picked ? [picked] : []), [picked]);
+  const suggestion = useAgeRestrictedContent<any>(pickedList).items[0] ?? null;
   const [loading, setLoading] = useState(false);
   // We'll fetch genres for the UI display
   const [, setGenreCache] = useState<Record<number, string>>({});
@@ -194,6 +121,10 @@ const SuggestionPage: React.FC = () => {
     return true;
   };
 
+  /** Titres permis par la limite d'âge du profil. */
+  const allowedTitles = (titles: any[], mediaType: 'movie' | 'tv') =>
+    filterContentByAge(titles, ageRestriction, (title) => ({ ...title, media_type: mediaType }));
+
   const fetchRandomSuggestion = async (isTV = false) => {
     setLoading(true);
     try {
@@ -214,7 +145,7 @@ const SuggestionPage: React.FC = () => {
         );
         
         // Filtrer les résultats pour ne garder que les contenus valides
-        const validResults = response.data.results.filter(isValidContent);
+        const validResults = await allowedTitles(response.data.results.filter(isValidContent), mediaType);
         
         if (validResults.length > 0) {
           // Get a random item from filtered results
@@ -253,9 +184,10 @@ const SuggestionPage: React.FC = () => {
           `https://api.themoviedb.org/3/${mediaType}/top_rated?api_key=${API_KEY}&language=${getTmdbLanguage()}&page=1`
         );
         
-        if (fallbackResponse.data.results.length > 0) {
-          const randomIndex = Math.floor(Math.random() * Math.min(10, fallbackResponse.data.results.length));
-          const randomItem = fallbackResponse.data.results[randomIndex];
+        const bestRated = await allowedTitles(fallbackResponse.data.results, mediaType);
+        if (bestRated.length > 0) {
+          const randomIndex = Math.floor(Math.random() * Math.min(10, bestRated.length));
+          const randomItem = bestRated[randomIndex];
           
           const detailsResponse = await axios.get(
             `https://api.themoviedb.org/3/${mediaType}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
@@ -276,157 +208,29 @@ const SuggestionPage: React.FC = () => {
 
   const fetchBasedOnPreferences = async () => {
     setLoading(true);
+    const searches = suggestionSearches(answers);
     try {
-      // Collect all genres from answers
-      let preferredGenres: number[] = [];
+      for (const { type, page, params } of searches) {
+        const response = await axios.get(`https://api.themoviedb.org/3/discover/${type}`, {
+          params: { api_key: API_KEY, language: getTmdbLanguage(), ...params, page },
+        });
+        const fresh = response.data.results.filter((title: any) => isValidContent(title) && !previousSuggestions.has(`${type}_${title.id}`));
+        const validResults = await allowedTitles(fresh, type);
+        if (validResults.length === 0) continue;
 
-      // Traiter les réponses pour collecter les genres
-      Object.entries(answers).forEach(([questionId, answer]: [string, any]) => {
-        if (questionId === 'genres' && Array.isArray(answer)) {
-          // Pour la question des genres (sélection multiple)
-          answer.forEach((genreAnswer: any) => {
-            if (genreAnswer.genres) {
-              preferredGenres = [...preferredGenres, ...genreAnswer.genres];
-            }
-          });
-        } else if (answer && answer.genres) {
-          // Pour les autres questions avec des genres
-          preferredGenres = [...preferredGenres, ...answer.genres];
-        }
-      });
-
-      // Count frequency of each genre
-      const genreCounts: Record<number, number> = {};
-      preferredGenres.forEach(genre => {
-        genreCounts[genre] = (genreCounts[genre] || 0) + 1;
-      });
-
-      // Sort genres by frequency
-      const sortedGenres = Object.entries(genreCounts)
-        .sort((a, b) => b[1] - a[1])
-        .map(entry => parseInt(entry[0]));
-
-      // Get top 3 genres or all if less than 3
-      const topGenres = sortedGenres.slice(0, 3);
-
-      // Determine if user prefers movie or TV show
-      const mediaType = answers.duration?.preference === 'series' ? 'tv' : 'movie';
-
-      // Determine runtime filter for movies
-      let runtimeFilter = '';
-      if (mediaType === 'movie' && answers.duration?.preference && answers.duration.preference !== 'any') {
-        switch (answers.duration.preference) {
-          case 'short':
-            runtimeFilter = '&with_runtime.lte=90';
-            break;
-          case 'medium':
-            runtimeFilter = '&with_runtime.gte=90&with_runtime.lte=120';
-            break;
-          case 'long':
-            runtimeFilter = '&with_runtime.gte=120';
-            break;
-        }
-      }
-
-      // Determine year filter based on era preference
-      let yearFilter = '';
-      if (answers.era?.yearRange) {
-        const { min, max } = answers.era.yearRange;
-        if (mediaType === 'movie') {
-          yearFilter = `&primary_release_date.gte=${min}-01-01&primary_release_date.lte=${max}-12-31`;
-        } else {
-          yearFilter = `&first_air_date.gte=${min}-01-01&first_air_date.lte=${max}-12-31`;
-        }
-      }
-      
-      let validContentFound = false;
-      let attempts = 0;
-      const maxAttempts = 3;
-      
-      while (!validContentFound && attempts < maxAttempts) {
-        attempts++;
-        const page = attempts; // Essayer différentes pages à chaque tentative
-        
-        // Make API request with gathered preferences and qualité filters
-        const response = await axios.get(
-          `https://api.themoviedb.org/3/discover/${mediaType}?api_key=${API_KEY}&language=${getTmdbLanguage()}&sort_by=popularity.desc&include_adult=false&vote_count.gte=50&with_genres=${topGenres.join(',')}&page=${page}${runtimeFilter}${yearFilter}`
+        const randomItem = validResults[Math.floor(Math.random() * validResults.length)];
+        const details = await axios.get(
+          `https://api.themoviedb.org/3/${type}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
         );
-        
-        // Filtrer les résultats pour ne garder que les contenus valides
-        const validResults = response.data.results.filter(isValidContent);
-        
-        if (validResults.length > 0) {
-          // Pick a random result from filtered results
-          const randomIndex = Math.floor(Math.random() * validResults.length);
-          const randomItem = validResults[randomIndex];
-          
-          // Fetch details
-          const detailsResponse = await axios.get(
-            `https://api.themoviedb.org/3/${mediaType}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
-          );
-          
-          const detailedContent = detailsResponse.data;
-          
-          // Vérifier à nouveau avec les données détaillées
-          if (isValidContent(detailedContent)) {
-            // Vérifier si cette suggestion a déjà été montrée
-            const suggestionId = `${mediaType}_${detailedContent.id}`;
-            if (!previousSuggestions.has(suggestionId)) {
-              setSuggestion({
-                ...detailedContent,
-                media_type: mediaType
-              });
-              // Ajouter cette suggestion à l'historique
-              setPreviousSuggestions(prev => new Set([...prev, suggestionId]));
-              validContentFound = true;
-              break;
-            }
-          }
-        }
+        setSuggestion({ ...details.data, media_type: type });
+        setPreviousSuggestions(prev => new Set([...prev, `${type}_${randomItem.id}`]));
+        return;
       }
-      
-      // Si aucun contenu valide n'a été trouvé, utiliser une recherche plus large
-      if (!validContentFound) {
-        // Essayer avec juste un genre au lieu de tous
-        if (topGenres.length > 0) {
-          const singleGenre = topGenres[0];
-          const singleGenreResponse = await axios.get(
-            `https://api.themoviedb.org/3/discover/${mediaType}?api_key=${API_KEY}&language=${getTmdbLanguage()}&sort_by=popularity.desc&include_adult=false&vote_count.gte=100&with_genres=${singleGenre}&page=1${runtimeFilter}${yearFilter}`
-          );
-          
-          const validResults = singleGenreResponse.data.results.filter(isValidContent);
-          
-          if (validResults.length > 0) {
-            const randomIndex = Math.floor(Math.random() * validResults.length);
-            const randomItem = validResults[randomIndex];
-            
-            const detailsResponse = await axios.get(
-              `https://api.themoviedb.org/3/${mediaType}/${randomItem.id}?api_key=${API_KEY}&language=${getTmdbLanguage()}`
-            );
-            
-            if (isValidContent(detailsResponse.data)) {
-              // Vérifier si cette suggestion a déjà été montrée
-              const suggestionId = `${mediaType}_${detailsResponse.data.id}`;
-              if (!previousSuggestions.has(suggestionId)) {
-                setSuggestion({
-                  ...detailsResponse.data,
-                  media_type: mediaType
-                });
-                // Ajouter cette suggestion à l'historique
-                setPreviousSuggestions(prev => new Set([...prev, suggestionId]));
-                return;
-              }
-            }
-          }
-        }
-        
-        // Si toujours rien, fallback au random avec nos critères de qualité
-        fetchRandomSuggestion(mediaType === 'tv');
-      }
+      // Rien ne convient : un titre au hasard, du même type.
+      await fetchRandomSuggestion(searches[0].type === 'tv');
     } catch (error) {
       console.error('Error fetching suggestion based on preferences:', error);
-      // Fallback to random if there was an error
-      fetchRandomSuggestion();
+      await fetchRandomSuggestion(searches[0].type === 'tv');
     } finally {
       setLoading(false);
     }
@@ -518,8 +322,8 @@ const SuggestionPage: React.FC = () => {
   };
 
   return (
-    <SquareBackground squareSize={48} borderColor="rgba(168, 85, 247, 0.15)" className="min-h-screen bg-black text-white">
-      <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 h-full overflow-y-auto">
+    <SquareBackground squareSize={48} borderColor="rgba(255, 255, 255, 0.15)" className="min-h-screen bg-black text-white">
+      <div className={`${DETAILS_GRID} py-8 sm:py-12 relative z-10 h-full overflow-y-auto`}>
         {/* Back Button */}
         <Link to="/" className="inline-flex items-center text-white/50 hover:text-white transition-colors mb-8 group/icon">
           <ArrowLeft className="w-5 h-5 mr-2 text-white opacity-50 group-hover/icon:opacity-100 transition-[color,opacity]" />
@@ -533,12 +337,12 @@ const SuggestionPage: React.FC = () => {
             animate={{ opacity: 1, scale: 1 }}
             className="mb-6 relative"
           >
-            <div className="inline-flex items-center justify-center p-3 bg-purple-500/10 rounded-full mb-4 ring-1 ring-purple-500/50">
-              <Sparkles className="w-8 h-8 text-purple-500" />
+            <div className="inline-flex items-center justify-center p-3 bg-white/10 rounded-full mb-4 ring-1 ring-white/20">
+              <Sparkles className="w-8 h-8 text-red-500" />
             </div>
-            <h1 className="text-4xl md:text-6xl font-black tracking-tight mb-4">
-              <ShinyText text={t('suggestionPage.findYourNext')} speed={3} color="#ffffff" shineColor="#a855f7" className="block" />
-              <ShinyText text={t('suggestionPage.obsession')} speed={2} color="#a855f7" shineColor="#ffffff" className="block mt-2" />
+            <h1 className="text-3xl font-bold tracking-tight mb-4">
+              <ShinyText text={t('suggestionPage.findYourNext')} speed={3} color="#ffffff" shineColor="#ef4444" className="block" />
+              <ShinyText text={t('suggestionPage.obsession')} speed={2} color="#ef4444" shineColor="#ffffff" className="block mt-2" />
             </h1>
             <BlurText
               text={t('suggestionPage.letUsGuide')}
@@ -556,7 +360,7 @@ const SuggestionPage: React.FC = () => {
             className="max-w-2xl mx-auto"
           >
             <AnimatedBorderCard
-              highlightColor="168 85 247"
+              highlightColor="220 38 38"
               backgroundColor="10 10 10"
               className="p-6 sm:p-8 text-center space-y-6 backdrop-blur-sm"
             >
@@ -575,7 +379,7 @@ const SuggestionPage: React.FC = () => {
                     onClick={() => handleModeSelect('random')}
                   >
                     <div className="flex flex-col items-center gap-3">
-                      <div className="p-3 rounded-lg bg-red-500/10">
+                      <div className="p-3 rounded-lg bg-white/10">
                         <Shuffle className="w-8 h-8 text-red-500" />
                       </div>
                       <ShinyText text={t('suggestionPage.randomMode')} speed={2} color="#ef4444" shineColor="#ffffff" className="text-lg font-bold" />
@@ -586,16 +390,16 @@ const SuggestionPage: React.FC = () => {
                 
                 <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                   <AnimatedBorderCard
-                    highlightColor="59 130 246"
+                    highlightColor="220 38 38"
                     backgroundColor="15 15 15"
                     className="p-5 cursor-pointer h-full"
                     onClick={() => handleModeSelect('questionnaire')}
                   >
                     <div className="flex flex-col items-center gap-3">
-                      <div className="p-3 rounded-lg bg-blue-500/10">
-                        <ClipboardList className="w-8 h-8 text-blue-500" />
+                      <div className="p-3 rounded-lg bg-white/10">
+                        <ClipboardList className="w-8 h-8 text-red-500" />
                       </div>
-                      <ShinyText text={t('suggestionPage.questionnaire')} speed={2} color="#3b82f6" shineColor="#ffffff" className="text-lg font-bold" />
+                      <ShinyText text={t('suggestionPage.questionnaire')} speed={2} color="#ef4444" shineColor="#ffffff" className="text-lg font-bold" />
                       <p className="text-sm text-white/50">{t('suggestionPage.answerQuestions')}</p>
                     </div>
                   </AnimatedBorderCard>
@@ -615,7 +419,7 @@ const SuggestionPage: React.FC = () => {
             className="max-w-3xl mx-auto"
           >
             <AnimatedBorderCard
-              highlightColor="59 130 246"
+              highlightColor="220 38 38"
               backgroundColor="10 10 10"
               className="p-6 sm:p-8 backdrop-blur-sm"
             >
@@ -633,9 +437,9 @@ const SuggestionPage: React.FC = () => {
                       }}
                       className={`h-2 rounded-full cursor-pointer transition-all duration-300 ${
                         currentQuestion === index 
-                          ? 'bg-blue-500 w-8' 
+                          ? 'bg-red-600 w-8' 
                           : index < currentQuestion 
-                            ? 'bg-blue-700 w-2 hover:bg-blue-600' 
+                            ? 'bg-white/30 w-2 hover:bg-white/50' 
                             : 'bg-white/20 w-2'
                       }`}
                     />
@@ -668,13 +472,13 @@ const SuggestionPage: React.FC = () => {
                       whileTap={{ scale: 0.98 }}
                       className={`relative p-4 rounded-xl text-left transition-all duration-200 border ${
                         isSelected 
-                          ? 'bg-blue-500/20 border-blue-500 text-white' 
+                          ? 'bg-red-600 border-red-600 text-white' 
                           : 'bg-white/5 border-white/10 hover:border-white/30 text-white/80 hover:text-white'
                       }`}
                       onClick={() => handleAnswerSelect(currentQuestionData.id, option)}
                     >
                       {currentQuestionData.multiSelect && isSelected && (
-                        <div className="absolute top-2 right-2 w-5 h-5 bg-blue-500 rounded-full flex items-center justify-center">
+                        <div className="absolute top-2 right-2 w-5 h-5 bg-red-600 rounded-full flex items-center justify-center">
                           <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
                             <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                           </svg>
@@ -718,7 +522,7 @@ const SuggestionPage: React.FC = () => {
                     return (
                       <Button
                         onClick={goToNextQuestion}
-                        className="bg-blue-600 hover:bg-blue-700 text-white px-6"
+                        className="bg-red-600 hover:bg-red-700 text-white px-6"
                       >
                         {t('common.next')}
                         <ChevronRight className="h-4 w-4 ml-1" />
@@ -728,7 +532,7 @@ const SuggestionPage: React.FC = () => {
                     return (
                       <Button
                         onClick={goToNextQuestion}
-                        className="bg-green-600 hover:bg-green-700 text-white px-6"
+                        className="bg-red-600 hover:bg-red-700 text-white px-6"
                       >
                         <Sparkles className="h-4 w-4 mr-2" />
                         {t('suggestionPage.getSuggestion')}
@@ -753,12 +557,12 @@ const SuggestionPage: React.FC = () => {
                   réappliqué à 60fps derrière un spinner est particulièrement coûteux. */}
               <div
                 className="absolute inset-0 rounded-full pointer-events-none scale-150"
-                style={{ background: 'radial-gradient(circle, rgba(168, 85, 247, 0.45) 0%, transparent 70%)' }}
+                style={{ background: 'radial-gradient(circle, rgba(220, 38, 38, 0.45) 0%, transparent 70%)' }}
               />
               <motion.div
                 animate={{ rotate: 360 }}
                 transition={{ repeat: Infinity, duration: 1.5, ease: 'linear' }}
-                className="relative w-16 h-16 border-3 border-purple-500/30 border-t-purple-500 rounded-full"
+                className="relative w-16 h-16 border-3 border-white/20 border-t-red-600 rounded-full"
               />
             </div>
             <BlurText
@@ -770,7 +574,7 @@ const SuggestionPage: React.FC = () => {
               initial={{ width: 0 }}
               animate={{ width: '100%' }}
               transition={{ duration: 2, ease: 'easeInOut' }}
-              className="h-1 bg-gradient-to-r from-purple-500 via-pink-500 to-purple-500 rounded-full mt-6 max-w-xs"
+              className="h-1 bg-gradient-to-r from-red-600 via-red-400 to-red-700 rounded-full mt-6 max-w-xs"
             />
           </motion.div>
         )}
@@ -783,7 +587,7 @@ const SuggestionPage: React.FC = () => {
             className="max-w-4xl mx-auto"
           >
             <AnimatedBorderCard
-              highlightColor="168 85 247"
+              highlightColor="220 38 38"
               backgroundColor="10 10 10"
               className="p-6 sm:p-8 backdrop-blur-sm"
             >
@@ -806,12 +610,12 @@ const SuggestionPage: React.FC = () => {
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/70 backdrop-blur-sm text-sm font-medium">
                         {suggestion.media_type === 'movie' ? (
                           <>
-                            <Film className="w-4 h-4 text-purple-400" />
+                            <Film className="w-4 h-4 text-red-400" />
                             <span className="text-white">{t('common.film')}</span>
                           </>
                         ) : (
                           <>
-                            <Tv className="w-4 h-4 text-purple-400" />
+                            <Tv className="w-4 h-4 text-red-400" />
                             <span className="text-white">{t('common.tvSeries')}</span>
                           </>
                         )}
@@ -831,7 +635,7 @@ const SuggestionPage: React.FC = () => {
                       text={suggestion.title || suggestion.name}
                       speed={3}
                       color="#ffffff"
-                      shineColor="#a855f7"
+                      shineColor="#ef4444"
                       className="text-2xl sm:text-3xl md:text-4xl font-bold mb-4"
                     />
                   </motion.div>
@@ -877,21 +681,21 @@ const SuggestionPage: React.FC = () => {
                     {suggestion.vote_average > 0 && (
                       <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
                         <Star className="h-5 w-5 text-yellow-500 fill-yellow-500" />
-                        <span className="font-bold text-white">{suggestion.vote_average.toFixed(1)}</span>
+                        <span className="font-bold text-white">{formatRating(suggestion.vote_average, i18n.language)}</span>
                         <span className="text-white/50">/ 10</span>
                       </div>
                     )}
                     
                     {suggestion.vote_count > 0 && (
                       <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
-                        <Users className="h-5 w-5 text-purple-400" />
+                        <Users className="h-5 w-5 text-red-400" />
                         <span className="text-white/80">{suggestion.vote_count.toLocaleString()} votes</span>
                       </div>
                     )}
                     
                     {(suggestion.release_date || suggestion.first_air_date) && (
                       <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-2">
-                        <Calendar className="h-5 w-5 text-purple-400" />
+                        <Calendar className="h-5 w-5 text-red-400" />
                         <span className="text-white/80">
                           {new Date(suggestion.release_date || suggestion.first_air_date).toLocaleDateString(i18n.language, {
                             year: 'numeric',
@@ -911,7 +715,7 @@ const SuggestionPage: React.FC = () => {
                     className="mt-auto flex flex-wrap gap-3"
                   >
                     <Link to={suggestion.media_type === 'movie' ? `/movie/${encodeId(suggestion.id)}` : `/tv/${encodeId(suggestion.id)}`}>
-                      <Button className="bg-purple-600 hover:bg-purple-700 text-white px-6 h-11">
+                      <Button className="bg-red-600 hover:bg-red-700 text-white px-6 h-11">
                         {t('suggestionPage.viewDetails')}
                         <ArrowRight className="h-4 w-4 ml-2" />
                       </Button>

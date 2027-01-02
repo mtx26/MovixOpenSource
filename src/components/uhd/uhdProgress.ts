@@ -105,3 +105,18 @@ export function secondsUntilReady(steps: UhdSteps, rates: UhdRates): number | nu
   if (currentStage(steps) !== STAGES[STAGES.length - 1] || isWaiting(steps)) return null;
   return stageSecondsLeft(steps, rates);
 }
+
+/** Attente, à la minute près : « 1 min », une durée en minutes, puis des jours. */
+export function readyIn(seconds: number): { unit: 'minute' | 'time' | 'days'; count: number } {
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes <= 1) return { unit: 'minute', count: 1 };
+  const hours = Math.floor(minutes / 60);
+  return hours < 48 ? { unit: 'time', count: minutes } : { unit: 'days', count: Math.round(hours / 24) };
+}
+
+/** État d'un titre en une ligne, pour les télés : son temps restant quand on le sait, sinon où il en est. */
+export function soonState(steps: UhdSteps, rates: UhdRates): { unit: 'ready' | 'waiting' | 'working' | 'minute' | 'time' | 'days'; count: number } {
+  const seconds = secondsUntilReady(steps, rates);
+  if (seconds !== null) return readyIn(seconds);
+  return { unit: currentStage(steps) === 'ready' ? 'ready' : isWaiting(steps) ? 'waiting' : 'working', count: 0 };
+}

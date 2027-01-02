@@ -1,7 +1,7 @@
 // src/components/UpNextPanel.tsx
 //
-// Proposition « À suivre » du lecteur : épisode suivant, film suivant, ou
-// relance à la fin d'un film. Remplace les trois composants quasi identiques
+// Proposition « À suivre » du lecteur : épisode suivant, ou suite de la saga à
+// la fin d'un film (sans suite : `FilmIdeasPanel`). Remplace les trois composants quasi identiques
 // qui vivaient dans `HLSPlayer.tsx` (`NextEpisodePrompt`, `NextUpPrompt`,
 // `NextMovieOverlay`) — ils ne différaient que par le libellé des boutons et
 // la source de l'image, mais chacun portait sa propre copie du placement
@@ -28,9 +28,10 @@ import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import type { PanInfo } from 'framer-motion';
 import { Play, X, Eye } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Button } from './ui/button';
 import { useLightMode } from '../context/LightModeContext';
-import { readViewportShape, resolveUpNextShape } from '../utils/playerPromptOffset';
-import type { ViewportShape } from '../utils/playerPromptOffset';
+import { useViewportShape } from '../hooks/useViewportShape';
+import { resolveUpNextShape } from '../utils/playerPromptOffset';
 import type { NextContentDisplay } from '../utils/nextContentPrefs';
 
 /**
@@ -56,6 +57,8 @@ export interface UpNextSpoiler {
 interface UpNextPanelProps {
   visible: boolean;
   display: NextContentDisplay;
+  /** « À suivre » par défaut. */
+  heading?: string;
   /** Surtitre : « S1 E2 » pour un épisode, l'année pour un film. */
   eyebrow?: string | null;
   title: string;
@@ -70,10 +73,14 @@ interface UpNextPanelProps {
   spoiler?: UpNextSpoiler | null;
   /** 0 = pas de compte à rebours, on attend un clic. */
   autoplaySeconds: number;
+  /** Vidéo en pause : le décompte attend. */
+  paused?: boolean;
   showKeyboardHint?: boolean;
   primaryLabel: string;
   secondaryLabel: string;
   onPrimary: () => void;
+  /** Fin du décompte ; par défaut, la même action que le bouton principal. */
+  onCountdownEnd?: () => void;
   onSecondary: () => void;
   /** Croix de fermeture. Souvent la même action que le bouton secondaire. */
   onDismiss: () => void;
@@ -90,30 +97,6 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 function upscaleLogo(url: string | null | undefined): string | null {
   if (!url) return null;
   return url.replace('/t/p/w300/', '/t/p/w500/');
-}
-
-/**
- * Forme du lecteur, relue sur événement seulement.
- *
- * La lire à chaque rendu forcerait un recalcul de style plusieurs fois par
- * seconde pendant la lecture.
- */
-function useViewportShape(): ViewportShape {
-  const [shape, setShape] = useState<ViewportShape>(readViewportShape);
-
-  useEffect(() => {
-    const update = () => setShape(readViewportShape());
-    window.addEventListener('resize', update);
-    window.addEventListener('orientationchange', update);
-    document.addEventListener('fullscreenchange', update);
-    return () => {
-      window.removeEventListener('resize', update);
-      window.removeEventListener('orientationchange', update);
-      document.removeEventListener('fullscreenchange', update);
-    };
-  }, []);
-
-  return shape;
 }
 
 const CountdownRing: React.FC<{ remaining: number; total: number; animated: boolean }> = ({
@@ -147,6 +130,7 @@ const CountdownRing: React.FC<{ remaining: number; total: number; animated: bool
 const UpNextPanel: React.FC<UpNextPanelProps> = ({
   visible,
   display,
+  heading: headingLabel,
   eyebrow,
   title,
   overview,
@@ -156,10 +140,12 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   meta,
   spoiler,
   autoplaySeconds,
+  paused = false,
   showKeyboardHint = true,
   primaryLabel,
   secondaryLabel,
   onPrimary,
+  onCountdownEnd = onPrimary,
   onSecondary,
   onDismiss,
 }) => {
@@ -202,18 +188,18 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   }, [autoplaySeconds, visible, title]);
 
   useEffect(() => {
-    if (!countdownEnabled || cancelled) return;
+    if (!countdownEnabled || cancelled || paused) return;
     const id = window.setInterval(() => {
       setRemaining((value) => (value > 0 ? value - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [countdownEnabled, cancelled]);
+  }, [countdownEnabled, cancelled, paused]);
 
   useEffect(() => {
     if (!countdownEnabled || cancelled || remaining > 0 || firedRef.current) return;
     firedRef.current = true;
-    onPrimary();
-  }, [countdownEnabled, cancelled, remaining, onPrimary]);
+    onCountdownEnd();
+  }, [countdownEnabled, cancelled, remaining, onCountdownEnd]);
 
   const cancelCountdown = useCallback(() => { setCancelled(true); }, []);
 
@@ -273,7 +259,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
           <button
             type="button"
             onClick={(event) => { stop(event); setRevealed(true); }}
-            className="flex items-center gap-1.5 rounded bg-white/10 px-2 py-1 text-[11px] text-gray-200 transition-colors hover:bg-white/20"
+            className="flex items-center gap-1.5 rounded-[10px] bg-white/10 px-2 py-1 text-[11px] text-gray-200 transition-colors hover:bg-white/20"
           >
             <Eye size={12} />
             <span>{t('watch.revealAnyway')}</span>
@@ -309,37 +295,29 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
   );
 
   const primaryButton = (
-    <button
-      type="button"
-      onClick={handlePrimary}
-      className="flex items-center justify-center gap-2 rounded bg-white px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-gray-200"
-    >
+    <Button type="button" onClick={handlePrimary} className="gap-2 rounded-[14px] shadow-none">
       {showCountdown
         ? <CountdownRing remaining={remaining} total={autoplaySeconds} animated={animated} />
         : <Play size={14} className="fill-current" />}
       <span>{primaryText}</span>
       {showKeyboardHint && (
-        <kbd className="ml-0.5 hidden rounded border border-black/25 px-1 py-0.5 text-[10px] font-normal uppercase tracking-wide opacity-60 md:inline">
+        <kbd className="ml-0.5 hidden rounded border border-white/40 px-1 py-0.5 text-[10px] font-normal uppercase tracking-wide opacity-80 md:inline">
           {t('watch.enterKey')}
         </kbd>
       )}
-    </button>
+    </Button>
   );
 
   const secondaryButton = (
-    <button
-      type="button"
-      onClick={handleSecondary}
-      className="rounded bg-gray-600/50 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-gray-600"
-    >
+    <Button type="button" variant="secondary" onClick={handleSecondary} className="rounded-[14px] backdrop-blur-md">
       {secondaryLabel}
-    </button>
+    </Button>
   );
 
   const heading = (
     <div className="flex items-start justify-between gap-2">
       <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-gray-400">
-        {t('watch.upNextTitle')}
+        {headingLabel ?? t('watch.upNextTitle')}
       </span>
       <button
         type="button"
@@ -487,7 +465,7 @@ const UpNextPanel: React.FC<UpNextPanelProps> = ({
               dragConstraints={{ top: 0, bottom: 0 }}
               dragElastic={{ top: 0, bottom: 0.9 }}
               onDragEnd={handleDrawerDragEnd}
-              className="absolute inset-x-0 bottom-0 z-[60] flex max-h-[85%] flex-col gap-2 rounded-t-2xl bg-neutral-950/95 px-4 pb-5 pt-2 backdrop-blur-md"
+              className="absolute inset-x-0 bottom-0 z-[60] flex max-h-[85%] flex-col gap-2 rounded-t-2xl border-t border-white/10 bg-gray-800 px-4 pb-5 pt-2"
             >
               {/* Zone de prise du balayage : poignée + en-tête. `touch-none`
                   pour que le navigateur ne confisque pas le geste vertical

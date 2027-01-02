@@ -116,6 +116,8 @@ data class PlayRequest(
      * à décider par le lecteur (reprise lancée depuis l'accueil).
      */
     val anime: Boolean? = null,
+    /** Autre version du film ([MovieVersion]) : seuls ses liens sont lus. */
+    val linksId: Int? = null,
 ) {
     val isTv: Boolean get() = type == com.movix.tv.data.tmdb.MediaType.TV
     /** Épisode d'anime-sama numéroté comme sur le site, et non selon TMDB. */
