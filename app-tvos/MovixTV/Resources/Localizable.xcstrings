@@ -12475,16 +12475,6 @@
         }
       }
     },
-    "Cette liste est vide. Ajoute un titre depuis sa fiche, avec le bouton « Listes »." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This list is empty. Add a title from its page, with the “List” button."
-          }
-        }
-      }
-    },
     "Film %@" : {
       "localizations" : {
         "en" : {

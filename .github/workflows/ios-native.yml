@@ -44,7 +44,15 @@ jobs:
 
       - name: Check the texts, the help pages and the keyword list
         run: |
-          python3 -m json.tool app-tvos/MovixTV/Resources/Localizable.xcstrings > /dev/null
+          # Un texte écrit deux fois reste un JSON valide : la deuxième version gagne sans rien dire.
+          python3 - <<'PY'
+          import collections, json
+          def once(pairs):
+              twice = [key for key, count in collections.Counter(key for key, _ in pairs).items() if count > 1]
+              assert not twice, f"Textes en double : {twice}"
+              return dict(pairs)
+          json.load(open("app-tvos/MovixTV/Resources/Localizable.xcstrings", encoding="utf-8"), object_pairs_hook=once)
+          PY
           python3 app-ios/scripts/build-help.py --check
           python3 app-tvos/scripts/export-keywords.py
           git diff --exit-code -- app-tvos/MovixTV/Resources/keywords.json
