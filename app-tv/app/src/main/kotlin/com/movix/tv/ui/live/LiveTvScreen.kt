@@ -277,7 +277,7 @@ private fun Failed(onRetry: () -> Unit) {
 /** Logo de la chaîne ; sans logo, ou s'il est introuvable, son nom. Appui long : favori. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ChannelCard(c: LiveChannel, liked: Boolean, onClick: () -> Unit, onHold: () -> Unit, modifier: Modifier) {
+internal fun ChannelCard(c: LiveChannel, liked: Boolean, onClick: () -> Unit, onHold: () -> Unit, modifier: Modifier) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val progress = focusProgress(focused)

@@ -68,6 +68,11 @@ data class SharedList(
             return all.filter { l -> (listOf(l.name, l.author, l.code) + l.items.map { it.title }).any { q in fold(it) } }
         }
 
+        /** Listes d'autres membres suivies sur le site. */
+        const val FOLLOWED = "shared_list_favorites"
+        fun followed(raw: String?): List<String> = (raw?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() } as? JsonArray).orEmpty()
+            .mapNotNull { (((it as? JsonObject)?.get("shareCode")) as? JsonPrimitive)?.contentOrNull?.let(::codeIn) }.distinct()
+
         /** Code dans ce qui est tapé : le code seul, ou l'adresse `…/list/<code>`. */
         fun codeIn(text: String): String? {
             val raw = text.trim()

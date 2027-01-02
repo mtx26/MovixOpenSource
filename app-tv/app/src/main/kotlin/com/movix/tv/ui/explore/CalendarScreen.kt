@@ -1,5 +1,6 @@
 package com.movix.tv.ui.explore
 
+import com.movix.tv.data.explore.OwnDate
 import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
 import android.text.format.DateFormat
@@ -84,8 +85,8 @@ fun outOn(context: Context, day: String): String = when (day) {
 private enum class Scope(val label: Int, val keep: (CalendarEvent) -> Boolean) {
     ALL(R.string.calendar_all, { true }),
     MINE(R.string.calendar_mine, { it.mine }),
-    MOVIES(R.string.nav_movies, { it.type == MediaType.MOVIE }),
-    SERIES(R.string.nav_series, { it.type == MediaType.TV }),
+    MOVIES(R.string.nav_movies, { it.isAbout(MediaType.MOVIE) }),
+    SERIES(R.string.nav_series, { it.isAbout(MediaType.TV) }),
 }
 
 /** « 17:30 · Épisode 5 · VOSTFR · Reporté ». */
@@ -95,6 +96,21 @@ private fun animeText(a: AnimeRelease): String = listOfNotNull(
     if (a.delayed) stringResource(R.string.calendar_delayed) else null,
     if (a.estimated) stringResource(R.string.calendar_estimated) else null,
 ).filter { it.isNotEmpty() }.joinToString(" · ")
+
+/** « 20:30 · Film ». */
+@Composable
+private fun ownText(o: OwnDate): String = listOfNotNull(
+    o.time,
+    o.custom ?: stringResource(
+        when (o.category) {
+            OwnDate.Category.MOVIE -> R.string.badge_movie
+            OwnDate.Category.TV -> R.string.badge_tv
+            OwnDate.Category.ANIME -> R.string.calendar_own_anime
+            OwnDate.Category.DOCUMENTARY -> R.string.calendar_documentary
+            OwnDate.Category.OTHER -> R.string.calendar_other
+        },
+    ),
+).joinToString(" · ")
 
 /** Trente prochains jours : titres suivis, sorties, épisodes des séries du moment et animés. */
 @Composable
@@ -132,10 +148,12 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
                 )
                 Strip(18.dp) {
                     items(events, key = { it.key }) { e ->
-                        val item = r.titles.getValue("${e.type.path}:${e.id}")
+                        val item = e.own?.let { MediaItem(e.id, e.type, it.title, it.poster, null, "", null, null) } ?: r.titles.getValue("${e.type.path}:${e.id}")
+                        // Date sans fiche liée : rien à ouvrir.
+                        val linked = e.id != 0
                         Column(Modifier.width(92.dp)) {
                             PosterCard(
-                                TmdbImage.poster(item.posterPath), { onOpen(item) }, {}, focus.at("$day ${e.key}"), onHold = { menu(item) },
+                                TmdbImage.poster(item.posterPath), { if (linked) onOpen(item) }, {}, focus.at("$day ${e.key}"), onHold = if (linked) ({ menu(item) }) else null, title = item.title,
                                 corner = if (!e.mine) null else ({
                                     Image(rememberVectorPainter(MovixIcons.MarkFull), null, Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp), colorFilter = ColorFilter.tint(MovixColors.Red))
                                 }),
@@ -148,6 +166,7 @@ fun CalendarScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifi
                                     CalendarEvent.Kind.DIGITAL -> stringResource(R.string.calendar_digital)
                                     CalendarEvent.Kind.SERIES -> stringResource(R.string.calendar_series)
                                     CalendarEvent.Kind.ANIME -> animeText(e.anime!!)
+                                    CalendarEvent.Kind.OWN -> ownText(e.own!!)
                                 },
                                 style = MovixType.CardSub, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )

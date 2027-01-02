@@ -465,7 +465,11 @@ private fun DetailsContent(raw: Details, onPlay: (PlayTarget) -> Unit, onOpen: (
                 Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = -Start).width(960.dp).horizontalScroll(rememberScrollState()).padding(start = Start, end = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                // Lecteur web du site : la télé ne sait pas où reprendre, la lecture part du début.
+                val playKey = if (resume != null) Library.episodeProgressKey(item.id, resume.first, resume.second) else Library.movieProgressKey(item.id)
+                val guess = known?.estimate(item.type, resume, Library.progress(values, playKey) != null)
                 val playLabel = when {
+                    guess != null -> stringResource(R.string.action_play)
                     resume != null -> stringResource(R.string.resume_episode, resume.first, resume.second)
                     item.type == MediaType.MOVIE && Library.progress(values, Library.movieProgressKey(item.id))?.let { !Library.isFinished(it) } == true -> stringResource(R.string.action_resume)
                     else -> stringResource(R.string.action_play)
@@ -479,7 +483,7 @@ private fun DetailsContent(raw: Details, onPlay: (PlayTarget) -> Unit, onOpen: (
                     val minutes = ((it.duration - it.position) / 60).toInt().coerceAtLeast(1)
                     context.getString(R.string.time_left, lengthText(context, MediaType.MOVIE, 0, minutes)) to (it.position / it.duration).toFloat()
                 }
-                PillButton(playLabel, playMain, Modifier.focusRequester(playRequester), icon = MovixIcons.Play, left = left)
+                PillButton(playLabel, playMain, Modifier.focusRequester(playRequester), icon = MovixIcons.Play, left = left, note = guess?.let { stringResource(R.string.progress_estimated, it) })
                 MovieVersion.of(item).forEach { version ->
                     val label = listOfNotNull(stringResource(R.string.action_version, stringResource(version.name)), lengthText(context, item.type, 0, version.runtime)).joinToString(" · ")
                     PillButton(label, { play(null, null, version.linksId) }, icon = MovixIcons.Play)

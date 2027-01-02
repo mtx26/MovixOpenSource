@@ -1,5 +1,7 @@
 package com.movix.tv.data.account
 
+import com.movix.tv.data.explore.SharedList
+import com.movix.tv.data.explore.OwnDates
 import com.movix.tv.data.local.AntiSpoiler
 import com.movix.tv.data.local.NextContent
 import com.movix.tv.data.local.FollowedSettings
@@ -43,8 +45,8 @@ object SyncMerge {
         Regex("^${EpisodeLists.KEY}_tv_\\d+$"),
     )
 
-    /** Réglages du site : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas. */
-    private val RECEIVED = setOf(Library.HISTORY_DISABLED_KEY, Library.RECOMMENDATIONS_DISABLED_KEY, Library.COMMENTS_HIDDEN_KEY, SkipSettings.KEY, EpisodeLists.KEY)
+    /** Réglages du site, dates personnelles et listes suivies : reçus, jamais envoyés, pour qu'une vieille valeur de la télé ne les change pas. */
+    private val RECEIVED = setOf(Library.HISTORY_DISABLED_KEY, Library.RECOMMENDATIONS_DISABLED_KEY, Library.COMMENTS_HIDDEN_KEY, SkipSettings.KEY, EpisodeLists.KEY, OwnDates.KEY, SharedList.FOLLOWED)
 
     fun isSynced(key: String): Boolean = key in RECEIVED || key in FollowedSettings.KEYS || SYNCED.any { it.matches(key) }
 

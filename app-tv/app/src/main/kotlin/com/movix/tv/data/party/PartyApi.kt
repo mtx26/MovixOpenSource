@@ -27,6 +27,7 @@ data class PublicParty(
     /** Absent de l'aperçu demandé par code. */
     val code: String = "",
     val title: String = "",
+    val poster: String? = null,
     val mediaType: String? = null,
     val participantCount: Int = 0,
     val maxParticipants: Int = 0,
@@ -34,6 +35,12 @@ data class PublicParty(
     val episodeNumber: Int? = null,
 ) {
     val isFull: Boolean get() = participantCount >= maxParticipants
+    /** Affiche envoyée par l'hôte : seules les images de TMDB sont chargées. */
+    val posterPath: String? get() = poster?.let { TMDB_IMAGE.matchEntire(it) }?.groupValues?.get(1)
+
+    private companion object {
+        val TMDB_IMAGE = Regex("""(?:https://image\.tmdb\.org/t/p/\w+)?(/[\w-]+\.(?:jpg|jpeg|png|webp))""")
+    }
 }
 
 /** Place prise dans un salon, à occuper dans le lecteur. */

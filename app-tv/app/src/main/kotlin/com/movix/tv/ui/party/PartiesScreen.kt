@@ -1,5 +1,7 @@
 package com.movix.tv.ui.party
 
+import com.movix.tv.data.tmdb.TmdbImage
+import com.movix.tv.ui.components.TmdbImage
 import com.movix.tv.ui.components.Spinner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -232,19 +234,21 @@ private fun RoomCard(room: PublicParty, joining: Boolean, onClick: () -> Unit) {
     val focused by source.collectIsFocusedAsState()
     val progress = focusProgress(focused)
     Box(Modifier.zIndex(if (focused) 1f else 0f), contentAlignment = Alignment.Center) {
-        Column(
+        Row(
             Modifier.alpha(if (joining) 0.45f else 1f)
                 .focusScale(progress).focusBrackets { progress.value }
                 .clickable(interactionSource = source, indication = null, onClick = onClick)
-                .size(250.dp, 85.dp).clip(RoundedCornerShape(6.dp)).background(MovixColors.Panel)
-                .padding(horizontal = 14.dp, vertical = 13.dp),
+                .size(250.dp, 84.dp).clip(RoundedCornerShape(6.dp)).background(MovixColors.Panel),
         ) {
-            Text(room.title, style = MovixType.Button.copy(lineHeight = 17.sp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.padding(top = 9.dp).height(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(rememberVectorPainter(MovixIcons.People), null, Modifier.padding(end = 7.dp).size(14.dp), colorFilter = ColorFilter.tint(MovixColors.Red))
-                Text(if (room.isFull) stringResource(R.string.party_full) else stringResource(R.string.party_seats, room.participantCount, room.maxParticipants), style = MovixType.Meta)
-                if (room.seasonNumber != null && room.episodeNumber != null) {
-                    Text(stringResource(R.string.party_episode, room.seasonNumber, room.episodeNumber), style = MovixType.Meta, modifier = Modifier.padding(start = 12.dp))
+            TmdbImage(TmdbImage.poster(room.posterPath), 56.dp, 84.dp, Modifier.size(56.dp, 84.dp).background(MovixColors.Chip))
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 11.dp)) {
+                Text(room.title, style = MovixType.Button.copy(lineHeight = 17.sp), minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.padding(top = 9.dp).height(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Image(rememberVectorPainter(MovixIcons.People), null, Modifier.padding(end = 7.dp).size(14.dp), colorFilter = ColorFilter.tint(MovixColors.Red))
+                    Text(if (room.isFull) stringResource(R.string.party_full) else stringResource(R.string.party_seats, room.participantCount, room.maxParticipants), style = MovixType.Meta)
+                    if (room.seasonNumber != null && room.episodeNumber != null) {
+                        Text(stringResource(R.string.party_episode, room.seasonNumber, room.episodeNumber), style = MovixType.Meta, modifier = Modifier.padding(start = 12.dp))
+                    }
                 }
             }
         }

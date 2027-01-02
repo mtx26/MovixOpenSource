@@ -70,6 +70,9 @@ object Library {
     private val tvKey = Regex("""^progress_tv_(\d+)_s(\d+)_e(\d+)$""")
     private val movieKey = Regex("""^progress_(\d+)$""")
 
+    /** Progression de tous les épisodes d'une série ; une autre série dont le numéro commence pareil n'y est pas. */
+    fun seriesProgressKeys(values: Map<String, String>, id: Int): List<String> = values.keys.filter { it.startsWith("progress_tv_${id}_s") }
+
     fun movieProgressKey(id: Int) = "progress_$id"
     fun episodeProgressKey(id: Int, season: Int, episode: Int) = "progress_tv_${id}_s${season}_e$episode"
     fun watchedEpisodesKey(tvId: Int) = "watched_episodes_tv_$tvId"

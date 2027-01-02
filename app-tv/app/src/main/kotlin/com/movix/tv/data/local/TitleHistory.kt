@@ -1,5 +1,7 @@
 package com.movix.tv.data.local
 
+import kotlin.math.roundToInt
+import com.movix.tv.data.tmdb.MediaType
 import kotlinx.serialization.Serializable
 import java.time.Instant
 
@@ -47,6 +49,17 @@ data class TitleHistory(
         if (animeMode) return s to e
         val over = if (exact) Library.isOver(Progress(position!!, duration!!, ""), false) else of(s, e)?.watched == true
         return if (over) Library.nextEpisode(counts, lastAired, s, e) ?: (s to e) else s to e
+    }
+
+    /**
+     * Pourcentage estimé du film, ou de l'épisode [at] ; [local] : la télé a sa propre position, elle gagne.
+     * Mêmes seuils que `movieResume` du site : plus de 30 s vues, moins de 95 %.
+     */
+    fun estimate(type: MediaType, at: Pair<Int, Int>?, local: Boolean): Int? {
+        if (!estimated || local || (type == MediaType.TV && (at == null || at != season to episode))) return null
+        val p = position?.takeIf { it > 30 } ?: return null
+        val percent = p / (duration?.takeIf { it > 0 } ?: return null) * 100
+        return if (percent < 95) percent.roundToInt() else null
     }
 
     private fun shown(s: Int, e: Int, counts: Map<Int, Int>, lastAired: Pair<Int, Int>?) =

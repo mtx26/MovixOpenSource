@@ -630,6 +630,13 @@ private fun LinksRow(
                 }
             }
             itemsIndexed(row.sagas, key = { _, s -> s.id }) { i, s -> SagaCard(s, values, { onRoute(Route.Saga(s.id)) }, card(i, s.id)) }
+            if (row.sagas.isNotEmpty()) item(key = SEE_ALL_KEY, contentType = SEE_ALL_KEY) {
+                SeeAllCard(
+                    onClick = { onRoute(Route.Explore(ExplorePage.SAGAS)) },
+                    onFocused = { onFocus(SEE_ALL_KEY) },
+                    modifier = if (restoreKey == SEE_ALL_KEY) Modifier.focusRequester(restoreRequester) else Modifier,
+                )
+            }
         }
     }
 }

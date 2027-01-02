@@ -1,5 +1,17 @@
 package com.movix.tv.ui.library
 
+import com.movix.tv.ui.live.ChannelCard
+import com.movix.tv.ui.explore.Tile
+import com.movix.tv.ui.explore.Strip
+import com.movix.tv.ui.components.TmdbImage
+import com.movix.tv.data.live.LiveRules
+import com.movix.tv.data.live.LiveChannel
+import com.movix.tv.data.explore.SharedList
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -104,7 +116,7 @@ private fun tabTitle(tab: String) = if (tab == IN_PROGRESS) R.string.library_in_
 
 /** « Ma liste » : étagères et listes perso, un onglet chacune ; seulement ce que le profil peut voir. */
 @Composable
-fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit, modifier: Modifier = Modifier) {
+fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit, onChannel: (List<LiveChannel>, LiveChannel) -> Unit, onSharedList: (SharedList) -> Unit, modifier: Modifier = Modifier) {
     val container = LocalContext.current.container
     val values by container.store.values.collectAsStateWithLifecycle()
     var chosen by rememberSaveable { mutableStateOf(Shelf.WATCHLIST.name) }
@@ -159,6 +171,12 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
     var leaving by remember { mutableStateOf<Pair<String, String?>?>(null) }
     fun choose(tab: String) { openedKey = null; leaving = null; chosen = tab }
 
+    // Chaînes et listes partagées favorites, sous les titres ; fermées sous une limite d'âge, comme leurs pages.
+    val others = shown == Shelf.FAVORITES.name && rememberAgeLimit() == 0 && (LiveRules.favoriteIds(values[LiveRules.KEY]).isNotEmpty() || SharedList.followed(values[SharedList.FOLLOWED]).isNotEmpty())
+    val also: @Composable () -> Unit = {
+        OtherFavorites(values, openedKey, card, { key, list, c -> openedKey = key; onChannel(list, c) }, { key, l -> openedKey = key; onSharedList(l) })
+    }
+
     // Le menu prend 60 dp : titre, texte des onglets et affiches partent de la marge commune, 84 dp.
     Column(modifier.padding(start = 12.dp, top = 40.dp)) {
         Box(Modifier.fillMaxWidth()) {
@@ -186,6 +204,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
                 Text(stringResource(R.string.age_page_empty_title), style = MovixType.Row)
                 Text(stringResource(R.string.age_watchlist_hidden), style = MovixType.Body)
             }
+            items.isEmpty() && others -> Unit
             items.isEmpty() -> Text(
                 stringResource(if (shown == IN_PROGRESS) { if (Library.historyDisabled(values)) R.string.library_history_off else R.string.library_empty_in_progress } else if (shown == ALERTS) R.string.alerts_empty else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
                 style = MovixType.Body, modifier = Modifier.padding(start = 12.dp, top = 22.dp),
@@ -193,7 +212,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
             shown == ALERTS -> AlertGrid(alerts.filter { a -> items.any { it.key == a.titleKey } }, filled, onOpen) { leaving = it.titleKey to null }
             // Chaque onglet a sa position de défilement.
             else -> key(chosen) {
-                val target = items.firstOrNull { it.key == openedKey } ?: items.first()
+                val target = items.firstOrNull { it.key == openedKey } ?: items.first().takeUnless { openedKey.orEmpty().startsWith(ALSO) }
                 LazyVerticalGrid(
                     columns = PosterCells,
                     state = rememberLazyGridState(),
@@ -231,9 +250,14 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
                             modifier = if (raw == target) Modifier.focusRequester(card) else Modifier,
                         )
                     }
+                    if (others) item(key = ALSO, span = { GridItemSpan(maxLineSpan) }, contentType = ALSO) {
+                        // Jusqu'au bord de l'écran, comme les autres rangées.
+                        Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = (-12).dp).width(888.dp)) { also() }
+                    }
                 }
             }
         }
+        if (others && items != null && items.isEmpty()) Box(Modifier.padding(top = 22.dp)) { also() }
     }
 
     // Arrivée sur la page : l'onglet choisi, ou la carte ouverte avant.
@@ -286,6 +310,68 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
         // En dernier : changer la clé de l'effet l'arrête.
         deleted = false
     }
+}
+
+/** Clés des cartes de [OtherFavorites]. */
+private const val ALSO = "aussi:"
+
+@Composable
+private fun OtherFavorites(
+    values: Map<String, String>, openedKey: String?, card: FocusRequester,
+    onChannel: (String, List<LiveChannel>, LiveChannel) -> Unit, onList: (String, SharedList) -> Unit,
+) {
+    val container = LocalContext.current.container
+    val raw = values[LiveRules.KEY]
+    val saved = remember(raw) { LiveRules.favorites(raw, emptyList()) }
+    // Avec leurs autres serveurs, quand la télé en direct répond.
+    val channels by produceState(saved, saved) {
+        value = saved
+        if (saved.isNotEmpty()) orNull { container.live.channels(LiveRules.FAVORITES, raw) }?.let { value = it }
+    }
+    val codes = remember(values[SharedList.FOLLOWED]) { SharedList.followed(values[SharedList.FOLLOWED]) }
+    // Une liste retirée ou injoignable n'est pas montrée.
+    val lists by produceState(emptyList<SharedList>(), codes) {
+        value = coroutineScope { codes.map { async { orNull { container.sharedLists.one(it) } } }.awaitAll() }.filterNotNull()
+    }
+    fun at(key: String) = if (openedKey == key) Modifier.focusRequester(card) else Modifier
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (channels.isNotEmpty()) Column {
+            Text(stringResource(R.string.library_channels), style = MovixType.Row, modifier = Modifier.padding(start = 12.dp, bottom = 10.dp))
+            Strip(22.dp, inset = 12.dp) {
+                items(channels, key = { it.id }) { c ->
+                    val key = "${ALSO}chaîne:${c.id}"
+                    ChannelCard(
+                        c, liked = true, onClick = { onChannel(key, channels.filter { it.playable }, c) },
+                        onHold = { container.appScope.launch { container.store.update(LiveRules.KEY) { LiveRules.toggleFavorite(it, c) } } }, modifier = at(key),
+                    )
+                }
+            }
+        }
+        if (lists.isNotEmpty()) Column {
+            Text(stringResource(R.string.shared_title), style = MovixType.Row, modifier = Modifier.padding(start = 12.dp, bottom = 10.dp))
+            Strip(22.dp, inset = 12.dp) {
+                items(lists, key = { it.code }) { l ->
+                    val key = "${ALSO}liste:${l.code}"
+                    Column(Modifier.width(148.dp)) {
+                        Tile(148.dp, 83.dp, 6.dp, { onList(key, l) }, at(key)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                repeat(4) { n -> TmdbImage(l.items.getOrNull(n)?.poster?.let { "https://image.tmdb.org/t/p/w185$it" }, 35.5.dp, 83.dp, Modifier.size(35.5.dp, 83.dp)) }
+                            }
+                        }
+                        Text(l.name, style = MovixType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private suspend fun <T> orNull(work: suspend () -> T?): T? = try {
+    work()
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
 }
 
 /** Profil limité : chaque titre est vérifié avant d'apparaître (`null` : en cours) ; une saga n'a pas d'âge, elle reste masquée. */

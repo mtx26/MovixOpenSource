@@ -173,6 +173,7 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
         val airing = async { extra { upcoming(airing(from, to), from, to, mine = false) } }
         val anime = async { extra { animes(from, to, now) } }
         val mine = async { upcoming(Explore.followedShows(values, hidden), from, to, mine = true) + alerted(Explore.alertEvents(values).filter { it.day in from..to }) }
+        val own = OwnDates.events(values[OwnDates.KEY], from, to)
         val all = try {
             coroutineScope {
                 listOf(
@@ -185,13 +186,16 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
             throw e
         } catch (e: Exception) {
             // Les épisodes suivis suffisent ; sans eux non plus, la page le dit.
-            if (mine.await().isEmpty()) throw e
+            if (mine.await().isEmpty() && own.isEmpty()) throw e
             null
         }
         val followed = Shelves.entries(values, Shelf.WATCHLIST).mapTo(HashSet()) { it.key }
         val lists = listOf(mine.await()) + (all.orEmpty() + listOf(airing.await().orEmpty(), anime.await().orEmpty())).map { l -> l.map { (e, item) -> e.copy(mine = item.key in followed) to item } }
         val ok = allowed(lists.flatten().map { it.second }.distinctBy { it.key }).associateBy { it.key }
-        Releases(from, to, lists.map { l -> l.filter { it.second.key in ok }.map { it.first } }, ok, partial = all == null || airing.await() == null || anime.await() == null)
+        // Sans fiche liée, rien à vérifier : c'est le texte du profil.
+        val linked = allowed(own.filter { it.id != 0 }.map { MediaItem(it.id, it.type, it.own!!.title, it.own.poster, null, "", null, null) }.distinctBy { it.key }).mapTo(HashSet()) { it.key }
+        val noted = own.filter { it.id == 0 || "${it.type.path}:${it.id}" in linked }
+        Releases(from, to, listOf(noted) + lists.map { l -> l.filter { it.second.key in ok }.map { it.first } }, ok, partial = all == null || airing.await() == null || anime.await() == null)
     }
 
     /** Prochains épisodes de [shows] ; une série illisible est ignorée. */

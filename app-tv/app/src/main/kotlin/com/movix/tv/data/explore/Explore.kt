@@ -107,10 +107,20 @@ data class CalendarEvent(
     val season: Int? = null, val episode: Int? = null, val last: Int? = null, val anime: AnimeRelease? = null,
     /** Vrai nom de l'épisode, pas « Épisode 5 ». */
     val name: String? = null,
+    /** Date personnelle. */
+    val own: OwnDate? = null,
 ) {
-    enum class Kind { CINEMA, DIGITAL, SERIES, EPISODE, ANIME }
+    enum class Kind { CINEMA, DIGITAL, SERIES, EPISODE, ANIME, OWN }
 
-    val key: String get() = "${type.path}:$id" + when (kind) {
+    /** Filtres « Films » et « Séries » : une date personnelle suit sa catégorie. */
+    fun isAbout(wanted: MediaType): Boolean = when (own?.category) {
+        null -> type == wanted
+        OwnDate.Category.MOVIE -> wanted == MediaType.MOVIE
+        OwnDate.Category.TV, OwnDate.Category.ANIME -> wanted == MediaType.TV
+        else -> false
+    }
+
+    val key: String get() = if (own != null) "own:${own.entry}:$day" else "${type.path}:$id" + when (kind) {
         Kind.EPISODE -> ":$season:$episode"
         Kind.ANIME -> ":anime:$day:${anime?.label}:${anime?.lang}"
         else -> ""
@@ -198,7 +208,7 @@ object Explore {
         fun told(e: CalendarEvent) = e.kind == CalendarEvent.Kind.EPISODE || e.kind == CalendarEvent.Kind.ANIME
         fun title(e: CalendarEvent) = "${e.day}:${e.type.path}:${e.id}"
         val same = events.filter(::told).mapTo(HashSet(), ::title)
-        return events.filter { told(it) || title(it) !in same }
+        return events.filter { it.own != null || told(it) || title(it) !in same }
     }
 
     /** Journaux, talk-shows, téléréalité, feuilletons : diffusés chaque jour, ils noieraient le reste. */

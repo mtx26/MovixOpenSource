@@ -92,11 +92,11 @@ const AlertCard = ({ alert, item, onOk }: { alert: ReleaseAlert; item: Entry; on
   );
 };
 
-const otherFavorites = () => (!limit() && live.hasFavorites()) || followedCodes().length > 0;
-/** Chaînes et listes partagées favorites, sous les titres ; les chaînes n'existent pas sous une limite d'âge. */
+const otherFavorites = () => !limit() && (live.hasFavorites() || followedCodes().length > 0);
+/** Chaînes et listes partagées favorites, sous les titres ; fermées sous une limite d'âge, comme leurs pages. */
 function OtherFavorites() {
   useStore();
-  const channels = limit() ? [] : live.favorites([]);
+  const channels = live.favorites([]);
   const ids = channels.map((c) => c.id).join();
   // Avec leurs autres serveurs, quand la télé en direct répond.
   const known = useLoad(async () => (ids ? live.loadChannels(live.FAVORITES) : []), [ids]).value;
@@ -208,7 +208,7 @@ export function LibraryScreen() {
           })}
         </div>
         {!shown && <Spinner />}
-        {shelf === 'favorites' && shown && <OtherFavorites />}
+        {shelf === 'favorites' && shown && otherFavorites() && <OtherFavorites />}
         {shown && !shown.length && all.length > 0 && <h2>{t('age_page_empty_title')}</h2>}
         {shown && !shown.length && !(shelf === 'favorites' && !all.length && otherFavorites()) && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : now && historyDisabled() ? 'library_history_off' : EMPTY[shelf!])}</p>}
       </div>

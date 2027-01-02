@@ -93,13 +93,17 @@ enum class PanelPage(val title: Int) {
     STYLE_FONT(R.string.subs_font),
     STYLE_BACKGROUND(R.string.player_st_background),
     STYLE_POSITION(R.string.player_st_position),
-    STYLE_OUTLINE(R.string.player_st_outline);
+    STYLE_OUTLINE(R.string.player_st_outline),
+    LOOP(R.string.player_loop),
+    RESET(R.string.player_reset),
+    RESET_SHOW(R.string.player_reset_ask);
 
     val parent: PanelPage?
         get() = when (this) {
             MAIN -> null
             SUBTITLE_LANG, SUBTITLE_TRANSLATE -> SUBTITLES
             STYLE_SIZE, STYLE_COLOR, STYLE_FONT, STYLE_BACKGROUND, STYLE_POSITION, STYLE_OUTLINE -> SUBTITLE_STYLE
+            RESET_SHOW -> RESET
             else -> MAIN
         }
 
@@ -172,7 +176,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
                 )
             }
             MainPanel(
-                c, page, onPage, requesters, style,
+                c, page, onPage, onClose, requesters, style,
                 Modifier.width(300.dp).background(MovixColors.Panel)
                     .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && page == PanelPage.MAIN) { onClose(); true } else false },
             )
@@ -181,7 +185,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
 }
 
 @Composable
-private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Unit, requesters: Map<PanelPage, FocusRequester>, style: SubtitleStyle, modifier: Modifier) {
+private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Unit, onClose: () -> Unit, requesters: Map<PanelPage, FocusRequester>, style: SubtitleStyle, modifier: Modifier) {
     val context = LocalContext.current
     // De retour sur la liste principale, le focus revient sur la ligne qu'on vient de quitter.
     var lastRoot by remember { mutableStateOf(PanelPage.SOURCE) }
@@ -195,17 +199,27 @@ private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) 
         PanelPage.OFFSET to offsetLabel(c.subtitleOffsetMs, context),
         PanelPage.SPEED to speedLabel(c.speed, context),
         PanelPage.FORMAT to context.getString(formatLabel(c.format)),
+    ) + if (c.party != null) emptyList() else listOf(
+        PanelPage.LOOP to context.getString(if (c.loops) R.string.player_loop_on else R.string.player_loop_off),
+        PanelPage.RESET to "",
     )
     Column(modifier.fillMaxHeight().padding(horizontal = 22.dp, vertical = 28.dp)) {
         Text(stringResource(R.string.player_settings), style = MovixType.Panel, modifier = Modifier.padding(bottom = 16.dp))
         rows.forEachIndexed { i, (p, value) ->
+            // Ligne qui agit tout de suite, avec OK seulement ; sinon, elle ouvre sa page.
+            val act: (() -> Unit)? = when {
+                p == PanelPage.LOOP -> ({ c.loops = !c.loops })
+                p == PanelPage.RESET && !c.target.request.isTv -> ({ c.resetProgress(); onClose() })
+                else -> null
+            }
             OptRow(
                 context.getString(p.title), value, selected = p == page.root && page != PanelPage.MAIN,
-                onClick = { onPage(p) },
+                onClick = act ?: { onPage(p) },
+                more = p != PanelPage.LOOP && p != PanelPage.RESET,
                 modifier = Modifier.focusRequester(requesters.getValue(p))
                     .stopAtEnds(first = i == 0, last = i == rows.lastIndex)
                     // Droite ouvre le réglage, comme OK.
-                    .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { onPage(p); true } else false },
+                    .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { if (act == null) onPage(p); true } else false },
             )
         }
     }
@@ -213,7 +227,7 @@ private fun MainPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) 
 }
 
 @Composable
-private fun OptRow(title: String, value: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun OptRow(title: String, value: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, more: Boolean = true) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val bg = when {
@@ -232,7 +246,7 @@ private fun OptRow(title: String, value: String, selected: Boolean, onClick: () 
             style = MovixType.Button.copy(fontSize = 13.sp, color = if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted),
             modifier = Modifier.padding(start = 12.dp).weight(1f),
         )
-        Icon(MovixIcons.Chevron, if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted, 14)
+        if (more) Icon(MovixIcons.Chevron, if (focused) MovixColors.Ink.copy(alpha = 0.7f) else MovixColors.Muted, 14)
     }
 }
 
@@ -351,7 +365,15 @@ private fun options(
     onPage: (PanelPage) -> Unit,
     style: SubtitleStyle,
 ): List<Option> = when (page) {
-    PanelPage.MAIN -> emptyList()
+    PanelPage.MAIN, PanelPage.LOOP -> emptyList()
+    PanelPage.RESET -> listOf(
+        Option(context.getString(R.string.player_reset_episode), context.getString(R.string.player_reset_episode_note), onClick = { c.resetProgress(); onClose() }),
+        Option(context.getString(R.string.player_reset_show), context.getString(R.string.player_reset_show_note), onClick = { onPage(PanelPage.RESET_SHOW) }),
+    )
+    PanelPage.RESET_SHOW -> listOf(
+        Option(context.getString(R.string.list_cancel), onClick = { onPage(PanelPage.RESET) }),
+        Option(context.getString(R.string.player_reset_do), context.getString(R.string.player_reset_do_note), onClick = { c.resetProgress(show = true); onClose() }),
+    )
     PanelPage.SOURCE -> {
         // Qualité mesurée toute seule pendant la lecture, sur chaque
         // ligne, badge sur la ou les meilleures lisibles ici. L'ordre des

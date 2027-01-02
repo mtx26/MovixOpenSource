@@ -273,6 +273,8 @@ fun MovixRoot(onExit: () -> Unit) {
                         Section.WATCHLIST -> LibraryScreen(
                             onOpen = { nav.push(Route.Details(it.type, it.id, it)) },
                             onOpenSaga = { nav.push(Route.Saga(it.id)) },
+                            onChannel = { list, channel -> nav.push(Route.Channel(list, channel)) },
+                            onSharedList = { nav.push(Route.Shared(it)) },
                             modifier = contentModifier.padding(start = 60.dp),
                         )
                         // Ignoré si un écran est déjà par-dessus (double appui sur OK pendant le fondu).

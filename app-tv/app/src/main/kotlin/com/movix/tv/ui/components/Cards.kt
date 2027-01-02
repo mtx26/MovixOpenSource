@@ -258,6 +258,8 @@ fun PillButton(
     busy: Boolean = false,
     /** Lecture à reprendre : temps restant, et part déjà vue pour la barre. */
     left: Pair<String, Float>? = null,
+    /** Texte discret après le nom. */
+    note: String? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -283,7 +285,10 @@ fun PillButton(
         else if (icon != null) {
             Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(if (selected) MovixColors.Red else fg))
         }
-        if (left == null) Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (left == null) {
+            Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (note != null) Text(note, style = MovixType.Button.copy(color = fg.copy(alpha = 0.62f), fontWeight = FontWeight.Medium), maxLines = 1)
+        }
         else Column(Modifier.width(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1)

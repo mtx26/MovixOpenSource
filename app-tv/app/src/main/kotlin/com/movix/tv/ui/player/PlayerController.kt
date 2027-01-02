@@ -187,6 +187,8 @@ class PlayerController(
     var isPlaying by mutableStateOf(false); private set
     /** Vidéo arrivée au bout, sans que la suite soit partie. */
     var ended by mutableStateOf(false); private set
+    /** Le titre recommence à la fin ; propre à cette lecture, jamais dans un salon. */
+    var loops by mutableStateOf(false)
     /** Liste des épisodes ouverte : on en choisit un, la suite ne part pas toute seule. */
     var choosingEpisode = false
     /** Pourquoi aucune source ne se lance ; lu en [PlayerPhase.NO_SOURCE]. */
@@ -346,6 +348,7 @@ class PlayerController(
 
         override fun onPlaybackStateChanged(state: Int) {
             buffering = state == Player.STATE_BUFFERING || state == Player.STATE_IDLE
+            if (state == Player.STATE_ENDED && loops && party == null) return player.seekTo(0)
             ended = state == Player.STATE_ENDED
             if (state == Player.STATE_READY) {
                 startWatch?.cancel()
@@ -998,7 +1001,7 @@ class PlayerController(
      */
     val nearEnd: Boolean
         get() {
-            if (next == null || durationMs <= 0 || durationMs - positionMs <= 1_000) return false
+            if (next == null || (loops && party == null) || durationMs <= 0 || durationMs - positionMs <= 1_000) return false
             val outro = segments.firstOrNull { isClosing(it) }?.range?.first
             return nextContent.due(outro?.let { it / 1000.0 }, positionMs / 1000.0, durationMs / 1000.0)
         }
@@ -1419,6 +1422,19 @@ class PlayerController(
         // Un salon impose la sienne : elle n'est pas gardée.
         if (party == null) container.appScope.launch { container.store.set(TvKeys.PLAYBACK_SPEED, value.toString()) }
         player.playbackParameters = PlaybackParameters(value)
+    }
+
+    /** Efface la progression du titre ou, avec [show], de toute la série, et repart du début. */
+    fun resetProgress(show: Boolean = false) {
+        val request = target.request
+        val own = progressKey
+        container.appScope.launch {
+            val keys = if (show) Library.seriesProgressKeys(container.store.snapshot(), request.tmdbId) else listOf(own)
+            keys.forEach { container.store.set(it, null) }
+        }
+        player.seekTo(0)
+        positionMs = 0
+        showNotice(com.movix.tv.R.string.player_reset_done)
     }
 
     fun changeFormat(value: VideoFormat) {
