@@ -36,7 +36,7 @@ struct PartyChat: View {
     var body: some View {
         VStack(spacing: 10) {
             ScrollView {
-                LazyVStack(spacing: 8) { ForEach(party.messages) { PartyBubble(party: party, message: $0) } }.padding(.top, 10)
+                LazyVStack(spacing: 8) { ForEach(party.heard) { PartyBubble(party: party, message: $0) } }.padding(.top, 10)
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
@@ -65,6 +65,10 @@ private struct PartyBubble: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
             .background(mine ? AnyShapeStyle(Theme.accent) : solid ? AnyShapeStyle(Ink.card) : AnyShapeStyle(.black.opacity(0.65)), in: RoundedRectangle(cornerRadius: 14))
+            .contextMenu {
+                if !mine { Button { party.muted.insert(message.senderId) } label: { Label("Masquer les messages de \(message.senderNickname)", systemImage: "eye.slash") } }
+                if party.isHost { Button(role: .destructive) { party.delete(message) } label: { Label("Supprimer ce message", systemImage: "trash") } }
+            }
             .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
             .accessibilityElement(children: .combine)
         }
@@ -117,11 +121,11 @@ struct PartyBubbles: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(open ? Array(party.messages.suffix(3)) : recent) { PartyBubble(party: party, message: $0, solid: false).transition(.opacity) }
+            ForEach(open ? Array(party.heard.suffix(3)) : recent) { PartyBubble(party: party, message: $0, solid: false).transition(.opacity) }
             if open { PartyField(party: party) }
         }
         .animation(.easeOut(duration: 0.25), value: recent)
-        .onChange(of: party.messages) { old, new in
+        .onChange(of: party.heard) { old, new in
             let known = Set(old.map(\.id))
             // L'historique du salon arrive d'un coup : seul ce qui vient d'être dit s'affiche.
             let fresh = new.filter { !known.contains($0.id) && !party.isMine($0) && party.serverNow - $0.timestamp < 20_000 }

@@ -79,6 +79,15 @@ private struct RoomForm: View {
                 }
             }
             SwiftUI.Section("Participants (\(count))") { ForEach(party.members) { person($0) } }
+            if party.pauseLeft == 0, party.vote == nil || party.canPause {
+                SwiftUI.Section {
+                    Menu(party.canPause ? "Lancer une pause minutée" : "Demander une pause") {
+                        ForEach([30, 60, 120, 180, 300, 600], id: \.self) { seconds in
+                            Button { party.pause(seconds: seconds) } label: { Text(verbatim: PartySync.gapText(Double(seconds))) }
+                        }
+                    }
+                } footer: { Text(party.canPause ? "La vidéo s'arrête pour tous, puis reprend toute seule." : "Un vote est lancé : la majorité doit accepter.") }
+            }
             if party.isHost { settings } else {
                 SwiftUI.Section {
                     LabeledContent("Mode", value: party.room.mode.label)
@@ -99,10 +108,12 @@ private struct RoomForm: View {
             Text(verbatim: member.nickname)
             Spacer()
             if member.id == party.room.hostId { Text("Hôte").foregroundStyle(Ink.muted) } else if inControl { Text("Co-hôte").foregroundStyle(Ink.muted) }
-            if party.isHost, !party.isMe(member) {
+            if !party.isMe(member) {
+                let muted = party.muted.contains(member.id)
                 Menu {
-                    if inControl { Button("Reprendre les commandes") { party.takeBack(from: member) } }
-                    Button("Retirer du salon", role: .destructive) { removing = member }
+                    Button(muted ? "Afficher ses messages" : "Masquer ses messages") { if muted { party.muted.remove(member.id) } else { party.muted.insert(member.id) } }
+                    if party.isHost, inControl { Button("Reprendre les commandes") { party.takeBack(from: member) } }
+                    if party.isHost { Button("Retirer du salon", role: .destructive) { removing = member } }
                 } label: { Image(systemName: "ellipsis").frame(width: 44, height: 32) }
                     .accessibilityLabel(Text("Plus"))
             }

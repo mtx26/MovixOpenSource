@@ -1394,6 +1394,14 @@
     "Ajoutés ce mois" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Added this month"}}}},
     "Demandes au total" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Total requests"}}}},
     "Lexique des demandes" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Requests glossary"}}}},
+    "Masquer les messages de %@" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Hide messages from %@"}}}},
+    "Supprimer ce message" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Delete this message"}}}},
+    "Lancer une pause minutée" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Start a timed pause"}}}},
+    "Demander une pause" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Request a pause"}}}},
+    "La vidéo s'arrête pour tous, puis reprend toute seule." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "The video stops for everyone, then resumes on its own."}}}},
+    "Un vote est lancé : la majorité doit accepter." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "A vote starts: the majority must accept."}}}},
+    "Afficher ses messages" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Show their messages"}}}},
+    "Masquer ses messages" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Hide their messages"}}}},
     "7 jours avant" : {
       "localizations" : {
         "en" : {
