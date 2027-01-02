@@ -5,6 +5,7 @@
     <string name="profiles_title">Who\'s watching?</string>
     <string name="profiles_body">Continue watching, history and watchlist follow the chosen profile.</string>
     <string name="profiles_current">Current profile</string>
+    <string name="profiles_loading">Loading profiles…</string>
     <string name="profiles_switching">Switching profile…</string>
     <string name="profiles_error">The Movix server is not responding. Check your connection.</string>
     <string name="profiles_switch_error">The Movix server is not responding. Try again in a moment.</string>
@@ -42,7 +43,7 @@
     <string name="subs_background">Background</string>
     <string name="subs_position">Position</string>
     <string name="subs_outline">Outline</string>
-    <string name="subs_percent">%1$d %%</string>
+    <string name="subs_percent">%1$d%%</string>
     <string name="subs_color_white">White</string>
     <string name="subs_color_yellow">Yellow</string>
     <string name="subs_color_cyan">Cyan</string>
@@ -59,8 +60,8 @@
     <string name="subs_bg_none">None</string>
     <string name="subs_pos_bottom">Bottom</string>
     <string name="subs_pos_raised">Higher</string>
-    <string name="subs_yes">On</string>
-    <string name="subs_no">Off</string>
+    <string name="subs_yes">Yes</string>
+    <string name="subs_no">No</string>
     <string name="subs_preview_line">See you tomorrow at dawn.\nAnd this time, don\'t be late.</string>
     <string name="subs_reset">Reset to default style</string>
 
@@ -114,10 +115,10 @@
     <string name="playback_max_body">On this TV, for every profile. A larger picture is launched only when nothing else exists in the preferred version.</string>
     <string name="playback_max_none">No limit</string>
     <string name="playback_subs">Subtitles</string>
-    <string name="playback_subs_body">Per version, looked for in the source, in the stream, then online. Auto: French by default on a VOSTFR that has them.</string>
-    <string name="playback_subs_vo">In VO</string>
+    <string name="playback_subs_body">Per version, looked for in the source, in the stream, then online. Auto: French by default on a VOSTFR or an original version that has them.</string>
+    <string name="playback_subs_vo">In original version</string>
     <string name="playback_subs_vostfr">In VOSTFR</string>
-    <string name="playback_subs_vf">In VF</string>
+    <string name="playback_subs_vf">In VF (French dub)</string>
     <string name="playback_subs_auto">Auto</string>
     <string name="playback_subs_off">Off</string>
     <string name="playback_remember">Remember my last choices</string>

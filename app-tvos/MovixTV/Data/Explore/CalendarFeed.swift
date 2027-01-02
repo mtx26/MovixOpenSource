@@ -68,8 +68,11 @@ final class CalendarFeed {
     /// Le plus long, une fois la page déjà montrée : alertes, animés et séries populaires non suivies.
     private func loadMore(_ model: AppModel, _ shows: [Int], from: String, to: String) async {
         let alerted = await model.catalog.alertedEpisodes(Library.alerts(model.store.values), from: from, to: to)
+        let movies = await model.catalog.alertedMovies(model.store[ReleaseAlerts.moviesKey], from: from, to: to)
         guard !Task.isCancelled else { return }
         lists.append(alerted)
+        // En premier : la sortie attendue passe avant une autre sortie du même film.
+        lists.insert(movies, at: 0)
         let planned = await model.movix.animePlanning(from: Date(), to: Date().addingTimeInterval(Double(ReleaseCalendar.days) * 86_400))
         let animes = await marked(model.catalog.animeReleases(planned ?? [], from: from, to: to), model)
         guard !Task.isCancelled else { return }

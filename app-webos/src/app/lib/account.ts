@@ -1,10 +1,12 @@
 import { tmdbLang } from './i18n';
 import { MediaType } from '../../shared/types';
-import { Continue, continueSince, continueWatching, hideLocally, progressKey } from './library';
+import { Continue, continueSince, continueWatching, hideLocally, isHidden, progressKey, started } from './library';
 import { hasCode, limitAfterSignOut, noteAccountCode, noteUnlinked, version } from './parental';
-import { HttpError, api, site } from './service';
+import { HttpError, api, deviceName, hostNow } from './service';
 import { LISTS } from './shelves';
 import * as store from './store';
+import { leftWatchlistWrites } from '../../../../src/components/profile/watchMarks';
+import type { TitleHistory } from '../../../../src/services/historyService';
 import { SyncOp, isRefused } from '../../../../src/utils/syncOps';
 import { isSent, isSynced, merge, ops } from './syncMerge';
 
@@ -74,8 +76,9 @@ export interface Link {
   interval: number;
 }
 export async function startLink(): Promise<Link> {
-  const [link, domain]: [Link, string] = await Promise.all([api('api/tv/link/start', { method: 'POST', body: { deviceName: 'TV LG', clientId: store.deviceId() } }), site()]);
-  // Chemin et code du serveur, sur l'adresse que movix.online annonce en ce moment.
+  const link: Link = await api('api/tv/link/start', { method: 'POST', body: { deviceName: await deviceName(), clientId: store.deviceId() } });
+  // Chemin et code du serveur, sur l'adresse en service : le fournisseur d'accès de la télé ne la bloque pas.
+  const domain = (await hostNow()).replace(/^api\./, '');
   return domain ? { ...link, verificationUrl: link.verificationUrl.replace(/^https?:\/\/[^/]+/, `https://${domain}`) } : link;
 }
 
@@ -109,6 +112,7 @@ export async function guarded<T>(work: Promise<T>): Promise<T> {
 }
 /** Oublie le compte : bibliothèque et clé VIP. Les réglages de la télé restent. */
 function forget(): void {
+  lastRow = null;
   const a = account();
   // Avec un code parental, perdre le compte ne lève pas la limite.
   if (a && hasCode()) store.setPrefs({ kids: limitAfterSignOut(a.age, store.prefs().kids) });
@@ -130,7 +134,8 @@ function clearLibrary(): void {
 export async function logout(): Promise<void> {
   const a = account();
   if (!a) return;
-  await push().catch(() => {});
+  // Le serveur peut ne pas répondre : 15 s au plus, puis la télé oublie le compte quand même.
+  await Promise.race([push().catch(() => {}), new Promise((r) => setTimeout(r, 15000))]);
   try {
     // Numéro de session : dans le jeton lui-même.
     const payload = JSON.parse(atob(a.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
@@ -251,6 +256,13 @@ store.onWrite.call = (key, before) => {
   clearTimeout(timer);
   timer = setTimeout(() => push().catch(() => {}), 5000);
 };
+/** Envoi raté : refait une minute après, ou dès que le réseau revient. */
+const again = (e: any): never => {
+  clearTimeout(timer);
+  if (account() && Object.keys(pending()).length) timer = setTimeout(() => push().catch(() => {}), 60000);
+  throw e;
+};
+if (window.addEventListener) window.addEventListener('online', () => account() && Object.keys(pending()).length && push().catch(() => {}));
 
 let last: Promise<any> = Promise.resolve();
 /** Envois, tirages et changements de profil passent un par un : un tirage ne croise jamais un envoi. */
@@ -273,7 +285,7 @@ const dropRefused = (e: any) => {
 
 const post = (a: Account, list: SyncOp[]) => guarded(api('api/sync', { method: 'POST', headers: bearer(), body: { userType: a.userType, userId: a.userId, profileId: a.profileId, ops: list } }));
 
-export const push = (): Promise<void> => inTurn(send);
+export const push = (): Promise<void> => inTurn(send).catch(again);
 /** Envoie ce que la télé a changé dans chaque clé en attente. */
 async function send(): Promise<void> {
   const a = account();
@@ -289,8 +301,10 @@ async function send(): Promise<void> {
     sent[k] = store.get(k);
     all.push(...ops(k, sent[k], waiting[k]));
   });
+  const leftWatchlist: unknown[] = [];
   for (let i = 0; i < all.length; i += 100) {
-    await post(a, all.slice(i, i + 100)).catch(dropRefused);
+    const r = await post(a, all.slice(i, i + 100)).catch(dropRefused);
+    leftWatchlist.push(...((r && r.leftWatchlist) || []));
     if (!isCurrent(a)) return;
   }
   // Une clé réécrite pendant l'envoi reste à envoyer, depuis ce que le serveur a maintenant.
@@ -301,6 +315,9 @@ async function send(): Promise<void> {
   });
   store.setJson(PENDING, left);
   if (!Object.keys(left).length) store.set(SENT_AT, at);
+  // Commencés ou vus : le serveur les a déjà retirés d'« À voir », rien à lui renvoyer.
+  const gone = leftWatchlistWrites(store.get, { leftWatchlist });
+  Object.keys(gone).forEach((k) => store.set(k, gone[k], true));
 }
 
 /**
@@ -391,45 +408,79 @@ export const sync = (): Promise<void> =>
     for (const k of Object.keys(apply)) store.set(k, apply[k], true);
     dataCollection(remote);
     const bases: Pending = {};
-    Object.keys(waiting).concat(toSend).forEach((k) => (bases[k] = k in remote ? remote[k] : null));
+    // Profil entièrement vide : le point de départ reste, sinon un titre retiré ici reviendrait.
+    const empty = !Object.keys(remote).length;
+    Object.keys(waiting).concat(toSend).forEach((k) => (bases[k] = k in remote ? remote[k] : empty && k in waiting ? waiting[k] : null));
     store.setJson(PENDING, bases);
     // Profil entièrement vide : peut-être une panne, à refaire.
     if (Object.keys(remote).length) store.settle(Object.keys(waiting));
     profileVip(a, remote);
     await send();
-  });
+  }).catch(again);
+
+/** Titre donné par le serveur, pour « Reprendre » et « En cours ». */
+function fromServer(i: any): Continue {
+  const season = i.mediaType === 'tv' ? i.season || 1 : undefined;
+  const episode = i.mediaType === 'tv' ? i.episode || 1 : undefined;
+  const item = { id: i.tmdbId, type: i.mediaType, title: i.title || '', overview: i.overview || '', poster: i.posterPath || null, backdrop: i.backdropPath || i.posterPath || null, year: String(i.year || ''), rating: i.rating || 0 };
+  return {
+    key: progressKey(i.mediaType, i.tmdbId, season, episode), id: i.tmdbId, type: i.mediaType, season, episode, item, episodeOverview: i.episodeOverview || '',
+    progress: { position: i.position || 0, duration: i.duration || 0, timestamp: i.lastWatchedAt || '' },
+    meta: { title: item.title, backdrop: item.backdrop, episodeName: i.episodeName },
+    animeMode: i.mediaType === 'tv' && typeof i.animeMode === 'boolean' ? i.animeMode : undefined,
+    newSeason: i.newSeason === true,
+  };
+}
+const isTitle = (i: any) => i.mediaType === 'movie' || i.mediaType === 'tv';
+
+/** Titres « En cours » : ceux du serveur, qui tient la règle ; sans compte ou sans réponse, ceux de la télé. */
+export async function inProgress(): Promise<Continue[]> {
+  const a = account();
+  if (!a) return started();
+  try {
+    // Ce qui vient d'être regardé compte.
+    await push();
+    const all: Continue[] = [];
+    for (let page = 1; ; page++) {
+      const r = await guarded(api(`api/history/list?profileId=${encodeURIComponent(a.profileId)}&status=in_progress&page=${page}&pageSize=50&language=${tmdbLang()}`, { headers: bearer(), timeoutMs: 8000 }));
+      const items: any[] = r.items || [];
+      all.push(...items.filter(isTitle).map(fromServer));
+      if (!items.length || page * 50 >= r.total) break;
+    }
+    return all.filter((c) => !isHidden(c.type, c.id, c.progress.timestamp));
+  } catch (e) {
+    return started();
+  }
+}
 
 /** Dernière bonne rangée du serveur : gardée quand il ne répond pas. */
-let lastRow: { profile: string; sentAt: string; items: Continue[] } | null = null;
+let lastRow: { profile: string; lang: string; sentAt: string; readAt: number; items: Continue[] } | null = null;
 /** Rangée « Reprendre » : celle du serveur, corrigée par ce que la télé sait de plus récent. */
 export async function continueRow(): Promise<Continue[]> {
   const a = account();
   if (!a) return continueWatching();
+  const lang = tmdbLang();
+  // Lue il y a moins de 30 s : pas redemandée, comme sur Android TV.
+  if (lastRow && lastRow.profile === a.profileId && lastRow.lang === lang && Date.now() - lastRow.readAt < 30000) return continueSince(lastRow.items, lastRow.sentAt);
   // Lu avant la demande : un envoi qui finit entre-temps n'est peut-être pas dans la réponse.
   const sentAt = store.get(SENT_AT) || '';
   try {
-    const r = await guarded(api(`api/history/continue?profileId=${encodeURIComponent(a.profileId)}&language=${tmdbLang()}`, { headers: bearer(), timeoutMs: 8000 }));
+    const r = await guarded(api(`api/history/continue?profileId=${encodeURIComponent(a.profileId)}&language=${lang}`, { headers: bearer(), timeoutMs: 8000 }));
     if (!r.complete) throw new Error('liste incomplète');
-    const server: Continue[] = (r.items || [])
-      .filter((i: any) => i.title && (i.mediaType === 'movie' || i.mediaType === 'tv'))
-      .map((i: any) => {
-        const season = i.mediaType === 'tv' ? i.season || 1 : undefined;
-        const episode = i.mediaType === 'tv' ? i.episode || 1 : undefined;
-        const key = progressKey(i.mediaType, i.tmdbId, season, episode);
-        const item = { id: i.tmdbId, type: i.mediaType, title: i.title, overview: i.overview || '', poster: i.posterPath || null, backdrop: i.backdropPath || i.posterPath || null, year: String(i.year || ''), rating: i.rating || 0 };
-        const theirs = { position: i.position || 0, duration: i.duration || 0, timestamp: i.lastWatchedAt || '' };
-        return {
-          key, id: i.tmdbId, type: i.mediaType, season, episode, progress: theirs, item, episodeOverview: i.episodeOverview || '',
-          meta: { title: i.title, backdrop: item.backdrop, episodeName: i.episodeName },
-          animeMode: i.mediaType === 'tv' && typeof i.animeMode === 'boolean' ? i.animeMode : undefined,
-        };
-      });
-    lastRow = { profile: a.profileId, sentAt, items: server };
+    const server: Continue[] = (r.items || []).filter((i: any) => i.title && isTitle(i)).map(fromServer);
+    lastRow = { profile: a.profileId, lang, sentAt, readAt: Date.now(), items: server };
     return continueSince(server, sentAt);
   } catch (e) {
     const now = account();
     return lastRow && now && now.profileId === lastRow.profile ? continueSince(lastRow.items, lastRow.sentAt) : continueWatching();
   }
+}
+/** Ce que le compte sait d'un titre, lecteurs web du site compris ; `null` sans compte ou sans réponse. */
+export async function titleHistory(type: MediaType, id: number): Promise<TitleHistory | null> {
+  const a = account();
+  if (!a) return null;
+  const r = await guarded(api(`api/history/title?profileId=${encodeURIComponent(a.profileId)}&type=${type}&id=${id}&language=${tmdbLang()}`, { headers: bearer(), timeoutMs: 8000 })).catch(() => null);
+  return isCurrent(a) && r && r.title && Array.isArray(r.title.episodes) ? r.title : null;
 }
 /** Retire un titre de « Reprendre », ici tout de suite et sur le compte ; il revient s'il est relu. */
 export function hideContinue(type: MediaType, id: number): void {
@@ -437,3 +488,13 @@ export function hideContinue(type: MediaType, id: number): void {
   const a = account();
   if (a) guarded(api(`api/history/continue/${type}/${id}?profileId=${encodeURIComponent(a.profileId)}`, { method: 'DELETE', headers: bearer() })).catch(() => {});
 }
+
+/** Proposés d'office à un nouveau profil : le premier que les autres n'ont pas. */
+const STARTERS = ['pixar/pixar_avatar_1', 'mickey/mickey_avatar_1', 'pixar/pixar_avatar_2', 'mickey/mickey_avatar_2', 'pixar/pixar_avatar_3'].map((p) => `/avatars/${p}.png`);
+/** Nouveau profil : nom à remplir, et un avatar que les autres profils n'ont pas. */
+export const newDraft = (list: { avatar: string | null }[]) => ({
+  original: null,
+  name: '',
+  avatar: STARTERS.filter((a) => !list.some((p) => p.avatar === a))[0] || STARTERS[0],
+  limit: 0,
+});

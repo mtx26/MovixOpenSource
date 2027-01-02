@@ -24,6 +24,7 @@ import { ageCertification, getClassificationLabel, isContentAllowed } from '../u
 import CharactersSection from '../components/CharactersSection';
 import DetailExtraMetadata from '../components/DetailExtraMetadata';
 import { DetailsCollapse, DetailsSwap } from '../components/details/motion';
+import MovieAlertButton from '@/components/MovieAlertButton';
 import { formatMovieReleaseDate, getMovieReleaseLabel, isMovieReleaseDatePending, needsMovieReleaseWarning } from '@/utils/movieRelease';
 import { genreSearchHref } from '@/utils/genreSearchLink';
 import { useMovieReleaseWarnings } from '@/hooks/useMovieReleaseWarnings';
@@ -91,7 +92,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     movie, loading, error, cast, crew, alternateTitles, keywords, movieReleases, certification: contentCert,
     bestBackdrop, recommendations, characters, charactersLoading, hasCharactersTab,
   } = useMovieDetails(id);
-  const { watchStatus, toggleWatchStatus, localResume, serverResume, seedServerResume } = useMovieWatchState(id, movie);
+  const { watchStatus, canWatchlist, toggleWatchStatus, localResume, serverResume, seedServerResume } = useMovieWatchState(id, movie);
   const videoState = useMovieVideos(id);
   const { videos, loadingVideos, trailerVideoId } = videoState;
   const { images, loadingImages, loadImages } = useMovieImages(id);
@@ -138,10 +139,11 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
     navigate(buildWatchMoviePath(encodeId(id), versionKey));
   };
 
+  const isUpcoming = isMovieReleaseDatePending(movieReleases.referenceDate, Date.now());
   const startWatching = (versionKey?: string) => {
     if (!id) return;
-    // Film pas encore sorti hors cinéma : la fenêtre demande confirmation.
-    if (movieReleaseWarningsEnabled && needsMovieReleaseWarning(movieReleases, Date.now())) {
+    // Film à venir, comme sur les télés ; le réglage y ajoute ceux pas encore sortis hors cinéma.
+    if (isUpcoming || (movieReleaseWarningsEnabled && needsMovieReleaseWarning(movieReleases, Date.now()))) {
       setReleaseWarning({ open: true, versionKey });
       return;
     }
@@ -181,7 +183,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
   const movieSocialImage = movie.backdrop_path || movie.poster_path
     ? `https://image.tmdb.org/t/p/original${movie.backdrop_path || movie.poster_path}`
     : undefined;
-  const movieDescription = movie.overview?.trim() || `Découvrez ${movie.title} sur Movix.`;
+  const movieDescription = movie.overview?.trim() || `Découvre ${movie.title} sur Movix.`;
 
   const hero = detailsHeroImages(sizing, {
     backdrop: movie.backdrop_path, bestBackdrop: bestBackdrop?.file_path, poster: movie.poster_path, logo: logoUrl,
@@ -386,6 +388,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 active={watchStatus.watchlist}
                 fillWhenActive
                 aria-pressed={watchStatus.watchlist}
+                disabled={!canWatchlist}
                 onClick={() => toggleWatchStatus('watchlist')}
               />
               <DetailsActionButton
@@ -410,11 +413,22 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
               />
-              <DetailsActionButton
-                icon={Network}
-                label={t('nav.cinegraph')}
-                onClick={() => navigate(`/cinegraph?type=movie&id=${id}`)}
+              <MovieAlertButton
+                key={movieId}
+                movieId={Number(movieId)}
+                title={movie.title}
+                releases={movieReleases}
+                renderTrigger={({ onClick, ...button }) => (
+                  <DetailsActionButton {...button} aria-pressed={button.active} onClick={onClick} />
+                )}
               />
+              {ageLimit === 0 && (
+                <DetailsActionButton
+                  icon={Network}
+                  label={t('nav.cinegraph')}
+                  onClick={() => navigate(`/cinegraph?type=movie&id=${id}`)}
+                />
+              )}
               <ShareButtons
                 title={movie.title || ''}
                 description={movie.overview || ''}
@@ -453,6 +467,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   active={watchStatus.watchlist}
                   fillWhenActive
                   aria-pressed={watchStatus.watchlist}
+                  disabled={!canWatchlist}
                   onClick={() => toggleWatchStatus('watchlist')}
                 />
                 <DetailsBarIconButton
@@ -750,6 +765,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
             size="compact"
             aria-label={t('details.toWatchBtn')}
             aria-pressed={watchStatus.watchlist}
+            disabled={!canWatchlist}
             onClick={() => toggleWatchStatus('watchlist')}
             className="w-12 flex-none px-0"
           >
@@ -772,9 +788,11 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
         <DetailsConfirmDialog
           open={releaseWarning.open}
           onOpenChange={(open) => setReleaseWarning((previous) => ({ ...previous, open }))}
-          title={t('details.movieRelease.warningTitle')}
-          highlight={getMovieReleaseLabel(movieReleases.homeVideo, 'homeVideo', t, language, releaseNow)}
-          description={t('details.movieRelease.warningDescription')}
+          title={t(isUpcoming ? 'details.movieRelease.upcomingTitle' : 'details.movieRelease.warningTitle')}
+          highlight={isUpcoming
+            ? t('details.movieRelease.announcedDate', { date: formatMovieReleaseDate(movieReleases.referenceDate, language) })
+            : getMovieReleaseLabel(movieReleases.homeVideo, 'homeVideo', t, language, releaseNow)}
+          description={t(isUpcoming ? 'details.airing.warningDescription' : 'details.movieRelease.warningDescription')}
           cancelLabel={t('details.cancel')}
           confirmLabel={t('details.continueAnyway')}
           onConfirm={() => proceedToWatch(releaseWarning.versionKey)}

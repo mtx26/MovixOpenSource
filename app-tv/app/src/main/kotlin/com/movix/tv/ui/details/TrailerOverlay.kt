@@ -94,6 +94,10 @@ fun TrailerOverlay(clip: VideoClip, onClose: () -> Unit) {
         player.playWhenReady = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !asleep
     }
     LaunchedEffect(Unit) { delay(32); runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) {
+        delay(TRAILER_WAIT_MS)
+        if (state == TrailerState.LOADING) { player.stop(); state = TrailerState.FAILED }
+    }
     LaunchedEffect(state, showTitle) { if (state == TrailerState.PLAYING && showTitle) { delay(3_000); showTitle = false } }
 
     Box(
@@ -103,6 +107,7 @@ fun TrailerOverlay(clip: VideoClip, onClose: () -> Unit) {
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (e.key) {
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause -> { player.playWhenReady = !player.playWhenReady; showTitle = true; true }
+                    Key.MediaPlay, Key.MediaPause -> { player.playWhenReady = e.key == Key.MediaPlay; showTitle = true; true }
                     Key.DirectionLeft, Key.MediaRewind -> { player.seekTo((player.currentPosition - 10_000).coerceAtLeast(0)); showTitle = true; true }
                     Key.DirectionRight, Key.MediaFastForward -> { player.seekTo(player.currentPosition + 10_000); showTitle = true; true }
                     else -> false
@@ -134,5 +139,8 @@ fun TrailerOverlay(clip: VideoClip, onClose: () -> Unit) {
         }
     }
 }
+
+/** Sans image après ce délai, le message remplace l'attente ; le même que sur LG. */
+private const val TRAILER_WAIT_MS = 20_000L
 
 private enum class TrailerState { LOADING, PLAYING, FAILED }

@@ -1,5 +1,6 @@
 package com.movix.tv.ui.home
 
+import com.movix.tv.ui.components.failureText
 import android.provider.Settings
 import com.movix.tv.ui.components.stars
 import android.os.SystemClock
@@ -322,7 +323,7 @@ fun BrowseScreen(
             )
             BrowseStatus.Error -> Message(
                 title = stringResource(R.string.error_title),
-                body = stringResource(R.string.error_body),
+                body = failureText(LocalContext.current),
                 action = stringResource(R.string.action_retry),
                 onAction = vm::load,
             )
@@ -350,7 +351,8 @@ fun BrowseScreen(
                         Modifier.fillMaxSize().padding(top = 252.dp),
                         state = listState,
                         contentPadding = PaddingValues(bottom = 120.dp),
-                        verticalArrangement = Arrangement.spacedBy(22.dp),
+                        // 22 entre le bas des images et le titre suivant, avec les 8 de la rangée.
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         // Genre choisi : sa grille paginée remplace les rangées.
                         if (showGrid) posterGrid(
@@ -500,7 +502,7 @@ private fun Hero(info: HeroInfo?, details: Details?, trailer: BannerTrailer) {
                     h.year?.let { Text(it, style = MovixType.Meta, modifier = Modifier.alignByBaseline()) }
                     details?.takeIf { it.item.type == h.type && it.item.id == h.id }?.let { d ->
                         lengthText(context, h.type, (d.seasonNumbers - d.upcomingSeasons).size, d.runtime)?.let { Text(it, style = MovixType.Meta, modifier = Modifier.alignByBaseline()) }
-                        if (d.genres.isNotEmpty()) Text(genresText(genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+                        if (d.genres.isNotEmpty()) Text(genresText(h.type, genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -630,8 +632,8 @@ private fun ContinueRow(
                 // Progression inconnue (titre ouvert sur le site sans position enregistrée) : pas de temps restant.
                 val known = e.progress.duration > 0
                 val sub = when {
-                    e.season != null && known -> "S${e.season} É${e.episode}, $left"
-                    e.season != null -> listOfNotNull("S${e.season} É${e.episode}", e.meta?.episodeName?.takeUnless { !named || PLACEHOLDER_EPISODE.matches(it.trim()) }).joinToString(" · ")
+                    e.season != null && known -> "${context.getString(R.string.player_episode_short, e.season, e.episode)}, $left"
+                    e.season != null -> listOfNotNull(context.getString(R.string.player_episode_short, e.season, e.episode), e.meta?.episodeName?.takeUnless { !named || PLACEHOLDER_EPISODE.matches(it.trim()) }).joinToString(" · ")
                     known -> left.replaceFirstChar { it.uppercase() }
                     else -> ""
                 }
@@ -668,18 +670,21 @@ private fun hides(e: ContinueEntry, context: android.content.Context, what: (Ant
     return spoiler.hides(what(spoiler), Library.watchedEpisodes(values, e.id), e.season, e.episode)
 }
 
-/** Appui long sur une carte « Reprendre ». */
+/** Appui long sur une carte « Reprendre », ou sur un titre « En cours » ([remove] : mot du bouton). */
 @Composable
-private fun ContinueMenu(e: ContinueEntry, onDetails: (MediaItem) -> Unit, onLists: (ShelfEntry) -> Unit, onClose: () -> Unit) {
+internal fun ContinueMenu(e: ContinueEntry, onDetails: (MediaItem) -> Unit, onLists: (ShelfEntry) -> Unit, remove: Int = R.string.action_continue_remove, onClose: () -> Unit) {
     val container = LocalContext.current.container
-    val item = MediaItem(e.id, e.type, e.meta?.title.orEmpty(), null, e.meta?.backdropPath, "", e.meta?.rating, e.meta?.year)
+    val item = MediaItem(e.id, e.type, e.meta?.title.orEmpty(), e.posterPath, e.meta?.backdropPath, "", e.meta?.rating, e.meta?.year)
     HoldMenu(
         title = item.title,
-        subtitle = if (e.season != null) stringResource(R.string.player_episode_short, e.season, e.episode ?: 1) else stringResource(R.string.badge_movie),
+        subtitle = listOfNotNull(
+            if (e.season != null) stringResource(R.string.player_episode_short, e.season, e.episode ?: 1) else stringResource(R.string.badge_movie),
+            if (e.newSeason) stringResource(R.string.library_new_season) else null,
+        ).joinToString(" · "),
         imageUrl = TmdbImage.landscape(e.meta?.backdropPath).orEmpty(),
         actions = listOf(HoldAction(MovixIcons.Info, stringResource(R.string.action_open)) { onDetails(item) }) +
-            shelfActions(item, onLists) +
-            HoldAction(MovixIcons.Minus, stringResource(R.string.action_continue_remove)) { container.hideContinue(e.type, e.id) },
+            shelfActions(item, onLists, started = true) +
+            HoldAction(MovixIcons.Minus, stringResource(remove)) { container.hideContinue(e.type, e.id) },
         onClose = onClose,
     )
 }

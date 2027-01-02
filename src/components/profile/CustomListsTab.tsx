@@ -564,7 +564,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
     <ConfirmDialog
       isOpen={!!pendingDelete}
       title={t('profilePage.lists.deleteTitle', 'Supprimer cette liste ?')}
-      message={t('profilePage.lists.deleteMessage', '« {{name}} » et tout son contenu seront supprimés. Cette action est définitive.', { name: pendingDelete?.name ?? '' })}
+      message={t('profilePage.lists.deleteMessage', '« {{name}} » sera supprimée partout.', { name: pendingDelete?.name ?? '' })}
       confirmLabel={t('profilePage.sharing.delete')}
       variant="destructive"
       onConfirm={confirmDelete}
@@ -771,7 +771,7 @@ export default function CustomListsTab({ lists, saveLists, loading }: CustomList
         </SortableContext>
         <DragOverlay dropAnimation={{ duration: 200, easing: 'ease' }}>
           {draggedItem ? (
-            <div className="aspect-[2/3] w-28 overflow-hidden rounded-lg bg-gray-800 ring-2 ring-red-600 sm:w-32">
+            <div className="aspect-[2/3] w-28 overflow-hidden rounded-xl bg-gray-800 ring-2 ring-red-600 sm:w-32">
               {draggedItem.poster_path && (
                 <img src={posterUrl(draggedItem.poster_path, 185)} alt="" className="h-full w-full object-cover" />
               )}

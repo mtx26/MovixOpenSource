@@ -30,8 +30,12 @@ export interface Review {
 export const defaultYear = defaultWrappedYear;
 /** La plus récente d'abord. */
 export const years = (now = new Date()) => Array.from({ length: Math.max(1, now.getFullYear() - 2023) }, (_x, n) => Math.max(2024, now.getFullYear()) - n);
-/** Heures dès une heure, minutes avant. */
-export const amount = (minutes: number): [number, string] => (minutes < 60 ? [minutes, 'min'] : [Math.round(minutes / 60), 'h']);
+/** « 12 h 30 min », comme le site (`formatWrappedDuration`) : nombres à écrire dans la langue de l'appli. */
+export function amount(minutes: number): Array<[number, string]> {
+  const all = Math.max(0, Math.round(minutes));
+  const parts: Array<[number, string]> = [[Math.floor(all / 60), 'h'], [all % 60, 'min']];
+  return all < 60 ? parts.slice(1) : parts.filter(([n]) => n > 0);
+}
 /** Heures marquées à gauche du graphique : zéro, puis trois traits au plus. */
 export function axis(months: number[]): number[] {
   const hours = Math.max(...months) / 60;
@@ -107,6 +111,37 @@ export async function tastes(): Promise<Tastes> {
     return {};
   }
 }
+
+// ---------- Note Movix (`likesRoutes.js`) ----------
+
+/** Note sur dix, cinquante votes d'un même côté au moins : même calcul que `calculateLikeDislikeRating` du site, dans un fichier React. */
+export const votesRating = ({ likes, dislikes }: { likes: number; dislikes: number }): number | null =>
+  likes < 50 && dislikes < 50 ? null : Math.floor((likes * 100) / (likes + dislikes)) / 10;
+export type Vote = 'like' | 'dislike';
+/** `userVote` : le vote du compte, le même pour tous ses profils. */
+export interface Votes {
+  likes: number;
+  dislikes: number;
+  userVote: Vote | null;
+}
+/** OK sur son propre vote le retire, comme sur le site (`LikeDislikeButton`). */
+export function tapVote({ likes, dislikes, userVote }: Votes, vote: Vote): Votes {
+  const next = vote === userVote ? null : vote;
+  const count = (n: number, of: Vote) => Math.max(0, n + (next === of ? 1 : 0) - (userVote === of ? 1 : 0));
+  return { likes: count(likes, 'like'), dislikes: count(dislikes, 'dislike'), userVote: next };
+}
+const toVotes = (x: any): Votes => {
+  if (num(x.likes) === null) throw new Error('votes illisibles');
+  return { likes: x.likes, dislikes: num(x.dislikes) || 0, userVote: x.userVote || null };
+};
+export const votes = async (type: MediaType, id: number): Promise<Votes> => {
+  const a = account();
+  const path = `api/likes/${type}/${id}`;
+  return toVotes(await (a ? guarded(api(`${path}?profileId=${encodeURIComponent(a.profileId)}`, { headers: bearer() })) : api(path)));
+};
+/** `null` retire le vote. */
+export const sendVote = async (type: MediaType, id: number, voteType: Vote | null): Promise<Votes> =>
+  toVotes(await guarded(api('api/likes', { method: 'POST', headers: bearer(), body: { contentType: type, contentId: String(id), voteType, profileId: account()!.profileId } })));
 
 // ---------- Demandes (« Greenlight » du site, `wishboardRoutes.js`) ----------
 

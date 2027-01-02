@@ -1,6 +1,8 @@
 package com.movix.tv
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import com.movix.tv.adblock.AdblockEngine
 import com.movix.tv.data.account.AccountApi
 import com.movix.tv.data.account.AccountManager
@@ -127,6 +129,7 @@ class AppContainer(context: Context) {
     val catalog = CatalogRepository(tmdb, imdb, ages, accounts, anime)
     /** Pages d'« Explorer ». */
     val explore = com.movix.tv.data.explore.ExploreRepository(tmdb, catalog, movix, json)
+    val alertDates = com.movix.tv.data.explore.AlertDates(movix, store)
     /** « Mon année » et « Demandes ». */
     val members = com.movix.tv.data.explore.MembersApi(http, json, movix.baseUrl)
     val sharedLists = com.movix.tv.data.explore.SharedLists(movix, json)
@@ -198,6 +201,10 @@ class AppContainer(context: Context) {
             sync.start()
             sync.onForeground()
         }
+        // Réseau revenu : ce qui attendait part tout de suite.
+        context.getSystemService(ConnectivityManager::class.java)?.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = sync.onNetworkBack()
+        })
         // En arrière-plan, au plus une fois par jour.
         updates.start()
     }

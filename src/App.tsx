@@ -50,12 +50,12 @@ import ScreenSaver from './components/ScreenSaver';
 import { HalloweenAtmosphere } from './components/HalloweenAtmosphere';
 import { ChristmasAtmosphere } from './components/ChristmasAtmosphere';
 import { useIdleTimer } from './hooks/useIdleTimer';
-import { startVipVerification } from './utils/vipUtils';
+import { startVipVerification, VIP_KEY_REFUSED_EVENT } from './utils/vipUtils';
 import { readLocalStorage, readSessionStorage } from './utils/browserStorage';
 import { endSession, getResolvedAccountContext } from './utils/accountAuth';
 import { isSyncableStorageKey, MAX_SYNC_OPS_PER_REQUEST, SYNC_OUTBOX_STORAGE_KEY, SYNC_RETRY_MS } from './utils/syncStorage';
 import { computeObjectPatch, computeSyncOps } from './utils/syncOps';
-import { serverMarkWrites, serverStorageWrites } from './components/profile/watchMarks';
+import { leftWatchlistWrites, serverMarkWrites, serverStorageWrites } from './components/profile/watchMarks';
 import { isWrappedTestRoute } from './utils/wrappedExperiment';
 import i18n, { detectInitialLanguage } from './i18n';
 import { useTranslation } from 'react-i18next';
@@ -140,7 +140,7 @@ const AlertNotificationManager: React.FC = () => {
   const navigate = useNavigate();
 
   // Function to check and display alerts
-  const checkAlerts = (forceCheck = false) => {
+  const checkAlerts = async (forceCheck = false) => {
     debugAppLog('Checking alerts...', forceCheck ? '(forced)' : '');
 
     // Only proceed if it's time to check (unless forced)
@@ -149,31 +149,27 @@ const AlertNotificationManager: React.FC = () => {
       return;
     }
 
+    // Une sortie repoussée change la date de l'alerte, avant de la montrer ou de la retirer.
+    const datesRead = await AlertService.refreshReleaseDates();
     const { alertsToShow, alertsToRemove } = AlertService.checkAlertsToTrigger();
 
     debugAppLog('Alerts to show:', alertsToShow);
     debugAppLog('Alerts to remove:', alertsToRemove);
 
     // Remove expired alerts
-    alertsToRemove.forEach(alertId => {
-      AlertService.removeAlert(alertId);
-    });
+    if (datesRead) {
+      alertsToRemove.forEach(alertId => {
+        AlertService.removeAlert(alertId);
+      });
+    }
 
     // Show new notifications and mark them as notified
     if (alertsToShow.length > 0) {
-      // Double-check that none of the alerts are dismissed before showing
-      const validAlerts = alertsToShow.filter(alert => {
-        const alertData = AlertService.getAlert(alert.showId, alert.season, alert.episode);
-        return alertData && !alertData.dismissed;
+      setNotifications(prev => [...prev, ...alertsToShow]);
+      // Mark alerts as notified
+      alertsToShow.forEach(alert => {
+        AlertService.markAsNotified(alert.id);
       });
-
-      if (validAlerts.length > 0) {
-        setNotifications(prev => [...prev, ...validAlerts]);
-        // Mark alerts as notified
-        validAlerts.forEach(alert => {
-          AlertService.markAsNotified(alert.id);
-        });
-      }
     }
 
     // Update last check time
@@ -182,10 +178,10 @@ const AlertNotificationManager: React.FC = () => {
 
   useEffect(() => {
     // Force check immediately on mount/refresh (regardless of last check time)
-    checkAlerts(true);
+    void checkAlerts(true);
 
     // Set up interval to check every 5 minutes after the initial check
-    const interval = setInterval(() => checkAlerts(false), 5 * 60 * 1000); // 5 minutes
+    const interval = setInterval(() => void checkAlerts(false), 5 * 60 * 1000); // 5 minutes
 
     return () => clearInterval(interval);
   }, []);
@@ -201,14 +197,14 @@ const AlertNotificationManager: React.FC = () => {
     setNotifications([]);
   };
 
-  const handleGoToShow = (showId: string, notificationId: string) => {
+  const handleGoToTitle = (path: string, notificationId: string) => {
     setNotifications([]);
     // Mark as dismissed since user took action
     AlertService.dismissAlert(notificationId);
     // Navigation SPA : recharger la page entière pour aller voir une série
     // rejetait tout ce qui était déjà chargé — bundle, données, images — pour
     // un déplacement que le routeur fait sans rien perdre.
-    navigate(`/tv/${showId}`);
+    navigate(path);
   };
 
   // Une seule à l'écran : la première sortie, et le nombre des autres.
@@ -220,7 +216,7 @@ const AlertNotificationManager: React.FC = () => {
       notification={notification}
       others={others.length}
       onDismiss={() => handleDismissNotification(notification.id)}
-      onGoToShow={() => handleGoToShow(notification.showId, notification.id)}
+      onGoToShow={() => handleGoToTitle(notification.path, notification.id)}
       onRemindLater={handleRemindLater}
     />
   );
@@ -1016,6 +1012,8 @@ const PersistenceManager = () => {
             // épisodes). Ignoré si le profil ou la session a changé pendant l'envoi.
             if (storage.getItem('auth_token') === authToken && storage.getItem('selected_profile_id') === userInfo.profileId) {
               writeFromServer(serverMarkWrites((key) => storage.getItem(key), response.data));
+              // Un titre commencé ou vu quitte « À voir ».
+              writeFromServer(leftWatchlistWrites((key) => storage.getItem(key), response.data));
             }
           }
 
@@ -1741,8 +1739,20 @@ const AppWithIntro: React.FC = () => {
       const t = readLocalStorage('screensaver_timeout');
       setScreensaverTimeout(t ? parseInt(t, 10) : 60);
     };
+    // Réglages changés sur un autre appareil, reçus avec le profil.
+    const handleProfileData = () => {
+      handleSettingsChange();
+      if (readLocalStorage('user_language')) void detectInitialLanguage();
+    };
+    const handleVipKeyRefused = () => toast.error(i18n.t('vip.keyRefused'), { id: 'vip-key-refused', duration: 10_000 });
     window.addEventListener('screensaver_settings_changed', handleSettingsChange);
-    return () => window.removeEventListener('screensaver_settings_changed', handleSettingsChange);
+    window.addEventListener('sync_storage_updated', handleProfileData);
+    window.addEventListener(VIP_KEY_REFUSED_EVENT, handleVipKeyRefused);
+    return () => {
+      window.removeEventListener('screensaver_settings_changed', handleSettingsChange);
+      window.removeEventListener('sync_storage_updated', handleProfileData);
+      window.removeEventListener(VIP_KEY_REFUSED_EVENT, handleVipKeyRefused);
+    };
   }, []);
   // Pages avec hero header (pas d'espace top): Home, ProviderContent, Movies, TVShows,
   // les fiches film, série et saga, et la page 4K, dont la grande image passe sous l'en-tête.
@@ -1908,9 +1918,9 @@ const MAINTENANCE_MODE = false; // Mettre à `false` pour désactiver le mode ma
 // Composant pour bloquer l'embed depuis wavewatch.xyz
 const EmbedBlockPage = () => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-black text-white p-4 text-center sm:p-6 lg:p-8">
-    <h1 className="text-4xl font-bold mb-4 sm:text-5xl lg:text-6xl">{i18n.t('embed.blocked')}</h1>
+    <h1 className="text-3xl font-bold mb-4">{i18n.t('embed.blocked')}</h1>
     <div className="p-6 max-w-md w-full sm:max-w-lg lg:max-w-2xl">
-      <h2 className="text-2xl font-semibold mb-3 sm:text-3xl lg:text-4xl">{i18n.t('embed.unauthorized')}</h2>
+      <h2 className="text-xl font-semibold mb-3">{i18n.t('embed.unauthorized')}</h2>
       <p className="text-base mb-4 sm:text-lg lg:text-xl">
         {i18n.t('embed.message')}
       </p>
@@ -1928,9 +1938,9 @@ const EmbedBlockPage = () => (
 
 const MaintenancePage = ({ onContinue }: { onContinue: () => void }) => (
   <div className="flex flex-col items-center justify-center min-h-screen bg-black text-white p-4 text-center sm:p-6 lg:p-8">
-    <h1 className="text-4xl font-bold mb-4 sm:text-5xl lg:text-6xl">{i18n.t('maintenance.title')}</h1>
+    <h1 className="text-3xl font-bold mb-4">{i18n.t('maintenance.title')}</h1>
     <div className="p-6 max-w-md w-full sm:max-w-lg lg:max-w-2xl">
-      <h2 className="text-2xl font-semibold mb-3 sm:text-3xl lg:text-4xl">{i18n.t('maintenance.subtitle')}</h2>
+      <h2 className="text-xl font-semibold mb-3">{i18n.t('maintenance.subtitle')}</h2>
       <p className="text-base mb-4 sm:text-lg lg:text-xl">
         {i18n.t('maintenance.message')}
       </p>

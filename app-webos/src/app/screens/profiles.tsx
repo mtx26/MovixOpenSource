@@ -16,12 +16,10 @@ interface Draft {
   avatar: string | null;
   limit: number;
 }
-/** Proposés d'office à un nouveau profil : le premier que les autres n'ont pas. */
-const STARTERS = ['pixar/pixar_avatar_1', 'mickey/mickey_avatar_1', 'pixar/pixar_avatar_2', 'mickey/mickey_avatar_2', 'pixar/pixar_avatar_3'].map((p) => `/avatars/${p}.png`);
 type View = 'list' | 'edit' | 'avatars';
 
 /** « Qui regarde ? », et la gestion des profils (port de `ProfilePickerScreen.kt`). */
-export function ProfilesScreen({ from, manage, code: given }: { from?: string; manage?: boolean; code?: string }) {
+export function ProfilesScreen({ manage, code: given }: { manage?: boolean; code?: string }) {
   store.useStore();
   const me = account.account();
   const [list, setList] = useState(account.cachedProfiles());
@@ -114,10 +112,11 @@ export function ProfilesScreen({ from, manage, code: given }: { from?: string; m
     withCode(parental.guards(account.ageOf(p)), () =>
       run('profiles_switching', 'profiles_switch_error', async () => {
         await account.switchProfile(p);
-        if (from) close();
-        else nav.root(nav.routes()[0].name);
+        // L'écran d'avant peut être interdit au nouveau profil.
+        nav.root(nav.first());
         nav.refresh();
       }),
+      'parental_less_limited',
     );
   };
   /** Déjà en gestion, le code a été donné à l'ouverture. */
@@ -127,15 +126,13 @@ export function ProfilesScreen({ from, manage, code: given }: { from?: string; m
       then();
     });
   const add = () => {
-    const used = list.map((p) => p.avatar);
-    setDraft({ original: null, name: t('profiles_new_default_name'), avatar: STARTERS.filter((a) => used.indexOf(a) < 0)[0] || STARTERS[0], limit: 0 });
-    show('edit', 'save');
+    setDraft(account.newDraft(list));
+    show('edit', 'name');
   };
   const save = () => {
     const d = draft!;
     const name = d.name.trim().slice(0, 32);
-    if (busy) return;
-    if (!name) return setError(t('profiles_new_name_empty'));
+    if (busy || !name) return;
     const old = d.original;
     run(old ? 'profiles_saving' : 'profiles_new_creating', old ? 'profiles_edit_refused' : 'profiles_new_refused', async (typed) => {
       if (old) {
@@ -203,23 +200,25 @@ export function ProfilesScreen({ from, manage, code: given }: { from?: string; m
         <p class="body">{t(old ? 'profiles_edit_body' : 'profiles_new_body')}</p>
         <div class="zone edit">
           <F class="av" auto={aim === 'avatar'} onOk={() => !busy && show('avatars', '')}>
-            <div class="ring">
-              <Face id={old ? old.id : draft.name} name={draft.name} avatar={draft.avatar} />
+            <div class="ring fw">
+              <Face id={old ? old.id : 'new'} name={draft.name} avatar={draft.avatar} />
               <div class="pen">
                 <Icon name="pencil" />
               </div>
               <AgeMark n={draft.limit} />
+              <Brackets />
             </div>
             <div class="nmb">{t('profiles_avatar_change')}</div>
           </F>
           <div class="fm">
             <div class="kick">{t('profiles_new_name')}</div>
-            <Field value={draft.name} max={32} hint={t('profiles_name_placeholder')} onInput={(name) => setDraft({ ...draft, name })} />
+            <Field auto={aim === 'name'} value={draft.name} max={32} hint={t('profiles_name_placeholder')} onInput={(name) => setDraft({ ...draft, name })} />
             <div class="kick">{t('profiles_new_age')}</div>
+            <p class="body">{t('profiles_new_age_body')}</p>
             <Choice options={ageChoices(draft.limit, t('profiles_new_none'))} value={draft.limit} onPick={(limit) => setDraft({ ...draft, limit })} />
             <p class="body">{ageState(draft.limit)}</p>
             <div class="btns" data-row>
-              <Button auto={aim === 'save'} label={t(old ? 'profiles_save' : 'profiles_new_create')} onOk={save} />
+              <Button class={draft.name.trim() ? '' : 'no'} label={t(old ? 'profiles_save' : 'profiles_new_create')} onOk={save} />
               <Button label={t('profiles_new_cancel')} onOk={() => !busy && cancel()} />
               {old && !blocked && <Button icon="trash" label={t('profiles_delete')} onOk={() => !busy && askDelete(old)} />}
             </div>
@@ -243,7 +242,7 @@ export function ProfilesScreen({ from, manage, code: given }: { from?: string; m
       <h1 class="hh">{t(managing ? 'profiles_manage' : 'profiles_title')}</h1>
       <p class={gone ? 'body err' : 'body'}>{t(managing ? 'profiles_manage_body' : gone ? 'profiles_gone' : 'profiles_body')}</p>
       <div class="zone">
-        {waiting && <Spinner />}
+        {waiting && <Spinner label={t('profiles_loading')} />}
         {broken && <p class="body err">{t('profiles_error')}</p>}
         {broken && (
           <div class="btns" style={{ justifyContent: 'center', marginTop: '28px' }}>
@@ -326,7 +325,10 @@ const Avatars = ({ now, onPick }: { now: string | null; onPick: (path: string) =
               <div class="strip" data-row data-pin data-sx="20">
                 {s.avatars.map(([path, hash]) => (
                   <F class={path === now ? 'avt on' : 'avt'} key={path} auto={path === now && group === start} onFocus={() => set([group, n])} onOk={() => onPick(path)}>
-                    <Tile hash={hash} />
+                    <div class="fw">
+                      <Tile hash={hash} />
+                      <Brackets />
+                    </div>
                     {path === now && <Icon name="check" />}
                   </F>
                 ))}

@@ -6,6 +6,7 @@ import axios from 'axios';
 import HLSPlayer from '../../components/HLSPlayer';
 import PlayerOverlayPortal from '../../components/PlayerOverlayPortal';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Select } from '@/components/ui/select';
 import { useAdFreePopup } from '../../context/AdFreePopupContext';
 import AdFreePlayerAds from '../../components/AdFreePlayerAds';
 import AdWaitingScreen from '@/components/AdWaitingScreen';
@@ -56,6 +57,7 @@ import {
   type SwiftfluxEntry,
   type SwiftfluxPlayback,
 } from '../../services/swiftfluxService';
+import { numberedEpisode } from '../../utils/playerText';
 import { isHevcPlayable } from '../../utils/videoCodecSupport';
 import type { KisskhSource, KisskhSubtitleTrack } from '../../types/kisskh';
 import { markEpisodeHandoff } from '../../utils/playerFullscreenPersistence';
@@ -897,7 +899,6 @@ const WatchTv: React.FC = () => {
   })();
   const showUnreleasedScreen = Boolean(unreleasedAirDate) && !forceUnreleasedPlayer;
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(seasonNumber);
-  const [showSeasonDropdown, setShowSeasonDropdown] = useState(false);
 
   // Ref to prevent fetching episodes on initial mount (already fetched in initialFetch)
   const isInitialEpisodeFetch = useRef(true);
@@ -3740,7 +3741,7 @@ const WatchTv: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/tv/${encodeId(id!)}`)}
-            className="absolute top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="absolute top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3793,7 +3794,7 @@ const WatchTv: React.FC = () => {
               {/* Episodes Button — icône seule, label exposé via title/aria-label */}
               <button
                 onClick={() => setShowEpisodesMenu(!showEpisodesMenu)}
-                className="flex items-center justify-center px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+                className="flex items-center justify-center px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
                 title={t('watch.episodes')}
                 aria-label={t('watch.episodes')}
               >
@@ -3808,7 +3809,7 @@ const WatchTv: React.FC = () => {
                 return (
                   <button
                     onClick={() => handleNextEpisodeNav(nextEpisodeData.season_number, nextEpisodeData.episode_number)}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+                    className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
                     title={nextLabel}
                     aria-label={nextLabel}
                   >
@@ -3847,52 +3848,17 @@ const WatchTv: React.FC = () => {
                 {/* Saison actuelle (Menu déroulant personnalisé) */}
                 <div className="p-4 border-b border-white/10">
                   <h4 className="text-sm text-gray-400 mb-2">{t('watch.seasonLabel')}</h4>
-                  <div className="relative w-full">
-                    <button
-                      onClick={() => setShowSeasonDropdown(!showSeasonDropdown)}
-                      className="w-full flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-lg p-3 text-white transition-colors duration-200"
-                    >
-                      <span className="font-medium">{t('watch.seasonN', { n: selectedSeasonNumber })}</span>
-                      <motion.div
-                        animate={{ rotate: showSeasonDropdown ? 180 : 0 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                      </motion.div>
-                    </button>
-
-                    {/* Dropdown des saisons animé */}
-                    <AnimatePresence>
-                      {showSeasonDropdown && (
-                        <motion.div
-                          initial={{ opacity: 0, y: -10 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          exit={{ opacity: 0, y: -10 }}
-                          transition={{ duration: 0.2, ease: "easeInOut" }}
-                          className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-lg shadow-xl max-h-60 overflow-y-auto z-20 custom-scrollbar"
-                        >
-                          {seasons.map((season) => (
-                            <button
-                              key={season.id}
-                              onClick={() => {
-                                setSelectedSeasonNumber(season.season_number);
-                                setShowSeasonDropdown(false);
-                              }}
-                              className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${selectedSeasonNumber === season.season_number
-                                ? 'bg-red-600 text-white font-semibold'
-                                : 'text-gray-200 hover:bg-white/10'
-                                }`}
-                            >
-                              {t('watch.seasonN', { n: season.season_number })}
-                              <span className="text-xs opacity-70 ml-1">({t('watch.episodesCount', { count: season.episode_count })})</span>
-                            </button>
-                          ))}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                  <Select
+                    value={String(selectedSeasonNumber)}
+                    onChange={(value) => setSelectedSeasonNumber(Number(value))}
+                    aria-label={t('watch.seasonLabel')}
+                    options={seasons.map((season) => ({
+                      value: String(season.season_number),
+                      label: t('watch.seasonN', { n: season.season_number }),
+                      count: season.episode_count,
+                      countLabel: t('watch.episodesCount', { count: season.episode_count }),
+                    }))}
+                  />
                 </div>
 
                 {/* Episode actuel */}
@@ -3966,7 +3932,7 @@ const WatchTv: React.FC = () => {
                           <h5 className="text-sm text-white font-medium line-clamp-1">
                             {shouldHide('episodeNames', isSeen(selectedSeasonNumber, episode.episode_number))
                               ? getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)
-                              : `${episode.episode_number}. ${episode.name}`}
+                              : numberedEpisode(episode.episode_number, episode.name, t)}
                           </h5>
                         </div>
                       </button>
@@ -4293,7 +4259,7 @@ const WatchTv: React.FC = () => {
           {/* Bouton Changer de source */}
           <button
             onClick={() => setShowEmbedQuality(true)}
-            className="flex items-center gap-1 sm:gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="flex items-center gap-1 sm:gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
             <span className="hidden sm:inline">{t('watch.sources')}</span>

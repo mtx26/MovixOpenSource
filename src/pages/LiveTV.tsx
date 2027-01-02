@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, memo } from 'react';
 import { favoritesFirstRecent, genresByCount, LIVE_TV_FAVORITES_TAB, LIVE_TV_LAST_CATALOG_KEY, startCatalog, withoutFavorites } from '@/utils/liveTvPrefs';
 import ReactCountryFlag from 'react-country-flag';
@@ -12,7 +13,6 @@ import { useSearchParams } from 'react-router-dom';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
 import { useTranslation } from 'react-i18next';
 import i18n from '@/i18n';
-import { formatDuration } from '@/utils/duration';
 import { isExtensionAvailable, fetchFromExtension } from '../utils/extensionProxy';
 import { isLiveTvSourceEnabled, subscribeToPrefsChanges, type LiveTvSourceKey } from '../utils/extractionPrefs';
 import LiveTVPlayer from '../components/LiveTVPlayer';
@@ -185,43 +185,11 @@ const channelSource = (channel: { id: string }): string =>
 const channelFavoriteKeys = (channel: Channel): string[] =>
   channelServerIds(channel).map((id) => buildLiveTvFavoriteKey(channelSource(channel), id));
 
-// Format time remaining for upcoming matches with HH:MM:SS format
-//
-// `isPast` — l'heure annoncée est dépassée. On ne dit pas « en cours » pour
-// autant : c'est le statut renvoyé par l'amont qui fait foi, et une entrée
-// comme « DAZN Transfer by Fabrizio Romano » garde une heure passée tout en
-// étant annoncée « à venir ». L'appelant décide quoi afficher.
-const formatTimeRemaining = (timestamp: number, t: (key: string, params?: Record<string, unknown>) => string): { text: string; isImminent: boolean; isPast: boolean } => {
-  const now = Date.now();
-  const diff = timestamp - now;
-
-  if (diff <= 0) return { text: '', isImminent: false, isPast: true };
-
-  const totalSeconds = Math.floor(diff / 1000);
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  
-  // If less than 5 minutes, show HH:MM:SS format and mark as imminent (clickable)
-  if (totalSeconds < 300) {
-    return {
-      text: `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`,
-      isImminent: true,
-      isPast: false,
-    };
-  }
-
-  // Otherwise show relative time
-  if (days > 0) {
-    return { text: hours > 0 ? t('liveTV.inDays', { days, hours }) : t('liveTV.inDaysOnly', { days }), isImminent: false, isPast: false };
-  } else if (hours > 0) {
-    return { text: t('liveTV.inHours', { time: formatDuration(hours * 60 + minutes, i18n.language) }), isImminent: false, isPast: false };
-  } else if (minutes > 0) {
-    return { text: t('liveTV.inMinutes', { minutes }), isImminent: false, isPast: false };
-  } else {
-    return { text: t('liveTV.imminent'), isImminent: true, isPast: false };
-  }
+/** Heure du coup d'envoi, avec le jour si ce n'est pas aujourd'hui, comme sur les télés. */
+const kickoff = (at: number): string => {
+  const date = new Date(at);
+  const today = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString(i18n.language, { hour: '2-digit', minute: '2-digit', ...(today ? {} : { day: 'numeric', month: 'short' }) });
 };
 
 interface FavoriteChannelButtonProps {
@@ -239,10 +207,8 @@ const FavoriteChannelButton: React.FC<FavoriteChannelButtonProps> = ({ active, a
         onClick={onToggle}
         whileTap={{ scale: 0.7 }}
         className={cn(
-          'absolute top-2 right-2 z-20 p-2 rounded-full backdrop-blur-sm transition-all duration-200 md:opacity-0 md:group-hover:opacity-100',
-          active
-            ? 'bg-yellow-500/20 border border-yellow-400/30'
-            : 'bg-black/40 hover:bg-black/60'
+          'absolute top-2 right-2 z-20 p-2 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-sm transition-all duration-200',
+          !active && 'md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100'
         )}
       >
         <motion.div
@@ -364,50 +330,6 @@ const VirtualizedChannelGrid = <T,>({
     </div>
   );
 };
-
-// Live-updating "time until kickoff" label, isolated from the parent LiveTV
-// component so a 1s tick re-renders only this leaf instead of the whole
-// channel grid (potentially hundreds of motion.div cards). Replaces a global
-// `setInterval(() => setCountdownUpdate(n => n + 1), 1000)` + `void
-// countdownUpdate;` trick that forced LiveTV to re-render every second. — perf
-type TimeRemainingT = (key: string, params?: Record<string, unknown>) => string;
-const TimeRemaining = memo(({ timestamp, t }: { timestamp: number; t: TimeRemainingT }) => {
-  const [, force] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    const schedule = () => {
-      if (cancelled) return;
-      const diff = timestamp - Date.now();
-      const seconds = Math.floor(diff / 1000);
-      // 1s ticks are only useful while we display HH:MM:SS (within ~5min of
-      // kickoff, see formatTimeRemaining). Otherwise the relative label
-      // changes at minute resolution at best — use a 30s tick.
-      const next = seconds < 300 ? 1000 : 30000;
-      timer = setTimeout(() => {
-        force((n) => n + 1);
-        schedule();
-      }, next);
-    };
-    schedule();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [timestamp]);
-
-  const result = formatTimeRemaining(timestamp, t);
-  // Heure dépassée sans que l'amont ait basculé la rencontre en direct : il
-  // n'y a plus de compte à rebours à montrer, et prétendre « en cours »
-  // serait faux. L'appelant affiche l'horaire à la place.
-  if (result.isPast) return null;
-  return (
-    <p className={cn('text-[10px] font-mono font-bold mt-1', result.isImminent ? 'text-emerald-400' : 'text-amber-400/70')}>
-      {result.text}
-    </p>
-  );
-});
-TimeRemaining.displayName = 'TimeRemaining';
 
 interface LiveTVPlaybackHandle {
   openPlayer: (channel: Channel) => void;
@@ -898,15 +820,6 @@ const LiveTV: React.FC = () => {
   const openPlayer = useCallback((channel: Channel) => playbackRef.current?.openPlayer(channel), []);
 
 
-  // Imminent = le coup d'envoi est dans moins de cinq minutes. Le test ne
-  // portait que sur la borne haute : une heure déjà passée donnait un écart
-  // négatif, donc « imminent » pour l'éternité.
-  const isImminentEventChannel = (channel: Channel) => {
-    if (!channel._timestamp) return false;
-    const diff = channel._timestamp - Date.now();
-    return diff > 0 && diff < 300000;
-  };
-
   // Une rencontre n'est cliquable que si l'amont annonce au moins un serveur.
   // « En direct » ne suffisait pas : un match live sans serveur renvoyait un
   // 404 (« Flux match introuvable ») que le lecteur s'obstinait à retenter.
@@ -1064,11 +977,10 @@ const LiveTV: React.FC = () => {
   // Helper pour formater le nom du catalogue proprement
   const formatCatalogName = (catalog: Catalog) => {
 
-    // Vavoo categories are country/region groups (proper nouns) — keep them
-    // verbatim (the generic keyword translation below would mangle e.g.
-    // "France Sport" → "Sport"). The emoji comes from categoryEmojis.
+    // Listes Vavoo par pays : mêmes noms que les télés (`live_country_…`). La
+    // traduction par mots-clés plus bas changerait « France Sport » en « Sport ».
     if (catalog.id === 'vavoo_all') return t('common.all');
-    if (catalog.id.startsWith('vavoo_')) return catalog.name;
+    if (catalog.id.startsWith('vavoo_')) return t(`liveTV.countries.${catalog.id.slice('vavoo_'.length)}`, { defaultValue: catalog.name });
 
     // Idem pour les sports FCTV : le backend renvoie déjà « Football »,
     // « Sports de combat »… et la traduction par mots-clés ci-dessous les
@@ -1201,24 +1113,22 @@ const LiveTV: React.FC = () => {
   const ChannelSkeleton = () => {
     const isEvent = selectedCatalog.startsWith('matches_') || selectedCatalog.startsWith('streamed_');
     const isNameOnly = isEvent || selectedCatalog.startsWith('northlive_');
-    const landscape = isNameOnly;
     return (
       <div className={channelGridClassName} aria-hidden="true">
         {Array.from({ length: 18 }, (_, index) => (
-          <div key={index} className={cn('relative rounded-xl overflow-hidden border border-white/[0.04] bg-white/[0.02]', landscape ? 'media-aspect-video' : 'media-aspect-poster')}>
+          <div key={index}>
+          <div className="relative rounded-xl overflow-hidden border border-white/[0.04] bg-white/[0.02] media-aspect-video">
             <div className="absolute inset-0"><Skeleton height="100%" className="!rounded-none" /></div>
-            <div className="absolute top-2 left-2"><Skeleton width={42} height={18} baseColor="#2a2a2a" /></div>
+            {isEvent && <div className="absolute top-2 left-2"><Skeleton width={42} height={18} baseColor="#2a2a2a" /></div>}
             <div className="absolute top-2 right-2"><Skeleton variant="circle" width={28} height={28} baseColor="#2a2a2a" /></div>
-            {isNameOnly ? (
+            {isNameOnly && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3">
                 <Skeleton width={28} height={28} baseColor="#2a2a2a" />
                 <Skeleton width="80%" height={16} containerClassName="w-full flex justify-center" baseColor="#2a2a2a" />
               </div>
-            ) : (
-              <div className="absolute inset-x-0 bottom-0 p-2.5 pt-8">
-                <Skeleton width="75%" height={16} baseColor="#2a2a2a" />
-              </div>
             )}
+          </div>
+          {!isNameOnly && <Skeleton width="75%" height={20} className="mt-2" />}
           </div>
         ))}
       </div>
@@ -1244,20 +1154,14 @@ const LiveTV: React.FC = () => {
     // d'équipe — juste l'emoji du sport, comme les cartes northlive.
     const isNoImage = isEventCard || isNorthlive;
     const isMatchLive = Boolean(channel._isLive);
-    // timeRemaining display is rendered via <TimeRemaining/> below.
     const isClickableMatch = !isEventCard || isPlayableEventChannel(channel);
     const favoriteVariantId = getFavoriteVariantId(source, channel);
     const isFavorite = favoriteVariantId !== null;
-    // Le libellé suit le statut réel de la rencontre, pas le fait qu'elle soit
-    // cliquable : un match programmé pour demain mais pourvu d'un serveur
-    // s'affichait « imminent », et « en cours » par-dessus le marché.
-    const eventStatusLabel = !isEventCard
+    // « En direct » suit le statut donné par la source, pas l'heure ni le fait
+    // que la rencontre soit cliquable ; avant, l'heure du coup d'envoi.
+    const eventStatusLabel = isMatchLive
       ? t('liveTV.liveTag')
-      : isMatchLive
-        ? t('liveTV.liveTag')
-        : isImminentEventChannel(channel)
-          ? t('liveTV.imminentTag')
-          : t('liveTV.upcomingTag');
+      : channel._timestamp ? kickoff(channel._timestamp) : channel._timeText;
 
 
     return (
@@ -1271,31 +1175,34 @@ const LiveTV: React.FC = () => {
       >
         <div className={cn(
           'relative rounded-xl overflow-hidden border transition-all duration-300',
-          isNoImage ? 'media-aspect-video' : 'media-aspect-poster',
+          'media-aspect-video',
           isEventCard && !isClickableMatch
             ? 'bg-white/[0.015] border-white/[0.03] opacity-50'
-            : 'bg-white/[0.02] border-white/[0.04] group-hover:border-white/10 group-hover:bg-white/[0.04]'
+            : 'bg-white/5 border-white/10 group-hover:bg-white/10'
         )}>
-          <FavoriteChannelButton
-            active={isFavorite}
-            activeLabel={t('liveTV.removeFromFavorites')}
-            inactiveLabel={t('liveTV.addToFavorites')}
-            onToggle={(event) => toggleFavoriteChannel(event, {
-              source,
-              id: favoriteVariantId || channel.id,
-              name: channel.name,
-              poster: channel.poster,
-              kind: 'channel',
-              catalogId: selectedCatalog,
-              serverIds: channelServerIds(channel),
-            })}
-          />
+          {/* Une rencontre finie resterait dans les favoris pour rien. */}
+          {!isEventCard && (
+            <FavoriteChannelButton
+              active={isFavorite}
+              activeLabel={t('liveTV.removeFromFavorites')}
+              inactiveLabel={t('liveTV.addToFavorites')}
+              onToggle={(event) => toggleFavoriteChannel(event, {
+                source,
+                id: favoriteVariantId || channel.id,
+                name: channel.name,
+                poster: channel.poster,
+                kind: 'channel',
+                catalogId: selectedCatalog,
+                serverIds: channelServerIds(channel),
+              })}
+            />
+          )}
           {!isNoImage && channel.poster ? (
-            <img src={channel.poster} alt={channel.name} className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+            <img src={channel.poster} alt={channel.name} className="absolute inset-0 h-full w-full object-contain p-4" loading="lazy" />
           ) : (
             <div className={cn(
               'absolute inset-0 flex flex-col items-center justify-center gap-1 p-3 text-center',
-              isEventCard && isClickableMatch ? 'bg-gradient-to-br from-emerald-950/40 to-transparent' : ''
+              isEventCard && isClickableMatch ? 'bg-white/5' : ''
             )}>
               {isEventCard ? (
                 <>
@@ -1303,20 +1210,8 @@ const LiveTV: React.FC = () => {
                   <h3 className="text-xs font-medium text-white/60 line-clamp-2 leading-tight">
                     {channel.name}
                   </h3>
-                  {isMatchLive ? (
-                    channel._score ? (
-                      <p className="text-[10px] font-medium text-emerald-400/80">{channel._score}</p>
-                    ) : null
-                  ) : (
-                    <>
-                      {/* Compte à rebours tant que le coup d'envoi est devant
-                          nous ; sinon <TimeRemaining/> ne rend rien et
-                          l'horaire prend le relais. */}
-                      {channel._timestamp ? <TimeRemaining timestamp={channel._timestamp} t={t} /> : null}
-                      {(!channel._timestamp || channel._timestamp <= Date.now()) && channel._timeText ? (
-                        <p className="text-[10px] font-medium text-amber-400/70">{channel._timeText}</p>
-                      ) : null}
-                    </>
+                  {isMatchLive && channel._score && (
+                    <p className="text-[10px] font-medium text-white">{channel._score}</p>
                   )}
                 </>
               ) : (
@@ -1324,7 +1219,7 @@ const LiveTV: React.FC = () => {
                    <Tv className="w-6 h-6 mb-1 text-white opacity-10" />
                    <h3 className="text-xs font-medium text-white/60 line-clamp-2 leading-tight">{channel.name}</h3>
                    {isVavoo && channel._vavooVariants && channel._vavooVariants.length > 1 && vavooServers.length > 0 && (
-                     <div className="mt-1.5 flex max-w-full items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 text-[9px] font-medium text-white/35">
+                     <div className="mt-1.5 flex max-w-full items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-white/35">
                        <Wifi className="h-3 w-3 shrink-0 text-white opacity-35" />
                        <span className="truncate">
                          {t('liveTV.vavooServers')}: {vavooServers.join(' · ')}
@@ -1336,26 +1231,17 @@ const LiveTV: React.FC = () => {
             </div>
           )}
 
-          {!isNoImage && (
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          )}
-
-          <div className={cn(
-            'absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wide uppercase',
-            isEventCard
-              ? isClickableMatch ? 'bg-emerald-500 text-white' : 'bg-white/10 text-white/40'
-              : 'bg-red-500 text-white'
-          )}>
-            <span className={cn('w-1.5 h-1.5 rounded-full', isEventCard && !isClickableMatch ? 'bg-white/30' : 'bg-white animate-pulse')} />
-            {eventStatusLabel}
-          </div>
-
-          {!isNoImage && (
-            <div className="absolute inset-x-0 bottom-0 p-2.5 pt-8 bg-gradient-to-t from-black/80 to-transparent">
-              <h3 className="text-xs font-medium text-white truncate">{channel.name}</h3>
+          {isEventCard && eventStatusLabel && (
+            <div className={cn(
+              'absolute top-2 left-2 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide',
+              isMatchLive ? 'bg-red-600 text-white' : 'bg-white/15 text-white/80'
+            )}>
+              <span className={cn('w-1.5 h-1.5 rounded-full', isClickableMatch ? 'bg-white animate-pulse' : 'bg-white/30')} />
+              {eventStatusLabel}
             </div>
           )}
         </div>
+        {!isNoImage && channel.poster && <h3 className="mt-2 truncate text-sm font-medium text-white/80 group-hover:text-white">{channel.name}</h3>}
       </motion.div>
     );
   };
@@ -1364,7 +1250,7 @@ const LiveTV: React.FC = () => {
     <div className="min-h-screen bg-[#0a0a0b] text-white pt-20">
 
       {/* ── HEADER ── */}
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className={DETAILS_GRID}>
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -1373,7 +1259,7 @@ const LiveTV: React.FC = () => {
         >
           <div className="flex flex-col gap-5">
             {/* Title row */}
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <div className="p-2.5 bg-white/10 rounded-xl border border-white/10">
@@ -1382,7 +1268,7 @@ const LiveTV: React.FC = () => {
                   <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse" />
                 </div>
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                  <h1 className="text-3xl font-bold text-white tracking-tight">
                     {t('liveTV.title')}
                   </h1>
                   <p className="text-white/40 text-xs sm:text-sm mt-0.5">{t('liveTV.watchFavoriteChannels')}</p>
@@ -1390,7 +1276,7 @@ const LiveTV: React.FC = () => {
               </div>
 
               {/* Search */}
-              <div className="relative w-48 sm:w-64 md:w-80">
+              <div className="relative w-full sm:w-64 md:w-80">
                 <Input
                   type="text"
                   placeholder={t('liveTV.searchChannel')}
@@ -1452,19 +1338,19 @@ const LiveTV: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Link to="/vip">
-                    <Button size="sm" className="h-7 gap-1.5 border border-amber-500/20 bg-amber-500/20 px-3 text-xs text-amber-300 hover:bg-amber-500/30">
+                    <Button size="sm" className="gap-1.5 border border-amber-500/20 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">
                       <Crown className="w-3.5 h-3.5" />
                       {t('common.vip')}
                     </Button>
                   </Link>
                   <Link to="/extension">
-                    <Button size="sm" variant="outline" className="h-7 gap-1.5 border-emerald-500/20 px-3 text-xs text-emerald-400 hover:bg-emerald-500/5">
+                    <Button size="sm" variant="outline" className="gap-1.5">
                       <Puzzle className="w-3.5 h-3.5" />
                       {t('common.extension')}
                     </Button>
                   </Link>
                   <Link to="/app">
-                    <Button size="sm" variant="outline" className="h-7 gap-1.5 border-white/15 px-3 text-xs text-white/70 hover:bg-white/5">
+                    <Button size="sm" variant="outline" className="gap-1.5">
                       <Smartphone className="w-3.5 h-3.5 text-white opacity-70" />
                       {t('liveTV.mobileApp')}
                     </Button>
@@ -1494,9 +1380,9 @@ const LiveTV: React.FC = () => {
                       key={catalog.id}
                       onClick={() => openCatalog(catalog.id)}
                       className={cn(
-                        'group/icon flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
+                        'group/icon flex items-center gap-1.5 px-3.5 py-1.5 rounded-[10px] text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                         active
-                          ? 'bg-white/10 text-white border-white/15 font-medium'
+                          ? 'bg-red-600 text-white border-red-600 font-medium'
                           : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
                       )}
                     >
@@ -1515,9 +1401,9 @@ const LiveTV: React.FC = () => {
                     aria-pressed={g === genre}
                     onClick={() => setPickedGenre({ catalog: selectedCatalog, genre: g })}
                     className={cn(
-                      'px-3.5 py-1.5 rounded-lg text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
+                      'px-3.5 py-1.5 rounded-[10px] text-sm whitespace-nowrap transition-all duration-200 border shrink-0',
                       g === genre
-                        ? 'bg-white/10 text-white border-white/15 font-medium'
+                        ? 'bg-red-600 text-white border-red-600 font-medium'
                         : 'bg-white/[0.02] text-white/50 border-transparent hover:bg-white/[0.05] hover:text-white/70'
                     )}
                   >
@@ -1552,7 +1438,7 @@ const LiveTV: React.FC = () => {
             className="flex flex-col items-center justify-center py-28 gap-6"
           >
             <div className="relative">
-              <div className="p-6 bg-white/[0.02] rounded-3xl border border-white/[0.06]">
+              <div className="p-6 bg-white/[0.02] rounded-xl border border-white/[0.06]">
                 <Tv className="w-14 h-14 text-white opacity-15" />
               </div>
               <div className="absolute -bottom-1 -right-1 p-1.5 bg-amber-500/20 rounded-lg border border-amber-500/20">
@@ -1565,13 +1451,13 @@ const LiveTV: React.FC = () => {
             </div>
             <div className="flex gap-2.5">
               <Link to="/extension">
-                <Button variant="outline" size="sm" className="border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/5 gap-1.5 text-xs">
+                <Button variant="outline" size="sm" className="gap-1.5">
                   <Puzzle className="w-3.5 h-3.5" />
                   {t('common.extension')}
                 </Button>
               </Link>
               <Link to="/vip">
-                <Button size="sm" className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white border-0 gap-1.5 text-xs shadow-lg shadow-amber-900/20">
+                <Button size="sm" className="gap-1.5 bg-yellow-500 text-black hover:bg-yellow-400">
                   <Crown className="w-3.5 h-3.5" />
                   {t('common.vip')}
                 </Button>
@@ -1586,12 +1472,10 @@ const LiveTV: React.FC = () => {
             {loadingChannels ? (
               <ChannelSkeleton />
             ) : favoriteDisplayedChannels.length === 0 && regularDisplayedChannels.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-24 gap-3">
-                <Radio className="w-10 h-10 text-white opacity-10" />
-                <p className="text-white/40 text-sm">
-                  {searchQuery ? t('liveTV.noChannelMatch') : inFavorites ? t('liveTV.noFavorites') : t('liveTV.noChannelInCategory')}
-                </p>
-              </div>
+              <EmptyState
+                icon={<Radio />}
+                title={inFavorites ? t('liveTV.noFavorites') : /^(matches|streamed)_/.test(selectedCatalog ?? '') ? t('liveTV.noEvents') : t('liveTV.noChannels')}
+              />
             ) : (
               <motion.div
                 key={selectedCatalog}

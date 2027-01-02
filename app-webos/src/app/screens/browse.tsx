@@ -1,22 +1,23 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { stripSagaSuffix } from '../../../../src/utils/sagaInfo';
 import { account, continueRow, hideContinue } from '../lib/account';
 import { limit } from '../lib/age';
 import { sagaProgress } from '../lib/explore';
 import { focus, focusDefault, untouched } from '../lib/focus';
-import { genresText, lengthText, stars, t, uiLang } from '../lib/i18n';
+import { failure, genresText, lengthText, stars, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
-import { isMarked, toggleMarked } from '../lib/marks';
+import { canWatchlist, isMarked, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
 import { Tastes, tastes, tastesOn } from '../lib/members';
 import { homeProviders, Provider, Saga, sagas } from '../lib/releases';
-import { groupRow, HOME_EXTRAS, inSeason, PAGES, ROWS } from '../lib/rows';
+import { groupRow, HOME_EXTRAS, inSeason, PAGES, ROWS, unseen } from '../lib/rows';
 import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
-import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
+import { allowed, Details, details, Episode, episodes, image, Item, keyOf, list, row as titles, Page, RowSpec, tmdb, toItem } from '../lib/tmdb';
 import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, Menu, Message, placeholder, Poster, SeeAll, Strip, Spinner } from '../ui/parts';
 
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
@@ -54,8 +55,8 @@ export function homeRows(): string[] {
 export const homeChoices = () => PAGES.home.concat(HOME_EXTRAS).map((id) => ({ id, title: titleOf(ROWS[id]) }));
 
 const GENRES: { [page: string]: number[] } = {
-  movies: [28, 12, 35, 18, 27, 53, 878, 10749, 16, 80, 14, 10751, 9648, 99, 10752, 36, 10402, 37],
-  series: [10759, 35, 18, 80, 10765, 9648, 16, 10751, 10762, 99, 10764, 10766, 10768, 37],
+  movies: [28, 12, 35, 18, 27, 53, 878, 10749, 16, 80, 14, 10751, 9648, 99, 10752, 36, 10402, 37, 10770],
+  series: [10759, 35, 18, 80, 10765, 9648, 16, 10751, 10762, 99, 10764, 10766, 10768, 37, 10763, 10767],
   anime: [10759, 10765, 35, 18, 9648, 80, 10751, 10762],
 };
 function genreSpec(page: string, genre: number): RowSpec {
@@ -107,7 +108,7 @@ function useBanner(hero: HeroInfo | null, on: boolean): { src: string | null; sh
     const timer = setTimeout(async () => {
       try {
         const d = await details(hero!.item.type, hero!.item.id);
-        const url = d.videos[0] && (await trailerUrl(d.videos[0].key));
+        const url = d.trailer && (await trailerUrl(d.trailer.key));
         if (alive && url) setSrc(`${url}?banner`);
       } catch (e) {
         // L'image reste.
@@ -159,7 +160,7 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
           {item.rating > 0 && <span class="mts">{stars(item.rating)}</span>}
           {item.year && <span class="mt">{item.year}</span>}
           {length && <span class="mt">{length}</span>}
-          {facts && facts.genres.length > 0 && <span class="mt cut">{genresText(facts.genres)}</span>}
+          {facts && facts.genres.length > 0 && <span class="mt cut">{genresText(facts.type, facts.genres)}</span>}
         </div>
         <p class="body clamp two">{item.overview}</p>
       </div>
@@ -168,6 +169,19 @@ const Hero = ({ info, video }: { info: HeroInfo; video: boolean }) => {
 };
 
 type Resume = Array<{ entry: library.Continue; item: Item | null; ep: Pick<Episode, 'title' | 'overview'> | null }>;
+
+/** Épisode suivant deviné ici (le serveur, lui, connaît la série) : celui qui existe et qui est sorti, ou rien. */
+async function existing(e: library.Continue): Promise<library.Continue | null> {
+  if (e.item || e.type !== 'tv' || e.progress.duration > 0) return e;
+  const list = await episodes(e.id, e.season!).catch(() => []);
+  const ep = list.filter((x) => x.number === e.episode)[0];
+  if (!list.length || (ep && !(ep.airDate && ep.airDate > toDateKey(new Date())))) return e;
+  const show = await details('tv', e.id, false).catch(() => null);
+  const next = show && library.nextEpisode(show, e.season!, e.episode! - 1);
+  if (!next) return show ? null : e;
+  const key = library.progressKey('tv', e.id, next.season, next.episode);
+  return { ...e, ...next, key, progress: library.progress(key) || e.progress, meta: null };
+}
 
 /** Affiches d'une liste, page après page. */
 export function usePages(spec: RowSpec | null) {
@@ -238,7 +252,7 @@ export const PosterGrid = ({ pages, auto, onFocus }: { pages: ReturnType<typeof 
       </div>
       <div class="note">
         {state === 'loading' && (items.length ? <div class="mt">{t('grid_loading')}</div> : <Spinner />)}
-        {state === 'error' && <div class="body">{t(items.length ? 'grid_more_failed' : 'error_body')}</div>}
+        {state === 'error' && <div class="body">{items.length ? t('grid_more_failed') : failure()}</div>}
         {state === 'error' && <Button label={t('action_retry')} onOk={more} />}
         {state === 'end' && !items.length && <div class="body">{t(limit() ? 'age_grid_empty' : 'grid_empty')}</div>}
       </div>
@@ -247,12 +261,12 @@ export const PosterGrid = ({ pages, auto, onFocus }: { pages: ReturnType<typeof 
 };
 
 /** Ma liste, favoris, « Vu » et listes perso : communs aux deux menus de l'appui long. */
-function shelfActions(item: Item): Action[] {
+function shelfActions(item: Item, started = false): Action[] {
   const listed = shelves.has('watchlist', item);
   const liked = shelves.has('favorites', item);
   const seen = isMarked(item);
   return [
-    { icon: listed ? 'check' : 'plus', label: t(listed ? 'action_watchlist_remove' : 'menu_watchlist_add'), onOk: () => shelves.toggle('watchlist', item) },
+    ...(listed || (!started && canWatchlist(item)) ? [{ icon: listed ? 'check' : 'plus', label: t(listed ? 'action_watchlist_remove' : 'menu_watchlist_add'), onOk: () => shelves.toggle('watchlist', item) }] : []),
     { icon: 'heart', label: t(liked ? 'action_favorite_remove' : 'menu_favorite_add'), onOk: () => shelves.toggle('favorites', item) },
     {
       icon: seen ? 'eyeoff' : 'eye',
@@ -286,19 +300,19 @@ export function TitleMenu({ item }: { item: Item }) {
     />
   );
 }
-/** Appui long sur une carte « Reprendre ». */
-const ResumeMenu = ({ held: { entry }, item, onHide, onClose }: { held: Resume[0]; item: Item; onHide: () => void; onClose: () => void }) => (
+/** Appui long sur une carte « Reprendre », ou sur un titre « En cours » ([remove] : mot du bouton). */
+export const ResumeMenu = ({ held: { entry }, item, remove = 'action_continue_remove', onHide, onClose }: { held: Pick<Resume[0], 'entry'>; item: Item; remove?: string; onHide: () => void; onClose: () => void }) => (
   <Menu
     title={item.title}
-    sub={entry.type === 'tv' ? t('player_episode_short', entry.season!, entry.episode!) : t('badge_movie')}
+    sub={[entry.type === 'tv' ? t('player_episode_short', entry.season!, entry.episode!) : t('badge_movie'), entry.newSeason ? t('library_new_season') : ''].filter(Boolean).join(' · ')}
     picture={image(item.backdrop, 'w500')}
     onClose={onClose}
     actions={[
       { icon: 'info', label: t('action_open'), onOk: () => openItem(item) },
-      ...shelfActions(item),
+      ...shelfActions(item, true),
       {
         icon: 'minus',
-        label: t('action_continue_remove'),
+        label: t(remove),
         onOk: () => {
           hideContinue(entry.type, entry.id);
           onHide();
@@ -332,7 +346,7 @@ async function load(s: RowSpec): Promise<Row> {
   const none = { items: [], more: false };
   if (s.kind === 'sagas') return { ...none, sagas: await sagas(HOME_SAGAS) };
   if (s.kind === 'providers') return { ...none, providers: await homeProviders() };
-  return list(s);
+  return titles(s);
 }
 
 export function Browse({ page }: { page: string }) {
@@ -395,6 +409,24 @@ export function Browse({ page }: { page: string }) {
 
   // Reprise : relue à chaque retour sur l'accueil.
   const front = nav.top()!.name === page;
+  // Relue aussi toutes les trois minutes à l'écran, et au réveil (le délai laisse au réseau le temps de revenir).
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!home || !front) return;
+    const next = () => setTurn((n) => n + 1);
+    let wake: any;
+    const woken = () => {
+      clearTimeout(wake);
+      if (!document.hidden) wake = setTimeout(next, 3000);
+    };
+    const every = setInterval(() => document.hidden || next(), 3 * 60000);
+    document.addEventListener('visibilitychange', woken);
+    return () => {
+      clearInterval(every);
+      clearTimeout(wake);
+      document.removeEventListener('visibilitychange', woken);
+    };
+  }, [home, front]);
   useEffect(() => {
     if (!home || !front) return;
     let alive = true;
@@ -402,7 +434,7 @@ export function Browse({ page }: { page: string }) {
       const found: Resume = [];
       // Par paquets : la rangée n'a pas de limite, et TMDB n'est demandé que pour ce que le serveur n'a pas donné.
       for (let n = 0; n < all.length && alive; n += 20) {
-        const first = all.slice(n, n + 20);
+        const first = (await Promise.all(all.slice(n, n + 20).map(existing))).filter((e): e is library.Continue => !!e);
         const [items, eps] = await Promise.all([
           Promise.all(first.map((e) => e.item || tmdb(`/${e.type}/${e.id}`).then((d) => toItem(d, e.type), () => null))),
           // Nom et résumé de l'épisode en cours, pour le bandeau.
@@ -418,7 +450,7 @@ export function Browse({ page }: { page: string }) {
     return () => {
       alive = false;
     };
-  }, [scope, front]);
+  }, [scope, front, turn]);
 
   // Rangées chargées à l'approche du focus.
   useEffect(() => {
@@ -460,18 +492,20 @@ export function Browse({ page }: { page: string }) {
     // Genre choisi : le bandeau prend son premier titre.
     if (lead0) setHero({ item: lead0, still: true });
   }, [genre, lead0 && keyOf(lead0)]);
+  // Retour sur « Tout » : il revient au premier titre de la page.
+  const all = useRef(true);
+  useEffect(() => {
+    if (!genre && !all.current) setHero(null);
+    all.current = !genre;
+  }, [genre]);
 
-  // Un titre n'est montré que dans la première rangée où il apparaît (hors Top 10).
   const shown = useMemo(() => {
     const seen = new Set<string>();
     return specs.map((spec) => {
       const group = personalOf(spec);
       const p = group ? { items: group.items, more: false } : rows[spec.id];
       if (!p || p === 'error') return { spec, items: null, error: p === 'error', cards: null };
-      const fresh = p.items.filter((i) => !seen.has(keyOf(i)));
-      const items = spec.rank || fresh.length < 8 ? p.items : fresh;
-      if (!spec.rank) items.forEach((i) => seen.add(keyOf(i)));
-      return { spec, items, error: false, cards: p as Row };
+      return { spec, items: unseen(p.items, seen, !!spec.rank), error: false, cards: p as Row };
     });
   }, [rows, scope, specs]);
 
@@ -485,7 +519,7 @@ export function Browse({ page }: { page: string }) {
     if (top && front && untouched(opened.current)) focusDefault();
   }, [top]);
 
-  if (shown.every((r) => r.error)) return <Message title={t('error_title')} body={t('error_body')} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
+  if (shown.every((r) => r.error)) return <Message title={t('error_title')} body={failure()} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
   if (shown.every((r) => r.items && !r.items.length && !r.cards.sagas && !r.cards.providers))
     return <Message title={t('age_page_empty_title')} body={t('age_page_empty_body', limit())} action={t('action_retry')} onOk={() => setAgain(again + 1)} />;
 

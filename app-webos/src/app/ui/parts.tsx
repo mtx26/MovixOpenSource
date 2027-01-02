@@ -1,5 +1,7 @@
 import { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { TitleHistoryEpisode } from '../../../../src/services/historyService';
+import { mergeEpisode } from '../../../../src/utils/titleHistoryMerge';
 import { focusDefault, KEY, onKeys, untouched } from '../lib/focus';
 import { duration, scheduled, t } from '../lib/i18n';
 import * as library from '../lib/library';
@@ -90,18 +92,19 @@ export const F = ({ onOk, onFocus, onHold, auto, current, children, ...rest }: F
     {children}
   </div>
 );
-/** `PillButton` ; [on] : choix actif. */
-export const Button = ({ icon, label, on, class: extra, ...p }: FocusProps & { icon?: string; label: string; on?: boolean }) => (
+/** `PillButton` ; [on] : choix actif ; [busy] : l'action est en route. */
+export const Button = ({ icon, label, on, busy, class: extra, ...p }: FocusProps & { icon?: string; label: string; on?: boolean; busy?: boolean }) => (
   <F {...p} class={`btn ${on ? 'on' : ''} ${extra || ''}`}>
-    {icon && <Icon name={icon} />}
+    {busy ? <div class="spin mini" /> : icon && <Icon name={icon} />}
     <span class="cut">{label}</span>
   </F>
 );
-/** Pastille ronde : son texte se montre quand elle a le focus ; [full] : icône pleine. */
-export const IconButton = ({ icon, label, full, ...p }: FocusProps & { icon: string; label: string; full?: boolean }) => (
-  <F {...p} class="btn round">
+/** Pastille ronde : son texte se montre quand elle a le focus ; [full] : icône pleine ; [count] : nombre toujours affiché. */
+export const IconButton = ({ icon, label, full, count, ...p }: FocusProps & { icon: string; label: string; full?: boolean; count?: number }) => (
+  <F {...p} class={`btn round ${count === undefined ? '' : 'cnt'} ${p.class || ''}`}>
     <Icon name={icon} full={full} />
     <span class="cut">{label}</span>
+    {count !== undefined && <b>{count}</b>}
   </F>
 );
 /** `TabPill` : genre, saison, choix d'un réglage. */
@@ -258,9 +261,11 @@ export const ContinueCard = ({ entry, item, far, ...p }: FocusProps & { entry: l
   );
 };
 
-export const EpisodeCard = ({ ep, tvId, season, fallback, badge, ...p }: FocusProps & { ep: Episode; tvId: number; season: number; fallback: string | null; badge: boolean }) => {
+export const EpisodeCard = ({ ep, tvId, season, fallback, badge, online, ...p }: FocusProps & { ep: Episode; tvId: number; season: number; fallback: string | null; badge: boolean; online?: TitleHistoryEpisode }) => {
   const seen = library.progress(library.progressKey('tv', tvId, season, ep.number));
   const done = library.watched(tvId, season, ep.number);
+  // Commencé dans un lecteur web du site : seul le compte le sait.
+  const { percent } = mergeEpisode({ percent: library.ratio(seen) * 100, hasProgress: !!seen }, online);
   // Mode anime ([badge] absent) : le nom d'anime-sama est déjà un numéro.
   const hide = (what: 'episodeNames' | 'episodeImages' | 'episodeOverviews') => badge && hides(what, tvId, season, ep.number);
   return (
@@ -269,9 +274,9 @@ export const EpisodeCard = ({ ep, tvId, season, fallback, badge, ...p }: FocusPr
       kind="ep"
       src={image(ep.still || fallback, 'w500')}
       masked={hide('episodeImages')}
-      title={hide('episodeNames') ? t('episode_n', ep.number) : ep.title || t('episode_short', ep.number)}
+      title={hide('episodeNames') || !ep.title ? t('episode_n', ep.number) : ep.title}
       sub={[scheduled(ep.airDate), ep.runtime ? t('duration_min', ep.runtime) : '', ep.overview && hide('episodeOverviews') ? t('spoiler_overview') : ep.overview].filter(Boolean).join('. ')}
-      ratio={done || library.finished(seen) ? null : library.ratio(seen)}
+      ratio={done || percent >= 95 ? null : percent / 100}
       badge={badge ? t('episode_short', ep.number) : null}
       watched={done}
     />
@@ -281,8 +286,11 @@ export const EpisodeCard = ({ ep, tvId, season, fallback, badge, ...p }: FocusPr
 const initials = (name: string) => name.split(' ').map((w) => w.charAt(0).toUpperCase()).filter(Boolean).slice(0, 2).join('');
 export const CastCard = ({ person, ...p }: FocusProps & { person: { name: string; role: string; photo: string | null } }) => (
   <F {...p} class="cast">
-    <div class="ph" style={bgImage(image(person.photo, 'w185'))}>
-      {!person.photo && initials(person.name)}
+    <div class="fw">
+      <div class="ph" style={bgImage(image(person.photo, 'w185'))}>
+        {!person.photo && initials(person.name)}
+      </div>
+      <Brackets />
     </div>
     <div class="nm cut">{person.name}</div>
     <div class="ro cut">{person.role}</div>
@@ -304,9 +312,10 @@ export const Strip = ({ title, note, kind = '', pad = 30, children }: { title: C
   </div>
 );
 
-export const Spinner = () => (
+export const Spinner = ({ label }: { label?: string }) => (
   <div class="center alone">
     <div class="spin" />
+    {label && <p class="body">{label}</p>}
   </div>
 );
 /** Écran d'erreur ou page vide, aligné à gauche. */

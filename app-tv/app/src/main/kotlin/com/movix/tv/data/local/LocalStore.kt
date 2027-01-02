@@ -94,12 +94,16 @@ object TvKeys {
     const val VIP_REMOVED = "movix_tv_vip_removed"
     /** Préférences du lecteur : langue d'abord, sous-titres, décalage, format. */
     const val PLAYER_PREFS = "movix_tv_player_prefs"
+    /** Décalage des sous-titres de la dernière vidéo réglée : « clé de progression, millisecondes ». */
+    const val SUB_OFFSET = "movix_tv_sub_offset"
     /** Compte relié (jeton de session, profil). Jamais synchronisé. */
     const val ACCOUNT = "movix_tv_account"
     /** Identifiant stable de la télé, envoyé à la liaison (sessions du site). */
     const val CLIENT_ID = "movix_tv_client_id"
     /** Clés synchronisées modifiées sur la télé, pas encore envoyées, avec la valeur du serveur dont elles sont parties. */
     const val SYNC_OUTBOX = "movix_tv_sync_outbox"
+    /** Dernier instant où le serveur connaissait tout ce que la télé avait changé. */
+    const val SENT_AT = "movix_tv_sent_at"
     /** Compte et profil à qui appartient la bibliothèque ; absent : télé jamais reliée. */
     const val LIBRARY_OWNER = "movix_tv_library_owner"
     /** Profils dont la première synchronisation des réglages est faite, un par ligne : voir [UiPrefs.settle]. */

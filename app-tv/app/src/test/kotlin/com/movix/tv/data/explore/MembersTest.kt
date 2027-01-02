@@ -29,8 +29,20 @@ class MembersTest {
 
     @Test
     fun `durées et graduations`() {
-        cases.each("amount") { c -> assertEquals(c.int("value") to c.str("unit"), YearReview.amount(c.int("minutes")!!)) }
+        cases.each("amount") { c -> assertEquals(c.list("parts").map { it.jsonPrimitive.content }, YearReview.amount(c.int("minutes")!!).map { (n, unit) -> "$n $unit" }) }
         cases.each("axis") { c -> assertEquals(c.ints("ticks"), YearReview.axis(c.ints("minutes"))) }
+    }
+
+    @Test
+    fun `note Movix, cinquante votes d'un même côté`() {
+        assertEquals(null, votesRating(49, 49))
+        assertEquals(8.3, votesRating(50, 10)!!, 0.0)
+    }
+
+    @Test
+    fun `vote d'un titre`() = Fixtures("votes").each("tap") { c ->
+        val vote = Vote.of(c.str("vote"))!!
+        assertEquals(Votes.of(c.getValue("to").jsonObject), Votes.of(c.getValue("from").jsonObject).tap(vote))
     }
 
     @Test

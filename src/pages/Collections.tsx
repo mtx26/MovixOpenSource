@@ -1,11 +1,12 @@
 import { EmptyState } from '@/components/profile/ui';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Film, Search } from 'lucide-react';
 import AddToListMenu from '../components/AddToListMenu';
 import { getTmdbLanguage } from '../i18n';
 import { SAGA_IDS } from '@/utils/catalogRows';
 import { SagaCard } from '@/components/sagas/SagaCard';
+import { useAgeRestrictedContent } from '@/hooks/useAgeRestrictedContent';
 import {
   SAGA_GRID_CLASS,
   SAGA_LIST_CLASS,
@@ -500,6 +501,19 @@ const Collections: React.FC = () => {
     };
   }, [searchQuery, loadingMore, hasMoreCollections, loadMoreCollections]);
 
+  // Une saga dont aucun film n'est permis au profil ne compte pas.
+  const listed = searchQuery ? searchResults : filteredCollections;
+  const listedFilms = useMemo(
+    () => listed.flatMap(({ parts }) => (parts ?? []).map((film) => ({ ...film, media_type: 'movie' as const }))),
+    [listed],
+  );
+  const { items: allowedFilms, isFiltering } = useAgeRestrictedContent(listedFilms);
+  const shownCollections = useMemo(() => {
+    const allowed = new Set(allowedFilms.map(({ id }) => id));
+    return listed.filter(({ parts }) => !parts?.length || parts.some(({ id }) => allowed.has(id)));
+  }, [listed, allowedFilms]);
+  const checkingAge = isFiltering && shownCollections.length === 0;
+
   const viewMode: SagaViewMode = debouncedDisplayMode === 'list' ? 'list' : 'grid';
   const showLoadingCell = loadingMore && hasMoreCollections;
 
@@ -535,7 +549,7 @@ const Collections: React.FC = () => {
         {/* Titre, recherche et bascule d'affichage */}
         <div className="pb-[18px] pt-1 md:flex md:flex-wrap md:items-end md:justify-between md:gap-x-10 md:gap-y-7 md:pb-9 md:pt-5 lg:pt-10">
           <div>
-            <h1 className="text-[46px] font-extrabold leading-none tracking-[-0.035em] md:text-[length:clamp(48px,5.4vw,84px)]">
+            <h1 className="text-3xl font-bold leading-none tracking-tight md:text-5xl">
               {t('collections.title')}
             </h1>
             <p className="mt-2.5 text-[15px] leading-normal text-white/70 md:mt-3.5 md:max-w-[44ch] md:text-[18px] 2xl:text-[20px]">
@@ -572,10 +586,12 @@ const Collections: React.FC = () => {
             <h2 className="mb-4 text-xl font-bold leading-tight tracking-[-0.01em] md:mb-5 md:text-2xl">
               {t('collections.searchResultsTitle')}
             </h2>
-            {searchResults.length > 0 ? (
-              renderCollections(searchResults, false)
-            ) : searchLoading ? (
+            {shownCollections.length > 0 ? (
+              renderCollections(shownCollections, false)
+            ) : searchLoading || checkingAge ? (
               <SagaGridSkeleton mode={viewMode} count={6} compactActions={compactActions} />
+            ) : searchResults.length > 0 ? (
+              <EmptyState icon={<Film />} title={t('collections.emptyForProfile')} />
             ) : searchQuery.length >= 2 ? (
               <EmptyState icon={<Search />} title={t('collections.noSearchResults', { query: searchQuery })} />
             ) : null}
@@ -596,12 +612,14 @@ const Collections: React.FC = () => {
                 </div>
                 <SagaGridSkeleton mode={viewMode} featured compactActions={compactActions} />
               </>
-            ) : filteredCollections.length > 0 ? (
+            ) : shownCollections.length > 0 || checkingAge || (filteredCollections.length > 0 && hasMoreCollections) ? (
               <>
-                {renderCollections(filteredCollections, true)}
+                {shownCollections.length > 0
+                  ? renderCollections(shownCollections, true)
+                  : <SagaGridSkeleton mode={viewMode} featured compactActions={compactActions} />}
 
                 <p className="mt-7 text-center text-[13px] leading-normal text-white/55 md:mt-9 md:text-[14px]">
-                  {t('collections.shownCount', { count: filteredCollections.length })}
+                  {t('collections.shownCount', { count: shownCollections.length })}
                   {hasMoreCollections && ` ${t('collections.moreOnScroll')}`}
                 </p>
 
@@ -609,7 +627,7 @@ const Collections: React.FC = () => {
                 <div id="infinity-scroll-trigger" className="h-4" />
               </>
             ) : (
-              <EmptyState icon={<Film />} title={t('collections.noCollectionsAvailable')} />
+              <EmptyState icon={<Film />} title={t(filteredCollections.length > 0 ? 'collections.emptyForProfile' : 'collections.noCollectionsAvailable')} />
             )}
           </section>
         )}

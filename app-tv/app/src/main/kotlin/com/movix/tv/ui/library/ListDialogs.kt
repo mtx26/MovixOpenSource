@@ -61,7 +61,7 @@ import com.movix.tv.ui.theme.MovixType
 import kotlinx.coroutines.launch
 
 /** Comme sur Apple TV et LG. */
-private const val NAME_MAX = 60
+private const val NAME_MAX = 100
 
 /** Fenêtre plein écran : elle garde le focus, et le rend à l'écran du dessous en se fermant. */
 @Composable
@@ -89,7 +89,7 @@ fun ListPicker(entry: ShelfEntry, onClose: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.list_add_title), style = MovixType.Title)
             Text(entry.title, style = MovixType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp).width(520.dp))
-            LazyColumn(Modifier.padding(top = 20.dp, bottom = 10.dp).width(400.dp).heightIn(max = 280.dp)) {
+            LazyColumn(Modifier.padding(top = 20.dp, bottom = 10.dp).width(400.dp).heightIn(max = 280.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(lists, key = { it.id }) { list ->
                     val on = entry in list
                     PickerRow(
@@ -128,7 +128,7 @@ private fun PickerRow(name: String, count: String?, onClick: () -> Unit, modifie
     val focused by source.collectIsFocusedAsState()
     val fg = if (focused) MovixColors.Ink else MovixColors.Text
     Row(
-        modifier.fillMaxWidth().heightIn(min = 40.dp).background(if (focused) MovixColors.Text else Color.Transparent, RoundedCornerShape(10.dp))
+        modifier.fillMaxWidth().heightIn(min = 40.dp).background(if (focused) MovixColors.Text else MovixColors.Panel, RoundedCornerShape(12.dp))
             .clickable(interactionSource = source, indication = null, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -151,7 +151,7 @@ internal fun ListNameDialog(name: String, onClose: () -> Unit, onSave: (String) 
         // Bas depuis le champ : « Enregistrer », et non le bouton le plus au centre.
         Row(Modifier.focusRestorer(save).focusGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             PillButton(stringResource(R.string.list_cancel), onClose)
-            PillButton(stringResource(R.string.list_save), { if (value.isNotBlank()) { onSave(value); onClose() } }, Modifier.focusRequester(save))
+            PillButton(stringResource(R.string.list_save), { onSave(value); onClose() }, Modifier.focusRequester(save), enabled = value.isNotBlank())
         }
     }
     FocusOnOpen(field)

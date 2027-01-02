@@ -13,6 +13,7 @@ const SYNCABLE_EXACT_KEYS = new Set([
   'live_tv_favorite_channels',
   'miniPlayerPosition',
   'miniPlayerVolume',
+  'movieReleaseAlerts',
   'movixCalendarEntries',
   'movix_intro_enabled',
   'movix_intro_seen',
@@ -59,7 +60,7 @@ export const SYNC_RETRY_MS = 60_000;
 
 // Historique et listes. Les réglages et la clé VIP n'en font pas partie : ils
 // restent sur l'appareil après une déconnexion, comme sur les télés.
-const LIBRARY_KEY_PATTERN = /^(continueWatching|custom_lists|shared_list_favorites|live_tv_favorite_channels|movixCalendarEntries|episodeReleaseAlerts|(progress|watchlist|watched|favorites?)_.+)$/;
+const LIBRARY_KEY_PATTERN = /^(continueWatching|custom_lists|shared_list_favorites|live_tv_favorite_channels|movixCalendarEntries|episodeReleaseAlerts|movieReleaseAlerts|(progress|watchlist|watched|favorites?)_.+)$/;
 
 const BLOCKED_SYNC_KEYS = new Set([
   SYNC_OUTBOX_STORAGE_KEY,
@@ -168,10 +169,12 @@ export function isSyncableStorageKey(key: string | null | undefined): key is str
   return getStorageKeySyncState(key) === 'syncable';
 }
 
+export const isLibraryStorageKey = (key: string): boolean => LIBRARY_KEY_PATTERN.test(key);
+
 /** Efface l'historique et les listes de ce navigateur, jamais ceux du compte. */
 export function clearLibrary(storage: Storage = window.localStorage) {
   Object.keys(getAllLocalStorageEntries(storage))
-    .filter((key) => LIBRARY_KEY_PATTERN.test(key))
+    .filter(isLibraryStorageKey)
     .forEach((key) => storage.removeItem(key));
 }
 

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseDateKey, toDateKey } from '../../../../src/utils/calendarEntries';
+import { localDay } from '../../../../src/utils/tvSeasons';
 import { getSagaRating, getSagaYears, stripSagaSuffix } from '../../../../src/utils/sagaInfo';
+import type { MovieAlert } from '../../../../src/types/alerts';
 import { MediaType } from '../../shared/types';
 import { limit } from '../lib/age';
-import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, ORIGINS, sagaProgress, shows, SORTS, withType, lucky } from '../lib/explore';
+import { Alert, ALERTS, alerts, ANIME_KEYWORD, calendar, discover, dueAlerts, Filter, GENRES, MOVIE_ALERTS, movieAlerts, ORIGINS, sagaProgress, shows, SORTS, withType, lucky } from '../lib/explore';
 import { current, focus } from '../lib/focus';
-import { duration, stars, t, tmdbLang } from '../lib/i18n';
+import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
+import { canWatchlist } from '../lib/marks';
 import * as nav from '../lib/nav';
-import { providers, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
+import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import * as store from '../lib/store';
@@ -21,7 +24,7 @@ const TYPES: MediaType[] = ['movie', 'tv'];
 /** Par ordre alphabétique, dans la langue de l'appli. */
 const genresOf = (type: MediaType) => GENRES[type].map((id) => ({ id, name: t(`genre_${id}`) })).sort((a, b) => a.name.localeCompare(b.name));
 const nameOf = (type: MediaType) => t(type === 'movie' ? 'nav_movies' : 'nav_series');
-const Failed = ({ title, onOk }: { title: string; onOk: () => void }) => <Message title={t(title)} body={t('error_body')} action={t('action_retry')} onOk={onOk} />;
+const Failed = ({ title, onOk }: { title: string; onOk: () => void }) => <Message title={t(title)} body={failure(title === 'topten_error')} action={t('action_retry')} onOk={onOk} />;
 
 /** « Explorer » : pages du site qui ne sont pas des rangées, plateformes, genres et origines. */
 export function ExploreScreen() {
@@ -115,17 +118,17 @@ export function SagasScreen() {
   );
 }
 /** Films d'une saga dans l'ordre de sortie : cochés s'ils sont vus, et le prochain à voir. */
-const SagaFilms = ({ films, watched, next, runtimes }: { films: Item[]; watched: number[]; next: number | null; runtimes?: { [id: number]: number } | null }) => (
+const SagaFilms = ({ films, watched, next, runtimes, current: open }: { films: Item[]; watched: number[]; next: number | null; runtimes?: { [id: number]: number } | null; current?: number }) => (
   <div class="strip" data-row data-pin data-sx="168" data-block>
     {films.map((f) => (
       <div class="nc" key={f.id}>
         <TitlePoster item={f}>
-          {watched.indexOf(f.id) >= 0 && (
+          {f.id !== open && watched.indexOf(f.id) >= 0 && (
             <span class="seen">
               <Icon name="check" />
             </span>
           )}
-          {f.id === next && <span class="next">{t('saga_next')}</span>}
+          {(f.id === open || f.id === next) && <span class="next">{t(f.id === open ? 'saga_current' : 'saga_next')}</span>}
         </TitlePoster>
         <div class="ct cut">{f.title}</div>
         <div class="cs">{[f.year, runtimes && runtimes[f.id] ? duration(runtimes[f.id]) : ''].filter(Boolean).join(' · ') || '—'}</div>
@@ -192,8 +195,8 @@ export function SagaScreen({ id }: { id: number }) {
     </div>
   );
 }
-/** Rangée de la saga sur la fiche d'un film. */
-export function SagaRow({ id, name }: { id: number; name: string }) {
+/** Rangée de la saga sur la fiche du film [film]. */
+export function SagaRow({ id, name, film }: { id: number; name: string; film: number }) {
   const s = useLoad(() => saga(id), [id, limit()]).value;
   const { watched, next } = s ? sagaProgress(s.films) : { watched: [], next: null };
   return (
@@ -206,7 +209,7 @@ export function SagaRow({ id, name }: { id: number; name: string }) {
           </span>
         )}
       </div>
-      {s && s.films.length > 1 && <SagaFilms films={s.films} watched={watched} next={next} />}
+      {s && s.films.length > 1 && <SagaFilms films={s.films} watched={watched} next={next} current={film} />}
       <div class="btns" data-row>
         <Button icon="layers" label={t('saga_open')} onOk={() => nav.open('saga', { id })} />
       </div>
@@ -282,10 +285,11 @@ export function CalendarScreen() {
   );
 }
 
-const LUCKY: { [kind: string]: [string, Filter] } = {
-  movie: ['badge_movie', { type: 'movie', minRating: 6 }],
-  tv: ['badge_tv', { type: 'tv', minRating: 6 }],
-  anime: ['surprise_anime', { type: 'tv', genres: [16], minRating: 6, keyword: ANIME_KEYWORD }],
+const ANIME = { genres: [16], minRating: 6, keyword: ANIME_KEYWORD };
+const LUCKY: { [kind: string]: [string, Filter[]] } = {
+  movie: ['badge_movie', [{ type: 'movie', minRating: 6 }]],
+  tv: ['badge_tv', [{ type: 'tv', minRating: 6 }]],
+  anime: ['surprise_anime', [{ type: 'movie', ...ANIME }, { type: 'tv', ...ANIME }]],
 };
 const shuffled = <T,>(all: T[]): T[] => all.map((x) => ({ x, at: Math.random() })).sort((a, b) => a.at - b.at).map((e) => e.x);
 /** Un titre tiré parmi les populaires, à ouvrir ou à relancer. */
@@ -304,11 +308,11 @@ export function SurpriseScreen() {
     setFailed(null);
     let error: typeof failed = null;
     if (!(pool.current[from] || []).length) {
-      const spec = discover(LUCKY[kind][1]);
+      const specs = LUCKY[kind][1].map((f) => discover(f));
       const found: Array<Item[] | null> = [];
       // Pages au hasard parmi les vingt premières ; un profil limité en a moins, d'où la première en secours.
       for (const page of shuffled(Array.from({ length: 19 }, (_x, n) => n + 2)).slice(0, 2).concat(1)) {
-        found.push(await list(spec, page).then((p) => p.items, () => null));
+        found.push(...(await Promise.all(specs.map((spec) => list(spec, page).then((p) => p.items, () => null)))));
         if (mine !== run.current) return;
         if (lucky(found).pool.length >= 30) break;
       }
@@ -354,7 +358,7 @@ export function SurpriseScreen() {
       <div class="btns" data-row>
         <Button auto icon="dice" label={t('surprise_again')} onOk={draw} />
         {pick && <Button icon="info" label={t('action_open')} onOk={() => openItem(pick)} />}
-        {pick && <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', pick)} />}
+        {pick && canWatchlist(pick) && <Button icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => shelves.toggle('watchlist', pick)} />}
         <i class="sep" />
         {Object.keys(LUCKY).map((k) => (
           <Chip key={k} label={t(LUCKY[k][0])} on={k === kind} onOk={() => setKind(k)} />
@@ -433,21 +437,41 @@ export function DiscoverScreen({ filter }: { filter?: Filter }) {
   );
 }
 
-const BANNER_MS = 8000;
+export const BANNER_MS = 8000;
 /** Alertes à montrer aujourd’hui, affichées quelques secondes ; jamais par-dessus une lecture ou le choix du profil. */
 export function AlertBanner() {
   store.useStore();
-  const [shown, setShown] = useState<Alert[]>([]);
+  const [shown, setShown] = useState<Array<Alert | MovieAlert>>([]);
   const top = nav.top();
   const active = !!top && ['player', 'channel', 'trailer', 'profiles', 'link'].indexOf(top.name) < 0;
+  // Télé laissée allumée : relu aussi au changement de jour.
+  const [today, setToday] = useState(localDay());
+  useEffect(() => {
+    const timer = setInterval(() => setToday(localDay()), 60000);
+    return () => clearInterval(timer);
+  }, []);
   // Relu quand la synchro apporte les alertes posées ailleurs.
   useEffect(() => {
     if (!active || shown.length) return;
-    const all = alerts();
-    const { due, next } = dueAlerts(all);
-    if (due.length || Object.keys(next).length !== Object.keys(all).length) store.setJson(ALERTS, next);
-    setShown(due);
-  }, [active, store.get(ALERTS)]);
+    let alive = true;
+    refreshAlertDates().then((fresh) => {
+      if (!alive) return;
+      const all = { ...alerts(), ...movieAlerts() };
+      const { due, next } = dueAlerts<Alert | MovieAlert>(all, new Date(), fresh);
+      const keep = (key: string, ids: string[]) => {
+        const kept = ids.filter((id) => id in next);
+        if (kept.length !== ids.length || due.some((a) => ids.indexOf(a.id) >= 0)) store.setJson(key, Object.fromEntries(kept.map((id) => [id, next[id]])));
+      };
+      const films = Object.keys(movieAlerts());
+      const episodes = Object.keys(alerts());
+      keep(ALERTS, episodes);
+      keep(MOVIE_ALERTS, films);
+      setShown(due);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [active, shown.length, store.get(ALERTS), store.get(MOVIE_ALERTS), today]);
   useEffect(() => {
     if (!shown.length) return;
     const timer = setTimeout(() => setShown([]), BANNER_MS);
@@ -456,10 +480,11 @@ export function AlertBanner() {
   const a = shown[0];
   if (!a || !active) return null;
   const more = shown.length - 1;
+  const when = outOn(a.airDate!.slice(0, 10));
   return (
     <div class="alrt">
       <Icon name="bell" />
-      {t(more > 1 ? 'alert_due_more' : more ? 'alert_due_one' : 'alert_due', a.showName, a.season, a.episode, outOn(a.airDate.slice(0, 10)), more)}
+      {('movieId' in a ? t(`alert_due_${a.release}`, a.title, when) : t('alert_due', a.showName, a.season, a.episode, when)) + (more > 1 ? t('alert_due_and_more', more) : more ? t('alert_due_and_one') : '')}
     </div>
   );
 }

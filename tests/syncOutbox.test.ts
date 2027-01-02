@@ -159,7 +159,7 @@ test('longue coupure : la file repart par paquets que le serveur accepte', async
 const library = {
   ...Object.fromEntries(deconnexion.logout.map(({ key, value }) => [key, JSON.stringify(value)])),
   custom_lists: '[]', shared_list_favorites: '[]', live_tv_favorite_channels: '[]', movixCalendarEntries: '[]',
-  episodeReleaseAlerts: '[]', favorite_movie: '[]', favorites_tv: '[]',
+  episodeReleaseAlerts: '[]', movieReleaseAlerts: '{}', favorite_movie: '[]', favorites_tv: '[]',
 };
 const settings = { settings_disable_history: 'true', user_language: 'fr' };
 const vip = { access_code: 'fictif', access_code_expires: 'never', is_vip: 'true' };
@@ -178,8 +178,10 @@ test('déconnexion : tout part au compte, puis l’historique et les listes sont
     s.list(1, 2);
     await sendPendingSync();
     assert.deepEqual(s.received(), ['arrayAdd 2']);
+    s.storage.setItem('movix_continue_hidden', '{"p1:tv:1399":1}');
     endSession();
     await s.wait(20_000);
+    assert.equal(s.storage.getItem('movix_continue_hidden'), null);
     assert.deepEqual(kept(s.storage, library), []);
     assert.deepEqual(kept(s.storage, settings), Object.keys(settings));
     assert.deepEqual(kept(s.storage, vip), []);

@@ -1,4 +1,4 @@
-// Grille d'affiches des onglets « À voir », « Favoris » et « Déjà vu ».
+// Grille d'affiches des onglets « À voir », « Favoris » et « Vu ».
 // Une série s'ouvre sur place : son panneau d'épisodes prend toute la
 // largeur sous sa rangée (grid-flow-row-dense remonte les affiches
 // suivantes dans les trous de la rangée).
@@ -86,6 +86,7 @@ export default function LibraryGrid({ items, listType, onRemove }: LibraryGridPr
     return dateFormat.format(time);
   };
 
+  if (isFiltering && visible.length === 0) return <p role="status" className="py-12 text-[15px] text-white/60">{t('common.loading')}</p>;
   if (hiddenByAge) return <p className="py-12 text-[15px] text-white/60">{t('ageBlocked.library')}</p>;
 
   return (

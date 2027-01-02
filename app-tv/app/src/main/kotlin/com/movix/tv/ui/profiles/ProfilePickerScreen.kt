@@ -137,7 +137,6 @@ fun ProfilePickerScreen(onDone: () -> Unit, onBack: () -> Unit, modifier: Modifi
         else -> PickerView.LIST
     }
     val currentId = account?.profileId
-    val defaultName = stringResource(R.string.profiles_new_default_name)
 
     val tileRequesters = remember { mutableMapOf<String, FocusRequester>() }
     fun requesterFor(id: String): FocusRequester = tileRequesters.getOrPut(id) { FocusRequester() }
@@ -196,8 +195,8 @@ fun ProfilePickerScreen(onDone: () -> Unit, onBack: () -> Unit, modifier: Modifi
 
     fun choose(p: LinkedProfile) {
         if (switching) return
-        if (p.id == currentId) { onDone(); return }
-        gate.ask(parental.guards(account?.ageRestriction, AgeRules.profileLimit(p.ageRestriction))) { switchTo(p) }
+        if (p.id == currentId) { onBack(); return }
+        gate.ask(parental.guards(account?.ageRestriction, AgeRules.profileLimit(p.ageRestriction)), R.string.parental_less_limited) { switchTo(p) }
     }
 
     /** Déjà en gestion, le code a été donné à l'ouverture. */
@@ -224,7 +223,7 @@ fun ProfilePickerScreen(onDone: () -> Unit, onBack: () -> Unit, modifier: Modifi
         error = null
         editorFocus = EditorFocus.ENTRY
         // Un avatar que les autres profils n'ont pas, proposé d'office : on peut le changer.
-        draft = ProfileDraft(null, defaultName, ProfileRules.newProfileAvatar(profiles.map { it.avatar }), limit = 0)
+        draft = ProfileDraft.new(profiles.map { it.avatar })
     }
 
     fun setManaging(on: Boolean) {
@@ -233,13 +232,13 @@ fun ProfilePickerScreen(onDone: () -> Unit, onBack: () -> Unit, modifier: Modifi
         // Ouvert en mode gestion (depuis les réglages) : « Terminé » referme l'écran.
         if (!on && startManaging) { onBack(); return }
         managing = on
-        focusList(if (on) ListFocus.Default else ListFocus.Manage)
+        focusList(ListFocus.Manage)
     }
 
     fun save() {
         val d = draft ?: return
         if (busy != null) return
-        if (ProfileRules.profileName(d.name) == null) { error = R.string.profiles_new_name_empty; return }
+        if (ProfileRules.profileName(d.name) == null) return
         val original = d.original
         error = null
         busy = if (original == null) R.string.profiles_new_creating else R.string.profiles_saving
@@ -489,7 +488,7 @@ private fun ProfileList(
     onAdd: () -> Unit,
 ) {
     when {
-        loading -> Loading()
+        loading -> Loading(stringResource(R.string.profiles_loading))
         failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.profiles_error), style = MovixType.Body.copy(color = MovixColors.Error))
             Spacer(Modifier.height(14.dp))

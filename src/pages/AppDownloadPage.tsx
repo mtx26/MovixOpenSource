@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +38,7 @@ const features = [
   {
     icon: <Wifi className="w-6 h-6" />,
     title: 'Toujours connecté',
-    desc: 'Accédez à vos films, séries et animés en un clic depuis votre écran d\'accueil.',
+    desc: 'Accède à tes films, séries et animés en un clic depuis ton écran d\'accueil.',
     color: '#ef4444',
   },
   {
@@ -49,7 +50,7 @@ const features = [
   {
     icon: <Smartphone className="w-6 h-6" />,
     title: 'Optimisé mobile',
-    desc: 'Interface pensée pour le tactile, lecture vidéo adaptée à votre appareil.',
+    desc: 'Interface pensée pour le tactile, lecture vidéo adaptée à ton appareil.',
     color: '#ef4444',
   },
 ];
@@ -57,23 +58,23 @@ const features = [
 const androidSteps = [
   {
     step: 1,
-    title: 'Téléchargez le fichier APK',
-    desc: 'Cliquez sur le bouton de téléchargement ci-dessous pour récupérer movix-android.apk.',
+    title: 'Télécharge le fichier APK',
+    desc: 'Clique sur le bouton de téléchargement ci-dessous pour récupérer movix-android.apk.',
   },
   {
     step: 2,
-    title: 'Autorisez l\'installation',
-    desc: 'Dans les paramètres Android, autorisez l\'installation depuis des sources inconnues pour votre navigateur.',
+    title: 'Autorise l\'installation',
+    desc: 'Dans les paramètres Android, autorise l\'installation depuis des sources inconnues pour ton navigateur.',
   },
   {
     step: 3,
-    title: 'Ouvrez le fichier téléchargé',
-    desc: 'Depuis vos téléchargements ou la notification, appuyez sur l\'APK pour lancer l\'installation.',
+    title: 'Ouvre le fichier téléchargé',
+    desc: 'Depuis tes téléchargements ou la notification, appuie sur l\'APK pour lancer l\'installation.',
   },
   {
     step: 4,
-    title: 'Profitez de Movix',
-    desc: 'L\'icône Movix apparaît sur votre écran d\'accueil, prête à être utilisée.',
+    title: 'Profite de Movix',
+    desc: 'L\'icône Movix apparaît sur ton écran d\'accueil, prête à être utilisée.',
   },
 ];
 
@@ -95,7 +96,7 @@ const AppDownloadPage: React.FC = () => {
       borderColor="rgba(255, 255, 255, 0.12)"
       className="min-h-screen bg-black text-white"
     >
-      <div className="container mx-auto px-4 sm:px-6 py-8 sm:py-12 relative z-10 h-full overflow-y-auto">
+      <div className={`${DETAILS_GRID} py-8 sm:py-12 relative z-10 h-full overflow-y-auto`}>
         <Link
           to="/"
           className="inline-flex items-center text-white opacity-50 hover:opacity-100 transition-opacity mb-8"
@@ -113,9 +114,9 @@ const AppDownloadPage: React.FC = () => {
             <div className="inline-flex items-center justify-center p-3 bg-white/10 rounded-full mb-4 ring-1 ring-white/20">
               <Smartphone className="w-8 h-8 text-red-500" />
             </div>
-            <h1 className="flex flex-col gap-2 text-4xl md:text-6xl font-black tracking-tight mb-4 pb-4">
+            <h1 className="flex flex-col gap-2 text-3xl md:text-5xl font-bold tracking-tight mb-4 pb-4">
               <ShinyText
-                text="Movix dans votre poche"
+                text="Movix dans ta poche"
                 speed={3}
                 color="#ffffff"
                 shineColor="#ef4444"
@@ -130,7 +131,7 @@ const AppDownloadPage: React.FC = () => {
               />
             </h1>
             <BlurText
-              text="Téléchargez l'application Movix et profitez de tous vos contenus préférés directement depuis votre smartphone."
+              text="Télécharge l'application Movix et profite de tous tes contenus préférés directement depuis ton smartphone."
               delay={150}
               className="text-lg text-white/60 max-w-2xl mx-auto justify-center"
             />
@@ -146,13 +147,13 @@ const AppDownloadPage: React.FC = () => {
         >
           <motion.div variants={itemVariants}>
             <AnimatedBorderCard
-              highlightColor="34 197 94"
+              highlightColor="220 38 38"
               backgroundColor="10 10 10"
               className="p-6 sm:p-8 h-full flex flex-col"
             >
               <div className="flex items-center gap-3 mb-5">
-                <div className="p-2.5 rounded-xl bg-green-500/10 ring-1 ring-green-500/30">
-                  <Smartphone className="w-6 h-6 text-green-400" />
+                <div className="p-2.5 rounded-xl bg-white/10 ring-1 ring-white/10">
+                  <Smartphone className="w-6 h-6 text-red-400" />
                 </div>
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/35">
@@ -162,7 +163,7 @@ const AppDownloadPage: React.FC = () => {
                 </div>
               </div>
               <p className="text-white/55 text-sm leading-relaxed mb-6">
-                Installez Movix sur votre appareil Android en téléchargeant directement
+                Installe Movix sur ton appareil Android en téléchargeant directement
                 le fichier APK officiel. Rapide, léger et sans compte obligatoire.
               </p>
               <div className="flex flex-wrap gap-2 mb-6">
@@ -170,11 +171,11 @@ const AppDownloadPage: React.FC = () => {
                   <Puzzle className="w-3.5 h-3.5" />
                   Extension intégrée
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-white/10 text-white/80 border border-white/20">
                   <CheckCircle className="w-3.5 h-3.5" />
                   Gratuit
                 </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1 rounded-full bg-white/10 text-white/80 border border-white/20">
                   <CheckCircle className="w-3.5 h-3.5" />
                   Android 7+
                 </span>
@@ -263,7 +264,7 @@ const AppDownloadPage: React.FC = () => {
               <div className="flex-shrink-0">
                 <div className="relative">
                   <div className="absolute inset-0 bg-white/10 blur-2xl rounded-full" />
-                  <div className="relative p-4 rounded-2xl bg-white/10 ring-1 ring-white/20">
+                  <div className="relative p-4 rounded-xl bg-white/10 ring-1 ring-white/20">
                     <Puzzle className="w-10 h-10 text-red-400" />
                   </div>
                 </div>
@@ -274,18 +275,18 @@ const AppDownloadPage: React.FC = () => {
                 </h3>
                 <p className="text-white/55 text-sm sm:text-base leading-relaxed">
                   Pas besoin d'installer quoi que ce soit en plus : l'extension est
-                  embarquée nativement dans l'app Android pour vous offrir une
+                  embarquée nativement dans l'app Android pour t'offrir une
                   expérience décuplée.
                 </p>
               </div>
               <div className="flex flex-row md:flex-col gap-3 w-full md:w-auto md:min-w-[180px]">
-                <div className="flex-1 md:flex-none flex items-center gap-3 p-3 rounded-xl bg-green-500/10 border border-green-500/20">
-                  <div className="p-1.5 rounded-lg bg-green-500/20">
-                    <Plus className="w-4 h-4 text-green-400" strokeWidth={3} />
+                <div className="flex-1 md:flex-none flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10">
+                  <div className="p-1.5 rounded-lg bg-white/10">
+                    <Plus className="w-4 h-4 text-red-400" strokeWidth={3} />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-white leading-tight">de lecteurs</p>
-                    <p className="text-[11px] text-green-400/80 leading-tight">plus de sources</p>
+                    <p className="text-[11px] text-white/60 leading-tight">plus de sources</p>
                   </div>
                 </div>
                 <div className="flex-1 md:flex-none flex items-center gap-3 p-3 rounded-xl bg-white/10 border border-white/10">
@@ -313,7 +314,7 @@ const AppDownloadPage: React.FC = () => {
               Pourquoi utiliser l'application ?
             </h2>
             <p className="text-white/50 max-w-2xl mx-auto">
-              Une expérience optimisée pour votre appareil mobile, avec toutes les
+              Une expérience optimisée pour ton appareil mobile, avec toutes les
               fonctionnalités de Movix à portée de main.
             </p>
           </div>
@@ -357,7 +358,7 @@ const AppDownloadPage: React.FC = () => {
               Comment installer sur Android ?
             </h2>
             <p className="text-white/50 max-w-xl mx-auto">
-              Suivez ces quelques étapes simples pour installer Movix sur votre appareil.
+              Suis ces quelques étapes simples pour installer Movix sur ton appareil.
             </p>
           </div>
 
@@ -395,7 +396,7 @@ const AppDownloadPage: React.FC = () => {
                 Télécharger movix-android.apk
               </a>
               <p className="mt-3 text-xs text-white/30 text-center">
-                Si votre navigateur bloque le téléchargement, autorisez-le manuellement
+                Si ton navigateur bloque le téléchargement, autorise-le manuellement
                 dans les paramètres.
               </p>
             </div>
@@ -416,8 +417,8 @@ const AppDownloadPage: React.FC = () => {
             <Smartphone className="w-10 h-10 text-red-500 mx-auto mb-4" />
             <h3 className="text-xl font-bold text-white mb-2">Prêt à installer Movix ?</h3>
             <p className="text-white/50 text-sm mb-6 max-w-md mx-auto">
-              Téléchargez l'application Android dès maintenant et profitez d'une
-              expérience optimale sur votre smartphone.
+              Télécharge l'application Android dès maintenant et profite d'une
+              expérience optimale sur ton smartphone.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
@@ -430,7 +431,7 @@ const AppDownloadPage: React.FC = () => {
               </a>
               <Link
                 to="/"
-                className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-white/20 hover:border-white/40 text-white hover:bg-white/10 px-5 text-sm font-semibold transition-all duration-200 active:scale-95"
+                className="inline-flex h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-[14px] border border-white/20 hover:border-white/40 text-white hover:bg-white/10 px-5 text-sm font-semibold transition-all duration-200 active:scale-95"
               >
                 <ArrowLeft className="w-4 h-4 flex-shrink-0" />
                 Retour à l'accueil

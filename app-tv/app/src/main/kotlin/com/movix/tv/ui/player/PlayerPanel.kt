@@ -159,7 +159,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
             if (page != PanelPage.MAIN) {
                 SubPanel(
                     context.getString(page.title), options(c, page, context, onClose, onPage, style),
-                    Modifier.width(320.dp).background(MovixColors.Panel.copy(alpha = 0.97f))
+                    Modifier.width(320.dp).background(MovixColors.Panel)
                         .onPreviewKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (e.key) {
@@ -173,7 +173,7 @@ fun PlayerPanel(c: PlayerController, page: PanelPage, onPage: (PanelPage) -> Uni
             }
             MainPanel(
                 c, page, onPage, requesters, style,
-                Modifier.width(300.dp).background(MovixColors.Panel.copy(alpha = 0.97f))
+                Modifier.width(300.dp).background(MovixColors.Panel)
                     .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && page == PanelPage.MAIN) { onClose(); true } else false },
             )
         }
@@ -218,7 +218,7 @@ private fun OptRow(title: String, value: String, selected: Boolean, onClick: () 
     val focused by source.collectIsFocusedAsState()
     val bg = when {
         focused -> MovixColors.Text
-        selected -> Color.White.copy(alpha = 0.1f)
+        selected -> MovixColors.Chip
         else -> Color.Transparent
     }
     Row(
@@ -283,7 +283,7 @@ private fun SourceRow(o: Option, modifier: Modifier) {
     val focused by source.collectIsFocusedAsState()
     val bg = when {
         focused -> MovixColors.Text
-        o.selected || o.opened -> Color.White.copy(alpha = 0.08f)
+        o.selected || o.opened -> MovixColors.Chip
         else -> Color.Transparent
     }
     val fg = when {
@@ -365,7 +365,7 @@ private fun options(
         val deviceList = c.deviceRows()
         listOf(qualityCheckOption(c, results, context)) + serverSources.mapIndexed { i, s ->
             Option(
-                s.label, sourceSubtitle(s, context.getString(R.string.player_native), results[s.id], context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
+                s.label, sourceSubtitle(s, context.getString(if (s.id in c.extractFailed) R.string.player_quality_down else R.string.player_native), results[s.id], context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
                 group = if (i == 0) server else null,
                 key = "server:${s.id}",
                 badge = bestBadge.takeIf { s.id in best },
@@ -377,7 +377,7 @@ private fun options(
             val note = context.getString(
                 when {
                     extracting -> R.string.player_extracting_short
-                    !s.playable && s.id in c.extractFailed -> R.string.player_quality_down
+                    s.id in c.extractFailed -> R.string.player_quality_down
                     else -> R.string.player_device_soon
                 },
             )
@@ -467,7 +467,7 @@ private fun options(
 }
 
 private val STYLE_SIZES = listOf(75, 100, 125, 150, 200)
-private val STYLE_BACKGROUNDS = listOf(0, 25, 45, 75)
+private val STYLE_BACKGROUNDS = listOf(0, 25, 40, 75)
 
 private fun percentLabel(v: Int, context: android.content.Context): String = context.getString(R.string.player_st_percent, v)
 
@@ -491,8 +491,7 @@ private fun outlineLabel(on: Boolean, context: android.content.Context): String 
     context.getString(if (on) R.string.player_st_outline_on else R.string.player_st_outline_off)
 
 /**
- * « Multi, HD, VF, lecture native » : le groupe du site d'abord (le site range
- * ses lecteurs par groupe). Après « Vérifier la qualité » ([result]), la
+ * « VF · HD · Multi · lecture native », même ordre sur les trois télés. Après « Vérifier la qualité » ([result]), la
  * qualité mesurée (« 1080p », même étiquette que le lecteur) remplace celle
  * annoncée par le serveur, et l'état de la sonde remplace [tail].
  */
@@ -507,7 +506,7 @@ private fun sourceSubtitle(s: PlaybackSource, tail: String, result: QualityResul
         result == QualityResult.Unknown || (rating != null && rating.height == null) -> context.getString(R.string.player_quality_unknown)
         else -> null
     }
-    return listOfNotNull(s.provider.label.takeUnless { s.extracted }, quality, s.langLabel, note ?: tail).distinct().joinToString(", ")
+    return listOfNotNull(s.langLabel, quality, s.provider.label.takeUnless { s.extracted }, note ?: tail).distinct().joinToString(" · ")
 }
 
 /**

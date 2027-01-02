@@ -2,6 +2,7 @@ import { Spinner } from '@/components/profile/ui';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import { CHOICE_BADGE, CHOICE_OFF, CHOICE_ON } from './playerChoice';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Select } from '@/components/ui/select';
 import { LiquidPopover } from '@/components/header/liquidMenu';
 import PlayPauseIcon from '@/components/PlayPauseIcon';
 import { getFrembedBase } from '../utils/frembedConfig';
@@ -224,6 +225,8 @@ import { translateSubtitleTexts } from '../services/subtitles/translate.ts';
 import { getEmbeddedSubtitleContent, getEmbeddedSubtitleTracks, type EmbeddedSubtitleTrack } from '../utils/embeddedSubtitles.ts';
 import { audioLanguageOf, pickAutoEmbeddedSubtitle } from '../utils/autoEmbeddedSubtitle.ts';
 import { type AutoTrack, pickAutoAudio, pickAutoSubtitle } from '../utils/autoTracks.ts';
+import { numberedEpisode, formatSpeed } from '../utils/playerText.ts';
+import { getPlaybackLanguages, wantedSubtitle } from '../utils/playbackLanguages.ts';
 import { isVostfrSource } from '../utils/sourceQuality.ts';
 import { displayLanguageName, resolveLanguageCode } from '../utils/languageAliases.ts';
 import { bitmapCueUrl, bitmapCuesToWebVtt, nextBitmapFrame } from '../utils/bitmapSubtitles.ts';
@@ -523,7 +526,7 @@ const SourceQualityMeta = ({ qualityLabel, isActive = false }: { qualityLabel: s
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="pointer-events-none absolute left-0 top-full z-[120] mt-2 w-64 rounded-lg border border-white/10 bg-black px-3 py-2 text-left text-[10px] leading-relaxed text-gray-100 shadow-2xl"
+            className="pointer-events-none absolute left-0 top-full z-[120] mt-2 w-64 rounded-lg border border-white/10 bg-gray-800 px-3 py-2 text-left text-xs leading-relaxed text-white shadow-xl"
           >
             {t('watch.estimatedBitrateTooltip')}
           </motion.span>
@@ -1071,6 +1074,8 @@ interface HLSPlayerProps {
   fullscreenTarget?: 'player' | 'page';
 
   onShowSources?: () => void; // Callback to show sources menu
+  /** Liste d'épisodes de la page ouverte : le décompte « À suivre » s'arrête. */
+  episodesMenuOpen?: boolean;
   autoFallbackGuard?: HlsAutoFallbackGuard;
 
   /**
@@ -1314,6 +1319,7 @@ const HLSPlayer = forwardRef<HLSPlayerRef, HLSPlayerProps>(({
   onPlayerSeeked,
   onPlayerEnded,
   onShowSources,
+  episodesMenuOpen = false,
   priorityCategory,
   autoFallbackGuard,
 }, ref) => {
@@ -1589,6 +1595,18 @@ const [, setIsBuffering] = useState(false);
   const sourceTimeoutRef = useRef<NodeJS.Timeout | null>(null); // Timeout ref for automatic source switching
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<'quality' | 'subtitles' | 'audio' | 'style' | 'format' | 'speed' | 'progression' | 'enhancer' | 'oled'>('quality'); // Add 'progression', 'enhancer', 'oled'
+  /** Plus rien à essayer : la personne choisit elle-même. */
+  const openSourcesMenu = useCallback(() => {
+    setIsLoading(false);
+    setIsBuffering(false);
+    setHasFatalPlaybackError(true);
+    if (onShowSourcesRef.current) {
+      onShowSourcesRef.current();
+    } else {
+      setSettingsTab('quality');
+      setShowSettings(true);
+    }
+  }, []);
   const requestHlsFallback = useCallback((
     performFallback?: () => void,
     originatingSource = src,
@@ -1599,15 +1617,7 @@ const [, setIsBuffering] = useState(false);
     );
     if (decision === 'stale') return decision;
     if (decision === 'limit-reached') {
-      setIsLoading(false);
-      setIsBuffering(false);
-      setHasFatalPlaybackError(true);
-      if (onShowSourcesRef.current) {
-        onShowSourcesRef.current();
-      } else {
-        setSettingsTab('quality');
-        setShowSettings(true);
-      }
+      openSourcesMenu();
       return decision;
     }
 
@@ -1617,7 +1627,7 @@ const [, setIsBuffering] = useState(false);
       handleHlsErrorRef.current?.();
     }
     return decision;
-  }, [resolvedAutoFallbackGuard, src]);
+  }, [openSourcesMenu, resolvedAutoFallbackGuard, src]);
 
   useEffect(() => {
     if (src.trim()) {
@@ -2220,7 +2230,6 @@ const [, setIsBuffering] = useState(false);
   // `?? 1` au lieu de `|| 1` : sinon un épisode spécial (seasonNumber === 0, falsy) tombait
   // par défaut sur S1 dans le menu d'épisodes interne — cassait la sélection courante en S0.
   const [selectedSeasonNumber, setSelectedSeasonNumber] = useState(seasonNumber ?? 1);
-  const [showSeasonDropdown, setShowSeasonDropdown] = useState(false);
   const [episodesBySeasons, setEpisodesBySeasons] = useState<{ [key: number]: EpisodeInfo[] }>({});
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
 
@@ -3951,7 +3960,7 @@ const [, setIsBuffering] = useState(false);
       video.addEventListener('error', handleNativeError);
       const cleanupAudio = observeNativeAudioTracks(
         video,
-        () => hlsAudioPreferences.get(contentQualityKey) ?? null,
+        () => hlsAudioPreferences.get(contentQualityKey) ?? (playingVostfrRef.current ? null : { language: getPlaybackLanguages().audio, name: '' }),
         (tracks, selectedIndex) => {
           audioTracksSrcRef.current = src;
           setAudioTracks(tracks);
@@ -4221,10 +4230,10 @@ const [, setIsBuffering] = useState(false);
         setAudioTracks(audioTracksList);
 
         const rememberedAudio = hlsAudioPreferences.get(contentQualityKey) || null;
-        // Sans choix fait à la main, seule une VOSTFR change le son du flux : elle garde celui d'origine.
-        const restoredAudioIndex = !rememberedAudio && playingVostfrRef.current
-          ? pickAutoAudio(tracks.map(track => audioLanguageOf(track.lang)), 'fr', true)
-          : selectAudioTrackIndex(tracks, rememberedAudio);
+        // Sans choix fait à la main : la langue réglée ; une VOSTFR garde le son d'origine.
+        const restoredAudioIndex = rememberedAudio
+          ? selectAudioTrackIndex(tracks, rememberedAudio)
+          : pickAutoAudio(tracks.map(track => audioLanguageOf(track.lang)), getPlaybackLanguages().audio, playingVostfrRef.current);
         if (restoredAudioIndex >= 0) {
           hls.audioTrack = restoredAudioIndex;
           setCurrentAudioTrack(restoredAudioIndex);
@@ -5266,6 +5275,12 @@ const [, setIsBuffering] = useState(false);
       }
     }
     setLoadingSubtitle(true);
+    // Répliques prêtes pour le <video> ; un fichier sans réplique ne s'affiche pas.
+    const showText = (trackEl: HTMLTrackElement, text: string) => {
+      const vtt = subtitleTextToWebVtt(text);
+      if (!vtt.includes('-->')) throw new Error('Empty subtitle file');
+      trackEl.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+    };
     try {
       const video = videoRef.current;
 
@@ -5289,11 +5304,8 @@ const [, setIsBuffering] = useState(false);
       // Le registre de providers garantit une URL non vide sur chaque piste.
       const downloadLink = sub.url;
       if (embeddedContent) {
-        trackEl.src = URL.createObjectURL(
-          new Blob([subtitleTextToWebVtt(embeddedContent)], { type: 'text/vtt' }),
-        );
+        showText(trackEl, embeddedContent);
       } else if (downloadLink) {
-        try {
           // Download and extract the .gz file locally using PAKO
           // Uqload sert ses VTT en CORS simple : un en-tête ajouté forcerait
           // une requête OPTIONS que son serveur ne gère pas.
@@ -5316,9 +5328,7 @@ const [, setIsBuffering] = useState(false);
           if (sub.encoding !== 'gzip' || buffer.length < 2 || buffer[0] !== 0x1f || buffer[1] !== 0x8b) {
             // Texte direct : conversion deleguee au helper partage.
             const srtContent = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
-            trackEl.src = URL.createObjectURL(
-              new Blob([subtitleTextToWebVtt(srtContent)], { type: 'text/vtt' }),
-            );
+            showText(trackEl, srtContent);
             break subtitleDecoding;
           }
 
@@ -5371,21 +5381,8 @@ const [, setIsBuffering] = useState(false);
           // Conversion SRT -> WebVTT deleguee au helper partage : il gere le
           // BOM, les retours chariot Windows, les octets nuls, les numeros de
           // cue et l'echappement des lignes de controle WebVTT.
-          srtContent = srtContent.replace(/\r\n/g, '\n').trim();
-          const vttContent = subtitleTextToWebVtt(srtContent);
-
-          const blob = new Blob([vttContent], { type: 'text/vtt' });
-          const objUrl = URL.createObjectURL(blob);
-          trackEl.src = objUrl;
-
-          console.log('Successfully extracted and converted subtitle using PAKO');
+          showText(trackEl, srtContent);
           }
-        } catch (err) {
-          console.error('Failed to fetch/extract external subtitle with PAKO:', err);
-          // Repli : pointer le <track> directement sur l'URL d'origine
-          // (peut etre bloque par CORS).
-          trackEl.src = downloadLink;
-        }
       }
 
       if (!wanted()) return;
@@ -5440,6 +5437,10 @@ const [, setIsBuffering] = useState(false);
       setTimeout(poll, 150);
     } catch (err) {
       console.error('Error loading external subtitle', err);
+      if (wanted()) {
+        handleSubtitleChange('off');
+        playerNotice(t('watch.subtitleLoadFailed'));
+      }
     } finally {
       setLoadingSubtitle(false);
     }
@@ -5459,7 +5460,7 @@ const [, setIsBuffering] = useState(false);
   // (son étranger → français complets). Uqload : sa piste « default ».
   const autoEmbeddedSubtitle = (): EmbeddedSubtitleTrack | null => {
     const audioAware = embeddedSubtitleTracks.some(track => track.provider === 'vodix');
-    return pickAutoEmbeddedSubtitle(embeddedSubtitleTracks, audioAware ? playingAudioLanguageRef.current : null, playingVostfr);
+    return pickAutoEmbeddedSubtitle(embeddedSubtitleTracks, audioAware ? playingAudioLanguageRef.current : null, playingVostfr, wantedSubtitle(playingAudioLanguageRef.current, playingVostfr));
   };
 
   // Pistes du lecteur de l'hébergeur (Uqload, Vodix) : toutes ajoutées comme
@@ -5578,7 +5579,7 @@ const [, setIsBuffering] = useState(false);
       return index < 0 ? [] : [{ lang: audioLanguageOf(track.lang || track.name), forced: track.forced, isDefault: track.default, selection: `internal:${index}` }];
     });
     const found = pickAutoSubtitle<Candidate>({
-      wanted: subtitlesTurnedOff ? 'off' : null,
+      wanted: subtitlesTurnedOff ? 'off' : wantedSubtitle(playingAudioLanguage, playingVostfr),
       audio: playingAudioLanguage,
       vostfr: playingVostfr,
       source: stream,
@@ -6537,7 +6538,6 @@ const [, setIsBuffering] = useState(false);
     setShowVolumeSlider(false);
     setShowCastMenu(false);
     setShowInternalEpisodesMenu(false);
-    setShowSeasonDropdown(false);
     setShowStreamInfo(false);
     setShowShortcutsHelp(false);
   }, [clearControlsTimeout]);
@@ -7947,7 +7947,7 @@ const [, setIsBuffering] = useState(false);
       // Check if duration is valid before seeking
       if (video.duration && isFinite(video.duration) && video.duration > 0) {
         // Use initialTime prop if provided and valid
-        if (initialTime && initialTime > 0 && initialTime < video.duration - 30) {
+        if (initialTime && initialTime > 0 && initialTime < video.duration * 0.95) {
           console.log(`[loadProgress] Seeking to initialTime prop: ${initialTime}`);
           seekVideoSafely(video, initialTime);
         } else {
@@ -7959,7 +7959,7 @@ const [, setIsBuffering] = useState(false);
               // Un épisode arrêté dans le générique est un épisode terminé : le
               // reprendre à cet endroit relancerait chaque revisionnage dans les
               // dernières secondes. Même seuil de 95 % que la fiche film.
-              if (progress.position < video.duration - 30 && progress.position < video.duration * 0.95) {
+              if (progress.position < video.duration * 0.95) {
                 console.log(`[loadProgress] Seeking to saved localStorage position: ${progress.position}`);
                 seekVideoSafely(video, progress.position);
               } else {
@@ -9066,7 +9066,7 @@ const [, setIsBuffering] = useState(false);
       switch (key) {
         case '>': // Shift+> = Accélérer
           e.preventDefault();
-          handlePlaybackSpeedChange(Math.min(3, playbackSpeed + 0.25));
+          handlePlaybackSpeedChange(Math.min(2, playbackSpeed + 0.25));
           return;
         case '<': // Shift+< = Ralentir
           e.preventDefault();
@@ -9074,7 +9074,7 @@ const [, setIsBuffering] = useState(false);
           return;
         case '+': // Accélérer
           e.preventDefault();
-          handlePlaybackSpeedChange(Math.min(3, playbackSpeed + 0.25));
+          handlePlaybackSpeedChange(Math.min(2, playbackSpeed + 0.25));
           return;
         case '-': // Ralentir
           e.preventDefault();
@@ -9290,6 +9290,10 @@ const [, setIsBuffering] = useState(false);
       : null
   ), [nextEpisode, t]);
 
+  // Sans titre, « S1 É2 » le remplace au lieu de laisser une ligne vide.
+  const nextEpisodeTitle = nextEpisode?.name || nextEpisodeEyebrow || '';
+  const nextEpisodeKicker = nextEpisode?.name ? nextEpisodeEyebrow : null;
+
   const nextEpisodeMeta = useMemo(() => (
     nextEpisode?.vote_average ? `${formatRating(nextEpisode.vote_average, i18n.language)}/10` : null
   ), [nextEpisode?.vote_average, i18n.language]);
@@ -9380,7 +9384,8 @@ const [, setIsBuffering] = useState(false);
   const handleHlsError = (): boolean => {
     const next = nextFallbackSource(fallbackSources, resolvedAutoFallbackGuard.hasFailed);
     if (!next) {
-      onError?.();
+      if (onError) onError();
+      else openSourcesMenu();
       return false;
     }
     playerNotice(t('watch.sourceFailed'));
@@ -11735,7 +11740,7 @@ const [, setIsBuffering] = useState(false);
                   toast.error(t('watch.castCopyLogsFailed'));
                 }
               }}
-              className="relative z-30 mx-auto mt-2 min-h-11 flex-none rounded-lg border border-white/30 bg-black/80 px-4 py-2 text-sm font-semibold text-white hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="relative z-30 mx-auto mt-2 min-h-11 flex-none rounded-[14px] border border-white/30 bg-black/80 px-4 py-2 text-sm font-semibold text-white hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               {t('watch.castCopyLogs')}
             </button>
@@ -11783,7 +11788,7 @@ const [, setIsBuffering] = useState(false);
                     setCastCurrentTime(target);
                     void runCastCommand(() => castController.seekTo(target));
                   }}
-                  className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-black/50 px-3 text-xs font-semibold text-white shadow-lg transition-colors duration-200 hover:border-white/50 hover:bg-black/70 sm:px-4 sm:text-sm"
+                  className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-[14px] border border-white/30 bg-black/50 px-3 text-xs font-semibold text-white shadow-lg transition-colors duration-200 hover:border-white/50 hover:bg-black/70 sm:px-4 sm:text-sm"
                   title={t('watch.rewind10s')}
                 >
                   <Rewind className="w-5 h-5 sm:w-5 sm:h-5" />
@@ -11829,7 +11834,7 @@ const [, setIsBuffering] = useState(false);
                     setCastCurrentTime(target);
                     void runCastCommand(() => castController.seekTo(target));
                   }}
-                  className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-white/30 bg-black/50 px-3 text-xs font-semibold text-white shadow-lg transition-colors duration-200 hover:border-white/50 hover:bg-black/70 sm:px-4 sm:text-sm"
+                  className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-[14px] border border-white/30 bg-black/50 px-3 text-xs font-semibold text-white shadow-lg transition-colors duration-200 hover:border-white/50 hover:bg-black/70 sm:px-4 sm:text-sm"
                   title={t('watch.forward10s')}
                 >
                   <span className="hidden sm:inline">{t('watch.forward10Short')}</span>
@@ -11908,7 +11913,7 @@ const [, setIsBuffering] = useState(false);
                         <ChristmasProgressBauble left="var(--slider-fill)" />
                       ) : (
                         <div
-                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50 bg-white opacity-100 shadow-md transition-opacity duration-150 group-data-[dragging]:opacity-100 sm:h-4 sm:w-4"
+                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/50 bg-white opacity-100 shadow-lg transition-opacity duration-150 group-data-[dragging]:opacity-100 sm:h-4 sm:w-4"
                           style={{ left: 'var(--slider-fill)' }}
                         />
                       )}
@@ -12037,7 +12042,7 @@ const [, setIsBuffering] = useState(false);
 
           {/* Content Info */}
           <div className="flex-1 flex flex-col items-center justify-center text-center px-4">
-            <div className="bg-black/60 backdrop-blur-md rounded-2xl p-6 max-w-md w-full">
+            <div className="bg-black/60 backdrop-blur-md rounded-xl p-6 max-w-md w-full">
               <h2 className="text-white text-2xl font-bold mb-2">
                 {title || (tvShow ? tvShow.name : t('watch.content'))}
               </h2>
@@ -12119,7 +12124,7 @@ const [, setIsBuffering] = useState(false);
             data-media-gesture=""
             style={{ pointerEvents: 'none', width: '30%' }}
           >
-            <div className="absolute inset-0 m-2 rounded-2xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
+            <div className="absolute inset-0 m-2 rounded-xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
               <motion.span
                 key={leftTapCount}
                 initial={{ scale: 0.9 }}
@@ -12147,7 +12152,7 @@ const [, setIsBuffering] = useState(false);
             data-media-gesture=""
             style={{ pointerEvents: 'none', width: '30%' }}
           >
-            <div className="absolute inset-0 m-2 rounded-2xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
+            <div className="absolute inset-0 m-2 rounded-xl bg-white/15 backdrop-blur-[2px] flex items-center justify-center">
               <motion.span
                 key={rightTapCount}
                 initial={{ scale: 0.9 }}
@@ -12474,7 +12479,7 @@ const [, setIsBuffering] = useState(false);
           transition={{ duration: 0.15, ease: 'easeOut' }}
           // Avec la vague des moments les plus vus (40 px au-dessus de la
           // barre), la bulle monte d'autant pour ne pas la recouvrir.
-          className={`absolute ${heatCurve ? 'bottom-[7.75rem]' : 'bottom-24'} bg-black rounded-lg overflow-hidden shadow-2xl z-50 border border-gray-700 pointer-events-none flex flex-col`}
+          className={`absolute ${heatCurve ? 'bottom-[7.75rem]' : 'bottom-24'} bg-gray-800 rounded-lg overflow-hidden shadow-2xl z-50 border border-white/10 pointer-events-none flex flex-col`}
           style={previewStyle}
         >
           {/* Toujours afficher la miniature vidéo + le temps, même en drag */}
@@ -12535,7 +12540,7 @@ const [, setIsBuffering] = useState(false);
         style={{ pointerEvents: showControls ? 'auto' : 'none' }}
         aria-hidden={!showControls}
         tabIndex={showControls ? 0 : -1}
-        className="absolute top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+        className="absolute top-4 left-4 z-50 flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -12571,7 +12576,7 @@ const [, setIsBuffering] = useState(false);
               }}
               whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
               whileTap={{ scale: 0.95 }}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
@@ -12614,7 +12619,7 @@ const [, setIsBuffering] = useState(false);
             }}
             whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+            className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h7" />
@@ -12633,7 +12638,7 @@ const [, setIsBuffering] = useState(false);
             }}
             whileHover={{ scale: 1.05, backgroundColor: "rgba(0, 0, 0, 0.9)" }}
             whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 text-white shadow-lg"
+            className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 text-white shadow-lg"
           >
             <span>{t('watch.seasonEpisodeShort', { season: nextEpisode.seasonNumber || 1, episode: nextEpisode.episodeNumber || 1 })}</span>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -12660,7 +12665,7 @@ const [, setIsBuffering] = useState(false);
           style={{ pointerEvents: showControls ? 'auto' : 'none' }}
           aria-hidden={!showControls}
           tabIndex={showControls ? 0 : -1}
-          className="absolute top-16 right-2 z-50 flex items-center gap-2 px-4 py-2 rounded-lg bg-black/70 backdrop-blur-sm border border-gray-700 text-white font-medium text-sm shadow-lg border-opacity-50"
+          className="absolute top-16 right-2 z-50 flex items-center gap-2 px-4 py-2 rounded-[10px] bg-black/70 backdrop-blur-sm border border-white/10 text-white font-medium text-sm shadow-lg"
         >
           <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
@@ -12682,7 +12687,7 @@ const [, setIsBuffering] = useState(false);
         aria-hidden={!showControls}
       >
         {poster && (
-          <div className="h-20 w-14 rounded overflow-hidden shadow-md">
+          <div className="h-20 w-14 rounded overflow-hidden shadow-lg">
             <img
               src={poster}
               alt={t('common.poster')}
@@ -12906,10 +12911,11 @@ const [, setIsBuffering] = useState(false);
                           key={item.key}
                           role="menuitem"
                           onClick={(e) => { e.stopPropagation(); setShowMoreMenu(false); item.run(); }}
-                          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors active:bg-white/10 ${item.active ? 'text-red-500' : 'text-white'}`}
+                          className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-white transition-colors active:bg-white/10 ${item.active ? 'font-semibold' : ''}`}
                         >
                           <item.icon size={18} />
                           <span>{item.label}</span>
+                          {item.active && <Check size={16} className="ml-auto text-red-500" aria-hidden="true" />}
                         </button>
                       ))}
                       </div>
@@ -13390,13 +13396,13 @@ const [, setIsBuffering] = useState(false);
       {nextEpisodePromptVisible && nextEpisode && (
         <UpNextPanel
           // Cachée pendant qu'on choisit un autre épisode ; le décompte repart du début ensuite, comme sur les télés.
-          visible={!showInternalEpisodesMenu}
+          visible={!showInternalEpisodesMenu && !episodesMenuOpen}
           display={nextPrefs.display}
           autoplaySeconds={nextPrefs.autoplaySeconds}
           paused={!isPlaying}
           showKeyboardHint={!isMobile}
-          eyebrow={nextEpisodeEyebrow}
-          title={nextEpisode.name || ''}
+          eyebrow={nextEpisodeKicker}
+          title={nextEpisodeTitle}
           overview={nextEpisode.overview}
           imageUrl={nextEpisodeImageUrl}
           logoUrl={showLogoUrl}
@@ -13414,8 +13420,8 @@ const [, setIsBuffering] = useState(false);
 
       {stillWatching && nextEpisode && (
         <StillWatchingPrompt
-          eyebrow={nextEpisodeEyebrow}
-          title={(nextEpisodeSpoiler?.hideTitle && nextEpisodeSpoiler.maskedTitle) || nextEpisode.name || ''}
+          eyebrow={nextEpisodeKicker}
+          title={(nextEpisodeSpoiler?.hideTitle && nextEpisodeSpoiler.maskedTitle) || nextEpisodeTitle}
           imageUrl={nextEpisodeSpoiler?.hideImage || nextEpisodeSpoiler?.hideAll ? null : nextEpisodeImageUrl}
           onContinue={playNextEpisode}
           onStop={() => { if (tvShowId) navigate(`/tv/${encodeId(tvShowId)}`); else dismissStillWatching(); }}
@@ -13653,55 +13659,21 @@ const [, setIsBuffering] = useState(false);
             {seasons && seasons.length > 1 && (
               <div className="p-4 border-b border-white/10 overflow-visible">
                 <h4 className="text-sm text-gray-400 mb-2">{t('watch.season')}</h4>
-                <div className="relative w-full overflow-visible">
-                  <button
-                    onClick={() => setShowSeasonDropdown(!showSeasonDropdown)}
-                    className="w-full flex items-center justify-between bg-white/5 hover:bg-white/10 rounded-lg p-3 text-white transition-colors duration-200"
-                  >
-                    <span className="font-medium">{t('watch.seasonN', { n: selectedSeasonNumber })}</span>
-                    <motion.div
-                      animate={{ rotate: showSeasonDropdown ? 180 : 0 }}
-                      transition={{ duration: 0.2 }}
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </motion.div>
-                  </button>
-
-                  <AnimatePresence>
-                    {showSeasonDropdown && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2, ease: "easeInOut" }}
-                        className="absolute top-full left-0 right-0 mt-1 bg-gray-800 border border-white/10 rounded-lg shadow-xl max-h-60 overflow-y-auto z-[13000]"
-                      >
-                        {seasons.map((season) => (
-                          <button
-                            key={season.id}
-                            onClick={() => {
-                              setSelectedSeasonNumber(season.season_number);
-                              setShowSeasonDropdown(false);
-                              // Fetch episodes for the selected season if not already loaded
-                              if (!episodesBySeasons[season.season_number]) {
-                                fetchEpisodesForSeason(season.season_number);
-                              }
-                            }}
-                            className={`w-full text-left px-4 py-3 text-sm transition-colors duration-150 ${selectedSeasonNumber === season.season_number
-                              ? 'bg-red-600 text-white font-semibold'
-                              : 'text-gray-200 hover:bg-white/10'
-                              }`}
-                          >
-                            {t('watch.seasonDropdown', { n: season.season_number })}
-                            <span className="text-xs opacity-70 ml-1">{t('watch.nEpisodes', { count: season.episode_count })}</span>
-                          </button>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                <Select
+                  value={String(selectedSeasonNumber)}
+                  onChange={(value) => {
+                    const season = Number(value);
+                    setSelectedSeasonNumber(season);
+                    if (!episodesBySeasons[season]) fetchEpisodesForSeason(season);
+                  }}
+                  aria-label={t('watch.seasonLabel')}
+                  options={seasons.map((season) => ({
+                    value: String(season.season_number),
+                    label: t('watch.seasonN', { n: season.season_number }),
+                    count: season.episode_count,
+                    countLabel: t('watch.episodesCount', { count: season.episode_count }),
+                  }))}
+                />
               </div>
             )}
 
@@ -13784,7 +13756,7 @@ const [, setIsBuffering] = useState(false);
                         <h5 className="text-sm text-white font-medium line-clamp-1">
                           {shouldHide('episodeNames', isSeen(selectedSeasonNumber, episode.episode_number))
                             ? getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)
-                            : `${episode.episode_number}. ${episode.name}`}
+                            : numberedEpisode(episode.episode_number, episode.name, t)}
                         </h5>
                       </div>
                     </button>
@@ -13823,7 +13795,7 @@ const [, setIsBuffering] = useState(false);
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
-            className="absolute top-4 left-4 z-[20000] bg-black/90 backdrop-blur-md rounded-xl border border-gray-700/50 p-4 text-white font-mono text-xs max-w-sm shadow-2xl"
+            className="absolute top-4 left-4 z-[20000] bg-gray-800/95 backdrop-blur-md rounded-xl border border-white/10 p-4 text-white font-mono text-xs max-w-sm shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-3">
@@ -13852,7 +13824,7 @@ const [, setIsBuffering] = useState(false);
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-400">{t('watch.speed')}</span>
-                    <span>{playbackSpeed}x</span>
+                    <span>{formatSpeed(playbackSpeed, i18n.language)}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-400">{t('watch.volume')}</span>
@@ -13946,11 +13918,11 @@ const [, setIsBuffering] = useState(false);
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="absolute inset-0 z-[20000] bg-black/90 backdrop-blur-md flex items-center justify-center"
+            className="absolute inset-0 z-[20000] bg-black/80 backdrop-blur-md flex items-center justify-center"
             onClick={() => setShowShortcutsHelp(false)}
           >
             <div
-              className="bg-gray-800 rounded-2xl border border-gray-700/50 p-6 max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto shadow-2xl"
+              className="bg-gray-800 rounded-2xl border border-white/10 p-6 max-w-2xl w-full mx-4 max-h-[85vh] overflow-y-auto shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between mb-5">
@@ -13977,7 +13949,7 @@ const [, setIsBuffering] = useState(false);
                   ['R', t('watch.shortcutToggleLoop')],
                 ].map(([key, desc]) => (
                   <div key={key} className="flex justify-between py-1">
-                    <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-gray-700">{key}</kbd>
+                    <kbd className="bg-white/10 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-white/10">{key}</kbd>
                     <span className="text-gray-400 text-xs">{desc}</span>
                   </div>
                 ))}
@@ -13989,7 +13961,7 @@ const [, setIsBuffering] = useState(false);
                   ['M', t('watch.shortcutToggleMute')],
                 ].map(([key, desc]) => (
                   <div key={key} className="flex justify-between py-1">
-                    <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-gray-700">{key}</kbd>
+                    <kbd className="bg-white/10 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-white/10">{key}</kbd>
                     <span className="text-gray-400 text-xs">{desc}</span>
                   </div>
                 ))}
@@ -14004,7 +13976,7 @@ const [, setIsBuffering] = useState(false);
                   [', (pause)', t('watch.shortcutPreviousFrame')],
                 ].map(([key, desc]) => (
                   <div key={key} className="flex justify-between py-1">
-                    <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-gray-700">{key}</kbd>
+                    <kbd className="bg-white/10 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-white/10">{key}</kbd>
                     <span className="text-gray-400 text-xs">{desc}</span>
                   </div>
                 ))}
@@ -14020,7 +13992,7 @@ const [, setIsBuffering] = useState(false);
                   ['Escape', t('watch.shortcutCloseOverlays')],
                 ].map(([key, desc]) => (
                   <div key={key} className="flex justify-between py-1">
-                    <kbd className="bg-gray-800 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-gray-700">{key}</kbd>
+                    <kbd className="bg-white/10 px-2 py-0.5 rounded text-xs text-gray-300 font-mono border border-white/10">{key}</kbd>
                     <span className="text-gray-400 text-xs">{desc}</span>
                   </div>
                 ))}

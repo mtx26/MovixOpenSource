@@ -163,7 +163,7 @@ const VipKeysManager: React.FC = () => {
       if (editMode === 'date') {
         // Date précise : envoyer expires_at directement
         if (!editExpiresAt) {
-          toast.error(t('admin.pleaseSelectDate', 'Veuillez sélectionner une date'));
+          toast.error(t('admin.pleaseSelectDate', 'Sélectionne une date'));
           return;
         }
         const d = new Date(editExpiresAt);
@@ -262,7 +262,7 @@ const VipKeysManager: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Add New Key Section */}
-      <div className="bg-white/5 rounded-lg p-6">
+      <div className="bg-white/5 rounded-xl p-6">
         <h2 className="text-xl font-semibold text-white mb-4">{t('admin.newVipKey')}</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <div>
@@ -364,7 +364,7 @@ const VipKeysManager: React.FC = () => {
               return (
                 <div
                   key={key.key_value}
-                  className="bg-white/5 rounded-lg p-6 hover:bg-gray-750 transition-colors"
+                  className="bg-white/5 rounded-xl p-6 hover:bg-gray-750 transition-colors"
                 >
                   <div className="flex justify-between items-start">
                     <div className="flex-1">

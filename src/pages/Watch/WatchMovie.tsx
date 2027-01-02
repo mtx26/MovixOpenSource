@@ -55,6 +55,8 @@ import {
 } from '../../utils/hlsAutoFallbackGuard';
 import { readLocalStorage } from '../../utils/browserStorage';
 import WatchLoadingScreen from '@/components/watch/loading/WatchLoadingScreen';
+import WatchNotFoundScreen from '@/components/watch/loading/WatchNotFoundScreen';
+import { localDay } from '@/utils/tvSeasons';
 import { useSourceRadar } from '@/components/watch/loading/useSourceRadar';
 import type { RadarLinkInput } from '@/components/watch/loading/sourceRadar';
 const MAIN_API = import.meta.env.VITE_MAIN_API;
@@ -526,6 +528,8 @@ const WatchMovie: React.FC = () => {
   const [loadingViper, setLoadingViper] = useState(true);
   const [loadingExtractions, setLoadingExtractions] = useState(true); // Nouvel état pour les extractions
   const [, setVipRetryMessage] = useState<string | null>(null);
+  /** Aucune source et film pas encore sorti : sa date, tant que la personne n'essaie pas quand même. */
+  const [unreleasedDate, setUnreleasedDate] = useState<string | null>(null);
   const [missingLanguage, setMissingLanguage] = useState<MissingLanguage | null>(null);
 
   // KissKH resolution is movie-scoped. Abort plus generation checks keep a
@@ -741,9 +745,9 @@ const WatchMovie: React.FC = () => {
   const [hasClickedAd, setHasClickedAd] = useState(false);
   useMissingLanguageNotice(
     missingLanguage,
-    !isLoading && !loadingScreenOpen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
+    !unreleasedDate && !isLoading && !loadingScreenOpen && (!adPopupTriggered || shouldLoadIframe || hasClickedAd),
   );
-  useEnterResume(id, Boolean(embedUrl) && !isLoading && !loadingScreenOpen);
+  useEnterResume(id, Boolean(embedUrl) && !unreleasedDate && !isLoading && !loadingScreenOpen);
 
   // Movix Wrapped 2026 - Track movie viewing time
   useWrappedTracker({
@@ -896,6 +900,7 @@ const WatchMovie: React.FC = () => {
     }
 
     setVipRetryMessage(null);
+    setUnreleasedDate(null);
     setIsLoading(true);
     setLoadingText(t('watch.loadingSources'));
     // KissKH n'est pas interrogé pour une version alternative (voir son effet).
@@ -2394,6 +2399,8 @@ const WatchMovie: React.FC = () => {
 
         setMissingLanguage(findMissingLanguage(launched, availability));
         if (!applied) {
+          const release = String(tmdbResponse.data.release_date ?? '').slice(0, 10);
+          setUnreleasedDate(release > localDay() ? release : null);
           // Aucune source dispo → fallback vostfr (ancien comportement fin de chain)
           setSelectedSource('vostfr');
           setEmbedUrl(`https://player.videasy.net/movie/${id}`);
@@ -3060,9 +3067,25 @@ const WatchMovie: React.FC = () => {
         radar={radar}
         onBack={() => navigate(-1)}
         onVisibleChange={setLoadingScreenOpen}
+        endsOn={unreleasedDate ? 'notFound' : 'player'}
       />
       {isLoading ? (
         <div className="h-full bg-black" />
+      ) : unreleasedDate ? (
+        <div className="h-full bg-black text-white">
+          <WatchNotFoundScreen
+            movie
+            releaseDate={unreleasedDate}
+            backdropUrl={backdropPath ? `https://image.tmdb.org/t/p/w1280${backdropPath}` : null}
+            logoUrl={logoUrl}
+            title={movieTitle}
+            meta={loadingMeta}
+            genres={loadingDetails.genres}
+            rating={loadingDetails.rating}
+            onBack={() => navigate(`/movie/${id}`)}
+            onChooseVo={() => setUnreleasedDate(null)}
+          />
+        </div>
       ) : adPopupBypass ? (
         <div className="flex flex-col items-center justify-center h-full bg-black">
           <div className="text-white text-2xl font-bold mb-4">{t('watch.mustWatchAd')}</div>
@@ -3075,7 +3098,7 @@ const WatchMovie: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/movie/${id}`)}
-            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3100,7 +3123,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Changer de source */}
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span className="hidden sm:inline">{t('watch.sources')}</span>
@@ -3796,7 +3819,7 @@ const WatchMovie: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/movie/${id}`)}
-            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3821,7 +3844,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Changer de source */}
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span className="hidden sm:inline">{t('watch.sources')}</span>
@@ -3928,7 +3951,7 @@ const WatchMovie: React.FC = () => {
           {/* Back to Info Button */}
           <button
             onClick={() => navigate(`/movie/${id}`)}
-            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-lg bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
+            className="fixed top-6 left-8 z-[9999] flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/70 hover:bg-black/90 text-white shadow-lg transition-all duration-200"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -3953,7 +3976,7 @@ const WatchMovie: React.FC = () => {
             {/* Bouton Changer de source */}
             <button
               onClick={() => setShowEmbedQuality(true)}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
+              className="flex items-center gap-2 px-3 py-2 rounded-[10px] bg-black/90 border border-gray-700 hover:bg-gray-800/80 text-white font-medium text-sm transition-all duration-200"
             >
               <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" /></svg>
               <span className="hidden sm:inline">{t('watch.sources')}</span>

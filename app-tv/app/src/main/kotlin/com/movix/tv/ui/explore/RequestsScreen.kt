@@ -108,8 +108,8 @@ private fun StatusPill(status: Status, modifier: Modifier = Modifier, large: Boo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(rememberVectorPainter(look.icon), null, Modifier.size(if (large) 13.dp else 10.dp), colorFilter = ColorFilter.tint(look.text))
-        val size = if (large) 13 else 10
-        Text(stringResource(look.label), style = MovixType.Button.copy(fontSize = size.sp, lineHeight = (size * 1.3f).sp, color = look.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val size = if (large) 12 else 10
+        Text(stringResource(look.label), style = MovixType.Button.copy(fontSize = size.sp, lineHeight = (if (large) 15 else 13).sp, color = look.text), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -211,7 +211,7 @@ fun RequestsScreen(openedAt: Long, onOpen: (TitleRequest) -> Unit, modifier: Mod
         }
         val feed = load.value
         when {
-            load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry, retry) }
+            load.failed -> item(key = "failed") { Failed(R.string.requests_error, load.retry, retry, movix = true) }
             feed == null -> item(key = "loading") { Loading() }
             feed.items.isEmpty() -> item(key = "empty") { Note(stringResource(if (scope == RequestScope.ALL && status != null) R.string.requests_no_match else R.string.requests_empty)) }
             else -> {

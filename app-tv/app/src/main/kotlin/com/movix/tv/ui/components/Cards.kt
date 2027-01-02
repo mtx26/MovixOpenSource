@@ -1,5 +1,11 @@
 package com.movix.tv.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.draw.rotate
+import android.net.ConnectivityManager
 import android.content.Context
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
@@ -156,10 +162,19 @@ fun BoxScope.SeenMark() {
     }
 }
 
-/** « À suivre » : le prochain film d'une saga. */
+/** « Nouvelle saison », en haut de l'affiche. */
 @Composable
-fun BoxScope.NextMark() = Text(
-    stringResource(R.string.saga_next),
+fun BoxScope.NewSeasonMark() = Text(
+    stringResource(R.string.library_new_season),
+    style = MovixType.Badge.copy(fontSize = 9.5.sp, lineHeight = 14.sp, textAlign = TextAlign.Center),
+    maxLines = 1,
+    modifier = Modifier.align(Alignment.TopCenter).padding(4.dp).fillMaxWidth().background(Color(0xB30A0A0A), RoundedCornerShape(4.dp)).padding(vertical = 1.dp),
+)
+
+/** « À suivre » ou « Actuel » : le prochain film d'une saga, ou celui dont la fiche est ouverte. */
+@Composable
+fun BoxScope.SagaMark(label: Int) = Text(
+    stringResource(label),
     style = MovixType.CardSub.copy(fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, color = MovixColors.Text),
     maxLines = 1,
     modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(MovixColors.Red, CircleShape).padding(horizontal = 7.dp, vertical = 2.dp),
@@ -227,6 +242,8 @@ fun PillButton(
     idle: Color = MovixColors.Chip,
     /** Faux : grisé et sans effet, mais la télécommande passe toujours dessus. */
     enabled: Boolean = true,
+    /** L'action est en route. */
+    busy: Boolean = false,
 ) {
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
@@ -247,7 +264,8 @@ fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (icon != null) {
+        if (busy) Spinner(diameter = 16.dp, color = fg)
+        else if (icon != null) {
             Image(rememberVectorPainter(icon), null, Modifier.size(16.dp), colorFilter = ColorFilter.tint(fg))
         }
         Text(text, style = MovixType.Button.copy(color = fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -255,26 +273,35 @@ fun PillButton(
     }
 }
 
-/** Bouton rond : son nom apparaît au focus, pour garder la place des autres. */
+/**
+ * Bouton rond : son nom apparaît au focus, pour garder la place des autres.
+ * [count] : nombre toujours affiché ; [flipped] : icône retournée.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun IconPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun IconPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, count: Int? = null, flipped: Boolean = false) {
+    val whole = remember { BringIntoViewRequester() }
     val source = remember { MutableInteractionSource() }
     val focused by source.collectIsFocusedAsState()
     val press = pressProgress(source)
     val fg = if (focused) MovixColors.Ink else MovixColors.Text
+    // Le nom élargit le bouton après coup : la rangée glisse pour le montrer entier.
+    LaunchedEffect(focused) { if (focused) { withFrameNanos { }; whole.bringIntoView() } }
     Row(
         modifier
+            .bringIntoViewRequester(whole)
             .pressScale(press)
             .clip(RoundedCornerShape(999.dp))
             .background(if (focused) MovixColors.Text else MovixColors.Chip)
             .clickable(interactionSource = source, indication = null, onClick = onClick)
             .height(36.dp)
-            .padding(start = if (focused) 12.dp else 10.dp, end = if (focused) 16.dp else 10.dp),
+            .padding(start = if (focused || count != null) 12.dp else 10.dp, end = if (count != null) 12.dp else if (focused) 16.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (focused) 8.dp else 6.dp),
     ) {
-        Image(rememberVectorPainter(icon), label, Modifier.size(16.dp), colorFilter = ColorFilter.tint(fg))
+        Image(rememberVectorPainter(icon), label, Modifier.size(16.dp).rotate(if (flipped) 180f else 0f), colorFilter = ColorFilter.tint(fg))
         if (focused) Text(label, style = MovixType.Button.copy(color = fg), maxLines = 1)
+        if (count != null) Text("$count", style = MovixType.Button.copy(color = if (focused) fg.copy(alpha = 0.65f) else fg), maxLines = 1)
     }
 }
 
@@ -328,7 +355,7 @@ fun lengthText(context: Context, type: MediaType, seasons: Int, minutes: Int?): 
     }
     minutes == null || minutes <= 0 -> null
     minutes < 60 -> context.getString(R.string.duration_min, minutes)
-    minutes % 60 == 0 -> "${minutes / 60} h"
+    minutes % 60 == 0 -> context.getString(R.string.duration_h, minutes / 60)
     else -> context.getString(R.string.duration_hm, minutes / 60, minutes % 60)
 }
 
@@ -353,5 +380,14 @@ fun showStatus(context: Context, status: String): String = when (status) {
     else -> null
 }?.let(context::getString) ?: status
 
-/** Deux genres au plus : « Drame, Policier ». */
-fun genresText(names: List<String>): String = names.take(2).joinToString(", ")
+/** Trois genres au plus d'un film, deux d'une série, comme le site : « Drame, Policier ». */
+fun genresText(type: MediaType, names: List<String>): String = names.take(if (type == MediaType.TV) 2 else 3).joinToString(", ")
+
+/** Pourquoi une page ne se charge pas ; [movix] : elle vient du serveur de Movix, pas de TMDB. */
+fun failureText(context: Context, movix: Boolean = false): String = context.getString(
+    when {
+        context.getSystemService(ConnectivityManager::class.java)?.activeNetwork == null -> R.string.error_offline
+        movix -> R.string.error_server
+        else -> R.string.error_body
+    },
+)

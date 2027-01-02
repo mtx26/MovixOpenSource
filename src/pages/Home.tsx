@@ -1,3 +1,4 @@
+import { DETAILS_GRID } from '@/components/details/layout';
 import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense, type ReactNode } from 'react';
 import axios from 'axios';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -28,6 +29,7 @@ import { isHiddenOnTv } from '../routing/registry';
 import { useAgeUnrestricted } from '../hooks/useAgeUnrestricted';
 import { WRAPPED_HOME_BANNER_KEY, wrappedHomeBannerYear } from '../utils/wrappedPromo';
 import { useHeroTitles } from '../hooks/useHeroTitles';
+import type { TitlesRequest } from '../services/catalogRows';
 import { ROWS, rowTitle } from '../utils/catalogRows';
 import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 
@@ -63,7 +65,7 @@ const WrappedHomeBanner = lazy(async () => {
 // Nombre de sections à charger immédiatement (les premières sont prioritaires)
 const IMMEDIATE_LOAD_COUNT = 3;
 
-const HOME_ROW = 'home-section px-4 md:px-8';
+const HOME_ROW = `home-section ${DETAILS_GRID}`;
 
 // Rechargement de « Reprendre » après une synchro : au plus une fois par 30 s.
 const CONTINUE_WATCHING_RELOAD_MS = 30 * 1000;
@@ -302,10 +304,6 @@ interface ContinueWatching {
   };
 }
 
-type ContinueWatchingRemoval =
-  | { type: 'item'; itemId: number; mediaType: 'movie' | 'tv' }
-  | { type: 'all' };
-
 const inferHomeMediaType = (item: any): 'tv' | 'movie' =>
   item.media_type || item.mediaType || (item.first_air_date ? 'tv' : 'movie');
 
@@ -346,7 +344,7 @@ const Home: React.FC = () => {
     closedYear: readLocalStorage(WRAPPED_HOME_BANNER_KEY),
     tv: isHiddenOnTv('/wrapped'),
   }));
-  const { titles: heroTitles } = useHeroTitles(ROWS.tendances!, tmdbLanguage);
+  const { titles: heroTitles } = useHeroTitles(ROWS.tendances as TitlesRequest, tmdbLanguage);
   const [heroItems, setHeroItems] = useState<Media[] | null>(null);
   const [featuredSeries, setFeaturedSeries] = useState<any>(null);
   const featuredAllowed = useAgeRestrictedContent(FEATURED_SERIES).items.length > 0;
@@ -355,7 +353,7 @@ const Home: React.FC = () => {
   });
 
   const [continueWatching, setContinueWatching] = useState<ContinueWatching[]>([]);
-  const [continueWatchingRemoval, setContinueWatchingRemoval] = useState<ContinueWatchingRemoval | null>(null);
+  const [confirmingRemoveAll, setConfirmingRemoveAll] = useState(false);
   const [personalizedReco, setPersonalizedReco] = useState<PersonalizedRecommendations | null>(null);
 
   // Track page visit for Movix Wrapped
@@ -625,29 +623,22 @@ const Home: React.FC = () => {
 
   const removeFromContinueWatching = useCallback((itemId: number, mediaType: string) => {
     if (mediaType !== 'movie' && mediaType !== 'tv') return;
-    setContinueWatchingRemoval({ type: 'item', itemId, mediaType });
-  }, []);
+    deleteContinueWatchingItem(itemId, mediaType);
+  }, [deleteContinueWatchingItem]);
 
   const removeAllContinueWatching = useCallback(() => {
-    setContinueWatchingRemoval({ type: 'all' });
+    setConfirmingRemoveAll(true);
   }, []);
 
-  const confirmContinueWatchingRemoval = useCallback(() => {
-    if (!continueWatchingRemoval) return;
-
-    if (continueWatchingRemoval.type === 'all') {
-      localStorage.setItem('continueWatching', JSON.stringify({ movies: [], tv: [] }));
-      // Vidage côté serveur en une seule requête, au mieux (un échec laisse
-      // le vidage local) ; les cartes affichées restent filtrées des
-      // lectures suivantes de la session.
-      void hideAllContinueWatching(continueWatching.map((item) => ({ mediaType: item.media_type, id: item.id })));
-      setContinueWatching([]);
-    } else {
-      deleteContinueWatchingItem(continueWatchingRemoval.itemId, continueWatchingRemoval.mediaType);
-    }
-
-    setContinueWatchingRemoval(null);
-  }, [continueWatching, continueWatchingRemoval, deleteContinueWatchingItem]);
+  const confirmRemoveAll = useCallback(() => {
+    localStorage.setItem('continueWatching', JSON.stringify({ movies: [], tv: [] }));
+    // Vidage côté serveur en une seule requête, au mieux (un échec laisse
+    // le vidage local) ; les cartes affichées restent filtrées des
+    // lectures suivantes.
+    void hideAllContinueWatching(continueWatching.map((item) => ({ mediaType: item.media_type, id: item.id })));
+    setContinueWatching([]);
+    setConfirmingRemoveAll(false);
+  }, [continueWatching]);
 
   useEffect(() => {
     // Simple title for homepage
@@ -664,7 +655,7 @@ const Home: React.FC = () => {
         "target": `${SITE_URL}/search?q={search_term_string}`,
         "query-input": "required name=search_term_string"
       },
-      "description": "Movix - Plateforme de streaming gratuite proposant des films et séries en français. Regardez en ligne sans inscription."
+      "description": "Movix - Plateforme de streaming gratuite proposant des films et séries en français. Regarde en ligne sans inscription."
     };
 
     // Add structured data to head
@@ -720,10 +711,8 @@ const Home: React.FC = () => {
   const alsoWatched = (personalizedReco?.usersAlsoWatched ?? []) as Media[];
   const customRows = {
     plateformes: !streamingPlatformsHidden && (
-      <div className="home-section w-full relative z-0 px-4 md:px-8">
-        <div className="w-full overflow-hidden">
-          <EmblaCarouselPlatforms title={rowTitle('plateformes', tmdbLanguage)} items={platformsItems} />
-        </div>
+      <div className={`home-section w-full relative z-0 ${DETAILS_GRID}`}>
+        <EmblaCarouselPlatforms title={rowTitle('plateformes', tmdbLanguage)} items={platformsItems} />
       </div>
     ),
     'parce-que': personalizedReco?.becauseYouWatched?.map((group) =>
@@ -749,7 +738,7 @@ const Home: React.FC = () => {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         transition={{ duration: 0.6 }}
-        className="home-section w-full relative px-4 md:px-6"
+        className={`home-section w-full relative ${DETAILS_GRID}`}
         style={{ zIndex: 11 }}
       >
         <div
@@ -859,7 +848,7 @@ const Home: React.FC = () => {
         )}
 
         {continueWatching.length > 0 && (
-          <div className="home-section content-row-container px-4 md:px-8">
+          <div className={`home-section content-row-container ${DETAILS_GRID}`}>
             <LazySection index={0} immediateLoadCount={IMMEDIATE_LOAD_COUNT}>
               <EmblaCarousel
                 title={t('home.yourHistory')}
@@ -886,17 +875,13 @@ const Home: React.FC = () => {
         </div>
       </motion.div>
       <ConfirmDialog
-        isOpen={continueWatchingRemoval !== null}
+        isOpen={confirmingRemoveAll}
         title={t('common.delete')}
-        message={t(
-          continueWatchingRemoval?.type === 'all'
-            ? 'home.confirmRemoveAll'
-            : 'home.confirmRemoveItem'
-        )}
+        message={t('home.confirmRemoveAll')}
         confirmLabel={t('common.delete')}
         variant="destructive"
-        onConfirm={confirmContinueWatchingRemoval}
-        onCancel={() => setContinueWatchingRemoval(null)}
+        onConfirm={confirmRemoveAll}
+        onCancel={() => setConfirmingRemoveAll(false)}
       />
     </SquareBackground>
   );
