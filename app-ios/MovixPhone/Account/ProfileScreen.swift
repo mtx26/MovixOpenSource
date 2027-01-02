@@ -8,6 +8,8 @@ struct ProfileScreen: View {
     @State private var parentalRequest: ParentalRequest?
     /// Heures regardées dans l'année du bilan ; le serveur ne compte que par année.
     @State private var hours: Int?
+    /// Moyen de connexion du compte ; `nil` : pas encore lu.
+    @State private var provider: String?
 
     var body: some View {
         Page(title: "Profil") {
@@ -23,6 +25,10 @@ struct ProfileScreen: View {
                             }
                             .buttonStyle(PressStyle())
                             .accessibilityLabel(Text("Changer de profil, \(account.profileName)"))
+                            HStack(spacing: 10) {
+                                if let connection { connection.font(.footnote).foregroundStyle(Ink.muted) }
+                                if model.vip.activeKey != nil { Tag(text: Text(verbatim: "VIP"), icon: "crown", color: Ink.vip) }
+                            }
                         }
                     }
                     .foregroundStyle(.white)
@@ -76,6 +82,24 @@ struct ProfileScreen: View {
         } message: { Text("L'historique et les listes seront effacés de cet iPhone, pas de ton compte. La clé VIP est retirée de l'iPhone.") }
         .parentalGate($parentalRequest)
         .task(id: [model.accounts.account?.profileId, model.accounts.ageLimit.map(String.init)]) { await loadHours() }
+        .task(id: model.accounts.account?.userId) { await loadProvider() }
+    }
+
+    private var connection: Text? {
+        switch provider {
+        case "discord": Text("Connecté avec Discord")
+        case "google": Text("Connecté avec Google")
+        case "bip39": Text("Connecté avec une phrase secrète")
+        default: nil
+        }
+    }
+
+    private func loadProvider() async {
+        provider = nil
+        guard let account = model.accounts.account,
+              let links = try? await JSONDecoder().decode(AccountLinks.self, from: model.accounts.api.send("GET", "api/auth/links", body: nil, token: account.token)),
+              !Task.isCancelled else { return }
+        provider = links.account?.provider
     }
 
     private func loadHours() async {

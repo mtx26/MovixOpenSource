@@ -97,6 +97,9 @@ private struct CalendarCard: View {
 }
 
 extension View {
+    /// Bandeau d'une alerte du jour : rien à toucher sur la télé.
+    func alertNotice(_ alert: DueAlert, close: () -> Void) -> some View { topNotice() }
+
     /// Message bref, en haut et au milieu de l'écran.
     func topNotice() -> some View {
         font(Theme.body(28, weight: .semibold))

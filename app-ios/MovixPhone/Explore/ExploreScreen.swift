@@ -55,7 +55,8 @@ struct ExploreScreen: View {
                 page(.calendar, "Calendrier", "calendar")
             }
             group("Outils et aide") {
-                tool(.debrid, "Débrideur", "arrow.down.to.line")
+                // Réservé au VIP, caché aux autres comme sur le site.
+                if model.vip.activeKey != nil { tool(.debrid, "Débrideur", "arrow.down.to.line") }
                 Tile(title: "Paramètres", icon: "gearshape") { router.push(.settings(nil)) }
                 tool(.help, "Tutos", "info.circle")
                 tool(.addresses, "Adresses officielles", "link")

@@ -123,6 +123,7 @@ struct PrivacyForm: View {
     @State private var inboxOff: Bool?
     @State private var question: Question?
     @State private var parentalRequest: ParentalRequest?
+    @State private var parentalCode: String?
 
     var body: some View {
         Form {
@@ -172,10 +173,12 @@ struct PrivacyForm: View {
         .parentalGate($parentalRequest)
     }
 
-    /// Le serveur efface le Wrapped de tout le compte : profil limité, code parental d'abord.
+    /// Le serveur efface le Wrapped de tout le compte : si le compte a un code parental, il le demande.
     private func askCollection() {
-        guard model.accounts.parental.locks(limit: model.accounts.ageLimit) else { return question = .collection }
-        parentalRequest = ParentalRequest(kind: .verify) { _ in question = .collection }
+        let parental = model.accounts.parental
+        parentalCode = nil
+        guard parental.ofAccount || parental.locks(limit: model.accounts.ageLimit) else { return question = .collection }
+        parentalRequest = ParentalRequest(kind: .verify) { parentalCode = $0; question = .collection }
     }
 
     private func toggle(_ title: LocalizedStringKey, _ on: Bool, _ change: @escaping (Bool) -> Void) -> some View {
@@ -197,8 +200,18 @@ struct PrivacyForm: View {
     }
 
     private func stopCollection() async {
-        guard await choices.save([Library.dataCollectionKey: "false", Recommendations.disabledKey: "true"], model), let account = model.accounts.account else { return }
-        do { _ = try await model.accounts.api.send("DELETE", "api/wrapped/data", body: nil, token: account.token) } catch {
+        guard await choices.save([Library.dataCollectionKey: "false", Recommendations.disabledKey: "true"], model) else { return }
+        await eraseWrapped(code: parentalCode)
+    }
+
+    private func eraseWrapped(code: String?) async {
+        guard let account = model.accounts.account else { return }
+        do {
+            _ = try await model.accounts.api.send("DELETE", "api/wrapped/data", body: code.map { ["parentalCode": $0] }, token: account.token)
+        } catch AccountError.parental(let reason) where ParentalRules.outcome(refusal: reason) == .wrong {
+            // Code ajouté ou changé sur un autre appareil : on le redemande.
+            parentalRequest = ParentalRequest(kind: .verify) { code in Task { await eraseWrapped(code: code) } }
+        } catch {
             model.accounts.leaveIfRevoked(error, token: account.token)
             choices.problem = "La collecte est coupée, mais ton Wrapped n'a pas pu être effacé. Réactive puis coupe de nouveau pour réessayer."
         }

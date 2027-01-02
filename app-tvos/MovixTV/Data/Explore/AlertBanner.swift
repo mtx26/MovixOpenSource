@@ -19,7 +19,7 @@ struct AlertBanner: ViewModifier {
                         default: text(first) + Text(", et \(shown.count - 1) autres sorties")
                         }
                     } icon: { Image(systemName: "bell.fill").foregroundStyle(Theme.accent) }
-                    .topNotice()
+                    .alertNotice(first) { withAnimation { shown = [] } }
                 }
             }
             // Relu quand la synchro apporte les alertes posées sur le site.

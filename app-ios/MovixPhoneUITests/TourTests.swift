@@ -70,10 +70,11 @@ final class TourTests: XCTestCase {
 
         tab("Explorer")
         snapshot("t03-explorer")
-        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "Débrideur", "Tutos", "Adresses officielles"].enumerated() {
+        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "Tutos", "Adresses officielles"].enumerated() {
             if open(page, as: "t1\(index)-\(page)") { back() }
         }
 
+        XCTAssertFalse(app.buttons["Débrideur"].exists, "Le Débrideur demande une clé VIP")
         open("Suggestions", as: "t23-suggestions", wait: 1)
         if open("Questionnaire", as: "t24-question", wait: 1) { back() }
         open("Tutos", as: "t25-tutos", wait: 1)
@@ -110,7 +111,7 @@ final class TourTests: XCTestCase {
         back()
         back()
 
-        tab("Ma liste")
+        tab("Bibliothèque")
         snapshot("t30-ma-liste")
         open("En cours", as: "t31-en-cours")
 
@@ -169,7 +170,7 @@ final class TourTests: XCTestCase {
         snapshot("u04-profil-relie", wait: 3)
         tab("Accueil")
         snapshot("u05-accueil-relie")
-        tab("Ma liste")
+        tab("Bibliothèque")
         open("En cours", as: "u06-en-cours", wait: 3)
         // Revenir sur « En cours » ne relit pas tout depuis le début.
         app.buttons["À voir"].firstMatch.tap()

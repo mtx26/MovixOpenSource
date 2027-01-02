@@ -189,8 +189,44 @@ extension View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
+    /// Alerte du jour : une carte en haut, toucher ouvre la fiche.
+    func alertNotice(_ alert: DueAlert, close: @escaping () -> Void) -> some View { modifier(AlertNotice(alert: alert, close: close)) }
+
     /// Tient les notifications de l'iPhone à jour des alertes du compte.
     func plansAlerts() -> some View { modifier(AlertPlanner()) }
+}
+
+private struct AlertNotice: ViewModifier {
+    let alert: DueAlert
+    let close: () -> Void
+    @Environment(Router.self) private var router
+
+    func body(content: Content) -> some View {
+        Button {
+            close()
+            guard let id = alert.tmdbId else { return }
+            // La fiche s'ouvre derrière le lecteur : il continue en petit.
+            if router.playing != nil || router.live != nil { router.minimized = true }
+            router.open(MediaItem(id: id, type: alert.release == nil ? .tv : .movie, title: alert.title, posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil))
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    content.font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    if alert.tmdbId != nil { Text(alert.release == nil ? "Voir la série" : "Voir le film").font(.footnote).foregroundStyle(Ink.soft) }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                if alert.tmdbId != nil { Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.white) }
+            }
+            .padding(.horizontal, 18).padding(.vertical, 14)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ink.line))
+            .contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .padding(.horizontal, Ink.side)
+        .transition(.move(edge: .top).combined(with: .opacity))
+    }
 }
 
 private struct AlertPlanner: ViewModifier {
