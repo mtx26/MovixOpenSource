@@ -57,6 +57,9 @@ export function gapText(seconds: number): string {
   return rest ? `${whole} ${rest < 10 ? '0' : ''}${rest}` : whole;
 }
 
+/** Durées proposées pour une pause minutée, en secondes. */
+export const PAUSES = [30, 60, 120, 180, 300, 600];
+
 /** Message du site sans ses signes de mise en forme (gras, lien, code…), que les télés n'affichent pas. */
 export const plain = (text: string): string =>
   text

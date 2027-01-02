@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { stripSagaSuffix } from '../../../../src/utils/sagaInfo';
+import { WRAPPED_HOME_BANNER_KEY, wrappedHomeBannerYear } from '../../../../src/utils/wrappedPromo';
 import { account, continueRow, hideContinue } from '../lib/account';
 import { limit } from '../lib/age';
 import { sagaProgress } from '../lib/explore';
 import { focus, focusDefault, untouched } from '../lib/focus';
 import { failure, genresText, lengthText, stars, t, uiLang } from '../lib/i18n';
+import { listedEpisodes, series } from '../lib/episodeLists';
 import * as library from '../lib/library';
 import { canWatchlist, isMarked, toggleMarked } from '../lib/marks';
 import * as nav from '../lib/nav';
@@ -23,9 +25,9 @@ import { Action, bgImage, Brackets, Button, Chip, ContinueCard, F, FocusProps, M
 export const openItem = (i: Item) => nav.open('details', { type: i.type, id: i.id, preview: i });
 /** Affiche d'un titre : OK ouvre sa fiche, l'appui long son menu. */
 export const TitlePoster = ({ item, ...p }: FocusProps & { item: Item; rank?: number }) => <Poster onOk={() => openItem(item)} {...p} item={item} onHold={() => nav.open('titlemenu', { item })} />;
-/** Plateforme : OK ouvre ses films, filtre déjà choisi. */
+/** Plateforme : OK ouvre sa page. */
 export const ProviderCard = ({ p, ...rest }: FocusProps & { p: Provider }) => (
-  <F {...rest} class="card prov" onOk={() => nav.open('discover', { filter: { type: 'movie', provider: p.id } })}>
+  <F {...rest} class="card prov" onOk={() => nav.open('provider', { provider: p })}>
     <div class="fw">
       <div class="im" style={bgImage(image(p.logo, 'w185'))} />
       <Brackets />
@@ -42,7 +44,7 @@ export const SagaCard = ({ s, ...rest }: FocusProps & { s: Saga }) => (
     </div>
   </div>
 );
-const titleOf = (r: RowSpec) => (uiLang() === 'fr' ? r.fr : r.en);
+export const titleOf = (r: RowSpec) => (uiLang() === 'fr' ? r.fr : r.en);
 
 /** Rangées de l'accueil (port de `RowRegistry.homeRows`) : l'ordre choisi, puis les autres ; tout caché, la disposition d'office. */
 export function homeRows(): string[] {
@@ -173,10 +175,10 @@ type Resume = Array<{ entry: library.Continue; item: Item | null; ep: Pick<Episo
 /** Épisode suivant deviné ici (le serveur, lui, connaît la série) : celui qui existe et qui est sorti, ou rien. */
 async function existing(e: library.Continue): Promise<library.Continue | null> {
   if (e.item || e.type !== 'tv' || e.progress.duration > 0) return e;
-  const list = await episodes(e.id, e.season!).catch(() => []);
+  const list = await listedEpisodes(e.id, e.season!).catch(() => []);
   const ep = list.filter((x) => x.number === e.episode)[0];
   if (!list.length || (ep && !(ep.airDate && ep.airDate > toDateKey(new Date())))) return e;
-  const show = await details('tv', e.id, false).catch(() => null);
+  const show = await details('tv', e.id, false).then(series).catch(() => null);
   const next = show && library.nextEpisode(show, e.season!, e.episode! - 1);
   if (!next) return show ? null : e;
   const key = library.progressKey('tv', e.id, next.season, next.episode);
@@ -321,6 +323,38 @@ export const ResumeMenu = ({ held: { entry }, item, remove = 'action_continue_re
       },
     ]}
   />
+);
+
+/** « Mon année » annoncée en décembre, au-dessus de « Reprendre », jusqu'à « Ne plus afficher ». Même règle que le site. */
+const yearAnnounced = () => {
+  const a = account();
+  return limit() ? null : wrappedHomeBannerYear({ now: new Date(), collection: store.get('privacy_data_collection'), tv: false, token: a && a.token, closedYear: store.get(WRAPPED_HOME_BANNER_KEY) });
+};
+const YearCard = ({ year, posters, onFocus }: { year: number; posters: string[]; onFocus: () => void }) => (
+  <div class="row yrc" data-block>
+    <div class="in">
+      <div class="say">
+        <div class="kick">{t('year_card_kicker', year)}</div>
+        <div class="pt">{t('year_card_title')}</div>
+        <div class="mt">{t('year_card_body')}</div>
+        <div class="btns" data-row>
+          <Button auto icon="play" label={t('year_card_open')} onFocus={onFocus} onOk={() => nav.open('year')} />
+          <Button
+            icon="x"
+            label={t('year_card_close')}
+            onFocus={onFocus}
+            onOk={() => {
+              store.set(WRAPPED_HOME_BANNER_KEY, String(year));
+              setTimeout(() => focusDefault(), 0);
+            }}
+          />
+        </div>
+      </div>
+      {posters.map((p) => (
+        <div key={p} class="po" style={bgImage(image(p, 'w342'))} />
+      ))}
+    </div>
+  </div>
 );
 
 /** Contenu d'une rangée : des titres, ou des cartes qui mènent à une page. */
@@ -515,7 +549,8 @@ export function Browse({ page }: { page: string }) {
     const links = linksOf(cards);
     return links ? links.length : items && items.length >= enough(spec);
   })[0];
-  const top = resume.length ? 'resume' : highest && highest.spec.id;
+  const year = home && !genre ? yearAnnounced() : null;
+  const top = year ? 'year' : resume.length ? 'resume' : highest && highest.spec.id;
   useEffect(() => {
     if (top && front && untouched(opened.current)) focusDefault();
   }, [top]);
@@ -539,12 +574,15 @@ export function Browse({ page }: { page: string }) {
   const first = shown.filter((r) => r.items && r.items.length)[0];
   const card = hero && hero.resume && resume.filter((r) => keyOf(r.entry) === hero.resume)[0];
   const lead = card ? { ...resumeHero(card), still: hero!.still } : hero || (resume[0] ? resumeHero(resume[0]) : first ? { item: first.items![0] } : null);
+  /** Affiches de la carte « Mon année » : ce que la personne regarde, sinon la première rangée. */
+  const posters = resume.map((r) => r.item).concat(first ? first.items! : []).map((i) => i && i.poster).filter((p, n, l): p is string => !!p && l.indexOf(p) === n).slice(0, 3);
   return (
     <div>
       {held && <ResumeMenu held={held} item={{ ...resumeHero(held).item, ...held.item }} onHide={() => setResume(resume.filter((r) => r !== held))} onClose={() => setHeld(null)} />}
       {lead && <Hero info={lead} video={!!hero && front && store.prefs().banner} />}
       <div class="rows" data-sy={genre ? '72' : 'row'} ref={list0}>
         {genre > 0 && <PosterGrid pages={pages} auto={false} onFocus={(item) => show({ item })} />}
+        {year && <YearCard year={year} posters={posters} onFocus={() => (setAt(''), rest())} />}
         {!genre && home && resume.length > 0 && (
           <Strip title={t('row_continue')} kind="resume" pad={54}>
             {resume.map((r, k) => (
@@ -576,7 +614,7 @@ export function Browse({ page }: { page: string }) {
             const near = Math.abs(n - at) <= 3;
             return (
               <Strip title={titleOf(spec)} key={spec.id}>
-                {links && <Links row={cards!} auto={n === 0 && !resume.length} onFocus={() => (setAt(spec.id), rest())} />}
+                {links && <Links row={cards!} auto={n === 0 && !resume.length && !year} onFocus={() => (setAt(spec.id), rest())} />}
                 {!links && (!items || !near) &&
                   [0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <div class="card post" key={`vide${i}`}>
@@ -589,7 +627,7 @@ export function Browse({ page }: { page: string }) {
                       key={keyOf(i)}
                       item={i}
                       rank={spec.rank ? k + 1 : undefined}
-                      auto={n === 0 && k === 0 && !resume.length}
+                      auto={n === 0 && k === 0 && !resume.length && !year}
                       onFocus={() => {
                         setAt(spec.id);
                         show({ item: i });

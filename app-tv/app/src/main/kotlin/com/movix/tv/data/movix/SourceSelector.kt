@@ -81,6 +81,30 @@ object SourceSelector {
         }
     }
 
+    /** Ordre des fournisseurs dans la liste du lecteur, celui du site. */
+    private val LISTED = listOf(
+        Provider.VODIX, Provider.LINKS, Provider.SWIFTFLUX, Provider.VOLTAFLUX, Provider.PURSTREAM, Provider.FSTREAM, Provider.WIFLIX, Provider.J1F,
+        Provider.SWIFTFLOW, Provider.OMEGA, Provider.COFLIX, Provider.VIPER, Provider.VOX, Provider.KISSKH, Provider.ANIME,
+    )
+
+    /**
+     * Sources rangées par fournisseur. Chaque groupe garde l'ordre de lancement, sauf Vodix :
+     * la meilleure image annoncée d'abord, et après les autres celles au-dessus de [limit].
+     */
+    fun groups(list: List<PlaybackSource>, limit: Int = 0): List<Pair<Provider, List<PlaybackSource>>> {
+        val vodix = compareBy<PlaybackSource>(
+            { overLimit(it, emptyMap(), limit) },
+            { -(declaredHeight(it) ?: 0) },
+            { it.shownLang == null },
+            { it.language.ordinal },
+            { it.langTag != null },
+        )
+        return LISTED.mapNotNull { provider ->
+            val sources = list.filter { it.provider == provider }
+            if (sources.isEmpty()) null else provider to if (provider == Provider.VODIX) sources.sortedWith(vodix) else sources
+        }
+    }
+
     /** Hébergeurs que le userscript sait extraire (`EMBED_PATTERNS`). */
     val DEVICE_HOSTS = setOf(
         "voe", "vidmoly", "uqload", "sibnet", "doodstream", "lulustream", "veev", "vidara", "seekstreaming", "vidzy", "fsvid",

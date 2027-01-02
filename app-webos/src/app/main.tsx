@@ -17,13 +17,14 @@ import { CodeScreen, withCode } from './screens/code';
 import { LinkScreen } from './screens/account';
 import { Browse, Collection, TitleMenu } from './screens/browse';
 import { CineGraphScreen, CineMapScreen, CineWhyScreen } from './screens/cinegraph';
-import { DetailsScreen, PersonScreen, Trailer } from './screens/details';
+import { CrewScreen, DetailsScreen, PersonScreen, Trailer } from './screens/details';
 import { AlertBanner, CalendarScreen, DiscoverScreen, ExploreScreen, SagaScreen, SagasScreen, TopTenScreen } from './screens/explore';
 import { SurpriseScreen } from './screens/surprise';
 import { LibraryScreen, ListName, ListPicker } from './screens/library';
 import { LiveScreen } from './screens/live';
 import { PartiesScreen } from './screens/party';
 import { ProfilesScreen } from './screens/profiles';
+import { ProviderScreen } from './screens/provider';
 import { RequestScreen, RequestsScreen } from './screens/requests';
 import { PLAYING, Saver } from './screens/saver';
 import { SearchScreen } from './screens/search';
@@ -37,9 +38,9 @@ import { Dialog, Icon, Message } from './ui/parts';
 import './ui/style.css';
 
 const SCREENS: { [name: string]: (props: any) => any } = {
-  search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, trailer: Trailer, player: PlayerScreen,
+  search: SearchScreen, watchlist: LibraryScreen, lists: ListPicker, listname: ListName, ask: Dialog, live: LiveScreen, party: PartiesScreen, channel: LivePlayerScreen, settings: SettingsScreen, collection: Collection, details: DetailsScreen, person: PersonScreen, crew: CrewScreen, trailer: Trailer, player: PlayerScreen,
   code: CodeScreen, link: LinkScreen, profiles: ProfilesScreen, titlemenu: TitleMenu,
-  explore: ExploreScreen, topten: TopTenScreen, uhd: UhdScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen,
+  explore: ExploreScreen, topten: TopTenScreen, uhd: UhdScreen, sagas: SagasScreen, saga: SagaScreen, calendar: CalendarScreen, surprise: SurpriseScreen, discover: DiscoverScreen, provider: ProviderScreen,
   cinegraph: CineGraphScreen, cinemap: CineMapScreen, cinewhy: CineWhyScreen, shared: SharedListsScreen, sharedlist: SharedListScreen, year: YearScreen, requests: RequestsScreen, request: RequestScreen, update: UpdateScreen,
 };
 /** Se posent sur l'écran qui les ouvre, visible derrière. */

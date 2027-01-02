@@ -161,4 +161,7 @@
     <string name="uhd_note_other">These titles aren’t in 4K or 1080p yet: 720p, SD or unknown quality. They play with the Vodix source.</string>
     <string name="uhd_empty">No titles in %1$s yet.</string>
     <string name="uhd_empty_plain">No titles yet.</string>
+    <string name="episode_list">List: %1$s</string>
+    <string name="episode_list_title">Episode list</string>
+    <string name="episode_list_body">Some episodes are missing, or one that is out won\'t play? Change the list.</string>
 </resources>

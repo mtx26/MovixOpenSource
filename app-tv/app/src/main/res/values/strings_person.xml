@@ -37,4 +37,22 @@
     <string name="person_error">Impossible de charger la filmographie. Vérifie la connexion de la télé, puis réessaie.</string>
     <string name="person_empty">Aucun film ni aucune série à montrer pour %s.</string>
     <string name="person_back">Retour</string>
+    <string name="crew_title">Distribution et équipe</string>
+    <string name="crew_tab">Équipe</string>
+    <string name="crew_director">Réalisation</string>
+    <string name="crew_screenplay">Scénario</string>
+    <string name="crew_writer">Scénario</string>
+    <string name="crew_story">Idée originale</string>
+    <string name="crew_characters">Personnages</string>
+    <string name="crew_director_of_photography">Image</string>
+    <string name="crew_original_music_composer">Musique</string>
+    <string name="crew_music">Musique</string>
+    <string name="crew_sound">Son</string>
+    <string name="crew_editor">Montage</string>
+    <string name="crew_producer">Production</string>
+    <string name="crew_executive_producer">Production exécutive</string>
+    <string name="crew_production_design">Direction artistique</string>
+    <string name="crew_art_direction">Direction artistique</string>
+    <string name="crew_set_decoration">Décors</string>
+    <string name="crew_costume_design">Costumes</string>
 </resources>

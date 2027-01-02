@@ -1,8 +1,9 @@
 import type { NextEpisode } from '../../../../src/types/alerts';
 import { nextEpisodeOf } from '../../../../src/utils/releaseAlerts';
 import { movieReleaseDays, parseMovieReleases } from '../../../../src/utils/movieRelease';
+import { groupDetailsCrew } from '../../../../src/components/details/crew';
 import { pickTrailer, sortDetailsVideos } from '../../../../src/components/details/videos';
-import { airedEpisodeCount, localDay, SeasonSummary, seasonStarted, shownSeasons } from '../../../../src/utils/tvSeasons';
+import { airedEpisodeCount, hasSpecials, localDay, SeasonSummary, seasonStarted, shownSeasons } from '../../../../src/utils/tvSeasons';
 import { MediaType } from '../../shared/types';
 import { mixLists } from '../../../../src/utils/kidCatalog';
 import * as age from './age';
@@ -48,7 +49,8 @@ export interface Page {
   more: boolean;
 }
 
-export const image = (path: string | null | undefined, size: string) => (path ? `https://image.tmdb.org/t/p/${size}${path}` : '');
+/** Une image de TVmaze a déjà son adresse entière. */
+export const image = (path: string | null | undefined, size: string) => (path && path.indexOf('https://') === 0 ? path : path ? `https://image.tmdb.org/t/p/${size}${path}` : '');
 
 const cache = new Map<string, { at: number; value: Promise<any> }>();
 export function tmdb(path: string, params: { [k: string]: string } = {}): Promise<any> {
@@ -183,6 +185,12 @@ export interface Episode {
   /** `AAAA-MM-JJ` ; absent : inconnu. */
   airDate?: string;
 }
+export interface Someone {
+  id: number;
+  name: string;
+  role: string;
+  photo: string | null;
+}
 export interface Details extends Item {
   runtime: number;
   genres: string[];
@@ -190,6 +198,8 @@ export interface Details extends Item {
   imdb: string | null;
   /** `upcoming` : premier épisode pas sorti ; montrée, pas comptée. */
   seasons: Array<{ number: number; name: string; count: number; upcoming: boolean }>;
+  /** La série a des épisodes spéciaux (saison 0). */
+  specials: boolean;
   /** Épisodes sortis d'une série, hors épisodes spéciaux. */
   aired: number;
   /** Statut TMDB d'une série (« Ended »…). */
@@ -201,7 +211,10 @@ export interface Details extends Item {
   /** Réalisateurs d'un film, créateurs d'une série. */
   makers: string[];
   /** Les mêmes d'abord, puis les acteurs dans l'ordre de TMDB ; chaque personne une fois. */
-  cast: Array<{ id: number; name: string; role: string; photo: string | null }>;
+  cast: Someone[];
+  /** Tous les acteurs, puis toute l'équipe : la page « Distribution et équipe ». */
+  actors: Someone[];
+  crew: Someone[];
   videos: Array<{ key: string; name: string; type: string }>;
   /** Vidéo du bouton « Bande-annonce » et du bandeau. */
   trailer: { key: string; name: string } | null;
@@ -219,8 +232,20 @@ export interface Details extends Item {
 }
 /** Genres de TMDB, avec le nom que Movix leur donne partout ; un genre inconnu garde celui de TMDB. */
 export const namedGenres = (genres: { id: number; name: string }[] = []) => genres.map((g) => ({ id: g.id, name: known(`genre_${g.id}`, g.name) }));
+/** Métiers attendus en premier ; les autres gardent l'ordre de TMDB. */
+const JOBS_FIRST = ['Director', 'Screenplay', 'Writer', 'Director of Photography', 'Original Music Composer', 'Music', 'Editor'];
+/** Un métier sans traduction garde le mot de TMDB, comme sur le site. */
+const jobName = (job: string) => known(`crew_${job.toLowerCase().replace(/ /g, '_')}`, job);
+/** Toute l'équipe, chaque personne une fois avec ses métiers (port de `CrewJobs`, cas partagés : `tests/fixtures/equipe.json`). */
+export function crewOf(crew: any[]): Someone[] {
+  const rank = (jobs: string[]) => Math.min(...jobs.map((j) => (JOBS_FIRST.indexOf(j) + JOBS_FIRST.length + 1) % (JOBS_FIRST.length + 1)));
+  return groupDetailsCrew(crew.filter((c) => c.id && c.name && c.job))
+    .map((c, n) => ({ c, n, r: rank(c.jobs) }))
+    .sort((a, b) => a.r - b.r || a.n - b.n)
+    .map(({ c }) => ({ id: c.id, name: c.name, role: Array.from(new Set(c.jobs.map(jobName))).join(', '), photo: c.profile_path || null }));
+}
 /** Distribution d'une fiche : qui l'a fait, puis vingt acteurs au plus. */
-export function people(type: MediaType, d: any): Pick<Details, 'makers' | 'cast'> {
+export function people(type: MediaType, d: any): Pick<Details, 'makers' | 'cast' | 'actors' | 'crew'> {
   const film = type === 'movie';
   const made = (film ? ((d.credits && d.credits.crew) || []).filter((c: any) => c.job === 'Director') : d.created_by || []) as any[];
   const acted = ((d.credits && d.credits.cast) || []) as any[];
@@ -229,13 +254,26 @@ export function people(type: MediaType, d: any): Pick<Details, 'makers' | 'cast'
   const card = (c: any, role: string) => ({ id: c.id, name: c.name, role, photo: c.profile_path || null });
   const makers = made.filter(once);
   const job = t(film ? 'search_job_directing' : 'cast_created');
+  const listed = new Set<number>();
   return {
+    actors: acted.filter((c) => c.name && !listed.has(c.id) && !!listed.add(c.id)).map((c) => card(c, c.character || '')),
+    crew: crewOf((d.credits && d.credits.crew) || []),
     makers: makers.map((c) => c.name),
     cast: makers
       .map((c) => card(c, [job].concat(acted.filter((a) => a.id === c.id && a.character).map((a) => a.character).slice(0, 1)).join(' · ')))
       .concat(acted.filter(once).slice(0, 20).map((c) => card(c, c.character || ''))),
   };
 }
+/** Ce que la liste d'épisodes choisie peut changer dans la fiche [d] d'une série. */
+export const seasonFacts = (d: any): Pick<Details, 'seasons' | 'specials' | 'aired' | 'lastAired'> => {
+  const last = d.last_episode_to_air;
+  return {
+    seasons: shownSeasons<SeasonSummary & { name?: string }>(d.seasons).map((s) => ({ number: s.season_number, name: s.name || '', count: s.episode_count || 0, upcoming: !seasonStarted(s, d) })),
+    specials: hasSpecials(d.seasons),
+    aired: airedEpisodeCount(d),
+    lastAired: last && last.season_number > 0 ? { season: last.season_number, episode: last.episode_number } : null,
+  };
+};
 /** `related` à faux : sans les titres similaires, ni leur vérification d'âge (bandeau). */
 export async function details(type: MediaType, id: number, related = true): Promise<Details> {
   const extra = type === 'movie' ? 'release_dates' : 'content_ratings';
@@ -249,21 +287,20 @@ export async function details(type: MediaType, id: number, related = true): Prom
   const close = !related ? [] : results(d.recommendations).length ? results(d.recommendations) : results(d.similar);
   const similar = await allowed(unique(close.map((x: any) => toItem(x, type)).filter((i: Item | null) => i && i.poster && i.id !== id) as Item[]).slice(0, 20));
   const french = results(d[extra]).filter((r: any) => r.iso_3166_1 === 'FR')[0] || {};
-  const last = d.last_episode_to_air;
-  const { makers, cast } = people(type, d);
+  const { makers, cast, actors, crew } = people(type, d);
   return {
     ...item,
     runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || 0,
     genres: namedGenres(d.genres).map((g) => g.name),
     animation: (d.genres || []).some((g: any) => g.id === 16),
     imdb: d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null,
-    seasons: shownSeasons<SeasonSummary & { name?: string }>(d.seasons).map((s) => ({ number: s.season_number, name: s.name || '', count: s.episode_count || 0, upcoming: !seasonStarted(s, d) })),
-    aired: type === 'tv' ? airedEpisodeCount(d) : 0,
+    ...seasonFacts(d),
     status: (type === 'tv' && d.status) || '',
-    lastAired: last && last.season_number > 0 ? { season: last.season_number, episode: last.episode_number } : null,
     saga: d.belongs_to_collection ? { id: d.belongs_to_collection.id, name: d.belongs_to_collection.name || '' } : null,
     makers,
     cast,
+    actors,
+    crew,
     trailer: pickTrailer<any>(spoken(tmdbLang().slice(0, 2)), spoken('en')) || null,
     videos: sortDetailsVideos<any>(videos),
     similar,

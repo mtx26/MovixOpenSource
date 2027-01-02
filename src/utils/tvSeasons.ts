@@ -28,6 +28,10 @@ export const hasEpisodes = (season: SeasonSummary): boolean => (season.episode_c
 export const shownSeasons = <T extends SeasonSummary>(seasons: readonly T[] | null | undefined): T[] =>
   (seasons ?? []).filter((season) => season.season_number > 0 && hasEpisodes(season));
 
+/** Épisodes spéciaux (saison 0) : un choix à part, après les saisons ; ni une saison ni des épisodes de plus à compter. */
+export const hasSpecials = (seasons: readonly SeasonSummary[] | null | undefined): boolean =>
+  (seasons ?? []).some((season) => season.season_number === 0 && hasEpisodes(season));
+
 /**
  * Premier épisode sorti ? La date de la saison peut précéder celle de cet
  * épisode, et manque sur de vieilles séries : le prochain épisode, le dernier

@@ -1,9 +1,10 @@
 import './setup';
 import { deepStrictEqual as same, strictEqual as eq } from 'node:assert';
 import { test } from 'node:test';
+import equipe from '../../tests/fixtures/equipe.json';
 import { votesRating } from '../src/app/lib/members';
 import { unseen } from '../src/app/lib/rows';
-import { people, popular } from '../src/app/lib/tmdb';
+import { crewOf, people, popular } from '../src/app/lib/tmdb';
 
 const items = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_x, n) => ({ id: from + n, type: 'movie' })) as any[];
 const ids = (l: any[]) => l.map((i) => i.id);
@@ -27,6 +28,13 @@ test('distribution : le réalisateur d\'abord, chaque personne une fois, dans l\
   same(r.makers, ['Clint']);
   same(r.cast.map((c) => [c.id, c.role]), [[1, 'search_job_directing · Walt'], [2, 'Thao']]);
   same(people('tv', { created_by: [{ id: 4, name: 'Vince' }] }).cast.map((c) => c.role), ['cast_created']);
+});
+for (const c of equipe.crew) test(`équipe : ${c.name}`, () => same(ids(crewOf(c.crew)), c.ids));
+test('équipe : tous les métiers d\'une personne, et toute la distribution', () => {
+  same(crewOf(equipe.crew[0].crew)[0].role, 'Director, Producer');
+  const cast = Array.from({ length: 30 }, (_x, n) => ({ id: n + 1, name: `A${n}` }));
+  const r = people('movie', { credits: { crew: [], cast } });
+  same([r.cast.length, r.actors.length], [20, 30]);
 });
 test('note Movix : cinquante votes d\'un même côté, arrondie vers le bas', () => {
   eq(votesRating({ likes: 49, dislikes: 49 }), null);

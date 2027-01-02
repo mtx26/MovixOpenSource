@@ -126,6 +126,7 @@ Cas partagés : `sources.json`. Code du site et de LG : `src/utils/qualityRule.t
 
 - La version préférée passe avant la qualité. Une source sans langue annoncée passe après les versions voulues.
 - Dans une même version : d'abord les sources sous la qualité maximale, puis celles de hauteur inconnue, puis celles au-dessus (la plus basse d'abord), enfin les liens muets ou illisibles.
+- Dans le lecteur, les sources sont rangées par fournisseur, dans l'ordre du site. Dans Vodix, la meilleure image d'abord ; ailleurs, l'ordre de lancement.
 - « Auto », « Meilleure qualité » et « Plus basse qualité » s'enregistrent `manual`, `best` et `lowest`.
 - En « Auto », dans la langue préférée, une source en 720p ou plus passe d'abord ; l'ordre habituel départage.
   Les télés mesurent les sources ; le site lit la qualité annoncée, et une source qui n'annonce rien garde sa place.
@@ -165,6 +166,13 @@ Cas partagés : `filmographie.json`.
 - « Réalisation et scénario » réunit les titres réalisés, écrits ou créés. Produire ou assister ne compte pas.
 - Cette rangée passe en premier pour une personne plus connue derrière la caméra.
 - Un documentaire réalisé est montré ; un documentaire où la personne apparaît ne l'est pas.
+
+## Distribution et équipe
+
+Cas partagés : `equipe.json`.
+
+- Chaque personne une fois, avec tous ses métiers. Réalisation, scénario, image, musique et montage d'abord ; les autres dans l'ordre de TMDB.
+- Un métier sans traduction garde le mot de TMDB, comme sur le site.
 
 ## Temps regardé
 
@@ -247,6 +255,13 @@ Cas partagés : `explorer.json`.
 - Alertes d'épisode : même clé et même format que le site. Une alerte passée est retirée.
 - Toutes les pages suivent la limite d'âge du profil.
 
+## Page d'une plateforme
+
+Cas partagés : `plateforme.json`, tirés de la page du site (`ProviderContent.tsx`).
+
+- Trois pages de films et de séries. Rien sans affiche, sans résumé, ou resté en chinois.
+- Rangées : tendances, séries puis films récents, genres, mieux notés. Un titre n'est que dans la première qui le veut ; seules les tendances montrent toujours les leurs.
+
 ## Noms de genres
 
 Cas partagés : `genres.json`, un nom par identifiant TMDB, en français et en anglais.
@@ -275,6 +290,8 @@ Cas partagés : `listes-partagees.json`.
 
 Cas partagés : `saisons.json`, `episodes-sortis.json` et `episodes-a-venir.json`. Code du site et de LG : `src/utils/tvSeasons.ts` et `src/utils/episodeDates.ts`.
 
+- Liste des épisodes : TMDB, TVmaze ou le découpage de Netflix, avec les réglages du site (`settings_episode_list_source`, et le même suivi de `_tv_<id>` pour une série). Le choix n'apparaît que si une autre liste compte autrement que TMDB. Code : `src/utils/tvmazeEpisodes.ts`.
+- « Épisodes spéciaux » (saison 0) est un choix à part, après les saisons. Ils ne comptent ni dans les saisons, ni dans les épisodes, ni pour « Vu ».
 - Une saison sans épisode n'est pas montrée. Une saison compte dès que son premier épisode est sorti.
 - Sans heure connue, un épisode est sorti dès le jour annoncé. Avant, sa date est affichée.
 - Heure connue (`heure-de-sortie.json`) : l'épisode sort à cette heure, à l'heure de l'appareil.
@@ -285,10 +302,12 @@ Cas partagés : `saisons.json`, `episodes-sortis.json` et `episodes-a-venir.json
 Cas partagés : `annee-demandes.json`.
 
 - Mon année s'ouvre sur l'année en cours, et en janvier sur celle qui vient de finir. Première année : 2024.
+- En décembre, une carte annonce l'année en haut de l'accueil, avec un compte, jusqu'à « Ne plus afficher ». Jamais sous une limite d'âge ni sans collecte des données. Code du site et de LG : `src/utils/wrappedPromo.ts`.
 - Une année pas assez remplie montre l'avancement vers le bilan. Un chiffre absent n'est pas montré.
 - La TV en direct n'a pas de fiche : elle ne figure pas dans les titres de l'année.
 - Une devinette sur les trois premiers titres précède le bilan, une seule fois par profil et par année. Sous trois titres, pas de devinette.
 - Demandes : un état inconnu se lit « En attente », la saison 0 veut dire toute la série, une ligne abîmée est écartée.
+- Les chiffres des demandes viennent du serveur ; absents ou à zéro, la ligne est cachée.
 - Demander un titre et voter restent sur le site, qui vérifie que ce n'est pas un robot.
 
 ## Rangées de l'accueil et des pages

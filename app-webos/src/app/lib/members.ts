@@ -169,6 +169,19 @@ export interface Request {
   notes: string[];
   history: Array<{ status: string; reason: string | null; date: string | null }>;
 }
+/** Chiffres de toutes les demandes, sur la première page seulement ; `null` : le serveur ne les a pas donnés. */
+export interface RequestStats {
+  total: number;
+  pending: number;
+  added: number;
+  movies: number;
+  shows: number;
+}
+/** MySQL rend ses sommes en texte. */
+export function toStats(r: any): RequestStats | null {
+  const n = (k: string) => Number((r.stats || {})[k]) || 0;
+  return n('total') ? { total: n('total'), pending: n('pending'), added: n('added_this_month'), movies: n('movies'), shows: n('tv') } : null;
+}
 export const toRequests = (r: any): { items: Request[]; more: boolean } => ({
   items: list(r.requests)
     .filter((x) => num(x.id) && num(x.tmdb_id) && (x.media_type === 'movie' || x.media_type === 'tv'))
@@ -186,9 +199,11 @@ export const refusal = (r: Request): string | null =>
 /** Voter demande la vérification anti-robot du site, absente ici. */
 export async function requests(sort: string, status: string, page: number) {
   const a = account();
-  return toRequests(await api(`api/wishboard?page=${page}&limit=30&sort=${sort}${status && `&status=${status}`}${a ? `&profileId=${encodeURIComponent(a.profileId)}` : ''}`));
+  const r = await api(`api/wishboard?page=${page}&limit=30&sort=${sort}${status && `&status=${status}`}${a ? `&profileId=${encodeURIComponent(a.profileId)}` : ''}`);
+  return { ...toRequests(r), stats: toStats(r) };
 }
 export const ownRequests = async (kind: 'requests' | 'votes') => ({
   items: toRequests(await guarded(api(`api/wishboard/user/${kind}?profileId=${encodeURIComponent(account()!.profileId)}`, { headers: bearer() }))).items,
   more: false,
+  stats: null,
 });

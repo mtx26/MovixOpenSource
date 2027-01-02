@@ -251,7 +251,11 @@ export class Party {
   }
   /** Le serveur ne laisse annuler une pause qu'à l'hôte et aux co-hôtes. */
   get canCancelPause(): boolean {
-    return this.pauseLeft > 0 && (this.isHost || this.inControl(this.me));
+    return this.pauseLeft > 0 && this.canPause;
+  }
+  /** Lancer une pause minutée ; les autres la demandent par un vote. */
+  get canPause(): boolean {
+    return this.isHost || this.inControl(this.me);
   }
   inControl(id: string | null): boolean {
     return !!id && (this.room.coHosts || []).indexOf(id) >= 0;
@@ -508,6 +512,7 @@ export class Party {
     this.vote = { ...this.vote, voted: true };
     this.changed();
   };
+  pause = (seconds: number) => this.emit(this.canPause ? 'pause:start' : 'vote:request', { duration: seconds });
   cancelPause = () => this.emit('pause:cancel');
   takeBack = (participantId: string) => this.emit('control:revoke', { participantId });
   remove = (participantId: string) => this.emit('participant:kick', { participantId });

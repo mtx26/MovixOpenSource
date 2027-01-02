@@ -42,7 +42,7 @@ export const LANGUAGE_CODES = Object.keys(LANGUAGES.fr);
 export const langName = (code: string) => LANGUAGES[uiLang()][code] || code.toUpperCase();
 
 /** Nom d'une saison ; « À venir » tant que son premier épisode n'est pas sorti. */
-export const seasonName = (number: number, upcoming: boolean): string => upcoming ? t('season_upcoming', t('season_n', number)) : t('season_n', number);
+export const seasonName = (number: number, upcoming = false): string => number === 0 ? t('season_specials') : upcoming ? t('season_upcoming', t('season_n', number)) : t('season_n', number);
 /** « À venir · 13 janv. 2027 » ; vide pour un épisode sorti ou sans date. */
 export function scheduled(airDate?: string): string {
   const day = upcomingDay(airDate, localDay());

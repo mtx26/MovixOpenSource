@@ -7,7 +7,7 @@ import { current, focus, focusDefault } from '../lib/focus';
 import { failure, t, uiLang } from '../lib/i18n';
 import * as nav from '../lib/nav';
 import { EMOJIS, join, Member, Party, publicRooms, Room, roomInfo, roomOf, Ticket } from '../lib/party';
-import { codeIn, gapText, plain, requestOf } from '../lib/partyRules';
+import { codeIn, gapText, PAUSES, plain, requestOf } from '../lib/partyRules';
 import { HttpError, siteNow } from '../lib/service';
 import { partyName as chosenName, setPartyName } from '../lib/store';
 import { useSides } from '../player/panels';
@@ -228,7 +228,7 @@ const LastMessages = ({ party: r }: { party: Party }) => {
 /** Classique n'est plus proposé : il reste le secours, montré quand le salon y est. */
 const MODES: SyncMode[] = ['pro', 'lossless'];
 const SEAT_STEPS = [-5, -1, 1, 5];
-const TITLES: { [page: string]: string } = { react: 'party_react', write: 'party_write', people: 'party_people', settings: 'party_settings' };
+const TITLES: { [page: string]: string } = { react: 'party_react', write: 'party_write', people: 'party_people', pause: 'party_pause', settings: 'party_settings' };
 
 interface PanelProps {
   party: Party | null;
@@ -272,7 +272,7 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
       <div class="pv" />
       {r && sub && (
         <div class="side s" data-col ref={side} key={detail}>
-          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : sub === 'people' ? t('party_people_count', r.members.length, r.room.maxParticipants) : t(TITLES[sub])}</div>
+          <div class="pt">{leaving ? t('party_remove_ask', leaving.nickname) : sub === 'people' ? t('party_people_count', r.members.length, r.room.maxParticipants) : t(sub === 'pause' && !r.canPause ? 'party_pause_ask' : TITLES[sub])}</div>
           <div class="list" data-sy>
             {sub === 'react' &&
               EMOJIS.map((e) => (
@@ -283,6 +283,11 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
             {sub === 'write' && <Field auto value={draft} hint={t('party_message')} max={500} onInput={setDraft} />}
             {sub === 'write' && <Button label={t('party_send')} onOk={send} />}
             {sub === 'write' && <LastMessages party={r} />}
+            {sub === 'pause' && <p class="mt">{t(r.canPause ? 'party_pause_body' : 'party_pause_ask_body')}</p>}
+            {sub === 'pause' &&
+              PAUSES.map((s) => (
+                <Row key={s} label={s < 60 ? t('party_pause_seconds', s) : s === 60 ? t('party_pause_minute') : t('party_pause_minutes', s / 60)} onOk={() => (r.pause(s), open(null))} />
+              ))}
             {leaving && <Row label={t('party_cancel')} onOk={() => open('party/people')} />}
             {leaving && <Row bad label={t('party_remove')} onOk={() => (r.remove(leaving.id), open('party/people'))} />}
             {sub === 'people' && !leaving &&
@@ -336,6 +341,11 @@ export function PartyPanel({ party: r, page, open, invited, invite, create, leav
             <More name="react" icon="smile" label={t('party_react')} page={page} open={open} />
             {r.canChat ? <More name="write" icon="bubble" label={t('party_write')} page={page} open={open} /> : <Row off icon="bubble" label={t('party_chat_off')} />}
             <More name="people" icon="people" label={t('party_people')} page={page} open={open} />
+            {r.canPause || !r.vote ? (
+              <More name="pause" icon="clock" label={t(r.canPause ? 'party_pause' : 'party_pause_vote')} page={page} open={open} />
+            ) : (
+              <Row off icon="clock" label={t('party_pause_vote')} />
+            )}
             <More name="settings" icon="sliders" label={t('party_settings')} page={page} open={open} />
             {!r.canControl && <Row icon="hand" label={t(r.asked ? 'party_asked' : 'party_ask')} onOk={() => r.asked || r.askControl()} />}
             <Group>{names(r.members.map((m) => m.nickname))}</Group>

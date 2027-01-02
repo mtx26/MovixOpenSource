@@ -28,6 +28,10 @@ enum class Provider(val label: String) {
     ANIME("Anime"),
     /** Nos propres vidéos, hébergées sur Vodix (`/api/vodix`, [VodixSources]). */
     VODIX("Vodix"),
+    ;
+
+    /** Le site nomme ce groupe « Lecteurs … » : des lecteurs de plusieurs hébergeurs. */
+    val players: Boolean get() = this in setOf(FSTREAM, WIFLIX, J1F, SWIFTFLOW, OMEGA, COFLIX, VIPER, VOX)
 }
 
 enum class Lang(val label: String?) { VF("VF"), VOSTFR("VOSTFR"), VO("VO"), UNKNOWN(null) }

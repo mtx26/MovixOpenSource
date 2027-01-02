@@ -3,7 +3,7 @@ import { Source } from '../../shared/types';
 import { current, focus, focusDefault, KEY, onKeys } from '../lib/focus';
 import { comma, genresText, LANGUAGE_CODES, langName, lengthText, scheduled, stars, t, uiLang } from '../lib/i18n';
 import * as library from '../lib/library';
-import { codecName, declaredHeight, quality } from '../lib/select';
+import { codecName, declaredHeight, groups, quality } from '../lib/select';
 import { hides } from '../lib/spoiler';
 import * as store from '../lib/store';
 import { langOf } from '../lib/subs';
@@ -17,6 +17,8 @@ const PROVIDER: { [p: string]: string } = {
   VODIX: 'Vodix', PURSTREAM: 'Bravo', COFLIX: 'Multi', FSTREAM: 'FStream', WIFLIX: 'Lynx', KISSKH: 'KissKH', LINKS: 'Movix', J1F: '1J1F', VIPER: 'Viper',
   OMEGA: 'Omega', ANIME: 'Anime', VOX: 'Vox', SWIFTFLOW: 'SwiftFlow', SWIFTFLUX: 'SwiftFlux', VOLTAFLUX: 'MiamMiam',
 };
+/** Fournisseurs que le site nomme « Lecteurs … » : des lecteurs de plusieurs hébergeurs. */
+const PLAYERS = ['FSTREAM', 'WIFLIX', 'J1F', 'SWIFTFLOW', 'OMEGA', 'COFLIX', 'VIPER', 'VOX'];
 
 /** Épisode suivant : image, numéro et titre. */
 export function NextInfo({ player: p }: { player: Player }) {
@@ -299,12 +301,12 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
             : q === 'checking' || p.checking.has(s.id) ? t('player_quality_pending')
               : rating && rating.missing.length ? t('player_quality_unreadable', rating.missing.map(codecName).join(' + '))
                 : q === 'unknown' || (rating && !rating.height) ? t('player_quality_unknown')
-                  : t(ready && !device ? 'player_native' : 'player_device_soon');
+                  : t(device ? 'player_device' : 'player_server');
     const version = s.shownLang || s.langTag || (s.language === 'UNKNOWN' ? '' : s.language);
     const best = p.bestQuality();
     return {
       key: s.id, label: s.label, on, group, lost, badge: best && best.ids.indexOf(s.id) >= 0 ? t('player_quality_best') : undefined,
-      note: [version, h ? quality(h) : s.quality, device ? '' : PROVIDER[s.provider], state].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '),
+      note: [version, h ? quality(h) : s.quality, state].filter((x, i, a) => x && a.indexOf(x) === i).join(' · '),
       onOk: () => {
         p.choose(s);
         if (ready) open(null);
@@ -325,11 +327,14 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
   };
   const own = (cur && cur.subtitles) || [];
   const lines = (): Line[] => {
-    if (page === 'source')
-      return [checkLine()].concat(
-        p.sources.filter((s) => !s.extracted).map((s, i) => sourceLine(s, false, i ? undefined : t('player_group_server'))),
-        p.deviceRows().map((s, i) => sourceLine(s, true, i ? undefined : t('player_group_device'))),
+    if (page === 'source') {
+      const device = p.deviceRows();
+      return groups(p.sources.filter((s) => !s.extracted).concat(device), store.prefs().maxQuality).reduce(
+        (all, g) => all.concat(g.sources.map((s, i) =>
+          sourceLine(s, device.indexOf(s) >= 0, i ? undefined : t(PLAYERS.indexOf(g.provider) < 0 ? 'player_group_provider' : 'player_group_players', PROVIDER[g.provider], g.sources.length)))),
+        [checkLine()],
       );
+    }
     if (page === 'quality')
       return [{ label: t('player_auto'), on: p.level < 0, onOk: () => p.setLevel(-1) } as Line].concat(levels.map((l) => ({ key: `q${l.index}`, label: quality(l.height), on: !!level && quality(level.height) === quality(l.height), onOk: () => p.setLevel(l.index) })));
     if (page === 'audio') return audios.length ? audios.map((a) => ({ key: `a${a.id}`, label: audioName(a), on: a.id === p.audio, onOk: () => p.setAudio(a.id) })) : [{ label: t('player_auto'), on: true }];

@@ -290,11 +290,12 @@ export const EpisodeCard = ({ ep, tvId, season, fallback, badge, online, ...p }:
 };
 
 const initials = (name: string) => name.split(' ').map((w) => w.charAt(0).toUpperCase()).filter(Boolean).slice(0, 2).join('');
-export const CastCard = ({ person, ...p }: FocusProps & { person: { name: string; role: string; photo: string | null } }) => (
+/** [icon] : à la place d'une photo, pour « Voir tout ». */
+export const CastCard = ({ person, icon, ...p }: FocusProps & { person: { name: string; role: string; photo: string | null }; icon?: string }) => (
   <F {...p} class="cast">
     <div class="fw">
       <div class="ph" style={bgImage(image(person.photo, 'w185'))}>
-        {!person.photo && initials(person.name)}
+        {icon ? <Icon name={icon} /> : !person.photo && initials(person.name)}
       </div>
       <Brackets />
     </div>
@@ -387,7 +388,10 @@ export function useFirstCard(filled: boolean): void {
 }
 
 export interface Action {
-  icon: string;
+  icon?: string;
+  /** Choix d'une liste : ce qu'il veut dire, et s'il est en cours. */
+  note?: string;
+  on?: boolean;
   /** Icône pleine. */
   full?: boolean;
   /** Déjà fait : icône rouge. */
@@ -396,31 +400,48 @@ export interface Action {
   onOk: () => void;
 }
 /** Menu de l'appui long sur une carte ; Retour le ferme. */
-export const Menu = ({ title, sub, picture, actions, onClose }: { title: string; sub: string; picture: string | null; actions: Action[]; onClose: () => void }) => {
+export const Menu = ({ title, sub, picture, actions, onClose }: { title: string; sub: string; /** Absente : menu sans image, et [sub] écrit en entier. */ picture?: string | null; actions: Action[]; onClose: () => void }) => {
   useEffect(() => onKeys((code) => code === KEY.back && (onClose(), true)), []);
   return (
     <div class="veil menu" data-layer>
       <div class="mn">
         <div class="mh">
-          <div class="im" style={picture ? bgImage(picture) : {}}>
-            {!picture && <Masked />}
-          </div>
+          {picture !== undefined && (
+            <div class="im" style={picture ? bgImage(picture) : {}}>
+              {!picture && <Masked />}
+            </div>
+          )}
           <div>
             <div class="pt cut">{title}</div>
-            <div class="mt cut">{sub}</div>
+            <div class={picture === undefined ? 'mt' : 'mt cut'}>{sub}</div>
           </div>
         </div>
         {actions.map((a) => (
           <F
             key={a.label}
-            class="mi"
+            class={a.note === undefined ? 'mi' : a.on ? 'opt on' : 'opt'}
+            auto={a.on}
             onOk={() => {
               onClose();
               a.onOk();
             }}
           >
-            <Icon name={a.icon} full={a.full} lit={a.lit} />
-            <span>{a.label}</span>
+            {a.note === undefined ? (
+              <>
+                {a.icon && <Icon name={a.icon} full={a.full} lit={a.lit} />}
+                <span>{a.label}</span>
+              </>
+            ) : (
+              <>
+                <div class="l1">
+                  <span class="nmb cut">{a.label}</span>
+                  {a.on && <Icon name="check" />}
+                </div>
+                <div class="l2">
+                  <small>{a.note}</small>
+                </div>
+              </>
+            )}
           </F>
         ))}
       </div>

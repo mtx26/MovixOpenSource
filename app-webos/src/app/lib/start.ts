@@ -5,7 +5,8 @@ import { airing, releasing, scheduled, t } from './i18n';
 import * as library from './library';
 import * as nav from './nav';
 import { getJson } from './service';
-import { episodes, tmdb } from './tmdb';
+import { listedEpisodes } from './episodeLists';
+import { tmdb } from './tmdb';
 
 /** Au-delà, la lecture part sans la question. */
 const WAIT_MS = 1500;
@@ -18,7 +19,7 @@ function asksNothing({ type, id, season, episode, animeMode }: Target): boolean 
 /** Jour de sortie ; vide s'il est inconnu. */
 async function releaseDay({ type, id, season, episode }: Target): Promise<string> {
   if (type === 'movie') return (await tmdb(`/movie/${id}`)).release_date || '';
-  const ep = (await episodes(id, season || 1)).filter((e) => e.number === episode)[0];
+  const ep = (await listedEpisodes(id, season ?? 1)).filter((e) => e.number === episode)[0];
   return (ep && ep.airDate) || '';
 }
 /** Instant exact de sortie, si TVmaze le connaît et parle bien du même épisode que TMDB ([day]). */

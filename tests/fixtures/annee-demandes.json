@@ -456,5 +456,9 @@
    },
    "reason": null
   }
+ ],
+ "stats": [
+  {"name": "chiffres des demandes : les sommes de MySQL arrivent en texte", "answer": {"requests": [], "stats": {"total": 1284, "pending": "312", "added_this_month": "46", "movies": "861", "tv": "423"}}, "stats": {"total": 1284, "pending": 312, "added": 46, "movies": 861, "shows": 423}},
+  {"name": "chiffres absents ou aucune demande : ligne cachée", "answer": {"requests": [], "stats": {"total": 0, "pending": 0, "added_this_month": 0, "movies": 0, "tv": 0}}, "stats": null}
  ]
 }

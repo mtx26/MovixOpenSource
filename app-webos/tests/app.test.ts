@@ -9,7 +9,7 @@ import * as library from '../src/app/lib/library';
 import * as store from '../src/app/lib/store';
 import cases from '../../tests/fixtures/sources.json';
 import { playedHeight } from '../../src/utils/qualityRule';
-import { byQuality, declaredHeight, extractFirst, pick, playable, Rating, toExtract } from '../src/app/lib/select';
+import { byQuality, declaredHeight, extractFirst, groups, pick, playable, Rating, toExtract } from '../src/app/lib/select';
 import { isGone } from '../src/app/player/controller';
 import { seekStep } from '../src/app/player/seek';
 import sauts from '../../tests/fixtures/sauts.json';
@@ -67,6 +67,7 @@ test('qualité : cas partagés entre les plateformes', () => {
   });
   cases.extract.forEach((c) => eq(extractFirst(c.first as any, c.over, c.prefer as any, c.device as any), c.expected, c.name));
   cases.missing.forEach((c) => eq(isLanguageMissing(c.prefer, c.launched, c.known), c.expected, c.name));
+  cases.groups.forEach((c) => same(groups(c.sources.map((s) => src(s as any)), c.max as any).map((g) => [g.provider as string].concat(g.sources.map((s) => s.id))), c.expected, c.name));
   cases.hosts.forEach((c) => same(playable(c.hosts.map((host) => src({ streamUrl: host, host })), 'VF').map((s) => s.host), c.expected, c.name));
   cases.played.forEach((c) => eq(playedHeight(c.heights, c.max as any), c.expected, c.name));
 });

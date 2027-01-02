@@ -2,7 +2,8 @@ import { AiredEpisode, EpisodeRef, episodesUpTo, isTitleInProgress, leaveWatchli
 import type { TitleHistory } from '../../../../src/services/historyService';
 import * as shelves from './shelves';
 import * as store from './store';
-import { Item, tmdb } from './tmdb';
+import { listedTmdb } from './episodeLists';
+import { Item } from './tmdb';
 
 /** « Vu » à la main : les règles sont celles du site (`watchMarks.ts`), seul le stockage change. */
 const write = (values: { [key: string]: string | null } | null | undefined) => Object.keys(values || {}).forEach((k) => store.set(k, values![k]));
@@ -33,7 +34,7 @@ export function setEpisodes(i: Item, episodes: EpisodeRef[], seen: boolean, aire
   if (change) leave(i);
 }
 /** Épisodes déjà diffusés ; `null` : TMDB ne répond pas. */
-const aired = (id: number) => readAiredEpisodes(id, (path) => tmdb(path)).catch(() => null);
+const aired = async (id: number) => readAiredEpisodes(id, await listedTmdb(id)).catch(() => null);
 
 /** Remet d'accord une série et ses épisodes diffusés ; sans réponse de TMDB, la prochaine ouverture de la fiche le fera. */
 export async function settle(i: Item): Promise<void> {

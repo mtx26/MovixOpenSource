@@ -350,43 +350,35 @@ private fun options(
 ): List<Option> = when (page) {
     PanelPage.MAIN -> emptyList()
     PanelPage.SOURCE -> {
-        val server = context.getString(R.string.player_group_server)
-        val device = context.getString(R.string.player_group_device)
         // Résultats de « Vérifier la qualité » : qualité mesurée sur chaque
         // ligne, badge sur la ou les meilleures lisibles ici. L'ordre des
         // lignes ne change pas quand ils arrivent (le focus ne saute pas).
         val results = c.quality
         val best = QualityCheck.best(results)
         val bestBadge = context.getString(R.string.player_quality_best)
-        // Serveur Movix : sources lisibles telles quelles. Extraction sur la
-        // télé : lecteurs dans l'ordre où ils ont été trouvés, un lecteur
-        // extrait gardant sa place ([PlayerController.deviceRows]).
-        val serverSources = c.sources.filter { !it.extracted }
-        val deviceList = c.deviceRows()
-        listOf(qualityCheckOption(c, results, context)) + serverSources.mapIndexed { i, s ->
-            Option(
-                s.label, sourceSubtitle(s, context.getString(if (s.id in c.extractFailed) R.string.player_quality_down else R.string.player_native), results[s.id], context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
-                group = if (i == 0) server else null,
-                key = "server:${s.id}",
-                badge = bestBadge.takeIf { s.id in best },
-                onClick = { c.selectSource(s); onClose() },
-            )
-        } + deviceList.mapIndexed { i, s ->
-            val extracting = c.extractingId == s.id
-            // Extraction ratée : la ligne reste, OK dessus refait un essai.
-            val note = context.getString(
-                when {
-                    extracting -> R.string.player_extracting_short
-                    s.id in c.extractFailed -> R.string.player_quality_down
-                    else -> R.string.player_device_soon
-                },
-            )
-            Option(
-                s.label, sourceSubtitle(s, note, results[s.id].takeUnless { extracting }, context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id, group = if (i == 0) device else null,
-                key = "device:${s.id}",
-                badge = bestBadge.takeIf { s.id in best },
-                onClick = { c.selectSource(s); if (s.playable) onClose() },
-            )
+        // Un lecteur extrait sur la télé garde sa place ([PlayerController.deviceRows]).
+        val device = c.deviceRows()
+        listOf(qualityCheckOption(c, results, context)) + SourceSelector.groups(c.sources.filter { !it.extracted } + device, c.maxQuality).flatMap { (provider, sources) ->
+            sources.mapIndexed { i, s ->
+                val extract = s in device
+                val extracting = extract && c.extractingId == s.id
+                // Extraction ratée : la ligne reste, OK dessus refait un essai.
+                val note = context.getString(
+                    when {
+                        extracting -> R.string.player_extracting_short
+                        s.id in c.extractFailed -> R.string.player_quality_down
+                        extract -> R.string.player_device
+                        else -> R.string.player_server
+                    },
+                )
+                Option(
+                    s.label, sourceSubtitle(s, note, results[s.id].takeUnless { extracting }, context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
+                    group = if (i == 0) context.getString(if (provider.players) R.string.player_group_players else R.string.player_group_provider, provider.label, sources.size) else null,
+                    key = "source:${s.id}",
+                    badge = bestBadge.takeIf { s.id in best },
+                    onClick = { c.selectSource(s); if (s.playable) onClose() },
+                )
+            }
         } + c.webSources.take(20).mapIndexed { i, s ->
             Option(
                 s.label, sourceSubtitle(s, context.getString(R.string.player_web_note)),
@@ -506,7 +498,7 @@ private fun sourceSubtitle(s: PlaybackSource, tail: String, result: QualityResul
         result == QualityResult.Unknown || (rating != null && rating.height == null) -> context.getString(R.string.player_quality_unknown)
         else -> null
     }
-    return listOfNotNull(s.langLabel, quality, s.provider.label.takeUnless { s.extracted }, note ?: tail).distinct().joinToString(" · ")
+    return listOfNotNull(s.langLabel, quality, note ?: tail).distinct().joinToString(" · ")
 }
 
 /**

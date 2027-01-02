@@ -9,6 +9,7 @@ import { langName, releasing, scheduled, seasonName, t } from '../lib/i18n';
 import { isNextContentDue } from '../../../../src/utils/nextContentPrefs';
 import { creditsStartOf } from '../../../../src/utils/watchProgress';
 import { nextContent } from '../lib/nextContent';
+import { listedEpisodes, series } from '../lib/episodeLists';
 import * as library from '../lib/library';
 import { nextVolume } from '../lib/releases';
 import * as select from '../lib/select';
@@ -104,6 +105,8 @@ export class Player {
   format: 'contain' | 'cover' | 'fill' = 'contain';
   segments: Segment[] = [];
   next: { season: number; episode: number } | null = null;
+  /** Fiche avec les saisons de la liste d'épisodes choisie ([info] garde celles de TMDB) ; `null` : pas encore lue. */
+  private listed: tmdb.Details | null = null;
   episodeTitle = '';
   /** Pourquoi aucune source ne se lance. */
   reason = '';
@@ -258,6 +261,7 @@ export class Player {
     this.changed();
 
     const tv = target.type === 'tv';
+    if (this.info && this.info.id !== target.id) this.listed = null;
     this.info = this.info && this.info.id === target.id ? this.info : await tmdb.details(target.type, target.id).catch(() => null);
     if (!alive()) return;
     if (this.info) this.target = { ...this.target, title: this.target.title || this.info.title, backdrop: this.target.backdrop || this.info.backdrop };
@@ -387,20 +391,23 @@ export class Player {
   /** Saisons proposées, dans la numérotation en cours. */
   seasons(): Array<{ number: number; name: string }> {
     if (this.target.animeMode && this.work) return this.work.seasons.map((s, i) => ({ number: i + 1, name: s.name || t('season_n', i + 1) }));
-    return this.info ? this.info.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming) })) : [];
+    const show = this.listed || this.info;
+    return show ? show.seasons.map((s) => ({ number: s.number, name: seasonName(s.number, s.upcoming) })).concat(show.specials ? { number: 0, name: seasonName(0) } : []) : [];
   }
   async episodes(season: number): Promise<tmdb.Episode[]> {
     if (this.target.animeMode && this.work) return this.work.seasons[season - 1] ? anime.modeEpisodes(this.work.seasons[season - 1]) : [];
-    return tmdb.episodes(this.target.id, season).catch(() => []);
+    return listedEpisodes(this.target.id, season).catch(() => []);
   }
   private async meta(alive: () => boolean): Promise<void> {
     if (this.target.type !== 'tv') return;
     const { season, episode } = this.target;
+    if (this.info && !this.target.animeMode) this.listed = await series(this.info);
     const list = await this.episodes(season!);
     if (!alive()) return;
     const mine = list.filter((e) => e.number === episode)[0];
     this.episodeTitle = mine ? mine.title : '';
-    if (this.info && !this.target.animeMode) this.next = library.nextEpisode(this.info, season!, episode!);
+    // Après un épisode spécial, le suivant des épisodes spéciaux ; jamais la saison 1.
+    if (this.info && !this.target.animeMode && season) this.next = library.nextEpisode(this.listed || this.info, season!, episode!);
     else if (!this.target.animeMode) this.next = library.nextUnread(list, episode!) ? { season: season!, episode: episode! + 1 } : null;
     else if (list.some((e) => e.number === episode! + 1)) this.next = { season: season!, episode: episode! + 1 };
     else {

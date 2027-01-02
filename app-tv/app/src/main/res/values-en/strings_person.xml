@@ -37,4 +37,22 @@
     <string name="person_error">The filmography couldn\'t load. Check the TV\'s connection, then try again.</string>
     <string name="person_empty">No movies or TV shows to show for %s.</string>
     <string name="person_back">Back</string>
+    <string name="crew_title">Cast and crew</string>
+    <string name="crew_tab">Crew</string>
+    <string name="crew_director">Directing</string>
+    <string name="crew_screenplay">Writer</string>
+    <string name="crew_writer">Writer</string>
+    <string name="crew_story">Story</string>
+    <string name="crew_characters">Characters</string>
+    <string name="crew_director_of_photography">Cinematography</string>
+    <string name="crew_original_music_composer">Music</string>
+    <string name="crew_music">Music</string>
+    <string name="crew_sound">Sound</string>
+    <string name="crew_editor">Editing</string>
+    <string name="crew_producer">Production</string>
+    <string name="crew_executive_producer">Executive production</string>
+    <string name="crew_production_design">Art direction</string>
+    <string name="crew_art_direction">Art direction</string>
+    <string name="crew_set_decoration">Set decoration</string>
+    <string name="crew_costume_design">Costume design</string>
 </resources>

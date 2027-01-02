@@ -289,7 +289,7 @@ class PlayerController(
     /** Notes des sources lues avant le lancement, pour les bascules en cas de panne. */
     private var ratings: Map<String, SourceSelector.Rating> = emptyMap()
     /** Qualité maximale de cette télé, 0 = sans limite. */
-    private val maxQuality: Int get() = UiPrefs.maxQuality(container.store.values.value)
+    val maxQuality: Int get() = UiPrefs.maxQuality(container.store.values.value)
     /** Préférences retenues pendant cette séance, en attendant que le stockage les republie. */
     private var savedPrefs: PlaybackPrefs? = null
     /** Sous-titres choisis à la main depuis le lancement de la source : l'automatisme n'y touche plus. */
@@ -1618,7 +1618,7 @@ class PlayerController(
     // ---------- « Vérifier la qualité » ----------
 
     /**
-     * Lignes « Extraction sur la télé » du panneau Source, dans un ordre fixe
+     * Lignes des lecteurs à extraire du panneau Source, dans un ordre fixe
      * (celui des lecteurs trouvés) : un lecteur extrait garde sa place, sa
      * version lançable remplaçant l'autre. Avant, il remontait en tête du
      * groupe et les lignes bougeaient sous le focus à chaque extraction

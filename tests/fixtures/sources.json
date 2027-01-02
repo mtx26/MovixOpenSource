@@ -30,6 +30,10 @@
     {"name": "Image trop grande : un lecteur de la même langue", "prefer": "VF", "first": "VF", "over": true, "device": ["VF"], "expected": "VF"},
     {"name": "Image trop grande, langue préférée nulle part : la même langue", "prefer": "VF", "first": "VOSTFR", "over": true, "device": ["VOSTFR"], "expected": "VOSTFR"}
   ],
+  "groups": [
+    {"name": "Ordre des fournisseurs, puis dans Vodix la meilleure image d'abord", "max": 0, "sources": [{"id": "vfq", "provider": "VODIX", "language": "VF", "quality": "1080p", "langTag": "VFQ"}, {"id": "vf", "provider": "VODIX", "language": "VF", "quality": "1080p"}, {"id": "uqload", "provider": "FSTREAM", "language": "VF"}, {"id": "voe", "provider": "FSTREAM", "language": "VF"}, {"id": "bravo", "provider": "PURSTREAM", "language": "VF"}, {"id": "multi", "provider": "VODIX", "language": "VF", "quality": "1080p", "shownLang": "MULTI"}, {"id": "4k", "provider": "VODIX", "language": "VF", "quality": "4K", "shownLang": "MULTI"}, {"id": "vostfr", "provider": "VODIX", "language": "VOSTFR", "quality": "1080p"}, {"id": "movix", "provider": "LINKS", "language": "VF"}], "expected": [["VODIX", "4k", "multi", "vf", "vfq", "vostfr"], ["LINKS", "movix"], ["PURSTREAM", "bravo"], ["FSTREAM", "uqload", "voe"]]},
+    {"name": "Au-dessus de la qualité maximale : dernière de Vodix", "max": 1080, "sources": [{"id": "4k", "provider": "VODIX", "language": "VF", "quality": "4K"}, {"id": "vostfr", "provider": "VODIX", "language": "VOSTFR", "quality": "1080p"}], "expected": [["VODIX", "vostfr", "4k"]]}
+  ],
   "hosts": [
     {"name": "Même langue, même route : hébergeurs les plus sûrs d'abord, inconnu en dernier", "hosts": ["autre", "fsvid", "oneupload", "dropload", "supervideo", "darkibox", "minochinos", "smoothpre", "seekstreaming", "vidara", "lulustream", "doodstream", "veev", "sibnet", "uqload", "vidzy", "vidmoly", "voe"], "expected": ["voe", "vidmoly", "vidzy", "uqload", "sibnet", "veev", "doodstream", "lulustream", "vidara", "seekstreaming", "smoothpre", "minochinos", "darkibox", "supervideo", "dropload", "oneupload", "fsvid", "autre"]}
   ],

@@ -317,6 +317,14 @@ class SourceSelectorTest {
             val known = case.getValue("known").jsonArray.map { Lang.valueOf(it.jsonPrimitive.content) }
             assertEquals(case.text("name"), case.getValue("expected").jsonPrimitive.boolean, SourceSelector.languageMissing(Lang.valueOf(case.text("prefer")), Lang.valueOf(case.text("launched")), known))
         }
+        for (case in cases.getValue("groups").jsonArray.map { it.jsonObject }) {
+            val sources = case.getValue("sources").jsonArray.map { it.jsonObject }.map { s ->
+                fun opt(key: String) = s[key]?.jsonPrimitive?.contentOrNull
+                PlaybackSource(Provider.valueOf(s.text("provider")), "", Lang.valueOf(s.text("language")), opt("quality"), host = s.text("id"), streamUrl = "https://s/" + s.text("id"), langTag = opt("langTag"), shownLang = opt("shownLang"))
+            }
+            val got = SourceSelector.groups(sources, case.text("max").toInt()).map { (provider, list) -> listOf(provider.name) + list.map { it.host } }
+            assertEquals(case.text("name"), case.getValue("expected").jsonArray.map { g -> g.jsonArray.map { it.jsonPrimitive.content } }, got)
+        }
         for (case in cases.getValue("hosts").jsonArray.map { it.jsonObject }) {
             val sources = case.getValue("hosts").jsonArray.map { it.jsonPrimitive.content }.map { src(Provider.FSTREAM, Lang.VF, stream = "https://s/$it", embed = null, host = it) }
             assertEquals(case.text("name"), case.getValue("expected").jsonArray.map { it.jsonPrimitive.content }, SourceSelector.playable(sources).map { it.host })

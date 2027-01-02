@@ -26,6 +26,7 @@
     <string name="show_pilot">Pilote</string>
     <string name="season_n">Saison %d</string>
     <string name="episodes_error">Épisodes injoignables</string>
+    <string name="season_specials">Épisodes spéciaux</string>
     <string name="season_upcoming">%s · À venir</string>
     <string name="scheduled_date">À venir · %s</string>
     <string name="airing_today">À venir · aujourd’hui à %s</string>
@@ -202,10 +203,10 @@
     <string name="player_subtitles_failed">Ces sous-titres ne se chargent pas.</string>
     <string name="player_speed">Vitesse</string>
     <string name="player_format">Format</string>
-    <string name="player_group_server">Serveur Movix</string>
-    <string name="player_group_device">Extraction sur la télé</string>
-    <string name="player_device_soon">extrait sur la télé</string>
-    <string name="player_native">lecture native</string>
+    <string name="player_group_provider">%1$s (%2$d)</string>
+    <string name="player_group_players">Lecteurs %1$s (%2$d)</string>
+    <string name="player_device">extraction sur la télé</string>
+    <string name="player_server">serveur Movix</string>
     <string name="player_auto">Auto</string>
     <string name="player_off">Désactivés</string>
     <string name="player_normal">Normale</string>

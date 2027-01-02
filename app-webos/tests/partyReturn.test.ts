@@ -252,8 +252,10 @@ test('Pause demandée : un seul vote, et le temps restant', () =>
 
 for (const [qui, change, attendu] of [['l’hôte', { hostId: 'paul' }, true], ['un co-hôte', { coHosts: ['paul'] }, true], ['un invité', {}, false], ['un invité, tout le monde commande', { controlMode: 'democratic' }, false]] as const) {
   test(`Pause minutée : ${attendu ? 'annulée' : 'pas annulée'} par ${qui}`, () =>
-    salon(({ party, attend }) => {
+    salon(({ party, envois, attend }) => {
       alHeure(party);
+      party.pause(60);
+      eq(JSON.stringify(envois.filter(([nom]) => /^(pause|vote):/.test(nom))), JSON.stringify([[attendu ? 'pause:start' : 'vote:request', { duration: 60 }]]));
       party.onMessage('pause:timerStarted', { endTime: Date.now() + 90000 });
       eq(party.pauseLeft, 90);
       eq(party.canCancelPause, attendu);

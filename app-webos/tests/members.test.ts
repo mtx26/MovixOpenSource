@@ -14,6 +14,7 @@ const checks: { [rule: string]: (c: any) => void } = {
   review: (c) => same(members.toReview(c.answer), { review: c.review, percent: c.percent, needs: c.needs }),
   refusal: (c) => same(members.refusal(members.toRequests({ requests: [c.request] }).items[0]), c.reason),
   requests: (c) => same(members.toRequests(c.answer), { items: c.items, more: c.more }),
+  stats: (c) => same(members.toStats(c.answer), c.stats),
 };
 for (const rule of Object.keys(checks)) for (const c of (cases as any)[rule]) test(c.name, () => checks[rule](c));
 for (const c of cases.topPercent) test(c.name, () => same(wrappedTopPercent(c.percentile), c.top));

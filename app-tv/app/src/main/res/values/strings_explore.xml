@@ -162,4 +162,7 @@
     <string name="uhd_note_other">Ces titres n’existent pas encore en 4K ni en 1080p : 720p, SD ou qualité non indiquée. Ils se regardent avec la source Vodix.</string>
     <string name="uhd_empty">Aucun titre en %1$s pour le moment.</string>
     <string name="uhd_empty_plain">Aucun titre pour le moment.</string>
+    <string name="episode_list">Liste : %1$s</string>
+    <string name="episode_list_title">Liste des épisodes</string>
+    <string name="episode_list_body">Il manque des épisodes, ou un épisode déjà sorti ne se lance pas ? Change de liste.</string>
 </resources>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { account } from '../lib/account';
 import { failure, t, tmdbLang } from '../lib/i18n';
-import { ownRequests, refusal, Request, requests, SORTS, STATUSES } from '../lib/members';
+import { ownRequests, refusal, Request, requests, RequestStats, SORTS, STATUSES } from '../lib/members';
 import * as nav from '../lib/nav';
 import { details, image, Item } from '../lib/tmdb';
 import { bgImage, Button, Chip, F, Icon, Message, Poster, Spinner, useFirstCard, useLoad } from '../ui/parts';
@@ -40,6 +40,12 @@ const Card = ({ r, onFocus }: { r: Request; onFocus: () => void }) => {
   );
 };
 
+/** « 1 284 demandes au total · 312 en attente · … ». */
+const statsText = (s: RequestStats) => {
+  const n = (x: number) => x.toLocaleString(tmdbLang());
+  return [t('requests_stats_total', n(s.total)), t('requests_stats_pending', n(s.pending)), t('requests_stats_added', n(s.added)), t('requests_stats_types', n(s.movies), n(s.shows))].join(' · ');
+};
+
 const SCOPES = ['all', 'made', 'voted'];
 /** Titres demandés par les membres, et l'état de ses propres demandes. */
 export function RequestsScreen() {
@@ -51,6 +57,11 @@ export function RequestsScreen() {
   const scope = a ? picked : 'all';
   const l = useLoad(() => (scope === 'all' ? requests(sort, status, 1) : ownRequests(scope === 'made' ? 'requests' : 'votes')), [scope, sort, status, a && a.profileId]);
   const first = l.value;
+  // Gardés pendant qu'un filtre charge : la page ne saute pas.
+  const [stats, setStats] = useState<RequestStats | null>(null);
+  useEffect(() => {
+    if (first && first.stats) setStats(first.stats);
+  }, [first]);
   const [next, setNext] = useState<{ of: any; items: Request[]; page: number; more: boolean } | null>(null);
   const busy = useRef(false);
   useEffect(() => {
@@ -74,6 +85,7 @@ export function RequestsScreen() {
   return (
     <div class="scroll sub" data-sy="row" data-off="324">
       <h1 class="tt">{t('requests_title')}</h1>
+      {stats && <div class="mt rqn">{statsText(stats)}</div>}
       <div class="chips" data-row data-sx="24" data-block>
         {a && SCOPES.map((s) => <Chip key={s} label={t(`requests_${s}`)} on={s === scope} onOk={() => setScope(s)} />)}
         {a && <i class="sep" />}

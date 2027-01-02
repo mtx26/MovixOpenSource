@@ -77,6 +77,14 @@
     <string name="party_no">No</string>
     <string name="party_pause_left">Break: resuming in %1$s</string>
     <string name="party_cancel_pause">Cancel the break</string>
+    <string name="party_pause">Start a timed pause</string>
+    <string name="party_pause_body">The video stops for the whole room, then starts again by itself.</string>
+    <string name="party_pause_vote">Request a pause (vote)</string>
+    <string name="party_pause_ask">Request a pause</string>
+    <string name="party_pause_ask_body">The room votes. The pause starts if most people say yes.</string>
+    <string name="party_pause_seconds">%1$d seconds</string>
+    <string name="party_pause_minute">1 minute</string>
+    <string name="party_pause_minutes">%1$d minutes</string>
     <string name="party_people">People</string>
     <string name="party_people_count">Participants (%1$d/%2$d)</string>
     <string name="party_cohost">Co-host</string>

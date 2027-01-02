@@ -1,6 +1,8 @@
 import './setup';
 import { deepStrictEqual as same } from 'node:assert';
 import { test } from 'node:test';
+import plateforme from '../../tests/fixtures/plateforme.json';
+import { providerRows } from '../src/app/lib/providerPage';
 import cases from '../../tests/fixtures/explorer.json';
 import films from '../../tests/fixtures/alertes-films.json';
 import series from '../../tests/fixtures/alertes-series.json';
@@ -92,3 +94,4 @@ for (const c of series.liste)
     });
     same(explore.alertList(), []);
   });
+for (const c of plateforme.rows) test(`plateforme : ${c.name}`, () => same(providerRows(c.titles as any[]).map((r) => ({ id: r.id, items: r.items.map((i) => i.id) })), c.rows));

@@ -78,6 +78,14 @@
     <string name="party_no">Non</string>
     <string name="party_pause_left">Pause : reprise dans %1$s</string>
     <string name="party_cancel_pause">Annuler la pause</string>
+    <string name="party_pause">Lancer une pause minutée</string>
+    <string name="party_pause_body">La vidéo s\'arrête pour tout le salon, puis repart seule.</string>
+    <string name="party_pause_vote">Demander une pause (vote)</string>
+    <string name="party_pause_ask">Demander une pause</string>
+    <string name="party_pause_ask_body">Le salon vote. La pause part si la majorité dit oui.</string>
+    <string name="party_pause_seconds">%1$d secondes</string>
+    <string name="party_pause_minute">1 minute</string>
+    <string name="party_pause_minutes">%1$d minutes</string>
     <string name="party_people">Personnes</string>
     <string name="party_people_count">Participants (%1$d/%2$d)</string>
     <string name="party_cohost">Co-hôte</string>

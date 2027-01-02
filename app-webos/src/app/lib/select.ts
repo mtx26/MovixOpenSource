@@ -56,6 +56,20 @@ export function extractFirst(first: Lang, over: boolean, prefer: Lang, device: L
   return over && device.indexOf(first) >= 0 ? first : null;
 }
 
+/** Ordre des fournisseurs dans la liste, celui du site (`TOP_LEVEL_SOURCE_IDS`). */
+const LISTED = ['VODIX', 'LINKS', 'SWIFTFLUX', 'VOLTAFLUX', 'PURSTREAM', 'FSTREAM', 'WIFLIX', 'J1F', 'SWIFTFLOW', 'OMEGA', 'COFLIX', 'VIPER', 'VOX', 'KISSKH', 'ANIME'];
+/**
+ * Sources rangées par fournisseur. Chaque groupe garde l'ordre de lancement, sauf Vodix :
+ * la meilleure image d'abord, et après les autres celles au-dessus de la qualité maximale.
+ */
+export function groups(list: Source[], limit: MaxQuality = 0): Array<{ provider: string; sources: Source[] }> {
+  return LISTED.map((provider) => {
+    const sources = list.filter((s) => s.provider === provider);
+    if (provider !== 'VODIX') return { provider, sources };
+    return { provider, sources: sortBy(sources, (s) => [overLimit(s, {}, limit) ? 1 : 0, -(declaredHeight(s) || 0), s.shownLang ? 0 : 1, at(LANGS.VF.filter((l) => l !== 'UNKNOWN'), s.language), s.langTag ? 1 : 0]) };
+  }).filter((g) => g.sources.length);
+}
+
 /** Classe de qualité la plus proche : 972 → 1080p, 2160 → 4K. */
 export function quality(h: number): string {
   const c = [2160, 1440, 1080, 720, 576, 480, 360, 240].reduce((a, b) => (Math.abs(b - h) < Math.abs(a - h) ? b : a));

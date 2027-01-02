@@ -98,4 +98,13 @@
     <string name="ago_minutes">il y a %d min</string>
     <string name="ago_hours">il y a %d h</string>
     <string name="ago_days">il y a %d j</string>
+    <string name="requests_stats_total">%1$s demandes au total</string>
+    <string name="requests_stats_pending">%1$s en attente</string>
+    <string name="requests_stats_added">%1$s ajoutés ce mois</string>
+    <string name="requests_stats_types">%1$s films, %2$s séries</string>
+    <string name="year_card_kicker">Mon année %1$d</string>
+    <string name="year_card_title">Ton année sur Movix est prête</string>
+    <string name="year_card_body">Ton temps passé, ton n° 1, tes genres.</string>
+    <string name="year_card_open">Voir mon année</string>
+    <string name="year_card_close">Ne plus afficher</string>
 </resources>

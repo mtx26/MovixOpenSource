@@ -106,6 +106,13 @@ svg.fill { fill: currentColor; stroke: none; }
 /* 44 entre le bas des images et le titre suivant, avec les 16 de la bande. */
 .rows > .row { margin-bottom: 28px; }
 .row.wide .strip { margin-left: 0; padding-left: 168px; }
+.yrc { padding: 16px 96px 0 168px; }
+.yrc .in { display: flex; align-items: center; height: 248px; padding: 0 48px; border-radius: 28px; background: var(--panel); overflow: hidden; }
+.yrc .say { flex: 1; min-width: 0; }
+.yrc .pt { margin: 8px 0 6px; padding: 0; font-size: 38px; line-height: 46px; }
+.yrc .btns { margin: 22px 0 0; }
+.yrc .po { flex: none; width: 184px; height: 276px; margin-left: 24px; border-radius: 16px; background: center / cover; }
+.yrc .po:nth-of-type(2) { margin-top: 56px; } .yrc .po:nth-of-type(4) { margin-top: 84px; }
 .row.resume .strip { padding-top: 44px; padding-left: 54px; }
 .im { position: relative; border-radius: 12px; background: var(--panel) center / cover; overflow: hidden; }
 .post .im { width: 184px; height: 276px; }
@@ -501,6 +508,7 @@ svg.fill { fill: currentColor; stroke: none; }
 .side.s { right: 600px; width: 640px; background: var(--panel); }
 .side.s .pt { padding: 56px 44px 0; }
 .side.s .list { position: absolute; left: 0; right: 0; top: 130px; bottom: 0; overflow: hidden; padding: 0 44px 56px; }
+.side.s .list p.mt { margin: 0 24px 16px; }
 .orow { display: flex; align-items: center; height: 88px; padding: 0 24px; border-radius: 20px; }
 .orow .nmb { flex: none; white-space: nowrap; }
 .orow .v { min-width: 0;  margin-left: auto; padding-left: 20px; color: var(--muted); font-size: 26px; }
@@ -677,6 +685,10 @@ svg.lit { color: var(--red); }
 .sub > .tt { margin: 80px 0 28px 168px; }
 .sub > .chips { padding: 4px 0 4px 24px; margin: -4px 0 0 120px; }
 .sub .grid { padding: 40px 0 96px 168px; }
+.sub > .nope { margin: 48px 0 0 168px; }
+.sub > .rqn { margin: -8px 0 20px 168px; }
+.crewp .cast { margin: 0 20px 44px -16px; }
+.cast .ph svg { width: 64px; height: 64px; }
 .tops .card { width: 316px; margin: 0 24px 56px 0; justify-content: flex-end; }
 .tops .no { padding-right: 26px; }
 .sub > .named { padding-top: 0; }
