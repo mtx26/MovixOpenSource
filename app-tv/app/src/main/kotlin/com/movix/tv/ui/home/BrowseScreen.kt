@@ -499,7 +499,7 @@ private fun Hero(info: HeroInfo?, details: Details?, trailer: BannerTrailer) {
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     h.year?.let { Text(it, style = MovixType.Meta, modifier = Modifier.alignByBaseline()) }
-                    h.rating?.let { Text(stars(context, it), style = MovixType.MetaStrong, modifier = Modifier.alignByBaseline()) }
+                    h.rating?.let { Text(stars(context, it), style = MovixType.Rating, modifier = Modifier.alignByBaseline()) }
                     details?.takeIf { it.item.type == h.type && it.item.id == h.id }?.let { d ->
                         lengthText(context, h.type, (d.seasonNumbers - d.upcomingSeasons).size, d.runtime)?.let { Text(it, style = MovixType.Meta, modifier = Modifier.alignByBaseline()) }
                         if (d.genres.isNotEmpty()) Text(genresText(h.type, genreNames(d.genres)), style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
@@ -592,7 +592,7 @@ private fun LinksRow(
         Text(title, style = MovixType.Row, modifier = Modifier.padding(start = ContentStart, bottom = 10.dp))
         Strip(18.dp, RailWidth, first = first) {
             itemsIndexed(row.providers, key = { _, p -> p.id }) { i, p ->
-                Tile(70.dp, 70.dp, 7.dp, { onRoute(Route.Discover(DiscoverFilter(provider = p.id))) }, card(i, p.id)) {
+                Tile(70.dp, 70.dp, 6.dp, { onRoute(Route.Discover(DiscoverFilter(provider = p.id))) }, card(i, p.id)) {
                     TmdbImage(p.logo?.let { "https://image.tmdb.org/t/p/w185$it" }, 70.dp, 70.dp, Modifier.fillMaxSize())
                 }
             }

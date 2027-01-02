@@ -42,6 +42,8 @@ data class LiveChannel(
     val event: LiveEvent? = null,
     val playable: Boolean = true,
 ) {
+    /** Le site l'ouvre dans une page web, que la télé ne sait pas afficher. */
+    val webOnly: Boolean get() = catalog != null && LiveRules.isWebOnly(catalog)
     internal val ids: List<String> get() = listOf(id) + servers.map { it.id }
 }
 
@@ -55,14 +57,22 @@ object LiveRules {
     private val SEPARATOR = Regex("^#.*#$")
     private val ORIGIN = Regex("^https?://[^/]+")
 
-    /** Rencontres : le relais du serveur demande une clé VIP. */
-    fun isEvents(catalog: String) = catalog.startsWith("matches_")
+    /** Toutes les rencontres des lecteurs web ; les autres listes « streamed_ » n'en sont que des parties. */
+    private const val WEB_EVENTS = "streamed_all"
 
-    /** Listes lisibles sans navigateur ; les lecteurs web n'y sont pas. */
+    /** Listes de rencontres. */
+    fun isEvents(catalog: String) = catalog.startsWith("matches_") || catalog == WEB_EVENTS
+
+    /** Listes qui n'ont qu'un lecteur web : montrées, jamais lancées. */
+    fun isWebOnly(catalog: String) = catalog.startsWith("northlive_") || catalog == WEB_EVENTS
+
+    /** Listes lisibles ici d'abord ; le relais des rencontres demande une clé VIP. */
     fun catalogs(answer: JsonElement?, vip: Boolean): List<LiveCatalog> = objects(answer, "catalogs").mapNotNull { c ->
-        val id = c.text("id")?.takeIf { it.startsWith("vavoo_") || (vip && isEvents(it)) } ?: return@mapNotNull null
-        LiveCatalog(id, c.text("name") ?: id)
-    }
+        val id = c.text("id")?.takeIf { it.startsWith("vavoo_") || isWebOnly(it) || (vip && isEvents(it)) } ?: return@mapNotNull null
+        val name = c.text("name") ?: id
+        // Ces noms commencent par un emoji, qu'aucun autre onglet n'a.
+        LiveCatalog(id, if (id.startsWith("northlive_")) name.substringAfter(' ') else name)
+    }.sortedBy { isWebOnly(it.id) }
 
     fun channels(answer: JsonElement?, catalog: String): List<LiveChannel> {
         val metas = objects(answer, "metas").filter { it.text("id") != null && it.text("name") != null }
@@ -70,9 +80,10 @@ object LiveRules {
             LiveChannel(
                 m.text("id")!!, m.text("name")!!, m.text("poster"), genre = null, servers = emptyList(), catalog,
                 LiveEvent(m.text("_timestamp")?.toLongOrNull(), m.text("_competition").orEmpty(), m.text("_isLive") == "true", m.text("_score")?.ifBlank { null }, m.text("_emoji") ?: "⚽"),
-                playable = (m.text("_serverCount")?.toIntOrNull() ?: 0) > 0,
+                playable = !isWebOnly(catalog) && (m.text("_serverCount")?.toIntOrNull() ?: 0) > 0,
             )
         }
+        if (isWebOnly(catalog)) return metas.map { m -> LiveChannel(m.text("id")!!, m.text("name")!!, m.text("poster"), genre = null, servers = emptyList(), catalog, playable = false) }
         val byId = metas.associateBy { it.text("id")!! }
         val all = VavooNames.group(metas.map { it.text("id")!! to it.text("name")!! })
             .filterNot { SEPARATOR.matches(it.name.trim()) } // Séparateurs de la liste, pas des chaînes.

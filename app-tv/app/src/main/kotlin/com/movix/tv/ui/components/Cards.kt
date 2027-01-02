@@ -42,6 +42,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +62,7 @@ import com.movix.tv.ui.theme.Bricolage
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
 
-private val CardShape = RoundedCornerShape(7.dp)
+private val CardShape = RoundedCornerShape(6.dp)
 
 /**
  * Image TMDB décodée à la taille exacte de la carte : sur 1 Go de RAM, une
@@ -134,7 +137,7 @@ fun PosterCard(
                 .focusBrackets { progress.value }
                 .combinedClickable(interactionSource = source, indication = null, onLongClick = onHold, onClick = onClick)
                 .size(92.dp, 138.dp)
-                .clip(RoundedCornerShape(7.dp)),
+                .clip(RoundedCornerShape(6.dp)),
         ) {
             TmdbImage(imageUrl, 92.dp, 138.dp, Modifier.fillMaxSize())
             if (imageUrl == null && title != null) {
@@ -155,7 +158,7 @@ fun PosterCard(
 @Composable
 fun BoxScope.SeenMark() {
     Box(
-        Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp).background(Color(0xB30A0A0A), CircleShape),
+        Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp).background(Color(0xB3000000), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         Image(rememberVectorPainter(MovixIcons.Check), null, Modifier.size(11.dp), colorFilter = ColorFilter.tint(MovixColors.Text))
@@ -168,7 +171,7 @@ fun BoxScope.NewSeasonMark() = Text(
     stringResource(R.string.library_new_season),
     style = MovixType.Badge.copy(fontSize = 9.5.sp, lineHeight = 14.sp, textAlign = TextAlign.Center),
     maxLines = 1,
-    modifier = Modifier.align(Alignment.TopCenter).padding(4.dp).fillMaxWidth().background(Color(0xB30A0A0A), RoundedCornerShape(4.dp)).padding(vertical = 1.dp),
+    modifier = Modifier.align(Alignment.TopCenter).padding(4.dp).fillMaxWidth().background(Color(0xB3000000), RoundedCornerShape(4.dp)).padding(vertical = 1.dp),
 )
 
 /** « À suivre » ou « Actuel » : le prochain film d'une saga, ou celui dont la fiche est ouverte. */
@@ -215,7 +218,7 @@ fun LandscapeCard(
                 Text(
                     badge,
                     style = MovixType.Badge,
-                    modifier = Modifier.padding(7.dp).background(Color(0xB30A0A0A), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.padding(7.dp).background(Color(0xB3000000), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
             if (watched) SeenMark()
@@ -361,6 +364,14 @@ fun lengthText(context: Context, type: MediaType, seasons: Int, minutes: Int?): 
 
 /** « ★ 8,3 » ; un point en anglais. */
 fun stars(context: Context, rating: Double): String = "★ " + String.format(context.resources.configuration.locales[0], "%.1f", rating)
+
+private val STARS = Regex("★ [\\d.,]+")
+
+/** [text] avec sa note en jaune, pour une ligne qui dit aussi autre chose. */
+fun starred(text: String): AnnotatedString = buildAnnotatedString {
+    append(text)
+    STARS.find(text)?.let { addStyle(SpanStyle(color = MovixColors.Star), it.range.first, it.range.last + 1) }
+}
 
 /** « 19 épisodes » ; null si aucun n'est sorti. */
 fun episodesText(context: Context, count: Int): String? = when (count) {

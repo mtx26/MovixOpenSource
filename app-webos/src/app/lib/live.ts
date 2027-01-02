@@ -38,15 +38,22 @@ export interface Catalog {
 }
 export const FAVORITES = 'favorites';
 const STORE = 'live_tv_favorite_channels';
-/** Rencontres : le relais du serveur demande une clé VIP. */
-export const isEvents = (catalog: string) => catalog.startsWith('matches_');
+/** Toutes les rencontres des lecteurs web ; les autres listes « streamed_ » n'en sont que des parties. */
+const WEB_EVENTS = 'streamed_all';
+/** Listes de rencontres. */
+export const isEvents = (catalog: string) => catalog.startsWith('matches_') || catalog === WEB_EVENTS;
+/** Listes qui n'ont qu'un lecteur web, que la télé ne sait pas afficher : montrées, jamais lancées. */
+export const isWebOnly = (catalog: string | null) => !!catalog && (catalog.startsWith('northlive_') || catalog === WEB_EVENTS);
 const list = (x: any): any[] => (Array.isArray(x) ? x.filter((e) => e && typeof e === 'object') : []);
 
-/** Listes lisibles sans navigateur ; les lecteurs web n'y sont pas. */
-export const catalogs = (r: any, vip: boolean): Catalog[] =>
-  list(r && r.catalogs)
-    .filter((c) => typeof c.id === 'string' && (c.id.startsWith('vavoo_') || (vip && isEvents(c.id))))
-    .map((c) => ({ id: c.id, name: c.name || c.id }));
+/** Listes lisibles ici d'abord ; le relais des rencontres demande une clé VIP. */
+export function catalogs(r: any, vip: boolean): Catalog[] {
+  const all = list(r && r.catalogs)
+    .filter((c) => typeof c.id === 'string' && (c.id.startsWith('vavoo_') || isWebOnly(c.id) || (vip && isEvents(c.id))))
+    // Les noms « northlive_ » commencent par un emoji, qu'aucun autre onglet n'a.
+    .map((c): Catalog => ({ id: c.id, name: c.id.startsWith('northlive_') ? (c.name || c.id).replace(/^\S+ /, '') : c.name || c.id }));
+  return all.filter((c) => !isWebOnly(c.id)).concat(all.filter((c) => isWebOnly(c.id)));
+}
 
 export function channels(r: any, catalog: string): Channel[] {
   const metas: Array<{ id: string; name: string; [k: string]: any }> = list(r && r.metas).filter((m) => typeof m.id === 'string' && typeof m.name === 'string');
@@ -54,8 +61,9 @@ export function channels(r: any, catalog: string): Channel[] {
     return metas.map((m) => ({
       id: m.id, name: m.name, logo: m.poster || null, genre: null, servers: [], catalog,
       event: { start: m._timestamp || null, competition: m._competition || '', live: m._isLive === true, score: m._score || null, emoji: m._emoji || '⚽' },
-      playable: m._serverCount > 0,
+      playable: !isWebOnly(catalog) && m._serverCount > 0,
     }));
+  if (isWebOnly(catalog)) return metas.map((m) => ({ id: m.id, name: m.name, logo: m.poster || null, genre: null, servers: [], catalog, event: null, playable: false }));
   const byId = new Map(metas.map((m): [string, any] => [m.id, m]));
   const all = groupVavooChannels(metas).map((g): Channel => {
     const variants = g._vavooVariants.map((v) => byId.get(v.id));

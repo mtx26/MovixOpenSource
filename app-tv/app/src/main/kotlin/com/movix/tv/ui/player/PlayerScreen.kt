@@ -475,7 +475,7 @@ private fun FormatDialog(issue: FormatIssue, onChange: () -> Unit, onClose: () -
         issue.video != null -> stringResource(R.string.player_format_video, issue.video)
         else -> stringResource(R.string.player_format_audio, issue.audio ?: "?")
     }
-    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.8f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.85f)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(520.dp).background(MovixColors.Panel, RoundedCornerShape(14.dp)).padding(28.dp),
         ) {
@@ -785,7 +785,7 @@ private fun NextEpisodeInfo(c: PlayerController, modifier: Modifier = Modifier) 
     val nameHidden = c.hidesSpoiler(s, e) { it.nextEpisodeInfo || it.episodeNames }
     val imageHidden = c.hidesSpoiler(s, e) { it.nextEpisodeInfo || it.episodeImages }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(7.dp))) {
+        Box(Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(6.dp))) {
             if (imageHidden) MaskedImage(small = true)
             else TmdbImage(TmdbImage.still(ep?.stillPath) ?: TmdbImage.landscape(c.target.backdropPath), 128.dp, 72.dp, Modifier.fillMaxSize())
         }
@@ -809,7 +809,7 @@ private fun NextEpisodeInfo(c: PlayerController, modifier: Modifier = Modifier) 
 @Composable
 private fun FilmInfo(film: MediaItem) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TmdbImage(TmdbImage.landscape(film.backdropPath ?: film.posterPath), 128.dp, 72.dp, Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(7.dp)))
+        TmdbImage(TmdbImage.landscape(film.backdropPath ?: film.posterPath), 128.dp, 72.dp, Modifier.size(128.dp, 72.dp).clip(RoundedCornerShape(6.dp)))
         Column(Modifier.weight(1f)) {
             Text(listOfNotNull(stringResource(R.string.player_next_film), film.year?.toString()?.ifBlank { null }).joinToString(" · "), style = MovixType.Kicker, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(3.dp))
@@ -870,7 +870,7 @@ private fun NextCard(c: PlayerController, seconds: Int?, modifier: Modifier, onO
 private fun StillWatching(c: PlayerController, onContinue: () -> Unit, onStop: () -> Unit) {
     val requester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.8f))) {
+    Box(Modifier.fillMaxSize().background(MovixColors.Ink.copy(alpha = 0.85f))) {
         Column(Modifier.padding(start = ContentStart, top = 150.dp).width(520.dp)) {
             Text(stringResource(R.string.player_still_title), style = MovixType.Title)
             Spacer(Modifier.height(12.dp))

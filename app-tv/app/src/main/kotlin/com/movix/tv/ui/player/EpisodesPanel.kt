@@ -263,14 +263,14 @@ private fun EpisodeCard(
                 .focusScale(progress)
                 .focusBrackets { progress.value }
                 .size(CARD_W, CARD_H)
-                .clip(RoundedCornerShape(7.dp))
+                .clip(RoundedCornerShape(6.dp))
                 .clickable(interactionSource = source, indication = null, onClick = onClick),
         ) {
             if (imageHidden) MaskedImage() else TmdbImage(imageUrl, CARD_W, CARD_H, Modifier.fillMaxSize())
             if (!anime) Text(
                 context.getString(R.string.episode_short, ep.number),
                 style = MovixType.Badge,
-                modifier = Modifier.padding(7.dp).background(Color(0xB30A0A0A), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                modifier = Modifier.padding(7.dp).background(Color(0xB3000000), RoundedCornerShape(4.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
             )
             if (current) {
                 Text(
@@ -280,7 +280,7 @@ private fun EpisodeCard(
                 )
             } else if (watched) {
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp).background(Color(0xB30A0A0A), CircleShape),
+                    Modifier.align(Alignment.TopEnd).padding(7.dp).size(18.dp).background(Color(0xB3000000), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Image(rememberVectorPainter(MovixIcons.Check), null, Modifier.size(11.dp), colorFilter = ColorFilter.tint(MovixColors.Text))

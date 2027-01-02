@@ -126,6 +126,7 @@ Cas partagés : `votes.json`.
 
 Cas partagés : `tv-direct.json`. Code du site et de LG : `src/utils/vavooChannelGroups.ts`.
 
+- Télés : les listes à lecteur web viennent après les autres ; leurs chaînes, grisées, disent « Seulement sur le site » et ne s'ouvrent pas.
 - Les serveurs d'une même chaîne sont réunis en une seule carte. Les chaînes avec un logo sont en tête.
 - Les rencontres demandent une clé VIP.
 - Un serveur sans image laisse la place au suivant.

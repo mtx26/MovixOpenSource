@@ -335,7 +335,8 @@ struct SharedLiveTests {
 
     @Test func lists() throws {
         for c in try #require(rules["catalogs"]) {
-            #expect(LiveTv.catalogs(try answer(c), vip: c["vip"] as? Bool ?? false).map(\.id) == c["expected"] as? [String], "\(c["name"] ?? "")")
+            let found = LiveTv.catalogs(try answer(c), vip: c["vip"] as? Bool ?? false)
+            #expect(found.map(\.id) == c["expected"] as? [String] && found.map(\.name) == c["names"] as? [String], "\(c["name"] ?? "")")
         }
         for c in try #require(rules["channels"]) {
             let found = LiveTv.channels(try answer(c), catalog: LiveCatalog(id: c["catalog"] as? String ?? "", name: ""))
