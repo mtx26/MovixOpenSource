@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
@@ -54,9 +53,9 @@ internal fun Summary(item: MediaItem, secret: Boolean) {
     val focused by source.collectIsFocusedAsState()
     val color = if (focused) MovixColors.Ink else MovixColors.Soft
     val hidden = secret && !shown
-    // Le texte reste aligné sur le titre : le fond blanc du focus déborde autour.
+    // Le texte reste aligné sur le titre : requiredWidth centre ce qui dépasse, le fond blanc du focus déborde donc autour.
     Box(
-        Modifier.offset(x = (-12).dp).requiredWidth(484.dp).clip(RoundedCornerShape(10.dp)).background(if (focused) MovixColors.Text else Color.Transparent)
+        Modifier.requiredWidth(484.dp).clip(RoundedCornerShape(10.dp)).background(if (focused) MovixColors.Text else Color.Transparent)
             .clickable(interactionSource = source, indication = null) { if (hidden) shown = true else open = true }.padding(horizontal = 12.dp, vertical = 4.dp),
     ) {
         if (hidden) Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
