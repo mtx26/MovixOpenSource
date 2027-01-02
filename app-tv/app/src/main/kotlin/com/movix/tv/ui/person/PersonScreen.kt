@@ -147,7 +147,7 @@ fun PersonScreen(
 
     Box(modifier.onFocusChanged { hasFocus = it.hasFocus }.background(MovixColors.Ink)) {
         // Image du titre le plus connu derrière l'en-tête, comme sur la fiche
-        // (pas en mode léger : une grande image de moins en mémoire).
+        // (pas en mode léger : la mémoire ne change pas, mais défiler devient moins fluide).
         val backdrop = page?.let { p -> (p.made.takeIf { p.madeFirst }?.firstOrNull() ?: p.movies.firstOrNull() ?: p.series.firstOrNull() ?: p.made.firstOrNull())?.item?.backdropPath }
         if (!lowRam && backdrop != null) {
             Box(Modifier.align(Alignment.TopEnd).width(640.dp).height(400.dp)) {
