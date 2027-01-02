@@ -291,7 +291,7 @@ export function Panel({ player: p, page, open }: { player: Player; page: string;
     const h = (on && p.height) || (rating && rating.height) || declaredHeight(s);
     const lost = p.failed.has(s.id);
     const ready = !device || !!s.extracted;
-    const down = lost || (!!rating && !!rating.dead);
+    const down = lost || (!on && !!rating && !!rating.dead);
     const state =
       p.extracting === s.id ? t('player_extracting_short')
         : lost && p.gone.has(s.id) ? t('source_gone')

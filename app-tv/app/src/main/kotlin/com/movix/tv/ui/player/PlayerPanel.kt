@@ -256,7 +256,7 @@ internal fun SubPanel(
     var hasFocus by remember { mutableStateOf(false) }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (selectedIndex - 3).coerceAtLeast(0))
     // Clés stables (sources : leur identifiant) : quand les résultats de
-    // « Vérifier la qualité » arrivent, la ligne sous le focus reste la même.
+    // la mesure de qualité arrivent, la ligne sous le focus reste la même.
     // Clés en double (ne devrait pas arriver) : la position, comme avant.
     val keys = options.mapIndexed { i, o -> o.key ?: "$i:${o.title}" }
         .let { k -> if (k.toSet().size == k.size) k else options.indices.map { "$it:${options[it].title}" } }
@@ -353,7 +353,7 @@ private fun options(
 ): List<Option> = when (page) {
     PanelPage.MAIN -> emptyList()
     PanelPage.SOURCE -> {
-        // Résultats de « Vérifier la qualité » : qualité mesurée sur chaque
+        // Qualité mesurée toute seule pendant la lecture, sur chaque
         // ligne, badge sur la ou les meilleures lisibles ici. L'ordre des
         // lignes ne change pas quand ils arrivent (le focus ne saute pas).
         val results = c.quality
@@ -361,21 +361,21 @@ private fun options(
         val bestBadge = context.getString(R.string.player_quality_best)
         // Un lecteur extrait sur la télé garde sa place ([PlayerController.deviceRows]).
         val device = c.deviceRows()
-        listOf(qualityCheckOption(c, results, context)) + SourceSelector.groups(c.sources.filter { !it.extracted } + device, c.maxQuality).flatMap { (provider, sources) ->
+        SourceSelector.groups(c.sources.filter { !it.extracted } + device, c.maxQuality).flatMap { (provider, sources) ->
             sources.mapIndexed { i, s ->
                 val extract = s in device
                 val extracting = extract && c.extractingId == s.id
-                // Extraction ratée : la ligne reste, OK dessus refait un essai.
                 val note = context.getString(
                     when {
                         extracting -> R.string.player_extracting_short
-                        s.id in c.extractFailed -> R.string.player_quality_down
                         extract -> R.string.player_device
                         else -> R.string.player_server
                     },
                 )
+                // Extraction ratée : la ligne reste, OK dessus refait un essai.
+                val result = if (s.id in c.extractFailed) QualityResult.Unavailable else results[s.id]
                 Option(
-                    s.label, sourceSubtitle(s, note, results[s.id].takeUnless { extracting }, context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
+                    s.label, sourceSubtitle(s, note, result.takeUnless { extracting }, context, c.qualityText.takeIf { s.id == c.current?.id }), selected = s.id == c.current?.id,
                     group = if (i == 0) context.getString(if (provider.players) R.string.player_group_players else R.string.player_group_provider, provider.label, sources.size) else null,
                     key = "source:${s.id}",
                     badge = bestBadge.takeIf { s.id in best },
@@ -486,41 +486,23 @@ private fun outlineLabel(on: Boolean, context: android.content.Context): String 
     context.getString(if (on) R.string.player_st_outline_on else R.string.player_st_outline_off)
 
 /**
- * « VF · HD · Multi · lecture native », même ordre sur les trois télés. Après « Vérifier la qualité » ([result]), la
- * qualité mesurée (« 1080p », même étiquette que le lecteur) remplace celle
- * annoncée par le serveur, et l'état de la sonde remplace [tail].
+ * « VF · HD · Multi · lecture native », même ordre sur les trois télés. La
+ * qualité mesurée ([result]) remplace celle annoncée par le serveur : « … »
+ * pendant la mesure, rien sur un lien qui ne répond pas. [playing] : celle
+ * affichée par le lecteur, pour la source en cours.
  */
 private fun sourceSubtitle(s: PlaybackSource, tail: String, result: QualityResult? = null, context: android.content.Context? = null, playing: String? = null): String {
-    val rating = (result as? QualityResult.Measured)?.rating
-    val quality = playing ?: (rating?.height ?: SourceSelector.declaredHeight(s))?.let { qualityLabel(0, it) } ?: s.quality?.takeIf { it.isNotBlank() }
+    val rating = result?.rating
+    val announced = (rating?.height ?: SourceSelector.declaredHeight(s))?.let { qualityLabel(0, it) } ?: s.quality?.takeIf { it.isNotBlank() }
+    val down = playing == null && result == QualityResult.Unavailable
+    val quality = playing ?: if (result == QualityResult.Checking) "…" else announced.takeUnless { down }
     val note = if (context == null) null else when {
-        result == QualityResult.Checking -> context.getString(R.string.player_quality_pending)
-        result == QualityResult.Unavailable -> context.getString(R.string.player_quality_down)
+        down -> context.getString(R.string.player_quality_down)
         rating != null && !rating.playableHere ->
             context.getString(R.string.player_quality_unreadable, rating.unsupported.joinToString(" + ") { Codecs.displayName(it) })
-        result == QualityResult.Unknown || (rating != null && rating.height == null) -> context.getString(R.string.player_quality_unknown)
         else -> null
     }
     return listOfNotNull(s.langLabel, quality, note ?: tail).distinct().joinToString(" · ")
-}
-
-/**
- * Ligne « Vérifier la qualité » en tête de la page Source : OK lance la
- * mesure, la ligne montre l'avancement (« Vérification… 4/12 ») puis la
- * meilleure qualité trouvée. OK pendant la mesure ne fait rien.
- */
-private fun qualityCheckOption(c: PlayerController, results: Map<String, QualityResult>, context: android.content.Context): Option {
-    val progress = c.qualityCheck
-    val best = QualityCheck.bestHeight(results)?.let { qualityLabel(0, it) }
-    val (title, subtitle) = when {
-        progress == null -> context.getString(R.string.player_quality_check) to context.getString(R.string.player_quality_check_body)
-        progress.total == 0 -> context.getString(R.string.player_quality_check) to context.getString(R.string.player_quality_nothing)
-        progress.running -> context.getString(R.string.player_quality_checking, progress.done, progress.total) to
-            (best?.let { context.getString(R.string.player_quality_best_so_far, it) } ?: context.getString(R.string.player_quality_checking_body))
-        else -> context.getString(R.string.player_quality_again) to
-            (best?.let { context.getString(R.string.player_quality_best_is, it) } ?: context.getString(R.string.player_quality_none))
-    }
-    return Option(title, subtitle, key = "quality-check", onClick = { c.checkQuality() })
 }
 
 private fun subtitleLabel(c: PlayerController, context: android.content.Context): String = when (val s = c.subtitle) {

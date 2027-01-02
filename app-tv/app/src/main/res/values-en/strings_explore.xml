@@ -127,6 +127,7 @@
     <string name="alert_home">Home release</string>
     <string name="alert_cinema">Theatrical release</string>
     <string name="alert_date_unknown">Date to be announced</string>
+    <string name="alert_when">When should we alert you?</string>
     <string name="alert_same_day">Same day</string>
     <string name="alert_day_before">1 day before</string>
     <string name="alert_week_before">7 days before</string>

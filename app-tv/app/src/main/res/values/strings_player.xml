@@ -26,7 +26,7 @@
     <string name="player_st_cyan">Cyan</string>
     <string name="player_st_green">Vert</string>
 
-    <!-- « Vérifier la qualité » (panneau Source) -->
+    <!-- Qualité mesurée (panneau Source) -->
     <string name="player_quality_best">Meilleure qualité</string>
     <string name="player_quality_down">Ne répond pas</string>
     <string name="player_quality_unreadable">illisible sur cette télé (%1$s)</string>

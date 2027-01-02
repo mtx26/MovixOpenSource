@@ -182,9 +182,6 @@ object SourceSelector {
     fun languageMissing(prefer: Lang, launched: Lang, known: Collection<Lang>): Boolean =
         launched != prefer && launched != Lang.UNKNOWN && prefer !in known && Lang.UNKNOWN !in known
 
-    /** Hauteur équivalente (voir [HlsMaster.equivalentHeight]) à partir de laquelle une source est « HD ». */
-    const val HD_HEIGHT = 720
-
     /**
      * Flux dont on lit la playlist HLS ou l'en-tête MP4 avant de lancer :
      * ceux de la langue de la source qu'on lancerait, au plus [limit]. Les
@@ -211,6 +208,9 @@ object SourceSelector {
         480 -> 527
         else -> Int.MAX_VALUE
     }
+
+    /** Limite suivie au lancement : « Auto » s'arrête à 1080p. */
+    fun launchLimit(quality: String, limit: Int): Int = if (quality == "manual" && limit == 0) 1080 else limit
 
     /** Hauteur que le lecteur choisira parmi [heights] : la meilleure sous la limite, sinon la plus basse. */
     fun playedHeight(heights: List<Int>, limit: Int): Int? =
@@ -253,37 +253,37 @@ object SourceSelector {
 
     /**
      * Range à nouveau [playable] d'après [ratings] (par [PlaybackSource.id]),
-     * ou à défaut la hauteur annoncée. Dans une même langue : les sources HD
-     * d'abord, puis les inconnues, puis les autres de la meilleure à la pire,
-     * puis celles que l'appareil ne sait pas décoder. Le reste de l'ordre
-     * (catégorie, route, hébergeur) départage. La langue reste le premier critère.
+     * ou à défaut la hauteur annoncée. La langue reste le premier critère ;
+     * dans une même langue, la règle de `qualityRule.ts` : sous la limite
+     * selon [quality], puis hauteur inconnue, puis au-dessus de la limite (la
+     * plus basse d'abord), puis lien muet ou illisible. Le reste de l'ordre
+     * (catégorie, route, hébergeur) départage.
      *
-     * [quality] « best » ou « lowest » range toutes les hauteurs connues, de
-     * la plus haute à la plus basse ou l'inverse, avant les inconnues. Les
-     * sources au-dessus de [limit] passent après les autres, la plus basse d'abord.
+     * En « manual » (Auto), [limit] est 1080p au plus, et les hauteurs d'une
+     * même classe sont à égalité.
      */
     fun byQuality(playable: List<PlaybackSource>, ratings: Map<String, Rating>, prefer: Lang = Lang.VF, quality: String = "manual", limit: Int = 0): List<PlaybackSource> {
-        fun height(s: PlaybackSource) = ratings[s.id]?.height ?: declaredHeight(s)
+        val max = launchLimit(quality, limit)
         val langs = langRank(prefer)
         return playable.sortedWith(compareBy(
             { langs[it.language] ?: 9 },
             {
-                val h = height(it)
                 val rating = ratings[it.id]
                 when {
-                    rating?.dead == true || rating?.playableHere == false -> 4
-                    overLimit(it, ratings, limit) -> 3
-                    h == null -> 1
-                    quality != "manual" || h >= HD_HEIGHT -> 0
-                    else -> 2
+                    rating?.dead == true || rating?.playableHere == false -> 3
+                    overLimit(it, ratings, max) -> 2
+                    rating?.height == null && declaredHeight(it) == null -> 1
+                    else -> 0
                 }
             },
             {
-                val h = height(it) ?: 0
+                val h = ratings[it.id]?.height ?: declaredHeight(it) ?: 0
                 when {
-                    overLimit(it, ratings, limit) || quality == "lowest" -> h
-                    quality == "best" || h < HD_HEIGHT -> -h
-                    else -> 0
+                    overLimit(it, ratings, max) || quality == "lowest" -> h
+                    quality == "best" -> -h
+                    h > ceiling(720) -> -1080
+                    h > ceiling(480) -> -720
+                    else -> -h
                 }
             },
         ))

@@ -65,8 +65,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
@@ -148,12 +146,6 @@ sealed interface SubtitleChoice {
  */
 @Immutable
 data class FormatIssue(val video: String?, val audio: String?)
-
-/** Avancement de « Vérifier la qualité » : sources mesurées sur le total. */
-@Immutable
-data class QualityProgress(val done: Int, val total: Int) {
-    val running: Boolean get() = done < total
-}
 
 /**
  * État et commandes du lecteur. Un `ExoPlayer` par écran, libéré par
@@ -277,19 +269,19 @@ class PlayerController(
     private val inFlight = HashMap<String, Deferred<Extraction>>()
     private var deviceJob: Job? = null
     private var extractAllJob: Job? = null
-    /** Extractions de fond et de « Vérifier la qualité » : deux tours à la fois ([extractInTurn]). */
+    /** Extractions de fond et de la mesure de qualité : deux tours à la fois ([extractInTurn]). */
     private val extractPermits = Semaphore(2)
 
-    /** « Vérifier la qualité » : résultat par source ([PlaybackSource.id]), gardé jusqu'au changement d'épisode. */
+    /** Qualité mesurée par source ([PlaybackSource.id]), gardée jusqu'au changement d'épisode : rien n'est mesuré deux fois. */
     val quality = androidx.compose.runtime.mutableStateMapOf<String, QualityResult>()
-    /** Avancement de la vérification, `null` tant qu'elle n'a pas été lancée sur cet épisode. */
-    var qualityCheck by mutableStateOf<QualityProgress?>(null); private set
-    private var qualityJob: Job? = null
+    private val measures = ArrayList<Job>()
+    /** Mesures pendant la lecture : deux à la fois, la vidéo garde la connexion. */
+    private val measurePermits = Semaphore(2)
+    /** La vidéo a démarré : le reste des sources se mesure. */
+    private var started = false
 
     /** Version préférée (réglages de lecture) lue au chargement de l'épisode : ordre des sources. */
     private var preferredVersion = Lang.VF
-    /** Notes des sources lues avant le lancement, pour les bascules en cas de panne. */
-    private var ratings: Map<String, SourceSelector.Rating> = emptyMap()
     /** Qualité maximale de cette télé, 0 = sans limite. */
     val maxQuality: Int get() = UiPrefs.maxQuality(container.store.values.value)
     /** Préférences retenues pendant cette séance, en attendant que le stockage les republie. */
@@ -359,6 +351,8 @@ class PlayerController(
                 startWatch?.cancel()
                 durationMs = player.duration.coerceAtLeast(0)
                 onReady()
+                started = true
+                measureRest()
             }
             if (state == Player.STATE_ENDED) {
                 saveProgress(ended = true)
@@ -449,14 +443,13 @@ class PlayerController(
         urlJob?.cancel()
         deviceJob?.cancel()
         extractAllJob?.cancel()
-        // Résultats de « Vérifier la qualité » : ceux de l'épisode d'avant ne valent plus.
-        qualityJob?.cancel(); quality.clear(); qualityCheck = null
+        stopMeasures(); quality.clear(); started = false
         phase = PlayerPhase.LOADING
         loadingText = com.movix.tv.R.string.player_loading
         extracted.clear(); inFlight.values.forEach { it.cancel() }; inFlight.clear(); extractingId = null; extractFailed = emptySet()
         sources = emptyList(); deviceSources = emptyList(); webSources = emptyList(); webSource = null; current = null
         searchedSubtitles = emptyList()
-        failed.clear(); ratings = emptyMap(); segments = emptyList(); next = null; nextEpisode = null; volume = null; recommended = emptyList(); episodeTitle = null
+        failed.clear(); segments = emptyList(); next = null; nextEpisode = null; volume = null; recommended = emptyList(); episodeTitle = null
         skipSettings = SkipSettings.of(container.store.values.value[SkipSettings.KEY]); autoSkipped.clear()
         nextContent = NextContent.read(container.store.values.value)
         segmentsRequested = false; metaWritten = false; formatIssue = null; stillWatching = false
@@ -506,7 +499,10 @@ class PlayerController(
                 container.sources.load(req, container.vip.activeKey, swiftflux = swiftflux) { found ->
                     all += found
                     // Avant, tout est classé d'un coup.
-                    if (listed) sources = sources + SourceSelector.playable(found, prefer).filter { s -> sources.none { it.id == s.id } }
+                    if (listed) {
+                        sources = sources + SourceSelector.playable(found, prefer).filter { s -> sources.none { it.id == s.id } }
+                        measureRest()
+                    }
                 }
             }
             LaunchWait.await(loading, byQuality = quality != "manual" || limit > 0) { LaunchWait.ready(all, prefer) }
@@ -521,14 +517,8 @@ class PlayerController(
             // L'ordre obtenu sert aussi aux bascules en cas de panne.
             // Les codecs aussi : H.265 ou son Dolby/DTS sans décodeur passent en dernier.
             val candidates = SourceSelector.probeCandidates(ranked, req.isTv)
-            ratings = if (quality == "manual" && limit == 0) {
-                val variants = container.streamProbe.variants(candidates)
-                withContext(Dispatchers.Default) {
-                    variants.mapNotNull { (id, v) -> SourceSelector.rate(v, container.codecSupport::supports)?.let { id to it } }.toMap()
-                }
-            } else {
-                probeAll(candidates, limit)
-            }
+            measureFirst(candidates)
+            val ratings = ratings()
             // Arrivées pendant la mesure : à la fin de la liste.
             val during = SourceSelector.playable(all.toList(), prefer).filter { s -> ranked.none { it.id == s.id } }
             sources = SourceSelector.byQuality(ranked, ratings, prefer, quality, limit) + during
@@ -554,7 +544,7 @@ class PlayerController(
             // qualité maximale, mais à extraire sur la télé : une série
             // d'extractions d'abord, sinon le serveur.
             val onDevice = SourceSelector.deviceCandidates(deviceSources, prefer).filter { it.id !in failed }.mapTo(HashSet()) { it.language }
-            val fromDevice = SourceSelector.extractFirst(first.language, SourceSelector.overLimit(first, ratings, limit), prefer, onDevice)
+            val fromDevice = SourceSelector.extractFirst(first.language, SourceSelector.overLimit(first, ratings, SourceSelector.launchLimit(quality, limit)), prefer, onDevice)
             if (fromDevice != null) {
                 // Le serveur a de quoi lire : pas d'attente des lecteurs lents ici.
                 if (playFromDevice(start, only = fromDevice, maxBatches = 1, waitSlow = false)) {
@@ -590,6 +580,7 @@ class PlayerController(
     private suspend fun addExtractable(all: List<PlaybackSource>, prefer: Lang) {
         setExtractable(all, prefer)
         extractAllInBackground()
+        measureRest()
     }
 
     /** Rien dans la langue voulue : la suivante est lancée, et on le dit. [found] : toutes les sources trouvées. */
@@ -597,19 +588,6 @@ class PlayerController(
         val launched = current?.language ?: return
         if (!SourceSelector.languageMissing(preferredVersion, launched, found.map { it.language })) return
         showNotice(com.movix.tv.R.string.player_language_missing, preferredVersion.name, launched.name)
-    }
-
-    /** Sonde pour choisir par qualité : un lien qui ne répond pas passe en dernier au lieu de rester inconnu. */
-    private suspend fun probeAll(candidates: List<PlaybackSource>, limit: Int): Map<String, SourceSelector.Rating> = coroutineScope {
-        candidates.map { s ->
-            async(Dispatchers.Default) {
-                when (val outcome = container.streamProbe.probe(s, QUALITY_LAUNCH_MS)) {
-                    ProbeOutcome.Unreachable -> SourceSelector.Rating(null, dead = true)
-                    ProbeOutcome.Unknown -> null
-                    is ProbeOutcome.Found -> SourceSelector.rate(outcome.variants, container.codecSupport::supports, limit)
-                }?.let { s.id to it }
-            }
-        }.awaitAll().filterNotNull().toMap()
     }
 
     /**
@@ -807,9 +785,9 @@ class PlayerController(
         failed += s.id
         extractFailed = extractFailed + s.id
         val position = at ?: player.currentPosition.takeIf { it > 0 } ?: pendingStartMs
-        val left = sources.filter { it.id !in failed }
-        // Les lecteurs extraits pendant la lecture sont en fin de liste : ils passent avant une image trop grande.
-        val nextSource = left.firstOrNull { it.language == left.first().language && !SourceSelector.overLimit(it, ratings, maxQuality) } ?: left.firstOrNull()
+        // Rangées à nouveau : les mesures et les lecteurs extraits pendant la lecture comptent.
+        val left = SourceSelector.byQuality(sources.filter { it.id !in failed }, ratings(), preferredVersion, prefs().quality, maxQuality)
+        val nextSource = SourceSelector.pick(left, target.request.isTv)
         showNotice(com.movix.tv.R.string.player_source_failed)
         if (nextSource != null) {
             play(nextSource, position)
@@ -929,7 +907,7 @@ class PlayerController(
     private suspend fun extract(source: PlaybackSource): Extraction = extractAsync(source).await()
 
     /**
-     * Extraction à son tour, pour le fond et « Vérifier la qualité » : deux
+     * Extraction à son tour, pour le fond et la mesure de qualité : deux
      * lecteurs à la fois, [EXTRACT_START_WAIT_MS] chacun. Un lecteur plus
      * lent laisse sa place au suivant et finit derrière : un hébergeur muet
      * ne retient pas la file, un boîtier lent n'est pas coupé pour autant.
@@ -1581,7 +1559,7 @@ class PlayerController(
         loadJob?.cancel()
         urlJob?.cancel()
         extractAllJob?.cancel()
-        qualityJob?.cancel()
+        stopMeasures()
         player.removeListener(listener)
         player.release()
     }
@@ -1625,7 +1603,7 @@ class PlayerController(
         override fun media(position: Double) = PartyApi.media(target.request, target.title, target.backdropPath, listOfNotNull(current) + sources, position, container.apiHost.site)
     }
 
-    // ---------- « Vérifier la qualité » ----------
+    // ---------- qualité des sources ----------
 
     /**
      * Lignes des lecteurs à extraire du panneau Source, dans un ordre fixe
@@ -1642,85 +1620,63 @@ class PlayerController(
             .filter { it.playable || pending++ < MAX_DEVICE_ROWS }
     }
 
+    /** Mesure [candidates] avant le lancement. Un lien lent reste inconnu et sa mesure continue derrière. */
+    private suspend fun measureFirst(candidates: List<PlaybackSource>) {
+        val first = candidates.filter { !it.onDemand }.map { s ->
+            quality[s.id] = QualityResult.Checking
+            scope.launch { quality[s.id] = measure(s) }
+        }
+        measures += first
+        withTimeoutOrNull(QUALITY_LAUNCH_MS) { first.joinAll() }
+    }
+
     /**
-     * Mesure la qualité d'image réelle de toutes les sources du panneau :
-     * celles du serveur, celles déjà extraites sur la télé et celles à
-     * extraire (extraites d'abord, deux à la fois comme l'extraction de
-     * fond). Rien n'est lancé ni coupé : playlist maîtresse ou en-tête MP4
-     * seulement ([com.movix.tv.data.movix.StreamProbe.probe]), [QUALITY_PROBES]
-     * sondes à la fois, [QUALITY_PROBE_MS] au plus par source. Chaque
-     * résultat s'affiche dès qu'il arrive ; tous restent jusqu'au changement
-     * d'épisode. Sans effet si une vérification tourne déjà.
+     * Mesure les sources du panneau qui ne le sont pas encore, pendant la
+     * lecture. Une source à la demande (VoltaFlux) garde sa qualité
+     * annoncée : la sonder brûlerait son URL à usage unique.
      */
-    fun checkQuality() {
-        if (qualityJob?.isActive == true) return
-        val targets = (sources.filter { !it.extracted } + deviceRows()).distinctBy { it.id }
-        quality.clear()
-        targets.forEach { quality[it.id] = QualityResult.Checking }
-        qualityCheck = QualityProgress(0, targets.size)
-        if (targets.isEmpty()) return
-        val probes = Semaphore(QUALITY_PROBES)
-        var done = 0
-        qualityJob = scope.launch {
-            targets.map { s ->
-                launch {
-                    val result = try {
-                        measure(s, probes)
-                    } catch (e: CancellationException) {
-                        // Extraction annulée par un autre (nouvel épisode) : ici on continue.
-                        if (!isActive) throw e
-                        QualityResult.Unavailable
-                    } catch (e: Exception) {
-                        Log.w("MovixQuality", "${s.label} : $e")
-                        QualityResult.Unavailable
-                    }
-                    quality[s.id] = result
-                    done++
-                    qualityCheck = QualityProgress(done, targets.size)
-                }
-            }.joinAll()
-            Log.i("MovixQuality", "vérification finie : " + targets.joinToString { s ->
-                when (val r = quality[s.id]) {
-                    is QualityResult.Measured -> "${s.label}=${r.rating.height ?: "?"}" + if (r.rating.playableHere) "" else " (illisible)"
-                    else -> "${s.label}=${r?.javaClass?.simpleName}"
-                }
-            })
+    private fun measureRest() {
+        if (!started) return
+        (sources.filter { !it.extracted } + deviceRows()).filter { !it.onDemand && it.id !in quality && it.id !in failed }.forEach { s ->
+            quality[s.id] = QualityResult.Checking
+            measures += scope.launch {
+                val stream = if (s.playable) s else extractInTurn(s).await().takeIf { it.ok }?.let { toPlayable(s, it) }
+                quality[s.id] = if (stream == null) QualityResult.Unavailable else measurePermits.withPermit { measure(stream) }
+            }
         }
     }
 
-    /** Qualité d'une source : extraite d'abord si besoin, puis sondée, sans rien lire de la vidéo. */
-    private suspend fun measure(s: PlaybackSource, probes: Semaphore): QualityResult {
-        // À la demande (VoltaFlux) : rien à sonder sans brûler son URL à usage unique.
-        if (s.onDemand) return QualityResult.Unknown
-        val stream = if (s.playable) s else {
-            // L'attente de son tour ne compte pas dans le délai : seule l'extraction elle-même est bornée.
-            val job = extractInTurn(s)
-            val e = withTimeoutOrNull(EXTRACT_WAIT_MS) { job.await() }
-            if (e == null || !e.ok) return QualityResult.Unavailable
-            // Extraite : lançable tout de suite, comme avec l'extraction de fond (même ligne, même place).
-            toPlayable(s, e).also { p -> if (sources.none { it.id == p.id }) sources = sources + p }
-        }
-        return when (val outcome = probes.withPermit { container.streamProbe.probe(stream, QUALITY_PROBE_MS) }) {
+    private fun stopMeasures() {
+        measures.forEach { it.cancel() }
+        measures.clear()
+    }
+
+    /** Playlist maîtresse ou en-tête MP4 seulement : rien n'est lu de la vidéo. */
+    private suspend fun measure(s: PlaybackSource): QualityResult = try {
+        when (val outcome = container.streamProbe.probe(s, QUALITY_LINK_MS)) {
             ProbeOutcome.Unreachable -> QualityResult.Unavailable
             ProbeOutcome.Unknown -> QualityResult.Unknown
-            is ProbeOutcome.Found -> withContext(Dispatchers.Default) { SourceSelector.rate(outcome.variants, container.codecSupport::supports) }
+            is ProbeOutcome.Found -> withContext(Dispatchers.Default) { SourceSelector.rate(outcome.variants, container.codecSupport::supports, maxQuality) }
                 ?.let { QualityResult.Measured(it) } ?: QualityResult.Unknown
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("MovixQuality", "${s.label} : $e")
+        QualityResult.Unavailable
     }
+
+    /** Notes des sources déjà mesurées, pour les ranger. */
+    private fun ratings(): Map<String, SourceSelector.Rating> =
+        quality.entries.mapNotNull { (id, result) -> result.rating?.let { id to it } }.toMap()
 
     private companion object {
         /** Épisodes enchaînés seuls avant « Tu regardes toujours ? ». */
         const val STILL_WATCHING_AFTER = 3
-        /**
-         * « Vérifier la qualité » : sondes à la fois, délai par source (rien
-         * n'attend cette mesure : elle est plus patiente que la sonde du
-         * lancement), garde autour d'une extraction.
-         */
-        const val QUALITY_PROBES = 3
-        /** Sonde avant le lancement quand la qualité décide. */
+        /** Attente des mesures avant le lancement. */
         const val QUALITY_LAUNCH_MS = 4_000L
-        const val QUALITY_PROBE_MS = 16_000L
-        const val EXTRACT_WAIT_MS = 15_000L
+        /** Un lien plus lent « ne répond pas ». */
+        const val QUALITY_LINK_MS = 12_000L
         /** Attente de l'URL d'une source à la demande, et avance minimale entre deux redemandes après erreur. */
         const val URL_TIMEOUT_MS = 10_000L
         const val URL_RETRY_GAP_MS = 30_000L

@@ -395,7 +395,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
         <Menu
           key={asking}
           title={d.title}
-          sub={asking === 'which' ? t('alert_which') : asking === 'show' ? t('alert_show_all') : `${t(`alert_${asking}`)} · ${releaseDay(asking)}`}
+          sub={asking === 'which' ? t('alert_which') : `${asking === 'show' ? t('alert_show_all') : `${t(`alert_${asking}`)} · ${releaseDay(asking)}`} · ${t('alert_when')}`}
           picture={image(d.backdrop, 'w500') || image(d.poster, 'w342')}
           onClose={() => setAsking(null)}
           actions={

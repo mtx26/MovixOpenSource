@@ -686,7 +686,8 @@ private fun DetailsContent(raw: Details, onPlay: (PlayTarget) -> Unit, onOpen: (
             val show = item.type == MediaType.TV
             HoldMenu(
                 title = item.title,
-                subtitle = if (show) stringResource(R.string.alert_show_all) else picked?.let(::named) ?: stringResource(R.string.alert_which),
+                subtitle = (if (show) stringResource(R.string.alert_show_all) else picked?.let(::named))?.let { "$it · ${stringResource(R.string.alert_when)}" }
+                    ?: stringResource(R.string.alert_which),
                 imageUrl = TmdbImage.landscape(item.backdropPath) ?: TmdbImage.poster(item.posterPath).orEmpty(),
                 actions = if (!show && picked == null) awaited.map { r -> HoldAction(if (r == MovieRelease.HOME) MovixIcons.Home else MovixIcons.Film, named(r)) { release = r; asking = true } }
                 else listOf(0 to R.string.alert_same_day, 1 to R.string.alert_day_before, 7 to R.string.alert_week_before).map { (days, label) ->

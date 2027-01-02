@@ -128,6 +128,7 @@
     <string name="alert_home">Sortie à la maison</string>
     <string name="alert_cinema">Sortie au cinéma</string>
     <string name="alert_date_unknown">Date à venir</string>
+    <string name="alert_when">Quand te prévenir ?</string>
     <string name="alert_same_day">Le jour même</string>
     <string name="alert_day_before">1 jour avant</string>
     <string name="alert_week_before">7 jours avant</string>

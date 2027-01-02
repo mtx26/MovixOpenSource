@@ -138,7 +138,7 @@ class SourceSelectorTest {
     }
 
     @Test
-    fun unknownBeforeKnownLowAndBestLowFirst() {
+    fun knownQualityBeforeUnknownHighestFirst() {
         val a = hls(Provider.FSTREAM, "voe")
         val b = hls(Provider.WIFLIX, "voe")
         val c = hls(Provider.VIPER, "voe")
@@ -146,16 +146,16 @@ class SourceSelectorTest {
         val ranked = SourceSelector.playable(listOf(a, b, c, d))
         // a 360p, b inconnu (pas de réponse), c 480p, d 720p.
         val sorted = SourceSelector.byQuality(ranked, r(a to 360, c to 480, d to 720))
-        assertEquals(listOf(d, b, c, a), sorted)
+        assertEquals(listOf(d, c, a, b), sorted)
     }
 
     @Test
-    fun routeOrderKeptAmongHdAndWithoutProbe() {
+    fun routeOrderKeptInTheSameClassAndWithoutProbe() {
         val a = hls(Provider.FSTREAM, "vidzy")
         val b = hls(Provider.WIFLIX, "voe")
         val ranked = SourceSelector.playable(listOf(b, a))
         assertEquals(ranked, SourceSelector.byQuality(ranked, emptyMap()))
-        assertEquals(ranked, SourceSelector.byQuality(ranked, r(a to 720, b to 1080)))
+        assertEquals(ranked, SourceSelector.byQuality(ranked, r(a to 1000, b to 1080)))
     }
 
     @Test
