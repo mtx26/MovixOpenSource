@@ -453,7 +453,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     enabled = listable,
                 )
                 if (filmAlert || awaited.isNotEmpty()) PillButton(
-                    stringResource(if (filmAlert) R.string.alert_remove else R.string.alert_add),
+                    stringResource(if (filmAlert) R.string.alert_active else R.string.alert_add),
                     onClick = {
                         if (filmAlert) container.appScope.launch { container.store.update(ReleaseAlerts.MOVIES) { ReleaseAlerts.remove(it, item.id) } }
                         else { release = awaited.singleOrNull(); asking = true }
@@ -584,7 +584,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 subtitle = listOfNotNull(item.title, stringResource(R.string.player_episode_short, season, ep.number), airs?.let { outOn(context, it) }).joinToString(" · "),
                 imageUrl = if (spoiler.hides(spoiler.episodeImages, watched, season, ep.number)) null else TmdbImage.still(ep.stillPath) ?: TmdbImage.landscape(item.backdropPath).orEmpty(),
                 actions = listOfNotNull(
-                    if (airs != null) HoldAction(MovixIcons.Bell, context.getString(if (alerted) R.string.alert_remove else R.string.alert_add)) {
+                    if (airs != null) HoldAction(MovixIcons.Bell, context.getString(if (alerted) R.string.alert_active else R.string.alert_add)) {
                         container.appScope.launch { container.store.update(Explore.ALERTS) { Explore.toggleAlert(it, item.id, item.title, season, ep.number, ep.title, airs) } }
                     }
                     else if (undated) null
