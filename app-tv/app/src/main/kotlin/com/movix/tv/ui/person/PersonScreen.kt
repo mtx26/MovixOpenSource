@@ -233,15 +233,16 @@ private fun PersonHeader(name: String, profilePath: String?, page: PersonPage?, 
         Spacer(Modifier.width(24.dp))
         Column(Modifier.width(560.dp)) {
             Text(name, style = MovixType.Title, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            val life = when {
-                page?.birthYear != null && page.deathYear != null -> stringResource(R.string.person_lifespan, page.birthYear, page.deathYear)
-                page?.birthYear != null -> stringResource(R.string.person_born, page.birthYear)
-                else -> null
+            val context = LocalContext.current
+            val profession = page?.let { PersonWords.profession(context, it) }
+            if (profession != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(profession, style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val meta = listOfNotNull(life, page?.age?.let { stringResource(R.string.person_age, it) }, page?.placeOfBirth).joinToString(" · ")
+            val meta = listOfNotNull(page?.let { PersonWords.life(context, it) }, page?.age?.let { stringResource(R.string.person_age, it) }, page?.placeOfBirth).joinToString(" · ")
             if (meta.isNotEmpty()) {
-                Spacer(Modifier.height(8.dp))
-                Text(meta, style = MovixType.Meta, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(if (profession != null) 4.dp else 8.dp))
+                Text(meta, style = MovixType.Meta, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             val bio = page?.biography.orEmpty()
             if (bio.isNotBlank()) {

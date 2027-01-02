@@ -53,11 +53,16 @@ struct PersonScreen: View {
                     .font(Theme.display(72))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
+                if let profession = page?.profession() {
+                    Text(verbatim: profession)
+                        .font(Theme.body(27, weight: .medium))
+                        .foregroundStyle(Theme.textMuted)
+                }
                 if let meta {
                     Text(verbatim: meta)
                         .font(Theme.body(27, weight: .medium))
                         .foregroundStyle(Theme.textMuted)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 if let bio = page?.biography, !bio.isEmpty {
                     Text(verbatim: bio)
@@ -75,19 +80,12 @@ struct PersonScreen: View {
         }
     }
 
-    /// « 1970 – 2020 · Paris, France » ou « Naissance en 1980 · … ».
+    /// « Née le 27 décembre 1995 · 31 ans · Paris, France ».
     private var meta: String? {
         guard let page else { return nil }
-        let life: String? = switch (page.birthYear, page.deathYear) {
-        case let (born?, died?): "\(born) – \(died)"
-        case let (born?, nil):
-            [String(localized: "Naissance en \(born)", bundle: L10n.bundle), page.age.map { String(localized: "\($0) ans", bundle: L10n.bundle) }]
-                .compactMap { $0 }.joined(separator: " · ")
-        default: nil
-        }
         let seen = Library.ids(model.store[Shelf.watched.key(.movie)]).intersection(page.movies.map(\.item.id)).count
         let watched = seen == 0 ? nil : String(localized: "Films vus : \(seen)", bundle: L10n.bundle)
-        let parts = [life, page.placeOfBirth, watched].compactMap { $0 }
+        let parts = [page.life(), page.placeOfBirth, watched].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 

@@ -33,6 +33,8 @@ export interface Target {
   episode?: number;
   /** Numéros d'anime-sama ; `undefined` : à décider (reprise depuis l'accueil). */
   animeMode?: boolean;
+  /** Autre version du film : clé de ses liens. */
+  linksId?: string;
 }
 export interface Segment {
   kind: SegmentKind;
@@ -162,8 +164,8 @@ export class Player {
     return this.started && !this.closed;
   }
   get request(): SourceRequest {
-    const { type, id, season, episode, animeMode } = this.target;
-    return { type, tmdbId: id, season, episode, animeMode: !!animeMode, imdbId: this.info && this.info.imdb };
+    const { type, id, season, episode, animeMode, linksId } = this.target;
+    return { type, tmdbId: id, season, episode, linksId, animeMode: !!animeMode, imdbId: this.info && this.info.imdb };
   }
   private get key() {
     return library.progressKey(this.target.type, this.target.id, this.target.season, this.target.episode);

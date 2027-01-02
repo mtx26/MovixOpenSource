@@ -202,7 +202,10 @@ svg.fill { fill: currentColor; stroke: none; }
 .det { position: relative; padding: 104px 0 16px; margin-left: 168px; width: 920px; }
 .det .tt { margin: 24px 0; padding-bottom: 2px; }
 .det .meta { width: 1120px; }
-.det .body { margin-top: 20px; }
+.det .body { margin: 0; }
+/* Le texte reste aligné sur le titre : le fond blanc du focus déborde autour. */
+.sum { margin: 12px 0 -8px -24px; width: 968px; padding: 8px 24px; }
+.sum:focus .body, .sum:focus .spo { color: var(--ink); }
 /* Toute la largeur de l'écran : la rangée glisse si elle dépasse. */
 .det .btns { margin: 32px 0 0 -168px; width: 1920px; padding-left: 168px; overflow: hidden; }
 .det .btns::after { content: ""; flex: none; width: 76px; }
@@ -873,7 +876,7 @@ svg.lit { color: var(--red); }
 .cmt { padding: 24px; max-height: 936px; overflow: hidden; }
 .cmt .opt { margin-bottom: 8px; }
 .cmt .body { margin: 12px 0; color: var(--text); white-space: pre-line; overflow-wrap: break-word; }
-.cmt .long { font-size: 22px; line-height: 30px; }
+.cmt .long, .ask .long { font-size: 22px; line-height: 30px; }
 .cmt .kick { margin: 24px 24px 12px; }
 .cmt .spo { margin: 12px 0; }
 .cmt .opt:focus .body, .cmt .opt:focus b { color: var(--ink); }

@@ -170,11 +170,9 @@ struct DetailsScreen: View {
                      episodes: animeMode ? anime?.seasons.reduce(0) { $0 + $1.episodes.count } : nil,
                      movixRating: votes.votes?.rating, watched: model.isIn(.watched, item))
             if !shown.overview.isEmpty {
-                (item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview ? Text("Résumé caché") : Text(verbatim: shown.overview))
-                    .font(Theme.body(27))
-                    .foregroundStyle(Theme.text.opacity(0.85))
-                    .lineLimit(3)
-                    .frame(maxWidth: 920, alignment: .leading)
+                SummaryButton(item: shown, secret: item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview)
+                    // Seul à l'écran pendant le chargement, il prendrait le focus de « Regarder ».
+                    .disabled(details == nil)
             }
         }
     }
@@ -204,6 +202,16 @@ struct DetailsScreen: View {
                     }
                     .buttonStyle(PillButtonStyle())
                     .focused($focusedPlay)
+
+                    ForEach(MovieVersion.of(details.item), id: \.self) { version in
+                        Button {
+                            router.launch(PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id, version: version), title: details.item.title,
+                                                     backdropPath: details.item.backdropPath), model: model)
+                        } label: {
+                            Label { versionLabel(version) } icon: { Image(systemName: "play.fill") }
+                        }
+                        .buttonStyle(PillButtonStyle())
+                    }
 
                     if let clip = trailerClip(details) {
                         Button { trailer = clip } label: {
@@ -272,6 +280,11 @@ struct DetailsScreen: View {
             return Text("Reprendre")
         }
         return Text("Regarder")
+    }
+
+    private func versionLabel(_ version: MovieVersion) -> Text {
+        let name = Text("Regarder la version \(version.name)")
+        return version.runtime.map { name + Text(verbatim: " · " + Format.duration(minutes: $0)) } ?? name
     }
 
     // MARK: Saisons et épisodes

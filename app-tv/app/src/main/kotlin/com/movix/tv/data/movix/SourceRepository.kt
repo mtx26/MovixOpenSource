@@ -41,6 +41,8 @@ class SourceRepository(
 
     /** Les routes à appeler pour [req], d'après le contrat relevé dans le code du site TV. */
     internal fun routes(req: PlayRequest): List<Route> {
+        // Les catalogues cherchent par film TMDB : ils rendraient la version cinéma.
+        req.linksId?.let { return listOf(Route(Provider.LINKS, "api/links/movie/$it", parse = SourceParsers::links)) }
         val id = req.tmdbId
         if (!req.isTv) {
             return listOfNotNull(
@@ -93,7 +95,7 @@ class SourceRepository(
         swiftflux: (suspend (index: Int) -> Pair<String, String?>?)? = null,
         onFound: (List<PlaybackSource>) -> Unit = {},
     ): List<PlaybackSource> = coroutineScope {
-        val animeJob = anime?.let { load ->
+        val animeJob = anime?.takeIf { req.linksId == null }?.let { load ->
             async {
                 val started = System.currentTimeMillis()
                 val result = withTimeoutOrNull(perRouteMs) { runCatching { load(req) }.getOrNull() }.orEmpty()
@@ -103,7 +105,7 @@ class SourceRepository(
                 result.also(onFound)
             }
         }
-        val vodixJob = vodix?.let { load ->
+        val vodixJob = vodix?.takeIf { req.linksId == null }?.let { load ->
             async {
                 val started = System.currentTimeMillis()
                 val result = withTimeoutOrNull(perRouteMs) { runCatching { load(req) }.getOrNull() }.orEmpty()

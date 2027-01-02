@@ -123,7 +123,7 @@ private struct CommentThread: View {
 }
 
 /// Une ligne de la boîte : blanche et texte noir au focus.
-private struct MessageButtonStyle: ButtonStyle {
+struct MessageButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View { Line(label: configuration.label) }
 
     private struct Line: View {

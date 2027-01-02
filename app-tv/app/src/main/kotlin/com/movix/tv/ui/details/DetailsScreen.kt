@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
 import com.movix.tv.data.age.AgeRules
 import com.movix.tv.data.tmdb.CastMember
+import com.movix.tv.data.movix.MovieVersion
 import com.movix.tv.data.tmdb.VideoClip
 import com.movix.tv.data.youtube.YouTubeClient
 import com.movix.tv.ui.components.LocalTitleMenu
@@ -346,12 +347,12 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
     var openedCast by rememberSaveable(item.id) { mutableStateOf<String?>(null) }
     val restoreCast = remember(item.id) { openedCast }
     val shownSeason = season
-    fun play(season: Int?, episode: Int?) {
+    fun play(season: Int?, episode: Int?, linksId: Int? = null) {
         // Lecture lancée : au retour du lecteur, le focus revient sur « Lecture ».
         openedCast = null
         val anime = if (item.type == MediaType.TV) animeMode else null
         val day = if (item.type == MediaType.MOVIE) item.date else episodes.takeIf { season == shownSeason }?.firstOrNull { it.number == episode }?.airDate
-        onPlay(PlayTarget(PlayRequest(item.type, item.id, season, episode, d.imdbId, anime = anime), item.title, item.backdropPath, day))
+        onPlay(PlayTarget(PlayRequest(item.type, item.id, season, episode, d.imdbId, anime = anime, linksId = linksId), item.title, item.backdropPath, day))
     }
     val playMain = {
         when {
@@ -431,7 +432,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 Spacer(Modifier.height(10.dp))
                 // Comme le site : le résumé d'une série peut raconter ce qui n'est pas encore vu.
                 val secret = item.type == MediaType.TV && spoiler.enabled && spoiler.episodeOverviews
-                Text(if (secret) stringResource(R.string.spoiler_overview) else item.overview, style = MovixType.Body, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Summary(item, secret)
             }
             Spacer(Modifier.height(16.dp))
             // Plus large que le texte : toute la largeur de l'écran, et la rangée glisse si elle dépasse.
@@ -447,6 +448,10 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                     else -> stringResource(R.string.action_play)
                 }
                 PillButton(playLabel, playMain, Modifier.focusRequester(playRequester), icon = MovixIcons.Play)
+                MovieVersion.of(item).forEach { version ->
+                    val label = listOfNotNull(stringResource(R.string.action_version, stringResource(version.name)), lengthText(context, item.type, 0, version.runtime)).joinToString(" · ")
+                    PillButton(label, { play(null, null, version.linksId) }, icon = MovixIcons.Play)
+                }
                 d.trailerKey?.let { key ->
                     PillButton(stringResource(R.string.action_trailer), onClick = {
                         video = d.videos.firstOrNull { it.key == key } ?: VideoClip(key, item.title, "Trailer")

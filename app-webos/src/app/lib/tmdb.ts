@@ -357,8 +357,12 @@ export interface Person {
   name: string;
   photo: string | null;
   bio: string;
+  /** Jours complets, `AAAA-MM-JJ`. */
   born: string;
   died: string;
+  /** Métier principal selon TMDB (« Acting »), et son genre pour l'accorder. */
+  department: string;
+  gender: number;
   place: string;
   movies: Credit[];
   series: Credit[];
@@ -429,7 +433,7 @@ export async function person(id: number): Promise<Person> {
   const english = ((p.translations && p.translations.translations) || []).filter((x: any) => x.iso_639_1 === 'en')[0];
   return {
     name: p.name || '', photo: p.profile_path, bio: (p.biography || (english && english.data && english.data.biography) || '').trim(),
-    born: (p.birthday || '').slice(0, 4), died: (p.deathday || '').slice(0, 4), place: (p.place_of_birth || '').trim(), age: ageOf(p.birthday, p.deathday),
+    born: p.birthday || '', died: p.deathday || '', department: p.known_for_department || '', gender: p.gender || 0, place: (p.place_of_birth || '').trim(), age: ageOf(p.birthday, p.deathday),
     movies: films, series: shows, made: (await allowed(some(made))) as Credit[], madeFirst,
   };
 }

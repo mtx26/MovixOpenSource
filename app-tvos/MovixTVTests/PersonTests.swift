@@ -65,6 +65,33 @@ struct PersonPageTests {
         #expect(page.placeOfBirth == "New York City, New York, USA")
     }
 
+    @Test func lifeAndProfessionUseTheWordsOfTheSite() throws {
+        let fr = Locale(identifier: "fr_FR")
+        var page = try page()
+        let day = "27 décembre 1995", end = "3 mars 2020"
+        #expect(page.life(locale: fr)?.hasPrefix(String(localized: "Naissance : \(day)", bundle: L10n.bundle)) == true)
+        (page.gender, page.deathday, page.age) = (1, "2020-03-03", nil)
+        #expect(page.life(locale: fr) == String(localized: "Née le \(day)", bundle: L10n.bundle) + " · " + String(localized: "Morte le \(end)", bundle: L10n.bundle))
+        (page.birthday, page.deathday) = (nil, nil)
+        #expect(page.life(locale: fr) == nil)
+        page.department = "Directing"
+        #expect(page.profession() == String(localized: "Réalisatrice", bundle: L10n.bundle))
+        page.department = "Puppets"
+        #expect(page.profession() == "Puppets")
+    }
+
+    @Test func crewIsGroupedByPersonMainJobsFirst() {
+        let crew = [
+            TmdbCrew(id: 1, name: "Hans Zimmer", job: "Original Music Composer"), TmdbCrew(id: 2, name: "Inconnu", job: "Gaffer"),
+            TmdbCrew(id: 3, name: "Denis Villeneuve", job: "Producer"), TmdbCrew(id: 3, name: "Denis Villeneuve", job: "Director"),
+            TmdbCrew(id: 3, name: "Denis Villeneuve", job: "Director"), TmdbCrew(id: 4, name: "", job: "Writer"),
+        ]
+        let people = CrewJobs.people(crew)
+        #expect(people.map(\.id) == [3, 1, 2])
+        #expect(people.first?.character == [String(localized: "Production", bundle: L10n.bundle), String(localized: "Réalisation", bundle: L10n.bundle)].joined(separator: ", "))
+        #expect(people.last?.character == "Gaffer")
+    }
+
     @Test func selfNarratorAndArchiveAreNotRoles() {
         #expect(PersonRules.isNotARole(character: "Himself", personName: "Tom", order: 0))
         #expect(PersonRules.isNotARole(character: "Lui-même - Invité", personName: "Tom", order: 0))

@@ -16,6 +16,8 @@ data class TmdbPerson(
     @SerialName("profile_path") val profilePath: String? = null,
     val birthday: String? = null,
     val deathday: String? = null,
+    /** 1 femme, 2 homme, 3 non binaire, 0 inconnu. */
+    val gender: Int = 0,
     @SerialName("known_for_department") val department: String? = null,
     @SerialName("place_of_birth") val placeOfBirth: String? = null,
     @SerialName("combined_credits") val combinedCredits: TmdbCombinedCredits? = null,
@@ -74,8 +76,11 @@ data class PersonPage(
     val name: String,
     val profilePath: String?,
     val biography: String,
-    val birthYear: String?,
-    val deathYear: String?,
+    val birthday: LocalDate?,
+    val deathday: LocalDate?,
+    /** Métier principal selon TMDB (« Acting »), et son genre pour l'accorder. */
+    val department: String?,
+    val gender: Int,
     val placeOfBirth: String?,
     val movies: List<PersonCredit>,
     val series: List<PersonCredit>,
@@ -112,8 +117,10 @@ fun TmdbPerson.toPersonPage(): PersonPage {
         // Biographie souvent absente en français : l'anglais, déjà reçu, la remplace.
         biography = biography?.trim().takeUnless { it.isNullOrEmpty() }
             ?: translations?.translations.orEmpty().firstOrNull { it.language == "en" }?.data?.biography?.trim().orEmpty(),
-        birthYear = birthday.year(),
-        deathYear = deathday.year(),
+        birthday = birthday.day(),
+        deathday = deathday.day(),
+        department = department?.takeIf { it.isNotBlank() },
+        gender = gender,
         placeOfBirth = placeOfBirth?.trim()?.takeIf { it.isNotEmpty() },
         // Les plus connus d'abord (votes TMDB, plus stables que la popularité du moment).
         movies = roles.filter { it.item.type == MediaType.MOVIE }.sortedWith(known).map { it.credit() },
@@ -122,7 +129,7 @@ fun TmdbPerson.toPersonPage(): PersonPage {
             .sortedWith(compareBy<Role> { it.isGuest }.then(known)).map { it.credit() },
         made = made.sortedWith(compareBy<Role> { it.isGuest }.then(known)).map { it.credit() },
         madeFirst = department == "Directing" || department == "Writing" || department == "Creator",
-        age = if (deathday.isNullOrBlank()) runCatching { Period.between(LocalDate.parse(birthday), LocalDate.now()).years }.getOrNull() else null,
+        age = if (deathday.isNullOrBlank()) birthday.day()?.let { Period.between(it, LocalDate.now()).years } else null,
     )
 }
 
@@ -162,6 +169,8 @@ private fun TmdbPersonCredit.toRole(personName: String): Role? {
     )
     return Role(item, character?.replace(VOICE_MENTION, "")?.trim()?.takeIf { it.isNotEmpty() }, votes, popularity ?: 0.0, episodeCount)
 }
+
+private fun String?.day(): LocalDate? = runCatching { LocalDate.parse(orEmpty()) }.getOrNull()
 
 private fun String?.year(): String? = this?.take(4)?.takeIf { it.length == 4 && it.all(Char::isDigit) }
 

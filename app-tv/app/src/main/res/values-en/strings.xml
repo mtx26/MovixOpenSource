@@ -42,6 +42,8 @@
     <string name="resume_kicker">Resume season %1$d, episode %2$d</string>
     <string name="action_play">Watch</string>
     <string name="action_resume">Resume</string>
+    <string name="action_version">Watch the %s version</string>
+    <string name="version_encore">Encore</string>
     <string name="watched">Watched</string>
     <string name="action_watchlist_remove">Remove from watchlist</string>
     <string name="action_watched_add">Mark as watched</string>
@@ -55,6 +57,7 @@
     <string name="hold_hint">Hold OK for options</string>
     <string name="spoiler_image">Image hidden</string>
     <string name="spoiler_overview">Overview hidden</string>
+    <string name="spoiler_overview_show">Show overview</string>
     <string name="action_trailer">Trailer</string>
     <string name="action_anime_mode">Anime mode</string>
     <string name="details_videos">Trailers and extras</string>

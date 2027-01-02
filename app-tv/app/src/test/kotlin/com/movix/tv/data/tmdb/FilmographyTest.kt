@@ -210,7 +210,7 @@ class PersonApiTest {
         assertEquals(listOf("movie:13"), p.movies.map { it.item.key })
         assertEquals(listOf("tv:1668"), p.series.map { it.item.key })
         assertEquals("1994", p.movies.single().item.year)
-        assertEquals("1956", p.birthYear)
+        assertEquals("1956-07-09", p.birthday.toString())
         assertEquals("Thomas Jeffrey Hanks is an actor.", p.biography)
     }
 }

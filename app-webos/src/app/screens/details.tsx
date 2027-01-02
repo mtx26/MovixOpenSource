@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { getMovieVersions } from '../../../../src/config/movieVersions';
 import type { MovieAlertRelease } from '../../../../src/types/alerts';
 import { toDateKey } from '../../../../src/utils/calendarEntries';
 import { MediaType } from '../../shared/types';
@@ -16,16 +17,54 @@ import { canWatchlist, isMarked, markUpTo, settle, toggleEpisodes, toggleMarked 
 import * as nav from '../lib/nav';
 import { trailerUrl } from '../lib/service';
 import * as shelves from '../lib/shelves';
+import { life, profession } from '../lib/personWords';
 import { start } from '../lib/start';
 import { sendVote, tapVote, Vote, Votes, votes as readVotes, votesRating } from '../lib/members';
 import { antiSpoiler, hides } from '../lib/spoiler';
 import { setJson, useStore } from '../lib/store';
 import { Credit, Details, details, Episode, episodes, image, Item, keyOf, person } from '../lib/tmdb';
 import { CineButton } from './cinegraph';
-import { bgImage, Button, CastCard, Chip, EpisodeCard, IconButton, Landscape, Menu, Message, Spinner, Strip, useLoad } from '../ui/parts';
+import { bgImage, Button, CastCard, Chip, EpisodeCard, F, Icon, IconButton, Landscape, Menu, Message, Spinner, Strip, useLoad } from '../ui/parts';
 import { Badge, openItem, TitlePoster } from './browse';
 import { Comments } from './comments';
 import { BANNER_MS, outOn, SagaRow } from './explore';
+
+/** Résumé sur trois lignes. OK l'ouvre en entier ; caché par l'anti-spoil ([secret]), OK le montre d'abord. */
+function Summary({ title, text, secret }: { title: string; text: string; secret: boolean }) {
+  const [shown, setShown] = useState(false);
+  const [open, setOpen] = useState(false);
+  const hidden = secret && !shown;
+  return (
+    <>
+      <F class="opt sum" onOk={() => (hidden ? setShown(true) : setOpen(true))}>
+        {hidden ? (
+          <div class="spo">
+            <Icon name="eyeoff" />
+            <span>
+              {t('spoiler_overview')}
+              <br />
+              {t('spoiler_overview_show')}
+            </span>
+          </div>
+        ) : (
+          <p class="body clamp three">{text}</p>
+        )}
+      </F>
+      {open && <FullSummary title={title} text={text} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+function FullSummary({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+  useEffect(() => onKeys((code) => code === KEY.back && (onClose(), true)), []);
+  return (
+    <div class="veil menu" data-layer>
+      <F class="ask" onOk={onClose}>
+        <div class="tt clamp two">{title}</div>
+        <p class={text.length > 900 ? 'body long' : 'body'}>{text}</p>
+      </F>
+    </div>
+  );
+}
 
 const VIDEO_TYPES: { [type: string]: string } = {
   Trailer: 'video_trailer', Teaser: 'video_teaser', Clip: 'video_clip', Featurette: 'video_featurette', 'Behind the Scenes': 'video_behind', Bloopers: 'video_behind',
@@ -147,11 +186,11 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
 
   const at = tv ? library.resume(id, inMode ? null : full, history) : null;
   const online = serverEpisodeMap(inMode ? null : history);
-  const play = (s?: number, e?: number) => {
+  const play = (s?: number, e?: number, linksId?: string) => {
     // Jour déjà connu : pas d'attente avant la lecture.
     const ep = s === season && (eps.value || []).filter((x) => x.number === e)[0];
     const day = !tv ? d.date : inMode ? '' : ep ? ep.airDate || '' : undefined;
-    start({ type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, animeMode: tv ? mode : undefined }, day);
+    start({ type, id, title: d.title, backdrop: d.backdrop, season: s, episode: e, linksId, animeMode: tv ? mode : undefined }, day);
   };
   const soonFilm = tv ? '' : unreleased(d.date);
   const film = tv ? null : library.progress(library.progressKey('movie', id));
@@ -203,7 +242,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {soonFilm && <span class="mt">{soonFilm}</span>}
           {d.status && <span class="mt">{showStatus(d.status)}</span>}
         </div>
-        {d.overview && <p class="body clamp three">{secret ? t('spoiler_overview') : d.overview}</p>}
+        {d.overview && <Summary key={id} title={d.title} text={d.overview} secret={secret} />}
         <div class="btns" data-row data-sx="168" data-edge="96">
           <Button
             auto
@@ -211,6 +250,9 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
             label={at ? t('resume_episode', at.season, at.episode) : t(saved ? 'action_resume' : 'action_play')}
             onOk={() => (tv ? play(from.season, from.episode) : play())}
           />
+          {!tv && getMovieVersions(String(id)).map((v) => (
+            <Button key={v.key} icon="play" label={[t('action_version', t(`version_${v.key}`)), v.runtime && lengthText('movie', 0, v.runtime)].filter(Boolean).join(' · ')} onOk={() => play(undefined, undefined, v.linksId)} />
+          ))}
           {video && <Button icon="film" label={t('action_trailer')} onOk={() => nav.open('trailer', { video: video.key, name: video.name })} />}
           <Button class={listable ? '' : 'no'} icon="mark" full={listed} lit={listed} label={t('nav_watchlist')} onOk={() => listable && shelves.toggle('watchlist', d)} />
           {(filmAlert || awaited.length > 0) && (
@@ -429,8 +471,8 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
   const made = p && p.made.length > 0 && (p.madeFirst || !(p.movies.length || p.series.length));
   const known = p && ((made && p.made[0]) || p.movies[0] || p.series[0]);
   const crew = (auto: boolean) => p && p.made.length > 0 && <Credits title={t('person_made', p.made.length)} list={p.made} auto={auto} />;
-  const life = p && p.born ? (p.died ? t('person_lifespan', p.born, p.died) : t('person_born', p.born)) : '';
-  const meta = [life, p && p.age ? t('person_age', p.age) : '', p && p.place].filter(Boolean).join(' · ');
+  const job = p && profession(p);
+  const meta = [p && life(p), p && p.age ? t('person_age', p.age) : '', p && p.place].filter(Boolean).join(' · ');
   const face = (p && p.photo) || photo;
   const who = (p && p.name) || name;
   const say = (text: string, action: string, onOk: () => void) => (
@@ -448,7 +490,8 @@ export function PersonScreen({ id, name, photo }: { id: number; name: string; ph
         </div>
         <div class="in">
           <h1 class="tt clamp two">{who}</h1>
-          {meta && <div class="mt cut">{meta}</div>}
+          {job && <div class="mt">{job}</div>}
+          {meta && <div class="mt clamp two">{meta}</div>}
           {p && p.bio && <p class="body clamp three">{p.bio}</p>}
           {p && (
             <div class="btns" data-row>

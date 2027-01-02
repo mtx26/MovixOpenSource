@@ -134,6 +134,11 @@ nonisolated enum ReleaseCalendar {
         return date(day)?.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
     }
 
+    /// « 27 décembre 1995 » ; `nil` sans date lisible.
+    static func longDate(_ day: String?, locale: Locale) -> String? {
+        day.flatMap(date)?.formatted(.dateTime.day().month(.wide).year().locale(locale))
+    }
+
     static func date(_ day: String) -> Date? {
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
@@ -315,6 +320,8 @@ nonisolated struct EpisodeAlert: Sendable, Equatable, Identifiable {
 nonisolated struct DueAlert: Sendable, Equatable {
     var id: String
     var title: String
+    /// Identifiant TMDB du titre ; `nil` : alerte ancienne, sans lui.
+    var tmdbId: Int? = nil
     var season: Int?
     var episode: Int?
     var release: MovieRelease?
@@ -387,7 +394,7 @@ nonisolated extension Library {
                 let days = (raw["notifyBeforeDays"] as? NSNumber)?.doubleValue ?? 0
                 guard RowSpec.isoDay(date.addingTimeInterval(days * 86_400), in: zone) >= airDate else { continue }
                 if let last = raw["lastNotified"] as? String, last > iso(date.addingTimeInterval(-12 * 3600)) { continue }
-                due.append(DueAlert(id: id, title: (raw["showName"] ?? raw["title"]) as? String ?? "", season: int(raw["season"]), episode: int(raw["episode"]),
+                due.append(DueAlert(id: id, title: (raw["showName"] ?? raw["title"]) as? String ?? "", tmdbId: int(raw["showId"] ?? raw["movieId"]), season: int(raw["season"]), episode: int(raw["episode"]),
                                     release: (raw["release"] as? String).flatMap(MovieRelease.init), airDate: airDate))
                 map[id]?["lastNotified"] = iso(date)
                 shown = true
