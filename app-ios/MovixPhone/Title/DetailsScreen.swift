@@ -34,7 +34,7 @@ struct DetailsScreen: View {
     /// L'en-tête est passé sous la barre du haut : elle prend un fond, le titre et le bouton principal.
     @State private var scrolled = false
     /// « En cours » d'après le compte ; `nil` : inconnu, l'iPhone décide.
-    @State private var inProgress: Bool?
+    @State private var history: TitleHistory?
     @State private var refused = false
     @State private var comments: CommentThread?
 
@@ -94,8 +94,14 @@ struct DetailsScreen: View {
         }
         .task(id: model.accounts.account?.token) { await votes.load(item, accounts: model.accounts) }
         .task(id: model.accounts.account?.profileId) {
-            inProgress = nil
-            inProgress = await model.isInProgress(item)
+            history = nil
+            let found = await model.titleHistory(item)
+            guard !Task.isCancelled else { return }
+            // La saison proposée suit, sauf si une autre a été choisie entre-temps.
+            let follows = !animePending && season == details.flatMap(firstSeason)
+            history = found
+            model.keep(found, for: item)
+            if follows, item.type == .tv, let details { season = firstSeason(details) }
         }
         .overlay(alignment: .bottom) {
             if votes.problem == .signedOut { Notice(text: Text("Connecte-toi pour voter.")) }
@@ -279,10 +285,10 @@ struct DetailsScreen: View {
     private var resume: (season: Int, episode: Int)? {
         guard item.type == .tv else { return nil }
         if animeMode, let anime {
-            return Library.resumeEpisode(model.store.values, tvId: item.id)
+            return Library.resumeEpisode(model.store.values, tvId: item.id, server: history)
                 .flatMap { AnimeMode.resume(anime, season: $0.season, episode: $0.episode) }
         }
-        return Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired)
+        return Library.resumeEpisode(model.store.values, tvId: item.id, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired, server: history)
     }
 
     /// Progression à montrer sur le bouton : celle du film, ou de l'épisode à reprendre.
@@ -328,7 +334,7 @@ struct DetailsScreen: View {
         return HStack(alignment: .top, spacing: 0) {
             // En cours ou vu : le titre ne va plus dans « À voir ».
             action("À voir", icon: wanted ? "bookmark.fill" : "bookmark", on: wanted) { model.toggle(.watchlist, item) }
-                .disabled(!model.canWatchlist(item, inProgress: inProgress))
+                .disabled(!model.canWatchlist(item, inProgress: history?.isInProgress))
             action("Favoris", icon: favorite ? "heart.fill" : "heart", on: favorite) { model.toggle(.favorites, item) }
             action("Vu", icon: "checkmark", on: watched) { model.toggle(.watched, item) }
             action("Listes", icon: "text.badge.plus", on: listed) { router.overlay = .lists(item.listItem) }

@@ -383,10 +383,13 @@ nonisolated enum Library {
 
     /// Épisode à proposer sur la fiche : le dernier regardé ou ouvert, le suivant
     /// s'il est terminé (au dernier diffusé, on y reste) ; nil : on propose le
-    /// début. `counts` vide (fiche pas encore lue) : le numéro suivant.
+    /// début. `counts` vide (fiche pas encore lue, mode anime) : le numéro suivant.
+    /// `server` : ce que le compte sait de la série ; son épisode gagne s'il est plus récent.
     static func resumeEpisode(_ values: [String: String], tvId: Int, counts: [Int: Int] = [:],
-                              lastAired: (season: Int, episode: Int)? = nil) -> (season: Int, episode: Int)? {
-        guard let last = latestEpisode(values, tvId: tvId) else { return nil }
+                              lastAired: (season: Int, episode: Int)? = nil, server: TitleHistory? = nil) -> (season: Int, episode: Int)? {
+        let latest = latestEpisode(values, tvId: tvId)
+        if let found = server?.resume(local: latest.map { ($0.season, $0.episode, $0.at) }, counts: counts, lastAired: lastAired) { return found }
+        guard let last = latest else { return nil }
         let at = (season: last.season, episode: last.episode)
         guard isOver(last.progress, marked: watchedEpisodes(values, tvId).contains("S\(at.season)E\(at.episode)")) else { return at }
         if counts.isEmpty { return (at.season, at.episode + 1) }

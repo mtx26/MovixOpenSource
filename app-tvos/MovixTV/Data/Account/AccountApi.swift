@@ -89,10 +89,10 @@ nonisolated struct AccountApi: Sendable {
         }
     }
 
-    /// « En cours » ou non d'après le compte ; `nil` : il ne connaît pas ce titre.
-    func isInProgress(token: String, profileId: String, type: MediaType, id: Int) async throws -> Bool? {
+    /// Ce que le compte sait d'un titre ; `nil` : il ne le connaît pas.
+    func titleHistory(token: String, profileId: String, type: MediaType, id: Int) async throws -> TitleHistory? {
         let data = try await send("GET", "api/history/title?profileId=\(Self.segment(profileId))&type=\(type.path)&id=\(id)", body: nil, token: token)
-        return try decode(TitleAnswer.self, data).title.map { $0.status == "in_progress" && $0.retired != true }
+        return try decode(TitleAnswer.self, data).title
     }
 
     /// Recommandations du profil ; le serveur les calcule au premier appel, puis les garde.
@@ -276,10 +276,7 @@ private nonisolated struct SyncAnswer: Decodable {
     var leftWatchlist: [Title]?
 }
 
-private nonisolated struct TitleAnswer: Decodable {
-    struct Title: Decodable { var status: String?; var retired: Bool? }
-    var title: Title?
-}
+private nonisolated struct TitleAnswer: Decodable { var title: TitleHistory? }
 
 /// Réponse de `GET /api/history/continue` et `/list`, fiche TMDB comprise (`HistoryApi.kt`).
 private nonisolated struct ServerContinueRow: Decodable {

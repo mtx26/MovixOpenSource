@@ -301,7 +301,7 @@ struct AccountApiTests {
                                         (#"{"title":{"status":"watched"}}"#, false), (#"{"title":null}"#, nil)]
         for (body, expected) in cases {
             StubMainApi.reset { _ in (200, body) }
-            #expect(try await StubMainApi.api().isInProgress(token: "t", profileId: "p1", type: .movie, id: 7) == expected, "\(body)")
+            #expect(try await StubMainApi.api().titleHistory(token: "t", profileId: "p1", type: .movie, id: 7)?.isInProgress == expected, "\(body)")
         }
     }
 

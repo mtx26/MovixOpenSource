@@ -47,8 +47,7 @@ private struct TitleMenu: ViewModifier {
 
     private func play() {
         Task {
-            let request = item.type == .movie ? PlayRequest(type: .movie, tmdbId: item.id) : await model.episodeToPlay(item.id)
-            router.launch(PlayTarget(request: request, title: item.title, backdropPath: item.backdropPath), model: model)
+            router.launch(PlayTarget(request: await model.requestToPlay(item), title: item.title, backdropPath: item.backdropPath), model: model)
         }
     }
 }

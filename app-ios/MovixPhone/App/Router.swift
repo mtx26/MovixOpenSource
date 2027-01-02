@@ -142,8 +142,7 @@ final class Router {
     /// Film, ou épisode à reprendre d'une série.
     func launch(_ item: MediaItem, model: AppModel) {
         Task {
-            let request = item.type == .movie ? PlayRequest(type: .movie, tmdbId: item.id) : await model.episodeToPlay(item.id)
-            launch(PlayTarget(request: request, title: item.title, backdropPath: item.backdropPath), model: model)
+            launch(PlayTarget(request: await model.requestToPlay(item), title: item.title, backdropPath: item.backdropPath), model: model)
         }
     }
 

@@ -194,16 +194,21 @@ final class AppModel {
 
     // MARK: Lecture
 
-    /// Épisode que la fiche d'une série proposerait : celui à reprendre d'après l'historique, sinon le premier.
-    func episodeToPlay(_ tvId: Int) async -> PlayRequest {
+    /// Ce que la fiche proposerait : le film, ou l'épisode à reprendre d'après l'historique, sinon le premier.
+    func requestToPlay(_ item: MediaItem) async -> PlayRequest {
+        // Le compte ne doit jamais retenir la lecture longtemps.
+        let history = await SourceRepository.withTimeout(.seconds(4)) { await self.titleHistory(item) } ?? nil
+        keep(history, for: item)
+        guard item.type == .tv else { return PlayRequest(type: .movie, tmdbId: item.id) }
+        let tvId = item.id
         let details = try? await catalog.details(type: .tv, id: tvId)
         if let details, details.animation, AnimeMode.onByDefault(tvId), let work = await anime.series(tvId) {
-            let at = Library.resumeEpisode(store.values, tvId: tvId).flatMap { AnimeMode.resume(work, season: $0.season, episode: $0.episode) }
+            let at = Library.resumeEpisode(store.values, tvId: tvId, server: history).flatMap { AnimeMode.resume(work, season: $0.season, episode: $0.episode) }
             let season = at?.season ?? AnimeMode.ranks(work).first ?? 1
             return PlayRequest(type: .tv, tmdbId: tvId, season: season,
                                episode: at?.episode ?? AnimeMode.episodes(work, season: season).first?.number ?? 1, anime: true)
         }
-        let at = Library.resumeEpisode(store.values, tvId: tvId, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired)
+        let at = Library.resumeEpisode(store.values, tvId: tvId, counts: details?.episodeCounts ?? [:], lastAired: details?.lastAired, server: history)
         return PlayRequest(type: .tv, tmdbId: tvId, season: at?.season ?? details?.seasonNumbers.first ?? 1, episode: at?.episode ?? 1)
     }
 
@@ -490,14 +495,19 @@ final class AppModel {
     }
 
     /// Ce que le compte dit d'un titre ; `nil` : sans compte, inconnu ou pas de réponse.
-    func isInProgress(_ item: MediaItem) async -> Bool? {
+    func titleHistory(_ item: MediaItem) async -> TitleHistory? {
         guard let account = accounts.account else { return nil }
         do {
-            return try await accounts.api.isInProgress(token: account.token, profileId: account.profileId, type: item.type, id: item.id)
+            return try await accounts.api.titleHistory(token: account.token, profileId: account.profileId, type: item.type, id: item.id)
         } catch {
             accounts.leaveIfRevoked(error, token: account.token)
             return nil
         }
+    }
+
+    /// Position exacte d'un autre appareil : gardée ici sans la renvoyer au compte, qui l'a déjà.
+    func keep(_ history: TitleHistory?, for item: MediaItem) {
+        if let history { store.setAll(history.seed(store.values, type: item.type, id: item.id), notify: false) }
     }
 
     func canWatchlist(_ item: MediaItem, inProgress: Bool? = nil) -> Bool {
