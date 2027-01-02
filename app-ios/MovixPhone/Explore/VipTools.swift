@@ -4,11 +4,12 @@ enum ToolPage: Hashable {
     case uhd, suggestions, franceTv, debrid, help, addresses
     case guide(String)
     case programme(FranceTvTitle)
+    case newRequest
 
-    /// France TV ne donne pas d'âge : fermée à un profil limité, comme sur le site.
+    /// France TV ne donne pas d'âge : fermée à un profil limité, comme sur le site. Les demandes aussi.
     var closedUnderLimit: Bool {
         switch self {
-        case .franceTv, .programme: true
+        case .franceTv, .programme, .newRequest: true
         default: false
         }
     }
@@ -23,6 +24,7 @@ struct ToolDestination: View {
         case .suggestions: SuggestionsScreen()
         case .franceTv: FranceTvScreen()
         case .programme(let title): FranceTvProgrammeScreen(title: title)
+        case .newRequest: NewRequestScreen()
         case .debrid: DebridScreen()
         case .help: HelpScreen()
         case .guide(let slug): GuideScreen(slug: slug)

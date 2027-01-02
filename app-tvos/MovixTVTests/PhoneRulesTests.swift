@@ -171,5 +171,13 @@ struct PhoneRulesTests {
         #expect(Referral.code("https://movix.fake/?ref=K7MP2QXA&x=1") == "K7MP2QXA")
         #expect(Referral.code("K7MP2QX") == nil && Referral.code("K7MP2QX0") == nil && Referral.code("") == nil)
     }
+
+    /// Demander un titre : sans saison pour un film, aucune saison pour toute la série.
+    @Test func requestBody() {
+        #expect(RequestKind.movie.body(id: 7, seasons: [2])["season_numbers"] == nil)
+        #expect(RequestKind.series.body(id: 7, seasons: [2])["season_numbers"] as? [Int] == [])
+        #expect(RequestKind.season.body(id: 7, seasons: [3, 1])["season_numbers"] as? [Int] == [1, 3])
+        #expect(RequestKind.season.body(id: 7, seasons: [])["media_type"] as? String == "tv")
+    }
 }
 #endif

@@ -1311,6 +1311,29 @@
         }
       }
     },
+    "Nouvelle demande" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "New request"}}}},
+    "Connecte-toi pour demander un titre." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Sign in to request a title."}}}},
+    "Demande envoyée" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Request sent"}}}},
+    "Suis-la dans « Mes demandes »." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Follow it in “My requests”."}}}},
+    "Étape %lld sur 3" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Step %lld of 3"}}}},
+    "Demandes restantes : %lld sur %lld (48 h)" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Requests left: %1$lld of %2$lld (48 h)"}}}},
+    "Le VIP donne 3 demandes toutes les 48 h." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "VIP gives you 3 requests every 48 hours."}}}},
+    "Un seul film" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "A single movie"}}}},
+    "La série entière" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "The whole series"}}}},
+    "Une ou plusieurs saisons" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "One or more seasons"}}}},
+    "Rechercher un film" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Search for a movie"}}}},
+    "Rechercher une série" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Search for a series"}}}},
+    "La recherche n'a pas abouti." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "The search didn't go through."}}}},
+    "Saisons injoignables" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Seasons unavailable"}}}},
+    "Quelles saisons veux-tu ?" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Which seasons do you want?"}}}},
+    "Précédent" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Previous"}}}},
+    "Envoyer la demande" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Send request"}}}},
+    "Saisons : %@" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Seasons: %@"}}}},
+    "Cette demande existe déjà." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "This request already exists."}}}},
+    "Tu n'as plus de demande pour le moment. Réessaie dans 48 h au plus." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "You have no requests left for now. Try again within 48 hours."}}}},
+    "Demander un titre" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Request a title"}}}},
+    "Rechercher une demande" : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Search for a request"}}}},
+    "Demande un film ou une série qui manque." : {"localizations" : {"en" : {"stringUnit" : {"state" : "translated", "value" : "Request a movie or series that is missing."}}}},
     "7 jours avant" : {
       "localizations" : {
         "en" : {

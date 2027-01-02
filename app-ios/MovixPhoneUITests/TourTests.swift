@@ -174,6 +174,20 @@ final class TourTests: XCTestCase {
             open(page, as: "u3\(index)-\(page)")
             back()
         }
+        open("Greenlight", as: "u34-demandes", wait: 1)
+        open("Demander un titre", as: "u35-demande-type", wait: 2)
+        open("Film", as: "u36-demande-titre", wait: 1)
+        let wanted = app.textFields["Rechercher un film"].firstMatch
+        XCTAssertTrue(wanted.waitForExistence(timeout: 5))
+        wanted.tap()
+        wanted.typeText("Dune")
+        snapshot("u37-demande-resultats", wait: 6)
+        open("Dune", as: "u38-demande-confirmation", wait: 2)
+        open("Envoyer la demande", as: "u39-demande-fin", wait: 2)
+        XCTAssertTrue(app.buttons["Terminé"].firstMatch.exists, "La demande part")
+        back()
+        back()
+
         open("TV en direct", as: "u40-direct")
         let channel = app.buttons.matching(identifier: "channel").firstMatch
         XCTAssertTrue(channel.waitForExistence(timeout: 10), app.debugDescription)

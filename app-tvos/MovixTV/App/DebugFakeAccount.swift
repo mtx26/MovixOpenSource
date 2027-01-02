@@ -225,6 +225,11 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
                           ["kind": "movie", "tmdb": 872585, "title": "Oppenheimer", "poster": "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg", "year": "2023"]] as [[String: Any]]
             let soon: [String: Any] = ["kind": "tv", "tmdb": 209867, "title": "Frieren", "poster": "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg", "download": 100, "encoding": 40]
             return (200, json(["quality": "4k", "qualities": ["all", "4k", "1080p"], "available": titles, "upcoming": [soon]]))
+        // Oppenheimer est déjà demandé : le refus se voit aussi.
+        case "/api/wishboard" where method == "POST":
+            return body["tmdb_id"] as? Int == 872585 ? (409, #"{"error":"Cette demande existe déjà"}"#) : (201, #"{"id":2}"#)
+        case "/api/wishboard/limits":
+            return (200, #"{"count":0,"limit":1,"remaining":1,"isVip":false}"#)
         case "/api/wishboard", "/api/wishboard/user/requests", "/api/wishboard/user/votes":
             return (200, json(["requests": requests, "has_more": false]))
         case "/api/profiles":

@@ -137,6 +137,7 @@ struct SharedListScreen: View {
 /// Titres demandés par les membres, et l'état de ses propres demandes.
 struct RequestsScreen: View {
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @State private var scope = RequestFeed.Scope.all
     @State private var filter = RequestFilter()
     @State private var feed = RequestFeed()
@@ -148,6 +149,8 @@ struct RequestsScreen: View {
 
     var body: some View {
         Page(title: "Demandes") {
+            Button { router.push(.tool(.newRequest)) } label: { Label("Demander un titre", systemImage: "plus") }
+                .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side)
             if model.accounts.account != nil {
                 Picker("Demandes", selection: $scope) {
                     Text("Toutes").tag(RequestFeed.Scope.all)
@@ -157,6 +160,16 @@ struct RequestsScreen: View {
                 .pickerStyle(.segmented).padding(.horizontal, Ink.side)
             }
             if scope == .all {
+                TextField(text: $filter.search) { Text("Rechercher une demande") }
+                    .autocorrectionDisabled().submitLabel(.search)
+                    .fieldBox()
+                    .padding(.horizontal, Ink.side)
+                Picker("Type", selection: $filter.type) {
+                    Text("Tous").tag(MediaType?.none)
+                    Text("Films").tag(Optional(MediaType.movie))
+                    Text("Séries").tag(Optional(MediaType.tv))
+                }
+                .pickerStyle(.segmented).padding(.horizontal, Ink.side)
                 ChipRow {
                     Menu {
                         Picker("Tri", selection: $filter.sort) {
@@ -175,7 +188,7 @@ struct RequestsScreen: View {
                 StateView(icon: "wifi.slash", title: "Demandes injoignables", action: "Réessayer") { attempt += 1 }
             } else if let requests = feed.items {
                 if requests.isEmpty {
-                    StateView(icon: "text.badge.plus", title: "Aucune demande", detail: "Une demande se fait sur le site Movix.")
+                    StateView(icon: "text.badge.plus", title: "Aucune demande", detail: "Demande un film ou une série qui manque.")
                 }
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 14)], spacing: 20) {
                     ForEach(Array(requests.enumerated()), id: \.element.id) { index, request in
