@@ -5,6 +5,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const jwt = require('jsonwebtoken');
 const { createRequire } = require('node:module');
+const { createFakeRedis } = require('../../utils/__tests__/helpers/fakeRedis');
+
+// Le code parental compte ses essais dans Redis.
+const codeRedis = createFakeRedis();
+const redisPath = require.resolve('../../config/redis.js');
+require.cache[redisPath] = { id: redisPath, filename: redisPath, loaded: true, exports: { redis: codeRedis } };
+const parental = require('../../utils/parentalCode');
+test.beforeEach(() => codeRedis.reset());
 
 const SECRET = 'secret-de-test';
 const YEAR = new Date().getFullYear();
@@ -53,7 +61,7 @@ function fakeRedis(keys = []) {
   };
 }
 
-async function fixture({ counts = {}, redis = null, profiles = [{ id: 'profile-one' }, { id: 'profile-two' }], profilesFail = false, sessionRevoked = false } = {}) {
+async function fixture({ counts = {}, redis = null, profiles = [{ id: 'profile-one' }, { id: 'profile-two' }], profilesFail = false, userData = {}, dataFail = false, sessionRevoked = false } = {}) {
   const filename = path.resolve(__dirname, '../../wrappedRoutes.js');
   const localRequire = createRequire(filename);
   const module = { exports: {} };
@@ -70,6 +78,10 @@ async function fixture({ counts = {}, redis = null, profiles = [{ id: 'profile-o
         if (profilesFail) throw new Error('profils indisponibles');
         return profiles;
       },
+      async readUserData() {
+        if (dataFail) throw new Error('données illisibles');
+        return userData;
+      },
     },
   };
   vm.runInNewContext(await fs.readFile(filename, 'utf8'), {
@@ -84,8 +96,8 @@ async function fixture({ counts = {}, redis = null, profiles = [{ id: 'profile-o
   const route = module.exports.router.stack.find(layer => layer.route?.path === '/data' && layer.route.methods.delete);
   const token = jwt.sign({ sub: 'user', userType: 'oauth', sessionId: 's' }, SECRET, { algorithm: 'HS256' });
 
-  async function remove({ authorization = `Bearer ${token}` } = {}) {
-    const req = { headers: authorization ? { authorization } : {}, body: {}, query: {} };
+  async function remove({ authorization = `Bearer ${token}`, body = {} } = {}) {
+    const req = { headers: authorization ? { authorization } : {}, body, query: {} };
     const res = {
       statusCode: 200,
       set() { return this; },
@@ -175,4 +187,25 @@ test('wrapped/data : au plus 5 demandes par minute et par compte', async () => {
   const f = await fixture({ redis: fakeRedis() });
   for (let i = 0; i < 5; i += 1) assert.equal((await f.remove()).statusCode, 200);
   assert.equal((await f.remove()).statusCode, 429);
+});
+
+test('wrapped/data : un compte avec code parental doit le donner', async () => {
+  const userData = {};
+  await parental.setCode({ userType: 'oauth', userId: 'user' }, userData, '0420');
+  const f = await fixture({ userData, counts: { 'wrapped_viewing_data:user': 4 } });
+
+  for (const [body, code] of [[{}, 'PARENTAL_CODE_REQUIRED'], [{ parentalCode: '1111' }, 'PARENTAL_CODE_WRONG']]) {
+    const res = await f.remove({ body });
+    assert.deepEqual([res.statusCode, res.body.code], [403, code]);
+  }
+  assert.equal(f.pool.statements.length, 0);
+
+  assert.equal((await f.remove({ body: { parentalCode: '0420' } })).statusCode, 200);
+  assert.equal(f.pool.rows.get('wrapped_viewing_data:user'), 0);
+});
+
+test('wrapped/data : données du compte illisibles, rien n\'est effacé', async () => {
+  const f = await fixture({ dataFail: true, counts: { 'wrapped_viewing_data:user': 4 } });
+  assert.equal((await f.remove()).statusCode, 500);
+  assert.equal(f.pool.statements.length, 0);
 });
