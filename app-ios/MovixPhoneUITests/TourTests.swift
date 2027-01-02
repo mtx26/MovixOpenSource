@@ -170,7 +170,16 @@ final class TourTests: XCTestCase {
         tab("Accueil")
         snapshot("u05-accueil-relie")
         tab("Ma liste")
-        open("En cours", as: "u06-en-cours", wait: 2)
+        open("En cours", as: "u06-en-cours", wait: 3)
+        // Revenir sur « En cours » ne relit pas tout depuis le début.
+        app.buttons["À voir"].firstMatch.tap()
+        app.buttons["En cours"].firstMatch.tap()
+        XCTAssertEqual(app.activityIndicators.count, 0, "« En cours » garde sa liste pendant la mise à jour")
+        app.buttons.matching(identifier: "poster").firstMatch.press(forDuration: 1.2)
+        snapshot("u06b-appui-long", wait: 1)
+        XCTAssertTrue(app.buttons["Voir la fiche"].firstMatch.exists, "L'appui long ouvre le menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
+        Thread.sleep(forTimeInterval: 1)
         open("Listes", as: "u07-listes", wait: 1)
         app.buttons["Nouvelle liste"].firstMatch.tap()
         let listName = app.alerts.textFields.firstMatch

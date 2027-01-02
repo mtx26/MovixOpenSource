@@ -123,6 +123,7 @@ private struct LiveRow: View {
         .padding(8)
         .background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
         .overlay(RoundedRectangle(cornerRadius: Ink.corner).stroke(Ink.line))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Ink.corner))
         .contextMenu { if channel.event == nil { LiveFavoriteButton(channel: channel) } }
     }
 }

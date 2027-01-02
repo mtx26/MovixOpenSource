@@ -15,19 +15,19 @@ struct LibraryScreen: View {
     @Environment(Router.self) private var router
     /// Titres et affiches lus sur TMDB pour les entrées qui n'en ont pas (marques posées par le serveur).
     @State private var filled: [String: MediaItem] = [:]
-    /// Titres visibles pour un profil limité.
-    @State private var allowed: [MediaItem]?
-    @State private var allowedKey: LoadKey?
+    /// Titres visibles pour un profil limité, gardés d'une partie à l'autre.
+    @State private var allowed: [LoadKey: [MediaItem]] = [:]
     @State private var naming: Naming?
     @State private var name = ""
     @State private var deleting = false
     @State private var sharing = false
     /// « En cours » ; `nil` : pas encore lu.
     @State private var loaded: AppModel.InProgress?
+    @State private var loadedProfile: String?
 
     private enum Naming { case new, rename }
 
-    private struct LoadKey: Equatable {
+    private struct LoadKey: Hashable {
         var revision: Int
         var keys: [String]
     }
@@ -75,7 +75,7 @@ struct LibraryScreen: View {
         let all = stored
         let key = LoadKey(revision: model.catalogRevision, keys: all.map(\.key))
         let waiting = part == .watching && loaded == nil
-        let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : (allowedKey == key ? allowed : nil)
+        let items = waiting ? nil : model.accounts.ageLimit == 0 ? all : allowed[key]
         let entries = Dictionary(started.map { ($0.mediaKey, $0) }) { first, _ in first }
         // Une vraie liste : le balayage pour retirer vient du système.
         List {
@@ -135,7 +135,9 @@ struct LibraryScreen: View {
         .toolbarTitleDisplayMode(.inlineLarge)
         .task { model.tidyWatchlist() }
         .task(id: StartedKey(open: part == .watching, profileId: model.accounts.account?.profileId)) {
-            loaded = nil
+            // Au retour sur « En cours », la liste déjà lue reste affichée pendant qu'elle se met à jour.
+            let profile = model.accounts.account?.profileId
+            if profile != loadedProfile { (loaded, loadedProfile) = (nil, profile) }
             guard part == .watching else { return }
             let found = await model.loadInProgress()
             if !Task.isCancelled { loaded = found }
@@ -145,8 +147,7 @@ struct LibraryScreen: View {
             guard model.accounts.ageLimit != 0 else { return }
             let found = await model.catalog.allowedOnly(all) { TitleRef(type: $0.type, id: $0.id) }
             guard !Task.isCancelled else { return }
-            allowed = found
-            allowedKey = key
+            allowed[key] = found
         }
         .sensoryFeedback(.selection, trigger: part)
         .alert(naming == .rename ? "Renommer la liste" : "Nouvelle liste", isPresented: Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })) {
@@ -265,27 +266,10 @@ private struct LibraryRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Button { router.open(shown) } label: {
-                HStack(spacing: 14) {
-                    RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 342, placeholder: Ink.waiting)
-                        .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(verbatim: shown.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(verbatim: facts).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1)
-                        if let entry {
-                            Text(verbatim: Format.continueSubtitle(entry) ?? "").font(.footnote).foregroundStyle(Ink.soft).lineLimit(1)
-                            if entry.ratio > 0 { WatchBar(ratio: entry.ratio).clipShape(Capsule()).frame(maxWidth: 150).padding(.top, 3) }
-                        } else if let rating = shown.rating, rating > 0 {
-                            Label { Text(verbatim: Format.rating(rating, locale: model.language.locale)) } icon: { Image(systemName: "star.fill") }
-                                .labelStyle(TightLabel()).font(.footnote).foregroundStyle(Ink.star)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                }
-                .contentShape(.rect)
-            }
-            .accessibilityIdentifier("poster")
+            // Sans effet d'appui à nous : il s'ajouterait à celui du menu d'Apple.
+            Button { router.open(shown) } label: { title.contentShape(.rect) }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("poster")
             Button { if let entry { router.launch(entry, model: model) } else { router.launch(shown, model: model) } } label: {
                 Image(systemName: "play.fill").foregroundStyle(.white).frame(width: 44, height: 44).background(Ink.card, in: Circle())
             }
@@ -293,8 +277,28 @@ private struct LibraryRow: View {
         }
         // Deux boutons dans une ligne : sans style, la ligne entière les toucherait ensemble.
         .buttonStyle(PressStyle())
-        .titleMenu(shown, started: entry)
+        .titleMenu(shown, started: entry, preview: AnyView(title.frame(width: 300).padding(14).background(Ink.card)))
         .task(id: model.catalogRevision) { details = try? await model.catalog.details(type: item.type, id: item.id) }
+    }
+
+    private var title: some View {
+        HStack(spacing: 14) {
+            RemoteImage(url: TmdbImage.poster(shown.posterPath), maxPixel: 342, placeholder: Ink.waiting)
+                .frame(width: 56, height: 84).clipShape(RoundedRectangle(cornerRadius: 8))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: shown.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.leading)
+                Text(verbatim: facts).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1)
+                if let entry {
+                    Text(verbatim: Format.continueSubtitle(entry) ?? "").font(.footnote).foregroundStyle(Ink.soft).lineLimit(1)
+                    if entry.ratio > 0 { WatchBar(ratio: entry.ratio).clipShape(Capsule()).frame(maxWidth: 150).padding(.top, 3) }
+                } else if let rating = shown.rating, rating > 0 {
+                    Label { Text(verbatim: Format.rating(rating, locale: model.language.locale)) } icon: { Image(systemName: "star.fill") }
+                        .labelStyle(TightLabel()).font(.footnote).foregroundStyle(Ink.star)
+                }
+            }
+            Spacer(minLength: 0)
+        }
     }
 }
 

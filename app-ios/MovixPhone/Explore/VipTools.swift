@@ -373,6 +373,7 @@ struct DebridScreen: View {
             }
         }
         .foregroundStyle(.white).padding(14).background(Ink.card, in: RoundedRectangle(cornerRadius: Ink.corner))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: Ink.corner))
         .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { save(history.filter { $0.id != item.id }) } }
     }
 

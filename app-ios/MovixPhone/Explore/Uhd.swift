@@ -167,6 +167,7 @@ struct UhdScreen: View {
                 .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
         .titleMenu(title.item)
         .padding(.horizontal, Ink.side)
     }
