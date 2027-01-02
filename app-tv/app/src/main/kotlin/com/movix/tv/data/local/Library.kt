@@ -62,6 +62,7 @@ object Library {
     /** Réglage « désactiver l'historique » du site. */
     const val HISTORY_DISABLED_KEY = "settings_disable_history"
     const val RECOMMENDATIONS_DISABLED_KEY = "settings_disable_recommendations"
+    const val COMMENTS_HIDDEN_KEY = "settings_hide_comments_section"
     /** Plus court : pas un film ni un épisode (vidéo d'erreur d'une source). Même seuil que le serveur. */
     internal const val MIN_MARKED_SECONDS = 60.0
 

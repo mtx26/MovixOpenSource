@@ -5,8 +5,8 @@ import { SyncOp, computeSyncOps, getArrayItemIdentity } from '../../../../src/ut
 type Values = { [key: string]: string };
 type Json = any;
 const SYNCED = /^(progress_\d+|progress_tv_\d+_s\d+_e\d+|continueWatching|watchlist_(movie|tv)|watched_(movie|tv)|watched_episodes_tv_\d+|anti_spoiler|favorite_(movie|collections)|favorites_tv|watchlist_collections|custom_lists|live_tv_favorite_channels|episodeReleaseAlerts|movieReleaseAlerts|showReleaseAlerts)$/;
-/** Réglages du compte que la télé suit sans jamais les envoyer : historique, recommandations, collecte de données, passages à sauter. */
-const RECEIVED = ['settings_disable_history', 'settings_disable_recommendations', 'privacy_data_collection', 'playerSkipSegments'];
+/** Réglages du compte que la télé suit sans jamais les envoyer : historique, recommandations, collecte de données, passages à sauter, commentaires masqués. */
+const RECEIVED = ['settings_disable_history', 'settings_disable_recommendations', 'privacy_data_collection', 'playerSkipSegments', 'settings_hide_comments_section'];
 export const isSent = (key: string) => SYNCED.test(key) || isFollowed(key);
 export const isSynced = (key: string) => RECEIVED.indexOf(key) >= 0 || isSent(key);
 const isProgress = (key: string) => key.startsWith('progress_');

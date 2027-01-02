@@ -150,7 +150,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-private val Start = 84.dp
+internal val Start = 84.dp
 
 /** Marge au-dessus de la fiche. */
 private val Top = 52.dp
@@ -728,6 +728,7 @@ private fun DetailsExtras(
                 }
             }
         }
+        CommentsRow(d.item) { Title(R.string.comments_title) }
     }
 }
 

@@ -838,3 +838,21 @@ svg.full { fill: currentColor; fill-rule: evenodd; }
 @media (prefers-reduced-motion: reduce) {
   *:not(.spin), *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Commentaires d'une fiche */
+.com .im { width: 620px; height: 300px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between; }
+.com .body { font-size: 25px; line-height: 36px; color: var(--text); }
+.com .by1, .cmt .by1 { margin: 0; }
+.com b, .cmt b { font-weight: 600; color: var(--text); }
+.com .badge, .cmt .badge { font-size: 20px; line-height: 24px; padding: 4px 12px; }
+.spo { display: flex; align-items: center; color: var(--muted); font: 500 25px/34px Instrument, sans-serif; }
+.spo svg.i { flex: none; width: 36px; height: 36px; margin-right: 18px; }
+.cmt { padding: 24px; max-height: 936px; overflow: hidden; }
+.cmt .opt { margin-bottom: 8px; }
+.cmt .body { margin: 12px 0; color: var(--text); white-space: pre-line; overflow-wrap: break-word; }
+.cmt .long { font-size: 22px; line-height: 30px; }
+.cmt .kick { margin: 24px 24px 12px; }
+.cmt .spo { margin: 12px 0; }
+.cmt .opt:focus .body, .cmt .opt:focus b { color: var(--ink); }
+.cmt .opt:focus .by1, .cmt .opt:focus .spo { color: rgba(10,10,10,.75); }
+.cmt .opt:focus .badge { color: var(--ink); background: rgba(10,10,10,.12); }

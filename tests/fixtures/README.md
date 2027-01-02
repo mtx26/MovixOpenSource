@@ -70,6 +70,16 @@ Cas partagés : `dates-de-sortie.json` (serveur), `alertes-films.json` et `alert
 - Film ou série sans date connue : `airDate` vaut `null`, l'alerte attend.
 - « M'alerter » propose les sorties à venir. Sortie à la maison inconnue : proposée tant que le film est au cinéma depuis moins d'un an. Rien à proposer : pas de bouton. Délais d'un film ou d'une série : le jour même, 1 jour ou 7 jours avant.
 - Les dates sont relues avant de montrer une alerte. Si une date change, l'alerte la suit et redevient active. Sans réponse, la date connue reste.
+- « Mes alertes », dans « À voir », réunit les trois clés, la sortie la plus proche d'abord, celles sans date à la fin. Un profil limité en âge n'y voit que les titres permis.
+
+## Commentaires d'une fiche
+
+Cas partagés : `commentaires.json`. Code du site et de LG : `src/utils/timeAgo.ts`.
+
+- Les télés les lisent seulement : écrire demande la vérification anti-robot du site.
+- Rien pour un profil limité en âge, ni quand ils sont masqués dans les réglages du site (`settings_hide_comments_section`).
+- Un spoiler reste caché jusqu'à OK. Un avatar qui ne vient pas de Movix n'est jamais chargé.
+- Plus de sept jours : la date, sinon « il y a … ».
 
 ## Épisode suivant
 
