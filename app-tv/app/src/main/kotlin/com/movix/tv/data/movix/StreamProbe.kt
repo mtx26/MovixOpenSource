@@ -137,7 +137,7 @@ class StreamProbe(
     }
 
     private companion object {
-        const val CALL_MS = 8_000L
+        const val CALL_MS = 12_000L
         const val MAX_PLAYLIST = 64 * 1024
     }
 }
