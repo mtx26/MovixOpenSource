@@ -4,6 +4,8 @@ import SwiftUI
 struct CastRow: View {
     var title: LocalizedStringKey = "Distribution"
     let cast: [CastMember]
+    /// « Voir tout », au bout ; `nil` : tout le monde est déjà là.
+    var onAll: (() -> Void)?
     @Environment(Router.self) private var router
 
     var body: some View {
@@ -15,6 +17,9 @@ struct CastRow: View {
                     ForEach(unique, id: \.id) { person in
                         Button { router.open(person) } label: { CastCard(person: person) }
                             .buttonStyle(CardButtonStyle())
+                    }
+                    if let onAll {
+                        Button(action: onAll) { AllCastCard() }.buttonStyle(CardButtonStyle())
                     }
                 }
                 .padding(.vertical, 20)
@@ -63,6 +68,31 @@ struct CastCard: View {
 }
 
 /// Photo ronde d'une personne, ses initiales à défaut.
+/// « Voir tout », au bout de la distribution.
+private struct AllCastCard: View {
+    @Environment(\.cardState) private var state
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "person.2.fill")
+                .font(.system(size: 56, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: CastCard.photo, height: CastCard.photo)
+                .background(Circle().fill(Theme.surface))
+                .cardFocusEffect(state)
+            VStack(spacing: 4) {
+                Text("Voir tout").font(Theme.body(24, weight: .semibold)).foregroundStyle(state.focused ? Theme.text : Theme.text.opacity(0.85))
+                Text("Distribution et équipe").font(Theme.body(22)).foregroundStyle(Theme.textMuted)
+            }
+            .lineLimit(1)
+            .frame(width: CastCard.photo + 64)
+            .offset(y: state.focused ? 14 : 0)
+            .animation(.easeOut(duration: 0.15), value: state.focused)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct PersonPhoto: View {
     let name: String
     let path: String?

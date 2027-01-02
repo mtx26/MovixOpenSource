@@ -66,9 +66,29 @@ nonisolated extension TitleRequest.Step: Decodable {
     }
 }
 
+/// Chiffres de toutes les demandes (`stats` de `GET /api/wishboard`).
+nonisolated struct RequestStats: Decodable, Sendable, Equatable {
+    var total: Int, pending: Int, added: Int, movies: Int, shows: Int
+
+    private enum Root: String, CodingKey { case stats }
+    private enum CodingKeys: String, CodingKey { case total, pending, added = "added_this_month", movies, shows = "tv" }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Root.self).nestedContainer(keyedBy: CodingKeys.self, forKey: .stats)
+        // MySQL rend ses sommes en texte.
+        func number(_ key: CodingKeys) throws -> Int {
+            if let number = try? c.decode(Int.self, forKey: key) { return number }
+            return Int(try c.decode(String.self, forKey: key)) ?? 0
+        }
+        (total, pending, added, movies, shows) = (try number(.total), try number(.pending), try number(.added), try number(.movies), try number(.shows))
+    }
+}
+
 nonisolated struct RequestPage: Decodable, Sendable {
     let items: [TitleRequest]
     let hasMore: Bool
+    /// `nil` : le serveur ne les a pas donnés, ou rien à compter.
+    let stats: RequestStats?
 
     private enum CodingKeys: String, CodingKey { case requests, hasMore = "has_more" }
 
@@ -76,6 +96,7 @@ nonisolated struct RequestPage: Decodable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         items = try c.decode([Lenient<TitleRequest>].self, forKey: .requests).compactMap(\.value)
         hasMore = (try? c.decode(Bool.self, forKey: .hasMore)) ?? false
+        stats = (try? RequestStats(from: decoder)).flatMap { $0.total > 0 ? $0 : nil }
     }
 }
 

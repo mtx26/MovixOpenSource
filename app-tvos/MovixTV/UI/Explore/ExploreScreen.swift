@@ -67,7 +67,7 @@ struct ExploreScreen: View {
                 if !providers.isEmpty {
                     row("Plateformes") {
                         ForEach(providers) { provider in
-                            Button { open(DiscoverFilter(provider: provider.id)) } label: { ProviderCard(provider: provider) }
+                            Button { router.path.append(.provider(provider)) } label: { ProviderCard(provider: provider) }
                                 .buttonStyle(CardButtonStyle())
                         }
                     }

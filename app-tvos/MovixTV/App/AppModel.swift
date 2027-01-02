@@ -132,12 +132,6 @@ final class AppModel {
         let tmdb = api
         let movix = MovixApi(session: session, hosts: accounts.api.hosts)
         self.movix = movix
-        // shortcut: les télés gardent TMDB seul, tant que le choix de la liste n'est pas dans leur fiche.
-        #if os(iOS)
-        let episodeChoices: (@Sendable () async -> [String: String])? = { [store] in await store.values }
-        #else
-        let episodeChoices: (@Sendable () async -> [String: String])? = nil
-        #endif
         let catalog = Catalog(
             api: api,
             ages: ContentAges.onDisk { type, id in try await tmdb.age(type: type, id: id) },
@@ -145,7 +139,7 @@ final class AppModel {
             imdb: ImdbSuggestions(session: session),
             language: { Settings.language.tmdbCode },
             ageLimit: { await accounts.resolveAgeLimit() },
-            episodeChoices: episodeChoices
+            episodeChoices: { [store] in await store.values }
         )
         self.catalog = catalog
         sync = SyncManager(store: store, accounts: accounts)

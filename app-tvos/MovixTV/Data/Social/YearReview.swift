@@ -169,3 +169,15 @@ extension AccountApi {
         try decode(YearAnswer.self, await send("GET", "api/wrapped/generate/\(year)?profileId=\(Self.segment(profileId))", body: nil, token: token))
     }
 }
+
+/// « Ton année sur Movix est prête », à l'accueil. Même règle que `wrappedHomeBannerYear` du site.
+nonisolated enum YearAnnouncement {
+    /// Année dont la carte a été fermée.
+    static let closedKey = "wrapped_home_banner_closed"
+
+    /// Année annoncée : en décembre, pour un compte sans limite d'âge dont les données sont gardées.
+    static func year(_ now: Date, closed: Int, account: Bool, ageLimit: Int?, values: [String: String], calendar: Calendar = .current) -> Int? {
+        let year = calendar.component(.year, from: now)
+        return account && ageLimit == 0 && values[Library.dataCollectionKey] != "false" && closed != year && calendar.component(.month, from: now) == 12 ? year : nil
+    }
+}

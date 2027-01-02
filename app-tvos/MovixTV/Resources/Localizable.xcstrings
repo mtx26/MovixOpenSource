@@ -16030,6 +16030,196 @@
           }
         }
       }
+    },
+    "Épisodes spéciaux" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specials"
+          }
+        }
+      }
+    },
+    "Liste des épisodes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Episode list"
+          }
+        }
+      }
+    },
+    "Liste : %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List: %@"
+          }
+        }
+      }
+    },
+    "%@ · Il manque des épisodes, ou un épisode déjà sorti ne se lance pas ? Change de liste." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Some episodes are missing, or one that is out won't play? Change the list."
+          }
+        }
+      }
+    },
+    "Distribution et équipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cast and crew"
+          }
+        }
+      }
+    },
+    "Équipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crew"
+          }
+        }
+      }
+    },
+    "Demander une pause (vote)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Request a pause (vote)"
+          }
+        }
+      }
+    },
+    "Ne plus afficher" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don't show again"
+          }
+        }
+      }
+    },
+    "Mon année %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My %@"
+          }
+        }
+      }
+    },
+    "Ton temps passé, ton n° 1, tes genres." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your watch time, your #1, your genres."
+          }
+        }
+      }
+    },
+    "serveur Movix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Movix server"
+          }
+        }
+      }
+    },
+    "extraction sur la télé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "extraction on the TV"
+          }
+        }
+      }
+    },
+    "Lecteurs %@ (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ players (%2$lld)"
+          }
+        }
+      }
+    },
+    "^[%lld seconde](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld second](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld minute](inflect: true)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld minute](inflect: true)"
+          }
+        }
+      }
+    },
+    "%lld demandes au total" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld requests in total"
+          }
+        }
+      }
+    },
+    "%lld en attente" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld pending"
+          }
+        }
+      }
+    },
+    "%lld ajoutés ce mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld added this month"
+          }
+        }
+      }
+    },
+    "%lld films, %lld séries" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld movies, %2$lld shows"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

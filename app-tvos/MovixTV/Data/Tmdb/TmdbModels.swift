@@ -281,11 +281,12 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
         let makers = (type == .movie ? (credits?.crew ?? []).filter { $0.job == "Director" } : createdBy ?? [])
             .filter { !($0.name ?? "").isEmpty && people.insert($0.id ?? 0).inserted }
             .map { CastMember(id: $0.id ?? 0, name: $0.name ?? "", character: role, profilePath: $0.profilePath) }
-        let cast = (credits?.cast ?? [])
+        var played = Set<Int>()
+        let actors = (credits?.cast ?? [])
             .sorted { ($0.order ?? 999) < ($1.order ?? 999) }
-            .filter { !($0.name ?? "").isEmpty && people.insert($0.id ?? 0).inserted }
-            .prefix(20)
+            .filter { !($0.name ?? "").isEmpty && played.insert($0.id ?? 0).inserted }
             .map { CastMember(id: $0.id ?? 0, name: $0.name ?? "", character: $0.character.flatMap { $0.isEmpty ? nil : $0 }, profilePath: $0.profilePath) }
+        let cast = Array(actors.filter { people.insert($0.id).inserted }.prefix(20))
         return Details(
             item: item,
             genres: (genres ?? []).map { GenreNames.name($0.id, tmdb: $0.name) }.filter { !$0.isEmpty },
@@ -299,6 +300,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             recommended: !(recommendations?.results ?? []).isEmpty,
             cast: makers + cast,
             makers: makers.map(\.name),
+            actors: actors,
             crew: CrewJobs.people(credits?.crew ?? []),
             tagline: tagline.flatMap { $0.isEmpty ? nil : $0 },
             age: age(type: type),
@@ -491,6 +493,8 @@ nonisolated struct Details: Sendable {
     var cast: [CastMember]
     /// Réalisateurs d'un film, créateurs d'une série.
     var makers: [String] = []
+    /// Tous les acteurs ; `cast` s'arrête aux vingt premiers.
+    var actors: [CastMember] = []
     /// Toute l'équipe, chaque personne une fois avec ses métiers.
     var crew: [CastMember] = []
     /// Phrase d'accroche.
@@ -503,6 +507,9 @@ nonisolated struct Details: Sendable {
     var animation = false
     /// Épisodes de chaque saison TMDB, pour retrouver l'épisode d'anime-sama.
     var episodeCounts: [Int: Int] = [:]
+    /// Épisodes spéciaux (saison 0), montrés après les saisons.
+    var specials: Bool { (episodeCounts[0] ?? 0) > 0 }
+    var listedSeasons: [Int] { seasonNumbers + (specials ? [0] : []) }
     /// Noms donnés par TMDB, « Saison N » compris.
     var seasonNames: [Int: String] = [:]
     /// Dernier épisode diffusé, hors épisodes spéciaux ; `nil` : inconnu.

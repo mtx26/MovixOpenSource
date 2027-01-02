@@ -295,7 +295,7 @@ final class PlayerController {
         // Reprise lancée de l'accueil : saisons et titre viennent de la fiche.
         if (request.isTv && target.seasons.isEmpty) || target.title.isEmpty,
            let details = try? await model.catalog.details(type: request.type, id: request.tmdbId) {
-            if target.seasons.isEmpty { target.seasons = details.seasonNumbers }
+            if target.seasons.isEmpty { target.seasons = details.listedSeasons }
             if target.title.isEmpty { target.title = details.item.title }
             if target.backdropPath == nil { target.backdropPath = details.item.backdropPath }
         }
@@ -489,6 +489,8 @@ final class PlayerController {
             guard request == target.request else { return }
             upcomingSeasons = show.upcomingSeasons
             next = Library.nextEpisode(show.episodeCounts, lastAired: show.lastAired, season: season, episode: episode)
+            // Après un épisode spécial, seulement le spécial d'après : jamais le début de la série.
+            if season == 0, next?.season != 0 { next = nil }
         } else {
             let list = (try? await model.catalog.listedEpisodes(tvId: request.tmdbId, season: season)) ?? []
             guard request == target.request else { return }

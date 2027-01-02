@@ -47,6 +47,8 @@ struct PlayerMenuRulesTests {
         #expect(titles(0) == ["MULTI · 4K", "MULTI · 1080p", "VF · 1080p", "VFQ · 1080p", "VOSTFR · 1080p"])
         #expect(titles(1080) == ["MULTI · 1080p", "VF · 1080p", "VFQ · 1080p", "VOSTFR · 1080p", "MULTI · 4K"])
         #expect(PlayerMenuRules.title(device("voe"), device: false, result: nil, note: nil, grouped: true) == "VF · voe")
+        #expect(PlayerMenuRules.groupTitle(.vodix, count: 2) == "Vodix (2)")
+        #expect(PlayerMenuRules.groupTitle(.fstream, count: 2) == String(localized: "Lecteurs \(Provider.fstream.label) (\(2))", bundle: L10n.bundle))
         // Chaque fournisseur a sa place : aucune source ne disparaît de la liste.
         #expect(PlayerMenuRules.groups(Provider.allCases.map { server($0) }, limit: 0).count == Provider.allCases.count)
     }

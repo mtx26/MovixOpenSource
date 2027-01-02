@@ -7,6 +7,9 @@ enum Route: Hashable {
     case collection(RowSpec)
     /// Acteur ouvert depuis la distribution : nom et photo s'affichent pendant le chargement.
     case person(CastMember)
+    /// Toute la distribution et l'équipe d'un titre.
+    case crew(MediaItem)
+    case provider(StreamingProvider)
     /// Page de « Explorer » (Top 10, sagas, calendrier, filtres…).
     case explore(ExplorePage)
 }

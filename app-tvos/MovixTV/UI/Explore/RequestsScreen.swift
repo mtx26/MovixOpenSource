@@ -23,6 +23,21 @@ struct RequestsScreen: View {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 28) {
                     ScreenTitle(text: Text("Demandes"))
+                    if let stats = feed.stats {
+                        HStack(spacing: 12) {
+                            Text("\(stats.total) demandes au total")
+                            Text(verbatim: "·")
+                            Text("\(stats.pending) en attente")
+                            Text(verbatim: "·")
+                            Text("\(stats.added) ajoutés ce mois")
+                            Text(verbatim: "·")
+                            Text("\(stats.movies) films, \(stats.shows) séries")
+                        }
+                        .font(Theme.body(25, weight: .medium))
+                        .foregroundStyle(Theme.textMuted)
+                        .lineLimit(1)
+                        .accessibilityElement(children: .combine)
+                    }
                     HStack(spacing: 32) {
                         if model.accounts.account != nil {
                             pills([RequestFeed.Scope.all, .made, .voted], $scope) {

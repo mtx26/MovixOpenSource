@@ -16,6 +16,8 @@ final class RequestFeed {
     private(set) var items: [TitleRequest]?
     private(set) var hasMore = false
     private(set) var failed = false
+    /// Gardés pendant qu'un filtre charge : la page ne saute pas.
+    private(set) var stats: RequestStats?
 
     @ObservationIgnored private var query: Query?
     @ObservationIgnored private var page = 1
@@ -36,6 +38,7 @@ final class RequestFeed {
             } else {
                 let first = try await accounts.api.requests(query.filter, profileId: query.profile, page: 1)
                 (found, more) = (first.items, first.hasMore)
+                if let given = first.stats, !Task.isCancelled { stats = given }
             }
             guard !Task.isCancelled else { return }
             (items, page, hasMore) = (found, 1, more)

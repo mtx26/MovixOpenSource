@@ -69,13 +69,12 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
                       })
     }
 
-    /// Menu Source : « Vérifier la qualité », sources du serveur, puis
-    /// lecteurs à extraire sur la télé (ceux qui ne répondent pas restent,
-    /// marqués ; les choisir refait un essai).
+    /// Menu Source : « Vérifier la qualité », puis les sources rangées par fournisseur. Un lecteur
+    /// à extraire sur la télé qui ne répond pas reste, marqué ; le choisir refait un essai.
     private func sourceMenu(_ controller: PlayerController) -> UIMenu? {
-        let server = controller.sources.filter { !$0.extracted }
-        let device = controller.deviceRows()
-        guard server.count + device.count > 0 else { return nil }
+        let device = controller.deviceRows(), extracted = Set(device.map(\.id))
+        let groups = PlayerMenuRules.groups(controller.sources.filter { !$0.extracted } + device, limit: PlaybackSettings.maxQuality())
+        guard !groups.isEmpty else { return nil }
         let quality = controller.quality.results
         let best = QualityCheck.best(quality)
         let bestBadge = String(localized: "Meilleure qualité", bundle: L10n.bundle)
@@ -85,27 +84,23 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
                 controller?.checkQuality()
             },
         ]
-        func row(_ s: PlaybackSource, device: Bool) -> UIAction {
+        func row(_ s: PlaybackSource) -> UIAction {
+            let device = extracted.contains(s.id)
             let extraction: ExtractionState? = controller.extractingId == s.id ? .running : device ? controller.extractions.state(s) : nil
             // Pendant une extraction, la mesure d'avant ne vaut plus.
             let result = extraction == .running && !s.playable ? nil : quality[s.id]
             let note = PlayerMenuRules.note(result: result, extraction: extraction, playable: s.playable, failed: controller.failedIds.contains(s.id))
+                ?? (device ? String(localized: "extraction sur la télé", bundle: L10n.bundle) : String(localized: "serveur Movix", bundle: L10n.bundle))
             let isBest = best.contains(s.id)
-            let subtitle = [device ? s.provider.label : nil, isBest ? bestBadge : nil].compactMap { $0 }.joined(separator: ", ")
-            return UIAction(title: PlayerMenuRules.title(s, device: device, result: result, note: note),
-                            subtitle: subtitle.isEmpty ? nil : subtitle,
+            return UIAction(title: PlayerMenuRules.title(s, device: device, result: result, note: note, grouped: true),
+                            subtitle: isBest ? bestBadge : nil,
                             image: isBest ? UIImage(systemName: "star.fill") : nil,
                             state: s.id == controller.current?.id ? .on : .off) { [weak controller] _ in
                 controller?.select(s)
             }
         }
-        if !server.isEmpty {
-            children.append(UIMenu(title: String(localized: "Serveur Movix", bundle: L10n.bundle), options: .displayInline,
-                                   children: server.map { row($0, device: false) }))
-        }
-        if !device.isEmpty {
-            children.append(UIMenu(title: String(localized: "Extraction sur la télé", bundle: L10n.bundle), options: .displayInline,
-                                   children: device.map { row($0, device: true) }))
+        for (provider, sources) in groups {
+            children.append(UIMenu(title: PlayerMenuRules.groupTitle(provider, count: sources.count), options: .displayInline, children: sources.map { row($0) }))
         }
         return UIMenu(title: String(localized: "Source", bundle: L10n.bundle), image: UIImage(systemName: "server.rack"), children: children)
     }
@@ -128,7 +123,7 @@ final class PlayerMenus: NSObject, AVPlayerViewControllerDelegate {
             }
         }
         func name(_ s: Int) -> String {
-            controller.target.seasonNames[s] ?? (!r.isAnimeMode && controller.upcomingSeasons.contains(s)
+            controller.target.seasonNames[s] ?? (s == 0 ? String(localized: "Épisodes spéciaux", bundle: L10n.bundle) : !r.isAnimeMode && controller.upcomingSeasons.contains(s)
                 ? String(localized: "Saison \(s) · À venir", bundle: L10n.bundle) : String(localized: "Saison \(s)", bundle: L10n.bundle))
         }
         var children: [UIMenuElement] = [

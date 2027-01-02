@@ -62,6 +62,9 @@ struct EpisodeListsTests {
         lists.apply(.netflix, to: &netflix, today: "2026-06-01")
         #expect(netflix.seasonNumbers == [1, 2, 3] && netflix.upcomingSeasons == [3] && netflix.airedCount == 16)
         #expect(netflix.lastAired?.season == 2 && netflix.lastAired?.episode == 8)
+        // Les épisodes spéciaux viennent de TMDB : Netflix les range dans ses saisons.
+        #expect(tvmaze.listedSeasons == [1, 2, 0] && netflix.listedSeasons == [1, 2, 3])
+        #expect(EpisodeLists.Kind.allCases.map { lists.size($0).seasons } == [2, 2, 3] && EpisodeLists.Kind.allCases.map { lists.size($0).episodes } == [16, 26, 24])
     }
 
     @Test func readsTvmazeAnswers() {

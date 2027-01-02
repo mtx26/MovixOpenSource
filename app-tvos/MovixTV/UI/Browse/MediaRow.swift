@@ -77,7 +77,7 @@ struct MediaRow: View {
     }
 }
 
-/// Plateformes de l'accueil : nom et logo de TMDB ; chacune ouvre les filtres, déjà réglés sur elle.
+/// Plateformes de l'accueil : nom et logo de TMDB ; chacune ouvre sa page.
 struct ProviderRow: View {
     let row: CatalogRow
     var focus: FocusState<String?>.Binding
@@ -92,7 +92,7 @@ struct ProviderRow: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: Theme.Layout.rowSpacing) {
                     ForEach(Array(row.providers.enumerated()), id: \.element.id) { index, provider in
-                        Button { router.path.append(.explore(.discover(DiscoverFilter(provider: provider.id)))) } label: {
+                        Button { router.path.append(.provider(provider)) } label: {
                             ProviderCard(provider: provider)
                         }
                         .buttonStyle(CardButtonStyle())

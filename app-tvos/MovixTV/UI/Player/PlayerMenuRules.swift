@@ -65,6 +65,12 @@ nonisolated enum PlayerMenuRules {
         }
     }
 
+    /// Nom d'un groupe : « Lecteurs FStream (2) » quand il réunit des lecteurs de plusieurs hébergeurs, comme sur le site.
+    static func groupTitle(_ provider: Provider, count: Int) -> String {
+        [.fstream, .wiflix, .j1f, .swiftflow, .omega, .coflix, .viper, .vox].contains(provider)
+            ? String(localized: "Lecteurs \(provider.label) (\(count))", bundle: L10n.bundle) : "\(provider.label) (\(count))"
+    }
+
     /// Sources à mesurer : celles du serveur puis les lignes d'extraction, chacune une fois.
     static func qualityTargets(sources: [PlaybackSource], deviceRows: [PlaybackSource]) -> [PlaybackSource] {
         var seen = Set<String>()

@@ -63,6 +63,10 @@ struct RootView: View {
                         CollectionScreen(spec: spec)
                     case .person(let person):
                         PersonScreen(person: person)
+                    case .crew(let item):
+                        CrewScreen(item: item)
+                    case .provider(let provider):
+                        ProviderScreen(provider: provider)
                     case .explore(let page):
                         ExploreDestination(page: page)
                     }

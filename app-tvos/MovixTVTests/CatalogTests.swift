@@ -180,6 +180,7 @@ struct DetailsDecodingTests {
             let details = try JSONDecoder().decode(TmdbDetails.self, from: JSONSerialization.data(withJSONObject: show)).toDetails(type: .tv, today: today)
             #expect(details.seasonNumbers == c["tabs"] as? [Int], "\(c["name"] ?? "")")
             #expect(details.startedSeasons.sorted() == c["counted"] as? [Int], "\(c["name"] ?? "")")
+            #expect(details.specials == (c["specials"] as? Bool ?? false), "\(c["name"] ?? "")")
         }
     }
 

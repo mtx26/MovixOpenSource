@@ -44,6 +44,7 @@ extension PlayerMenus {
             })
         }
         actions.append(people(party))
+        actions.append(pauseMenu(party))
         if party.isHost {
             actions.append(settings(party))
         } else {
@@ -60,6 +61,19 @@ extension PlayerMenus {
                      attributes: .destructive) { [weak model] _ in model?.leaveParty() },
         ]))
         return actions
+    }
+
+    /// Pause minutée : lancée par qui commande, demandée par un vote sinon.
+    private func pauseMenu(_ party: WatchParty) -> UIMenuElement {
+        let image = UIImage(systemName: "clock")
+        let title = party.canPause ? String(localized: "Lancer une pause minutée", bundle: L10n.bundle) : String(localized: "Demander une pause (vote)", bundle: L10n.bundle)
+        // Un vote à la fois.
+        guard party.canPause || party.vote == nil else { return UIAction(title: title, image: image, attributes: .disabled) { _ in } }
+        return UIMenu(title: title, image: image, children: [30, 60, 120, 180, 300, 600].map { seconds in
+            UIAction(title: seconds < 60 ? L10n.plural("^[\(seconds) seconde](inflect: true)") : L10n.plural("^[\(seconds / 60) minute](inflect: true)")) { [weak party] _ in
+                party?.pause(seconds: seconds)
+            }
+        })
     }
 
     private func people(_ party: WatchParty) -> UIMenu {

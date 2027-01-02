@@ -269,6 +269,57 @@ struct SharedMembersTests {
             #expect(stats.topPercent == c["top"] as? Int, "\(c["name"] ?? "")")
         }
     }
+
+    @Test func requestStats() throws {
+        for c in try #require(try cases("annee-demandes.json")["stats"]) {
+            let found = try JSONDecoder().decode(RequestPage.self, from: JSONSerialization.data(withJSONObject: try #require(c["answer"]))).stats
+            let shown = found.map { ["total": $0.total, "pending": $0.pending, "added": $0.added, "movies": $0.movies, "shows": $0.shows] }
+            #expect(shown == c["stats"] as? [String: Int], "\(c["name"] ?? "")")
+        }
+    }
+
+    /// Équipe d'un titre : `tests/fixtures/equipe.json`.
+    @Test func crew() throws {
+        for c in try #require(try cases("equipe.json")["crew"]) {
+            let crew = try JSONDecoder().decode([TmdbCrew].self, from: JSONSerialization.data(withJSONObject: try #require(c["crew"])))
+            #expect(CrewJobs.people(crew).map(\.id) == c["ids"] as? [Int], "\(c["name"] ?? "")")
+        }
+    }
+
+    /// Page d'une plateforme : `tests/fixtures/plateforme.json`.
+    @Test func providerRows() throws {
+        for c in try #require(try cases("plateforme.json")["rows"]) {
+            let titles = try #require(c["titles"] as? [[String: Any]]).map { raw in
+                var item = title(raw)
+                item.overview = raw["overview"] as? String ?? ""
+                item.rating = (raw["rating"] as? NSNumber)?.doubleValue
+                return ProviderPage.Title(item: item, genres: raw["genres"] as? [Int] ?? [], popularity: (raw["popularity"] as? NSNumber)?.doubleValue ?? 0)
+            }
+            let rows = ProviderPage(titles).rows, wanted = try #require(c["rows"] as? [[String: Any]])
+            let ids = rows.map { row in
+                switch row.kind {
+                case .trending: "trending"
+                case .recent(let type): type.rawValue
+                case .genre(let id): "\(id)"
+                case .best: "best"
+                }
+            }
+            #expect(ids == wanted.map { "\($0["id"] ?? "")" }, "\(c["name"] ?? "")")
+            #expect(rows.map { $0.items.map(\.id) } == wanted.map { $0["items"] as? [Int] ?? [] }, "\(c["name"] ?? "")")
+        }
+    }
+
+    @Test func yearAnnounced() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        let december = try date("2026-12-03T10:00:00Z")
+        func year(_ day: Date, closed: Int = 0, account: Bool = true, limit: Int? = 0, _ values: [String: String] = [:]) -> Int? {
+            YearAnnouncement.year(day, closed: closed, account: account, ageLimit: limit, values: values, calendar: utc)
+        }
+        #expect(year(december) == 2026 && year(december, closed: 2025) == 2026)
+        #expect(year(december, closed: 2026) == nil && year(try date("2027-01-02T10:00:00Z")) == nil && year(december, account: false) == nil)
+        #expect(year(december, limit: 12) == nil && year(december, limit: nil) == nil && year(december, [Library.dataCollectionKey: "false"]) == nil)
+    }
 }
 
 /// Étagères et listes perso : `tests/fixtures/listes.json`.

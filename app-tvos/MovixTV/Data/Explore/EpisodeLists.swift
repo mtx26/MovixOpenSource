@@ -95,6 +95,13 @@ nonisolated struct EpisodeLists: Sendable {
         }
     }
 
+    /// Saisons et épisodes que montre une liste, sans les épisodes spéciaux.
+    func size(_ kind: Kind) -> (seasons: Int, episodes: Int) {
+        let counts = Self.counts(list(kind))
+        let shown = (kind == .netflix && !counts.isEmpty ? counts : tmdb.merging(counts) { $1 }).filter { $0.key > 0 && $0.value > 0 }
+        return (shown.count, shown.values.reduce(0, +))
+    }
+
     /// Saisons, nombres d'épisodes et dernier épisode sorti de la liste montrée.
     func apply(_ kind: Kind, to details: inout Details, today: String = RowSpec.isoDay(Date())) {
         guard kind != .tmdb else { return }

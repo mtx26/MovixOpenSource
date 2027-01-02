@@ -143,7 +143,7 @@ private struct EpisodeMenu: ViewModifier {
                     Label(watched ? "Retirer de « Vu »" : "Marquer comme vu", systemImage: "checkmark")
                 }
             }
-            if isAired, season > 1 || aired.contains(where: { $0.number < episode.number }) {
+            if isAired, season > 0, season > 1 || aired.contains(where: { $0.number < episode.number }) {
                 Button { Task { unreadable = await !model.watchUpTo(show, season: season, episode: episode.number) } } label: {
                     Label("Marquer vu jusqu'ici", systemImage: "checkmark.circle")
                 }

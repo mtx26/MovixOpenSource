@@ -27,6 +27,7 @@ struct BrowseScreen: View {
     @State private var allowedContinue: [ContinueEntry] = []
     @State private var allowedRevision: Int?
     @FocusState private var focusedCard: String?
+    @AppStorage(YearAnnouncement.closedKey) private var closedYear = 0
     /// Dans chaque rangée plutôt qu'en tête de liste : amenée en haut par `scrollTo`, elle garde son titre sous le fondu.
     private static let rowTop: CGFloat = 36
     /// La personne a déjà bougé sur la page : plus rien ne déplace son choix.
@@ -157,6 +158,24 @@ struct BrowseScreen: View {
         return allowedRevision == model.catalogRevision ? allowedContinue : []
     }
 
+    /// Année annoncée en haut de l'accueil, en décembre.
+    private var announcedYear: Int? {
+        guard page == .home else { return nil }
+        #if DEBUG
+        let now = DebugFakeAccount.today
+        #else
+        let now = Date.now
+        #endif
+        return YearAnnouncement.year(now, closed: closedYear, account: model.accounts.account != nil, ageLimit: model.accounts.ageLimit, values: model.store.values)
+    }
+
+    /// Ce que la personne regarde, sinon la première rangée.
+    private func yearPosters(_ rows: [CatalogRow]) -> [String] {
+        var seen = Set<String>()
+        let items = continueEntries.map(\.placeholderItem) + (rows.first { !$0.items.isEmpty }?.items ?? [])
+        return Array(items.compactMap(\.posterPath).filter { seen.insert($0).inserted }.prefix(3))
+    }
+
     private func loaded(_ rows: [CatalogRow]) -> some View {
         ZStack(alignment: .topLeading) {
             HeroBackdrop(path: heroItem?.item.backdropPath ?? heroDetails?.item.backdropPath,
@@ -173,13 +192,22 @@ struct BrowseScreen: View {
                 ScrollViewReader { scroll in
                     ScrollView(.vertical) {
                         LazyVStack(alignment: .leading, spacing: Theme.Layout.rowGap - Self.rowTop) {
+                            if let year = announcedYear {
+                                YearCardRow(year: year, posters: yearPosters(rows), focus: $focusedCard) {
+                                    moved = true
+                                    closedYear = year
+                                    Task { await focusNeighbour(of: 0, rows) }
+                                }
+                                .padding(.top, Self.rowTop)
+                                .id(YearCardRow.rowID)
+                            }
                             if !continueEntries.isEmpty {
-                                ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: true)
+                                ContinueRow(entries: continueEntries, focus: $focusedCard, firstFocus: announcedYear == nil)
                                     .padding(.top, Self.rowTop)
                                     .id(ContinueRow.rowID)
                             }
                             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                                let first = index == 0 && continueEntries.isEmpty
+                                let first = index == 0 && continueEntries.isEmpty && announcedYear == nil
                                 Group {
                                     switch row.spec.source {
                                     case .providers: ProviderRow(row: row, focus: $focusedCard, firstFocus: first)
@@ -281,11 +309,12 @@ struct BrowseScreen: View {
 
     /// Rangées de la page, de haut en bas.
     private func rowOrder(_ rows: [CatalogRow]) -> [String] {
-        (continueEntries.isEmpty ? [] : [ContinueRow.rowID]) + rows.map(\.id)
+        (announcedYear == nil ? [] : [YearCardRow.rowID]) + (continueEntries.isEmpty ? [] : [ContinueRow.rowID]) + rows.map(\.id)
     }
 
     /// Clé de la première carte d'une rangée ; `nil` : les sagas, qui chargent leurs cartes elles-mêmes.
     private func firstCard(of id: String, _ rows: [CatalogRow]) -> String? {
+        if id == YearCardRow.rowID { return YearCardRow.open }
         if id == ContinueRow.rowID { return continueEntries.first.map { "\(id)|\($0.mediaKey)" } }
         guard let row = rows.first(where: { $0.id == id }) else { return nil }
         return (row.items.first?.key ?? row.providers.first.map { "\($0.id)" }).map { "\(id)|\($0)" }
