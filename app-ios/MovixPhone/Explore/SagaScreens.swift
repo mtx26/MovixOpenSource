@@ -29,6 +29,30 @@ struct SagasScreen: View {
     }
 }
 
+/// Carte large d'une saga : image, nom, nombre de films et années.
+private struct WideSaga: View {
+    let saga: Saga
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Button { router.push(.explore(.saga(saga))) } label: {
+            RemoteImage(url: TmdbImage.backdrop(saga.backdropPath), maxPixel: 780, placeholder: Ink.waiting)
+                .frame(width: 270, height: 152)
+                .overlay { LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom) }
+                .overlay(alignment: .bottomLeading) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: saga.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        (Text("^[\(saga.films.count) film](inflect: true)") + Text(verbatim: SagaFacts(saga.films).years.map { " · " + $0 } ?? "")).font(.caption).foregroundStyle(Ink.soft)
+                    }
+                    .foregroundStyle(.white).padding(12)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Ink.corner))
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Une saga : avancement, prochain film à voir, listes, et ses films dans l'ordre de sortie.
 struct SagaScreen: View {
     let saga: Saga
@@ -37,6 +61,7 @@ struct SagaScreen: View {
     @State private var loaded: Saga?
     @State private var runtimes: [Int: Int] = [:]
     @State private var failed = false
+    @State private var similar: [Saga] = []
 
     var body: some View {
         let shown = loaded ?? saga
@@ -75,6 +100,7 @@ struct SagaScreen: View {
                 } else {
                     ProgressView().frame(maxWidth: .infinity).padding(40)
                 }
+                if !similar.isEmpty { Strip(title: Text("Sagas similaires"), icon: "square.stack.3d.up") { ForEach(similar) { WideSaga(saga: $0) } } }
             }
             .foregroundStyle(.white)
             .padding(.bottom, 24)
@@ -143,6 +169,7 @@ struct SagaScreen: View {
             let found = try await model.catalog.saga(saga.id)
             loaded = found
             runtimes = await model.catalog.runtimes(of: found)
+            similar = await model.catalog.sagas(like: found)
         } catch { failed = loaded == nil && !Task.isCancelled }
     }
 }

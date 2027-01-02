@@ -245,6 +245,13 @@ struct PhoneRulesTests {
         #expect(Referral.code("K7MP2QX") == nil && Referral.code("K7MP2QX0") == nil && Referral.code("") == nil)
     }
 
+    /// Carte du Wrapped : décembre seulement, et plus une fois fermée, jusqu'à l'année suivante.
+    @Test func wrappedCard() {
+        #expect(WrappedCard.year(date("2026-12-01T00:00:00Z"), closed: 2025, calendar: utc) == 2026)
+        #expect(WrappedCard.year(date("2026-12-31T00:00:00Z"), closed: 2026, calendar: utc) == nil)
+        #expect(WrappedCard.year(date("2027-01-02T00:00:00Z"), closed: 0, calendar: utc) == nil)
+    }
+
     /// Demander un titre : sans saison pour un film, aucune saison pour toute la série.
     @Test func requestBody() {
         #expect(RequestKind.movie.body(id: 7, seasons: [2])["season_numbers"] == nil)

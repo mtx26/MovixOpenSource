@@ -2501,6 +2501,46 @@
         }
       }
     },
+    "Ton année sur Movix est prête" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your year on Movix is ready"
+          }
+        }
+      }
+    },
+    "Voir mon Wrapped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See my Wrapped"
+          }
+        }
+      }
+    },
+    "Fermer l'annonce du Wrapped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close the Wrapped announcement"
+          }
+        }
+      }
+    },
+    "Sagas similaires" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Similar sagas"
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {

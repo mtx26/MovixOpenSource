@@ -12,6 +12,11 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
 
     static var enabled: Bool { ProcessInfo.processInfo.environment["MOVIX_FAKE_ACCOUNT"] == "1" }
 
+    /// Jour de l'accueil ; `MOVIX_FAKE_DAY=2026-12-15` montre la carte du Wrapped hors décembre.
+    static var today: Date {
+        ProcessInfo.processInfo.environment["MOVIX_FAKE_DAY"].flatMap { try? Date($0, strategy: .iso8601.year().month().day()) } ?? .now
+    }
+
     /// À appeler dans la configuration de la session de l'appli.
     static func install(into config: URLSessionConfiguration) {
         guard enabled else { return }

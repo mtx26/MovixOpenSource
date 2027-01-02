@@ -44,6 +44,7 @@ struct RowsScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @AppStorage(PhoneSettings.hideHero) private var hideHero = false
+    @AppStorage(WrappedCard.closedKey) private var closedWrapped = 0
     @State private var state: LoadState = .loading
     @State private var loaded: LoadKey?
     /// « Reprendre » filtré pour un profil limité.
@@ -71,6 +72,16 @@ struct RowsScreen: View {
     /// Profil dont l'accueil montre les recommandations.
     private var tasteProfile: String? {
         page == .home && Recommendations.enabled(model.store.values) ? model.accounts.account?.profileId : nil
+    }
+
+    /// Année annoncée par la carte du Wrapped.
+    private var wrappedYear: Int? {
+        guard model.accounts.account != nil, model.accounts.ageLimit == 0, model.store[Library.dataCollectionKey] != "false" else { return nil }
+        #if DEBUG
+        return WrappedCard.year(DebugFakeAccount.today, closed: closedWrapped)
+        #else
+        return WrappedCard.year(.now, closed: closedWrapped)
+        #endif
     }
 
     private var key: LoadKey {
@@ -168,6 +179,7 @@ struct RowsScreen: View {
             StateView(icon: "lock", title: "Rien pour ce profil ici", detail: "Les titres de cette page dépassent la restriction d'âge du profil (\(model.accounts.ageLimit ?? 0)+).")
         case .loaded(let rows):
             if page != .home || !hideHero, let first = rows.first(where: { !$0.items.isEmpty }) { HeroCarousel(items: Array(first.items.prefix(5))) }
+            if page == .home, let year = wrappedYear { WrappedCard(year: year) }
             if !continueEntries.isEmpty { ContinueStrip(entries: continueEntries) }
             ForEach(rows) { row in
                 CatalogStrip(row: row)
@@ -432,6 +444,63 @@ private struct CatalogStrip: View {
                 }
             }
         }
+    }
+}
+
+/// « Ton année sur Movix est prête », en décembre ; la croix la ferme pour l'année (`WrappedHomeBanner` du site).
+struct WrappedCard: View {
+    static let closedKey = "wrapped_home_banner_closed"
+    private static let light = Color(red: 0.66, green: 0.87, blue: 1)
+    private static let ink = Color(red: 0.04, green: 0.05, blue: 0.07)
+
+    let year: Int
+    @Environment(Router.self) private var router
+    @AppStorage(closedKey) private var closed = 0
+
+    /// Seulement en décembre, tant que la carte de l'année n'a pas été fermée.
+    static func year(_ now: Date, closed: Int, calendar: Calendar = .current) -> Int? {
+        let year = calendar.component(.year, from: now)
+        return calendar.component(.month, from: now) == 12 && closed != year ? year : nil
+    }
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(3 / 2, contentMode: .fit)
+            .background { room }
+            .overlay { LinearGradient(colors: [.clear, Self.ink.opacity(0.6), Self.ink], startPoint: .init(x: 0.5, y: 0.4), endPoint: .bottom) }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(verbatim: "WRAPPED \(year)").font(.caption.weight(.semibold)).tracking(1.6).foregroundStyle(Self.light)
+                    Text("Ton année sur Movix est prête").font(.title2.weight(.heavy)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Button { router.push(.explore(.year)) } label: {
+                        HStack(spacing: 8) { Text("Voir mon Wrapped"); Image(systemName: "arrow.right") }
+                            .font(.subheadline.bold()).foregroundStyle(Self.ink).padding(.horizontal, 20).frame(minHeight: 44).background(Self.light, in: Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+                .foregroundStyle(.white).padding(18)
+            }
+            .overlay(alignment: .topTrailing) { RoundButton(title: "Fermer l'annonce du Wrapped", icon: "xmark") { withAnimation { closed = year } }.padding(8) }
+            .clipShape(RoundedRectangle(cornerRadius: 16))
+            .overlay { RoundedRectangle(cornerRadius: 16).stroke(Ink.line) }
+            .padding(.horizontal, Ink.side)
+    }
+
+    /// La salle de ciné du Wrapped ; son écran blanc prend la couleur posée dessus.
+    private var room: some View {
+        GeometryReader { box in
+            Image("WrappedCinema").resizable()
+            VStack(spacing: 0) {
+                Text(verbatim: "MOVIX WRAPPED").font(.system(size: 9, weight: .semibold)).tracking(2.7)
+                Text(verbatim: String(year)).font(.system(size: 34, weight: .heavy))
+            }
+            .foregroundStyle(.white)
+            .frame(width: box.size.width * 0.5171, height: box.size.height * 0.3246)
+            .background(LinearGradient(colors: [Color(red: 0.04, green: 0.25, blue: 0.7), Color(red: 0.09, green: 0.42, blue: 1), Self.light], startPoint: .topLeading, endPoint: .bottomTrailing))
+            .offset(x: box.size.width * 0.2414, y: box.size.height * 0.1849)
+            .blendMode(.multiply)
+        }
+        .accessibilityHidden(true)
     }
 }
 

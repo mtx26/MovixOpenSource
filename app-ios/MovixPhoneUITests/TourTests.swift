@@ -57,7 +57,7 @@ final class TourTests: XCTestCase {
     private func launch() {
         continueAfterFailure = true
         app.launchArguments = ["-AppleLanguages", "(fr)"]
-        app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1", "MOVIX_FAKE_VIDEO": ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] ?? ""]
+        app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1", "MOVIX_FAKE_DAY": "2026-12-15", "MOVIX_FAKE_VIDEO": ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"] ?? ""]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Accueil"].waitForExistence(timeout: 30), app.debugDescription)
     }
@@ -170,6 +170,12 @@ final class TourTests: XCTestCase {
         snapshot("u04-profil-relie", wait: 3)
         tab("Accueil")
         snapshot("u05-accueil-relie")
+        let wrapped = app.buttons["Fermer l'annonce du Wrapped"].firstMatch
+        XCTAssertTrue(wrapped.waitForExistence(timeout: 10), "La carte du Wrapped est là en décembre")
+        app.swipeUp(velocity: .slow)
+        snapshot("u05b-wrapped", wait: 1)
+        wrapped.tap()
+        XCTAssertTrue(wrapped.waitForNonExistence(timeout: 5), "La croix ferme la carte")
         tab("Bibliothèque")
         open("En cours", as: "u06-en-cours", wait: 3)
         // Revenir sur « En cours » ne relit pas tout depuis le début.

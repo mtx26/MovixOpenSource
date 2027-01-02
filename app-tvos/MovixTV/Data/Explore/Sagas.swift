@@ -103,6 +103,24 @@ extension Catalog {
         }
     }
 
+    /// « Sagas similaires » du site : celles des cinq films proches de chacun des trois premiers volets, six au plus.
+    func sagas(like saga: Saga) async -> [Saga] {
+        var near: [Int] = []
+        for film in saga.films.prefix(3) {
+            let page = try? await client.list(path: "/movie/\(film.id)/similar", params: [:])
+            near += (page?.results ?? []).prefix(5).map(\.id)
+        }
+        let owners = await withTaskGroup(of: (Int, Int?).self) { group in
+            for (index, id) in near.enumerated() { group.addTask { (index, (try? await self.details(type: .movie, id: id))?.saga?.id) } }
+            var found: [Int: Int] = [:]
+            for await (index, owner) in group { found[index] = owner }
+            return found
+        }
+        var seen: Set = [saga.id]
+        let ids = near.indices.compactMap { owners[$0] }.filter { seen.insert($0).inserted }
+        return Array(((try? await sagas(ids)) ?? []).prefix(6))
+    }
+
     /// Sagas à parcourir, dans l'ordre donné ; celles dont aucun film n'est permis au profil sont absentes.
     func sagas(_ ids: [Int] = Catalog.popularSagas) async throws -> [Saga] {
         var found: [Int: Saga] = [:]
