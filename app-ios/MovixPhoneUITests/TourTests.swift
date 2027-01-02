@@ -15,25 +15,38 @@ final class TourTests: XCTestCase {
 
     private func tab(_ name: String) {
         // Réduite pendant le défilement, la barre cache ses onglets : remonter la rouvre.
-        if !app.tabBars.buttons[name].firstMatch.isHittable { app.swipeDown() }
-        app.tabBars.buttons[name].firstMatch.tap()
+        let button = app.tabBars.buttons[name].firstMatch
+        if !button.isHittable { app.swipeDown() }
+        // Arrivée en haut de page, elle peut rester réduite : toucher l'onglet restant la rouvre.
+        if !button.waitForExistence(timeout: 3) { app.tabBars.buttons.firstMatch.tap() }
+        button.tap()
     }
 
     /// Touche un bouton, en descendant dans la page s'il le faut ; absent, l'essai le dit et continue.
-    private func open(_ label: String, as name: String, wait: TimeInterval = 4) {
+    @discardableResult
+    private func open(_ label: String, as name: String, wait: TimeInterval = 4) -> Bool {
         func find() -> XCUIElement? {
             let tabs = app.tabBars.firstMatch, bar = tabs.exists ? tabs.frame : .zero
             return app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", label)).allElementsBoundByIndex
                 .first { $0.isHittable && !bar.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
         }
+        // Sans élan d'abord : un balayage rapide saute par-dessus des lignes.
+        func step() {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
         var button = find()
-        for swipe in [app.swipeUp, app.swipeUp, app.swipeDown, app.swipeDown, app.swipeDown] as [() -> Void] where button == nil {
+        for swipe in [step, step, step, app.swipeUp, app.swipeUp, app.swipeDown, app.swipeDown, app.swipeDown] as [() -> Void] where button == nil {
             swipe()
             button = find()
         }
-        guard let button else { return XCTFail("« \(label) » introuvable") }
+        guard let button else {
+            XCTFail("« \(label) » introuvable")
+            return false
+        }
         button.tap()
         snapshot(name, wait: wait)
+        return true
     }
 
     private func back() {
@@ -58,16 +71,13 @@ final class TourTests: XCTestCase {
         tab("Explorer")
         snapshot("t03-explorer")
         for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "France TV", "Débrideur", "Tutos", "Adresses officielles"].enumerated() {
-            open(page, as: "t1\(index)-\(page)")
-            back()
+            if open(page, as: "t1\(index)-\(page)") { back() }
         }
 
         open("Suggestions", as: "t23-suggestions", wait: 1)
-        open("Questionnaire", as: "t24-question", wait: 1)
-        back()
+        if open("Questionnaire", as: "t24-question", wait: 1) { back() }
         open("Tutos", as: "t25-tutos", wait: 1)
-        open("Mon FAI", as: "t26-tuto", wait: 1)
-        back()
+        if open("Mon FAI", as: "t26-tuto", wait: 1) { back() }
         back()
         open("Calendrier", as: "t27-calendrier", wait: 1)
         app.navigationBars.buttons["Nouvelle entrée"].firstMatch.tap()
@@ -103,8 +113,7 @@ final class TourTests: XCTestCase {
         tab("Profil")
         snapshot("t40-profil")
         for (index, page) in ["Téléchargements", "Mes alertes"].enumerated() {
-            open(page, as: "t4\(index + 1)-\(page)")
-            back()
+            if open(page, as: "t4\(index + 1)-\(page)") { back() }
         }
 
         tab("Recherche")
@@ -175,8 +184,7 @@ final class TourTests: XCTestCase {
         open("Paramètres", as: "u10-parametres")
         for (index, page) in ["Lecture", "Passer les séquences", "Sous-titres", "Apparence", "Accueil", "Performance", "Anti-spoil", "Mode enfant", "Clé VIP", "Parrainage", "Confidentialité",
                                    "Sessions actives", "Comptes liés", "Données", "Langue", "Clé TMDB", "À propos"].enumerated() {
-            open(page, as: "u1\(String(UnicodeScalar(UInt8(97 + index))))-\(page)")
-            back()
+            if open(page, as: "u1\(String(UnicodeScalar(UInt8(97 + index))))-\(page)") { back() }
         }
 
         back()
@@ -186,8 +194,7 @@ final class TourTests: XCTestCase {
 
         tab("Explorer")
         for (index, page) in ["Wrapped", "WatchParty", "Listes partagées", "Greenlight"].enumerated() {
-            open(page, as: "u3\(index)-\(page)")
-            back()
+            if open(page, as: "u3\(index)-\(page)") { back() }
         }
         open("Greenlight", as: "u34-demandes", wait: 1)
         open("Lexique des demandes", as: "u34b-lexique", wait: 2)
@@ -217,8 +224,7 @@ final class TourTests: XCTestCase {
         app.buttons["Ajouter aux favoris"].firstMatch.tap()
         snapshot("u39b-liste", wait: 1)
         back()
-        open("Favoris", as: "u39c-listes-favorites", wait: 1)
-        back()
+        if open("Favoris", as: "u39c-listes-favorites", wait: 1) { back() }
 
         open("TV en direct", as: "u40-direct")
         let channel = app.buttons.matching(identifier: "channel").firstMatch
