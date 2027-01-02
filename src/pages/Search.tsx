@@ -1,9 +1,8 @@
 import { DETAILS_GRID } from '@/components/details/layout';
 import { connectionAdvice } from '@/utils/connectionAdvice';
-import { formatRating } from '@/components/sagas/sagaFormat';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Search as SearchIcon, Loader, Filter, Star, Calendar, User, Film, Award, X, LayoutGrid, List, ExternalLink, Globe, Tag, Sparkles, Tv, ArrowUpDown, ChevronDown, ChevronUp, WifiOff } from 'lucide-react';
+import { Search as SearchIcon, Loader, Filter, Star, Calendar, User, Film, Award, X, LayoutGrid, List, Globe, Tag, Sparkles, Tv, ArrowUpDown, ChevronDown, ChevronUp, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearch, SortByOption, MIN_VOTE_COUNT_WHEN_RATING_MATTERS } from '../context/SearchContext';
 import { hasUsefulContent, isReleased } from '../utils/searchResultFilters';
@@ -16,7 +15,6 @@ import SearchResultsSkeleton from '../components/skeletons/SearchResultsSkeleton
 import GenreSkeleton from '../components/skeletons/GenreSkeleton';
 import { getLanguages } from '../data/languages';
 import { getCountries } from '../data/countries';
-import { SmoothRange } from '../components/ui/SmoothRange';
 import { SearchGridCard, SearchListCard } from '../components/SearchCard';
 import ReactCountryFlag from 'react-country-flag';
 import { useAgeLimit } from '../hooks/useAgeUnrestricted';
@@ -178,6 +176,7 @@ const Search: React.FC = () => {
         setFilterLowVotes,
         ensureFiltersLoaded,
         applyGenreFilter,
+        selectPerson,
     } = useSearch();
 
     // Perf : les genres + providers TMDB ne sont plus chargés au boot de l'app,
@@ -372,13 +371,13 @@ const Search: React.FC = () => {
 
     // Select a director from suggestions
     const handleSelectDirector = (person: any) => {
-        navigate(`/person/${person.id}`);
+        selectPerson(person, 'director');
         setShowDirectorSuggestions(false);
     };
 
     // Select an actor from suggestions
     const handleSelectActor = (person: any) => {
-        navigate(`/person/${person.id}`);
+        selectPerson(person, 'actor');
         setShowActorSuggestions(false);
     };
 
@@ -591,13 +590,6 @@ const Search: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedType, selectedGenres, query]);
 
-    const [localMinRating, setLocalMinRating] = useState(minRating);
-
-    // Sync local rating with context rating
-    useEffect(() => {
-        setLocalMinRating(minRating);
-    }, [minRating]);
-
     // Definition of options for dropdowns
     const typeOptions = useMemo(() => [
         { value: 'all', label: t('search.all') },
@@ -687,7 +679,8 @@ const Search: React.FC = () => {
                                         <button
                                             type="button"
                                             onClick={() => setShowFilters(!showFilters)}
-                                            aria-label="Filters"
+                                            aria-label={t('search.filters')}
+                                            aria-expanded={showFilters}
                                             className={`group/icon px-4 transition-all border-l shrink-0 ${filtersActive
                                                 ? 'bg-red-600 border-red-500 text-white hover:bg-red-700'
                                                 : 'border-white/10 text-white/70 hover:text-white hover:bg-white/5'
@@ -738,21 +731,15 @@ const Search: React.FC = () => {
                                                     <Star className="w-4 h-4 text-white opacity-70" />
                                                     {t('search.minRating')}
                                                 </h3>
-                                                <div className="flex items-center gap-4">
-                                                    <SmoothRange
-                                                        className="flex-grow"
-                                                        label={t('search.minRating')}
-                                                        min={0}
-                                                        max={10}
-                                                        step={0.5}
-                                                        value={localMinRating}
-                                                        onPreview={setLocalMinRating}
-                                                        onCommit={setMinRating}
-                                                    />
-                                                    <div className="min-w-[3rem] px-2 py-1 bg-white/5 border border-white/10 rounded-xl text-center font-mono text-sm">
-                                                        {formatRating(localMinRating, i18n.language)}
-                                                    </div>
-                                                </div>
+                                                <Select
+                                                    options={[
+                                                        { value: '0', label: t('providerCatalog.anyRating') },
+                                                        ...[5, 6, 7, 8].map((rating) => ({ value: String(rating), label: t('filter.ratingAtLeast', { rating }) })),
+                                                    ]}
+                                                    value={String(minRating)}
+                                                    onChange={(value) => setMinRating(Number(value))}
+                                                    aria-label={t('search.minRating')}
+                                                />
                                             </motion.div>
 
                                             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
@@ -1050,7 +1037,6 @@ const Search: React.FC = () => {
                                                                                 key={person.id}
                                                                                 onClick={() => handleSelectDirector(person)}
                                                                                 className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer transition-colors group"
-                                                                                title={t('search.clickToViewPerson')}
                                                                             >
                                                                                 {person.profile_path ? (
                                                                                     <img
@@ -1066,9 +1052,6 @@ const Search: React.FC = () => {
                                                                                 <div className="flex-1">
                                                                                     <div className="text-sm font-medium">{person.name}</div>
                                                                                     <div className="text-xs text-white/40">{person.known_for_department}</div>
-                                                                                </div>
-                                                                                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <ExternalLink size={14} className="text-white opacity-40" />
                                                                                 </div>
                                                                             </div>
                                                                         ))}
@@ -1128,7 +1111,6 @@ const Search: React.FC = () => {
                                                                                 key={person.id}
                                                                                 onClick={() => handleSelectActor(person)}
                                                                                 className="flex items-center gap-3 px-4 py-3 hover:bg-white/5 cursor-pointer transition-colors group"
-                                                                                title={t('search.clickToViewPerson')}
                                                                             >
                                                                                 {person.profile_path ? (
                                                                                     <img
@@ -1144,9 +1126,6 @@ const Search: React.FC = () => {
                                                                                 <div className="flex-1">
                                                                                     <div className="text-sm font-medium">{person.name}</div>
                                                                                     <div className="text-xs text-white/40">{person.known_for_department}</div>
-                                                                                </div>
-                                                                                <div className="opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <ExternalLink size={14} className="text-white opacity-40" />
                                                                                 </div>
                                                                             </div>
                                                                         ))}

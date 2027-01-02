@@ -143,6 +143,7 @@ const CollectionDetails: React.FC = () => {
   // Avancement : les films réellement affichés, dans l'ordre de la collection.
   const movieIds = useMemo(() => displayedMovies.map((movie) => movie.id), [displayedMovies]);
   const progress = useSagaProgress(movieIds);
+  const similarProgress = useSagaProgress(similarCollections.flatMap((saga) => saga.parts.map((movie) => movie.id)));
 
   // Fonction pour récupérer les détails complets des films
   const fetchDetailedMovies = async (movies: Movie[]) => {
@@ -585,6 +586,7 @@ const CollectionDetails: React.FC = () => {
                       onToggleFavorite={toggleSagaFavorite}
                       onAddToList={openAddToListMenuFor}
                       compactActions={compactActions}
+                      films={similarProgress.films}
                       className="w-[252px] flex-none snap-start md:w-auto"
                     />
                   ))

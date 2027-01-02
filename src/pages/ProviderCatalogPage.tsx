@@ -158,11 +158,12 @@ const ProviderCatalogPage: React.FC = () => {
         const fields: { key: keyof CatalogFilters; label: string; options: FilterOption[] }[] = [
             { key: 'year', label: t('filter.year'), options: [
                 { value: '', label: t('filter.allYears') },
+                ...Array.from({ length: Math.floor(currentYear / 10) - 191 }, (_, i) => (Math.floor(currentYear / 10) - i) * 10).map(year => ({ value: `${year}s`, label: t('filter.decade', { year }) })),
                 ...Array.from({ length: currentYear - 1869 }, (_, i) => ({ value: String(currentYear - i), label: String(currentYear - i) })),
             ] },
             { key: 'rating', label: t('filter.minRating'), options: [
                 { value: '', label: t('providerCatalog.anyRating') },
-                ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(value => ({ value: String(value), label: `${value} / 10` })),
+                ...[5, 6, 7, 8].map(value => ({ value: String(value), label: t('filter.ratingAtLeast', { rating: value }) })),
             ] },
             { key: 'votes', label: t('providerCatalog.minVotes'), options: [0, 5, 50, 100, 500, 1000].map(value => ({
                 value: String(value), label: value === 0 ? t('providerCatalog.anyVotes') : t('providerCatalog.votesAtLeast', { count: value }),

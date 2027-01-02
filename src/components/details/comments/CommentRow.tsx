@@ -62,6 +62,9 @@ interface EntryProps {
   repliesExpanded?: boolean;
   onToggleReplies?: () => void;
   onReply?: () => void;
+  onEdit?: () => void;
+  /** Champ de modification, à la place du texte. */
+  editBox?: ReactNode;
   onDelete?: () => void;
   onReport?: () => void;
   reported: boolean;
@@ -73,7 +76,7 @@ interface EntryProps {
 function Entry({
   size, username, avatar, createdAt, date, admin, vip, edited, mention, content, spoilerHidden, spoilerAuto = false, onReveal,
   state, deletedLabel, reactions, reacted, onReact, repliesCount = 0, repliesExpanded = false,
-  onToggleReplies, onReply, onDelete, onReport, reported, children,
+  onToggleReplies, onReply, onEdit, editBox, onDelete, onReport, reported, children,
 }: EntryProps) {
   const { t } = useTranslation();
   const small = size === 'sm';
@@ -111,6 +114,8 @@ function Entry({
 
         {state === 'deleted' ? (
           <p className="mt-1 text-sm italic text-white/55">{deletedLabel}</p>
+        ) : editBox ? (
+          <div className="mt-2">{editBox}</div>
         ) : (
           <>
             {/* Le flou est sur le bloc intérieur : l'anneau de focus reste net. */}
@@ -175,6 +180,9 @@ function Entry({
               {onReply && (
                 <button type="button" onClick={onReply} className={ACTION}>{t('comments.reply')}</button>
               )}
+              {onEdit && (
+                <button type="button" onClick={onEdit} className={ACTION}>{t('common.edit')}</button>
+              )}
               {onDelete && (
                 <button type="button" onClick={onDelete} className={cn(ACTION, 'hover:text-red-400')}>{t('common.delete')}</button>
               )}
@@ -202,7 +210,8 @@ export const CommentRow = memo(function CommentRow({
   replies, expanded, repliesHasMore, repliesTotalCount, deletingIds, deletedIds, revealedSpoilers, reportedIds,
   turnstileToken, turnstileSiteKey, formatDate, onReaction, onToggleReplies, onRevealSpoiler,
   onRequestDeleteComment, onRequestDeleteReply, onPostReply, onLoadMoreReplies, setReplyingTo, setReplyContent,
-  setIsReplySpoiler, setReportModal,
+  setIsReplySpoiler, setReportModal, editingComment, editingReply, editContent, editIsSpoiler, editTextareaRef,
+  onEditComment, onEditReply, setEditingComment, setEditingReply, setEditContent, setEditIsSpoiler,
 }: CommentItemProps) {
   const { t } = useTranslation();
   const target = replyingTo?.commentId === comment.id ? replyingTo : null;
@@ -224,6 +233,36 @@ export const CommentRow = memo(function CommentRow({
     setReplyingTo({ commentId: comment.id, replyId, username });
     if (!expanded) onToggleReplies(comment.id);
   };
+
+  const isMine = (owner: unknown) => Boolean(isAuthenticated && profileId && profileId === owner);
+
+  const closeEdit = () => { setEditingComment(null); setEditingReply(null); setEditContent(''); };
+  const startEdit = (content: string, spoiler: number, open: () => void) => {
+    setReplyingTo(null);
+    closeEdit();
+    setEditContent(content);
+    setEditIsSpoiler(spoiler === 1);
+    open();
+  };
+  const editBox = (onSubmit: () => void) => (
+    <CommentBox
+      variant="reply"
+      textareaRef={editTextareaRef}
+      value={editContent}
+      onChange={setEditContent}
+      placeholder={t('comments.yourComment')}
+      label={t('comments.yourComment')}
+      spoiler={editIsSpoiler}
+      onSpoilerChange={setEditIsSpoiler}
+      submitLabel={t('common.save')}
+      onSubmit={onSubmit}
+      header={(
+        <div className="mb-2 flex justify-end">
+          <button type="button" onClick={closeEdit} className={cn(ACTION, 'text-[13px]')}>{t('common.cancel')}</button>
+        </div>
+      )}
+    />
+  );
 
   const replyBox = target && (
     <CommentBox
@@ -280,6 +319,8 @@ export const CommentRow = memo(function CommentRow({
         repliesExpanded={expanded}
         onToggleReplies={() => onToggleReplies(comment.id)}
         onReply={isAuthenticated ? () => toggleReplyBox(comment.username) : undefined}
+        onEdit={isMine(comment.profile_id) ? () => startEdit(comment.content, comment.is_spoiler, () => setEditingComment(comment.id)) : undefined}
+        editBox={editingComment === comment.id ? editBox(() => onEditComment(comment.id)) : undefined}
         onDelete={isAdmin || (profileId && profileId === comment.profile_id) ? () => onRequestDeleteComment(comment.id) : undefined}
         onReport={isAuthenticated && profileId !== comment.profile_id
           ? () => setReportModal({ targetType: 'comment', targetId: comment.id })
@@ -311,6 +352,8 @@ export const CommentRow = memo(function CommentRow({
                   reacted={reply.userReaction === true}
                   onReact={isAuthenticated ? () => onReaction('reply', reply.id) : undefined}
                   onReply={isAuthenticated ? () => toggleReplyBox(reply.username, reply.id) : undefined}
+                  onEdit={isMine(reply.profile_id) ? () => startEdit(reply.content, reply.is_spoiler, () => setEditingReply(reply.id)) : undefined}
+                  editBox={editingReply === reply.id ? editBox(() => onEditReply(reply.id, comment.id)) : undefined}
                   onDelete={isAdmin || (profileId && profileId === reply.profile_id) ? () => onRequestDeleteReply(reply.id, comment.id) : undefined}
                   onReport={isAuthenticated && profileId !== reply.profile_id
                     ? () => setReportModal({ targetType: 'reply', targetId: reply.id })

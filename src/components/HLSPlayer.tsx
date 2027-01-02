@@ -33,6 +33,7 @@ import {
 } from '../utils/nextContentPrefs';
 import { useTmdbImages } from '../hooks/useTmdbImages';
 import { useConfirm } from '../hooks/useConfirm';
+import { formatDuration } from '../utils/duration';
 import {
   deleteCommunitySegment,
   extractCommunityErrorCode,
@@ -1127,6 +1128,19 @@ interface EpisodeInfo {
   overview?: string;
   still_path?: string | null;
   vote_average?: number;
+  runtime?: number | null;
+}
+
+/** « Vu · 52 min · 18 févr. 2022 », comme dans le panneau des télés. */
+function EpisodeFacts({ episode, seen }: { episode: EpisodeInfo; seen: boolean }) {
+  const { t, i18n } = useTranslation();
+  const aired = episode.air_date ? new Date(`${episode.air_date}T12:00:00`) : null;
+  const facts = [
+    seen && t('details.watchedBtn'),
+    Boolean(episode.runtime) && formatDuration(episode.runtime ?? 0, i18n.language),
+    aired && !Number.isNaN(aired.getTime()) && new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' }).format(aired),
+  ].filter(Boolean);
+  return facts.length > 0 ? <p className="mt-0.5 text-xs text-white/70">{facts.join(' · ')}</p> : null;
 }
 
 interface Season {
@@ -13593,6 +13607,7 @@ const [, setIsBuffering] = useState(false);
                             ? getMaskedContent(episode.name, 'episodeNames', undefined, episode.episode_number)
                             : numberedEpisode(episode.episode_number, episode.name, t)}
                         </h5>
+                        <EpisodeFacts episode={episode} seen={isSeen(selectedSeasonNumber, episode.episode_number)} />
                       </div>
                     </button>
                   ))

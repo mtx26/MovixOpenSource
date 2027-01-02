@@ -364,8 +364,12 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  // Personne choisie dans les suggestions : son identifiant évite de retomber sur un homonyme.
+  const pickedPeopleRef = useRef<Partial<Record<'director' | 'actor', PersonSuggestion>>>({});
+
   // Function to select a person from suggestions
   const selectPerson = (person: PersonSuggestion, type: 'director' | 'actor') => {
+    pickedPeopleRef.current[type] = person;
     if (type === 'director') {
       setDirector(person.name);
       setDirectorSuggestions([]);
@@ -702,7 +706,8 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           let movieResults = [];
 
           // TV results
-          if (selectedType === 'all' || selectedType === 'tv') {
+          // TMDB ignore `with_people` pour les séries : elles ne seraient pas filtrées.
+          if (selectedType === 'tv' || (selectedType === 'all' && !baseSearchParams.with_people)) {
             const tvEndpoint = shouldUseDiscover ? 'discover/tv' : 'search/tv';
 
             // Pour discover/tv, on ajuste certains paramètres spécifiques
@@ -889,7 +894,10 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         let endpoint = 'search/multi';
         const params: any = selectedType === 'tv' ? tvParams : movieParams;
         if (!query && isGenreSearch) {
-          if (selectedType === 'all') {
+          // TMDB ignore `with_people` pour les séries : avec une personne, les films seulement.
+          if (selectedType === 'all' && baseParams.with_people) {
+            endpoint = 'discover/movie';
+          } else if (selectedType === 'all') {
             try {
               const [movieResponse, tvResponse, movieAltResults, tvAltResults] = await Promise.all([
                 axios.get(`https://api.themoviedb.org/3/discover/movie`, { params: movieParams }),
@@ -1013,7 +1021,10 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const peopleIds: number[] = [];
 
       // Search for director
-      if (directorName) {
+      const pickedDirector = pickedPeopleRef.current.director;
+      if (directorName && pickedDirector?.name === directorName) {
+        peopleIds.push(pickedDirector.id);
+      } else if (directorName) {
         const directorResponse = await axios.get(`https://api.themoviedb.org/3/search/person`, {
           params: {
             api_key: TMDB_API_KEY,
@@ -1032,7 +1043,10 @@ export const SearchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       // Search for actor
-      if (actorName) {
+      const pickedActor = pickedPeopleRef.current.actor;
+      if (actorName && pickedActor?.name === actorName) {
+        peopleIds.push(pickedActor.id);
+      } else if (actorName) {
         const actorResponse = await axios.get(`https://api.themoviedb.org/3/search/person`, {
           params: {
             api_key: TMDB_API_KEY,

@@ -661,6 +661,7 @@ export function useComments(contentType: 'movie' | 'tv', contentId: string) {
       setEditContent('');
     } catch (error) {
       console.error('Erreur lors de l\'édition du commentaire:', error);
+      toast.error((axios.isAxiosError(error) && error.response?.data?.error) || t('comments.editFailed'));
     }
   };
 
@@ -695,6 +696,7 @@ export function useComments(contentType: 'movie' | 'tv', contentId: string) {
       setEditContent('');
     } catch (error) {
       console.error('Erreur lors de l\'édition de la réponse:', error);
+      toast.error((axios.isAxiosError(error) && error.response?.data?.error) || t('comments.editFailed'));
     }
   };
 

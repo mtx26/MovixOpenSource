@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import type { SagaProgress } from '@/hooks/useSagaProgress';
 import { useTranslation } from 'react-i18next';
 import { Film } from 'lucide-react';
 import { PrefetchLink as Link } from '@/routing/PrefetchLink';
@@ -26,6 +27,8 @@ interface SagaCardProps extends SagaActionHandlers {
   isFavorite: boolean;
   /** Tactile ou écran étroit : les trois actions passent dans un menu « ⋯ ». */
   compactActions: boolean;
+  /** Ce que l'utilisateur a vu, film par film. */
+  films: SagaProgress['films'];
   /** Collection tout juste arrivée par le défilement : elle entre en fondu. */
   isNew?: boolean;
   className?: string;
@@ -88,6 +91,7 @@ export const SagaCard: React.FC<SagaCardProps> = React.memo(({
   onToggleFavorite,
   onAddToList,
   compactActions,
+  films,
   isNew = false,
   className,
 }) => {
@@ -105,9 +109,10 @@ export const SagaCard: React.FC<SagaCardProps> = React.memo(({
 
   const href = `/collection/${saga.id}`;
   const displayName = stripSagaSuffix(saga.name);
-  const filmCount = ageAllowedParts.filter((movie) => movie.poster_path).length;
+  const shownParts = ageAllowedParts.filter((movie) => movie.poster_path);
+  const watched = shownParts.filter((movie) => films.get(movie.id)?.status === 'watched').length;
   const years = getSagaYears(ageAllowedParts);
-  const meta = [t('collections.filmCount', { count: filmCount }), years].filter(Boolean).join(' · ');
+  const meta = [t('details.saga.seen', { watched, total: shownParts.length }), years].filter(Boolean).join(' · ');
   const overview = saga.overview || t('collections.discoverCollection');
   const entrance = isNew ? 'animate-card-enter motion-reduce:animate-none' : '';
 

@@ -131,7 +131,7 @@ export const readCatalogFilters = (params: URLSearchParams): CatalogFilters => {
 
   return {
     sort: SORT_VALUES.has(sort) ? sort : DEFAULT_CATALOG_FILTERS.sort,
-    year: readBoundedNumber(params.get('year'), DEFAULT_CATALOG_FILTERS.year, 1870, currentYear, true),
+    year: /^(19|20)\d0s$/.test(params.get('year') ?? '') ? params.get('year')! : readBoundedNumber(params.get('year'), DEFAULT_CATALOG_FILTERS.year, 1870, currentYear, true),
     rating: readBoundedNumber(params.get('rating'), DEFAULT_CATALOG_FILTERS.rating, 0, 10, false),
     votes: readBoundedNumber(params.get('votes'), DEFAULT_CATALOG_FILTERS.votes, 0, 100000, true),
     language: ISO_2_PATTERN.test(language) ? language.toLowerCase() : DEFAULT_CATALOG_FILTERS.language,
@@ -283,7 +283,14 @@ export const fetchProviderCatalog = async (
 
   const catalogGenre = getCatalogGenre(genre, mediaType);
   if (catalogGenre) params.with_genres = catalogGenre;
-  if (normalizedFilters.year) {
+  if (normalizedFilters.year.endsWith('s')) {
+    // Décennie, « 1990s ».
+    const first = Number(normalizedFilters.year.slice(0, 4));
+    const date = mediaType === 'movie' ? 'primary_release_date' : 'first_air_date';
+    const last = `${first + 9}-12-31`;
+    params[`${date}.gte`] = `${first}-01-01`;
+    params[`${date}.lte`] = last < today ? last : today;
+  } else if (normalizedFilters.year) {
     params[mediaType === 'movie' ? 'primary_release_year' : 'first_air_date_year'] = normalizedFilters.year;
   }
   if (normalizedFilters.rating) params['vote_average.gte'] = normalizedFilters.rating;

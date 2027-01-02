@@ -1,4 +1,6 @@
 import { DETAILS_GRID } from '@/components/details/layout';
+import { PAGES, ROWS } from '@/utils/catalogRows';
+import type { TitlesRequest } from '@/services/catalogRows';
 import { connectionAdvice } from '@/utils/connectionAdvice';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,11 +26,8 @@ import { ageCacheSuffix, getGenrePosterCandidates } from '../utils/tmdbList';
 
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
 
-const HERO = {
-  path: '/discover/movie',
-  type: 'movie',
-  params: { sort_by: 'popularity.desc', with_release_type: '2|3' },
-} as const;
+/** Bandeau : les titres de la première rangée, comme sur les applis. */
+const HERO = ROWS[PAGES.movies[0]] as TitlesRequest;
 
 const rowStyles = `
 .content-row-container {

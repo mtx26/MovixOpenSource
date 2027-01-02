@@ -1,5 +1,6 @@
 import { EmptyState } from '@/components/profile/ui';
 import { LoadFailure } from '@/components/LoadFailure';
+import { useSagaProgress, type SagaProgress } from '@/hooks/useSagaProgress';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Film, Search } from 'lucide-react';
@@ -40,6 +41,21 @@ interface Collection {
 type TmdbMovieRef = { id: number };
 type TmdbCollectionPart = Collection['parts'][number] & { adult?: boolean; genre_ids?: number[] };
 type TmdbCollectionData = Omit<Collection, 'parts'> & { parts?: TmdbCollectionPart[] };
+
+type SagaCardRenderer = (saga: Collection, index: number, films: SagaProgress['films']) => React.ReactNode;
+
+const SAGAS_PER_REQUEST = 10;
+
+function SagaCardGroup({ sagas, start, card }: { sagas: Collection[]; start: number; card: SagaCardRenderer }) {
+  const { films } = useSagaProgress(sagas.flatMap((saga) => (saga.parts ?? []).map((movie) => movie.id)));
+  return <>{sagas.map((saga, index) => card(saga, start + index, films))}</>;
+}
+
+/** Films vus demandés par groupe de sagas : faire défiler ne redemande pas les sagas déjà affichées. */
+function SagaCards({ sagas, card }: { sagas: Collection[]; card: SagaCardRenderer }) {
+  const starts = Array.from({ length: Math.ceil(sagas.length / SAGAS_PER_REQUEST) }, (_, group) => group * SAGAS_PER_REQUEST);
+  return <>{starts.map((start) => <SagaCardGroup key={start} sagas={sagas.slice(start, start + SAGAS_PER_REQUEST)} start={start} card={card} />)}</>;
+}
 
 const Collections: React.FC = () => {
   const { t } = useTranslation();
@@ -529,7 +545,7 @@ const Collections: React.FC = () => {
   // la liste populaire met sa première collection en grand.
   const renderCollections = (list: Collection[], popular: boolean) => (
     <div className={viewMode === 'list' ? SAGA_LIST_CLASS : SAGA_GRID_CLASS}>
-      {list.map((collection, index) => (
+      <SagaCards sagas={list} card={(collection, index, films) => (
         <SagaCard
           key={collection.id}
           saga={collection}
@@ -540,9 +556,10 @@ const Collections: React.FC = () => {
           onToggleFavorite={toggleFavorite}
           onAddToList={openAddToListMenu}
           compactActions={compactActions}
+          films={films}
           isNew={popular && newCollectionIds.has(collection.id)}
         />
-      ))}
+      )} />
       {popular && showLoadingCell && (
         <SagaLoadingCell mode={viewMode} label={t('collections.discovering')} />
       )}
