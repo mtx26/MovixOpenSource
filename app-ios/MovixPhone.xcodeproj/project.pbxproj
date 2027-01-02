@@ -16,6 +16,7 @@
 		7B2D00000000000000007A03 /* ProfileAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000007A04 /* ProfileAvatar.swift */; };
 		7B2D00000000000000007A01 /* CardMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000007A02 /* CardMenu.swift */; };
 		7B2D00000000000000000009 /* movix.user.js in Resources */ = {isa = PBXBuildFile; fileRef = 7B2D0000000000000000000A /* movix.user.js */; };
+		7B2D00000000000000007000 /* wrapped-score.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7B2D00000000000000007001 /* wrapped-score.mp3 */; };
 		7B2D0000000000000000000B /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7B2D0000000000000000000C /* Images.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -46,6 +47,7 @@
 		7B2D00000000000000007A04 /* ProfileAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ProfileAvatar.swift; path = "../app-tvos/MovixTV/UI/Account/ProfileAvatar.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000007A02 /* CardMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CardMenu.swift; path = "../app-tvos/MovixTV/UI/Components/CardMenu.swift"; sourceTree = SOURCE_ROOT; };
 		7B2D0000000000000000000A /* movix.user.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; name = movix.user.js; path = ../userscript/movix.user.js; sourceTree = SOURCE_ROOT; };
+		7B2D00000000000000007001 /* wrapped-score.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; name = "wrapped-score.mp3"; path = "../src/assets/wrapped/wrapped-score.mp3"; sourceTree = SOURCE_ROOT; };
 		7B2D0000000000000000000C /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = ../app/ios/Movix/Images.xcassets; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Config/Info.plist; sourceTree = SOURCE_ROOT; };
 		7B2D00000000000000000012 /* MovixPhone.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MovixPhone.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -211,6 +213,7 @@
 				7B2D00000000000000000029 /* Shared with Apple TV */,
 				7B2D00000000000000000011 /* Info.plist */,
 				7B2D0000000000000000000C /* Images.xcassets */,
+				7B2D00000000000000007001 /* wrapped-score.mp3 */,
 				7B2D0000000000000000000A /* movix.user.js */,
 				7B2D0000000000000000002A /* Products */,
 			);
@@ -371,6 +374,7 @@
 			files = (
 				7B2D00000000000000000009 /* movix.user.js in Resources */,
 				7B2D0000000000000000000B /* Images.xcassets in Resources */,
+				7B2D00000000000000007000 /* wrapped-score.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

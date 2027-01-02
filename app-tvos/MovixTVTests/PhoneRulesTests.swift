@@ -216,6 +216,21 @@ struct PhoneRulesTests {
         #expect(SubtitleStyle.hex(of: Color(red: 1, green: 0, blue: 0.5)) == "#ff0080")
     }
 
+    private func year(_ more: String) throws -> YearReview {
+        let titles = ["A", "B", "C"].enumerated().map { #"{"title":"\#($0.element)","type":"movie","minutes":\#(90 - $0.offset * 20),"tmdbId":\#($0.offset + 1)}"# }.joined(separator: ",")
+        return try JSONDecoder().decode(YearReview.self, from: Data(#"{"year":2026,"stats":{"totalMinutes":900,"uniqueTitles":9},"topContent":[\#(titles)]\#(more)}"#.utf8))
+    }
+
+    /// Récit de l'année : les pages du site, le quiz avant le classement.
+    @Test func yearStory() throws {
+        #expect(YearStory.scenes(try year("")) == [.intro, .time, .quiz, .top, .persona, .closing])
+        let full = try year(#","topGenres":[{"name":"Drame","percent":60},{"name":"Action","percent":20}],"listeningClock":[{"hour":20,"minutes":50},{"hour":9,"minutes":5}],"story":{"race":{"items":[{"title":"A","type":"movie","minutes":90},{"title":"B","type":"movie","minutes":70}],"months":[{"month":1,"minutes":[0,40.5]},{"month":2,"minutes":[10,10]},{"month":3,"minutes":[80,19.5]}]},"eras":[{"fromMonth":1,"toMonth":2,"kind":"genre","label":"Drame","share":30,"coverage":90}]}"#)
+        #expect(YearStory.scenes(full) == [.intro, .time, .genres, .rhythm, .quiz, .top, .race, .persona, .closing])
+        #expect(YearStory.leader(full.race)?.index == 0 && YearStory.leader(full.race)?.since == 3)
+        #expect(YearStory.part(full.clock) == .evening && YearStory.eras(full).isEmpty)
+        #expect(Set(YearStory.options(full.topContent).map(\.title)) == ["A", "B", "C"])
+    }
+
     /// Changer le délai garde le reste de l'alerte, et la réactive.
     @Test func alertDelay() throws {
         let raw = ReleaseAlerts.add(nil, movie: MediaItem(id: 9, type: .movie, title: "Film", posterPath: nil, backdropPath: nil, overview: "", rating: nil, year: nil),

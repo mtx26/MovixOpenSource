@@ -393,7 +393,7 @@ struct RequestScreen: View {
     }
 }
 
-/// Bilan de l'année.
+/// Bilan de l'année : le récit d'abord, puis les chiffres.
 struct YearScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
@@ -401,6 +401,7 @@ struct YearScreen: View {
     @State private var answer: YearAnswer?
     @State private var failed = false
     @State private var attempt = 0
+    @State private var numbers = false
 
     private struct Query: Hashable { var year: Int, attempt: Int, profile: String? }
 
@@ -408,6 +409,24 @@ struct YearScreen: View {
     private var years: [Int] { (YearAnswer.firstYear...max(YearAnswer.firstYear, Calendar.current.component(.year, from: Date()))).reversed() }
 
     var body: some View {
+        Group {
+            if let review = answer?.wrapped, !numbers { YearStoryView(review: review) { numbers = true } } else { page }
+        }
+        .task(id: Query(year: year, attempt: attempt, profile: model.accounts.account?.profileId)) {
+            (answer, failed) = (nil, false)
+            guard let account = model.accounts.account else { return }
+            do {
+                let found = try await model.accounts.api.yearReview(year, token: account.token, profileId: account.profileId)
+                if !Task.isCancelled { answer = found }
+            } catch {
+                guard !Task.isCancelled else { return }
+                model.accounts.leaveIfRevoked(error, token: account.token)
+                failed = true
+            }
+        }
+    }
+
+    private var page: some View {
         Page(title: "Mon année") {
             ChipRow { ForEach(years, id: \.self) { value in Chip(label: Text(verbatim: "\(value)"), selected: value == year) { year = value } } }
             VStack(alignment: .leading, spacing: 24) {
@@ -428,18 +447,6 @@ struct YearScreen: View {
                 }
             }
             .padding(.horizontal, Ink.side)
-        }
-        .task(id: Query(year: year, attempt: attempt, profile: model.accounts.account?.profileId)) {
-            (answer, failed) = (nil, false)
-            guard let account = model.accounts.account else { return }
-            do {
-                let found = try await model.accounts.api.yearReview(year, token: account.token, profileId: account.profileId)
-                if !Task.isCancelled { answer = found }
-            } catch {
-                guard !Task.isCancelled else { return }
-                model.accounts.leaveIfRevoked(error, token: account.token)
-                failed = true
-            }
         }
     }
 
@@ -470,6 +477,7 @@ struct YearScreen: View {
             Text(verbatim: Format.duration(minutes: review.stats.totalMinutes)).font(.system(size: 56, weight: .heavy)).foregroundStyle(Theme.accent).lineLimit(1).minimumScaleFactor(0.4)
             Text("regardées en \(String(review.year))").font(.headline).foregroundStyle(Ink.muted)
         }
+        Button { numbers = false } label: { Label("Revoir mon année", systemImage: "play.fill") }.buttonStyle(WideButtonStyle())
         TileGrid {
             number(Text(review.stats.uniqueTitles, format: .number), "Titres")
             if let days = review.stats.totalActiveDays { number(Text(days, format: .number), "Jours actifs") }

@@ -1692,6 +1692,376 @@
         }
       }
     },
+    "Ton Wrapped %@ est prêt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your %@ Wrapped is ready"
+          }
+        }
+      }
+    },
+    "Balaie ou touche pour avancer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Swipe or tap to move on"
+          }
+        }
+      }
+    },
+    "Ta voix sur Movix" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your voice on Movix"
+          }
+        }
+      }
+    },
+    "commentaires et réponses publiés" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "comments and replies posted"
+          }
+        }
+      }
+    },
+    "Le temps regardé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time watched"
+          }
+        }
+      }
+    },
+    "Tes genres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your genres"
+          }
+        }
+      }
+    },
+    "devant %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahead of %@"
+          }
+        }
+      }
+    },
+    "Au fil des mois" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Month by month"
+          }
+        }
+      }
+    },
+    "%@ regardées pendant ton mois le plus actif." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ watched during your busiest month."
+          }
+        }
+      }
+    },
+    "Les périodes de ton année" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The eras of your year"
+          }
+        }
+      }
+    },
+    "Le quiz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The quiz"
+          }
+        }
+      }
+    },
+    "Devine ton numéro 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guess your number one"
+          }
+        }
+      }
+    },
+    "Bien vu ! %@ est ton numéro 1, avec %@ enregistrées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You got it! %1$@ is your number one, with %2$@ recorded."
+          }
+        }
+      }
+    },
+    "C'était %@ : %@ enregistrées cette année." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was %1$@: %2$@ recorded this year."
+          }
+        }
+      }
+    },
+    "Ton top 5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your top 5"
+          }
+        }
+      }
+    },
+    "Ton numéro 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your number one"
+          }
+        }
+      }
+    },
+    "La course des titres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The title race"
+          }
+        }
+      }
+    },
+    "en tête depuis %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "in the lead since %@"
+          }
+        }
+      }
+    },
+    "Ta signature" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your signature"
+          }
+        }
+      }
+    },
+    "Ton image à partager" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your share image"
+          }
+        }
+      }
+    },
+    "Tous mes chiffres" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All my numbers"
+          }
+        }
+      }
+    },
+    "Revoir mon année" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replay my year"
+          }
+        }
+      }
+    },
+    "C'est ^[%lld jour](inflect: true) sans dormir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's ^[%lld day](inflect: true) without sleep."
+          }
+        }
+      }
+    },
+    "C'est ^[%lld film](inflect: true) de deux heures." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's ^[%lld two-hour movie](inflect: true)."
+          }
+        }
+      }
+    },
+    "C'est ^[%lld épisode](inflect: true) de sitcom." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's ^[%lld sitcom episode](inflect: true)."
+          }
+        }
+      }
+    },
+    "Le %@, tu as regardé %@. Ton record de l'année." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On %1$@, you watched %2$@. Your biggest day of the year."
+          }
+        }
+      }
+    },
+    "Ton rythme" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your rhythm"
+          }
+        }
+      }
+    },
+    "surtout le %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mostly on %@"
+          }
+        }
+      }
+    },
+    "Le matin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Morning"
+          }
+        }
+      }
+    },
+    "L'après-midi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afternoon"
+          }
+        }
+      }
+    },
+    "Le soir" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evening"
+          }
+        }
+      }
+    },
+    "La nuit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Night"
+          }
+        }
+      }
+    },
+    "Page %lld sur %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Couper la musique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute the music"
+          }
+        }
+      }
+    },
+    "Mettre la musique" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play the music"
+          }
+        }
+      }
+    },
+    "Image enregistrée dans Photos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image saved to Photos"
+          }
+        }
+      }
+    },
+    "L'image n'a pas pu être enregistrée." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image could not be saved."
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {
