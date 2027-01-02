@@ -54,13 +54,15 @@ export function pickTrailer<T extends DetailsVideo>(localized: readonly T[], eng
 
 const VIDEO_TYPE_KEYS: Record<string, string> = {
   Trailer: 'details.videoTrailer',
+  Teaser: 'details.videoTeaser',
   Clip: 'details.videoClip',
+  Featurette: 'details.videoFeaturette',
   'Behind the Scenes': 'details.videoBehindScenes',
 };
 
 /** Ligne sous une tuile vidéo : type traduit et langue (« Bande-annonce · FR »). */
 export function describeDetailsVideo(video: DetailsVideo, t: TFunction): string {
-  const type = video.type ? (VIDEO_TYPE_KEYS[video.type] ? t(VIDEO_TYPE_KEYS[video.type]) : video.type) : '';
+  const type = video.type ? t(VIDEO_TYPE_KEYS[video.type] ?? 'details.videoOther') : '';
   const language = video.iso_639_1 ? video.iso_639_1.toUpperCase() : '';
   return [type, language].filter(Boolean).join(' · ');
 }

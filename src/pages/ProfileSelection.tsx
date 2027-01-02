@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, Settings, Crown, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
+import { newProfileAvatar } from '@/data/avatars';
+import { profileSaveErrorKey } from '@/utils/profileSaveError';
 import { useParentalCode } from '../context/ParentalCodeContext';
 import { limitOf, loosens } from '../utils/parentalCode';
 import AvatarSelector from '../components/AvatarSelector';
@@ -63,8 +65,8 @@ const ProfileSelection: React.FC = () => {
       setIsSaving(true);
       try {
         if (await createProfile(newProfileName.trim(), selectedAvatar, newAgeRestriction)) handleCloseCreateModal();
-      } catch {
-        toast.error(t('profile.createFailed'));
+      } catch (error) {
+        toast.error(t(profileSaveErrorKey(error)));
       } finally {
         setIsSaving(false);
       }
@@ -164,7 +166,7 @@ const ProfileSelection: React.FC = () => {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   className="flex flex-col items-center cursor-pointer group"
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={() => { setSelectedAvatar(newProfileAvatar(profiles.map((profile) => profile.avatar))); setShowCreateModal(true); }}
                 >
                   <div className="w-20 h-20 xs:w-24 xs:h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 lg:w-36 lg:h-36 xl:w-40 xl:h-40 rounded-lg border-2 border-dashed border-gray-600 flex items-center justify-center group-hover:border-red-600 transition-colors">
                     <Plus className="w-6 h-6 xs:w-8 xs:h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 text-gray-400 group-hover:text-red-600 transition-colors" />

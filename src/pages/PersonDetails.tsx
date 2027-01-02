@@ -356,6 +356,10 @@ const PersonDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
             </DetailsSection>
           )}
 
+          {!isFiltering && allowedCredits.length === 0 && (
+            <DetailsSection><p className="text-sm text-white/60">{t('details.person.noTitles', { name: person.name })}</p></DetailsSection>
+          )}
+
           {allowedCredits.length > 0 && (
             <DetailsSection id={SECTION.filmography}>
               <DetailsSectionHeader title={t('details.filmography')} count={filmographyCount} />

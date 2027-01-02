@@ -9,6 +9,7 @@ import { Film, Layers, ListVideo, Monitor, Tv, X } from 'lucide-react';
 import { useAgeRestrictedContent } from '@/hooks/useAgeRestrictedContent';
 import { useAgeUnrestricted } from '@/hooks/useAgeUnrestricted';
 import { encodeId } from '@/utils/idEncoder';
+import { Spinner } from './ui';
 import { getWatchItemKey, getWatchItemTitle, isTmdbWatchItem, posterUrl } from './storage';
 import TvEpisodePanel from './TvEpisodePanel';
 import { IconButton, PosterTicket, ticketToneAt } from './ui';
@@ -86,7 +87,7 @@ export default function LibraryGrid({ items, listType, onRemove }: LibraryGridPr
     return dateFormat.format(time);
   };
 
-  if (isFiltering && visible.length === 0) return <p role="status" className="py-12 text-[15px] text-white/60">{t('common.loading')}</p>;
+  if (isFiltering && visible.length === 0) return <div className="flex justify-center py-12"><Spinner label={t('common.loading')} /></div>;
   if (hiddenByAge) return <p className="py-12 text-[15px] text-white/60">{t('ageBlocked.library')}</p>;
 
   return (

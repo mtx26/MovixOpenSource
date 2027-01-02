@@ -22,3 +22,16 @@ export const avatarCategories: Record<string, string[]> = {
 };
 
 export const predefinedAvatars: string[] = Object.values(avatarCategories).flat();
+
+/** Avatars proposés d'office à un nouveau profil, les mêmes que sur les applis. */
+const newProfileAvatars = [
+    '/avatars/pixar/pixar_avatar_1.png',
+    '/avatars/mickey/mickey_avatar_1.png',
+    '/avatars/pixar/pixar_avatar_2.png',
+    '/avatars/mickey/mickey_avatar_2.png',
+    '/avatars/pixar/pixar_avatar_3.png',
+];
+
+/** Premier avatar que les autres profils n'ont pas. */
+export const newProfileAvatar = (taken: readonly string[]): string =>
+    newProfileAvatars.find((avatar) => !taken.includes(avatar)) ?? newProfileAvatars[0];

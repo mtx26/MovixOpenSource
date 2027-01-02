@@ -984,7 +984,6 @@
     "errorLoadingData": "Erreur lors du chargement des données.",
     "errorLoadingMain": "Erreur lors du chargement des données principales.",
     "perEpisode": "épisode",
-    "filmsAndSeries": "{{count}} FILMS & SÉRIES",
     "forYou": "Pour toi"
   },
   "movies": {
@@ -1059,11 +1058,15 @@
     }
   },
   "details": {
+    "videoOther": "Vidéo",
+    "videoFeaturette": "Bonus",
+    "videoTeaser": "Teaser",
     "markSeenUpToFailed": "Une saison n'a pas pu être chargée. Rien n'a été marqué.",
     "markSeenUpTo": "Marquer vu jusqu'ici",
     "unmarkSeasonSeen": "Marquer la saison comme non vue",
     "markSeasonSeen": "Marquer la saison comme vue",
     "person": {
+      "noTitles": "Aucun film ni aucune série à montrer pour {{name}}.",
       "about": "À propos",
       "knownFor": "Connu pour",
       "knownFor_female": "Connue pour",
@@ -2227,7 +2230,7 @@
     "noDescription": "Pas de description disponible.",
     "loadingEpisodes": "Chargement des épisodes...",
     "airplayError": "Erreur lors du lancement AirPlay",
-    "videoCodecUnsupported": "Ton appareil ne sait pas afficher l'image de cette source (codec non pris en charge). Essaie une autre source.",
+    "videoCodecUnsupported": "Cet appareil ne sait pas lire cette source, essai de la suivante…",
     "castError": "Erreur lors du cast",
     "seasonN": "Saison {{n}}",
     "episodeN": "Épisode {{n}}",
@@ -2396,7 +2399,7 @@
         "movieTitle": "Ce film n’est pas encore sorti",
         "episodeDesc": "Il sort le {{date}}. Aucun lecteur ne l’a encore : reviens à ce moment-là.",
         "episodeDescNoDate": "Aucun lecteur ne l’a encore : reviens quand il sera sorti.",
-        "cta": "Essayer quand même",
+        "cta": "Continuer quand même",
         "ctaSub": "lecteurs"
       }
     },
@@ -2766,6 +2769,8 @@
     "removed": "Code parental retiré"
   },
   "profile": {
+    "changeSilent": "Le serveur Movix ne répond pas. Rien n'a changé : réessaie dans un instant.",
+    "changeRefused": "Le serveur a refusé ces changements : nom non accepté, ou profil supprimé entre-temps. Rien n'a changé.",
     "followsProfile": "Reprise, historique et « À voir » suivent le profil choisi.",
     "create": "Créer le profil",
     "title": "Profil",
@@ -2816,7 +2821,6 @@
     "connectedUser": "Utilisateur Connecté",
     "deleteCurrent": "Le profil en cours d'utilisation ne peut pas être supprimé : passe d'abord sur un autre profil.",
     "loadFailed": "Le serveur Movix ne répond pas. Vérifie la connexion.",
-    "createFailed": "Le profil n'a pas été créé. Réessaie dans un instant.",
     "deleteFailed": "Le profil n'a pas été supprimé. Réessaie dans un instant.",
     "serverSilent": "Le serveur Movix ne répond pas. Réessaie dans un instant.",
     "loadingProfiles": "Chargement des profils…",
@@ -4627,6 +4631,9 @@
     "suggestionType": "Type de suggestion"
   },
   "suggestionPage": {
+    "changeAnswers": "Change une réponse, puis réessaie.",
+    "unreachable": "Catalogue injoignable",
+    "nothingFound": "Aucune suggestion trouvée",
     "findYourNext": "Trouve ta prochaine",
     "obsession": "obsession",
     "letUsGuide": "Laisse-nous te guider vers ton prochain coup de cœur cinématographique.",
@@ -4639,7 +4646,7 @@
     "getSuggestion": "Obtenir ma suggestion",
     "searchingPerfect": "Recherche de la suggestion parfaite...",
     "noSummary": "Aucun résumé disponible",
-    "viewDetails": "Voir les détails",
+    "viewDetails": "Voir la fiche",
     "anotherSuggestion": "Autre suggestion",
     "popular": "Populaire",
     "questionType": "Quel type de contenu cherches-tu ?",
@@ -4694,13 +4701,13 @@
       "genres": "Quels genres t'attirent ?",
       "duration": "Quelle durée préfères-tu ?",
       "durationAny": "Peu importe",
-      "durationShort": "Court (< 1h30)",
-      "durationMedium": "Moyen (1h30 - 2h)",
-      "durationLong": "Long (> 2h)",
+      "durationShort": "Court (moins d'1 h 30)",
+      "durationMedium": "Moyen (1 h 30 à 2 h)",
+      "durationLong": "Long (plus de 2 h)",
       "durationSeries": "Série",
       "era": "De quelle époque ?",
-      "eraRecent": "Très récent (2020+)",
-      "eraModern": "Moderne (2010s)",
+      "eraRecent": "Très récent (depuis 2020)",
+      "eraModern": "Moderne (années 2010)",
       "era2000s": "Années 2000",
       "era90s": "Années 90",
       "era80s": "Années 80",
@@ -6777,8 +6784,8 @@
   "debrid": {
     "title": "Débrideur",
     "subtitle": "Débride tes liens premium en un clic grâce à ton accès VIP",
-    "subtitlePrefix": "Débride tes liens",
-    "subtitleSuffix": "en un clic grâce à ton accès VIP",
+    "subtitlePrefix": "Transforme un lien",
+    "subtitleSuffix": "en téléchargement direct.",
     "backToHome": "Retour à l'accueil",
     "vipRequired": "Fonctionnalité VIP",
     "vipRequiredDesc": "Le débrideur est une fonctionnalité exclusive réservée aux membres VIP. Débloque l'accès pour télécharger sans limite et sans attente.",
@@ -6801,8 +6808,8 @@
     "removeFromHistory": "Supprimer de l'historique",
     "selected": "Actif",
     "providersLoading": "Chargement des débrideurs…",
-    "providersLoadFailed": "Impossible de charger les débrideurs. Recharge la page pour réessayer.",
-    "noProviders": "Aucun débrideur n’est activé pour le moment.",
+    "providersLoadFailed": "Le serveur Movix ne répond pas. Vérifie ta connexion, puis réessaie.",
+    "noProviders": "Aucun débrideur n'est disponible pour le moment.",
     "providerUnavailable": "Ce débrideur est désactivé. Choisis un débrideur disponible.",
     "debridrNotice": "Le lien est envoyé à DebridR afin de générer son URL de téléchargement. DebridR peut appliquer ses propres limites et disponibilités par hébergeur.",
     "providers": {

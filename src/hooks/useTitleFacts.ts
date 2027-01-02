@@ -9,7 +9,7 @@ const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY || '';
 
 interface Details {
   runtime?: number | null;
-  genres?: Array<{ name: string }>;
+  genres?: Array<{ id: number; name: string }>;
   seasons?: Array<{ season_number: number; air_date?: string | null }>;
 }
 
@@ -45,6 +45,6 @@ export function useTitleFacts(type: 'movie' | 'tv', id: number, enabled: boolean
   const length = type === 'tv'
     ? seasons > 0 && t('details.seasonsCount', { count: seasons })
     : Boolean(details.runtime) && formatDuration(details.runtime ?? 0, i18n.language);
-  const genres = (details.genres ?? []).slice(0, type === 'movie' ? 3 : 2).map(({ name }) => name).join(', ');
+  const genres = (details.genres ?? []).slice(0, type === 'movie' ? 3 : 2).map(({ id, name }) => t(`genres.id_${id}`, name)).join(', ');
   return [length, genres].filter((fact): fact is string => Boolean(fact));
 }

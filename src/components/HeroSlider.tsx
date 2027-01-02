@@ -452,13 +452,13 @@ const HeroSliderInner: React.FC<HeroSliderInnerProps> = ({ items, promos }) => {
                           {year}
                         </span>
                       )}
-                      <HeroFacts item={item} enabled={isActive} />
                       {rating && (
                         <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-yellow-500/25 border border-yellow-500/30 text-yellow-300 text-[10px] sm:text-xs font-semibold">
                           <Star className="w-3 h-3 fill-current" />
                           {rating}
                         </span>
                       )}
+                      <HeroFacts item={item} enabled={isActive} />
                     </div>
 
                     {/* Title or logo */}

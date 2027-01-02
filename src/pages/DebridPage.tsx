@@ -167,6 +167,7 @@ const DebridPage: React.FC = () => {
   const [providerOptions, setProviderOptions] = useState<DebridProvider[]>([]);
   const [isLoadingProviders, setIsLoadingProviders] = useState(true);
   const [providersLoadFailed, setProvidersLoadFailed] = useState(false);
+  const [providersAttempt, setProvidersAttempt] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<DebridResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -197,7 +198,7 @@ const DebridPage: React.FC = () => {
         if (!controller.signal.aborted) setIsLoadingProviders(false);
       });
     return () => controller.abort();
-  }, [isVip]);
+  }, [isVip, providersAttempt]);
 
   const handleDebrid = useCallback(async (linkToDebrid?: string, providerOverride?: DebridProvider) => {
     const targetUrl = (linkToDebrid || url).trim();
@@ -365,6 +366,9 @@ const DebridPage: React.FC = () => {
                     <p role="status" className="text-sm text-white/50">
                       {t(providersLoadFailed ? 'debrid.providersLoadFailed' : 'debrid.noProviders')}
                     </p>
+                  )}
+                  {!isLoadingProviders && providersLoadFailed && (
+                    <Button type="button" variant="secondary" className="w-fit" onClick={() => setProvidersAttempt((n) => n + 1)}>{t('common.retry')}</Button>
                   )}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {providerOptions.map((option) => {

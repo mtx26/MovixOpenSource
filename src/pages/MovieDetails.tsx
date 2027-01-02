@@ -353,10 +353,12 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               >
                 {primaryAction.label}
               </DetailsButton>
-              <div className={`grid gap-2.5 md:contents ${showDownload ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                <DetailsButton icon={<Video aria-hidden="true" />} onClick={() => trailerModal.open()} disabled={!trailerVideoId}>
-                  {t('details.bandeAnnonce')}
-                </DetailsButton>
+              <div className={`grid gap-2.5 md:contents ${showDownload && trailerVideoId ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {trailerVideoId && (
+                  <DetailsButton icon={<Video aria-hidden="true" />} onClick={() => trailerModal.open()}>
+                    {t('details.bandeAnnonce')}
+                  </DetailsButton>
+                )}
                 {showDownload && (
                   <DetailsButton icon={<Download aria-hidden="true" />} onClick={() => navigate(`/download/movie/${id}`)}>
                     {t('details.downloadBtn')}

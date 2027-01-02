@@ -999,6 +999,8 @@ const LiveTV: React.FC = () => {
 
     // 3. Translate known category keywords
     const lowerName = name.toLowerCase();
+    // « Séries & Films » n'est pas « Cinéma », une autre liste du même serveur.
+    if (/s[ée]rie/.test(lowerName)) return name;
     if (lowerName.includes('g\u00e9n\u00e9raliste') || lowerName.includes('generalist')) return t('liveTV.catGeneraliste');
     if (lowerName.includes('cin\u00e9ma') || lowerName.includes('cinema') || lowerName.includes('film')) return t('liveTV.catCinema');
     if (lowerName.includes('sport') || lowerName.includes('foot')) return t('liveTV.catSport');
@@ -1123,10 +1125,6 @@ const LiveTV: React.FC = () => {
     const source = channelSource(channel);
     const isMatch = isTimedEventChannel(channel);
     const isNorthlive = source === 'northlive';
-    const isVavoo = source === 'vavoo';
-    const vavooServers = Array.from(new Set(
-      channel._vavooVariants?.map((variant) => variant.server).filter(Boolean) || []
-    ));
     const isEventCard = isMatch;
     // Northlive remains name-only; VAVOO displays its enriched poster when present.
     // Les matchs suivent la même règle : ni affiche, ni logo de ligue ou
@@ -1197,14 +1195,6 @@ const LiveTV: React.FC = () => {
                 <>
                    <Tv className="w-6 h-6 mb-1 text-white opacity-10" />
                    <h3 className="text-xs font-medium text-white/60 line-clamp-2 leading-tight">{channel.name}</h3>
-                   {isVavoo && channel._vavooVariants && channel._vavooVariants.length > 1 && vavooServers.length > 0 && (
-                     <div className="mt-1.5 flex max-w-full items-center gap-1 rounded-full border border-white/[0.06] bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-white/35">
-                       <Wifi className="h-3 w-3 shrink-0 text-white opacity-35" />
-                       <span className="truncate">
-                         {t('liveTV.vavooServers')}: {vavooServers.join(' · ')}
-                       </span>
-                     </div>
-                   )}
                  </>
                )}
             </div>

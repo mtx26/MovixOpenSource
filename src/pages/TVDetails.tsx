@@ -705,10 +705,12 @@ const TVDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
               >
                 {primaryAction.label}
               </DetailsButton>
-              <div className={`grid gap-2.5 md:contents ${showDownload ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                <DetailsButton icon={<Video aria-hidden="true" />} onClick={() => trailerModal.open()} disabled={!media.trailer}>
-                  {t('details.bandeAnnonce')}
-                </DetailsButton>
+              <div className={`grid gap-2.5 md:contents ${showDownload && media.trailer ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {media.trailer && (
+                  <DetailsButton icon={<Video aria-hidden="true" />} onClick={() => trailerModal.open()}>
+                    {t('details.bandeAnnonce')}
+                  </DetailsButton>
+                )}
                 {showDownload && (
                   <DetailsButton icon={<Download aria-hidden="true" />} onClick={() => navigate(`/download/tv/${tvShow.id}`)}>
                     {t('details.downloadBtn')}

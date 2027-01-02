@@ -363,6 +363,8 @@ const hasNonStandardPort = (_url: string): boolean => {
 // Constante pour le serveur proxy embed
 const VAVOO_USER_AGENT = 'VAVOO/2.6';
 const VAVOO_VARIANT_TIMEOUT_MS = 12_000;
+/** Commandes cachées après 5 s, comme le lecteur de films et les télés. */
+const CONTROLS_HIDE_MS = 5000;
 
 const buildProxyHeadersForStream = (stream?: Stream, forceVavooUserAgent = false): Record<string, string> => {
     const headers: Record<string, string> = {};
@@ -1783,13 +1785,12 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
         clearControlsTimeout();
         if (!isPlaying || showSettings || userPausedRef.current) return;
 
-        const hideDelay = isFullscreen ? 2500 : 3000;
         controlsTimeoutRef.current = setTimeout(() => {
             if (isPlaying && !showSettings && !userPausedRef.current) {
                 setShowControls(false);
             }
-        }, hideDelay);
-    }, [clearControlsTimeout, isFullscreen, isPlaying, showSettings]);
+        }, CONTROLS_HIDE_MS);
+    }, [clearControlsTimeout, isPlaying, showSettings]);
 
     useEffect(() => {
         if (showControls) {
@@ -2091,12 +2092,6 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
     }, [volume, onClose, showSettings, showChannels, handleMouseMove, channels, channelId, onPick]);
 
     const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
-    const shouldShowPausedOverlay =
-        hasActiveStream &&
-        isUserPaused &&
-        !isLoading &&
-        !error &&
-        !isEmbedStream;
     const playPauseButtonLabel = isPlaying ? t('watch.pause') : t('watch.play');
     const shouldHideCursor =
         !isEmbedStream &&
@@ -2247,42 +2242,6 @@ const LiveTVPlayer = <T extends PlaylistChannel>({
                     onClick={handleVideoClick}
                 />
             )}
-
-            {/* Center play button (large tap target for mobile) */}
-            <AnimatePresence>
-                {shouldShowPausedOverlay && (
-                    <motion.div
-                        key="livetv-pause-overlay"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2, ease: 'easeOut' }}
-                        className="absolute inset-0 z-10 flex items-center justify-center bg-black/20 pointer-events-none"
-                    >
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.88, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.92, y: 14 }}
-                            transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                            className="pointer-events-auto flex flex-col items-center gap-3 rounded-[30px] border border-white/15 bg-black/80 px-6 py-5 shadow-2xl"
-                        >
-                            <div className="rounded-full border border-white/10 bg-white/10 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.24em] text-red-300">
-                                {t('watch.paused')}
-                            </div>
-                            <motion.button
-                                onClick={(e) => { e.stopPropagation(); togglePlay(e); }}
-                                whileHover={{ scale: 1.06 }}
-                                whileTap={{ scale: 0.96 }}
-                                transition={{ duration: 0.18, ease: 'easeOut' }}
-                                className="flex h-16 w-16 items-center justify-center rounded-full bg-red-600 text-white shadow-xl transition-colors hover:bg-red-700 md:h-20 md:w-20"
-                            >
-                                <Play size={32} className="ml-1" fill="currentColor" />
-                            </motion.button>
-                            <p className="text-sm text-white/75">{channelName}</p>
-                        </motion.div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
 
             {/* Loading overlay */}
             <AnimatePresence>

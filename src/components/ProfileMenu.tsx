@@ -247,10 +247,14 @@ const ProfileMenu: React.FC = () => {
 
   useSheetScrollLock(isOpen && !isDesktopNav, scrollerRef);
 
+  const askLogout = async () => {
+    // Se déconnecter fait sortir de la limite d'âge : le code d'abord, puis la question, comme sur les télés.
+    if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
+    setConfirmingLogout(true);
+  };
+
   const handleLogout = async () => {
     setConfirmingLogout(false);
-    // Se déconnecter fait sortir de la limite d'âge : même règle que les télés.
-    if (hasCode && loosens(limitOf(currentProfile), 0) && await askCode() === null) return;
     await sendPendingSync();
     const sessionId = localStorage.getItem('session_id');
     const token = localStorage.getItem('auth_token');
@@ -409,7 +413,7 @@ const ProfileMenu: React.FC = () => {
       )}
 
       <div data-sheet-item className="px-1 pb-1 pt-2">
-          <LiquidButton onClick={() => { close(); setConfirmingLogout(true); }}>
+          <LiquidButton onClick={() => { close(); void askLogout(); }}>
             <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{t('auth.logout')}</span>
           </LiquidButton>

@@ -59,6 +59,7 @@ const TVShows = () => {
     { id: 10766, route: genreSearchHref('tv', 10766) },
     { id: 10767, route: genreSearchHref('tv', 10767) },
     { id: 10768, route: genreSearchHref('tv', 10768) },
+    { id: 37, route: genreSearchHref('tv', 37) },
   ]);
 
   // Track page visit for Movix Wrapped

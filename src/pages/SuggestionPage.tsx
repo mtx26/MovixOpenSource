@@ -10,7 +10,8 @@ import { useAgeRestrictedContent } from '../hooks/useAgeRestrictedContent';
 import { filterContentByAge } from '../utils/contentAgeFilter';
 import { encodeId } from '../utils/idEncoder';
 import { questions, suggestionSearches } from '../utils/suggestionQuiz';
-import { ArrowLeft, Shuffle, ClipboardList, Sparkles, RefreshCw, ArrowRight, Star, Users, Calendar, Film, Tv, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Shuffle, ClipboardList, Sparkles, RefreshCw, ArrowRight, Star, Users, Calendar, Film, Tv, ChevronLeft, ChevronRight, WifiOff } from 'lucide-react';
+import { EmptyState } from '@/components/profile/ui';
 import { getTmdbLanguage } from '../i18n';
 import { SquareBackground } from '../components/ui/square-background';
 import BlurText from '../components/ui/blur-text';
@@ -29,6 +30,7 @@ const SuggestionPage: React.FC = () => {
   const pickedList = useMemo(() => (picked ? [picked] : []), [picked]);
   const suggestion = useAgeRestrictedContent<any>(pickedList).items[0] ?? null;
   const [loading, setLoading] = useState(false);
+  const [failure, setFailure] = useState<'empty' | 'network' | null>(null);
   // We'll fetch genres for the UI display
   const [, setGenreCache] = useState<Record<number, string>>({});
   
@@ -127,6 +129,7 @@ const SuggestionPage: React.FC = () => {
 
   const fetchRandomSuggestion = async (isTV = false) => {
     setLoading(true);
+    setFailure(null);
     try {
       let validContentFound = false;
       let attempts = 0;
@@ -197,10 +200,13 @@ const SuggestionPage: React.FC = () => {
             ...detailsResponse.data,
             media_type: mediaType
           });
+        } else {
+          setFailure('empty');
         }
       }
     } catch (error) {
       console.error('Error fetching random suggestion:', error);
+      setFailure('network');
     } finally {
       setLoading(false);
     }
@@ -208,6 +214,7 @@ const SuggestionPage: React.FC = () => {
 
   const fetchBasedOnPreferences = async () => {
     setLoading(true);
+    setFailure(null);
     const searches = suggestionSearches(answers);
     try {
       for (const { type, page, params } of searches) {
@@ -317,6 +324,7 @@ const SuggestionPage: React.FC = () => {
     setCurrentQuestion(0);
     setAnswers({});
     setSuggestion(null);
+    setFailure(null);
     setMode('initial');
     setPreviousSuggestions(new Set());
   };
@@ -409,7 +417,20 @@ const SuggestionPage: React.FC = () => {
           </motion.div>
         )}
 
-        {mode === 'questionnaire' && !suggestion && !loading && (
+        {mode !== 'initial' && !suggestion && !loading && failure && (
+          <div role="alert">
+            <EmptyState
+              icon={failure === 'network' ? <WifiOff /> : <Film />}
+              title={t(failure === 'network' ? 'suggestionPage.unreachable' : 'suggestionPage.nothingFound')}
+              description={failure === 'network' ? t('errors.checkConnection') : mode === 'questionnaire' ? t('suggestionPage.changeAnswers') : undefined}
+              action={failure === 'empty' && mode === 'questionnaire'
+                ? { label: t('common.back'), onClick: () => setFailure(null) }
+                : { label: t('common.retry'), onClick: () => void (mode === 'random' ? fetchRandomSuggestion() : fetchBasedOnPreferences()) }}
+            />
+          </div>
+        )}
+
+        {mode === 'questionnaire' && !suggestion && !loading && !failure && (
           <motion.div 
             key={`question-${currentQuestion}`}
             initial={{ x: direction === 'forward' ? 100 : -100, opacity: 0 }}

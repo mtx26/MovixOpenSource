@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { useProfile } from '../context/ProfileContext';
+import { newProfileAvatar } from '@/data/avatars';
+import { profileSaveErrorKey } from '@/utils/profileSaveError';
 import { useParentalCode } from '../context/ParentalCodeContext';
 import { manageLocked } from '../utils/parentalCode';
 import AvatarSelector from '../components/AvatarSelector';
@@ -84,7 +86,7 @@ const ProfileManagementPage: React.FC = () => {
     setIsCreating(true);
     setEditingProfileId(null);
     setModalName('');
-    setModalAvatar('');
+    setModalAvatar(newProfileAvatar(profiles.map((profile) => profile.avatar)));
     setModalAgeRestriction(0);
     setShowModal(true);
   };
@@ -110,10 +112,8 @@ const ProfileManagementPage: React.FC = () => {
       } else if (editingProfileId && modalName.trim()) {
         if (await updateProfile(editingProfileId, { name: modalName.trim(), avatar: modalAvatar, ageRestriction: modalAgeRestriction })) handleCloseModal();
       }
-    } catch {
-      toast.error(isCreating
-        ? t('profile.createFailed')
-        : t('profilePage.header.saveError', 'Impossible d’enregistrer pour l’instant. Réessaie dans un moment.'));
+    } catch (error) {
+      toast.error(t(profileSaveErrorKey(error)));
     } finally {
       setIsSaving(false);
     }
