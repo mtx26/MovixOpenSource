@@ -9,11 +9,13 @@ import * as nav from '../lib/nav';
 import * as parental from '../lib/parental';
 import { PAGES, ROWS } from '../lib/rows';
 import { antiSpoiler, setAntiSpoiler, toggleAntiSpoiler } from '../lib/spoiler';
+import { siteNow } from '../lib/service';
 import * as store from '../lib/store';
 import { checkKey, image, list } from '../lib/tmdb';
 import { Age, bgImage, Button, Chip, F, Field, Icon, useLoad } from '../ui/parts';
 import { homeChoices, homeRows } from './browse';
 import { PROBLEMS, retryWithCode, withCode } from './code';
+import { qr } from './account';
 import { UpdateRow } from './update';
 
 const Head = ({ title, body }: { title: string; body?: string }) => (
@@ -491,6 +493,29 @@ const Language = () => (
     />
   </Scroll>
 );
+/** Ce qui ne se règle que sur le site. */
+const More = () => {
+  const a = account.account();
+  const page = `${siteNow() || 'movix.online'}/settings`;
+  return (
+    <Scroll>
+      <Head title={t('settings_more')} body={t('settings_more_body')} />
+      <div class="more2">
+        <div>
+          <div class="qr" dangerouslySetInnerHTML={{ __html: qr(`https://${page}`) }} />
+          <div class="mts">{page}</div>
+        </div>
+        <div>
+          <div class="nmb">{t('settings_more_tv')}</div>
+          <p class="body">{t('settings_more_tv_body')}</p>
+          <div class="nmb">{t('settings_more_account')}</div>
+          <p class="body">{t('settings_more_account_body')}</p>
+          <p class="mt">{a ? t('settings_more_profile', a.name) : t('settings_more_link')}</p>
+        </div>
+      </div>
+    </Scroll>
+  );
+};
 const About = () => (
   <Scroll>
     <Head title={t('settings_about')} body={t('settings_version', __VERSION__)} />
@@ -508,7 +533,7 @@ const Update = () => (
 
 const TABS: Array<[string, () => any]> = [
   ['settings_account_title', Account], ['kids_title', Kids], ['settings_section_subtitles', Subtitles], ['settings_section_home', Home],
-  ['settings_section_rail', RailPane], ['settings_section_playback', Playback], ['settings_vip_title', VipPane], ['settings_tmdb_title', TmdbPane], ['settings_language', Language], ['update_title', Update], ['settings_about', About],
+  ['settings_section_rail', RailPane], ['settings_section_playback', Playback], ['settings_vip_title', VipPane], ['settings_tmdb_title', TmdbPane], ['settings_language', Language], ['update_title', Update], ['settings_more', More], ['settings_about', About],
 ];
 
 export function SettingsScreen() {

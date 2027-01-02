@@ -25,15 +25,22 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,14 +58,18 @@ import com.movix.tv.data.tmdb.MediaItem
 import com.movix.tv.data.tmdb.MediaType
 import com.movix.tv.data.tmdb.TmdbImage
 import com.movix.tv.ui.components.Loading
+import com.movix.tv.ui.components.PillButton
 import com.movix.tv.ui.components.PosterCard
 import com.movix.tv.ui.components.ProgressLine
+import com.movix.tv.ui.components.SagaMark
 import com.movix.tv.ui.components.TabPill
 import com.movix.tv.ui.components.lengthText
 import com.movix.tv.ui.home.ContentStart
 import com.movix.tv.ui.home.genreLabel
+import com.movix.tv.ui.person.requestFocusSoon
 import com.movix.tv.ui.theme.MovixColors
 import com.movix.tv.ui.theme.MovixType
+import kotlinx.coroutines.launch
 import java.time.Month
 import java.time.format.TextStyle
 
@@ -111,18 +122,37 @@ fun YearScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier =
     val values by container.store.values.collectAsStateWithLifecycle()
     val focus = rememberReturnFocus()
     val load = account?.let { a -> rememberLoad("year", openedAt, year, a.profileId) { container.asMember { container.members.year(a, year) } } }
-    LazyColumn(modifier, contentPadding = PaddingValues(bottom = 48.dp)) {
+    val answer = load?.value
+    val scope = rememberCoroutineScope()
+    val quizId = "${account?.profileId}:$year"
+    // Lu à l'arrivée du bilan : la réponse reste à l'écran après le choix, qui la marque faite.
+    var quiz by remember(answer) { mutableStateOf(answer?.review?.quiz.orEmpty().isNotEmpty() && quizId !in values[TvKeys.YEAR_QUIZ].orEmpty().lines()) }
+    var picked by remember(answer) { mutableStateOf<Int?>(null) }
+    val quizDone = { scope.launch { container.store.update(TvKeys.YEAR_QUIZ) { (it.orEmpty().lines().filter(String::isNotEmpty) + quizId).distinct().joinToString("\n") } }; Unit }
+    val list = rememberLazyListState()
+    // Le bouton est parti avec la devinette : la sélection revient sur l'année choisie.
+    fun endQuiz() {
+        quizDone()
+        quiz = false
+        scope.launch {
+            list.scrollToItem(0)
+            focus.first.requestFocusSoon { focus.restoreKey == "$year" }
+        }
+    }
+    LazyColumn(modifier, list, contentPadding = PaddingValues(bottom = 48.dp)) {
         item(key = "title") { PageTitle(stringResource(R.string.year_title)) }
         item(key = "years") {
             Strip(6.dp, inset = ContentStart - 12.dp, modifier = Modifier.padding(top = 8.dp), vertical = 0.dp) {
                 items(YearReview.years(), key = { it }) { y -> TabPill("$y", y == year, { year = y }, modifier = focus.at("$y", default = y == year)) }
             }
         }
-        val answer = load?.value
         when {
             load == null -> item(key = "none") { Note(stringResource(R.string.year_none)) }
             load.failed -> item(key = "failed") { Failed(R.string.year_error, load.retry, movix = true) }
             answer == null -> item(key = "loading") { Loading() }
+            answer.review != null && quiz -> item(key = "quiz") {
+                Quiz(answer.review, picked, { picked = it; quizDone() }, ::endQuiz, focus.at("quiz"))
+            }
             answer.review != null -> review(answer.review, year, focus, onOpen)
             values[TvKeys.DATA_COLLECTION] == "false" -> item(key = "off") {
                 Column(Modifier.padding(start = ContentStart, top = 30.dp)) {
@@ -146,6 +176,44 @@ fun YearScreen(openedAt: Long, onOpen: (MediaItem) -> Unit, modifier: Modifier =
                 }
             }
         }
+    }
+}
+
+/** Devine ton numéro 1, avant le bilan. */
+@Composable
+private fun Quiz(r: YearReview, picked: Int?, onPick: (Int) -> Unit, onEnd: () -> Unit, button: Modifier) {
+    val context = LocalContext.current
+    val done = remember { FocusRequester() }
+    LaunchedEffect(picked) { if (picked != null) runCatching { done.requestFocus() } }
+    Column(Modifier.padding(start = ContentStart, end = 48.dp, top = 18.dp)) {
+        val heading = MovixType.Panel.copy(fontSize = 19.sp)
+        if (picked == null) {
+            Text(stringResource(R.string.year_quiz_kicker), style = MovixType.Meta, modifier = Modifier.padding(bottom = 4.dp))
+            Text(stringResource(R.string.year_quiz_title), style = heading)
+            Text(stringResource(R.string.year_quiz_body), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp))
+        } else {
+            val first = r.top[0]
+            Text(stringResource(if (picked == 0) R.string.year_quiz_right else R.string.year_quiz_wrong), style = heading)
+            Text(stringResource(if (picked == 0) R.string.year_quiz_right_body else R.string.year_quiz_wrong_body, first.item.title, context.time(first.minutes)), style = MovixType.Body, modifier = Modifier.padding(top = 8.dp))
+        }
+        Row(Modifier.padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            r.quiz.forEach { n ->
+                val item = r.top[n].item
+                Column(Modifier.width(130.dp).alpha(if (picked != null && n != 0) 0.45f else 1f)) {
+                    PosterCard(
+                        TmdbImage.poster(item.posterPath), { if (picked == null) onPick(n) }, {}, title = item.title, width = 130.dp,
+                        corner = when {
+                            picked == null -> null
+                            n == 0 -> ({ SagaMark(R.string.year_quiz_first) })
+                            n == picked -> ({ SagaMark(R.string.year_quiz_missed, MovixColors.Ink.copy(alpha = 0.85f)) })
+                            else -> null
+                        },
+                    )
+                    Text(item.title, style = MovixType.CardTitle, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
+                }
+            }
+        }
+        PillButton(stringResource(if (picked == null) R.string.year_quiz_skip else R.string.year_quiz_done), onEnd, Modifier.padding(top = 18.dp).focusRequester(done).then(button))
     }
 }
 

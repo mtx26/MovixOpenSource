@@ -3,7 +3,7 @@ import SwiftUI
 /// Sections des réglages, dans l'ordre de la colonne de gauche : celui d'Android TV et LG,
 /// plus Langue et Mise à jour, propres à l'Apple TV.
 private enum SettingsPane: CaseIterable {
-    case account, kids, subtitles, home, rail, playback, vip, tmdb, language, update, about
+    case account, kids, subtitles, home, rail, playback, vip, tmdb, language, update, more, about
 
     var title: LocalizedStringKey {
         switch self {
@@ -17,6 +17,7 @@ private enum SettingsPane: CaseIterable {
         case .tmdb: "Clé TMDB"
         case .language: "Langue"
         case .update: "Mise à jour"
+        case .more: "Plus de réglages"
         case .about: "À propos"
         }
     }
@@ -27,6 +28,7 @@ private enum SettingsPane: CaseIterable {
         case .kids: "Ne propose que les films et séries classés pour l'âge choisi."
         case .rail: "Cache les entrées dont tu ne te sers pas. Paramètres reste toujours là."
         case .vip: "Ta clé VIP Movix (VIP-…). La télé lit toutes les sources, avec ou sans clé."
+        case .more: "Scanne ce code avec ton téléphone pour ouvrir les réglages du site."
         default: nil
         }
     }
@@ -173,6 +175,7 @@ struct SettingsScreen: View {
                 model.updateShown = manifest
                 router.overlay = .update
             }
+        case .more: moreSection
         case .about:
             Group {
                 Text("Version \(UpdateSettingsRow.installedVersion)")
@@ -181,6 +184,41 @@ struct SettingsScreen: View {
             }
             .font(Theme.body(27))
             .foregroundStyle(Theme.textMuted)
+        }
+    }
+
+    /// Ce qui ne se règle que sur le site.
+    private var moreSection: some View {
+        let page = SiteLink.page("settings", host: model.accounts.siteHost)
+        return HStack(alignment: .top, spacing: 64) {
+            VStack(spacing: 20) {
+                QRCodeView(text: page.absoluteString)
+                    .padding(32)
+                    .frame(width: 380, height: 380)
+                    .background(Theme.text, in: RoundedRectangle(cornerRadius: 32))
+                Text(verbatim: "\(page.host() ?? "")\(page.path())").font(Theme.body(25, weight: .semibold)).foregroundStyle(Theme.text)
+            }
+            VStack(alignment: .leading, spacing: 32) {
+                moreTopic("Ce que tu changes suit sur la télé", "Ordre des sources, sous-titres, langue.")
+                moreTopic("Pour ton compte", "Sessions ouvertes, comptes liés, confidentialité, données.")
+                Group {
+                    if let account = model.accounts.account {
+                        Text("Connecte-toi sur le téléphone avec le même compte, et choisis le profil \(account.profileName).")
+                    } else {
+                        Text("Connecte d'abord la télé à ton compte, dans « Compte » : sans lui, rien ne suit.")
+                    }
+                }
+                .font(Theme.body(25)).foregroundStyle(Theme.textMuted)
+            }
+            .frame(width: 520, alignment: .leading)
+        }
+        .padding(.top, 12)
+    }
+
+    private func moreTopic(_ title: LocalizedStringKey, _ body: LocalizedStringKey) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(Theme.body(27, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(body).font(Theme.body(27)).foregroundStyle(Theme.textMuted)
         }
     }
 

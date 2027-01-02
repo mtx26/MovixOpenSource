@@ -1,10 +1,11 @@
 import { WRAPPED_GENRE_IDS, wrappedGenreKey } from '../../../../src/utils/wrappedGenres';
+import { wrappedQuizOptions } from '../../../../src/utils/wrappedQuiz';
 import { defaultWrappedYear } from '../../../../src/utils/wrappedYear';
 import { MediaType } from '../../shared/types';
 import { account, bearer, guarded } from './account';
 import { tmdbLang } from './i18n';
 import { api } from './service';
-import { get } from './store';
+import { get, json, setJson } from './store';
 import { allowed, Item, toItem } from './tmdb';
 
 const list = (x: any): any[] => (Array.isArray(x) ? x.filter(Boolean) : []);
@@ -22,6 +23,8 @@ export interface Review {
   /** Le serveur l'écrit en français ; `id` donne son nom traduit. */
   persona: { id: string; title: string; emoji: string; subtitle: string } | null;
   top: Array<{ id: number; type: MediaType; title: string; poster: string | null; minutes: number }>;
+  /** Places dans `top` des trois affiches de la devinette, dans l'ordre du site ; vide sous trois titres. */
+  quiz: number[];
   /** `id` : genre TMDB, 0 si le nom reçu n'est pas connu. */
   genres: Array<{ id: number; name: string; percent: number }>;
   /** Minutes de janvier à décembre. */
@@ -58,15 +61,16 @@ export function toReview(r: any): { review: Review | null; percent: number; need
   const s = w.stats;
   const months = Array.from({ length: 12 }, (_x, n) => (list(w.monthlyGraph).filter((m) => m.month === n + 1 && num(m.minutes))[0] || { minutes: 0 }).minutes as number);
   const p = w.persona;
+  // La TV en direct n'a pas de fiche ; un animé est une série.
+  const top = list(w.topContent)
+    .filter((x) => num(x.tmdbId) && x.title && num(x.minutes) !== null && ['movie', 'tv', 'anime'].indexOf(x.type) >= 0)
+    .slice(0, 5);
   return {
     review: {
       minutes: s.totalMinutes, titles: s.uniqueTitles, days: num(s.totalActiveDays), streak: num(s.longestStreak), rank: num(s.percentile),
       persona: p && p.title ? { id: p.id || '', title: p.title, emoji: p.emoji || '', subtitle: p.subtitle || '' } : null,
-      // La TV en direct n'a pas de fiche ; un animé est une série.
-      top: list(w.topContent)
-        .filter((x) => num(x.tmdbId) && x.title && num(x.minutes) !== null && ['movie', 'tv', 'anime'].indexOf(x.type) >= 0)
-        .slice(0, 5)
-        .map((x) => ({ id: x.tmdbId, type: x.type === 'movie' ? 'movie' : 'tv', title: x.title, poster: x.poster_path || null, minutes: x.minutes })),
+      quiz: top.length < 3 ? [] : wrappedQuizOptions(top).map((x) => top.indexOf(x)),
+      top: top.map((x) => ({ id: x.tmdbId, type: x.type === 'movie' ? 'movie' : 'tv', title: x.title, poster: x.poster_path || null, minutes: x.minutes })),
       genres: list(w.topGenres).filter((g) => g.name && num(g.percent) !== null).slice(0, 5).map((g) => ({ id: WRAPPED_GENRE_IDS[wrappedGenreKey(g.name) || ''] || 0, name: g.name, percent: g.percent })),
       months,
     },
@@ -74,6 +78,11 @@ export function toReview(r: any): { review: Review | null; percent: number; need
     needs: [],
   };
 }
+/** Devinette déjà faite, pour ce profil et cette année. */
+const QUIZ = 'tv_year_quiz';
+const quizId = (year: number) => `${account()!.profileId}:${year}`;
+export const quizDone = (year: number) => json<string[]>(QUIZ, []).indexOf(quizId(year)) >= 0;
+export const endQuiz = (year: number) => quizDone(year) || setJson(QUIZ, json<string[]>(QUIZ, []).concat(quizId(year)));
 export const review = async (year: number) =>
   toReview(await guarded(api(`api/wrapped/generate/${year}?profileId=${encodeURIComponent(account()!.profileId)}`, { headers: bearer(), timeoutMs: 20000 })));
 

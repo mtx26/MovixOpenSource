@@ -69,6 +69,8 @@ internal class AnimePlanning(private val entries: List<Entry> = emptyList()) {
 }
 
 enum class TopKind(val path: String) { MOVIES("movies"), TV("tv"), ANIME("anime") }
+/** Ordre du classement : spectateurs uniques, heures visionnées, vues. */
+enum class TopSort(val path: String) { VIEWERS("viewers"), HOURS("hours"), SESSIONS("sessions") }
 enum class TopPeriod(val path: String) { DAY("day"), WEEK("week"), MONTH("month"), YEAR("year"), ALL("all") }
 
 /** Données d'« Explorer », lues sur TMDB et la Main API ; un titre refusé par la limite d'âge n'en sort jamais. */
@@ -121,8 +123,8 @@ class ExploreRepository(private val api: TmdbApi, private val catalog: CatalogRe
     }
 
     /** Ce que regardent les membres de Movix. */
-    suspend fun topTen(kind: TopKind, period: TopPeriod): List<MediaItem> {
-        val body = movix.getSource("api/top10/${kind.path}", mapOf("period" to period.path, "algo" to "viewers"))?.body ?: throw IOException("Top 10 absent")
+    suspend fun topTen(kind: TopKind, period: TopPeriod, sort: TopSort): List<MediaItem> {
+        val body = movix.getSource("api/top10/${kind.path}", mapOf("period" to period.path, "algo" to sort.path))?.body ?: throw IOException("Top 10 absent")
         return allowed(json.decodeFromString<TopTen>(body).top10.mapNotNull { it.toMediaItem(if (kind == TopKind.MOVIES) MediaType.MOVIE else MediaType.TV) })
     }
 

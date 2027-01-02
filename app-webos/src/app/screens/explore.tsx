@@ -10,7 +10,7 @@ import { current, focus } from '../lib/focus';
 import { duration, failure, stars, t, tmdbLang } from '../lib/i18n';
 import { canWatchlist } from '../lib/marks';
 import * as nav from '../lib/nav';
-import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, topTen } from '../lib/releases';
+import { providers, refreshAlertDates, Release, releases, Saga, saga, sagaRuntimes, sagas, TOP_KINDS, TOP_PERIODS, TOP_SORTS, topTen } from '../lib/releases';
 import * as shelves from '../lib/shelves';
 import { start } from '../lib/start';
 import * as store from '../lib/store';
@@ -74,7 +74,8 @@ export function ExploreScreen() {
 export function TopTenScreen() {
   const [kind, setKind] = useState('movies');
   const [period, setPeriod] = useState('week');
-  const l = useLoad(() => topTen(kind, period), [kind, period, limit()]);
+  const [sort, setSort] = useState('viewers');
+  const l = useLoad(() => topTen(kind, period, sort), [kind, period, sort, limit()]);
   useFirstCard(l.error);
   return (
     <div class="scroll sub" data-sy="row" data-off="240">
@@ -86,6 +87,11 @@ export function TopTenScreen() {
         <i class="sep" />
         {TOP_PERIODS.map((p) => (
           <Chip key={p} label={t(`period_${p}`)} on={p === period} onOk={() => setPeriod(p)} />
+        ))}
+      </div>
+      <div class="chips cho2" data-row data-sx="24">
+        {TOP_SORTS.map((s) => (
+          <Chip key={s} label={t(`topten_${s}`)} on={s === sort} onOk={() => setSort(s)} />
         ))}
       </div>
       {!l.value && !l.error && <Spinner />}

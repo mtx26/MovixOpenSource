@@ -1,6 +1,226 @@
 {
   "sourceLanguage" : "fr",
   "strings" : {
+    "Spectateurs uniques" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unique viewers"
+          }
+        }
+      }
+    },
+    "Heures visionnées" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hours watched"
+          }
+        }
+      }
+    },
+    "Vues (sessions)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Views (sessions)"
+          }
+        }
+      }
+    },
+    "Bien vu !" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You got it!"
+          }
+        }
+      }
+    },
+    "Raté !" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed!"
+          }
+        }
+      }
+    },
+    "%@ est ton numéro 1, avec %@ enregistrées." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ is your number one, with %2$@ recorded."
+          }
+        }
+      }
+    },
+    "C'était %@ : %@ enregistrées cette année." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was %1$@: %2$@ recorded this year."
+          }
+        }
+      }
+    },
+    "Avant la révélation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before the reveal"
+          }
+        }
+      }
+    },
+    "Devine ton numéro 1." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guess your number one."
+          }
+        }
+      }
+    },
+    "Quel titre t'a le plus accompagné cette année ?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which title kept you company the most this year?"
+          }
+        }
+      }
+    },
+    "Voir directement mon numéro 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show my number one directly"
+          }
+        }
+      }
+    },
+    "Voir mon année" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See my year"
+          }
+        }
+      }
+    },
+    "N° 1" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No. 1"
+          }
+        }
+      }
+    },
+    "Raté" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missed"
+          }
+        }
+      }
+    },
+    "Plus de réglages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More settings"
+          }
+        }
+      }
+    },
+    "Scanne ce code avec ton téléphone pour ouvrir les réglages du site." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan this code with your phone to open the site settings."
+          }
+        }
+      }
+    },
+    "Ce que tu changes suit sur la télé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you change follows on the TV"
+          }
+        }
+      }
+    },
+    "Ordre des sources, sous-titres, langue." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source order, subtitles, language."
+          }
+        }
+      }
+    },
+    "Pour ton compte" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For your account"
+          }
+        }
+      }
+    },
+    "Sessions ouvertes, comptes liés, confidentialité, données." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open sessions, linked accounts, privacy, data."
+          }
+        }
+      }
+    },
+    "Connecte-toi sur le téléphone avec le même compte, et choisis le profil %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in on the phone with the same account, and choose the profile %@."
+          }
+        }
+      }
+    },
+    "Connecte d'abord la télé à ton compte, dans « Compte » : sans lui, rien ne suit." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "First link the TV to your account, in “Account”: without it, nothing follows."
+          }
+        }
+      }
+    },
     "En cours" : {
       "localizations" : {
         "en" : {

@@ -85,7 +85,12 @@
    ]
   }
  ],
- "review": [
+ "quiz": [
+    {"name": "devinette : trois premiers titres, dans l'ordre du site", "topContent": [{"tmdbId": 693134, "title": "A", "type": "movie", "minutes": 90}, {"title": "Chaîne", "type": "live-tv", "minutes": 80}, {"tmdbId": 95396, "title": "B", "type": "tv", "minutes": 70}, {"tmdbId": 136315, "title": "C", "type": "tv", "minutes": 60}, {"tmdbId": 5, "title": "D", "type": "tv", "minutes": 50}], "order": [1, 2, 0]},
+    {"name": "devinette : un animé garde son type du site", "topContent": [{"tmdbId": 209867, "title": "A", "type": "anime", "minutes": 90}, {"tmdbId": 27205, "title": "B", "type": "movie", "minutes": 80}, {"tmdbId": 157336, "title": "C", "type": "movie", "minutes": 70}], "order": [2, 0, 1]},
+    {"name": "devinette : rien sous trois titres", "topContent": [{"tmdbId": 1, "title": "A", "type": "movie", "minutes": 90}, {"tmdbId": 2, "title": "B", "type": "tv", "minutes": 80}], "order": []}
+  ],
+  "review": [
   {
    "name": "bilan : champs lus, TV en direct sans fiche, animé rangé en série, lignes abîmées écartées, genres reconnus à leur nom",
    "answer": {
@@ -173,6 +178,7 @@
       "minutes": 420
      }
     ],
+    "quiz": [],
     "genres": [
      {
       "id": 18,
@@ -233,6 +239,7 @@
     "rank": null,
     "persona": null,
     "top": [],
+    "quiz": [],
     "genres": [],
     "months": [
      0,

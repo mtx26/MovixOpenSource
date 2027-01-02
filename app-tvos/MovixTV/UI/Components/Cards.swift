@@ -189,8 +189,9 @@ struct EpisodeCard: View {
     }
 }
 
-private struct CornerBadge: View {
+struct CornerBadge: View {
     let text: LocalizedStringKey
+    var color = Theme.accent
 
     var body: some View {
         Text(text)
@@ -198,7 +199,7 @@ private struct CornerBadge: View {
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 14)
             .padding(.vertical, 4)
-            .background(Capsule().fill(Theme.accent))
+            .background(Capsule().fill(color))
     }
 }
 

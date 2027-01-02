@@ -46,6 +46,8 @@ data class YearReview(
     /** Le serveur l'écrit en français ; `id` donne son nom traduit. */
     val persona: Persona?,
     val top: List<Top>,
+    /** Places dans [top] des trois affiches de la devinette, dans l'ordre du site ; vide sous trois titres. */
+    val quiz: List<Int>,
     val genres: List<Genre>,
     /** Minutes de janvier à décembre. */
     val months: List<Int>,
@@ -58,6 +60,13 @@ data class YearReview(
     companion object {
         /** « Top 18 % » quand 82 % des membres ont moins regardé ; rien hors de la meilleure moitié. */
         fun topPercent(rank: Int?): Int? = rank?.let { maxOf(1, 100 - it) }?.takeIf { it <= 50 }
+
+        /** Ordre des trois affiches de la devinette, comme `wrappedQuizOptions` du site : stable pour un profil, autre d'un profil à l'autre. */
+        fun quiz(keys: List<String>): List<Int> {
+            if (keys.size < 3) return emptyList()
+            val shift = (keys.take(3).joinToString("").fold(0u) { hash, c -> hash * 31u + c.code.toUInt() } % 3u).toInt()
+            return List(3) { (it + shift) % 3 }
+        }
 
         private const val FIRST_YEAR = 2024
         private val STEPS = listOf(1, 2, 5, 10, 20, 50, 100, 200)
@@ -134,6 +143,7 @@ data class YearAnswer(val review: YearReview?, val percent: Int, val needs: List
             val progress = answer.obj("progress")
             val w = answer.obj("wrapped") ?: return YearAnswer(null, progress?.int("completionPercent") ?: 0, needs(progress))
             val s = w.getValue("stats").jsonObject
+            val titles = w.objects("topContent").mapNotNull { x -> top(x)?.let { it to "${x.text("type")}:${it.item.id}" } }.take(5)
             val months = w.objects("monthlyGraph").associate { it.int("month") to it.int("minutes") }
             return YearAnswer(
                 YearReview(
@@ -143,7 +153,8 @@ data class YearAnswer(val review: YearReview?, val percent: Int, val needs: List
                     streak = s.int("longestStreak"),
                     rank = s.int("percentile"),
                     persona = w.obj("persona")?.let { p -> p.text("title")?.let { YearReview.Persona(p.text("id").orEmpty(), it, p.text("emoji").orEmpty(), p.text("subtitle").orEmpty()) } },
-                    top = w.objects("topContent").mapNotNull(::top).take(5),
+                    top = titles.map { it.first },
+                    quiz = YearReview.quiz(titles.map { it.second }),
                     genres = w.objects("topGenres").mapNotNull { g -> g.text("name")?.let { name -> g.int("percent")?.let { YearReview.Genre(genreId(name), name, it) } } }.take(5),
                     months = (1..12).map { months[it] ?: 0 },
                 ),

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import type { WrappedData, WrappedTopContent } from '@/services/wrappedService';
+import type { WrappedData } from '@/services/wrappedService';
 import type { WrappedScene, WrappedShareCardData } from '@/types/wrapped';
 import { genreName } from './genreNames.ts';
 import { selectWrappedScenes, WRAPPED_GENRE_IDS, wrappedGenreKey, wrappedTraitFacts } from './wrappedStory.ts';
@@ -24,26 +24,6 @@ export function getWrappedScenes(data: WrappedData): WrappedScene[] {
     return selectWrappedScenes(data);
 }
 
-export function wrappedMediaKey(item: Pick<WrappedTopContent, 'type' | 'tmdbId' | 'title'>): string {
-    return `${item.type}:${item.tmdbId ?? item.title}`;
-}
-
-/**
- * Les trois affiches de la devinette, dans un ordre stable pour un profil mais
- * différent d'un profil à l'autre. Décalé par l'année seule, l'ordre était le
- * même pour tout le monde : en 2026, la bonne réponse était toujours la 3e.
- */
-export function wrappedQuizOptions<T extends Pick<WrappedTopContent, 'type' | 'tmdbId' | 'title'>>(items: T[]): T[] {
-    const options = items.slice(0, 3);
-    if (options.length < 3) return options;
-    let hash = 0;
-    for (const item of options) {
-        for (const char of wrappedMediaKey(item)) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
-    }
-    const shift = hash % 3;
-    return options.map((_, index) => options[(index + shift) % 3]);
-}
-
 /** Le backend fournit normalement un chemin TMDB ; accepter aussi ses URLs complètes. */
 export function wrappedImageUrl(path: string | null | undefined, size: 'w185' | 'w500' | 'w1280' = 'w500'): string | null {
     if (!path?.trim()) return null;
@@ -56,6 +36,7 @@ export function wrappedImageUrl(path: string | null | undefined, size: 'w185' | 
     }
 }
 
+export { wrappedMediaKey, wrappedQuizOptions } from './wrappedQuiz.ts';
 export { wrappedTopPercent } from './wrappedRank.ts';
 
 export function formatWrappedDuration(minutes: number, locale: string): string {

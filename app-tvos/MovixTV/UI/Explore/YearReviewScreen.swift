@@ -9,7 +9,16 @@ struct YearScreen: View {
     @State private var answer: YearAnswer?
     @State private var failed = false
     @State private var attempt = 0
+    /// Devinette à l'écran ; lue à l'arrivée du bilan, elle y reste après le choix, qui la marque faite.
+    @State private var quiz = false
+    /// Affiche choisie dans la devinette, sa place dans `review.top`.
+    @State private var picked: Int?
     @FocusState private var panelFocused: Bool
+    @FocusState private var focusedYear: Int?
+    @FocusState private var quizButton: Bool
+
+    /// Devinettes déjà faites, « profil:année » par ligne.
+    private static let quizKey = "movix_tv_year_quiz"
 
     private struct Query: Hashable { var year: Int, attempt: Int, profile: String? }
 
@@ -26,6 +35,7 @@ struct YearScreen: View {
                         HStack(spacing: Theme.Layout.choiceSpacing) {
                             ForEach(years, id: \.self) { value in
                                 Button { year = value } label: { Text(verbatim: "\(value)") }.buttonStyle(PillButtonStyle(selected: value == year, compact: true))
+                                    .focused($focusedYear, equals: value)
                             }
                         }
                         .focusSection()
@@ -36,7 +46,7 @@ struct YearScreen: View {
                         LoadFailure("Bilan injoignable", movix: true) { attempt += 1 }
                     } else if let answer {
                         if let review = answer.wrapped {
-                            content(review)
+                            if quiz { guess(review) } else { content(review) }
                         } else if model.store.values[Library.dataCollectionKey] == "false" {
                             collectionOff
                         } else {
@@ -56,17 +66,93 @@ struct YearScreen: View {
         .ignoresSafeArea()
         .toolbar(.hidden, for: .navigationBar)
         .task(id: Query(year: year, attempt: attempt, profile: model.accounts.account?.profileId)) {
-            (answer, failed) = (nil, false)
+            (answer, failed, picked) = (nil, false, nil)
             guard let account = model.accounts.account else { return }
             do {
                 let found = try await model.accounts.api.yearReview(year, token: account.token, profileId: account.profileId)
-                if !Task.isCancelled { answer = found }
+                guard !Task.isCancelled else { return }
+                quiz = found.wrapped?.quiz.isEmpty == false && !quizzes.contains(quizId)
+                answer = found
             } catch {
                 guard !Task.isCancelled else { return }
                 model.accounts.leaveIfRevoked(error, token: account.token)
                 failed = true
             }
         }
+    }
+
+    private var quizId: String { "\(model.accounts.account?.profileId ?? ""):\(year)" }
+    private var quizzes: [String] { model.store.values[Self.quizKey]?.components(separatedBy: "\n") ?? [] }
+
+    private func quizDone() {
+        if !quizzes.contains(quizId) { model.store.set(Self.quizKey, (quizzes + [quizId]).joined(separator: "\n")) }
+    }
+
+    /// Devine ton numéro 1, avant le bilan.
+    private func guess(_ review: YearReview) -> some View {
+        let first = review.top[0]
+        return VStack(alignment: .leading, spacing: 40) {
+            VStack(alignment: .leading, spacing: 12) {
+                if let picked {
+                    Text(picked == 0 ? "Bien vu !" : "Raté !").font(Theme.display(38)).foregroundStyle(Theme.text)
+                    Group {
+                        if picked == 0 {
+                            Text("\(first.title) est ton numéro 1, avec \(duration(first.minutes)) enregistrées.")
+                        } else {
+                            Text("C'était \(first.title) : \(duration(first.minutes)) enregistrées cette année.")
+                        }
+                    }
+                    .font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                } else {
+                    Text("Avant la révélation").font(Theme.body(24, weight: .semibold)).foregroundStyle(Theme.textMuted)
+                    Text("Devine ton numéro 1.").font(Theme.display(38)).foregroundStyle(Theme.text)
+                    Text("Quel titre t'a le plus accompagné cette année ?").font(Theme.body(28)).foregroundStyle(Theme.textMuted)
+                }
+            }
+            HStack(alignment: .top, spacing: 44) {
+                ForEach(review.quiz, id: \.self) { place in
+                    if let item = review.top[place].item { guessCard(item, place) }
+                }
+            }
+            .focusSection()
+            Button {
+                quizDone()
+                // Le bouton part avec la devinette : la sélection revient sur l'année choisie.
+                focusedYear = year
+                quiz = false
+            } label: {
+                Text(picked == nil ? "Voir directement mon numéro 1" : "Voir mon année")
+            }
+            .buttonStyle(PillButtonStyle())
+            .focused($quizButton)
+            // Sur toute la largeur : sinon Bas, depuis la dernière affiche, ne trouve rien.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .focusSection()
+        }
+    }
+
+    private func guessCard(_ item: MediaItem, _ place: Int) -> some View {
+        Button {
+            guard picked == nil else { return }
+            quizDone()
+            picked = place
+            quizButton = true
+        } label: {
+            VStack(alignment: .leading, spacing: 18) {
+                PosterCard(item: item, size: CGSize(width: 260, height: 390))
+                    .overlay(alignment: .topTrailing) {
+                        if picked != nil, place == 0 {
+                            CornerBadge(text: "N° 1").padding(12)
+                        } else if picked == place {
+                            CornerBadge(text: "Raté", color: Theme.background.opacity(0.85)).padding(12)
+                        }
+                    }
+                Text(verbatim: item.title).font(Theme.body(22, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+            }
+            .frame(width: 260, alignment: .leading)
+        }
+        .buttonStyle(CardButtonStyle())
+        .opacity(picked != nil && place != 0 ? 0.45 : 1)
     }
 
     @ViewBuilder
@@ -139,7 +225,7 @@ struct YearScreen: View {
             }
             .accessibilityElement(children: .combine)
         }
-        let top = Array(review.topContent.filter { $0.item != nil }.prefix(5))
+        let top = review.top
         if !top.isEmpty {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Tes titres de l'année").font(Theme.body(30, weight: .semibold)).foregroundStyle(Theme.text)

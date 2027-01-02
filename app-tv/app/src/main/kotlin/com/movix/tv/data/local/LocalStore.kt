@@ -108,6 +108,8 @@ object TvKeys {
     const val LIBRARY_OWNER = "movix_tv_library_owner"
     /** Profils dont la première synchronisation des réglages est faite, un par ligne : voir [UiPrefs.settle]. */
     const val SETTLED = "movix_tv_settings_followed"
+    /** « Mon année » : devinettes déjà faites, « profil:année » par ligne. */
+    const val YEAR_QUIZ = "movix_tv_year_quiz"
     /** Collecte de données choisie sur le site pour ce profil : « false » = refusée. */
     const val DATA_COLLECTION = "movix_tv_data_collection"
     /** L'écran de connexion a déjà été proposé au premier lancement. */

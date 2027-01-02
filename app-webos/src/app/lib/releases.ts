@@ -64,9 +64,10 @@ export async function homeProviders(): Promise<Provider[]> {
 
 export const TOP_KINDS = ['movies', 'tv', 'anime'];
 export const TOP_PERIODS = ['day', 'week', 'month', 'year', 'all'];
+export const TOP_SORTS = ['viewers', 'hours', 'sessions'];
 /** Ce que regardent les membres de Movix. */
-export async function topTen(kind: string, period: string): Promise<Item[]> {
-  const r = await api(`api/top10/${kind}?period=${period}&algo=viewers`);
+export async function topTen(kind: string, period: string, sort: string): Promise<Item[]> {
+  const r = await api(`api/top10/${kind}?period=${period}&algo=${sort}`);
   const raw = ((r && r.top10) || []) as any[];
   const items = raw.map((x) =>
     toItem({ id: Number(x.contentId), title: x.title, overview: x.overview, poster_path: x.posterPath, backdrop_path: x.backdropPath, vote_average: x.voteAverage, release_date: x.releaseDate }, kind === 'movies' ? 'movie' : 'tv'),
