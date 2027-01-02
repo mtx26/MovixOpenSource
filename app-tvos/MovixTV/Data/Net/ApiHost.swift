@@ -191,6 +191,11 @@ actor ApiHostResolver {
         return data
     }
 
+    /// Domaines de confiance du site, les actifs d'abord.
+    func addresses() async -> [String] {
+        Self.candidates(active: await Self.activeDomains(session), trusted: trusted)
+    }
+
     // MARK: Fonctions pures
 
     /// Domaines à essayer : ceux de confiance, les annoncés d'abord.

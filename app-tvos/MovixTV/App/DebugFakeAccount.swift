@@ -205,6 +205,11 @@ nonisolated final class DebugFakeAccount: URLProtocol, @unchecked Sendable {
             return (200, json(["metas": channels.enumerated().map { ["id": "fake\($0.offset)", "name": $0.element.0, "description": $0.element.1] }]))
         case let path where path.hasPrefix("/api/livetv/stream/"):
             return (200, json(["streams": ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"].map { [["title": "Direct", "url": $0]] } ?? []]))
+        case "/api/vodix/4k":
+            let titles = [["kind": "movie", "tmdb": 693134, "title": "Dune : Deuxième partie", "poster": "/1pdfLvkbY9ohJlCjQH2CZjjYVvJ.jpg", "year": "2024"],
+                          ["kind": "movie", "tmdb": 872585, "title": "Oppenheimer", "poster": "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg", "year": "2023"]] as [[String: Any]]
+            let soon: [String: Any] = ["kind": "tv", "tmdb": 209867, "title": "Frieren", "poster": "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg", "download": 100, "encoding": 40]
+            return (200, json(["quality": "4k", "qualities": ["all", "4k", "1080p"], "available": titles, "upcoming": [soon]]))
         case "/api/wishboard", "/api/wishboard/user/requests", "/api/wishboard/user/votes":
             return (200, json(["requests": requests, "has_more": false]))
         case "/api/profiles":

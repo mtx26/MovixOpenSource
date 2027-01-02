@@ -75,14 +75,14 @@ struct KeepChip: View {
 
     var body: some View {
         // Limite inconnue : rien ne se garde, comme rien ne s'affiche.
-        if let limit = model.accounts.ageLimit, controller.current != nil {
+        if model.accounts.ageLimit != nil, controller.current != nil {
             let item = DownloadStore.shared.item(controller.target, profile: model.downloadProfile)
             switch item?.state {
             case .ready: Chip(label: Text("Sur l'iPhone"), icon: "checkmark.circle.fill") {}.disabled(true)
             case .loading: Chip(label: Text("\(Int((item?.ratio ?? 0) * 100)) %"), icon: "arrow.down.circle") {}.disabled(true)
             case .failed, nil:
                 Chip(label: item == nil ? Text("Garder") : Text("Réessayer"), icon: "arrow.down.circle") {
-                    Task { await DownloadStore.shared.keep(controller, profile: model.downloadProfile, limit: limit) }
+                    Task { await DownloadStore.shared.keep(controller) }
                 }
             }
         }

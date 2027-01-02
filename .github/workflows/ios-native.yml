@@ -82,8 +82,10 @@ jobs:
             OTHER_SWIFT_FLAGS='$(inherited) -continue-building-after-errors' \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Check the English texts
-        run: python3 app-tvos/scripts/check-strings.py app-ios/build/DerivedData
+      - name: Check the English texts and the help pages
+        run: |
+          python3 app-tvos/scripts/check-strings.py app-ios/build/DerivedData
+          python3 app-ios/scripts/build-help.py --check
 
       - name: Export the screenshots
         if: always()

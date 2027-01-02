@@ -304,8 +304,8 @@ final class PlayerController {
                 .map { (url: $0.url, quality: $0.quality) }
         }
         launchesNow = false
-        var asked = Set<Provider>()
-        answers = model.sources.providers(lookup).filter { asked.insert($0).inserted }.map { SiteAnswer(provider: $0) }
+        var listedSites = Set<Provider>()
+        answers = model.sources.providers(lookup).filter { listedSites.insert($0).inserted }.map { SiteAnswer(provider: $0) }
         await gather(parts, for: request, prefer: prefer, byQuality: byQuality)
         guard !Task.isCancelled, request == target.request else { return }
         let taken = arrived.count

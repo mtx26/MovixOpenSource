@@ -92,8 +92,12 @@ final class DownloadStore: NSObject {
     }
 
     /// Garde la source choisie ; par défaut, celle en cours de lecture.
-    func keep(_ controller: PlayerController, source chosen: PlaybackSource? = nil, profile: String, limit: Int) async {
-        let target = controller.target
+    func keep(_ controller: PlayerController, source chosen: PlaybackSource? = nil) async {
+        let target = controller.target, model = controller.model
+        // Le profil ou sa limite peuvent avoir changé depuis l'ouverture de la page.
+        guard (try? await model.catalog.access(type: target.request.type, id: target.request.tmdbId)) == .allowed,
+              let limit = model.accounts.ageLimit else { return }
+        let profile = model.downloadProfile
         let old = self.item(target, profile: profile)
         guard let source = chosen ?? controller.current, old?.state != .loading else { return }
         if let old { remove(old.id) }

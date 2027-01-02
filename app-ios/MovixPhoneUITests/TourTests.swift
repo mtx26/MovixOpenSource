@@ -21,8 +21,8 @@ final class TourTests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT identifier BEGINSWITH 'tab-'", label)).allElementsBoundByIndex.first { $0.isHittable }
         }
         var button = find()
-        if button == nil {
-            app.swipeUp()
+        for swipe in [app.swipeUp, app.swipeUp, app.swipeDown, app.swipeDown, app.swipeDown] as [() -> Void] where button == nil {
+            swipe()
             button = find()
         }
         guard let button else { return XCTFail("« \(label) » introuvable") }
@@ -51,10 +51,29 @@ final class TourTests: XCTestCase {
 
         tab("explore")
         snapshot("t03-explorer")
-        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct"].enumerated() {
+        for (index, page) in ["Films", "Séries", "Top 10", "Calendrier", "Roulette", "Sagas", "CinéGraph", "TV en direct", "4K", "Suggestions", "France TV", "Débrideur", "Tutos", "Adresses officielles"].enumerated() {
             open(page, as: "t1\(index)-\(page)")
             back()
         }
+
+        open("Suggestions", as: "t23-suggestions", wait: 1)
+        open("Questionnaire", as: "t24-question", wait: 1)
+        back()
+        open("Tutos", as: "t25-tutos", wait: 1)
+        open("Mon FAI", as: "t26-tuto", wait: 1)
+        back()
+        back()
+        open("Calendrier", as: "t27-calendrier", wait: 1)
+        app.navigationBars.buttons["Nouvelle entrée"].firstMatch.tap()
+        let title = app.textFields["Titre"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        title.typeText("Soirée film")
+        snapshot("t28-nouvelle-entree", wait: 1)
+        app.navigationBars.buttons["Ajouter"].firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Soirée film'")).firstMatch.waitForExistence(timeout: 5))
+        snapshot("t29-entree-ajoutee", wait: 1)
+        back()
 
         open("Films", as: "t20-films", wait: 1)
         app.navigationBars.buttons["Filtres"].firstMatch.tap()

@@ -150,6 +150,7 @@ struct CalendarScreen: View {
     @State private var day = RowSpec.isoDay(.now)
     @State private var grid = false
     @State private var query = ""
+    @State private var editing: CalendarEntry?
 
     private struct LoadKey: Equatable {
         var month: Date
@@ -169,8 +170,13 @@ struct CalendarScreen: View {
         let days = feed.days(scope)
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         // Une recherche regarde tout le mois ; sinon, le jour choisi.
-        let shown = text.isEmpty ? days.filter { $0.day == day }
-            : days.map { ($0.day, $0.events.filter { $0.item.title.localizedStandardContains(text) }) }.filter { !$0.1.isEmpty }.map { (day: $0.0, events: $0.1) }
+        let entries = scope == .all || scope == .mine ? model.calendarEntries : []
+        let events = Dictionary(uniqueKeysWithValues: days.map { ($0.day, $0.events) })
+        let all = monthDays.map { date in
+            let id = RowSpec.isoDay(date)
+            return AgendaDay(day: id, entries: entries.filter { $0.falls(on: id) }.sorted { ($0.time ?? "") < ($1.time ?? "") }, events: events[id] ?? [])
+        }.filter { !$0.isEmpty }
+        let shown = text.isEmpty ? all.filter { $0.day == day } : all.map { $0.matching(text) }.filter { !$0.isEmpty }
         Page(title: "Calendrier") {
             HStack(spacing: 10) {
                 RoundButton(title: "Mois précédent", icon: "chevron.left") { move(-1) }
@@ -190,7 +196,7 @@ struct CalendarScreen: View {
                 Chip(label: Text("Mois"), selected: grid) { grid = true }
             }
             .padding(.horizontal, Ink.side)
-            if grid { monthGrid(Set(days.map(\.day))) } else { strip }
+            if grid { monthGrid(Set(all.map(\.day))) } else { strip }
             if feed.partial {
                 Text("Certaines sorties n'ont pas pu être chargées.").font(.footnote).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side)
             }
@@ -207,6 +213,10 @@ struct CalendarScreen: View {
                         Text(verbatim: ReleaseCalendar.label(one.day, locale: model.language.locale)).font(.headline).foregroundStyle(.white)
                             .padding(.top, 16).accessibilityAddTraits(.isHeader)
                     }
+                    ForEach(one.entries) { entry in
+                        entryRow(entry)
+                        Ink.line.frame(height: 0.5)
+                    }
                     ForEach(one.events) { event in
                         row(event)
                         Ink.line.frame(height: 0.5)
@@ -216,6 +226,10 @@ struct CalendarScreen: View {
             .padding(.horizontal, Ink.side)
         }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Rechercher dans le calendrier"))
+        .toolbar {
+            Button("Nouvelle entrée", systemImage: "plus") { editing = CalendarEntry(date: day) }
+        }
+        .sheet(item: $editing) { entry in CalendarEntrySheet(entry: entry, isNew: !model.calendarEntries.contains { $0.id == entry.id }) }
         .sensoryFeedback(.selection, trigger: day)
         .refreshable { await feed.load(model) }
         .task(id: LoadKey(month: month, revision: model.catalogRevision)) {
@@ -288,6 +302,37 @@ struct CalendarScreen: View {
         .padding(.horizontal, Ink.side)
     }
 
+    /// Une date personnelle : toucher la modifie.
+    private func entryRow(_ entry: CalendarEntry) -> some View {
+        Button { editing = entry } label: {
+            HStack(spacing: 14) {
+                Group {
+                    if let poster = entry.link?.posterPath {
+                        RemoteImage(url: TmdbImage.poster(poster), maxPixel: 342, placeholder: Ink.card)
+                    } else {
+                        Image(systemName: "calendar").font(.title3).foregroundStyle(Theme.accent).frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.card)
+                    }
+                }
+                .frame(width: 56, height: entry.link?.posterPath == nil ? 56 : 84).clipShape(RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: entry.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    HStack(spacing: 6) {
+                        if let time = entry.time { Text(verbatim: time) }
+                        if let name = entry.customCategory, entry.kind == .other { Text(verbatim: name) } else { Text(entry.kind.label) }
+                    }
+                    .font(.footnote).foregroundStyle(Ink.muted)
+                    if let note = entry.note { Text(verbatim: note).font(.footnote).foregroundStyle(Ink.soft).lineLimit(2) }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(.white).contentShape(.rect)
+        }
+        .buttonStyle(PressStyle())
+        .padding(.vertical, 10)
+        .contextMenu { Button("Supprimer", systemImage: "trash", role: .destructive) { model.remove(entry) } }
+    }
+
     private func row(_ event: CalendarEvent) -> some View {
         HStack(spacing: 14) {
             Button { router.open(event.item) } label: {
@@ -337,6 +382,20 @@ struct CalendarScreen: View {
         }
         .accessibilityLabel(Text(on ? "Alerte activée" : "M'alerter"))
         .sensoryFeedback(.success, trigger: on) { _, new in new }
+    }
+}
+
+/// Un jour du calendrier : tes dates, puis les sorties.
+private struct AgendaDay {
+    var day: String
+    var entries: [CalendarEntry]
+    var events: [CalendarEvent]
+
+    var isEmpty: Bool { entries.isEmpty && events.isEmpty }
+
+    func matching(_ text: String) -> AgendaDay {
+        AgendaDay(day: day, entries: entries.filter { $0.title.localizedStandardContains(text) },
+                  events: events.filter { $0.item.title.localizedStandardContains(text) })
     }
 }
 

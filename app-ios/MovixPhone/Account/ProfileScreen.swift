@@ -6,6 +6,8 @@ struct ProfileScreen: View {
     @Environment(Router.self) private var router
     @State private var leaving = false
     @State private var parentalRequest: ParentalRequest?
+    /// Heures regardées dans l'année du bilan ; le serveur ne compte que par année.
+    @State private var hours: Int?
 
     var body: some View {
         Page(title: "Profil") {
@@ -36,6 +38,7 @@ struct ProfileScreen: View {
                 HStack(spacing: 12) {
                     figure(watched.count { $0.type == MediaType.movie.path }, "films vus")
                     figure(watched.count { $0.type == MediaType.tv.path }, "séries")
+                    if let hours { figure(hours, "heures en \(String(YearAnswer.defaultYear()))") }
                 }
                 if model.accounts.ageLimit == 0, let entry = model.continueWatching.first {
                     VStack(alignment: .leading, spacing: 12) {
@@ -71,6 +74,15 @@ struct ProfileScreen: View {
             Button("Se déconnecter", role: .destructive) { Task { await model.sync.signOut() } }
         } message: { Text("L'historique et les listes seront effacés de cet iPhone, pas de ton compte. La clé VIP est retirée de l'iPhone.") }
         .parentalGate($parentalRequest)
+        .task(id: [model.accounts.account?.profileId, model.accounts.ageLimit.map(String.init)]) { await loadHours() }
+    }
+
+    private func loadHours() async {
+        hours = nil
+        guard let account = model.accounts.account, ExplorePage.year.isOpen(ageLimit: model.accounts.ageLimit),
+              let year = try? await model.accounts.api.yearReview(YearAnswer.defaultYear(), token: account.token, profileId: account.profileId),
+              !Task.isCancelled else { return }
+        hours = (year.wrapped?.stats.totalMinutes ?? year.progress?.current.map { Int($0.minutes) }).map { $0 / 60 }
     }
 
     private var kept: Int {

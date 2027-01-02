@@ -37,6 +37,8 @@ struct ExploreScreen: View {
             }
             group("Découvrir") {
                 page(.topTen, "Top 10", "trophy")
+                tool(.uhd, "4K", "arrow.up.left.and.arrow.down.right")
+                tool(.suggestions, "Suggestions", "lightbulb")
                 page(.surprise, "Roulette", "dice")
                 page(.cineGraph(nil), "CinéGraph", "point.3.connected.trianglepath.dotted")
                 page(.year, "Wrapped", "gift")
@@ -50,10 +52,14 @@ struct ExploreScreen: View {
             }
             group("En direct et à venir") {
                 if free { Tile(title: "TV en direct", icon: "antenna.radiowaves.left.and.right") { router.push(.live) } }
+                if free { tool(.franceTv, "France TV", "play.tv") }
                 page(.calendar, "Calendrier", "calendar")
             }
             group("Outils et aide") {
+                tool(.debrid, "Débrideur", "arrow.down.to.line")
                 Tile(title: "Paramètres", icon: "gearshape") { router.push(.settings(nil)) }
+                tool(.help, "Tutos", "info.circle")
+                tool(.addresses, "Adresses officielles", "link")
             }
         }
     }
@@ -64,6 +70,10 @@ struct ExploreScreen: View {
             TileGrid { content() }
         }
         .padding(.horizontal, Ink.side)
+    }
+
+    private func tool(_ page: ToolPage, _ title: LocalizedStringKey, _ icon: String) -> some View {
+        Tile(title: title, icon: icon) { router.push(.tool(page)) }
     }
 
     @ViewBuilder

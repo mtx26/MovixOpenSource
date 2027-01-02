@@ -11,6 +11,9 @@ struct DownloadScreen: View {
     @State private var chosen: String?
     @State private var showsLinks = false
     @State private var starting = false
+    @State private var refused = false
+    /// Durée en minutes, pour estimer la taille.
+    @State private var runtime: Int?
 
     private var languages: [String] { unique(found.map(Self.language)) }
     private var inLanguage: [PlaybackSource] { found.filter { Self.language($0) == language ?? languages.first } }
@@ -22,6 +25,25 @@ struct DownloadScreen: View {
     private var source: PlaybackSource? { inLanguage.first { $0.id == chosen } ?? inLanguage.first }
 
     private static func language(_ source: PlaybackSource) -> String { source.langLabel ?? "VF" }
+    /// Taille approchée en octets, d'après la durée et un débit courant : les sources ne la donnent pas.
+    nonisolated static func estimatedSize(quality: String?, minutes: Int?) -> Int64? {
+        guard let minutes, minutes > 0, let quality = quality?.lowercased() else { return nil }
+        let megabits: Double
+        if quality.contains("2160") || quality.contains("4k") { megabits = 12 }
+        else if quality.contains("1080") { megabits = 3.5 }
+        else if quality.contains("720") { megabits = 2 }
+        else if quality.contains("480") || quality.contains("360") { megabits = 1 }
+        else { return nil }
+        return Int64(megabits * 1_000_000 / 8 * Double(minutes * 60))
+    }
+
+    private func size(_ source: PlaybackSource) -> Text? {
+        let minutes = target.request.isTv ? episodes.first { $0.number == target.request.episode ?? 1 }?.runtime ?? runtime : runtime
+        return Self.estimatedSize(quality: source.quality, minutes: minutes).map {
+            Text("environ \($0.formatted(.byteCount(style: .file).locale(model.language.locale)))")
+        }
+    }
+
     private static func quality(_ source: PlaybackSource) -> String { source.quality ?? String(localized: "Qualité d'origine", bundle: L10n.bundle) }
 
     private func unique(_ values: [String]) -> [String] {
@@ -31,8 +53,10 @@ struct DownloadScreen: View {
 
     var body: some View {
         Page(title: "Télécharger", subtitle: Text(verbatim: target.title)) {
-            if target.request.isTv { episodePickers }
-            if found.isEmpty {
+            if target.request.isTv, !refused { episodePickers }
+            if refused {
+                StateView(icon: "lock", title: "Ce titre n'est pas disponible pour ce profil")
+            } else if found.isEmpty {
                 if searching {
                     VStack(spacing: 14) { ProgressView(); Text("Recherche des sources…").font(.subheadline).foregroundStyle(Ink.muted) }
                         .frame(maxWidth: .infinity).padding(50)
@@ -40,7 +64,7 @@ struct DownloadScreen: View {
                     StateView(icon: "arrow.down.circle", title: "Rien à télécharger pour ce titre", action: "Réessayer") { Task { await search() } }
                 }
             } else {
-                block("Qualité") { list(qualities) { Text(verbatim: Self.quality($0)) } }
+                block("Qualité") { list(qualities, detail: size) { Text(verbatim: Self.quality($0)) } }
                 VStack(alignment: .leading, spacing: 12) {
                     BlockTitle("Langue").padding(.horizontal, Ink.side)
                     ChipRow {
@@ -63,7 +87,7 @@ struct DownloadScreen: View {
                 if let free { Text("Il reste \(free) sur ton iPhone.").font(.footnote).foregroundStyle(Ink.muted).padding(.horizontal, Ink.side) }
             }
         }
-        .task(id: target.request) { await search() }
+        .task(id: [AnyHashable(target.request), model.catalogRevision]) { await search() }
         .task(id: target.request.season) { await loadEpisodes() }
     }
 
@@ -71,7 +95,7 @@ struct DownloadScreen: View {
         VStack(alignment: .leading, spacing: 12) { BlockTitle(title); content() }.padding(.horizontal, Ink.side)
     }
 
-    private func list(_ sources: [PlaybackSource], label: @escaping (PlaybackSource) -> Text) -> some View {
+    private func list(_ sources: [PlaybackSource], detail: @escaping (PlaybackSource) -> Text? = { _ in nil }, label: @escaping (PlaybackSource) -> Text) -> some View {
         VStack(spacing: 0) {
             ForEach(sources) { one in
                 let on = one.id == source?.id
@@ -79,6 +103,7 @@ struct DownloadScreen: View {
                     HStack {
                         label(one).font(.headline).lineLimit(1)
                         Spacer()
+                        if let detail = detail(one) { detail.font(.subheadline).foregroundStyle(Ink.muted) }
                         Image(systemName: on ? "largecircle.fill.circle" : "circle").font(.title3).foregroundStyle(on ? Theme.accent : Ink.muted)
                     }
                     .padding(.horizontal, 16).frame(minHeight: 56).contentShape(.rect)
@@ -155,9 +180,15 @@ struct DownloadScreen: View {
     /// Mêmes sources que le lecteur, sans rien lire ; celles à extraire demandent une lecture.
     private func search() async {
         let request = target.request
-        (found, chosen, searching) = ([], nil, true)
+        (found, chosen, searching, refused) = ([], nil, true, false)
+        guard (try? await model.catalog.access(type: request.type, id: request.tmdbId)) == .allowed else {
+            if !Task.isCancelled { (searching, refused) = (false, true) }
+            return
+        }
         var lookup = request
-        if !request.isTv { lookup.imdbId = try? await model.catalog.details(type: .movie, id: request.tmdbId).imdbId }
+        let details = try? await model.catalog.details(type: request.type, id: request.tmdbId)
+        runtime = details?.runtime
+        if !request.isTv { lookup.imdbId = details?.imdbId }
         let prefer = PlaybackSettings.prefs(scope: PlaybackSettings.scope(model.accounts.account)).preferredVersion
         let season = request.isTv ? request.season ?? 1 : nil, episode = request.isTv ? request.episode ?? 1 : nil
         let parts = model.sources.parts(lookup, vipKey: model.vip.activeKey) { [client = model.swiftflux] index in
@@ -174,10 +205,10 @@ struct DownloadScreen: View {
     }
 
     private func keep() async {
-        guard let source, let limit = model.accounts.ageLimit else { return }
+        guard let source else { return }
         starting = true
         let controller = PlayerController(target: target, model: model, onFinish: {})
-        await DownloadStore.shared.keep(controller, source: source, profile: model.downloadProfile, limit: limit)
+        await DownloadStore.shared.keep(controller, source: source)
         controller.stop()
         starting = false
     }

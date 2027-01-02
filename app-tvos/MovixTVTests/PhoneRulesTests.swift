@@ -43,5 +43,50 @@ struct PhoneRulesTests {
         #expect(item(12).isOpen(profile: "p1", limit: 16))
         #expect(!item(0).isOpen(profile: "p1", limit: nil))
     }
+
+    @Test func personalDatesFollowTheRulesOfTheSite() {
+        func entry(_ date: String, _ rhythm: CalendarEntry.Recurrence, until: String? = nil) -> CalendarEntry {
+            CalendarEntry(title: "A", date: date, recurrence: rhythm.rawValue, recurrenceUntil: until)
+        }
+        #expect(entry("2027-03-20", .none).falls(on: "2027-03-20") && !entry("2027-03-20", .none).falls(on: "2027-03-27"))
+        // Le changement d'heure du 28 mars ne décale pas la semaine.
+        let weekly = entry("2027-03-20", .weekly, until: "2027-04-03")
+        #expect(weekly.falls(on: "2027-04-03") && !weekly.falls(on: "2027-04-02") && !weekly.falls(on: "2027-04-10") && !weekly.falls(on: "2027-03-13"))
+        #expect(entry("2027-01-31", .monthly).falls(on: "2027-03-31") && !entry("2027-01-31", .monthly).falls(on: "2027-02-28"))
+        #expect(entry("2024-02-29", .yearly).falls(on: "2028-02-29") && !entry("2024-02-29", .yearly).falls(on: "2027-02-28"))
+    }
+
+    @Test func personalDatesKeepTheFormatOfTheSite() throws {
+        let raw = #"[{"id":"a","title":"Ciné","date":"2027-01-05","time":"20:30","category":"event","recurrence":"none","link":{"mediaType":"movie","tmdbId":1,"posterPath":null},"createdAt":"x"},{"id":"b","title":"Faux","date":"2027-02-31"},3]"#
+        let read = CalendarEntry.read(raw)
+        #expect(read.map(\.id) == ["a"] && read[0].kind == .other && read[0].time == "20:30")
+        #expect(CalendarEntry.read(CalendarEntry.write(read)) == read)
+        #expect(CalendarEntry.read("oups").isEmpty)
+    }
+
+    @Test func suggestionsSearchTheMostQuotedGenres() {
+        let questions = Suggestions.questions()
+        // Joyeux, entre amis, aucun genre choisi, long, années 90, rire.
+        let filters = Suggestions.filters([questions[0].answers[0], questions[1].answers[2], .init(), questions[3].answers[3], questions[4].answers[3], questions[5].answers[2]])
+        #expect(filters.map(\.genres) == [[35, 12, 16], [35]])
+        #expect(filters[0].years == 1990...1999 && filters[0].runtime == 150...999 && filters[0].type == .movie)
+        let series = Suggestions.filters([questions[0].answers[3], questions[3].answers[4]])
+        #expect(series[0].type == .tv && series[0].runtime == nil)
+    }
+
+    @Test func aSizeIsOnlyGuessedWhenTheQualityIsKnown() {
+        #expect(DownloadScreen.estimatedSize(quality: "1080p", minutes: 120) == 3_150_000_000)
+        #expect(DownloadScreen.estimatedSize(quality: "HD", minutes: 120) == nil && DownloadScreen.estimatedSize(quality: "4K", minutes: nil) == nil)
+    }
+
+    @Test func theListIn4KSkipsWhatItCannotRead() throws {
+        let board = try JSONDecoder().decode(UhdBoard.self, from: Data(#"{"qualities":["all","4k","8k"],"available":[{"kind":"movie","tmdb":1,"title":"A"},{"kind":"movie"}],"upcoming":[{"kind":"tv","tmdb":2,"title":"B","download":100,"encoding":0}]}"#.utf8))
+        #expect(board.qualities == [.all, .uhd] && board.available.map(\.item.key) == ["movie:1"])
+        #expect(!board.upcoming[0].waiting && !board.upcoming[0].ready)
+    }
+
+    @Test func everyGuideOfTheSiteIsThere() {
+        #expect(HelpGuide.all(english: false).count == HelpGuide.all(english: true).count && HelpGuide.all(english: false).count > 20)
+    }
 }
 #endif

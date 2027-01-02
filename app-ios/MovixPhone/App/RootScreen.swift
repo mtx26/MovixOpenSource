@@ -101,6 +101,7 @@ struct RootScreen: View {
         case .alerts: AlertsScreen()
         case .downloads: DownloadsScreen()
         case .download(let target): DownloadScreen(target: target)
+        case .tool(let page): ToolDestination(page: page)
         }
     }
 

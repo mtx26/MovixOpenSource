@@ -43,11 +43,7 @@ struct SettingsScreen: View {
     private static let sitePages: [(title: LocalizedStringKey, icon: String, path: String)] = [
         ("Appareils connectés et confidentialité", "lock.shield", "/settings"),
         ("Relier une télé", "tv", "/tv-login"),
-        ("France TV", "play.tv", "/ftv"),
-        ("Débrideur", "link", "/debrid"),
-        ("Suggestions", "lightbulb", "/suggestion"),
         ("Devenir VIP", "crown", "/vip"),
-        ("Aide", "questionmark.circle", "/help"),
         ("Extension et autres applis", "puzzlepiece.extension", "/app"),
         ("Conditions d'utilisation", "doc.text", "/terms-of-service"),
     ]
@@ -61,7 +57,7 @@ struct SettingsScreen: View {
             }
             if let host = model.accounts.siteHost {
                 SwiftUI.Section("Sur le site") {
-                    ForEach(Self.sitePages.filter { $0.path != "/ftv" || model.accounts.ageLimit == 0 }, id: \.path) { page in
+                    ForEach(Self.sitePages, id: \.path) { page in
                         Button { if let url = URL(string: "https://\(host)\(page.path)") { openURL(url) } } label: { row(page.title, page.icon, "arrow.up.right") }
                             .accessibilityHint(Text("Ouvre Safari"))
                     }

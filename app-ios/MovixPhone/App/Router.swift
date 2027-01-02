@@ -37,6 +37,7 @@ enum Route: Hashable {
     case live
     case alerts, downloads
     case download(PlayTarget)
+    case tool(ToolPage)
 }
 
 /// Feuilles par-dessus la page.
@@ -154,6 +155,7 @@ final class Router {
         for (tab, path) in paths {
             let closed = path.firstIndex { route in
                 if route == .parties || route == .live { return true }
+                if case .tool(let page) = route { return page.closedUnderLimit }
                 guard case .explore(let page) = route else { return false }
                 return page.closedUnderLimit
             }
