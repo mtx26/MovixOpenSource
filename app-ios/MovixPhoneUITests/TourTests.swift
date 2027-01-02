@@ -160,7 +160,7 @@ final class TourTests: XCTestCase {
         channel.tap()
         snapshot("u41-lecteur-direct", wait: 8)
         // La chaîne se réduit comme un film, et la page revient dessous.
-        if !app.buttons["Réduire"].firstMatch.exists { app.otherElements["Vidéo"].firstMatch.tap() }
+        if !app.buttons["Réduire"].firstMatch.exists { app.descendants(matching: .any)["live-playing"].firstMatch.tap() }
         app.buttons["Réduire"].firstMatch.tap()
         snapshot("u42-direct-reduit", wait: 2)
         XCTAssertTrue(channel.isHittable, "La liste revient sous la fenêtre")

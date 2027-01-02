@@ -87,7 +87,7 @@ struct FranceTvPlayerScreen: View {
         .foregroundStyle(.white)
         .task(id: attempt) { await open() }
         .onChange(of: scenePhase) { if scenePhase == .background, !deck.playsElsewhere { deck.player.pause() } }
-        .onChange(of: model.accounts.ageLimit) { if model.accounts.ageLimit > 0 { dismiss() } }
+        .onChange(of: model.accounts.ageLimit) { if model.accounts.ageLimit != 0 { dismiss() } }
         .onDisappear {
             deck.close()
             deck.player.replaceCurrentItem(with: nil)

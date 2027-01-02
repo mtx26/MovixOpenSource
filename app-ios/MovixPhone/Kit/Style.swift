@@ -186,12 +186,42 @@ struct Tile: View {
     }
 }
 
+/// Une grille paresseuse laissait des rangées vides après un aller-retour dans la page.
+private struct TwoColumns: Layout {
+    private let gap: CGFloat = 12
+
+    private func heights(_ views: Subviews, _ width: CGFloat) -> [CGFloat] {
+        stride(from: 0, to: views.count, by: 2).map { first in
+            views[first..<min(first + 2, views.count)].map { $0.sizeThatFits(.init(width: width, height: nil)).height }.max() ?? 0
+        }
+    }
+
+    private func column(_ width: CGFloat) -> CGFloat { max(0, (width - gap) / 2) }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width
+        let rows = heights(subviews, column(width))
+        return CGSize(width: width, height: rows.reduce(0, +) + gap * CGFloat(max(0, rows.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let width = column(bounds.width)
+        var y = bounds.minY
+        for (row, height) in heights(subviews, width).enumerated() {
+            for index in row * 2..<min(row * 2 + 2, subviews.count) {
+                subviews[index].place(at: CGPoint(x: bounds.minX + CGFloat(index % 2) * (width + gap), y: y), proposal: .init(width: width, height: height))
+            }
+            y += height + gap
+        }
+    }
+}
+
 /// Deux colonnes de carrés.
 struct TileGrid<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) { content }
+        TwoColumns { content }
     }
 }
 
