@@ -75,7 +75,7 @@ private struct AlertMenu: ViewModifier {
     @Environment(Router.self) private var router
 
     func body(content: Content) -> some View {
-        content.dialog("\(title)", message: asked.map { "\($0.awaited) · \($0.outOn)" } ?? "",
+        content.dialog("\(title)", message: "\(asked.map { $0.awaited + " · " + $0.outOn } ?? "")",
                        isPresented: Binding { asked != nil } set: { if !$0 { asked = nil } }, stacked: true, actions: actions)
     }
 
