@@ -30,3 +30,5 @@ Le module s'appelle `MovixTV` comme celui de la télé, pour que ces tests serve
 Ouvrir `MovixPhone.xcodeproj` avec Xcode 26 ou plus, schéma `MovixPhone`. La clé TMDB vient de `VITE_TMDB_API_KEY` dans le `.env` à la racine du dépôt.
 
 Le workflow `ios-native.yml` lance les tests sur un simulateur et fournit une IPA non signée.
+
+`ios-native-testflight.yml` l'envoie dans TestFlight pour le seul titulaire du compte développeur, quand un tag `app-ios-testflight-*` est poussé. Il faut les secrets `ASC_API_KEY_ID`, `ASC_API_ISSUER_ID` et `ASC_API_KEY_P8`, la variable `APPLE_TEAM_ID`, et une fiche créée à la main dans App Store Connect pour l'identifiant `com.movix.phone`.
