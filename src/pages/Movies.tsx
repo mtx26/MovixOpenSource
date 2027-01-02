@@ -1,4 +1,5 @@
 import { DETAILS_GRID } from '@/components/details/layout';
+import { connectionAdvice } from '@/utils/connectionAdvice';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import HeroSlider from '../components/HeroSlider';
@@ -141,7 +142,7 @@ const Movies = () => {
         <EmptyState
           icon={<WifiOff />}
           title={t('home.errorLoadingData')}
-          description={t('common.checkConnection')}
+          description={t(connectionAdvice())}
           action={{ label: t('common.retry'), onClick: () => window.location.reload() }}
         />
       </div>

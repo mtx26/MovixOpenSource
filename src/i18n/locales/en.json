@@ -434,6 +434,7 @@
     }
   },
   "common": {
+    "offline": "No internet connection. Check your connection, then try again.",
     "serverDown": "The Movix server isn't responding. Try again in a moment.",
     "loading": "Loading...",
     "error": "Error",
@@ -1724,6 +1725,7 @@
     "detailsMoreTv": "Estimated budget, themes and keywords",
     "uncertainRoi": "Uncertain",
     "saga": {
+      "seen": "{{watched}} / {{total}} watched",
       "view": "View the saga",
       "films_one": "{{count}} movie.",
       "films_other": "{{count}} movies.",

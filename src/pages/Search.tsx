@@ -1,4 +1,5 @@
 import { DETAILS_GRID } from '@/components/details/layout';
+import { connectionAdvice } from '@/utils/connectionAdvice';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -1263,7 +1264,7 @@ const Search: React.FC = () => {
                             <EmptyState
                                 icon={<WifiOff />}
                                 title={error}
-                                description={t('common.checkConnection')}
+                                description={t(connectionAdvice())}
                                 action={{ label: t('common.retry'), onClick: retrySearch }}
                             />
                         </div>
@@ -1300,7 +1301,7 @@ const Search: React.FC = () => {
                                     <EmptyState
                                         icon={<WifiOff />}
                                         title={t('search.moreError')}
-                                        description={t('common.checkConnection')}
+                                        description={t(connectionAdvice())}
                                         action={{ label: t('common.retry'), onClick: retrySearch }}
                                     />
                                 </div>

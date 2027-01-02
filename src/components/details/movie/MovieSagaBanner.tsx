@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SearchGridCard } from '@/components/SearchCard';
+import { useSagaProgress } from '@/hooks/useSagaProgress';
 import { cn } from '@/lib/utils';
 import { DetailsLinkButton } from '../DetailsButton';
 
@@ -37,7 +38,6 @@ export function MovieSagaBanner({ collectionId, name, parts, loading, currentId 
   const rowRef = useRef<HTMLUListElement>(null);
   // Ordre de sortie ; les films sans date ferment la marche.
   const sorted = useMemo(() => (parts ? [...parts].sort((a, b) => releaseTime(a) - releaseTime(b)) : []), [parts]);
-  const position = sorted.findIndex((part) => part.id === currentId) + 1;
 
   // Longue saga : amener le film courant au milieu de la rangée, sans toucher
   // au défilement de la page.
@@ -48,15 +48,8 @@ export function MovieSagaBanner({ collectionId, name, parts, loading, currentId 
     row.scrollLeft = Math.max(0, current.offsetLeft - row.offsetLeft - (row.clientWidth - current.offsetWidth) / 2);
   }, [sorted]);
 
-  const ordinal = position > 0 ? t(`details.saga.ordinals.${position}`, { defaultValue: '' }) : '';
-  const summary = sorted.length > 0
-    ? [
-      t('details.saga.films', { count: sorted.length }),
-      position > 0 && (ordinal
-        ? t('details.saga.position', { ordinal })
-        : t('details.saga.positionNumber', { position })),
-    ].filter(Boolean).join(' ')
-    : null;
+  const seen = useSagaProgress(sorted.map(({ id }) => id));
+  const summary = sorted.length > 0 ? t('details.saga.seen', { watched: seen.watchedCount, total: seen.total }) : null;
 
   const sagaLink = (className: string) => (
     <DetailsLinkButton

@@ -1187,6 +1187,7 @@ const LiveTV: React.FC = () => {
                   <h3 className="text-xs font-medium text-white/60 line-clamp-2 leading-tight">
                     {channel.name}
                   </h3>
+                  {channel._competition && <p className="line-clamp-1 text-[10px] text-white/50">{channel._competition}</p>}
                   {isMatchLive && channel._score && (
                     <p className="text-[10px] font-medium text-white">{channel._score}</p>
                   )}
@@ -1397,7 +1398,7 @@ const LiveTV: React.FC = () => {
             <EmptyState
               icon={<WifiOff />}
               title={error}
-              description={t(navigator.onLine ? 'common.serverDown' : 'common.checkConnection')}
+              description={t(navigator.onLine ? 'common.serverDown' : 'common.offline')}
               action={{ label: t('common.retry'), onClick: retry }}
             />
           </div>

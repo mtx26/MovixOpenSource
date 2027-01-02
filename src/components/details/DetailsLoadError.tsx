@@ -1,4 +1,5 @@
 import { WifiOff } from 'lucide-react';
+import { connectionAdvice } from '@/utils/connectionAdvice';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/profile/ui';
 
@@ -11,7 +12,7 @@ export function DetailsLoadError({ message, onRetry }: { message: string; onRetr
         <EmptyState
           icon={<WifiOff />}
           title={message}
-          description={t('common.checkConnection')}
+          description={t(connectionAdvice())}
           action={{ label: t('common.retry'), onClick: onRetry }}
         />
       </div>

@@ -2569,7 +2569,7 @@ const WatchPartyRoom: React.FC = () => {
                     animate={{ scale: 1, opacity: 1 }}
                     className="text-center"
                   >
-                    <div className="text-6xl md:text-8xl font-bold text-white mb-4">{pauseCountdown}</div>
+                    <div className="text-6xl md:text-8xl font-bold text-white mb-4 tabular-nums">{pauseCountdown < 60 ? pauseCountdown : `${Math.floor(pauseCountdown / 60)}:${String(pauseCountdown % 60).padStart(2, '0')}`}</div>
                     <p className="text-xl text-white/80 mb-4">⏸️ {t('watchParty.pauseInProgress')}</p>
                     {/* Même en démocratique, le serveur ne l'accepte que d'eux. */}
                     {(isCurrentUserHost || coHosts.includes(userId)) && (

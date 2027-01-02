@@ -1,4 +1,5 @@
 import { DETAILS_GRID } from '@/components/details/layout';
+import { connectionAdvice } from '@/utils/connectionAdvice';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
@@ -376,7 +377,7 @@ const Anime: React.FC = () => {
         <EmptyState
           icon={<WifiOff />}
           title={error}
-          description={t('common.checkConnection')}
+          description={t(connectionAdvice())}
           action={{ label: t('common.retry'), onClick: () => window.location.reload() }}
         />
       </div>

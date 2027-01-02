@@ -1,4 +1,5 @@
 import { DETAILS_GRID } from '@/components/details/layout';
+import { connectionAdvice } from '@/utils/connectionAdvice';
 import { formatRating } from '@/components/sagas/sagaFormat';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -422,7 +423,7 @@ const SuggestionPage: React.FC = () => {
             <EmptyState
               icon={failure === 'network' ? <WifiOff /> : <Film />}
               title={t(failure === 'network' ? 'suggestionPage.unreachable' : 'suggestionPage.nothingFound')}
-              description={failure === 'network' ? t('errors.checkConnection') : mode === 'questionnaire' ? t('suggestionPage.changeAnswers') : undefined}
+              description={failure === 'network' ? t(connectionAdvice()) : mode === 'questionnaire' ? t('suggestionPage.changeAnswers') : undefined}
               action={failure === 'empty' && mode === 'questionnaire'
                 ? { label: t('common.back'), onClick: () => setFailure(null) }
                 : { label: t('common.retry'), onClick: () => void (mode === 'random' ? fetchRandomSuggestion() : fetchBasedOnPreferences()) }}

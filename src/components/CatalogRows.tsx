@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
+import { connectionAdvice } from '@/utils/connectionAdvice';
 import { useTranslation } from 'react-i18next';
 import { Film, WifiOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -42,7 +43,7 @@ const Rows = ({ page, rowClassName, custom = {}, after = {}, ageLimit }: Catalog
     <EmptyState
       icon={failed ? <WifiOff /> : <Film />}
       title={t(failed ? 'home.errorLoadingData' : 'collections.emptyForProfile')}
-      description={failed ? t('common.checkConnection') : t('collections.emptyForProfileDesc', { age: ageLimit })}
+      description={failed ? t(connectionAdvice()) : t('collections.emptyForProfileDesc', { age: ageLimit })}
       action={failed ? { label: t('common.retry'), onClick: () => window.location.reload() } : undefined}
     />
   )}{ids.map((id) => {
