@@ -5,7 +5,7 @@ import { account, inProgress } from '../lib/account';
 import { limit } from '../lib/age';
 import { alertList, daysUntil, editAlert } from '../lib/explore';
 import { t } from '../lib/i18n';
-import { Continue, ratio, tidyWatchlist } from '../lib/library';
+import { Continue, historyDisabled, ratio, tidyWatchlist } from '../lib/library';
 import * as nav from '../lib/nav';
 import * as shelves from '../lib/shelves';
 import { Entry, Shelf, SHELVES } from '../lib/shelves';
@@ -174,7 +174,7 @@ export function LibraryScreen() {
         </div>
         {!shown && <Spinner />}
         {shown && !shown.length && all.length > 0 && <h2>{t('age_page_empty_title')}</h2>}
-        {shown && !shown.length && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : EMPTY[shelf!])}</p>}
+        {shown && !shown.length && <p class="body">{t(all.length ? 'age_watchlist_hidden' : own ? 'library_empty_list' : now && historyDisabled() ? 'library_history_off' : EMPTY[shelf!])}</p>}
       </div>
       {asked && askedItem && (
         <Menu

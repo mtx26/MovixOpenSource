@@ -187,7 +187,7 @@ fun LibraryScreen(onOpen: (MediaItem) -> Unit, onOpenSaga: (ShelfEntry) -> Unit,
                 Text(stringResource(R.string.age_watchlist_hidden), style = MovixType.Body)
             }
             items.isEmpty() -> Text(
-                stringResource(if (shown == IN_PROGRESS) R.string.library_empty_in_progress else if (shown == ALERTS) R.string.alerts_empty else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
+                stringResource(if (shown == IN_PROGRESS) { if (Library.historyDisabled(values)) R.string.library_history_off else R.string.library_empty_in_progress } else if (shown == ALERTS) R.string.alerts_empty else shown?.let { Shelf.valueOf(it).empty } ?: R.string.library_empty_list),
                 style = MovixType.Body, modifier = Modifier.padding(start = 12.dp, top = 22.dp),
             )
             shown == ALERTS -> AlertGrid(alerts.filter { a -> items.any { it.key == a.titleKey } }, filled, onOpen) { leaving = it.titleKey to null }

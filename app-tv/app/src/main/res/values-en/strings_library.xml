@@ -4,6 +4,7 @@
     <string name="library_watched">Watched</string>
     <string name="library_in_progress">In progress</string>
     <string name="library_empty_in_progress">Nothing in progress. Start a movie or an episode: it shows up here until you finish it.</string>
+    <string name="library_history_off">History turned off. You turned history off in settings: nothing is saved for this profile.</string>
     <string name="library_new_season">New season</string>
     <string name="action_retire">Remove</string>
     <string name="library_empty_favorites">You don\'t have any favorites yet. Add a favorite from a title\'s page, with the heart.</string>

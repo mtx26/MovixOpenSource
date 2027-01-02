@@ -5,6 +5,7 @@
     <string name="library_watched">Vu</string>
     <string name="library_in_progress">En cours</string>
     <string name="library_empty_in_progress">Rien en cours. Lance un film ou un épisode : il apparaîtra ici tant que tu ne l\'as pas fini.</string>
+    <string name="library_history_off">Historique désactivé. Tu as coupé l\'historique dans les paramètres : rien n\'est enregistré pour ce profil.</string>
     <string name="library_new_season">Nouvelle saison</string>
     <string name="action_retire">Retirer</string>
     <string name="library_empty_favorites">Tu n\'as pas encore de favoris. Ajoute un favori depuis une fiche, avec le cœur.</string>

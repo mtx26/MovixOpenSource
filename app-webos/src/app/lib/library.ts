@@ -48,7 +48,7 @@ export const finished = (p: Progress | null) => !!p && p.duration > 0 && p.posit
 export const ratio = (p: Progress | null) => (p && p.duration > 0 ? Math.min(1, p.position / p.duration) : 0);
 
 /** Réglage « désactiver l'historique » du site. */
-const historyDisabled = () => store.get('settings_disable_history') === 'true';
+export const historyDisabled = () => store.get('settings_disable_history') === 'true';
 
 export function saveProgress(type: MediaType, id: number, s: number | undefined, e: number | undefined, position: number, duration: number, ended = false, creditsStart: number | null = null, title = ''): void {
   const at = positionToSave(position, duration, ended, creditsStart);
