@@ -148,7 +148,7 @@ struct SharedExploreTests {
     }
 
     @MainActor @Test func pages() throws {
-        let known: [(String, ExplorePage)] = [("topten", .topTen), ("sagas", .sagas), ("calendar", .calendar), ("surprise", .surprise),
+        let known: [(String, ExplorePage)] = [("topten", .topTen), ("uhd", .uhd), ("sagas", .sagas), ("calendar", .calendar), ("surprise", .surprise),
                                               ("cinegraph", .cineGraph(nil)), ("shared", .sharedLists), ("year", .year), ("requests", .requests)]
         for c in try #require(rules["pages"]) {
             let open = known.filter { $0.1.isOpen(ageLimit: c["age"] as? Int ?? 0) }.map(\.0)
