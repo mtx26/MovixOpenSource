@@ -100,7 +100,7 @@ export function UhdScreen() {
       {l.error && <Message title={t('sagas_error')} body={failure(true)} action={t('action_retry')} onOk={l.retry} />}
       {page && first < 0 && <p class="body none">{limit() ? t('age_grid_empty') : say('uhd_empty', 'uhd_empty_plain', shown)}</p>}
       {page && first >= 0 && (
-        <div key={`${shown}|${limit()}`}>
+        <div class="uhd" key={`${shown}|${limit()}`}>
           <Row row={page.movies} title={say('uhd_movies', 'nav_movies', shown)} mixed={mixed} auto={first === 0} />
           <Row row={page.series} title={say('uhd_series', 'nav_series', shown)} mixed={mixed} auto={first === 1} />
           <Row row={page.soon} title={say('uhd_soon', 'uhd_soon_plain', shown)} note={say('uhd_hint', 'uhd_hint_plain', shown)} mixed={mixed} auto={first === 2} progress={progress} />
