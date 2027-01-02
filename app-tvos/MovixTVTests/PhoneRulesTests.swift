@@ -101,6 +101,16 @@ struct PhoneRulesTests {
         #expect(!board.upcoming[0].waiting && !board.upcoming[0].ready)
     }
 
+    @Test func onlyUnprotectedVideosPlayInTheApp() throws {
+        func url(_ json: String) throws -> String? { try JSONDecoder().decode(FranceTvStream.self, from: Data(json.utf8)).playable?.absoluteString }
+        #expect(try url(#"{"manifest_type":"hls","manifest_url":"https://a.tv/v.m3u8","proxied_manifest_url":"/drm/manifest?url=x","keys":[],"pssh":[],"key_errors":[],"is_hls_aes":false}"#) == "https://a.tv/v.m3u8")
+        #expect(try url(#"{"manifest_type":"hls","manifest_url":"https://a.tv/v.m3u8","proxied_manifest_url":"https://p.tv/m","keys":[]}"#) == "https://p.tv/m")
+        #expect(try url(#"{"manifest_type":"hls","manifest_url":"https://a.tv/v.m3u8","keys":["a:b"]}"#) == nil)
+        #expect(try url(#"{"manifest_type":"hls","manifest_url":"https://a.tv/v.m3u8","keys":[],"key_errors":["x"]}"#) == nil)
+        #expect(try url(#"{"manifest_type":"hls","manifest_url":"https://a.tv/v.m3u8","is_hls_aes":true}"#) == nil)
+        #expect(try url(#"{"manifest_type":"dash","manifest_url":"https://a.tv/v.mpd","keys":[]}"#) == nil)
+    }
+
     @Test func everyGuideOfTheSiteIsThere() {
         #expect(HelpGuide.all(english: false).count == HelpGuide.all(english: true).count && HelpGuide.all(english: false).count > 20)
     }

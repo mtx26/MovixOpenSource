@@ -168,7 +168,8 @@ struct PlayerControls: View {
     private var scrubber: some View {
         HStack(spacing: 10) {
             Text(verbatim: clock(deck.scrub ?? controller.position))
-            SeekBar(deck: deck)
+            SeekBar(position: controller.position, duration: controller.duration, scrub: Binding(get: { deck.scrub }, set: { deck.scrub = $0 }),
+                    seek: { deck.seek(to: $0) }, jump: { deck.jump($0) })
             Text(verbatim: "-" + clock(controller.duration - (deck.scrub ?? controller.position)))
             button(lying ? "Quitter le plein écran" : "Plein écran",
                    lying ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right", size: 16) {
@@ -347,31 +348,35 @@ struct VideoSlides: ViewModifier {
 }
 
 /// Barre de position : se glisse, et se règle de 10 s en 10 s avec VoiceOver.
-private struct SeekBar: View {
-    let deck: PlayerDeck
+struct SeekBar: View {
+    let position: Double
+    let duration: Double
+    @Binding var scrub: Double?
+    let seek: (Double) -> Void
+    let jump: (Double) -> Void
 
     var body: some View {
         GeometryReader { area in
-            let total = max(deck.controller.duration, 1)
-            let ratio = min(max((deck.scrub ?? deck.controller.position) / total, 0), 1)
+            let total = max(duration, 1)
+            let ratio = min(max((scrub ?? position) / total, 0), 1)
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.3)).frame(height: 4)
                 Capsule().fill(Theme.accent).frame(width: area.size.width * ratio, height: 4)
-                Circle().fill(Theme.accent).frame(width: deck.scrub == nil ? 14 : 20).position(x: area.size.width * ratio, y: area.size.height / 2)
+                Circle().fill(Theme.accent).frame(width: scrub == nil ? 14 : 20).position(x: area.size.width * ratio, y: area.size.height / 2)
             }
             .contentShape(.rect)
             .highPriorityGesture(DragGesture(minimumDistance: 0)
-                .onChanged { deck.scrub = min(max($0.location.x / area.size.width, 0), 1) * deck.controller.duration }
+                .onChanged { scrub = min(max($0.location.x / area.size.width, 0), 1) * duration }
                 .onEnded { _ in
-                    if let at = deck.scrub { deck.seek(to: at) }
-                    deck.scrub = nil
+                    if let at = scrub { seek(at) }
+                    scrub = nil
                 })
         }
         .frame(height: 44)
         .accessibilityElement()
         .accessibilityLabel(Text("Position"))
-        .accessibilityValue(Text(verbatim: clock(deck.controller.position)))
-        .accessibilityAdjustableAction { deck.jump($0 == .increment ? 10 : -10) }
+        .accessibilityValue(Text(verbatim: clock(position)))
+        .accessibilityAdjustableAction { jump($0 == .increment ? 10 : -10) }
     }
 }
 

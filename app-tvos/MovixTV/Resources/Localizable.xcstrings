@@ -10755,7 +10755,8 @@
     "Films, séries et documentaires en replay." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Movies, series and documentaries on catch-up."}}}},
     "France TV ne répond pas" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "France TV isn't responding"}}}},
     "La lecture de France TV demande le VIP." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Watching France TV requires VIP."}}}},
-    "Transforme un lien 1fichier en téléchargement direct." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Turn a 1fichier link into a direct download."}}}}
+    "Transforme un lien 1fichier en téléchargement direct." : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Turn a 1fichier link into a direct download."}}}},
+    "Ouverture de la vidéo…" : {"localizations": {"en": {"stringUnit": {"state": "translated", "value": "Opening the video…"}}}}
   },
   "version" : "1.0"
 }

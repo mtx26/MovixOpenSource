@@ -158,7 +158,8 @@ private struct FranceTvRow: View {
 struct FranceTvProgrammeScreen: View {
     let title: FranceTvTitle
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
+    @Environment(Router.self) private var router
+    @State private var video: FranceTvVideo?
     @State private var info: FranceTvInfo?
     @State private var failed = false
     @State private var season = 0
@@ -178,15 +179,14 @@ struct FranceTvProgrammeScreen: View {
                 if let info {
                     let seasons = info.seasons ?? []
                     if seasons.isEmpty {
-                        Button { watch(title.token) } label: { Label("Regarder sur le site", systemImage: "arrow.up.right") }
-                            .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side).disabled(model.vip.activeKey == nil)
+                        Button { watch(title) } label: { Label("Regarder", systemImage: "play.fill") }
+                            .buttonStyle(WideButtonStyle()).padding(.horizontal, Ink.side).disabled(title.token == nil || model.vip.activeKey == nil)
                     } else {
                         ChipRow { ForEach(seasons.indices, id: \.self) { index in Chip(label: Text(verbatim: seasons[index].name), selected: index == season) { season = index } } }
                         VStack(spacing: 14) {
                             ForEach(Array(seasons[min(season, seasons.count - 1)].episodes.enumerated()), id: \.offset) { _, episode in
-                                Button { watch(episode.token) } label: { FranceTvRow(title: episode) }
+                                Button { watch(episode) } label: { FranceTvRow(title: episode) }
                                     .buttonStyle(PressStyle()).disabled(episode.token == nil || model.vip.activeKey == nil)
-                                    .accessibilityHint(Text("Ouvre Safari"))
                             }
                         }
                         .padding(.horizontal, Ink.side)
@@ -201,6 +201,7 @@ struct FranceTvProgrammeScreen: View {
         }
         .background(Ink.background)
         .navigationBarTitleDisplayMode(.inline)
+        .fullScreenCover(item: $video) { FranceTvPlayerScreen(video: $0).preferredColorScheme(.dark) }
         .task(id: attempt) {
             failed = false
             let found = try? await model.sources.api.json(FranceTvInfo.self, "GET", "api/ftv/info", query: ["token": title.token ?? ""])
@@ -209,9 +210,11 @@ struct FranceTvProgrammeScreen: View {
         }
     }
 
-    private func watch(_ token: String?) {
-        guard let token = token?.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_.~"))) else { return }
-        openURL(SiteLink.page("ftv/watch/\(token)", host: model.accounts.siteHost))
+    private func watch(_ title: FranceTvTitle) {
+        guard let token = title.token?.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(.init(charactersIn: "-_.~"))) else { return }
+        // Un seul son à la fois.
+        (router.playing, router.live, router.minimized) = (nil, nil, false)
+        video = FranceTvVideo(title: title.title, token: token)
     }
 }
 
