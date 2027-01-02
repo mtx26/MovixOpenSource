@@ -16,7 +16,7 @@ object EpisodeDates {
     fun format(day: LocalDate, locale: Locale): String =
         day.format(DateTimeFormatter.ofPattern(if (locale.language == "fr") "d MMM yyyy" else "MMM d, yyyy", locale))
 
-    /** « Diffusion prévue le 13 janv. 2027 » ; `null` pour un épisode sorti ou sans date. */
+    /** « À venir · 13 janv. 2027 » ; `null` pour un épisode sorti ou sans date. */
     fun label(context: Context, airDate: String?): String? = say(context, airDate, R.string.scheduled_date)
 
     /** « Sortie prévue le 13 janv. 2027 » ; `null` pour un film sorti ou sans date. */

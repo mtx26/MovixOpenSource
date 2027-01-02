@@ -25,7 +25,7 @@
     <string name="season_n">Season %d</string>
     <string name="episodes_error">Episodes unavailable</string>
     <string name="season_upcoming">%s · Upcoming</string>
-    <string name="scheduled_date">Scheduled for %s</string>
+    <string name="scheduled_date">Upcoming · %s</string>
     <string name="airing_today">Upcoming · today at %s</string>
     <string name="airing_tomorrow">Upcoming · tomorrow at %s</string>
     <string name="airing_at">Upcoming · %1$s at %2$s</string>

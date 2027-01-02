@@ -43,7 +43,7 @@ export const langName = (code: string) => LANGUAGES[uiLang()][code] || code.toUp
 
 /** Nom d'une saison ; « À venir » tant que son premier épisode n'est pas sorti. */
 export const seasonName = (number: number, upcoming: boolean): string => upcoming ? t('season_upcoming', t('season_n', number)) : t('season_n', number);
-/** « Diffusion prévue le 13 janv. 2027 » ; vide pour un épisode sorti ou sans date. */
+/** « À venir · 13 janv. 2027 » ; vide pour un épisode sorti ou sans date. */
 export function scheduled(airDate?: string): string {
   const day = upcomingDay(airDate, localDay());
   return day ? t('scheduled_date', formatDay(day, tmdbLang())) : '';

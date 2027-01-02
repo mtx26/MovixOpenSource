@@ -27,7 +27,7 @@
     <string name="season_n">Saison %d</string>
     <string name="episodes_error">Épisodes injoignables</string>
     <string name="season_upcoming">%s · À venir</string>
-    <string name="scheduled_date">Diffusion prévue le %s</string>
+    <string name="scheduled_date">À venir · %s</string>
     <string name="airing_today">À venir · aujourd’hui à %s</string>
     <string name="airing_tomorrow">À venir · demain à %s</string>
     <string name="airing_at">À venir · %1$s à %2$s</string>
