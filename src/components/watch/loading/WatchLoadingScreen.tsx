@@ -575,13 +575,13 @@ const WatchLoadingScreen: React.FC<WatchLoadingScreenProps> = ({
                   onClick={() => radar.triggerCutoff()}
                   className={cn(
                     'flex h-14 w-full items-center justify-between gap-3 rounded-[14px] px-[18px] text-left transition-[background-color,color,transform] duration-200 active:scale-[.98] lg:h-[52px] lg:rounded-xl landscape-phone:h-11 landscape-phone:rounded-xl',
-                    canLaunch ? 'bg-white text-black hover:bg-white' : 'bg-white/[.08] text-gray-500',
+                    canLaunch ? 'bg-red-600 text-white hover:bg-red-700' : 'bg-white/[.08] text-gray-500',
                   )}
                 >
                   <span className="shrink-0 whitespace-nowrap text-[15px] font-semibold">
                     {snapshot.cutoff ? t('watch.loadingScreen.launching') : t('watch.loadingScreen.launchNow')}
                   </span>
-                  <span className="min-w-0 truncate text-xs font-medium opacity-65 landscape-phone:hidden">
+                  <span className="min-w-0 truncate text-xs font-medium opacity-90 landscape-phone:hidden">
                     {playable > 0 ? t('watch.loadingScreen.launchSub', { count: playable }) : t('watch.loadingScreen.launchWaiting')}
                   </span>
                 </button>
