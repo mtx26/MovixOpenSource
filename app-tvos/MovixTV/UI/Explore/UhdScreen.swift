@@ -39,6 +39,8 @@ struct UhdScreen: View {
                             }
                         }
                         .padding(.leading, Theme.Layout.pageLeading)
+                        // Sur toute la largeur : sinon Haut, depuis une affiche plus à droite, ne trouve rien.
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .focusSection()
                     }
                     content
@@ -104,6 +106,8 @@ struct UhdScreen: View {
 
     private func row(_ id: String, _ row: UhdRow, _ title: Text, note: Text? = nil, states: [String: UhdSteps.Soon]? = nil, grown: @escaping (UhdRow) -> Void) -> some View {
         UhdTitles(id: id, row: row, title: title, note: note, mixed: shown.label == nil, states: states, focus: $focus, grown: grown)
+            // Une rangée compte la place du rail, absent ici.
+            .padding(.leading, Theme.Layout.railWidth)
     }
 
     private func load(again: Bool = false) async {
