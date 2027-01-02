@@ -14,9 +14,11 @@ nonisolated struct TmdbPerson: Decodable, Sendable {
     var combinedCredits: TmdbCombinedCredits?
     var translations: TmdbPersonTranslations?
     var knownFor: String?
+    /// 1 femme, 2 homme, 3 non binaire, 0 inconnu.
+    var gender: Int?
 
     enum CodingKeys: String, CodingKey {
-        case id, name, biography, birthday, deathday, translations
+        case id, name, biography, birthday, deathday, translations, gender
         case profilePath = "profile_path"
         case placeOfBirth = "place_of_birth"
         case combinedCredits = "combined_credits"
@@ -120,6 +122,12 @@ nonisolated struct PersonPage: Sendable, Equatable {
     var knownForMaking = false
     /// Âge aujourd'hui ; `nil` après la mort ou sans date de naissance.
     var age: Int?
+    /// Jours complets (`AAAA-MM-JJ`).
+    var birthday: String?
+    var deathday: String?
+    /// Métier principal selon TMDB (« Acting »), et son genre pour l'accorder.
+    var department: String?
+    var gender = 0
 
     var isEmpty: Bool { movies.isEmpty && series.isEmpty && made.isEmpty }
     var madeFirst: Bool { !made.isEmpty && (knownForMaking || movies.isEmpty && series.isEmpty) }
@@ -179,8 +187,63 @@ extension TmdbPerson {
             series: played.filter { $0.item.type == .tv }.map(\.credit),
             made: made.map(\.credit),
             knownForMaking: ["Directing", "Writing", "Creator"].contains(knownFor),
-            age: deathday?.isEmpty == false ? nil : birthday.flatMap { Self.age(born: $0) }
+            age: deathday?.isEmpty == false ? nil : birthday.flatMap { Self.age(born: $0) },
+            birthday: birthday,
+            deathday: deathday,
+            department: knownFor,
+            gender: gender ?? 0
         )
+    }
+}
+
+// Mêmes mots que le site (`personLabels.ts`, `details.person` de ses textes).
+extension PersonPage {
+    /// « Né le 27 décembre 1995 · 31 ans », « Née le … · Morte le … ».
+    nonisolated func life(locale: Locale = L10n.locale, bundle: Bundle = L10n.bundle) -> String? {
+        let born = ReleaseCalendar.longDate(birthday, locale: locale).map { day in
+            switch gender {
+            case 1: String(localized: "Née le \(day)", bundle: bundle)
+            case 2: String(localized: "Né le \(day)", bundle: bundle)
+            default: String(localized: "Naissance : \(day)", bundle: bundle)
+            }
+        }
+        let died = ReleaseCalendar.longDate(deathday, locale: locale).map { day in
+            switch gender {
+            case 1: String(localized: "Morte le \(day)", bundle: bundle)
+            case 2: String(localized: "Mort le \(day)", bundle: bundle)
+            default: String(localized: "Décès : \(day)", bundle: bundle)
+            }
+        }
+        let parts = [born, age.map { String(localized: "\($0) ans", bundle: bundle) }, died].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// « Actrice », « Réalisateur »… ; un métier inconnu garde le mot de TMDB.
+    nonisolated func profession(bundle: Bundle = L10n.bundle) -> String? {
+        switch (department, gender) {
+        case ("Acting", 1): String(localized: "Actrice", bundle: bundle)
+        case ("Acting", 3): String(localized: "Interprète", bundle: bundle)
+        case ("Acting", _): String(localized: "Acteur", bundle: bundle)
+        case ("Directing", 1): String(localized: "Réalisatrice", bundle: bundle)
+        case ("Directing", 3): String(localized: "Réalisation", bundle: bundle)
+        case ("Directing", _): String(localized: "Réalisateur", bundle: bundle)
+        case ("Writing", _): String(localized: "Scénariste", bundle: bundle)
+        case ("Production", 1): String(localized: "Productrice", bundle: bundle)
+        case ("Production", 3): String(localized: "Production", bundle: bundle)
+        case ("Production", _): String(localized: "Producteur", bundle: bundle)
+        case ("Creator", 1): String(localized: "Créatrice", bundle: bundle)
+        case ("Creator", 3): String(localized: "Création", bundle: bundle)
+        case ("Creator", _): String(localized: "Créateur", bundle: bundle)
+        case ("Sound", _): String(localized: "Musique et son", bundle: bundle)
+        case ("Camera", _): String(localized: "Image", bundle: bundle)
+        case ("Editing", _): String(localized: "Montage", bundle: bundle)
+        case ("Art", _): String(localized: "Direction artistique", bundle: bundle)
+        case ("Costume & Make-Up", _): String(localized: "Costumes et maquillage", bundle: bundle)
+        case ("Visual Effects", _): String(localized: "Effets visuels", bundle: bundle)
+        case ("Lighting", _): String(localized: "Lumière", bundle: bundle)
+        case ("Crew", _): String(localized: "Équipe technique", bundle: bundle)
+        default: department.flatMap { $0.isEmpty ? nil : $0 }
+        }
     }
 }
 

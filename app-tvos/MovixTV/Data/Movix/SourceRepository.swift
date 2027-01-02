@@ -45,6 +45,10 @@ nonisolated struct SourceRepository: Sendable {
 
     /// Les routes à appeler pour `req`, d'après le contrat relevé dans le code du site.
     func routes(_ req: PlayRequest) -> [Route] {
+        // Les catalogues cherchent par film TMDB : ils rendraient la version cinéma.
+        if let version = req.version {
+            return [Route(provider: .links, path: "api/links/movie/\(version.linksId)", parse: { SourceParsers.links($0) })]
+        }
         let id = req.tmdbId
         if !req.isTv {
             var list = [
@@ -112,7 +116,7 @@ nonisolated struct SourceRepository: Sendable {
 
     /// Sites interrogés pour `req`, dans l'ordre des réponses de `parts`.
     func providers(_ req: PlayRequest) -> [Provider] {
-        (req.isAnimeMode ? [] : routes(req).map(\.provider)) + (anime == nil ? [] : [.anime]) + (vodix == nil ? [] : [.vodix])
+        (req.isAnimeMode ? [] : routes(req).map(\.provider)) + (anime == nil || req.version != nil ? [] : [.anime]) + (vodix == nil || req.version != nil ? [] : [.vodix])
     }
 
     static func joined(_ parts: [Part]) -> [PlaybackSource] { parts.sorted { $0.order < $1.order }.flatMap(\.sources) }
@@ -156,7 +160,7 @@ nonisolated struct SourceRepository: Sendable {
                 }
             }
             for (offset, extra) in [(Provider.anime, anime), (Provider.vodix, vodix)].enumerated() {
-                guard let load = extra.1 else { continue }
+                guard let load = extra.1, req.version == nil else { continue }
                 let provider = extra.0
                 group.addTask {
                     let started = ContinuousClock.now

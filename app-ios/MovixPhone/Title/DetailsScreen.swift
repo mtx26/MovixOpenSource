@@ -31,6 +31,8 @@ struct DetailsScreen: View {
     @State private var showsPictures = false
     @State private var part: Part?
     @State private var unfolded = false
+    /// Résumé caché par l'anti-spoil, montré à la demande sur cette fiche.
+    @State private var reveals = false
     /// L'en-tête est passé sous la barre du haut : elle prend un fond, le titre et le bouton principal.
     @State private var scrolled = false
     /// « En cours » d'après le compte ; `nil` : inconnu, l'iPhone décide.
@@ -150,6 +152,12 @@ struct DetailsScreen: View {
                     Text(verbatim: facts).font(.subheadline).foregroundStyle(Ink.soft)
                     playButton
                     if let details {
+                        ForEach(MovieVersion.of(details.item), id: \.self) { version in
+                            Button { router.launch(target(details, version), model: model) } label: {
+                                Label { versionLabel(version) } icon: { Image(systemName: "play.fill") }
+                            }
+                            .buttonStyle(WideButtonStyle(primary: false))
+                        }
                         HStack(spacing: 12) {
                             if let clip = trailerClip(details) {
                                 Button { trailer = clip } label: { Label("Bande-annonce", systemImage: "video") }
@@ -244,12 +252,31 @@ struct DetailsScreen: View {
     }
 
     private var summary: some View {
-        let hidden = item.type == .tv && AntiSpoiler.read(model.store.values).hidesShowOverview
+        let hidden = item.type == .tv && !reveals && AntiSpoiler.read(model.store.values).hidesShowOverview
         return Group {
+            if hidden, !shown.overview.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    Label("Résumé caché", systemImage: "eye.slash").font(.subheadline).foregroundStyle(Ink.muted)
+                    Button { reveals = true } label: {
+                        Text("Montrer le résumé").font(.subheadline.weight(.semibold)).foregroundStyle(.white).frame(minHeight: 44).contentShape(.rect)
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            } else {
+                if let tagline = details?.tagline {
+                    Text(verbatim: tagline).font(.subheadline.weight(.semibold).italic()).foregroundStyle(.white).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                overviewText
+            }
+        }
+    }
+
+    private var overviewText: some View {
+        Group {
             if !shown.overview.isEmpty {
                 Button { unfolded.toggle() } label: {
                     VStack(alignment: .leading, spacing: 8) {
-                        (hidden && !unfolded ? Text("Résumé caché") : Text(verbatim: shown.overview))
+                        Text(verbatim: shown.overview)
                             .font(.subheadline).lineSpacing(3).foregroundStyle(Ink.soft).lineLimit(unfolded ? nil : 3).multilineTextAlignment(.leading)
                         HStack(spacing: 5) {
                             Text(unfolded ? "Réduire" : "Lire la suite")
@@ -346,9 +373,6 @@ struct DetailsScreen: View {
                 if ExplorePage.cineGraph(nil).isOpen(ageLimit: model.accounts.ageLimit) {
                     Button { router.push(.explore(.cineGraph(CineEntity(item)))) } label: { Label("CinéGraph", systemImage: "point.3.connected.trianglepath.dotted") }
                 }
-                if model.accounts.ageLimit == 0 {
-                    Button { router.push(.parties) } label: { Label("WatchParty", systemImage: "person.2") }
-                }
                 ShareLink(item: SiteLink.title(item, host: model.accounts.siteHost)) { Label("Partager", systemImage: "square.and.arrow.up") }
             } label: { actionLabel("Plus", icon: "ellipsis", on: false) }
         }
@@ -405,6 +429,15 @@ struct DetailsScreen: View {
         return target(details, season: season, episode: resume?.episode ?? first ?? 1)
     }
 
+    private func target(_ details: Details, _ version: MovieVersion) -> PlayTarget {
+        PlayTarget(request: PlayRequest(type: .movie, tmdbId: item.id, version: version), title: details.item.title, backdropPath: details.item.backdropPath)
+    }
+
+    private func versionLabel(_ version: MovieVersion) -> Text {
+        let name = Text("Regarder la version \(version.name)")
+        return version.runtime.map { name + Text(verbatim: " · " + Format.duration(minutes: $0)) } ?? name
+    }
+
     private func target(_ details: Details, season: Int, episode: Int) -> PlayTarget {
         let title = season == self.season ? episodes.first { $0.number == episode }?.title : nil
         return PlayTarget(
@@ -428,7 +461,7 @@ struct DetailsScreen: View {
             case .overview: details.saga != nil || !details.similar.isEmpty
             case .facts: true
             case .comments: !hideComments
-            case .cast: !details.cast.isEmpty
+            case .cast: !details.cast.isEmpty || !details.crew.isEmpty
             case .videos: !clips.isEmpty
             }
         }
@@ -449,6 +482,10 @@ struct DetailsScreen: View {
                 ForEach(uniquePeople(details.cast), id: \.id) { PersonButton(person: $0) }
             }
             .padding(.horizontal, Ink.side)
+            if !details.crew.isEmpty {
+                BlockTitle(item.type == .tv ? "Équipe de la série" : "Équipe du film").padding(.horizontal, Ink.side).padding(.top, 10)
+                LazyVStack(spacing: 0) { ForEach(details.crew, id: \.id) { CrewRow(person: $0) } }
+            }
         case .videos:
             LazyVStack(spacing: 18) { ForEach(clips) { clip in ClipButton(clip: clip) { trailer = clip } } }
                 .padding(.horizontal, Ink.side)

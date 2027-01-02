@@ -107,6 +107,8 @@ nonisolated struct PlayRequest: Sendable, Hashable {
     var imdbId: String?
     /// Mode anime : `true` = numérotation d'anime-sama ; `false` = TMDB ; `nil` = à décider.
     var anime: Bool?
+    /// Autre version du film : seuls ses liens sont lus.
+    var version: MovieVersion? = nil
 
     var isTv: Bool { type == .tv }
     var isAnimeMode: Bool { isTv && anime == true }

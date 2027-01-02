@@ -194,6 +194,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var releaseDate: String?
     var firstAirDate: String?
     var status: String?
+    var tagline: String?
     var collection: TmdbSaga?
     var runtime: Int?
     var episodeRunTime: [Int]?
@@ -216,7 +217,7 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
     var externalIds: TmdbExternalIds?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, name, overview, adult, status, runtime, genres, networks, seasons, videos, credits, recommendations, similar
+        case id, title, name, overview, tagline, adult, status, runtime, genres, networks, seasons, videos, credits, recommendations, similar
         case createdBy = "created_by"
         case lastEpisode = "last_episode_to_air"
         case nextEpisode = "next_episode_to_air"
@@ -296,6 +297,8 @@ nonisolated struct TmdbDetails: Decodable, Sendable {
             recommended: !(recommendations?.results ?? []).isEmpty,
             cast: makers + cast,
             makers: makers.map(\.name),
+            crew: CrewJobs.people(credits?.crew ?? []),
+            tagline: tagline.flatMap { $0.isEmpty ? nil : $0 },
             age: age(type: type),
             imdbId: [imdbId, externalIds?.imdbId].compactMap { $0 }.first { !$0.isEmpty },
             animation: (genres ?? []).contains { $0.id == 16 },
@@ -356,6 +359,48 @@ nonisolated struct TmdbCrew: Decodable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, job
         case profilePath = "profile_path"
+    }
+}
+
+/// Équipe d'un titre, comme « Toute la distribution et l'équipe » du site (`credits.ts`, `jobs.ts`).
+nonisolated enum CrewJobs {
+    /// Métiers attendus en premier ; les autres gardent l'ordre de TMDB.
+    private static let first = ["Director", "Screenplay", "Writer", "Director of Photography", "Original Music Composer", "Music", "Editor"]
+
+    static func people(_ crew: [TmdbCrew], bundle: Bundle = L10n.bundle) -> [CastMember] {
+        var order: [Int] = [], jobs: [Int: [String]] = [:], known: [Int: TmdbCrew] = [:]
+        for member in crew {
+            guard let id = member.id, let job = member.job, !(member.name ?? "").isEmpty else { continue }
+            if known[id] == nil { order.append(id); known[id] = member }
+            if jobs[id]?.contains(job) != true { jobs[id, default: []].append(job) }
+        }
+        func rank(_ id: Int) -> Int { (jobs[id] ?? []).compactMap(first.firstIndex).min() ?? first.count }
+        return order.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.compactMap { _, id in
+            guard let member = known[id] else { return nil }
+            var names: [String] = []
+            for name in (jobs[id] ?? []).map({ label($0, bundle: bundle) }) where !names.contains(name) { names.append(name) }
+            return CastMember(id: id, name: member.name ?? "", character: names.joined(separator: ", "), profilePath: member.profilePath)
+        }
+    }
+
+    /// Nom du métier ; un métier inconnu garde le mot de TMDB, comme sur le site.
+    static func label(_ job: String, bundle: Bundle = L10n.bundle) -> String {
+        switch job {
+        case "Director": String(localized: "Réalisation", bundle: bundle)
+        case "Screenplay", "Writer": String(localized: "Scénario", bundle: bundle)
+        case "Story": String(localized: "Idée originale", bundle: bundle)
+        case "Characters": String(localized: "Personnages", bundle: bundle)
+        case "Director of Photography": String(localized: "Image", bundle: bundle)
+        case "Original Music Composer", "Music": String(localized: "Musique", bundle: bundle)
+        case "Sound": String(localized: "Son", bundle: bundle)
+        case "Editor": String(localized: "Montage", bundle: bundle)
+        case "Producer": String(localized: "Production", bundle: bundle)
+        case "Executive Producer": String(localized: "Production exécutive", bundle: bundle)
+        case "Production Design", "Art Direction": String(localized: "Direction artistique", bundle: bundle)
+        case "Set Decoration": String(localized: "Décors", bundle: bundle)
+        case "Costume Design": String(localized: "Costumes", bundle: bundle)
+        default: job
+        }
     }
 }
 
@@ -442,6 +487,10 @@ nonisolated struct Details: Sendable {
     var cast: [CastMember]
     /// Réalisateurs d'un film, créateurs d'une série.
     var makers: [String] = []
+    /// Toute l'équipe, chaque personne une fois avec ses métiers.
+    var crew: [CastMember] = []
+    /// Phrase d'accroche.
+    var tagline: String? = nil
     /// Âge du titre (profils enfant) ; `nil` : sans classification lisible.
     var age: Int? = nil
     /// Identifiant IMDb (« tt… »), pour les sous-titres d'OpenSubtitles.

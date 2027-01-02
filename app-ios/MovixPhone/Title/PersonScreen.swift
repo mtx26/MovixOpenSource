@@ -17,6 +17,7 @@ struct PersonScreen: View {
                 VStack(spacing: 10) {
                     PersonPhoto(name: name, path: page?.profilePath ?? person.profilePath, size: 132, large: true)
                     Text(verbatim: name).font(.title.bold()).multilineTextAlignment(.center)
+                    if let job = page?.profession() { Tag(text: Text(verbatim: job)) }
                     if let meta { Text(verbatim: meta).font(.subheadline).foregroundStyle(Ink.muted).multilineTextAlignment(.center) }
                 }
                 .frame(maxWidth: .infinity)
@@ -66,18 +67,11 @@ struct PersonScreen: View {
         }
     }
 
-    /// « 1970 – 2020 · Paris, France », et les films déjà vus.
+    /// « Né le 27 décembre 1995 · 31 ans · New York », et les films déjà vus.
     private var meta: String? {
         guard let page else { return nil }
-        let life: String? = switch (page.birthYear, page.deathYear) {
-        case let (born?, died?): "\(born) – \(died)"
-        case let (born?, nil):
-            [String(localized: "Naissance en \(born)", bundle: L10n.bundle), page.age.map { String(localized: "\($0) ans", bundle: L10n.bundle) }]
-                .compactMap { $0 }.joined(separator: " · ")
-        default: nil
-        }
         let seen = Library.ids(model.store[Shelf.watched.key(.movie)]).intersection(page.movies.map(\.item.id)).count
-        let parts = [life, page.placeOfBirth, seen == 0 ? nil : String(localized: "Films vus : \(seen)", bundle: L10n.bundle)].compactMap { $0 }
+        let parts = [page.life(), page.placeOfBirth, seen == 0 ? nil : String(localized: "Films vus : \(seen)", bundle: L10n.bundle)].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -103,6 +97,31 @@ struct PersonButton: View {
                 .multilineTextAlignment(.center)
             }
             .frame(width: 104)
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Membre de l'équipe : photo, nom et métiers sur une ligne.
+struct CrewRow: View {
+    let person: CastMember
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Button { router.open(person) } label: {
+            HStack(spacing: 14) {
+                PersonPhoto(name: person.name, path: person.profilePath, size: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: person.name).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    if let role = person.character { Text(verbatim: role).font(.footnote).foregroundStyle(Ink.muted) }
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Ink.side).padding(.vertical, 11)
+            .overlay(alignment: .bottom) { Ink.line.frame(height: 0.5) }
+            .contentShape(.rect)
         }
         .buttonStyle(PressStyle())
         .accessibilityElement(children: .combine)

@@ -84,7 +84,7 @@ final class DownloadStore: NSObject {
         }
     }
 
-    static func key(_ target: PlayTarget, profile: String) -> String { target.progressKey + (target.request.isAnimeMode ? "|anime" : "") + "|" + profile }
+    static func key(_ target: PlayTarget, profile: String) -> String { target.progressKey + (target.request.isAnimeMode ? "|anime" : "") + (target.request.version.map { "|" + $0.key } ?? "") + "|" + profile }
 
     func item(_ target: PlayTarget, profile: String) -> Download? {
         let key = Self.key(target, profile: profile)

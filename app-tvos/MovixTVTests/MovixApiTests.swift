@@ -598,6 +598,16 @@ struct MovixSourcesTests {
             #expect(!requests.contains { $0.path.hasPrefix("/api/imdb") })
         }
 
+        /// « Encore » : les liens de la version cinéma ne doivent pas s'y mêler.
+        @Test func anotherVersionReadsOnlyItsOwnLinks() async {
+            SourcesStubServer.reset { _ in (404, "{}") }
+            let repo = SourceRepository(api: SourcesStubServer.api(), vodix: { _ in [] })
+            let movie = PlayRequest(type: .movie, tmdbId: 299534, version: MovieVersion.of(MediaItem(id: 299534, type: .movie, title: "Endgame", overview: "")).first)
+            #expect(repo.providers(movie) == [.links])
+            _ = await repo.load(movie, vipKey: nil)
+            #expect(Set(SourcesStubServer.requests.map(\.path)) == ["/api/links/movie/1825463"])
+        }
+
         @Test func pendingAnswerIsAskedThreeTimes() async {
             SourcesStubServer.reset { r in r.path.hasPrefix("/api/kisskh/") ? (202, "{}") : (404, "{}") }
             let repo = SourceRepository(api: SourcesStubServer.api())
