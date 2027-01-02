@@ -42,13 +42,13 @@ fun shelfActions(item: MediaItem, onLists: (ShelfEntry) -> Unit, started: Boolea
     fun toggle(shelf: Shelf) = withPoster { container.store.update(shelf.key(it.type.path)!!) { raw -> Shelves.toggle(raw, it.toShelfEntry()) } }
     return listOfNotNull(
         if (!listed && (started || !WatchMarks.canWatchlist(values, item.toShelfEntry()))) null
-        else HoldAction(if (listed) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(if (listed) R.string.action_watchlist_remove else R.string.menu_watchlist_add), listed, toggle(Shelf.WATCHLIST)),
-        HoldAction(if (liked) MovixIcons.HeartFull else MovixIcons.Heart, stringResource(if (liked) R.string.action_favorite_remove else R.string.menu_favorite_add), liked, toggle(Shelf.FAVORITES)),
+        else HoldAction(if (listed) MovixIcons.MarkFull else MovixIcons.Mark, stringResource(if (listed) R.string.action_watchlist_remove else R.string.menu_watchlist_add), listed, onClick = toggle(Shelf.WATCHLIST)),
+        HoldAction(if (liked) MovixIcons.HeartFull else MovixIcons.Heart, stringResource(if (liked) R.string.action_favorite_remove else R.string.menu_favorite_add), liked, onClick = toggle(Shelf.FAVORITES)),
         HoldAction(
             MovixIcons.Check,
             stringResource(if (seen) R.string.action_watched_remove else R.string.action_watched_add),
             seen,
-            withPoster { container.setMarked(it, !seen) },
+            onClick = withPoster { container.setMarked(it, !seen) },
         ),
         HoldAction(MovixIcons.ListPlus, stringResource(R.string.list_add_title), onClick = withPoster { onLists(it.toShelfEntry()) }),
     )
