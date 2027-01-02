@@ -304,21 +304,8 @@
   font-weight: 600;
   text-transform: uppercase;
   flex-shrink: 0;
-}
-
-.cinegraph-type-badge.movie {
-  background: rgb(var(--movix-red-600) / 0.2);
-  color: #f87171;
-}
-
-.cinegraph-type-badge.tv {
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
-}
-
-.cinegraph-type-badge.person {
-  background: rgba(245, 158, 11, 0.2);
-  color: #fbbf24;
+  background: rgba(255, 255, 255, 0.1);
+  color: #d1d5db;
 }
 
 /* ─── Boutons communs ────────────────────────────────────────────────────── */
