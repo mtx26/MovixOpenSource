@@ -3041,6 +3041,36 @@
         }
       }
     },
+    "Historique désactivé" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "History turned off"
+          }
+        }
+      }
+    },
+    "Tu as coupé l'historique dans les paramètres : rien n'est enregistré pour ce profil." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You turned history off in settings: nothing is saved for this profile."
+          }
+        }
+      }
+    },
+    "Sans code, un enfant peut lever la limite ou changer de profil. Le code vaut pour tous les appareils du compte." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without a code, a child can lift the limit or switch profiles. The code applies to every device on the account."
+          }
+        }
+      }
+    },
     "7 jours avant" : {
       "localizations" : {
         "en" : {
@@ -12390,16 +12420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Downloads"
-          }
-        }
-      }
-    },
-    "Se déconnecter de cet appareil ?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sign out of this device?"
           }
         }
       }

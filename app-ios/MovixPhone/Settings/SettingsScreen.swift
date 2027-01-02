@@ -467,7 +467,11 @@ private struct KidsForm: View {
                 if let codeProblem { Text(codeProblem).foregroundStyle(Theme.error) } else if parental.hasCode {
                     Text("Le code est demandé pour lever une limite d'âge, passer sur un profil moins limité, gérer les profils ou se déconnecter.")
                 } else {
-                    Text("Sans code, un enfant peut lever la limite ou changer de profil.")
+                    if model.accounts.account == nil {
+                        Text("Sans code, un enfant peut lever la limite ou changer de profil.")
+                    } else {
+                        Text("Sans code, un enfant peut lever la limite ou changer de profil. Le code vaut pour tous les appareils du compte.")
+                    }
                 }
             }
         }

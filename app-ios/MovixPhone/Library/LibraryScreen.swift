@@ -264,17 +264,19 @@ struct LibraryScreen: View {
     private var emptyTitle: LocalizedStringKey {
         switch part {
         case .shelf(.watchlist): "Ta liste est vide."
-        case .watching: "Rien en cours"
+        case .watching: historyOff ? "Historique désactivé" : "Rien en cours"
         case .shelf(.favorites): "Tu n'as pas encore de favoris"
         case .shelf(.watched): "Aucun titre vu"
         case .lists, .list: "Cette liste est vide"
         }
     }
 
+    private var historyOff: Bool { Library.historyDisabled(model.store.values) }
+
     private var emptyMessage: LocalizedStringKey {
         switch part {
         case .shelf(.watchlist): "Ajoute un film ou une série depuis sa fiche."
-        case .watching: "Lance un film ou un épisode : il apparaîtra ici tant que tu ne l'as pas fini."
+        case .watching: historyOff ? "Tu as coupé l'historique dans les paramètres : rien n'est enregistré pour ce profil." : "Lance un film ou un épisode : il apparaîtra ici tant que tu ne l'as pas fini."
         case .shelf(.favorites): "Ajoute un favori depuis une fiche, avec le cœur."
         case .shelf(.watched): "Les films que tu finis et les séries dont tu as vu tous les épisodes sortis arrivent ici."
         case .lists, .list: "Ajoute un titre depuis sa fiche, avec le bouton « Listes »."

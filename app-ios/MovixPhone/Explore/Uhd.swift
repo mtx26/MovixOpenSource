@@ -105,7 +105,7 @@ struct UhdScreen: View {
             if let board {
                 content(board)
             } else if failed {
-                StateView(icon: "wifi.slash", title: "Liste injoignable", action: "Réessayer") { attempt += 1 }
+                StateView(icon: "wifi.slash", title: "Liste injoignable", movix: true, action: "Réessayer") { attempt += 1 }
             } else {
                 ProgressView().frame(maxWidth: .infinity).padding(100)
             }

@@ -24,7 +24,7 @@ struct TopTenScreen: View {
             } label: { MenuLabel(Text(rankingName)) }
             .padding(.horizontal, Ink.side)
             if failed {
-                StateView(icon: "wifi.slash", title: "Classement injoignable", action: "Réessayer") { Task { await load() } }
+                StateView(icon: "wifi.slash", title: "Classement injoignable", movix: true, action: "Réessayer") { Task { await load() } }
             } else if let items {
                 if items.isEmpty {
                     StateView(icon: "trophy", title: model.accounts.ageLimit == 0 ? "Pas encore de classement" : "Rien pour ce profil ici",

@@ -102,7 +102,7 @@ struct NoticesScreen: View {
             if let notices, !notices.isEmpty {
                 Group {
                     if failed {
-                        StateView(icon: "wifi.slash", title: "La suite n'a pas pu être chargée.", action: "Réessayer") { Task { await next() } }
+                        StateView(icon: "wifi.slash", title: "La suite n'a pas pu être chargée.", movix: true, action: "Réessayer") { Task { await next() } }
                     } else if hasMore {
                         ProgressView().frame(maxWidth: .infinity).padding(20).id(notices.count).onAppear { Task { await next() } }
                     } else {

@@ -43,7 +43,7 @@ struct SharedListsScreen: View {
                 if kept.isEmpty { StateView(icon: "heart", title: "Aucune liste") }
                 LazyVStack(spacing: 10) { ForEach(kept) { favoriteRow($0) } }.padding(.horizontal, Ink.side)
             } else if failed {
-                StateView(icon: "wifi.slash", title: "Listes injoignables", action: "Réessayer") { Task { await load() } }
+                StateView(icon: "wifi.slash", title: "Listes injoignables", movix: true, action: "Réessayer") { Task { await load() } }
             } else if lists == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(60)
             } else if shown.isEmpty, !unknown, !unreachable {
@@ -251,7 +251,7 @@ struct RequestsScreen: View {
                 }
             }
             if feed.failed {
-                StateView(icon: "wifi.slash", title: "Demandes injoignables", action: "Réessayer") { attempt += 1 }
+                StateView(icon: "wifi.slash", title: "Demandes injoignables", movix: true, action: "Réessayer") { attempt += 1 }
             } else if let requests = feed.items {
                 if requests.isEmpty {
                     switch scope {
@@ -449,7 +449,7 @@ struct YearScreen: View {
                 if model.accounts.account == nil {
                     StateView(icon: "person.crop.circle", title: "Lie ton compte Movix pour voir ton année.", action: "Se connecter") { router.overlay = .link }
                 } else if failed {
-                    StateView(icon: "wifi.slash", title: "Bilan injoignable", action: "Réessayer") { attempt += 1 }
+                    StateView(icon: "wifi.slash", title: "Bilan injoignable", movix: true, action: "Réessayer") { attempt += 1 }
                 } else if let answer {
                     if let review = answer.wrapped {
                         content(review)

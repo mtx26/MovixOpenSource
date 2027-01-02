@@ -50,7 +50,7 @@ private struct LiveList: View {
                 }
             }
             if guide.failed {
-                StateView(icon: "wifi.slash", title: "Chaînes injoignables", action: "Réessayer") { guide.retry() }
+                StateView(icon: "wifi.slash", title: "Chaînes injoignables", movix: true, action: "Réessayer") { guide.retry() }
             } else if guide.channels == nil {
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             } else if shown.isEmpty {

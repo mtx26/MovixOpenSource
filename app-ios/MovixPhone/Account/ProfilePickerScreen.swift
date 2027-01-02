@@ -170,6 +170,7 @@ private struct ProfileEditorScreen: View {
     @State private var failure: ProfileFailure?
     @State private var deleting = false
     @State private var parentalRequest: ParentalRequest?
+    @FocusState private var naming: Bool
 
     private var creating: Bool { draft.original == nil }
 
@@ -186,6 +187,7 @@ private struct ProfileEditorScreen: View {
                 }
                 SwiftUI.Section("Nom") {
                     TextField("Nom du profil", text: $draft.name)
+                        .focused($naming)
                         .onChange(of: draft.name) { _, now in
                             let clipped = ProfileRules.clip(now)
                             if clipped != now { draft.name = clipped }
@@ -213,6 +215,7 @@ private struct ProfileEditorScreen: View {
                 }
             }
             .disabled(busy != nil)
+            .onAppear { if creating, draft.name.isEmpty { naming = true } }
             .navigationTitle(Text(creating ? "Nouveau profil" : "Modifier le profil"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

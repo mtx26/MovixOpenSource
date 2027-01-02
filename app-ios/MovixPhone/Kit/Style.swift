@@ -291,14 +291,22 @@ struct StateView: View {
     var icon: String?
     let title: LocalizedStringKey
     var detail: LocalizedStringKey?
+    /// La page vient du serveur Movix : avec internet, c'est lui qui est en panne.
+    var movix = false
     var action: LocalizedStringKey?
     var perform: () -> Void = {}
+
+    private var advice: LocalizedStringKey? {
+        if let detail { return detail }
+        guard icon == "wifi.slash" else { return nil }
+        return movix && EncryptedDns.shared.online ? "Le serveur Movix ne répond pas. Réessaie dans un instant." : "Vérifie ta connexion, puis réessaie."
+    }
 
     var body: some View {
         VStack(spacing: 12) {
             if let icon { Image(systemName: icon).font(.system(size: 24)).foregroundStyle(Ink.soft).frame(width: 56, height: 56).background(.white.opacity(0.1), in: Circle()).accessibilityHidden(true) }
             Text(title).font(.headline)
-            if let advice = detail ?? (icon == "wifi.slash" ? "Vérifie ta connexion, puis réessaie." : nil) { Text(advice).font(.subheadline).foregroundStyle(Ink.muted) }
+            if let advice { Text(advice).font(.subheadline).foregroundStyle(Ink.muted) }
             if let action {
                 Button(action: perform) { Text(action) }
                     .buttonStyle(WideButtonStyle())
