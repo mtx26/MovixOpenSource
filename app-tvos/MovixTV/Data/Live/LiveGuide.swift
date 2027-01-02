@@ -34,7 +34,7 @@ final class LiveGuide {
 
     /// L'appui long ne se devine pas : dit tant qu'aucune chaîne n'est en favori.
     var showsFavoriteHint: Bool {
-        channels?.isEmpty == false && catalog?.isEvents == false && Library.liveFavorites(model.store.values).isEmpty
+        channels?.isEmpty == false && catalog?.isEvents == false && catalog?.isWebOnly == false && Library.liveFavorites(model.store.values).isEmpty
     }
 
     /// Genres de la liste ouverte, les plus fournis d'abord.

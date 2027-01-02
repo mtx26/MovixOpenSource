@@ -68,6 +68,7 @@
 		7B2D00000000000000000016 /* Exceptions for "PlayerControl" folder in "MovixPhone" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Ideas.swift,
 				PlayerMenus.swift,
 				PlayerScreen.swift,
 			);

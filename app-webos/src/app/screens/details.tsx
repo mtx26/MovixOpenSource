@@ -38,9 +38,9 @@ export const Blocked = ({ age }: { age: number | null }) => (
     onOk={() => nav.close()}
   />
 );
-const certification = (raw: string) => (certificationAge(raw) === 0 ? t('rating_all_ages') : /^\d+$/.test(raw) ? `${raw}+` : raw);
+export const certification = (raw: string) => (certificationAge(raw) === 0 ? t('rating_all_ages') : /^\d+$/.test(raw) ? `${raw}+` : raw);
 /** Fiche provisoire, le temps que la vraie arrive. */
-const stub = (i: Item): Details => ({ ...i, runtime: 0, genres: [], animation: false, imdb: null, seasons: [], aired: 0, status: '', lastAired: null, saga: null, makers: [], cast: [], videos: [], trailer: null, similar: [], age: null, studio: '', next: null, rated: '' });
+const stub = (i: Item): Details => ({ ...i, runtime: 0, genres: [], animation: false, imdb: null, seasons: [], aired: 0, status: '', lastAired: null, saga: null, makers: [], cast: [], videos: [], trailer: null, similar: [], ideas: [], age: null, studio: '', next: null, rated: '' });
 
 export function DetailsScreen({ type, id, preview }: { type: MediaType; id: number; preview?: Item }) {
   useStore();
@@ -193,8 +193,8 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {/* Mêmes infos et même ordre que la fiche du site. */}
           {d.year && <span class="mt">{d.year}</span>}
           {d.rated && <span class="mt">{certification(d.rated)}</span>}
-          {d.rating > 0 && <span class="mts">{stars(d.rating)}</span>}
-          {note && <span class="mts">{`${stars(note)} Movix`}</span>}
+          {d.rating > 0 && <span class="mts rate">{stars(d.rating)}</span>}
+          {note && <span class="mts rate">{`${stars(note)} Movix`}</span>}
           {length && <span class="mt">{length}</span>}
           {count > 0 && <span class="mt">{episodesText(count)}</span>}
           {d.genres.length > 0 && <span class="mt cut">{genresText(type, d.genres)}</span>}
@@ -213,10 +213,10 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           {video && <Button icon="film" label={t('action_trailer')} onOk={() => nav.open('trailer', { video: video.key, name: video.name })} />}
           <Button class={listable ? '' : 'no'} icon={listed ? 'check' : 'plus'} label={t(listed ? 'action_watchlist_remove' : 'action_watchlist_add')} onOk={() => listable && shelves.toggle('watchlist', d)} />
           {(filmAlert || awaited.length > 0) && (
-            <Button icon="bell" label={t(filmAlert ? 'alert_active' : 'alert_add')} onOk={() => (filmAlert ? removeMovieAlert(id) : setAsking(awaited.length > 1 ? 'which' : awaited[0]))} />
+            <Button icon="bell" full={!!filmAlert} label={t(filmAlert ? 'alert_active' : 'alert_add')} onOk={() => (filmAlert ? removeMovieAlert(id) : setAsking(awaited.length > 1 ? 'which' : awaited[0]))} />
           )}
           {tv && (showAlert || (!!d.status && !ended)) && (
-            <Button icon="bell" label={t(showAlert ? 'alert_active' : 'alert_add')} onOk={() => (showAlert ? removeShowAlert(id) : setAsking('show'))} />
+            <Button icon="bell" full={!!showAlert} label={t(showAlert ? 'alert_active' : 'alert_add')} onOk={() => (showAlert ? removeShowAlert(id) : setAsking('show'))} />
           )}
           <IconButton icon="heart" full={liked} label={t(liked ? 'action_favorite_remove' : 'action_favorite_add')} onOk={() => shelves.toggle('favorites', d)} />
           <IconButton
@@ -297,7 +297,7 @@ export function DetailsScreen({ type, id, preview }: { type: MediaType; id: numb
           onClose={() => setHeld(null)}
           actions={[
             ...(undated ? [] : [soon
-              ? { icon: 'bell', label: t(alerted ? 'alert_active' : 'alert_add'), onOk: () => setJson(ALERTS, toggleAlert(alerts(), d, season, held, held.airDate!)) }
+              ? { icon: 'bell', full: alerted, label: t(alerted ? 'alert_active' : 'alert_add'), onOk: () => setJson(ALERTS, toggleAlert(alerts(), d, season, held, held.airDate!)) }
               : { icon: heldSeen ? 'eyeoff' : 'eye', label: t(heldSeen ? 'action_watched_remove' : 'action_watched_add'), onOk: () => mark([held], !heldSeen) }]),
             // Marqué par erreur avant sa sortie : la marque se retire.
             ...((soon || undated) && heldSeen ? [{ icon: 'eyeoff', label: t('action_watched_remove'), onOk: () => mark([held], false) }] : []),

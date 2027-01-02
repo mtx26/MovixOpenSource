@@ -24,7 +24,7 @@ import { ageCertification, getClassificationLabel, isContentAllowed } from '../u
 import CharactersSection from '../components/CharactersSection';
 import DetailExtraMetadata from '../components/DetailExtraMetadata';
 import { DetailsCollapse, DetailsSwap } from '../components/details/motion';
-import MovieAlertButton from '@/components/MovieAlertButton';
+import { useMovieAlert } from '@/hooks/useMovieAlert';
 import { formatMovieReleaseDate, getMovieReleaseLabel, isMovieReleaseDatePending, needsMovieReleaseWarning } from '@/utils/movieRelease';
 import { genreSearchHref } from '@/utils/genreSearchLink';
 import { useMovieReleaseWarnings } from '@/hooks/useMovieReleaseWarnings';
@@ -152,6 +152,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
 
   const handleWatchClick = () => startWatching();
   const playVideo = (video: DetailsVideo) => videoModal.open(video);
+  const movieAlert = useMovieAlert(Number(id), movie?.title ?? '', movieReleases);
 
   // La route n'a plus de marge haute (l'image passe sous l'en-tête) : les
   // écrans sans image la remettent eux-mêmes (`pt-20`).
@@ -279,7 +280,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 </DetailsPill>
               )}
               {movixRatingLabel && (
-                <DetailsPill icon={<Star aria-hidden="true" className="fill-current text-red-400" />} title={t('details.movixRatingLabel')}>
+                <DetailsPill icon={<Star aria-hidden="true" className="fill-current text-yellow-300" />} title={t('details.movixRatingLabel')}>
                   {movixRatingLabel} Movix
                 </DetailsPill>
               )}
@@ -413,15 +414,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                 aria-haspopup="dialog"
                 onClick={() => setShowAddToList(true)}
               />
-              <MovieAlertButton
-                key={movieId}
-                movieId={Number(movieId)}
-                title={movie.title}
-                releases={movieReleases}
-                renderTrigger={({ onClick, ...button }) => (
-                  <DetailsActionButton {...button} aria-pressed={button.active} onClick={onClick} />
-                )}
-              />
+              {movieAlert.button && <DetailsActionButton {...movieAlert.button} />}
               {ageLimit === 0 && (
                 <DetailsActionButton
                   icon={Network}
@@ -478,6 +471,7 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
                   aria-pressed={watchStatus.favorite}
                   onClick={() => toggleWatchStatus('favorite')}
                 />
+                {movieAlert.button && <DetailsBarIconButton {...movieAlert.button} />}
               </>
             ),
           }}
@@ -772,6 +766,8 @@ const MovieDetails = ({ onRetry }: { onRetry: () => void }): JSX.Element => {
             <Bookmark aria-hidden="true" className={watchStatus.watchlist ? 'fill-current text-red-500' : undefined} />
           </DetailsButton>
         </DetailsStickyBar>
+
+        {movieAlert.menu}
 
         {showAddToList && (
           <AddToListMenu

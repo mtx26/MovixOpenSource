@@ -403,16 +403,10 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 }
                 item.year?.let { Text(it, style = MovixType.Meta, modifier = line) }
                 d.certification?.let {
-                    // « U » ou « TP » ne parlent à personne : on écrit « Tous publics ».
-                    val label = when {
-                        AgeRules.certificationAge(it) == 0 -> stringResource(R.string.rating_all_ages)
-                        it.all(Char::isDigit) -> "$it+"
-                        else -> it
-                    }
-                    Text(label, style = MovixType.Meta, maxLines = 1, modifier = line)
+                    Text(certificationLabel(it), style = MovixType.Meta, maxLines = 1, modifier = line)
                 }
-                item.rating?.let { Text(stars(context, it), style = MovixType.MetaStrong, modifier = line) }
-                movix?.let { Text("${stars(context, it)} Movix", style = MovixType.MetaStrong, maxLines = 1, modifier = line) }
+                item.rating?.let { Text(stars(context, it), style = MovixType.Rating, modifier = line) }
+                movix?.let { Text("${stars(context, it)} Movix", style = MovixType.Rating, maxLines = 1, modifier = line) }
                 val counted = if (animeMode) seasonNumbers.size else (seasonNumbers - d.upcomingSeasons).size
                 lengthText(context, item.type, counted, d.runtime)?.let { Text(it, style = MovixType.Meta, modifier = line) }
                 val aired = if (animeMode) animeWork.seasons.sumOf { it.episodes.size } else d.airedEpisodes
@@ -459,7 +453,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                         if (filmAlert) container.appScope.launch { container.store.update(ReleaseAlerts.MOVIES) { ReleaseAlerts.remove(it, item.id) } }
                         else { release = awaited.singleOrNull(); asking = true }
                     },
-                    icon = MovixIcons.Bell,
+                    icon = if (filmAlert) MovixIcons.BellFull else MovixIcons.Bell,
                 )
                 if (showAlert || (item.type == MediaType.TV && d.status != null && !d.ended)) PillButton(
                     stringResource(if (showAlert) R.string.alert_active else R.string.alert_add),
@@ -467,7 +461,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                         if (showAlert) container.appScope.launch { container.store.update(ReleaseAlerts.SHOWS) { ReleaseAlerts.removeShow(it, item.id) } }
                         else asking = true
                     },
-                    icon = MovixIcons.Bell,
+                    icon = if (showAlert) MovixIcons.BellFull else MovixIcons.Bell,
                 )
                 IconPill(
                     if (liked) MovixIcons.HeartFull else MovixIcons.Heart,
@@ -593,7 +587,7 @@ private fun DetailsContent(d: Details, onPlay: (PlayTarget) -> Unit, onOpen: (Me
                 subtitle = listOfNotNull(item.title, stringResource(R.string.player_episode_short, season, ep.number), airs?.let { outOn(context, it) }).joinToString(" · "),
                 imageUrl = if (spoiler.hides(spoiler.episodeImages, watched, season, ep.number)) null else TmdbImage.still(ep.stillPath) ?: TmdbImage.landscape(item.backdropPath).orEmpty(),
                 actions = listOfNotNull(
-                    if (airs != null) HoldAction(MovixIcons.Bell, context.getString(if (alerted) R.string.alert_active else R.string.alert_add)) {
+                    if (airs != null) HoldAction(if (alerted) MovixIcons.BellFull else MovixIcons.Bell, context.getString(if (alerted) R.string.alert_active else R.string.alert_add)) {
                         container.appScope.launch { container.store.update(Explore.ALERTS) { Explore.toggleAlert(it, item.id, item.title, season, ep.number, ep.title, airs) } }
                     }
                     else if (undated) null
@@ -779,4 +773,12 @@ private fun videoTypeLabel(type: String): Int = when (type) {
     "Featurette" -> R.string.video_featurette
     "Behind the Scenes", "Bloopers" -> R.string.video_behind
     else -> R.string.video_other
+}
+
+/** « U » ou « TP » ne parlent à personne : on écrit « Tous publics ». */
+@Composable
+internal fun certificationLabel(raw: String): String = when {
+    AgeRules.certificationAge(raw) == 0 -> stringResource(R.string.rating_all_ages)
+    raw.all(Char::isDigit) -> "$raw+"
+    else -> raw
 }

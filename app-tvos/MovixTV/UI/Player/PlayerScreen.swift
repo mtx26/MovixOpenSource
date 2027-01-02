@@ -9,6 +9,7 @@ struct PlayerScreen: View {
     let onClose: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(Router.self) private var router
     @Environment(\.scenePhase) private var scenePhase
     @State private var controller: PlayerController?
 
@@ -19,7 +20,7 @@ struct PlayerScreen: View {
                 SystemPlayer(controller: controller)
                     .ignoresSafeArea()
                     // Sinon la sélection passe derrière un message, sur le lecteur caché.
-                    .disabled(controller.phase != .playing || controller.nextUp.stillWatching)
+                    .disabled(controller.phase != .playing || controller.nextUp.stillWatching || controller.filmShown)
                 overlay(controller)
                 if controller.phase == .playing { PartyOverlay(controller: controller) }
                 // Dans un salon, la même colonne porte aussi ses messages.
@@ -28,6 +29,17 @@ struct PlayerScreen: View {
                 }
                 if controller.phase == .playing, controller.nextUp.countdown != nil || controller.nextOffered {
                     NextCard(controller: controller, seconds: controller.nextUp.countdown)
+                }
+                if controller.phase == .playing, controller.filmShown {
+                    if let film = controller.film {
+                        FilmCard(controller: controller, film: film, onClose: close)
+                    } else {
+                        Ideas(films: controller.ideas, onClose: close) { film in
+                            // La fiche prend la place du lecteur : Retour revient à celle du film fini.
+                            close()
+                            router.open(film)
+                        }
+                    }
                 }
                 if controller.nextUp.stillWatching { StillWatching(controller: controller, onClose: close) }
             }
@@ -260,7 +272,7 @@ private struct StillWatching: View {
         .padding(.leading, Theme.Layout.message.x)
         .padding(.top, Theme.Layout.message.y)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.background.opacity(0.8))
+        .background(Theme.background.opacity(0.85))
         .ignoresSafeArea()
         .onExitCommand(perform: onClose)
         .task {
@@ -313,20 +325,14 @@ private struct NextCard: View {
     let controller: PlayerController
     let seconds: Int?
 
-    private static let inner: CGFloat = 680
+    private static let inner = EndCard.inner
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             NextInfo(controller: controller).frame(width: Self.inner, alignment: .leading)
             if let seconds { countdown(seconds) }
         }
-        .padding(20)
-        .background(Theme.background.opacity(0.85), in: RoundedRectangle(cornerRadius: 24))
-        // Au-dessus des boutons et de la barre de lecture du système.
-        .padding(.trailing, Theme.Layout.pageTrailing)
-        .padding(.bottom, 248)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        .ignoresSafeArea()
+        .endCard()
         .allowsHitTesting(false)
     }
 
@@ -349,6 +355,82 @@ private struct NextCard: View {
         Label("Épisode suivant dans \(seconds) s", systemImage: "forward.end.fill")
             .font(Theme.body(27, weight: .semibold))
             .frame(width: Self.inner, height: 80)
+    }
+}
+
+/// Fond et place d'une carte de fin, les mêmes que sur LG et Android TV.
+private struct EndCard: ViewModifier {
+    static let inner: CGFloat = 680
+
+    func body(content: Content) -> some View {
+        content
+            .padding(20)
+            .background(Theme.background.opacity(0.85), in: RoundedRectangle(cornerRadius: 24))
+            // Au-dessus des boutons et de la barre de lecture du système.
+            .padding(.trailing, Theme.Layout.pageTrailing)
+            .padding(.bottom, 248)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .ignoresSafeArea()
+    }
+}
+
+private extension View {
+    func endCard() -> some View { modifier(EndCard()) }
+}
+
+/// La suite de la saga, une fois le film fini : rien ne part seul, Retour ferme.
+private struct FilmCard: View {
+    let controller: PlayerController
+    let film: MediaItem
+    let onClose: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 24) {
+                if let path = film.backdropPath ?? film.posterPath {
+                    RemoteImage(url: TmdbImage.backdrop(path), maxPixel: 512)
+                        .frame(width: 256, height: 144)
+                        .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(verbatim: [String(localized: "La suite de la saga", bundle: L10n.bundle), film.year ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(Theme.body(24))
+                        .foregroundStyle(Theme.textMuted)
+                    Text(verbatim: film.title)
+                        .font(Theme.body(32, weight: .semibold))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(2)
+                }
+            }
+            .frame(width: EndCard.inner, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 12) {
+                Button(action: controller.playFilm) { Label("Lancer le film", systemImage: "forward.end.fill") }
+                    .buttonStyle(CardAction())
+                    .focused($focused)
+                Text("OK : lancer · Retour : quitter")
+                    .font(Theme.body(22))
+                    .foregroundStyle(Theme.textMuted)
+            }
+        }
+        .endCard()
+        .onExitCommand(perform: onClose)
+        .task {
+            await Task.yield()
+            focused = true
+        }
+    }
+
+    /// Bouton blanc sur toute la largeur de la carte.
+    private struct CardAction: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .font(Theme.body(27, weight: .semibold))
+                .foregroundStyle(Theme.background)
+                .frame(width: EndCard.inner, height: 80)
+                .background(Theme.text, in: RoundedRectangle(cornerRadius: 16))
+                .scaleEffect(configuration.isPressed ? 0.95 : 1)
+        }
     }
 }
 

@@ -136,10 +136,7 @@ struct SagaScreen: View {
             if let years = facts.years { Text(verbatim: years) }
             if runtime > 0 { Text("\(Format.duration(minutes: runtime)) au total") }
             if let rating = facts.rating {
-                HStack(spacing: 6) {
-                    Image(systemName: "star.fill").font(.system(size: 22))
-                    Text("\(Format.rating(rating, locale: model.language.locale)) en moyenne")
-                }
+                Text(Format.starred("★ " + String(localized: "\(Format.rating(rating, locale: model.language.locale)) en moyenne", bundle: L10n.bundle)))
             }
         }
         .font(Theme.body(27, weight: .medium))
@@ -222,7 +219,7 @@ struct SagaFilms: View {
                                 Text(verbatim: film.title).font(Theme.body(22, weight: .medium)).foregroundStyle(Theme.text)
                                 Text(verbatim: facts(film)).font(Theme.body(20)).foregroundStyle(Theme.textMuted)
                                 if let rating = film.rating {
-                                    Text(verbatim: "★ \(Format.rating(rating, locale: locale))").font(Theme.body(20)).foregroundStyle(Theme.textMuted)
+                                    Text(verbatim: "★ \(Format.rating(rating, locale: locale))").font(Theme.body(20)).foregroundStyle(Theme.star)
                                 }
                             }
                             .lineLimit(1)

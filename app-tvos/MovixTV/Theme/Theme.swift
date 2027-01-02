@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Identité visuelle de la maquette (`app-tv/maquette/`), commune aux deux télés.
 nonisolated enum Theme {
-    static let background = Color(hex: 0x0A0A0A)
-    static let text = Color(hex: 0xF4F4F0)
+    static let background = Color(hex: 0x000000)
+    static let text = Color(hex: 0xFFFFFF)
     static let textMuted = Color(hex: 0xA1A1A1)
     /// Texte d'un message ou d'une question.
     static let textSoft = Color(hex: 0xD2D2CE)
@@ -14,11 +14,11 @@ nonisolated enum Theme {
     /// Rouge Movix.
     static let accent = Color(hex: 0xDC2626)
     /// Fond des cartes avant leur image, des pastilles et des boutons au repos.
-    static let surface = Color(hex: 0x151515)
+    static let surface = Color(hex: 0x1F1F1F)
     static let chip = Color.white.opacity(0.12)
     /// Traits, bords des champs, interrupteur éteint.
     static let line = Color(hex: 0x2A2A2A)
-    /// Étoile d'une chaîne favorite, comme sur le site.
+    /// Note, et étoile d'une chaîne favorite, comme sur le site.
     static let star = Color(hex: 0xFACC15)
 
     /// Mise en page de la maquette, en points tvOS (maquette dessinée en 1920 × 1080).
@@ -57,7 +57,7 @@ nonisolated enum Theme {
         static let landscape = CGSize(width: 356, height: 200)
         static let still = CGSize(width: 392, height: 220)
         static let clip = CGSize(width: 440, height: 248)
-        static let cornerRadius: CGFloat = 14
+        static let cornerRadius: CGFloat = 12
     }
 
     /// Noms PostScript des polices embarquées (voir `scripts/build-fonts.py`).

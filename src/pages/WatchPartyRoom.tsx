@@ -2513,23 +2513,23 @@ const WatchPartyRoom: React.FC = () => {
               {(showLosslessBanner || showFluidBanner || awaitingRoom || connectionLost) && (
                 <div className="absolute top-3 left-1/2 -translate-x-1/2 z-[9980] flex max-w-[90%] flex-col items-center gap-2 pointer-events-none">
                   {connectionLost && (
-                    <p role="status" className="rounded-xl bg-black/80 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
+                    <p role="status" className="rounded-xl bg-black/85 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
                       {t('watchParty.connectionLost')}
                     </p>
                   )}
                   {awaitingRoom && (
-                    <p role="status" className="rounded-xl bg-black/80 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
+                    <p role="status" className="rounded-xl bg-black/85 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
                       {t('watchParty.awaitingRoom')}
                     </p>
                   )}
                   {showFluidBanner && (
-                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl bg-black/80 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
+                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl bg-black/85 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
                       <p>{fluidBannerText}</p>
                       <Button size="sm" onClick={rejoinRoom}>{t('watchParty.fluidRejoin')}</Button>
                     </div>
                   )}
                   {showLosslessBanner && losslessWaitingFor.length > 0 && (
-                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl bg-black/80 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
+                    <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-xl bg-black/85 px-4 py-2 text-center text-sm text-white shadow-lg backdrop-blur">
                       <p>
                         {othersWaitedFor.length < losslessWaitingFor.length
                           ? t('watchParty.losslessWaitingForYou')
@@ -2545,12 +2545,12 @@ const WatchPartyRoom: React.FC = () => {
                     </div>
                   )}
                   {showLosslessBanner && losslessCountdown > 0 && (
-                    <div className="rounded-xl bg-black/80 px-4 py-2 text-center text-white shadow-lg backdrop-blur">
+                    <div className="rounded-xl bg-black/85 px-4 py-2 text-center text-white shadow-lg backdrop-blur">
                       <p className="text-lg font-semibold">{t('watchParty.losslessResumeIn', { seconds: losslessCountdown })}</p>
                     </div>
                   )}
                   {showLosslessBanner && losslessExcluded && (
-                    <div className="rounded-xl bg-black/80 px-4 py-2 text-center text-xs text-white/80 shadow-lg backdrop-blur">
+                    <div className="rounded-xl bg-black/85 px-4 py-2 text-center text-xs text-white/80 shadow-lg backdrop-blur">
                       {t('watchParty.losslessExcluded')}
                     </div>
                   )}

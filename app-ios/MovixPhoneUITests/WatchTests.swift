@@ -85,6 +85,67 @@ final class WatchTests: XCTestCase {
         XCTAssertTrue(play.waitForExistence(timeout: 10))
     }
 
+    /// Fin d'un film : la suite de sa saga, puis trois idées quand la saga est finie.
+    func testAMovieEnds() throws {
+        let video = try XCTUnwrap(ProcessInfo.processInfo.environment["MOVIX_FAKE_VIDEO"], "MOVIX_FAKE_VIDEO absente")
+        continueAfterFailure = false
+        app.launchArguments = ["-AppleLanguages", "(fr)"]
+        app.launchEnvironment = ["MOVIX_FAKE_ACCOUNT": "1", "MOVIX_EMPTY_LIBRARY": "1", "MOVIX_FAKE_VIDEO": video]
+        app.launch()
+        XCTAssertTrue(app.buttons.matching(identifier: "poster").firstMatch.waitForExistence(timeout: 30), app.debugDescription)
+        app.tabBars.buttons["Recherche"].firstMatch.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("dune\n")
+        Thread.sleep(forTimeInterval: 6)
+        app.buttons.matching(identifier: "poster").firstMatch.tap()
+        let play = app.buttons["play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 15))
+        play.tap()
+
+        let playing = app.descendants(matching: .any)["playing"].firstMatch
+        let bar = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Position'")).firstMatch
+        let saga = app.buttons["Lancer le film"].firstMatch, ideas = app.staticTexts["Tu pourrais aimer"].firstMatch
+        func finish() {
+            XCTAssertTrue(playing.waitForExistence(timeout: 60), app.debugDescription)
+            // La suite et les idées se cherchent pendant la lecture.
+            Thread.sleep(forTimeInterval: 6)
+            XCTAssertFalse(saga.exists || ideas.exists, "Rien avant la fin")
+            if !bar.exists { playing.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap() }
+            XCTAssertTrue(bar.waitForExistence(timeout: 5))
+            bar.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).press(forDuration: 0.1, thenDragTo: bar.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)))
+            let deadline = Date().addingTimeInterval(30)
+            while !saga.exists, !ideas.exists, Date() < deadline { Thread.sleep(forTimeInterval: 0.5) }
+            XCTAssertTrue(saga.exists || ideas.exists, app.debugDescription)
+            Thread.sleep(forTimeInterval: 3)
+        }
+        finish()
+        XCTAssertTrue(saga.exists, "« Dune » a une suite")
+        snapshot("9-saga")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 3)
+        snapshot("9b-saga-couchee")
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 2)
+        for _ in 0..<4 where saga.exists {
+            saga.tap()
+            XCTAssertTrue(saga.waitForNonExistence(timeout: 10), "La suite se lance")
+            finish()
+        }
+        XCTAssertTrue(ideas.exists, "Saga finie : trois idées")
+        snapshot("9c-idees")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        Thread.sleep(forTimeInterval: 3)
+        snapshot("9d-idees-couchee")
+        XCUIDevice.shared.orientation = .portrait
+        Thread.sleep(forTimeInterval: 2)
+        app.buttons["Voir la fiche"].firstMatch.tap()
+        XCTAssertTrue(ideas.waitForNonExistence(timeout: 10), "Le lecteur se ferme")
+        XCTAssertTrue(play.waitForExistence(timeout: 15), "La fiche s'ouvre")
+        snapshot("9e-fiche")
+    }
+
     /// Aucune source ne répond : les boutons de l'explication se touchent vraiment.
     func testAFailedMovieCloses() {
         continueAfterFailure = false

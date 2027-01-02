@@ -129,7 +129,7 @@ private struct LiveCardButton: View {
         }
         .buttonStyle(CardButtonStyle())
         .contextMenu {
-            if channel.event == nil {
+            if channel.event == nil, !channel.webOnly {
                 Button {
                     model.store.setAll(Library.toggleLiveFavorite(model.store.values, channel))
                 } label: {
@@ -160,6 +160,7 @@ struct LiveCard: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: Theme.Layout.cornerRadius))
+            .opacity(channel.playable ? 1 : 0.45)
             .cardFocusEffect(state)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: channel.name)
@@ -167,12 +168,13 @@ struct LiveCard: View {
                     .foregroundStyle(state.focused ? Theme.text : Theme.textMuted)
                     .lineLimit(channel.event == nil ? 1 : 2)
                 if let event = channel.event { EventLine(event: event) }
+                if channel.webOnly { Text("Seulement sur le site").font(Theme.body(20)).foregroundStyle(Theme.textMuted) }
             }
             .frame(width: Self.size.width, alignment: .leading)
         }
-        .opacity(channel.playable ? 1 : 0.45)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(favorite ? Text("\(channel.name), favori") : Text(verbatim: channel.name))
+        .accessibilityValue(channel.webOnly ? Text("Seulement sur le site") : Text(verbatim: ""))
     }
 }
 

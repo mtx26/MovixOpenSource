@@ -27,7 +27,7 @@ function loadDetails(type: string, id: number): Promise<Details> {
   return details;
 }
 
-/** Bandeau : durée ou saisons déjà sorties, puis deux genres, comme sur les télés. Vide tant qu'on ne sait pas. */
+/** Bandeau : durée ou saisons déjà sorties, puis trois genres pour un film, deux pour une série, comme sur les fiches et les télés. Vide tant qu'on ne sait pas. */
 export function useTitleFacts(type: 'movie' | 'tv', id: number, enabled: boolean): string[] {
   const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<Details | null>(null);
@@ -45,6 +45,6 @@ export function useTitleFacts(type: 'movie' | 'tv', id: number, enabled: boolean
   const length = type === 'tv'
     ? seasons > 0 && t('details.seasonsCount', { count: seasons })
     : Boolean(details.runtime) && formatDuration(details.runtime ?? 0, i18n.language);
-  const genres = (details.genres ?? []).slice(0, 2).map(({ name }) => name).join(', ');
+  const genres = (details.genres ?? []).slice(0, type === 'movie' ? 3 : 2).map(({ name }) => name).join(', ');
   return [length, genres].filter((fact): fact is string => Boolean(fact));
 }

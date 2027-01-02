@@ -18,6 +18,13 @@ nonisolated struct Saga: Sendable, Identifiable, Hashable {
         return short.isEmpty ? name : short
     }
 
+    /// Volet suivant (`nextInSaga` du site) : le film sorti juste après `id` ; `nil` s'il est le dernier, ou si la suite n'est pas sortie.
+    func next(after id: Int, today: String = RowSpec.isoDay(Date())) -> MediaItem? {
+        films.drop { $0.id != id }.dropFirst().first.flatMap { film in
+            film.releasedOn.map { !$0.isEmpty && $0 <= today } == true ? film : nil
+        }
+    }
+
     var listItem: CustomList.Item { CustomList.Item(id: id, type: "collection", title: name, posterPath: posterPath) }
 }
 

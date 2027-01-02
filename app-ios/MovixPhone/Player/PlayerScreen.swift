@@ -65,6 +65,7 @@ struct PlayerScreen: View {
                 .modifier(VideoPlace(full: full, safe: safe, lying: lying, width: width, pull: pull))
             if let deck, !router.minimized, !lying, deck.controller.phase == .loading { LaunchScreen(deck: deck, top: safe.top, bottom: safe.bottom, onMinimize: minimize) }
             if let deck, !router.minimized { NextScreen(deck: deck, lying: lying, onClose: close) }
+            if let deck, !router.minimized { FilmEnd(deck: deck, lying: lying, onClose: close) }
         }
         .frame(width: full.width, height: full.height, alignment: .topLeading)
         .animation(.spring(response: 0.35, dampingFraction: 0.86), value: router.minimized)

@@ -93,7 +93,7 @@ private struct LiveRow: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(verbatim: channel.name).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-                        if let event = channel.event { EventLine(event: event) } else if let genre = channel.genre { LiveGenre.label(genre).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1) }
+                        if channel.webOnly { Text("Seulement sur le site").font(.footnote).foregroundStyle(Ink.muted) } else if let event = channel.event { EventLine(event: event) } else if let genre = channel.genre { LiveGenre.label(genre).font(.footnote).foregroundStyle(Ink.muted).lineLimit(1) }
                     }
                     Spacer(minLength: 0)
                     if let event = channel.event, event.live || event.start != nil {
@@ -108,7 +108,7 @@ private struct LiveRow: View {
             .disabled(!channel.playable)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("channel")
-            if channel.event == nil {
+            if channel.event == nil, !channel.webOnly {
                 Button { model.store.setAll(Library.toggleLiveFavorite(model.store.values, channel)) } label: {
                     Image(systemName: favorite ? "star.fill" : "star").font(.system(size: 15, weight: .medium))
                         .foregroundStyle(favorite ? Ink.star : .white)

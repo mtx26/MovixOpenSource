@@ -1,9 +1,16 @@
-import Foundation
+import SwiftUI
 
 /// Textes calculés des cartes et de la bannière.
 enum Format {
     static func rating(_ value: Double, locale: Locale) -> String {
         value.formatted(.number.precision(.fractionLength(1)).locale(locale))
+    }
+
+    /// Ligne avec sa note en jaune, quand elle dit aussi autre chose.
+    static func starred(_ text: String) -> AttributedString {
+        var line = AttributedString(text)
+        if let note = line.range(of: "★ [0-9.,]+", options: .regularExpression) { line[note].foregroundColor = Theme.star }
+        return line
     }
 
     /// « 42 min », « 1 h 12 », « 2 h » ; en anglais « 42 min », « 1h 12m », « 2h ».

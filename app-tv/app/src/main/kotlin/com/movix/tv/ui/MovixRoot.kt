@@ -395,6 +395,8 @@ fun MovixRoot(onExit: () -> Unit) {
                     target = route.target,
                     seat = route.seat,
                     onExit = { nav.pop() },
+                    // La fiche prend la place du lecteur : Retour revient à celle du film fini.
+                    onOpen = { if (nav.current == route) { nav.pop(); nav.push(Route.Details(it.type, it.id, it)) } },
                 )
             }
             Route.Link -> LinkScreen(

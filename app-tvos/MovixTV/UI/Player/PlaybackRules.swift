@@ -46,12 +46,14 @@ nonisolated enum PlaybackRules {
 nonisolated enum VideoEnd: String, Sendable {
     /// Lancer l'épisode suivant.
     case advance = "suite"
-    /// Garder sa carte à l'écran : la suite automatique est coupée.
+    /// Garder une carte à l'écran : suite automatique coupée, ou fin d'un film (suite de sa saga, « Tu pourrais aimer »), où rien ne part seul.
     case card = "carte"
     /// Rien après : fermer le lecteur.
     case close = "ferme"
 
-    init(hasNext: Bool, autoplay: Bool) { self = !hasNext ? .close : autoplay ? .advance : .card }
+    init(hasNext: Bool, autoplay: Bool, film: Bool = false) {
+        self = hasNext ? (autoplay ? .advance : .card) : film ? .card : .close
+    }
 }
 
 /// Suite automatique : décompte au générique, puis « Tu regardes toujours ? »

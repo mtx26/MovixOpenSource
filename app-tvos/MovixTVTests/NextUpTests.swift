@@ -56,6 +56,19 @@ struct NextUpTests {
         #expect(!up.stillWatching)
     }
 
+    /// Comme sur le site : les trois premières recommandations ; les titres « similaires », montrés sur la fiche, ne sont pas proposés à la fin.
+    @Test func ideasAreTheFirstRecommendations() throws {
+        func details(_ recommended: [Int]) throws -> Details {
+            func list(_ ids: [Int]) -> String { ids.map { #"{"id":\#($0),"title":"F\#($0)","poster_path":"/\#($0).jpg"}"# }.joined(separator: ",") }
+            let json = #"{"id":7,"title":"F","recommendations":{"results":[\#(list(recommended))]},"similar":{"results":[\#(list([10]))]}}"#
+            return try JSONDecoder().decode(TmdbDetails.self, from: Data(json.utf8)).toDetails(type: .movie)
+        }
+        #expect(try details([8, 9, 11, 12]).ideas.map(\.id) == [8, 9, 11])
+        let without = try details([])
+        #expect(without.similar.map(\.id) == [10])
+        #expect(without.ideas.isEmpty)
+    }
+
     /// Cas communs aux trois télés.
     @Test func endOfTheVideo() throws {
         let root = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
@@ -63,7 +76,8 @@ struct NextUpTests {
         let cases = try #require(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
         #expect(!cases.isEmpty)
         for c in cases {
-            let end = VideoEnd(hasNext: try #require(c["next"] as? Bool), autoplay: try #require(c["autoplay"] as? Bool))
+            let end = VideoEnd(hasNext: try #require(c["next"] as? Bool), autoplay: try #require(c["autoplay"] as? Bool),
+                               film: c["film"] as? Bool ?? false)
             #expect(end.rawValue == c["expected"] as? String, "\(c["name"] ?? "")")
         }
     }

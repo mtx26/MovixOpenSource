@@ -20,6 +20,8 @@ extension PlayerController {
         }
         // Rien à passer : la lecture est celle du salon.
         if guided, model.party?.canControl != true { return nil }
+        // La fin d'un film a ses propres boutons.
+        if filmShown { return nil }
         let segment = PlaybackRules.activeSegment(segments, at: position).flatMap { skipSettings.offers($0, at: position) ? $0 : nil }
         if let segment, guided || !(PlaybackRules.isClosing(segment, duration: duration) && next != nil) { return .skip(segment) }
         if !guided, next != nil, nextOffered || PlaybackRules.nearEnd(segments, at: position, duration: duration) {
